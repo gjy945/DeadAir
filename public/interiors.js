@@ -1,3 +1,5 @@
+import { print } from './imprints.js'
+import { finishPart } from './stock.js'
 import { random } from './surfaces.js'
 
 const pi = Math.PI
@@ -9,7 +11,8 @@ function front(map, i, j) {
   return map.at(i, j + 1) === '#' || (map.at(i, j - 1) !== '#' && random(i, j, 10) > 0.6) ? -1 : 1
 }
 
-export function looseFiles({ box }, i, j, idx, map, kind) {
+export function looseFiles(tools, i, j, idx, map, kind) {
+  const box = finishPart(tools.box, 'card')
   if (kind === 'parcel' || idx === 7) return
   const sign = front(map, i, j)
   const u = random(i, j, 5)
@@ -26,7 +29,9 @@ export function looseFiles({ box }, i, j, idx, map, kind) {
   }
 }
 
-export function filingCabinet({ box }, i, j, idx, map) {
+export function filingCabinet(tools, i, j, idx, map) {
+  const { box, cyl } = tools,
+    carton = finishPart(box, 'card')
   // 两面开敞的角钢架。一只抽到一半的文件箱占用带金属滑轨的第三层。
   const fire = idx === 5 && map.district(i, j)?.no >= 1
   const f = front(map, i, j)
@@ -57,17 +62,38 @@ export function filingCabinet({ box }, i, j, idx, map) {
         for (let ix = 0; ix < count; ix++) {
           const cover = t ? 0x453b39 : cartons[(ix + seed) % cartons.length]
           const py = base + 0.026 + ix * 0.051
-          box(x, py, d, 0.576, 0.046, 0.91, 0xc4baa7)
-          box(x - 0.011 * ix, py + 0.023, d, 0.603, 0.009, 0.962, cover, 0.015 * (ix - 2))
+          carton(x, py, d, 0.576, 0.046, 0.91, 0xc4baa7)
+          carton(x - 0.011 * ix, py + 0.023, d, 0.603, 0.009, 0.962, cover, 0.015 * (ix - 2))
         }
         continue
       }
-      box(x, base + 0.166, d, 0.695, 0.331, 1.024, col)
-      box(x, base + 0.34, d, 0.729, 0.07, 1.057, t ? 0x5c5042 : 0xbda786)
+      const dz = d + 0.058 * (random(i + row, j + k, 81) - 0.5)
+      carton(x, base + 0.166, dz, 0.695, 0.331, 1.024, col)
+      carton(x, base + 0.34, dz, 0.725, 0.069, 1.057, t ? 0x5c5042 : 0xbda786)
       for (const side of [-1, 1]) {
-        box(x, base + 0.222, d + side * 0.514, 0.168, 0.041, 0.009, 0x252421)
-        box(x, base + 0.11, d + side * 0.516, 0.248, 0.099, 0.012, t ? 0x887867 : 0xd6ccae)
-        if (u > 0.58) box(x, base + 0.109, d + side * 0.524, 0.177, 0.019, 0.006, 0x756b58)
+        const front = dz + side * 0.512
+        const face = side === 1 ? 0 : Math.PI
+        const label =
+          idx === 4
+            ? u > 0.51
+              ? 8
+              : 9
+            : idx === 5
+              ? [10, 11, 5, 6, 7][Math.floor(u * 5)]
+              : 4 + ((seed + i) % 4)
+        box(x, base + 0.225, front + side * 0.003, 0.183, 0.053, 0.007, 0x634732)
+        box(x, base + 0.224, front + side * 0.008, 0.153, 0.034, 0.004, 0x1b1916)
+        if (u > 0.173)
+          print(tools, label, x, base + 0.108, front + side * 0.004, 0.254, 0.123, face, 0, (u - 0.53) * 0.057)
+        if (u > 0.56) {
+          for (const dx of [-0.257, 0.257]) {
+            carton(x + dx, base + 0.156, front + side * 0.003, 0.032, 0.302, 0.007, t ? 0x524133 : 0xc8a76d)
+            carton(x + dx, base + 0.34, dz + side * 0.531, 0.032, 0.071, 0.004, t ? 0x4f392f : 0xbf9a64)
+          }
+        }
+        if ((row + k) % 3 === 0)
+          for (const dx of [-0.309, 0.309])
+            cyl(x + dx, base + 0.333, dz + side * 0.532, 0.016, 0.007, 0.016, 0x716249, 0, 0, pi / 2)
       }
     }
   }
@@ -102,7 +128,10 @@ const dark = 0x131719
 const coal = 0x040708
 
 // 辅助细节均只占用墙边。材质和法线通过静态批次传到与建筑相同的灯光着色器。
-export function bookcase({ box }, i, j, map) {
+export function bookcase(tools, i, j, map) {
+  const { box } = tools,
+    cover = finishPart(box, 'hide'),
+    paper = finishPart(box, 'card')
   const sign = front(map, i, j)
   const shelf = [0.108, 0.392, 0.672, 0.96, 1.277, 1.663]
   const jackets = [0x74282c, 0x5e643d, 0x413936, 0x584135, 0x3d4c48, 0x885646]
@@ -120,13 +149,13 @@ export function bookcase({ box }, i, j, map) {
       const x = side * (offset + w * 0.5)
       const lean = n === cnt - 1 ? -0.216 * side : 0
       const z = sign * (0.078 + 0.012 * u)
-      box(x, height + h / 2, z, w - 0.002, h, 0.336, jackets[u < 0.51 ? accent : n % 6], 0, lean)
+      cover(x, height + h / 2, z, w - 0.002, h, 0.336, jackets[u < 0.51 ? accent : n % 6], 0, lean)
       if (n < cnt - 1) box(x, height + 0.72 * h, z + sign * 0.168, w - 0.005, 0.01, 0.006, brassTrim)
       offset += w
     }
     if (row % 3 === 0)
       for (let n = 0; n < 3; n++) {
-        box(
+        paper(
           0.503 * side,
           height + n * 0.057 + 0.028,
           0,

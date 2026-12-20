@@ -6,14 +6,26 @@ import { shoot } from './studio.mjs'
 process.env.QUALITY = '1.5'
 const fps = 24
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
-const shots = [
-  [2, 5, 'window'],
-  [0, 4, 'hall'],
-  [0, 4, 'ceiling'],
-  [4, 4, 'hospital'],
-  [0, 4, 'door'],
-  [2, 5, 'arches'],
-]
+const shots =
+  process.env.REEL === 'walk'
+    ? [
+        [2, 5, 'window'],
+        [0, 4, 'hall'],
+        [0, 4, 'ceiling'],
+        [4, 4, 'hospital'],
+        [0, 4, 'door'],
+        [2, 5, 'arches'],
+      ]
+    : [
+        [2, 4, 'window'],
+        [0, 3, 'hall'],
+        [1, 4, 'meters'],
+        [5, 3, 'records'],
+        [4, 4, 'ward'],
+        [6, 3, 'gauge'],
+        [8, 4, 'theatre'],
+        [2, 5, 'arches'],
+      ]
 const secondsTotal = shots.reduce((sum, [, duration]) => sum + duration, 0)
 mkdirSync('dist', { recursive: true })
 const video = spawn(
@@ -70,6 +82,18 @@ try {
           if (place === 'ceiling') Object.assign(p, window.point(10, 12))
           if (place === 'window') Object.assign(p, window.point(12, 7))
           Object.assign(p, { slot: 0, bag: [place === 'hospital' ? 'water' : 'lamp'], taken: 1, light: false })
+          // 每个近景均位于可行走格内，沿柜面横移时同时改变俯仰。
+          const close = {
+            meters: [8, 7, 0.12, -0.29, -0.31, 0.059, true],
+            records: [3, 3, -0.16, 0.21, -0.089, -0.224, true],
+            ward: [2, 3, 0.14, -0.28, -0.27, -0.36, false],
+            gauge: [58, 3, -0.16, 0.162, -0.2, 0.127, true],
+            theatre: [10, 9, 0.38, -0.21, -0.324, 0.017, false],
+          }[place]
+          if (close) {
+            Object.assign(p, window.point(close[0], close[1]))
+            p.light = close[6]
+          }
           const door = place === 'door' && m.features.doors.find((a) => a.room?.index === 0)
           if (door) {
             s.stage = door.sector
@@ -87,7 +111,12 @@ try {
           window.moveCamera = (t) => {
             const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
             const u = ease(t)
-            if (door) {
+            if (close) {
+              p.x = start.x - 0.44 + 0.88 * u
+              p.z = start.z - 0.35 * u
+              p.yaw = close[2] + (close[3] - close[2]) * u
+              p.pitch = close[4] + (close[5] - close[4]) * ease((t - 0.11) / 0.89)
+            } else if (door) {
               if (t >= 0.37 && !s.doors.includes(door.number)) {
                 s.doors.push(door.number)
                 m.features.setDoors(s.doors)
@@ -114,7 +143,8 @@ try {
               p.pitch = dark ? 0.055 - 0.12 * u : clinic ? -0.245 + 0.23 * u : -0.26 + 0.76 * u
             }
             if (place === 'hall') p.light = t > 0.46
-            p.gait = place !== 'ceiling' && t > 0.055 && t < 0.94 && !(door && t > 0.34 && t < 0.51) ? 2 : 0
+            p.gait =
+              !close && place !== 'ceiling' && t > 0.055 && t < 0.94 && !(door && t > 0.34 && t < 0.51) ? 2 : 0
             if (!window.walkable(window.m, p.x, p.z, 0.23))
               throw Error('镜头经过障碍 ' + JSON.stringify([p.x, p.z]))
           }

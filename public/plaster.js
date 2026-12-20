@@ -63,7 +63,7 @@ if(kind==0 && damage.z>.0){
   n=normalize(n+vec3(chips.x,chips.y,chips.x)*mask*.398+
     transpose(mat3(viewMatrix))*vec3(slope*.55,0.));
 }
-if(kind==3 && vUv.y>5.5){
+if(kind==3 && vUv.y>5.5 && vUv.y<9.5){
   vec2 q=vec2(pos.x+pos.z,pos.y);
   float fibre=texture2D(oxideTex,q*vec2(2.28,.413)).g;
   albedo=base*(.83+.54*fibre);

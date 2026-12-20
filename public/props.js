@@ -1,3 +1,4 @@
+import { switchboard, drawers, cot, reservoir } from './workshop-props.js'
 import { damagedWall, exposeWall } from './plaster.js'
 import { breach, ceilingLoss } from './collapse.js'
 import { upperSash } from './overgrowth.js'
@@ -41,6 +42,8 @@ function local(b, x, z, a = 0) {
     box: at(b.box),
     round: at(rounded),
     cyl: at(b.cyl),
+    mesh: (geo, u, y, v, w, h, d, col, ry = 0, rz = 0, rx = 0, lit = false) =>
+      b.mesh(geo, x + c * u + s * v, y, z - s * u + c * v, w, h, d, col, a + ry, rz, rx, lit),
     coords: (u, v) => [x + c * u + s * v, z - s * u + c * v],
   }
 }
@@ -383,34 +386,12 @@ export function dress(b, env, scene) {
       }
     }
     if (s === 'R') {
-      box(0, 1.18, 0, 2.4, 2.36, 1.42, iron)
-      for (let k = 0; k < 3; k++)
-        for (const t of [-1, 1]) {
-          const dx = (k - 1) * 0.78
-          for (let row = 0; row < 6; row++) {
-            const y = 0.235 + row * 0.367
-            box(dx, y, t * 0.73, 0.744, 0.343, 0.065, idx === 1 ? 0x333b39 : 0x777060)
-            if (idx === 1) {
-              box(dx, y, t * 0.77, 0.574, 0.15, 0.024, rubber)
-              box(
-                dx + 0.245,
-                y,
-                t * 0.79,
-                0.03,
-                0.026,
-                0.01,
-                random(i + k, j + row) > 0.43 ? 0xd78c43 : 0x5cbaa3,
-                0,
-                0,
-                0,
-                true,
-              )
-            } else {
-              box(dx, y, t * 0.778, 0.185, 0.09, 0.032, 0xa1a092)
-              box(dx, y - 0.089, t * 0.8, 0.26, 0.032, 0.066, iron)
-            }
-          }
-        }
+      box(0, 1.174, 0, 2.39, 2.347, idx === 1 ? 1.32 : 1.431, iron)
+      for (const side of [-1, 1]) {
+        const face = local(b, x, z, side === 1 ? 0 : Math.PI)
+        if (idx === 1) switchboard(face, random, i, j + side)
+        else drawers(face, random, i, j, side)
+      }
     }
     if (s === 'T') {
       box(0, 0.84, 0, 2.22, 0.086, 1.23, brown)
@@ -422,24 +403,8 @@ export function dress(b, env, scene) {
       for (let k = 0; k < 4; k++)
         box(-0.73, 0.91 + k * 0.042, -0.12, 0.35, 0.04, 0.44, k % 2 ? brown : ivory, 0.04 * k)
     }
-    if (s === 'B') {
-      box(0, 0.61, 0, 1.17, 0.14, 2.13, steel)
-      round(0, 0.78, 0, 1.11, 0.22, 2.09, 0xbab59e)
-      round(0, 0.95, -0.69, 0.77, 0.14, 0.45, ivory)
-      box(0, 0.91, 0.31, 1.115, 0.054, 1.43, idx === 7 ? 0x916b53 : 0x738683)
-      for (const t of [-1, 1]) {
-        box(0, 0.92, t * 1.06, 1.11, 0.43, 0.056, steel)
-        for (const a of [-1, 1]) cyl(a * 0.54, 0.62, t * 1.06, 0.068, 1.25, 0.068, iron)
-      }
-    }
-    if (s === 'O' && idx !== 2) {
-      cyl(0, h * 0.44, 0, 2.15, h * 0.88, 2.15, 0x476760)
-      for (let k = 0; k < 4; k++) cyl(0, 0.26 + k * h * 0.246, 0, 2.22, 0.083, 2.22, steel)
-      cyl(0, h - 0.2, 0, 0.45, 0.42, 0.45, iron)
-      cyl(0, 1.42, 1.11, 0.34, 0.17, 0.34, iron, 0, 0, Math.PI / 2)
-      cyl(0, 1.42, 1.21, 0.27, 0.04, 0.27, ivory, 0, 0, Math.PI / 2)
-      box(0, 1.42, 1.25, 0.018, 0.19, 0.01, rubber, 0, 0.5)
-    }
+    if (s === 'B') cot(local(b, x, z), idx === 7, random(i, j, 52))
+    if (s === 'O' && idx !== 2) reservoir(local(b, x, z), i, j, h, random(i, j, 33))
     if (s === 'A' && (idx !== 8 || i >= map.core.w - 1)) {
       for (const dx of [-0.82, 0, 0.82]) {
         box(dx, 0.38, 0, 0.68, 0.18, 0.68, 0x80251d)
@@ -475,7 +440,23 @@ export function dress(b, env, scene) {
       box(0, h - 0.026, 0, 1.3, 0.05, 0.65, 0xada58b)
       box(0, h - 0.052, 0, 1.246, 0.012, 0.596, 0x796f54)
       for (let k = -1; k <= 1; k++)
-        box(0, h - 0.061, k * 0.185, 1.205, 0.016, 0.177, off ? 0xb0a985 : 0xfffbe2, 0, 0, 0, !off)
+        box(
+          0,
+          h - 0.061,
+          k * 0.185,
+          1.205,
+          0.016,
+          0.177,
+          off ? 0xb0a985 : 0xfffbe2,
+          0,
+          0,
+          0,
+          off ? false : 'prism',
+        )
+      for (const d of [-1, 1]) {
+        box(d * 0.617, h - 0.059, 0, 0.023, 0.041, 0.589, 0x807963)
+        box(0, h - 0.069, d * 0.093, 1.215, 0.016, 0.009, 0x978863)
+      }
       if (!off) glows.push([x, h - 0.11, z, 0xfff6cf, 1.73, 0.126])
       continue
     }
@@ -485,7 +466,12 @@ export function dress(b, env, scene) {
     const lit = em ? 0xffae76 : l.fluorescent || idx === 1 || idx === 4 ? 0xecfff9 : 0xfff9de
     box(0, y - 0.073, 0, 1.221, 0.02, 0.532, off ? 0x707469 : em ? 0xf84924 : 0xffedc3, 0, 0, 0, !off)
     for (let k = -1; k <= 1; k++)
-      box(0, y - 0.09, k * 0.17, 1.2, 0.024, 0.122, off ? steel : lit, 0, 0, 0, !off)
+      box(0, y - 0.09, k * 0.17, 1.2, 0.024, 0.122, off ? steel : lit, 0, 0, 0, off ? false : 'prism')
+    for (const a of [-1, 1]) {
+      box(a * 0.606, y - 0.082, 0, 0.036, 0.066, 0.556, 0x605c50)
+      box(0, y - 0.11, a * 0.087, 1.179, 0.035, 0.013, 0x878574)
+    }
+    if (factory) for (let k = -3; k <= 3; k++) box(k * 0.16, y - 0.127, 0, 0.009, 0.032, 0.541, 0x62635e)
     if (!off)
       glows.push([
         x,
@@ -595,16 +581,24 @@ export function dress(b, env, scene) {
       for (let j = 3; j <= 15; j += 3) {
         const x = center(11),
           z = center(j)
+        for (const side of [-1, 1]) {
+          b.box(x + 1.27 * side, h - 0.075, z + 0.332, 0.191, 0.148, 0.944, 0x534d3f)
+          b.box(x + 1.27 * side, h - 0.162, z + 0.332, 0.144, 0.038, 0.929, 0x252621)
+          for (let k = 0; k < 6; k++) {
+            b.cyl(x + 1.263 * side, h - 0.195, z + 0.13 * k, 0.094, 0.087, 0.094, 0x423934)
+            b.cyl(x + 1.263 * side, h - 0.239, z + 0.13 * k, 0.081, 0.023, 0.081, 0x8d795c)
+          }
+        }
         for (let k = 0; k < 6; k++) {
           const dz = z + 0.13 * k,
             depth = 2.39 + random(j, k) * 0.65
           wire(
             b,
             [
-              [x - 1.32, h, dz],
+              [x - 1.263, h - 0.233, dz],
               [x - 0.8, depth + 0.19, dz + 0.2],
               [x + 0.21, depth, dz - 0.18],
-              [x + 1.31, h - 0.06, dz],
+              [x + 1.263, h - 0.233, dz],
             ],
             0.026,
             k === 2 ? 0x812218 : rubber,

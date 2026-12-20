@@ -1,3 +1,4 @@
+import { patrons, palm } from './house.js'
 import { receiveRoomLight } from './grounding.js'
 import { ensemble } from './ensemble.js'
 import * as T from './vendor/three.module.min.js'
@@ -123,7 +124,11 @@ function trapdoor(root, world) {
   group.position.set(hx, stageTop + 0.013, hz)
   group.add(lid)
   lid.position.set(0.677, 0.046, 0)
-  const weathered = new T.MeshStandardMaterial({ color: 0x91563d, roughness: 0.76, map: world.tex.wood_table_001 })
+  const weathered = new T.MeshStandardMaterial({
+    color: 0x91563d,
+    roughness: 0.76,
+    map: world.tex.wood_table_001,
+  })
   const bronze = new T.MeshStandardMaterial({ color: 0xb48b50, roughness: 0.4, metalness: 0.65 })
   const black = new T.MeshStandardMaterial({ color: 0x302821, roughness: 0.63, metalness: 0.42 })
   const interior = new T.MeshBasicMaterial({ color: 0x040301 })
@@ -230,8 +235,26 @@ export function theatre(world) {
   const standard = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.81 })
   const metal = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.35 })
   const unlit = new T.MeshBasicMaterial({ color: 0xffffff })
+  const velvet = new T.MeshStandardMaterial({
+    map: world.tex.leather_white,
+    normalMap: world.tex['denim_fabric_05-n'],
+    normalScale: new T.Vector2(0.41, 0.41),
+    roughness: 0.85,
+    roughnessMap: world.tex['denim_fabric_05-arm'],
+  })
+  const varnish = new T.MeshStandardMaterial({
+    map: world.tex.wood_table_001,
+    roughness: 0.39,
+    normalMap: world.tex['wood_table_001-n'],
+    normalScale: new T.Vector2(0.29, 0.29),
+  })
+  const leather = new T.MeshStandardMaterial({
+    map: world.tex.brown_leather,
+    roughness: 0.57,
+    normalMap: world.tex['brown_leather-n'],
+    normalScale: new T.Vector2(0.26, 0.26),
+  })
   const box = new T.BoxGeometry()
-  const face = new T.SphereGeometry(0.5, 9, 7)
   const pad = new RoundedBoxGeometry(1, 1, 1, 1, 0.113)
   const post = new T.CylinderGeometry(0.52, 0.4, 1, 9)
   const ball = new T.SphereGeometry(0.5, 8, 5)
@@ -253,18 +276,68 @@ export function theatre(world) {
     parent.add(obj)
     return obj
   }
-  part(root, pad, standard, ({ x, z, seed }, set) =>
-    set(x, 0.463, z, 0.74, 0.138, 0.65, seed > 0.26 ? 0x641b1f : 0x772326),
+  part(root, pad, velvet, ({ x, z, seed }, set) =>
+    set(x, 0.463, z, 0.74, 0.138, 0.65, seed > 0.26 ? 0x872327 : 0xa23829),
   )
-  part(root, pad, standard, ({ x, z, seed }, set) =>
-    set(x, 0.826, z + 0.302, 0.752, 0.863, 0.163, seed > 0.45 ? 0x501617 : 0x641c1d, 0.124),
+  part(root, pad, velvet, ({ x, z, seed }, set) =>
+    set(x, 0.826, z + 0.302, 0.752, 0.863, 0.163, seed > 0.45 ? 0x782021 : 0x95312f, 0.124),
   )
   part(root, box, metal, ({ x, z }, set) => set(x, 0.28, z + 0.086, 0.085, 0.559, 0.284, 0x201b1c))
   part(root, box, metal, ({ x, z, side }, set) =>
     set(x + side * 0.402, 0.348, z + 0.045, 0.066, 0.669, 0.217, 0x171619),
   )
-  part(root, box, standard, ({ x, z, side }, set) => set(x + side * 0.402, 0.707, z, 0.108, 0.082, 0.67, 0x56321e))
-  part(root, box, metal, ({ x, z }, set) => set(x, 1.096, z + 0.427, 0.124, 0.067, 0.016, 0xb48b5a))
+  part(root, pad, varnish, ({ x, z, side }, set) =>
+    set(x + side * 0.402, 0.707, z, 0.108, 0.082, 0.67, 0xc08d64),
+  )
+  part(root, pad, leather, ({ x, z, seed }, set) =>
+    set(x, 0.824, z + 0.367, 0.694, 0.791, 0.081, seed < 0.18 ? 0xc98971 : 0xb7785e, 0.124),
+  )
+  part(root, box, metal, ({ x, z }, set) => set(x, 1.096, z + 0.447, 0.143, 0.067, 0.016, 0xb48b5a, 0.124))
+  part(root, box, metal, ({ x, z }, set) => set(x, 0.032, z + 0.085, 0.216, 0.064, 0.412, 0x352e28))
+  for (const sign of [-1, 1]) {
+    part(root, post, metal, ({ x, z }, set) =>
+      set(x + sign * 0.317, 0.83, z + 0.416, 0.026, 0.012, 0.026, 0x836949, Math.PI / 2),
+    )
+    part(root, post, metal, ({ x, z }, set) =>
+      set(x + sign * 0.075, 0.055, z + 0.21, 0.041, 0.035, 0.041, 0x7a6853),
+    )
+  }
+  // 每排座次独立编号，共用一张铜牌印刷图和一次绘制。
+  const ink = document.createElement('canvas')
+  ink.width = 2048
+  ink.height = 64 * Math.ceil(seats.length / 16)
+  const ctx = ink.getContext('2d')
+  ctx.fillStyle = '#a77945'
+  ctx.fillRect(0, 0, ink.width, ink.height)
+  ctx.font = 'bold 38px serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const pos = [],
+    uv = [],
+    indices = []
+  for (const [i, { x, z, k, side, r }] of seats.entries()) {
+    const col = i % 16,
+      row = Math.floor(i / 16)
+    const num = side < 0 ? 12 - k : 13 + k
+    ctx.fillStyle = '#352318'
+    ctx.fillText(r + 1 + ' 排 ' + num, col * 128 + 64, row * 64 + 33, 114)
+    const start = i * 4
+    for (const v of [0, 1])
+      for (const u of [0, 1]) {
+        pos.push(x + (u - 0.5) * 0.133, 1.096 + (v - 0.5) * 0.059, z + 0.457 + (v - 0.5) * 0.0075)
+        uv.push((col + 0.024 + u * 0.952) / 16, 1 - ((row + 0.045 + (1 - v) * 0.91) * 64) / ink.height)
+      }
+    indices.push(start, start + 1, start + 2, start + 1, start + 3, start + 2)
+  }
+  const serial = new T.BufferGeometry()
+  serial.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  serial.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  serial.setIndex(indices)
+  serial.computeVertexNormals()
+  const atlas = new T.CanvasTexture(ink)
+  atlas.colorSpace = T.SRGBColorSpace
+  atlas.anisotropy = 8
+  root.add(new T.Mesh(serial, new T.MeshStandardMaterial({ map: atlas, metalness: 0.21, roughness: 0.42 })))
   part(root, box, unlit, ({ x, z, k }, set) => {
     if (k === 0 || k === 11) set(x, 0.229, z - 0.089, 0.071, 0.036, 0.61, 0xefa03a)
   })
@@ -274,65 +347,41 @@ export function theatre(world) {
   const patron = (s, place) => {
     if (!(s.k === 3 && s.side < 0 && s.r === 0)) place()
   }
-  part(audience, post, standard, (s, set) =>
-    patron(s, () => set(s.x, 0.825, s.z - 0.004, 0.46, 0.605, 0.334, choose(outfits, s.seed), -0.044 + s.tilt, s.tilt)),
-  )
-  part(audience, ball, standard, (s, set) =>
-    patron(s, () => set(s.x, 1.069, s.z - 0.002, 0.549, 0.26, 0.297, choose(outfits, s.seed), s.tilt, s.tilt)),
-  )
-  part(audience, post, standard, (s, set) =>
-    patron(s, () => set(s.x, 1.17, s.z - 0.04, 0.117, 0.211, 0.135, choose(complexion, s.seed))),
-  )
-  part(audience, face, standard, (s, set) =>
-    patron(s, () =>
-      set(
-        s.x + s.tilt,
-        1.306 + s.seed * 0.079,
-        s.z - 0.064,
-        0.187 + 0.026 * s.seed,
-        0.269,
-        0.234,
-        choose(complexion, s.seed),
-        s.tilt * 2,
-        s.tilt * 2,
-        s.tilt,
-      ),
-    ),
-  )
-  part(audience, face, standard, (s, set) =>
-    patron(s, () =>
-      set(
-        s.x + s.tilt,
-        1.357 + s.seed * 0.079,
-        s.z - 0.029,
-        0.224 + 0.023 * s.seed,
-        0.244,
-        0.235,
-        choose([0x171411, 0x1b1413, 0x1f1a18, 0x392821], s.seed),
-        s.tilt * 2,
-      ),
-    ),
-  )
+  patrons(world, audience, part, patron, choose, outfits, complexion, origin)
   for (const side of [-1, 1]) {
     part(audience, ball, standard, (s, set) =>
       patron(s, () =>
-        set(s.x + side * 0.116, 0.567, s.z - 0.237, 0.18, 0.163, 0.474, choose(outfits, s.seed), 0, side * 0.08),
+        set(
+          s.x + side * 0.116,
+          0.567,
+          s.z - 0.237,
+          0.18,
+          0.163,
+          0.474,
+          choose(outfits, s.seed),
+          0,
+          side * 0.08,
+        ),
       ),
     )
     part(audience, post, standard, (s, set) =>
-      patron(s, () => set(s.x + side * 0.135, 0.314, s.z - 0.398, 0.126, 0.542, 0.145, choose(outfits, s.seed), -0.25)),
+      patron(s, () =>
+        set(s.x + side * 0.135, 0.314, s.z - 0.398, 0.126, 0.542, 0.145, choose(outfits, s.seed), -0.25),
+      ),
     )
     part(audience, ball, standard, (s, set) =>
       patron(s, () => set(s.x + side * 0.138, 0.079, s.z - 0.476, 0.152, 0.135, 0.284, 0x181718)),
     )
     part(audience, post, standard, (s, set) =>
-      patron(s, () => set(s.x + side * 0.258, 0.892, s.z - 0.086, 0.144, 0.376, 0.156, choose(outfits, s.seed), 0.417)),
+      patron(s, () =>
+        set(s.x + side * 0.258, 0.892, s.z - 0.086, 0.144, 0.376, 0.156, choose(outfits, s.seed), 0.417),
+      ),
     )
   }
   const hands = []
   for (const side of [-1, 1]) {
     const fore = new T.InstancedMesh(post, standard, seats.length)
-    const hand = new T.InstancedMesh(ball, standard, seats.length)
+    const hand = new T.InstancedMesh(palm(side), standard, seats.length)
     for (const [i, s] of seats.entries()) {
       fore.setColorAt(i, tint.setHex(choose(outfits, s.seed)))
       hand.setColorAt(i, tint.setHex(choose(complexion, s.seed)))
@@ -356,13 +405,13 @@ export function theatre(world) {
         const scale = s.k === 3 && s.side < 0 && s.r === 0 ? 0 : 1
         delta.set(b - a, top - 0.733, -0.237)
         tmp.position.set(x + (a + b) / 2, (top + 0.733) / 2, z - 0.294)
-        tmp.scale.set(scale * 0.105, delta.length() * 1.09, 0.116)
+        tmp.scale.set(scale * 0.105, scale * delta.length() * 1.09, scale * 0.116)
         tmp.quaternion.setFromUnitVectors(up, delta.normalize())
         tmp.updateMatrix()
         fore.setMatrixAt(i, tmp.matrix)
         tmp.position.set(x + b, top, z - 0.435)
         tmp.rotation.set(0.356, 0.023, -side * 0.14)
-        tmp.scale.set(scale * 0.067, 0.151, 0.112)
+        tmp.scale.set(scale, scale, scale)
         tmp.updateMatrix()
         hand.setMatrixAt(i, tmp.matrix)
       }

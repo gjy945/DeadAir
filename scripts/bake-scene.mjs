@@ -102,7 +102,8 @@ for (const n of process.argv.slice(2)) {
     }
     dress(b, area, scene)
     const meshes = b.pack()
-    for (const k of [3, 5]) {
+    for (let k = 3; k < meshes.length; k++) {
+      if (k === 4) continue
       const g = meshes[k]
       if (!g.idx.length) continue
       ints(g.position.length / 3, g.idx.length / 3)

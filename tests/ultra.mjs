@@ -13,6 +13,8 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
       return {
         ultra: w.u.ultra.value,
         viewport: w.renderer.domElement.width,
+        imprints: w.tex.imprints.image.width,
+        wood: w.tex.wood_table_001.image.width,
         material: w.tex.painted_plaster_wall.image.width,
         cloth: w.tex['denim_fabric_05-n'].image.width,
         beam: w.rig.beam.image.width,
@@ -33,6 +35,8 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
     console.log(quality, JSON.stringify(sample))
     const ultra = quality > 1
     assert.equal(sample.ultra, Number(ultra))
+    assert.equal(sample.imprints, ultra ? 2048 : 1024)
+    assert.equal(sample.wood, ultra ? 2048 : 1024)
     assert.equal(sample.viewport, Math.round(1280 * quality))
     assert.equal(sample.material, ultra ? 2048 : 1024)
     assert.equal(sample.cloth, sample.material)

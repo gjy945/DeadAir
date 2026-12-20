@@ -95,3 +95,56 @@ export function oldBaths(b) {
   cap.dispose()
   key.dispose()
 }
+
+// 旧仰泳标志绳。绳索按悬链线受力，三角旗缝口与绳子共用坐标，潮湿下摆沿褶线收起。
+export function pennants(b) {
+  const brass = 0x8b6a43
+  const shades = [0x864136, 0xb5a173, 0x5d786c, 0x9b6e37, 0x854039, 0xa89772]
+  function line(x0, z0, x1, z1, y0, y1, sag, count, seed) {
+    const at = (u) => {
+      const drop = (sag * (Math.cosh(0.82) - Math.cosh(1.64 * (u - 0.5)))) / (Math.cosh(0.82) - 1)
+      return new T.Vector3(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - drop, z0 + (z1 - z0) * u)
+    }
+    const path = new T.CatmullRomCurve3(Array.from({ length: 42 }, (_, i) => at(i / 41)))
+    const cord = new T.TubeGeometry(path, 85, 0.008, 7, false)
+    b.mesh(cord, 0, 0, 0, 1, 1, 1, 0x4c4333)
+    cord.dispose()
+    for (const side of [0, 1]) {
+      const { x, y, z } = at(side)
+      const direction = seed === 1 ? 1 : -1
+      b.cyl(x, y, z - 0.08 * direction, 0.031, 0.19, 0.031, brass, 0, 0, Math.PI / 2)
+      b.cyl(x, y, z - 0.149 * direction, 0.11, 0.047, 0.11, brass, 0, 0, Math.PI / 2)
+    }
+    for (let i = 0; i < count; i++) {
+      const phase = seed + i * 16.37
+      if (i === 5 || i === 13 || i === 14 || i === count - 3) continue
+      const width = (0.669 + 0.136 * Math.cos(phase)) / count
+      const mid = (i + 0.53) / count
+      const height = 0.451 + 0.068 * Math.cos(phase)
+      const cloth = new T.PlaneGeometry(1, 1, 9, 11)
+      const { position, uv } = cloth.attributes
+      const torn = i === 1 || i === 15 || i === 8
+      for (let k = 0; k < position.count; k++) {
+        const u = uv.getX(k) - 0.5,
+          v = 1 - uv.getY(k)
+        const t = torn ? v * (0.53 + 0.19 * Math.sin(u * 19 + phase) ** 2) : v
+        const q = at(mid + width * u * (1 - 0.983 * t))
+        q.x += 0.067 * Math.sin(phase) * t * t
+        q.y -= t * height - 0.018 * Math.sin(9 * u + phase) * t
+        q.z += 0.071 * t * Math.cos(phase) + 0.056 * Math.sin(9 * u + phase + 4 * t) * t * (1 - t)
+        position.setXYZ(k, q.x, q.y, q.z)
+      }
+      cloth.computeVertexNormals()
+      const color = shades[(i + seed) % shades.length]
+      b.mesh(cloth, 0, 0, 0, 1, 1, 1, color, 0, 0, 0, 'weave')
+      const a = cloth.index.array
+      for (let k = 0; k < a.length; k += 3) [a[k], a[k + 1]] = [a[k + 1], a[k]]
+      cloth.computeVertexNormals()
+      b.mesh(cloth, 0, 0, 0, 1, 1, 1, color, 0, 0, 0, 'weave')
+      cloth.dispose()
+    }
+  }
+  // 固定在拱门的实体柱上，不跨过双鲤画。
+  line(center(9), center(17) + 0.746, center(15), center(17) + 0.746, 3.851, 3.331, 0.714, 29, 1)
+  line(center(7), center(7) - 0.746, center(13), center(7) - 0.746, 3.554, 3.917, 0.655, 30, 3)
+}

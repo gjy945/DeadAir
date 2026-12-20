@@ -1,3 +1,5 @@
+import { press, printShader } from './imprints.js'
+import { substrates, stockIndex, millwork } from './stock.js'
 import { wallSectionShader } from './plaster.js'
 import { spillDust } from './collapse.js'
 import { mosaicShader } from './natatorium.js'
@@ -77,11 +79,12 @@ export const random = (i, j, k = 0) => {
 export async function surfaces(idx, ultra = false, shared = {}) {
   const loader = new T.TextureLoader()
   const tex = {}
+  tex.imprints = press(ultra)
   const names = [
     ...new Set([
       ...finishes[idx].slice(0, 2),
       ceilingType(idx),
-      ...([0, 5, 7, 8].includes(idx) ? ['wood_table_001'] : []),
+      ...substrates,
       'denim_fabric_05',
       'brown_leather',
       'rust_coarse_01',
@@ -461,7 +464,7 @@ uniform vec3 fog, aim;
 uniform vec3 peers[3],rays[3];
 uniform int beamCount;
 uniform float clock, flash, sceneLight, exposure, mean, alarm, wet, flicker, grain, emergency, roomHeight;
-uniform int level, kind;
+uniform int level, kind, stock;
 uniform vec4 omen,undertow,wake[4],afterStep,beacon,blackoutCenter;
 uniform float alternate;
 uniform vec2 drift;
@@ -1003,8 +1006,10 @@ void main(){
   ${weathering}
   float defect=damage.x;
   ${spillDust}
+  ${millwork}
   ${mosaicShader}
   ${wallSectionShader}
+  ${printShader}
   float incidence=max(.0,dot(-ray,n));
   float cone=dot(aim,ray);
   float hotspot=pow(max(0.,cone),43.);
@@ -1338,6 +1343,18 @@ void main(){
     }
   }
   if(kind==4)color=base*(1.-.22*flicker)*mix(vec3(1.),vec3(.14,.11,.09),emergency);
+  if(kind==4&&vUv.y>11.5){
+    // 三管乳白扩散罩。端头发黑，光栅沿灯具局部轴布置，远处逐渐滤掉窄条。
+    vec2 sheet=abs(vUv-vec2(.5,12.5));
+    float side=1.-smoothstep(.075,.49,sheet.y);
+    float socket=smoothstep(.404,.495,sheet.x);
+    float speck=texture2D(oxideTex,pos.xz*vec2(2.23,2.15)).r;
+    float grey=texture2D(oxideTex,pos.xz*vec2(.178,.452)).g;
+    float burn=smoothstep(.4,.86,.73*grey+.48*speck+.32*socket);
+    float lens=cos(sheet.y*144.51)*(1.-smoothstep(.004,.043,fwidth(sheet.y)));
+    color*=(.817+.312*side+.048*lens)*(1.-socket*(.14+.12*grey));
+    color*=1.-vec3(.128,.184,.26)*burn;
+  }
   if(kind==4&&omen.w>0.){
     color*=1.-.76*omen.w;
     if(level==4)color+=vec3(.65,.018,.008)*omen.w;
@@ -1376,7 +1393,7 @@ void main(){
   if(ultra>.5&&level!=9&&kind!=4&&(keyPower>.01||throwShadow>.5)){
     color+=lightInAir(ray,d);
   }
-  if(kind==4&&level!=9&&abs(norm.y)<.01){
+  if(kind==4&&vUv.y<11.5&&level!=9&&abs(norm.y)<.01){
     vec2 pane=vec2(pos.x+pos.z,pos.y);
     float dirt=texture2D(oxideTex,pane*vec2(.43,.219)).g;
     float streak=texture2D(oxideTex,pane*vec2(.163,.09)).r;
@@ -1432,7 +1449,7 @@ void main(){
   gl_FragColor=vec4(color,mask);
 }`
 export function batches(env, tex, uniforms, scene) {
-  const data = Array.from({ length: 6 }, () => ({
+  const data = Array.from({ length: 6 + substrates.length }, () => ({
     position: [],
     normal: [],
     uv: [],
@@ -1493,19 +1510,37 @@ export function batches(env, tex, uniforms, scene) {
     n = new T.Vector3(),
     q = new T.Quaternion()
   function mesh(geo, x, y, z, w, h, d, col, ry = 0, rz = 0, rx = 0, lit = false, shade = null) {
-    const mapped = lit === 'mosaic' || lit === 'form',
+    const printed = Number.isInteger(lit?.print),
+      mapped = printed || lit === 'mosaic' || lit === 'form',
       finish = lit === 'paper' ? 6 : lit === 'form' ? 8 : 0
-    const k = lit === 'ceramic' ? 5 : lit && !mapped && !finish ? 4 : 3,
+    const k = stockIndex.get(lit) ?? (lit === 'ceramic' ? 5 : lit && !mapped && !finish ? 4 : 3),
       a = data[k],
       start = a.position.length / 3
     const color = typeof col === 'number' ? rgb(col) : col
     q.setFromEuler(new T.Euler(rx, ry, rz, 'YXZ'))
     mat.compose(v.set(x, y, z), q, n.set(w, h, d))
     const { position, normal } = geo.attributes
-    const fixed = lit === true ? [1, 1, 1] : shade
+    const fixed = lit === true || lit === 'prism' ? [1, 1, 1] : shade
+    const panels = k === 3 || k >= 6 ? (a.condition ??= []) : null
+    const phase = panels ? random(x + z * 0.032, y + z, 54) : 0
+    const stretch = geo !== cube && (w !== h || w !== d)
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(mat)
-      n.fromBufferAttribute(normal, i).applyQuaternion(q)
+      n.fromBufferAttribute(normal, i)
+      if (panels) {
+        if (geo === cube) {
+          const width = n.x !== 0 ? d : w
+          const height = n.y !== 0 ? d : h
+          panels.push(
+            (geo.attributes.uv.getX(i) - 0.5) * width,
+            (geo.attributes.uv.getY(i) - 0.5) * height,
+            width * 0.5,
+            height * 0.5,
+          )
+        } else panels.push(0, 0, 0, 0)
+      }
+      if (stretch) n.set(n.x / (w || 1), n.y / (h || 1), n.z / (d || 1)).normalize()
+      n.applyQuaternion(q)
       vertex(
         k,
         v.x,
@@ -1514,8 +1549,18 @@ export function batches(env, tex, uniforms, scene) {
         n.x,
         n.y,
         n.z,
-        mapped ? geo.attributes.uv.getX(i) : lit === 'pane' ? 1 : 0,
-        mapped ? (finish || 2) + geo.attributes.uv.getY(i) : finish,
+        lit === 'prism'
+          ? geo.attributes.uv.getX(i)
+          : mapped
+            ? geo.attributes.uv.getX(i) + (printed ? lit.print * 2 : 0)
+            : lit === 'pane'
+              ? 1
+              : phase,
+        lit === 'prism'
+          ? 12 + geo.attributes.uv.getY(i)
+          : mapped
+            ? (printed ? 10 : finish || 2) + geo.attributes.uv.getY(i)
+            : finish,
         color,
         fixed,
       )
@@ -1542,9 +1587,10 @@ export function batches(env, tex, uniforms, scene) {
   }
   function finish(arrays = pack()) {
     const all = []
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < arrays.length; k++) {
       const a = arrays[k],
-        name = kinds[k] || kinds[0],
+        kind = k >= 6 ? 3 : k,
+        name = substrates[k - 6] || kinds[k] || kinds[0],
         g = new T.BufferGeometry()
       if (!a.idx.length) continue
       for (const attr of ['position', 'normal', 'uv', 'tint', 'illumination'])
@@ -1555,11 +1601,12 @@ export function batches(env, tex, uniforms, scene) {
       const mat = new T.ShaderMaterial({
         uniforms: {
           ...uniforms,
-          kind: { value: k },
-          mean: { value: averages[name] },
+          kind: { value: kind },
+          stock: { value: k >= 6 ? k - 5 : 0 },
+          mean: { value: averages[name] ?? 0.5 },
           roomHeight: { value: env.h },
           heightTex: { value: tex[name + '-height'] },
-          armTex: { value: tex[name + '-arm'] },
+          armTex: { value: k === 3 ? tex.imprints : tex[name + '-arm'] },
           irradianceTex: { value: tex.irradiance },
           outsideTex: { value: tex.outside || tex.rusty_metal_04 },
           spallTex: { value: tex.spall || tex.peeling_painted_wall },
@@ -1575,8 +1622,8 @@ export function batches(env, tex, uniforms, scene) {
       })
       mat.defaultAttributeValues.condition = [0, 0, 0, 0]
       const m = new T.Mesh(g, mat)
-      m.userData.surface = k
-      if (k === 0 || k === 3) m.layers.enable(4)
+      m.userData.surface = kind
+      if (kind === 0 || kind === 3) m.layers.enable(4)
       g.computeBoundingSphere()
       scene.add(m)
       all.push(m)
