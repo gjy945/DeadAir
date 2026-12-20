@@ -456,11 +456,12 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
         return
       }
       const reset = !old || Math.hypot(root.position.x - p.x, root.position.z - p.z) > 3
-      const k = local || reset ? 1 : 1 - Math.exp(-dt * 18)
+      const k = local || p.interpolated || reset ? 1 : 1 - Math.exp(-dt * 18)
       const x = (root.position.x = mix(root.position.x, p.x, k))
       const z = (root.position.z = mix(root.position.z, p.z, k))
       const yaw = p.yaw + pi
-      root.rotation.y += wrap(yaw - root.rotation.y) * (local || reset ? 1 : 1 - Math.exp(-dt * 12))
+      root.rotation.y +=
+        wrap(yaw - root.rotation.y) * (local || p.interpolated || reset ? 1 : 1 - Math.exp(-dt * 12))
       const dx = reset ? 0 : x - old.x,
         dz = reset ? 0 : z - old.z
       old = { x, z }

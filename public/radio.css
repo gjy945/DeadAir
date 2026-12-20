@@ -1,0 +1,129 @@
+#radio {
+  position: fixed;
+  z-index: 9;
+  left: var(--inset);
+  bottom: max(58px, 9vh);
+  width: min(400px, 39vw);
+  font:
+    500 clamp(14px, 1.5vh, 19px) / 1.56 'Microsoft YaHei',
+    'Noto Sans CJK SC',
+    sans-serif;
+  color: #fff8e9;
+  text-shadow:
+    0 1px 2px #070501,
+    0 0 4px #070501,
+    0 0 1px #070501,
+    0 0 1px #070501;
+  pointer-events: none;
+}
+#radio[data-screen='lobby'] {
+  bottom: var(--inset);
+}
+#radioStats,
+#radioPeers,
+#radioMic {
+  font: 0.88em/1.65 var(--mono);
+  overflow-wrap: anywhere;
+}
+#radioStats {
+  display: none;
+  color: #f1dfbe;
+}
+#radio.statistics #radioStats,
+#radio[data-screen='lobby'] #radioStats,
+#radio[data-screen='pause'] #radioStats {
+  display: block;
+}
+#radio #radioStats:empty,
+#radio #radioPeers:empty,
+#radio #radioMic:empty {
+  display: none;
+}
+#radioPeers:before {
+  content: '通话中　';
+  color: #ccecab;
+}
+#radioMic {
+  color: #ffda9d;
+}
+#radioMic:before {
+  content: '● ';
+  color: #ff8058;
+}
+#radioLog,
+#radioEntry {
+  display: none;
+}
+#radio.writing #radioRecent {
+  visibility: hidden;
+  position: absolute;
+}
+#radioRecent div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: radio-fade 6s ease both;
+}
+@keyframes radio-fade {
+  0%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+#radio b {
+  font-weight: 600;
+  color: #ffd593;
+  margin-right: 0.8em;
+}
+#radio.writing {
+  width: min(440px, 86vw);
+}
+#radio.writing #radioLog {
+  display: block;
+  max-height: min(26vh, 228px);
+  margin-bottom: 0.35em;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: #ead7ad66 transparent;
+  user-select: text;
+  pointer-events: auto;
+}
+#radio.writing #radioEntry {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, #0e090552, #0e090521);
+  border-bottom: 1px solid #f0d09985;
+  padding: 0.25em 0.5em;
+  pointer-events: auto;
+}
+#radioText {
+  flex: 1;
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  background: transparent;
+  outline: 0;
+  border: 0;
+  padding: 0;
+  caret-color: var(--gold);
+  user-select: text;
+}
+#radioText::placeholder,
+#radioEntry small {
+  color: #ede1c8;
+}
+#radioEntry small {
+  font: 12px var(--mono);
+}
+@media (max-width: 800px) {
+  #radio {
+    width: 46vw;
+  }
+  #radioEntry small {
+    display: none;
+  }
+}

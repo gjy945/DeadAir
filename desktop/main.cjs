@@ -46,6 +46,15 @@ async function main() {
   ipcMain.on('toggle-fullscreen', (event) => {
     if (event.sender === win.webContents) win.setFullScreen(!win.isFullScreen())
   })
+  const gameOrigin = 'http://127.0.0.1:' + game.server.address().port
+  win.webContents.session.setPermissionRequestHandler((contents, permission, grant, details) => {
+    const trusted =
+      contents === win.webContents &&
+      contents.getURL().startsWith(gameOrigin + '/') &&
+      details.isMainFrame !== false
+    const mic = permission === 'media' && details.mediaTypes?.length === 1 && details.mediaTypes[0] === 'audio'
+    grant(trusted && (mic || permission === 'pointerLock' || permission === 'fullscreen'))
+  })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   win.webContents.on('before-input-event', (e, k) => {

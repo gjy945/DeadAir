@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { createReadStream, statSync } from 'node:fs'
 import { resolve, extname } from 'node:path'
 import { networkInterfaces } from 'node:os'
-import { randomInt } from 'node:crypto'
+import { Frames, quota, cleanText } from './src/channel.mjs'
+import { randomInt, randomBytes } from 'node:crypto'
 import { WebSocketServer } from 'ws'
 import { Game } from './src/game.mjs'
 
@@ -103,7 +104,10 @@ export function serve(port = 1717, host = '0.0.0.0') {
     ws.seenAt = performance.now()
     ws.on('pong', () => (ws.seenAt = performance.now()))
     ws.on('error', () => ws.terminate())
-    let room, p
+    let room, p, voice
+    const chatAllowed = quota(5, 4),
+      audioAllowed = quota(64, 1),
+      controlAllowed = quota(6, 2)
     const send = (m) => {
       if (ws.readyState === 1) ws.send(JSON.stringify(m))
     }
@@ -111,8 +115,29 @@ export function serve(port = 1717, host = '0.0.0.0') {
       send({ type: 'error', message })
       ws.close()
     }
-    ws.on('message', (buf) => {
+    ws.on('message', (buf, binary) => {
       ws.seenAt = performance.now()
+      if (voice) {
+        // 语音独立排队，票据只绑定到本房间已有的游戏连接。发送者编号由房主写入。
+        if (
+          !binary ||
+          buf.length < 1 ||
+          buf.length > 512 ||
+          !audioAllowed() ||
+          voice.radio !== ws ||
+          voice.readyState !== 1
+        )
+          return
+        const data = Buffer.allocUnsafe(4 + buf.length)
+        data.writeUInt32LE(voice.playerId)
+        buf.copy(data, 4)
+        for (const c of room.clients.values()) {
+          const out = c.radio
+          if (c !== voice && out?.readyState === 1 && out.bufferedAmount < 768) out.send(data)
+        }
+        return
+      }
+      if (binary) return
       let m
       try {
         m = JSON.parse(buf)
@@ -121,7 +146,39 @@ export function serve(port = 1717, host = '0.0.0.0') {
       }
       if (!m || typeof m !== 'object') return
       if (p) {
+        if (m.type === 'chat') {
+          const text = cleanText(m.text)
+          if (!text) return
+          if (!chatAllowed()) return send({ type: 'info', text: '发得太快，请稍等。' })
+          room.emit({ type: 'chat', id: p.id, name: p.name, text })
+          return
+        }
+        if (m.type === 'probe') {
+          if (controlAllowed() && Number.isFinite(m.at)) send({ type: 'ack', at: m.at })
+          return
+        }
+        if (m.type === 'resync') {
+          if (controlAllowed()) ws.needFull = true
+          return
+        }
         playAction(room.game, p, m)
+        return
+      }
+      if (m.type === 'radio') {
+        room = rooms.get(String(m.code))
+        const member = room?.clients.get(m.id)
+        if (
+          !member ||
+          room.game.solo ||
+          !member.ticket ||
+          member.ticket !== m.ticket ||
+          member.readyState !== 1
+        )
+          return ws.close(1008)
+        voice = member
+        member.radio?.close()
+        member.radio = ws
+        send({ type: 'listening' })
         return
       }
       if (m.type === 'create') {
@@ -131,10 +188,15 @@ export function serve(port = 1717, host = '0.0.0.0') {
           code = String(randomInt(100000, 1000000))
         } while (rooms.has(code))
         const clients = new Map()
+        const frames = new Frames()
         const emit = (msg, to) => {
+          if (msg.type === 'state') return frames.send(clients, msg)
           const bytes = JSON.stringify(msg)
           for (const [id, c] of clients)
-            if ((!to || id === to) && c.readyState === 1 && c.bufferedAmount < 256000) c.send(bytes)
+            if ((!to || id === to) && c.readyState === 1) {
+              if (c.bufferedAmount > 256000) c.close(1013)
+              else c.send(bytes)
+            }
         }
         room = {
           clients,
@@ -149,12 +211,19 @@ export function serve(port = 1717, host = '0.0.0.0') {
       p = room.game.add(m.name)
       if (!p) return reject('房间已满或本次旅程已经结束')
       room.clients.set(p.id, ws)
-      send({ type: 'hello', id: p.id })
+      ws.compact = !room.game.solo && m.sync === 1
+      ws.needFull = true
+      ws.playerId = p.id
+      if (!room.game.solo && m.radio === true) ws.ticket = randomBytes(20).toString('hex')
+      send({ type: 'hello', id: p.id, ticket: ws.ticket, code: room.game.code, solo: room.game.solo })
       room.emit(room.game.snapshot())
       if (room.game.solo) room.game.input(p, { type: 'start' })
     })
     ws.on('close', () => {
+      if (voice?.radio === ws) voice.radio = null
       if (!room || !p) return
+      ws.radio?.close()
+      ws.ticket = null
       room.clients.delete(p.id)
       room.game.drop(p.id)
       if (!room.clients.size) rooms.delete(room.game.code)

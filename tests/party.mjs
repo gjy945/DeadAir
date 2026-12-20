@@ -153,7 +153,7 @@ try {
   await c.keyboard.press('c')
   await a.mouse.click(410, 235, { button: 'right' })
   await wait(() => game.players[2].low && game.players[0].light, '蹲行和手电')
-  await b.keyboard.press('v')
+  await b.keyboard.press('z')
   await Promise.all(
     [a, c, d].map((p) => p.waitForFunction(() => document.querySelector('#party').innerText.includes('老魏'))),
   )
@@ -188,7 +188,7 @@ try {
   const e = await launch(code, '补线员')
   await enter(e)
   await wait(() => game.players.length === 4 && game.players.at(-1).ready, '新玩家补位')
-  await e.keyboard.press('v')
+  await e.keyboard.press('z')
   await b.waitForFunction(() => document.querySelector('#party').innerText.includes('补线员'))
   await Promise.all([b, c, d, e].map((p) => p.close()))
   await wait(() => rooms.size === 0, '空房回收')

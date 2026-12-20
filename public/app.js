@@ -2,7 +2,9 @@ import { guide } from './guidance.js'
 import { relay } from './relay-view.js'
 import { lineCaption } from './relay.js'
 import { score } from './score.js'
-import { Prediction, follow } from './prediction.js'
+import { Comms } from './comms.js'
+import { RemoteMotion, applyChanges } from './link.js'
+import { Prediction } from './prediction.js'
 import { examine } from './films.js'
 import { sluice } from './sluice.js'
 import { inspect } from './afterimage.js'
@@ -36,6 +38,8 @@ import {
 
 const initial = {
   volume: 70,
+  voiceMode: 0,
+  voiceVolume: 85,
   music: 80,
   bright: 0.94,
   quality: 1.5,
@@ -68,7 +72,8 @@ audio.subtitle = (text) => {
   if (inGame && opt.captions) logLine(text, 1650)
 }
 let motion = new Prediction(),
-  prior = null,
+  wireState = null,
+  peers = new RemoteMotion(),
   visualTime = 0
 let ui = 'home',
   menuIndex = 0,
@@ -124,6 +129,7 @@ function remember(m, force = false) {
 }
 const setSettings = (resize = true) => {
   audio.volume()
+  radio.voice.settings()
   if (resize) world?.resize(opt.quality)
   save('settings', { ...opt, focus: false })
   $('audioBtn').innerHTML = icon(opt.volume ? 'volume' : 'mute')
@@ -137,6 +143,17 @@ if (!valid(log.level) || !valid(log.unlock)) {
 const send = (type, data = {}) => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type, level: state?.level, ...data }))
 }
+const radio = new Comms(
+  opt,
+  send,
+  () => {
+    silenceKeys()
+    unlock()
+  },
+  () => {
+    if (ui === 'play') lock()
+  },
+)
 const fullscreen = () => {
   if (window.deadAirDesktop) return window.deadAirDesktop.toggleFullscreen()
   ;(document.fullscreenElement
@@ -179,6 +196,9 @@ function choose(i) {
   b.forEach((el, j) => el.classList.toggle('active', menuIndex === j))
 }
 function home(error) {
+  radio.leave()
+  wireState = null
+  peers = new RemoteMotion()
   preview = null
   const prev = socket
   socket = null
@@ -280,6 +300,7 @@ function confirmQuit(back) {
 let backAction
 function overlay(name, markup, handler, back = null, style = '') {
   ui = name
+  radio.screen(ui)
   show('pocketsHUD', false)
   backAction = back
   const el = $('overlay')
@@ -453,6 +474,15 @@ function settings(back) {
     '></label>'
   let s =
     slider('volume', '总音量', 0, 100, 1) +
+    '<label class="row">麦克风<select data-setting="voiceMode">' +
+    ['按住 V 说话', '按 V 切换开关', '关闭麦克风']
+      .map(
+        (text, i) =>
+          '<option value="' + i + '" ' + (opt.voiceMode === i ? 'selected' : '') + '>' + text + '</option>',
+      )
+      .join('') +
+    '</select></label>' +
+    slider('voiceVolume', '队友语音', 0, 100, 1) +
     slider('music', '背景音乐', 0, 100, 1) +
     '<label class="row">试听配乐<select id="audition"><option value="-1">主菜单</option>' +
     score
@@ -657,7 +687,9 @@ function updateLobby() {
         '</b></div><div id="members" class="roster" data-host="' +
         isHost +
         '"></div><div class="rule"></div>' +
-        '<small>队友填写房主地址和房间号。使用蒲公英时选虚拟网卡地址。</small><div id="addresses"></div>' +
+        '<small>队友填写房主地址和房间号。使用蒲公英时选虚拟网卡地址。<br>Enter 文字聊天　' +
+        ['按住 V 说话', '按 V 切换通话', '麦克风已关闭'][opt.voiceMode] +
+        '</small><div id="addresses"></div>' +
         acts(
           action('leave', '离开房间', 'secondary'),
           action('go', isHost ? '开始游戏' : '等待房主开始', 'primary', !isHost),
@@ -709,6 +741,8 @@ function connect(type, solo, level, continuing = false) {
     if (socket === ws)
       send(type, {
         name: log.name,
+        sync: 1,
+        radio: true,
         solo,
         level,
         code,
@@ -731,6 +765,7 @@ function receive(m) {
   }
   if (m.type === 'hello') {
     id = m.id
+    radio.join(m, socket.url)
     return
   }
   if (m.type === 'omen') {
@@ -770,8 +805,24 @@ function receive(m) {
     if (map?.idx === 0 && state?.s.stage === -1) audio.trace(sequence(state.s.nonce), 3.5)
     return
   }
+  if (radio.receive(m)) return
+  if (m.type === 'delta') {
+    if (!wireState || wireState.seq + 1 !== m.seq) {
+      send('resync')
+      return
+    }
+    try {
+      m = { ...applyChanges(wireState, m.edits), seq: m.seq }
+    } catch {
+      wireState = null
+      send('resync')
+      return
+    }
+  }
   if (m.type !== 'state') return
-  prior = state?.level === m.level ? state : null
+  wireState = m
+  radio.roster(m.players)
+  if (!m.solo) peers.push(m, performance.now())
   state = m
   lastMsg = performance.now()
   if (m.phase === 'lobby') {
@@ -920,6 +971,7 @@ function pause() {
 function resume() {
   if (panel?.kind === 'relay') audio.stopTrace()
   ui = 'play'
+  radio.screen(ui)
   backAction = null
   panel = null
   show('overlay', false)
@@ -1073,8 +1125,8 @@ function puzzle(m) {
 }
 
 let watched = null
-function watch(step = 0) {
-  const people = state.players.filter((q) => q.id !== id && q.ready && !q.down && !q.out)
+function watch(step = 0, source = state) {
+  const people = source.players.filter((q) => q.id !== id && q.ready && !q.down && !q.out)
   if (!people.length) return null
   const i = Math.max(
     0,
@@ -1082,12 +1134,7 @@ function watch(step = 0) {
   )
   const q = people[(i + step + people.length) % people.length]
   watched = q.id
-  const view = follow(
-    prior?.players.find((a) => a.id === q.id),
-    q,
-    performance.now() - lastMsg,
-  )
-  return { ...view, spectating: true, hidden: null, concealed: q.hidden != null }
+  return { ...q, spectating: true, hidden: null, concealed: q.hidden != null }
 }
 let selected = -1,
   bagKey = ''
@@ -1141,17 +1188,30 @@ function controls() {
     lean: has('KeyE') - has('KeyQ'),
   }
 }
-function sendKeys() {
+let lastIdleAt = 0,
+  lastYaw,
+  lastPitch
+function sendKeys(periodic = false) {
   if (!player || !inGame) return
-  send(
-    'keys',
-    motion.input(
-      { ...controls(), focus: !!opt.focus, yaw: player.yaw, pitch: player.pitch },
-      performance.now(),
-    ),
+  const input = controls(),
+    now = performance.now()
+  if (
+    periodic &&
+    !input.fwd &&
+    !input.side &&
+    !input.lean &&
+    player.yaw === lastYaw &&
+    player.pitch === lastPitch &&
+    now - lastIdleAt < 150
   )
+    return
+  lastYaw = player.yaw
+  lastPitch = player.pitch
+  lastIdleAt = now
+  send('keys', motion.input({ ...input, focus: !!opt.focus, yaw: player.yaw, pitch: player.pitch }, now))
 }
 document.addEventListener('keydown', (e) => {
+  if (radio.key(e)) return
   const key = e.code
   if (ui === 'bag' && !e.repeat) {
     if (key === 'KeyB' || key === 'Escape') {
@@ -1278,12 +1338,14 @@ document.addEventListener('keydown', (e) => {
       else send('use')
     }
     if (key === 'KeyJ' && state.s.redial != null) send('redial', { id: state.s.redial })
-    if (key === 'KeyV') send('ping')
+    if (key === 'KeyZ') send('ping')
     if (key === 'KeyP') pause()
     sendKeys()
   }
 })
 document.addEventListener('keyup', (e) => {
+  if (e.code === 'KeyV') radio.voice.release()
+  if (radio.open) return
   held.delete(e.code)
   if (e.code === 'KeyR') opt.focus = false
   if (ui === 'play') {
@@ -1302,12 +1364,17 @@ document.addEventListener('pointerlockchange', () => {
     ignoreLock = false
     return
   }
-  if (ui === 'play' && inGame) pause()
+  if (!radio.open && ui === 'play' && inGame) pause()
 })
 document.addEventListener('pointerlockerror', () => {
   drag = false
 })
 $('view').addEventListener('mousedown', (e) => {
+  if (radio.open) {
+    radio.close()
+    lock()
+    return
+  }
   if (ui === 'play') {
     drag = true
     lock()
@@ -1322,7 +1389,7 @@ document.addEventListener('mouseup', (e) => {
 })
 $('view').oncontextmenu = (e) => e.preventDefault()
 function look(x, y) {
-  if (ui !== 'play' || !player || player.out || player.down) return
+  if (radio.open || ui !== 'play' || !player || player.out || player.down) return
   if (opt.focus) {
     x *= 0.28
     y *= 0.28
@@ -1348,7 +1415,7 @@ window.addEventListener('blur', () => {
 })
 window.addEventListener('resize', () => world?.resize(opt.quality))
 setInterval(() => {
-  if (inGame && ui === 'play' && !state?.solo) sendKeys()
+  if (inGame && ui === 'play' && !state?.solo) sendKeys(true)
 }, 1000 / 30)
 let frameAt = 0
 function frame(ms) {
@@ -1356,6 +1423,7 @@ function frame(ms) {
   frameAt = ms
   requestAnimationFrame(frame)
   if (!inGame || !player || !state || !world?.scene) return
+  radio.frame(ms, held.has('Tab'))
   let travel = 0
   if (ui === 'play' && !state.paused) {
     const k = controls()
@@ -1375,14 +1443,15 @@ function frame(ms) {
   }
   if (ui === 'bag') renderBag()
   if (state.paused && ui !== 'play') return audio.stopMovement()
-  const spectator = player.spectator ? watch() : null
+  const rendered = peers.sample(state, id, ms)
+  const spectator = player.spectator ? watch(0, rendered) : null
   const serverTime = state.t + Math.max(0, Math.min(0.1, (ms - lastMsg) / 1000))
   // 镜头时钟连续前进，消除消息到达时间的抖动。切层或长时间挂起时重新同步。
   visualTime =
     Math.abs(serverTime - visualTime) > 0.35
       ? serverTime
       : visualTime + dt + Math.min(dt * 0.15, Math.max(-dt * 0.15, (serverTime - visualTime - dt) * dt * 5))
-  world.draw(spectator || player, state, visualTime, dt, opt)
+  world.draw(spectator || player, rendered, visualTime, dt, opt)
   hud(
     map,
     player,

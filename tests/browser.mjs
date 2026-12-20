@@ -350,7 +350,7 @@ try {
   await until(() => room.players.every((p) => p.ready), '两台浏览器都准备好')
   assert.equal(room.idx, 4)
   room.sleep = 10000
-  await b.keyboard.press('v')
+  await b.keyboard.press('z')
   await a.waitForFunction(() => document.querySelector('#party').innerText.includes('乙'))
   await b.keyboard.press('f')
   await until(() => room.players[1].bag[0] === 'lamp', '队友拾取手电')
