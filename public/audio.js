@@ -438,6 +438,22 @@ export class Sound {
       state.enemy
     this.field.frame(map, p, state, t, e, pan, due, playAt)
     if (state.paused || p.down || p.out) return this.stopMovement()
+    if (map.features?.doors && due('roomTone', 0.75)) {
+      const gate = map.features.doors.find(
+        (d) =>
+          d.room &&
+          d.sector <= state.s.stage &&
+          d.room.index % 2 === 0 &&
+          !state.s.doors?.includes(d.number) &&
+          len(p, d) < 6.2,
+      )
+      if (gate && due('behindDoor', 11 + gate.room.index)) {
+        const key = ['tape', 'motor', 'water', 'metal', 'wood', 'tape', 'motor', 'wood', 'tape', 'metal'][
+          map.idx
+        ]
+        playAt(key, gate, 0.24, 0.65 + 0.041 * gate.room.index)
+      }
+    }
     this.actionSound(map, p, t, due, state.s, travel)
     const reply = state.s.field.reply
     if (map.idx === 7 && reply) {

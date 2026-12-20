@@ -3,8 +3,8 @@ import { lanePosition, carAt, phaseAt, waterDepth } from '../public/features.js'
 import { threatPresent, areaAlert, vanishStage } from '../public/layers.js'
 
 export function setUp(g) {
-  Object.assign(g.state, { doors: [], car: null, recordPlayer: null })
-  g.map.features.setDoors([])
+  Object.assign(g.state, { doors: [...g.map.features.initialDoors], car: null, recordPlayer: null })
+  g.map.features.setDoors(g.state.doors)
   g.eventTime = 22 + Math.random() * 15
   g.fadeTime = 0
   g.fleetAt = 12
@@ -62,8 +62,11 @@ export function useFeature(g, p) {
     if (open) s.doors = s.doors.filter((id) => id !== a.number)
     else s.doors.push(a.number)
     g.map.features.setDoors(s.doors)
-    for (const agent of [g, ...g.echoes]) agent.repath = 0
-    g.say(open ? '防火门已关闭' : '防火门已打开，别让它跟进来', open ? 'hide' : 'door', p.id)
+    for (const agent of [g, ...g.echoes]) {
+      agent.repath = 0
+      agent.route = []
+    }
+    g.say(a.room ? '' : open ? '防火门已关闭' : '防火门已打开，别让它跟进来', open ? 'hide' : 'door', p.id)
     return true
   }
   if (a.kind === 'fold') {

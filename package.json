@@ -2,7 +2,7 @@
   "name": "dead-air-exchange",
   "private": true,
   "type": "module",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
@@ -20,6 +20,8 @@
     "check:ultra": "node tests/ultra.mjs",
     "check:graphics": "node tests/profile.mjs",
     "check:afterlight": "node tests/afterlight.mjs",
+    "check:rooms": "node tests/room-view.mjs",
+    "check:immersion": "node tests/immersion.mjs",
     "check:routes": "node tests/traverse.mjs",
     "icons": "node scripts/icons.mjs",
     "finish": "node scripts/finish.mjs",

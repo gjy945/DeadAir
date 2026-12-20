@@ -1,3 +1,4 @@
+import { wells } from './daylight.js'
 import { indirectMap } from './radiosity.js'
 import { broadloom } from './broadloom.js'
 import { noteSites, wallSlot } from './notices.js'
@@ -7,7 +8,7 @@ import { CELL, tile, center, clear, len, keyOf } from './levels.js'
 // 墙面、地坪、顶棚和灯色按区域配对。色值按 sRGB 编写，与相机输出一致。
 export const finishes = [
   // wall, floor, wall tint, floor tint, lamp, mist, height, base bounce, fixtures
-  ['decrepit_wallpaper', 'broadloom', 0xf2db8c, 0xc5af7b, 0xfff6d9, 0x8f815a, 2.96, 0.46, 0.57],
+  ['decrepit_wallpaper', 'broadloom', 0xf2db8c, 0xc5af7b, 0xfff6d9, 0x8f815a, 2.96, 0.395, 0.57],
   ['brown_brick_02', 'floor_tiles_09', 0xc4a786, 0xaba993, 0xf0f6db, 0x797b69, 3.56, 0.39, 0.53],
   ['blue_floor_tiles_01', 'floor_tiles_08', 0xf8fffd, 0xc1e4da, 0xf4fffa, 0x88aba4, 5.62, 0.34, 0.39],
   ['concrete', 'concrete_floor_worn_02', 0xc9c3a9, 0xa8a58f, 0xedf0d4, 0x747967, 3.34, 0.43, 0.42],
@@ -87,6 +88,9 @@ export async function surfaces(idx, ultra = false) {
     for (const suffix of ['', '-n', '-arm', '-height']) tex['broadloom' + suffix] = pile
   }
   const face = loader.loadAsync('/tex/porcelain.png')
+  const outside = idx === 2 ? loader.loadAsync('/autumn-park.jpg') : null
+  const peeling =
+    idx === 7 ? null : loader.loadAsync((ultra ? '/tex/hd/' : '/tex/') + 'peeling_painted_wall.jpg')
   await Promise.all(
     names.flatMap((name) =>
       ['', '-n', '-arm', ...(ultra ? ['-height'] : [])].map(async (suff) => {
@@ -97,6 +101,16 @@ export async function surfaces(idx, ultra = false) {
       }),
     ),
   )
+  if (outside) {
+    tex.outside = await outside
+    tex.outside.wrapS = T.RepeatWrapping
+    tex.outside.anisotropy = 8
+  }
+  if (peeling) {
+    tex.spall = await peeling
+    tex.spall.wrapS = tex.spall.wrapT = T.RepeatWrapping
+    tex.spall.anisotropy = ultra ? 8 : 2
+  }
   tex.mask = await face
   tex.mask.colorSpace = T.SRGBColorSpace
   tex.mask.anisotropy = ultra ? 16 : 4
@@ -128,6 +142,12 @@ export function lighting(map) {
       lobby && [408, 510, 605, 612, 708, 812, 906, 910, 1108, 1111, 1209, 1306].includes(100 * j + i)
     if (lobby && !entrance) continue
     const main = p.j === spawn.j && ax === 0
+    const room = map.roomAt(i, j)
+    if (room && room.i === i && room.j === j) continue
+    const centerLight =
+      room &&
+      i === room.i + room.dx * Math.ceil(room.depth / 2) &&
+      j === room.j + room.dz * Math.ceil(room.depth / 2)
     if (idx === 2) {
       const lobby = i < map.core.w - 1 && j < map.core.h
       const aperture = lobby
@@ -138,15 +158,16 @@ export function lighting(map) {
           (i === 3 && j % 4 === 1) ||
           (i === 21 && j % 3 === 0)
         : (random(Math.floor(i / 2), j, 3.6) > 0.84 && i % 5 !== 0) || (i % 6 === 1 && j % 6 === 2)
-      if (!aperture) continue
+      if (!aperture && !centerLight) continue
       sky[j * map.w + i] = 1
-    } else if (!near && !entrance && (main || random(i, j, idx + 0.1) > density * 0.62)) continue
+    } else if (!near && !entrance && !centerLight && (main || random(i, j, idx + 0.1) > density * 0.62))
+      continue
     const region = map.district(i, j)
     const seats = idx === 8 && !region && i > 5 && i < 17 && j > 5 && j < 23
     const cast = random(Math.floor(i / 5), Math.floor(j / 5), 12 + idx)
     const outage = !!region && cast < 0.14
-    const off = idx !== 2 && (random(i, j, idx + 2) < 0.115 || outage) && !near && !entrance
-    const red = (idx === 9 || idx === 6 || idx === 1) && random(i, j, 12) > 0.77
+    const off = idx !== 2 && !centerLight && (random(i, j, idx + 2) < 0.115 || outage) && !near && !entrance
+    const red = !room && (idx === 9 || idx === 6 || idx === 1) && random(i, j, 12) > 0.77
     const fluorescent = region && (region.no + idx) % 3 === 1 && ![0, 2, 6, 7, 8].includes(idx)
     const temp =
       idx === 5 && region?.no >= 1
@@ -170,14 +191,24 @@ export function lighting(map) {
         idx === 0
           ? off
             ? 0
-            : 0.81 + 0.12 * random(i, j, 0)
+            : 0.49 + 0.67 * random(i, j, 0)
           : idx === 2
             ? 1.21
             : off
               ? 0
-              : (seats ? 0.48 : 1) * (0.78 + 0.26 * random(i, j, idx)) * (near ? 1.02 : 1) * (red ? 0.89 : 1),
+              : (seats ? 0.48 : 1) * (0.55 + 0.67 * random(i, j, idx)) * (near ? 1.02 : 1) * (red ? 0.89 : 1),
       tint: idx === 2 ? [0.802, 0.93, 1.0] : red ? [1, 0.65, 0.43] : temp,
       fluorescent,
+    }
+    if (room && idx !== 2) {
+      const cast = room.index % 4
+      l.tint = [
+        [1, 0.94, 0.81],
+        [0.88, 0.96, 0.84],
+        [1, 0.87, 0.67],
+        [0.86, 0.932, 0.96],
+      ][cast]
+      l.energy *= centerLight ? 1.12 : 0.69
     }
     lamps.push(l)
     if (!off) cells[j * map.w + i] = l
@@ -268,12 +299,13 @@ export function lighting(map) {
         const fade = Math.max(0, 1 - lateral / 100)
         const incidence = Math.max(0, (nx * dx + ny * dy + nz * dz) / Math.sqrt(1.6 + d2))
         if (ny < 0) spill += l.energy * Math.exp(-lateral * 0.94)
-        const flux = (l.energy * fade) / (1 + 0.145 * d2)
+        const flux = (l.energy * fade) / (1 + 0.206 * d2)
         key += flux * (ny < 0 ? 0.17 : (0.09 + 0.91 * incidence) * (0.56 + 0.44 * Math.min(1, dy * 0.81)))
         reflected += (l.energy * fade) / (1 + 0.073 * lateral)
       }
-      const bounce = ambient * (ny < 0 ? 0.72 : ny === 0 ? 0.6 : 0.58) + 0.2 * (1 - Math.exp(-reflected * 0.43))
-      const energy = bounce + 0.76 * (1 - Math.exp(-key * 1.24)) + 0.21 * spill
+      const bounce =
+        ambient * (ny < 0 ? 0.72 : ny === 0 ? 0.6 : 0.58) + 0.134 * (1 - Math.exp(-reflected * 0.43))
+      const energy = bounce + 1.12 * (1 - Math.exp(-key * 1.08)) + 0.21 * spill
       const pillar =
         ny !== 0 && map.at(i, j) === 'P'
           ? Math.max(0, Math.max(Math.abs(x - center(i)), Math.abs(z - center(j))) - 0.61)
@@ -288,8 +320,8 @@ export function lighting(map) {
     const bounce =
       ambient *
       (idx === 2
-        ? 0.96 + 0.37 * Math.min(1, local.length * 0.5)
-        : 0.75 + 0.11 * Math.min(1, local.length * 0.5))
+        ? 0.53 + 0.27 * Math.min(1, local.length * 0.5)
+        : 0.49 + 0.14 * Math.min(1, local.length * 0.5))
     let r = hue[0] * bounce,
       g = hue[1] * bounce,
       b = hue[2] * bounce
@@ -350,16 +382,16 @@ export function lighting(map) {
       return [well * 0.96, well, well * 0.99]
     }
     const ao = 0.32 + 0.68 * corner
-    const gain = idx === 2 ? 0.095 : 0.41
+    const gain = idx === 2 ? 0.137 : 0.334
     const linear = [r, g, b]
     for (let c = 0; c < 3; c++) {
       const direct = Math.max(0, linear[c] - hue[c] * bounce)
       const diffuse = hue[c] * bounce + gain * bounced[c]
-      linear[c] = ao * (diffuse + 0.76 * (1 - Math.exp(-direct * 1.32)))
+      linear[c] = ao * (diffuse + 0.929 * (1 - Math.exp(-direct * 1.46)))
     }
     return linear
   }
-  return { map, h, idx, lamps, hue, fog, bake, localLights, sky }
+  return { map, h, idx, lamps, hue, fog, bake, localLights, sky, wells: wells(map, random) }
 }
 const vert = `
 attribute vec3 illumination;
@@ -373,10 +405,11 @@ void main(){
 const fragment = `
 varying vec2 vUv;
 varying vec3 pos, norm, light, base;
-uniform float ultra;
+uniform float ultra,cinema;
+uniform sampler2D outsideTex,spallTex;
 uniform sampler2D heightTex,colorTex,normTex,armTex,mirrorTex,oxideTex,oxideN,oxideArm;
 uniform mat4 mirrorVP,ceilingMatrix,torchMatrix;
-uniform sampler2D ceilingDepth,torchDepth,skylights;
+uniform sampler2D ceilingDepth,torchDepth,skylights,windowGrid;
 uniform vec2 floorSize;
 uniform vec3 keyLamp,torchSource,practicalTints[5],scout,scoutAim;
 uniform vec4 practicals[5];
@@ -428,8 +461,10 @@ vec3 lightInAir(vec3 ray,float dist){
   float offset=.16+.68*hash(gl_FragCoord.xy);
   float ceiling=0.,beam=0.;
   float cone=smoothstep(.849,.996,dot(aim,ray));
-  for(int i=0;i<12;i++){
-    float h=(float(i)+offset)*span/12.;
+  float steps=cinema>.5?28.:12.;
+  for(int i=0;i<28;i++){
+    if(float(i)>=steps)break;
+    float h=(float(i)+offset)*span/steps;
     vec3 p=cameraPosition+ray*h;
     vec3 delta=keyLamp-p;
     if(keyPower>.01&&delta.y>0.){
@@ -441,7 +476,7 @@ vec3 lightInAir(vec3 ray,float dist){
   }
   vec3 hue=level==2||level==4||level==3?vec3(.61,.87,1.):level==6||level==7||level==8?vec3(1.,.61,.32):vec3(1.,.94,.63);
   float density=level==6?1.63:level==3?1.37:level==2?.69:1.;
-  return (span/12.)*density*(hue*ceiling*keyPower*.078+vec3(.93,.96,1.)*beam*cone*.017);
+  return (span/steps)*density*(hue*ceiling*keyPower*.078+vec3(.93,.96,1.)*beam*cone*.017);
 }
 float damask(vec2 p){
   p*=vec2(3.72,3.15);
@@ -469,6 +504,27 @@ float caustic(vec2 p,float t){
   float k=sin(a.x+t*.7)+cos(a.y-t*.39)+sin(a.x*.7+a.y*.86+t*.451);
   return .41*exp(-abs(k)*10.)+.22*exp(-abs(k-.68)*8.)+.12*sin(k*2.63);
 }
+// 与墙上的窗扇共用尺寸。光柱按观察射线积分，局部坐标以窗下沿为原点。
+vec3 sideLight(vec3 p, vec3 normal){
+  vec2 cell=floor(p.xz/2.6);
+  vec4 rec=texture2D(windowGrid,(cell+.5)/floorSize);
+  if(rec.w<.5)return vec3(0.);
+  vec2 axis=floor(rec.xy*255.+.5)-1.;
+  vec2 q=p.xz-(cell+.5)*2.6;
+  float reach=1.3-dot(q,axis)+floor(rec.z*255.+.5)*2.6;
+  float low=level==2?1.27:1.16;
+  float height=roomHeight-.328-low;
+  vec2 win=vec2(dot(q,vec2(axis.y,-axis.x)),p.y-low+reach*(level==2?.51:.43));
+  float edge=min(1.07-abs(win.x),min(win.y,height-win.y));
+  float mask=smoothstep(-.023,.013+reach*.012,edge);
+  vec2 stepSize=vec2(.354,height/(level==2?7.:4.));
+  vec2 bars=abs(fract(win/stepSize+.5)-.5)*stepSize;
+  float glass=smoothstep(.012,.032+reach*.011,min(bars.x,bars.y));
+  float light=mask*(.08+.92*glass+.1*cinema*(1.-glass))*(1.-smoothstep(level==2?6.:4.,level==2?10.4:7.8,reach));
+  float diff=max(0.,dot(normal,vec3(axis.x,.54,axis.y)));
+  float indirect=exp(-reach*.64)*smoothstep(-1.76,.21,edge);
+  return vec3(light,light*diff,indirect);
+}
 vec3 ceramic(vec2 plane,vec3 face,out vec2 bevel){
   vec2 uv=plane/.216667;
   vec2 tile=fract(uv)-.5;
@@ -477,7 +533,11 @@ vec3 ceramic(vec2 plane,vec3 face,out vec2 bevel){
   float aa=min(.17,max(.001,fwidth(seam)*.62));
   float mortar=1.-smoothstep(.006-aa,.013+aa,seam);
   float border=1.-smoothstep(.012,.034+aa,seam);
-  float value=.99+.018*hash(floor(uv));
+  float value=.91+.121*hash(floor(uv));
+  float flake=texture2D(oxideTex,plane*vec2(.32,.17)).g;
+  float missing=smoothstep(.83,.96,hash(floor(uv)+17.))*smoothstep(.45,.68,flake);
+  value*=1.-.48*missing-.27*border*smoothstep(.29,.71,flake);
+  mortar=max(mortar,missing);
   bevel=sign(tile)*(1.-smoothstep(vec2(.013),vec2(.037+aa),ed))*.19;
   if(ultra>.5){
     vec2 detail=plane*.485;
@@ -546,7 +606,7 @@ void main(){
         float r=length(q);
         albedo*=1.+.15*omen.w*exp(-.62*r)*cos(14.*r-clock*3.);
       }
-      rough=.105;gloss=.45;contact=.94;
+      rough=.089+.065*min(1.,length(grad)*4.);gloss=.45;contact=.94;
     }else{
       albedo=ceramic(plane,n,bevel);
       vec3 dnx=absN.y>.7?vec3(bevel.x,0.,bevel.y):(xMajor?vec3(0.,bevel.y,bevel.x):vec3(bevel.x,bevel.y,0.));
@@ -555,7 +615,17 @@ void main(){
       float waterGlow=caustic(plane*.87+pos.xz*.17,clock);
       albedo*=1.+(vec3(-.26,.018,.024)+vec3(.245,.38,.35)*waterGlow)*nearWater;
       albedo*=.82+.18*smoothstep(.022,.19,pos.y);
-      rough=.255;gloss=.185;
+      float lime=texture2D(oxideTex,plane*vec2(.34,.79)).g;
+      float salt=(1.-smoothstep(.015,.16,abs(pos.y-.26-lime*.12)))*smoothstep(.16,.65,lime);
+      float band=(1.-smoothstep(.0,.012,abs(pos.y-1.2)-.075))*(1.-absN.y);
+      albedo*=mix(vec3(1.),vec3(.18,.56,.59),band*.84);
+      albedo=mix(albedo,vec3(.37,.335,.221),salt*.47);
+      float wash=texture2D(oxideTex,plane*vec2(.53,.063)).g;
+      float scum=smoothstep(.35,.71,lime*.68+wash*.55);
+      float skirt=1.-smoothstep(1.295,1.307,pos.y);
+      albedo*=mix(vec3(1.),vec3(.48,.749,.702),skirt*.83);
+      albedo*=mix(vec3(1.),vec3(.51,.404,.307),scum*(.24+.61*skirt));
+      rough=clamp(.213+.14*lime+.36*salt-.072*nearWater,.14,.71);gloss=.185;
     }
   }else if((level==0 && kind<3)||(level==7 && kind==1)){
     vec3 tu=abs(n.x)>.5?vec3(0.,0.,-n.x):vec3(abs(n.z)>.5?n.z:1.,0.,0.);
@@ -566,9 +636,20 @@ void main(){
       float tuft=texture2D(colorTex,uv*.48).a-.75;
       float nap=texture2D(oxideTex,pos.xz*.32).g-.44;
       albedo*=1.+(pile.a-.75)*1.04+tuft*.68+(wear-.48)*.077+nap*.042;
-      rough=pile.b;
+      // 绒毛顺向、接缝和走动压出的色阶分别使用三个尺度。
+      vec2 cut=pos.xz/vec2(3.66,6.4);
+      vec2 fiber=texture2D(oxideTex,pos.xz*vec2(.17,.039)+.81).rg;
+      float napDir=hash(vec2(floor(cut.x+.5),1.))-.5;
+      float lay=dot(normalize(ray.xz+vec2(.0001)),vec2(.18,.98));
+      float join=abs(fract(cut.x+.0011*fiber.r)-.5);
+      float sweep=sin(pos.z*3.83+.8*fiber.x+.07*pos.x);
+      float lane=smoothstep(.22,.71,fiber.x*.61+wear*.53);
+      albedo*=1.+.048*napDir*lay+.06*(lane-.5)+.014*sweep+.125*(fiber.y-.46);
+      albedo*=1.-.061*(1.-smoothstep(.0006,.0017+fwidth(join),join));
+      rough=clamp(pile.b-.056*lane+.021*sweep,.72,.96);
+      gloss=.041+.024*lane;
       nm.xy=pile.rg*2.-1.;
-      n=normalize(n+.31*(nm.r*tu+nm.g*tv));
+      n=normalize(n+.42*(nm.r*tu+nm.g*tv));
     }else{
       vec3 stock=texture2D(colorTex,uv).rgb;
       float value=dot(stock,vec3(.3,.58,.12));
@@ -579,10 +660,17 @@ void main(){
       albedo*=1.+paper*(kind==0?.22:.20);
       if(kind==0){
         float u=abs(norm.x)>.5?pos.z:pos.x;
-        albedo*=mix(1.,damask(vec2(u,pos.y)),.76*(1.-smoothstep(5.,16.,d)));
+        float wave=texture2D(oxideTex,vec2(u*.185,pos.y*.34)).g-.45;
+        float ribbon=u+.006*wave+.0015*sin(pos.y*5.+u*1.6);
+        float paperRoll=hash(vec2(floor(ribbon/1.3+.647),floor((pos.x+pos.z-u)*.7)));
+        albedo*=mix(1.,damask(vec2(ribbon,pos.y*.91)),.96*(1.-smoothstep(5.,17.,d)));
+        albedo*=1.+wave*.083+.052*(paperRoll-.5);
+        float wetLine=(1.-smoothstep(.0,.43+wave*.4,pos.y))*(.14+.25*abs(wave));
+        albedo*=1.-vec3(.68,.8,1.)*wetLine;
         albedo*=.955+.045*smoothstep(.0,.31,pos.y);
-        float seam=abs(fract(u/1.3+.147)-.5);
-        albedo*=1.-.065*(1.-smoothstep(.001,.004+fwidth(seam),seam));
+        float seam=abs(fract(ribbon/1.3+.147)-.5);
+        albedo*=1.-.114*(1.-smoothstep(.001,.003+fwidth(seam),seam));
+        n=normalize(n+tu*.08*(1.-smoothstep(.0,.011+fwidth(seam),seam)));
       }else{
         vec2 grid=abs(fract(pos.xz/.65)-.5)*.65;
         float seam=min(grid.x,grid.y);
@@ -606,16 +694,18 @@ void main(){
       vec2 travel=amp*vec2(dot(ray,tu),dot(ray,tv))/ndv;
       vec2 offset=uv-travel*.47;
       float layer=0.,err=1.,prev=1.;
-      for(int k=0;k<12;k++){
+      float layers=cinema>.5?26.:12.;
+      for(int k=0;k<26;k++){
+        if(float(k)>=layers)break;
         prev=err;
         err=1.-textureGrad(heightTex,offset,dx,dy).r-layer;
         if(err<=0.)break;
-        offset+=travel/11.;
-        layer+=1./11.;
+        offset+=travel/(layers-1.);
+        layer+=1./(layers-1.);
       }
       float edge=clamp(-err/max(.0001,prev-err),0.,1.);
-      uv=offset-travel*edge/11.;
-      relief=(.5-layer+edge/11.)*(1.-smoothstep(3.1,7.5,d));
+      uv=offset-travel*edge/(layers-1.);
+      relief=(.5-layer+edge/(layers-1.))*(1.-smoothstep(3.1,7.5,d));
     }
     vec3 sampleColor=textureGrad(colorTex,uv,dx,dy).rgb;
     float lum=dot(sampleColor,vec3(.32,.53,.15));
@@ -646,6 +736,28 @@ void main(){
         smoothstep(.54,.82,run*.64+.48*stains)*smoothstep(roomHeight-1.38,roomHeight,pos.y);
       albedo*=mix(vec3(1.),vec3(.52,.465,.397),min(.32,damp*.33));
       rough=mix(rough,.27,sat(damp*.26));
+      if(level==5){
+        // 火舌沿卷宗架背墙上升，灰痕积在顶板与墙交界处。
+        float burn=smoothstep(.37,.68,.62*pores+.51*stains+.25*run);
+        float smoke=smoothstep(roomHeight-1.3*burn-.19,roomHeight,pos.y);
+        albedo*=mix(vec3(1.),vec3(.31,.251,.214),burn*smoke);
+        rough=mix(rough,.92,smoke);
+      }
+      if(level==1||level==6){
+        float seam=abs(fract(u/2.6+.25)-.5);
+        float drip=(1.-smoothstep(.02,.11,seam))*smoothstep(.25,.67,run+fine*.26);
+        float pipe=abs(roomHeight-pos.y-.37);
+        float wet=drip*smoothstep(.0,.46,pos.y)*smoothstep(.0,.61,roomHeight-pos.y);
+        albedo*=mix(vec3(1.),vec3(.43,.35,.22),wet*.79);
+        contact*=1.-.39*(1.-smoothstep(.11,.49,pipe))*abs(norm.x);
+        rough=mix(rough,.262,wet);
+        if(level==1) {
+          float mortar=abs(fract(pos.y/.093)-.5);
+          float joint=abs(fract(u/.247+.5*mod(floor(pos.y/.093+.5),2.))-.5);
+          float brick=smoothstep(.024,.078,min(mortar,joint*2.5));
+          albedo*=mix(.76+.14*pores,1.,mix(1.,brick,1.-smoothstep(2.,7.,d)));
+        }
+      }
       if(level==7){
         float ink=damask(vec2(u,pos.y));
         albedo*=ink;
@@ -679,15 +791,66 @@ void main(){
       float rubbed=texture2D(oxideTex,pos.xz*.235).r;
       float stain=smoothstep(.31,.81,dampMask*.63+rubbed*.53+pores*.11);
       albedo*=mix(vec3(1.),vec3(.62,.66,.60),stain*.22);
-      if(level==2||level==3)gloss=.38;
-      else if(level!=0&&level!=7)gloss=.14;
-      if(level==3){
+      // 低处积水、养护蜡和混凝土磨面。法线和反射清晰度同时受湿膜影响。
+      float film=smoothstep(level==3?.34:.31,level==3?.56:.72,.58*dampMask+.28*rubbed+.29*pores);
+      gloss=.12;
+      if(level==4||level==1){
+        vec2 tc=pos.xz/(level==4?.48125:.55);
+        vec2 tile=fract(tc)-.5, edge=.5-abs(tile);
+        float joint=min(edge.x,edge.y);
+        float aa=clamp(fwidth(joint),.001,.06);
+        float lip=1.-smoothstep(.002-aa,.013+aa,joint);
+        float finish=hash(floor(tc));
+        vec2 bevel=sign(tile)*(1.-smoothstep(vec2(.006),vec2(.031+aa),edge));
+        n=normalize(mix(vec3(0.,1.,0.),n,.37)+vec3(bevel.x,0.,bevel.y)*.137);
+        albedo*=(1.-lip*.22)*(.943+.102*finish);
+        rough=level==4?mix(.22,.48,.44*finish+.56*(1.-film)):mix(.32,.63,rubbed);
+        rough=mix(rough,.84,lip);
+        gloss=(level==4?.32:.185)*(1.-lip);
+        metal=.014;
+      }else if(level==8){
+        // 交错木条沿各自的纹理方向反射，漆膜在人走过的过道被磨薄。
+        vec2 grain=vec2(pos.x+pos.z,pos.x-pos.z)*.7071;
+        vec2 board=floor(grain/.78);
+        if(mod(board.x+board.y,2.)>.5) grain=grain.yx;
+        float fibre=texture2D(oxideTex,grain*vec2(.13,3.2)).g;
+        float path=1.-smoothstep(.57,1.74,abs(pos.x-29.9));
+        albedo*=.87+.285*fibre;
+        rough=clamp(.212+.19*fibre+.191*path,.25,.59);
+        gloss=.317-.094*path;
+      }else if(level==5){
+        float track=abs(fract(pos.x/2.6)-.5);
+        float polish=1.-smoothstep(.06,.37,track+.24*pores);
+        rough=mix(.739,.397,polish);
+        gloss=.095+.135*polish;
+        albedo*=.87+.125*polish+.103*pores;
+      }else if(level==6){
+        vec2 panel=pos.xz/vec2(1.3,.65);
+        vec2 margin=abs(fract(panel+.5)-.5)*vec2(1.3,.65);
+        float lip=1.-smoothstep(.002,.008+fwidth(panel.y)*.3,min(margin.x,margin.y));
+        float oil=smoothstep(.38,.66,.57*pores+.69*dampMask);
+        rough=mix(.574,.238,oil)+.21*lip;
+        metal=.45;gloss=.23+.14*oil;
+        albedo*=vec3(.95,.949,.918)*(1.-.36*lip-.18*oil);
+      }else if(level==3){
+        if(cinema>.5){
+          // 地坪低洼处积水，薄水膜将水泥凹凸填平，积水边缘仍保留轮胎印。
+          vec2 bay=pos.xz*vec2(.094,.151);
+          float sink=texture2D(oxideTex,bay+.763).r;
+          float pool=smoothstep(.391,.473,.74*sink+.26*pores+.138*rubbed);
+          film=max(film,pool);
+          albedo*=1.-.23*pool;
+          contact*=1.-.143*pool;
+        }
+        rough=mix(.775,.137,film);
+        gloss=.065+.45*film;
+        if(cinema>.5)rough=mix(rough,.088,film*film);
+        n=normalize(mix(n,vec3(0.,1.,0.),.18+.77*film));
+        albedo*=1.-.18*film;
         vec2 stripe=abs(fract(pos.xz/vec2(5.2,7.8)+vec2(0.,.15))-.5);
-        if(stripe.x>.492&&stripe.y<.28)albedo+=vec3(.38,.34,.23)*lum;
-      }
-      if(level==2){
-        float rip=sin(pos.x*5.+clock*1.7+sin(pos.z*4.+clock))*.12+sin(pos.z*11.+clock)*.046;
-        n=normalize(n+vec3(rip,0.,sin(pos.z*7.+clock+pos.x)*.13));
+        if(stripe.x>.491&&stripe.y<.28)albedo+=vec3(.36,.31,.17)*lum*smoothstep(.19,.52,fine);
+        float groove=min(abs(fract(pos.x/5.2)-.5),abs(fract(pos.z/5.2)-.5));
+        albedo*=1.-.28*(1.-smoothstep(.0005,.0019+fwidth(groove),groove));
       }
     }
     if(kind==2){
@@ -712,18 +875,81 @@ void main(){
     float paint=smoothstep(.09,.38,base.r-base.g);
     float damage=smoothstep(.058,.287,spot.r-spot.g)*(.7-.52*paint);
     albedo=base*(.804+spot.g*.478);
-    albedo=mix(albedo,spot*vec3(.84,.69,.54),damage*(level==7?.09:.26));
+    albedo=mix(albedo,spot*vec3(.84,.69,.54),damage*(level==7?.09:.17));
     n=normalize(n+vec3(oxide.x,oxide.y,oxide.x)*(level==7?.049:.083+.13*damage));
     contact=.53+.47*arm.r;
     rough=clamp(.23+arm.g*.64-.17*paint,.18,.9);
     metal=arm.b*.42;
     gloss=.084+.16*paint;
-    {
+    if(level==8 && pos.z<15.64 && pos.z>7.77 && abs(pos.y-.72)<.033 && abs(n.y)>.9){
+      float fibre=texture2D(oxideTex,pos.xz*vec2(.174,5.)).g;
+      albedo=base*(.79+.49*fibre);
+      rough=.23+.217*fibre;gloss=.38;metal=0.;
+    }else if(level==2 && base.b>base.r+.04){
+      rough=.155+arm.g*.158;metal=.82;gloss=.48;
+    }else{
       albedo=mix(albedo,base,.4);
       albedo=mix(albedo,vec3(dot(albedo,vec3(.3,.59,.11))),.14);
       rough=mix(.79,rough,.28);
       metal*=.52;
       gloss*=.55;
+    }
+  }
+  if(kind==0 || kind==5){
+    vec2 wallUV=vec2(abs(norm.x)>.5?pos.z:pos.x,pos.y);
+    vec3 flake=texture2D(oxideTex,wallUV*vec2(.312,.178)+.447).rgb;
+    float split=texture2D(oxideTex,wallUV*vec2(1.117,.193)).g;
+    float leak=texture2D(oxideTex,wallUV*vec2(.132,.27)).r;
+    float end=1.-smoothstep(.0,.87,min(roomHeight-pos.y,pos.y));
+    float field=.39*leak+.41*flake.r+.28*split+.132*end;
+    float run=texture2D(oxideTex,wallUV*vec2(.081,.32)+.137).g;
+    float damage=smoothstep(.384,.714,run*.73+leak*.41)*(.35+.65*end);
+    albedo*=mix(vec3(1.),vec3(.589,.507,.436),damage);
+    if(level==2){
+      float glaze=smoothstep(1.89,2.01,pos.y+.12*split);
+      albedo=mix(albedo,vec3(.72,.689,.565)*(.55+.47*run+.25*split),glaze*.69);
+      rough=mix(rough,.773,glaze);
+    }
+    float exposed=smoothstep(.698,.741,field);
+    float lip=smoothstep(.661,.697,field)-exposed;
+    albedo*=1.-lip*.28;
+    albedo=mix(albedo,flake*vec3(.77,.674,.571),exposed*(level==0?.41:.69));
+    rough=mix(rough,.91,exposed);
+    contact*=1.-.21*end*split;
+  }
+  // 返潮从地脚、顶板接缝及排水带开始。让实测裂纹只在局部脱层。
+  if(cinema>.5 && (kind==0 || kind==5 || kind==2 || kind==1)){
+    bool above=kind==2;
+    bool under=kind==1;
+    vec2 surface=(above||under)?pos.xz:vec2(abs(norm.x)>.5?pos.z:pos.x,pos.y);
+    vec2 seed=vec2(float(level)*.413,float(level)*.762)+.12*floor((pos.x+pos.z-surface.x)*.3846)*vec2(float(!above&&!under),0.);
+    vec2 q=surface+seed;
+    vec3 patina=texture2D(oxideTex,q*vec2(.087,.13)).rgb;
+    float dust=texture2D(oxideTex,q*.38+.7).g;
+    float wetArea=smoothstep(.22,.58,.84*patina.r+.26*dust-.33*patina.b);
+    float runoff=texture2D(oxideTex,q*vec2(1.89,.123)+.317).g;
+    if(under){
+      if(level!=2){
+        // 地坪与短绒只在局部泛黄，细小污点不跟随相机。
+        float scuff=texture2D(oxideTex,q*vec2(.97,1.17)).r;
+        float rim=smoothstep(.33,.5,patina.g*.61+dust*.36+scuff*.23);
+        float stain=(1.-smoothstep(.165,.31,dust))*(.24+.72*wetArea);
+        float mark=.18*stain+.39*wetArea*(1.-rim)*(.38+scuff);
+        albedo*=1.-vec3(.74,.92,1.08)*mark;
+      }
+    }else{
+      float edge=above?0.:1.-smoothstep(.0,.92,min(pos.y,roomHeight-pos.y));
+      float delamination=smoothstep(.19,.53,wetArea*.42+.36*edge+.245*dust-.12*runoff);
+      vec2 scale=vec2(.293,.333);
+      vec3 chip=texture2D(spallTex,q*scale+.031*patina.rg).rgb;
+      float fissure=1.-smoothstep(.355,.568,chip.r);
+      float breakOff=(1.-smoothstep(.094,.183,chip.r-chip.g))*delamination;
+      float dampSeam=delamination*(.72*fissure+.26*runoff+.32*(1.-dust));
+      float strength=above?(level==0?.24:.47):(level==0?.44:level==7?.36:.89);
+      if(level==2)strength*=mix(.43,1.,smoothstep(1.68,2.04,pos.y));
+      albedo*=1.-min(.76,dampSeam*strength)*vec3(.87,.94,1.);
+      albedo=mix(albedo,vec3(.429,.368,.304)*(.58+.82*dust),breakOff*strength);
+      rough=mix(rough,.92,breakOff*strength);
     }
   }
   float incidence=max(.0,dot(-ray,n));
@@ -735,6 +961,19 @@ void main(){
   torch*=.92+.08*cos(acos(clamp(cone,-1.,1.))*47.);
   if(throwShadow>.5 && torch>.004)torch*=1.-.87*occluded(torchDepth,torchMatrix,pos,normalize(norm),torchSource,.00196);
   vec3 tint=vec3(1.,.962,.87)*torch;
+  // 从已绘制的灯光深度反推第一处命中面。复用同一帧的遮挡，不从 CPU 回读像素。
+  if(ultra>.5 && throwShadow>.5 && d<10.){
+    float depthZ=texture2D(torchDepth,vec2(.5)).r;
+    float reach=.085*22./max(.085,22.-depthZ*(22.-.085));
+    vec3 centerRay=normalize(cameraPosition+aim*5.4-torchSource);
+    vec3 delta=torchSource+centerRay*max(.0,reach-.19)-pos;
+    float range2=dot(delta,delta);
+    float hit=max(.0,dot(n,delta)*inversesqrt(range2+.04));
+    vec3 bounce=level==2?vec3(.48,.803,.819):level==4?vec3(.67,.814,.658):
+                level==0?vec3(1.,.748,.356):vec3(.93,.696,.461);
+    float fall=(1.-smoothstep(5.,9.,reach))*(1.-smoothstep(8.,10.,d));
+    tint+=flash*hit*bounce*fall*.365/(1.+range2*1.93);
+  }
   if(scoutPower>.001){
     vec3 toWall=pos-scout;
     float fall=dot(toWall,toWall);
@@ -750,6 +989,23 @@ void main(){
     tint+=vec3(1.,.924,.746)*lamp*1.35/(1.+.095*dot(rd,rd));
   }
   vec3 lamps=light*sceneLight;
+  vec3 shaftLight=vec3(0.);
+  if(level!=9 && kind!=4){
+    vec3 windowRay=sideLight(pos+norm*.018,n);
+    vec3 hue=(level==4||level==1||level==3)?vec3(.69,.843,1.):vec3(1.,.736,.434);
+    lamps+=sceneLight*hue*(windowRay.y*1.76+windowRay.z*.47);
+    if(ultra>.5 && level!=0){
+      float lengthRay=min(13.,d);
+      float sum=0.;
+      float slices=cinema>.5?22.:6.;
+      for(int k=0;k<22;k++){
+        if(float(k)>=slices)break;
+        vec3 sampleAt=cameraPosition+ray*((float(k)+.5)*lengthRay/slices);
+        sum+=sideLight(sampleAt,vec3(0.)).x;
+      }
+      shaftLight=hue*sceneLight*((cinema>.5?.116:.0582)*lengthRay*sum/slices);
+    }
+  }
   if(level==2 && kind!=4) {
     vec2 projected=pos.xz+(roomHeight-pos.y)*vec2(.61,-.27);
     vec2 cell=projected/2.6;
@@ -758,7 +1014,10 @@ void main(){
     float sun=texture2D(skylights,sunlightUV/floorSize).r;
     float softSun=texture2D(skylights,cell/floorSize).r;
     float weight=clamp(dot(n,normalize(vec3(.61,1.,-.27))),0.,1.);
-    vec3 radiance=vec3(1.,.936,.796)*(sun*.51+softSun*.31)*weight;
+    vec2 pane=abs(fract(cell*vec2(4.,2.)+.5)-.5)*vec2(.65,1.3);
+    float penumbra=.014+max(0.,roomHeight-pos.y)*.006+min(.08,length(fwidth(projected)));
+    float glass=smoothstep(.009,.032+penumbra,min(pane.x,pane.y));
+    vec3 radiance=vec3(1.,.839,.614)*(sun*(.26+.79*glass)+softSun*.16)*weight;
     float breadth=clamp(1.-abs(.47-pos.y)*.45,0.,1.);
     lamps=lamps*vec3(1.075,1.026,1.)+sceneLight*(radiance+vec3(.023,.051,.048)*breadth);
     if(kind==1)lamps=lamps*.87+vec3(.025,.035,.032);
@@ -768,11 +1027,14 @@ void main(){
     vec2 stepUV=(ray.xz-ray.y*vec2(.61,-.27))*min(d*.25,2.6)/2.6;
     float haze=texture2D(skylights,shaft/floorSize).r*.42+
        .29*(texture2D(skylights,(shaft-stepUV)/floorSize).r+texture2D(skylights,(shaft+stepUV)/floorSize).r);
-    tint+=vec3(.098,.130,.117)*haze*min(1.,d*.16);
+    tint+=vec3(.148,.138,.108)*haze*min(1.,d*.16);
   }else if(level==0){
     vec2 bay=pos.xz/2.6;
-    float bank=hash(floor(bay*.5));
-    lamps*=.99+.02*bank;
+    vec2 corner=floor(bay*.5), f=smoothstep(vec2(.0),vec2(1.),fract(bay*.5));
+    float bank=mix(mix(hash(corner),hash(corner+vec2(1.,0.)),f.x),
+                   mix(hash(corner+vec2(0.,1.)),hash(corner+vec2(1.,1.)),f.x),f.y);
+    lamps*=.823+.241*bank;
+    if(kind==1)lamps*=.92+.087*clamp(dot(light,vec3(.37,.47,.16)),.0,1.);
     if(omen.w>0.)lamps*=1.-omen.w*(.18+.72*smoothstep(-1.,.55,cos(length(pos.xz-omen.xy)*.91-omen.z*1.8+bank*.3)));
   }else if(level==4){
     float shade=.5+.5*sin(pos.x*.59+pos.z*.617);
@@ -787,11 +1049,11 @@ void main(){
     }
   }else if(level==7){
     float rim=.5+.5*cos((pos.x+pos.z)*1.207);
-    lamps*=mix(vec3(.91,.79,.73),vec3(1.085,1.03,.938),rim);
+    lamps*=mix(vec3(.96,.88,.81),vec3(1.045,1.015,.966),rim);
     lamps+=vec3(.008,.017,.033)*(1.-rim);
     float sconce=exp(-pow(abs(pos.y-1.75),2.)*1.21);
     lamps*=.84+.22*sconce+.1*rim;
-    lamps+=sceneLight*vec3(.093,.038,.006)*rim*sconce;
+    lamps+=sceneLight*vec3(.08,.043,.016)*rim*sconce;
     if(omen.w>0.){
        float slat=dot(pos.xz-omen.xy,drift)+pos.y*.85-omen.z*.93;
        tint+=vec3(.41,.218,.073)*omen.w*pow(.5+.5*cos(slat*3.),8.);
@@ -827,7 +1089,14 @@ void main(){
   }else if(level==8){
     vec2 marks=mod(pos.xz+vec2(pos.y*.48,0.)+vec2(3.9,2.6),vec2(7.8,5.2))-vec2(3.9,2.6);
     float stage=exp(-dot(marks,marks)*.58);
-    lamps*=.77+.43*stage;
+    lamps*=.68+.49*stage;
+    if(pos.z<23. && pos.z>6. && abs(pos.x-29.9)<15.){
+      float h=max(0.,4.744-pos.y);
+      float lampID=clamp(floor((pos.x-29.9)/(3.4+.08*h)+.5),-3.,3.);
+      vec2 axis=vec2(29.9+lampID*(3.4+.08*h),14.41+.411*h);
+      float beam=1.-smoothstep(.32+.138*h,.36+.344*h,length(pos.xz-axis));
+      tint+=vec3(.88,.512,.216)*beam*sceneLight;
+    }
     tint+=vec3(.12,.059,.012)*stage*sceneLight;
     if(omen.w>0.){
       vec2 q=pos.xz-omen.xy-drift*(2.+sin(omen.z));
@@ -865,6 +1134,16 @@ void main(){
       float ndl=dot(l,n);
       if(i==0)bulb=l;
       if(ndl>0.){
+        // 矩形灯罩的镜像投影沿地面拉长，粗糙处高光更宽更弱。
+        if(kind==1 && gloss>.06 && level!=2){
+          vec3 reflected=reflect(ray,n);
+          vec2 delta=incident.xz-reflected.xz*incident.y/max(.075,reflected.y);
+          vec2 spread=vec2(.63,.23)+rough*vec2(.58,.26);
+          vec2 err=max(abs(delta)-spread,vec2(0.));
+          float tail=exp(-dot(err,err)/(.062+rough*rough*(1.9+.096*len2)));
+          float gain=(.12+.56*pow(1.-max(.0,dot(n,-ray)),2.))*(1.-rough);
+          sheen+=practicalTints[i]*source.w*tail*gain*gloss*1.64;
+        }
         float tight=mix(122.,12.,rough);
         vec3 h=normalize(l-ray);
         float scale=pow(max(0.,dot(n,h)),tight)*(1.-.8*rough);
@@ -899,6 +1178,29 @@ void main(){
   vec3 color=albedo*(lamps*(1.+slope*.63)+tint)*contact;
   color+=kSpec*contact*(spec*lamps+(.08+.86*pow(incidence,shininess))*torch);
   color+=(sheen*contact+scatter)*sceneLight;
+  if(cinema>.5&&level!=9&&kind!=4){
+    // 手电和局部光源保持高光细节，降低背光区域的环境填充。
+    float key=dot(light,vec3(.3,.58,.12));
+    float spill=smoothstep(.18,.87,key);
+    float gain=mix(.72,1.083,spill);
+    gain=mix(gain,1.,smoothstep(.04,.64,torch+dot(shaftLight,vec3(.4,.5,.1))));
+    color*=mix(vec3(.903,.971,1.03),vec3(1.035,1.012,.979),spill)*gain;
+    if(level==0){
+      float down=abs(pos.y-roomHeight);
+      float cushion=0.;
+      // 根据固定灯位采样，玩家转身或最近的五盏灯换位时，地面的亮斑不会跳变。
+      vec2 center=floor(pos.xz/2.6)+.5;
+      for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+        vec2 cell=center+vec2(float(i),float(j));
+        vec2 offset=cell*2.6-pos.xz;
+        float energy=texture2D(skylights,cell/floorSize).r*1.275;
+        cushion+=energy*exp(-dot(offset,offset)*.379)*(.57+.43*abs(n.y));
+      }
+      float direct=dot(light,vec3(.29,.58,.13));
+      color*=.871+.094*smoothstep(.41,.77,direct);
+      color+=albedo*vec3(.199,.176,.115)*cushion*sceneLight*contact*(.83+.18*exp(-down));
+    }
+  }
   if(level==7&&scoutPower>.05){
      // 沿视线积分提灯的半透明光锥，视线在实体墙面截止。
      vec3 origin=cameraPosition-scout;
@@ -918,11 +1220,35 @@ void main(){
     vec2 uv2=proj.xy/proj.w*.5+.5+n.xz*(level==2?.04:.028);
     vec3 reflection=texture2D(mirrorTex,clamp(uv2,.003,.997)).rgb;
     float slick=level==2?1.:smoothstep(.18,.71,texture2D(oxideTex,pos.xz*.23+.33).r);
+    if(cinema>.5){
+      // 反射核按视角拉长。水波保留清晰倒影，干燥的地坪只保留宽光带。
+      vec2 radius=vec2(.023,.086)*rough*rough*(.42+.58*incidence);
+      vec2 turn=vec2(.307,.952);
+      vec3 imageSum=reflection*2.;
+      for(int k=0;k<14;k++){
+        vec2 delta=turn*radius*sqrt((float(k)+.5)/14.);
+        imageSum+=texture2D(mirrorTex,clamp(uv2+delta,.002,.998)).rgb;
+        turn=mat2(-.73737,.67549,-.67549,-.73737)*turn;
+      }
+      reflection=imageSum/16.;
+    }
     if(level==2){
       float coast=clamp(.04+.94*pow(1.-incidence,3.1),.095,.94);
+      if(cinema>.5)coast=.145+.802*pow(1.-incidence,2.33);
       color=mix(color,reflection*vec3(.924,.977,.993),wet*coast);
       color+=reflection*.07;
-    }else color=mix(color,reflection,(.33+.67*slick)*wet*(.23+.64*pow(1.-incidence,2.)));
+    }else{
+      vec2 blur=vec2(.002,.016)*rough*rough;
+      if(ultra>.5&&cinema<.5)reflection=reflection*.44+.28*(texture2D(mirrorTex,clamp(uv2+blur,.003,.997)).rgb+texture2D(mirrorTex,clamp(uv2-blur,.003,.997)).rgb);
+      float weight=(1.-smoothstep(.36,.85,rough))*(.45+.55*slick)*(.29+.71*pow(1.-incidence,2.));
+      if(cinema>.5){
+        weight=(1.-smoothstep(.29,.81,rough))*(.63+.37*slick)*(.306+.68*pow(1.-incidence,2.16));
+        if(level==3) weight=max(weight,(1.-smoothstep(.113,.32,rough))*(.42+.46*pow(1.-incidence,1.7)));
+        float streak=smoothstep(.54,.98,max(reflection.r,max(reflection.g,reflection.b)));
+        color+=reflection*streak*wet*(1.-rough)*.18;
+      }
+      color=mix(color,reflection,wet*weight);
+    }
   }
   if(kind==4)color=base*(1.-.22*flicker)*mix(vec3(1.),vec3(.14,.11,.09),emergency);
   if(kind==4&&omen.w>0.){
@@ -963,6 +1289,35 @@ void main(){
   if(ultra>.5&&level!=9&&kind!=4&&(keyPower>.01||throwShadow>.5)){
     color+=lightInAir(ray,d);
   }
+  if(kind==4&&level!=9&&abs(norm.y)<.01){
+    vec2 pane=vec2(pos.x+pos.z,pos.y);
+    float dirt=texture2D(oxideTex,pane*vec2(.43,.219)).g;
+    float streak=texture2D(oxideTex,pane*vec2(.163,.09)).r;
+    float veil=texture2D(oxideTex,pane*vec2(.408,.082)).g;
+    float smearMask=smoothstep(.47,.79,.56*veil+.42*streak+.23*dirt);
+    if(vUv.x>.5 && level==2 && cinema>.5){
+      // 用穿过玻璃的视线与窗外的树冠平面求交。窗口和水中虚像共用同一组世界坐标。
+      vec2 horizontal=vec2(norm.z,-norm.x);
+      float x=dot(pos.xz,horizontal);
+      vec2 sight=vec2(dot(ray.xz,horizontal),ray.y)/max(.09,-dot(norm,ray));
+      vec2 outside=vec2(x,pos.y-1.38)+sight*4.6;
+      vec2 glassUV=vec2((mod(x,2.6)-1.3)/.354,(pos.y-1.27)*7./(roomHeight-1.598));
+      vec2 part=fract(glassUV);
+      float corner=length(part-.5);
+      float frost=hash(floor(glassUV)+.4+floor(x/2.6)*7.);
+      float crust=smoothstep(.31,.734,corner+.24*smearMask+.23*veil);
+      vec2 distortion=vec2(dirt,streak)-.45;
+      vec2 treeUV=vec2(.642+.0184*outside.x,.518+.031*outside.y)+distortion*.0038;
+      vec3 leaves=texture2D(outsideTex,vec2(treeUV.x,clamp(treeUV.y,.494,.853)),.58+2.8*crust).rgb;
+      float lum=dot(leaves,vec3(.26,.65,.09));
+      vec3 trans=mix(leaves,vec3(lum),.69)*vec3(1.51,1.32,1.07);
+      trans+=vec3(.33,.287,.22)*smoothstep(.44,.84,lum);
+      vec3 glow=mix(trans,vec3(1.24,1.13,.92),.19+crust*.36+.22*frost);
+      color*=glow*(1.01-.25*crust);
+    }
+    color*=(.89+.27*dirt)*mix(vec3(1.),vec3(.461,.414,.33),smearMask*.82);
+  }
+  color+=shaftLight;
   color*=exposure;
   if(level!=2 && kind!=4){
     vec3 high=max(vec3(0.),color-.69);
@@ -982,10 +1337,21 @@ void main(){
   }
   color=clamp(color,0.,1.28);
   color=mix(color,1.-.21*exp(-max(color-.79,vec3(0.))*4.76),step(.79,color));
-  float distanceFog=1.-exp(-d*d*(level==2?.00068:level==0?.00104:.00112));
-  color=mix(color,fog*(.78+.22*sceneLight),max(distanceFog,smoothstep(26.,36.,d)));
+  float distanceFog=1.-exp(-d*d*(level==2?.00052:level==0?.00089:.00089));
+  color=mix(color,fog*(.62+.21*sceneLight),max(distanceFog,smoothstep(26.,36.,d)));
   color+=(hash(gl_FragCoord.xy+floor(clock*21.))-.5)*grain;
-  gl_FragColor=vec4(color,1.);
+  // 离屏主画面的 alpha 为镜面遮罩。哑光、地毯、灯管与已做平面反射的地面不参与屏幕空间追踪。
+  float mirrorMask=0.;
+  if(cinema>.5 && level!=9 && d<18.){
+    if((kind==0||kind==5)&&(level==2||level==4||level==7||level==8)){
+      float coat=level==2?.74:level==4?.46:.31;
+      mirrorMask=coat*(1.-smoothstep(1.19,level==2?2.35:1.38,pos.y));
+    } else if(kind==3){
+      mirrorMask=clamp(.21+.58*metal-.13*rough,0.,.68);
+    }
+    mirrorMask*=1.-smoothstep(10.,18.,d);
+  }
+  gl_FragColor=vec4(color,1.-mirrorMask);
 }`
 export function batches(env, tex, uniforms, scene) {
   const data = Array.from({ length: 6 }, () => ({
@@ -1047,7 +1413,7 @@ export function batches(env, tex, uniforms, scene) {
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(mat)
       n.fromBufferAttribute(normal, i).applyQuaternion(q)
-      vertex(k, v.x, v.y, v.z, n.x, n.y, n.z, 0, 0, color, fixed)
+      vertex(k, v.x, v.y, v.z, n.x, n.y, n.z, lit === 'pane' ? 1 : 0, 0, color, fixed)
     }
     if (geo.index) for (const index of geo.index.array) a.idx.push(start + index)
     else for (let i = 0; i < position.count; i++) a.idx.push(start + i)
@@ -1087,6 +1453,8 @@ export function batches(env, tex, uniforms, scene) {
           roomHeight: { value: env.h },
           heightTex: { value: tex[name + '-height'] },
           armTex: { value: tex[name + '-arm'] },
+          outsideTex: { value: tex.outside || tex.rusty_metal_04 },
+          spallTex: { value: tex.spall || tex.peeling_painted_wall },
           oxideTex: { value: tex.rusty_metal_04 },
           oxideN: { value: tex['rusty_metal_04-n'] },
           oxideArm: { value: tex['rusty_metal_04-arm'] },

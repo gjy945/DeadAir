@@ -37,7 +37,9 @@ export function features(map, cell) {
     [0, -1],
   ]
   const flat = (p) =>
-    at(p.i, p.j) === '.' && map.gates.every((g) => Math.abs(g.i - p.i) + Math.abs(g.j - p.j) > 2)
+    at(p.i, p.j) === '.' &&
+    !map.roomAt(p.i, p.j) &&
+    map.gates.every((g) => Math.abs(g.i - p.i) + Math.abs(g.j - p.j) > 2)
   const key = (x, z) => Math.floor(x / cell) + Math.floor(z / cell) * w
   const cellAt = (x, z) => list[byCell[key(x, z)]]
   const touched = (x, z) => nearby[key(x, z)] || empty
@@ -114,6 +116,7 @@ export function features(map, cell) {
           while (
             count < 28 &&
             at(p.i + dx * count, p.j + dz * count) === '.' &&
+            !map.roomAt(p.i + dx * count, p.j + dz * count) &&
             map.district(p.i + dx * count, p.j + dz * count) === z
           )
             count++
@@ -213,13 +216,26 @@ export function features(map, cell) {
     }
   }
 
+  // 旧防火门的编号保留在前。每张门牌对应一个有实际进深的房间。
+  for (const room of map.rooms) {
+    const { i, j, dx, dz, sector } = room
+    const f = mark({ i, j, x: (i + 0.5) * cell, z: (j + 0.5) * cell }, 'ward', dx, dz, {
+      sector,
+      room,
+      number: doors.length,
+    })
+    doors.push(f)
+  }
   const closed = new Uint8Array(w * h)
   let opened = []
   const setDoors = (values) => {
     opened = values || []
     for (const gate of doors) closed[gate.j * w + gate.i] = opened.includes(gate.number) ? 0 : 1
   }
-  setDoors([])
+  const initialDoors = doors
+    .filter((d) => d.room && (d.room.index === 1 || (idx === 3 && d.room.index === 2)))
+    .map((d) => d.number)
+  setDoors(initialDoors)
   function hits(x, z, crawl = false) {
     const a = cellAt(x, z)
     if (!a) return false
@@ -231,7 +247,11 @@ export function features(map, cell) {
         Math.abs((x - a.x) * a.dz - (z - a.z) * a.dx) < width && (x - a.x) * a.dx + (z - a.z) * a.dz < depth
       )
     }
-    if (a.kind === 'ward' && closed[a.j * w + a.i]) return Math.abs((a.x - x) * a.dx + (a.z - z) * a.dz) < 0.11
+    if (a.kind === 'ward') {
+      const normal = Math.abs((a.x - x) * a.dx + (a.z - z) * a.dz)
+      const side = Math.abs((a.x - x) * a.dz - (a.z - z) * a.dx)
+      return normal < 0.13 && (closed[a.j * w + a.i] || (!!a.room && side > 0.72))
+    }
     if (a.kind === 'pipes' && !crawl) return Math.abs((a.x - x) * a.dx + (a.z - z) * a.dz) < 0.48
     return false
   }
@@ -243,13 +263,13 @@ export function features(map, cell) {
     const minZ = Math.min(a.z, b.z) - 1.31,
       maxZ = Math.max(a.z, b.z) + 1.31
     for (const d of doors) {
-      if (d.x < minX || d.x > maxX || d.z < minZ || d.z > maxZ || !closed[d.j * w + d.i]) continue
+      if (d.x < minX || d.x > maxX || d.z < minZ || d.z > maxZ || (!d.room && !closed[d.j * w + d.i])) continue
       const normalA = (a.x - d.x) * d.dx + (a.z - d.z) * d.dz
       const normalB = (b.x - d.x) * d.dx + (b.z - d.z) * d.dz
       if (normalA * normalB > 0) continue
       const u = normalA === normalB ? 0.5 : normalA / (normalA - normalB)
       const lateral = (a.x + (b.x - a.x) * u - d.x) * d.dz - (a.z + (b.z - a.z) * u - d.z) * d.dx
-      if (Math.abs(lateral) <= half + 0.001) return true
+      if (Math.abs(lateral) <= half + 0.001 && (closed[d.j * w + d.i] || Math.abs(lateral) > 0.72)) return true
     }
     return false
   }
@@ -263,12 +283,26 @@ export function features(map, cell) {
         d = Math.hypot(x, z)
       if (d > 2.42 || (d > 0.1 && (x * sx + z * sz) / d < 0.44)) continue
       if (a.kind === 'ward') {
-        if (Math.abs(a.dz * x - a.dx * z) > 1.36) continue
+        if (Math.abs(a.dz * x - a.dx * z) > 1.28) continue
+        a.label = (closed[a.j * w + a.i] ? '开门' : '关门') + '　' + (a.room?.name || '防火门')
       } else if (a.dx * x + a.dz * z > 0 || Math.abs(a.dz * x - a.dx * z) > 1.19) continue
       return a
     }
   }
-  return { list, lanes, doors, byCell, touched, cellAt, closed, setDoors, hits, interact, intersectsDoor }
+  return {
+    list,
+    lanes,
+    doors,
+    initialDoors,
+    byCell,
+    touched,
+    cellAt,
+    closed,
+    setDoors,
+    hits,
+    interact,
+    intersectsDoor,
+  }
 }
 export function lanePosition(lane, q) {
   const d = lane.dx * (q.x - lane.x) + lane.dz * (q.z - lane.z)

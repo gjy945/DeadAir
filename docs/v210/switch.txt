@@ -1,0 +1,8 @@
+GPU ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+1.5 {"ultra":1,"viewport":1920,"material":2048,"cloth":2048,"beam":3072,"cast":4096,"reflect":2304,"samples":36,"webgl":0}
+1.25 {"ultra":1,"viewport":1600,"material":2048,"cloth":2048,"beam":1536,"cast":2048,"reflect":1536,"samples":24,"webgl":0}
+1 {"ultra":0,"viewport":1280,"material":1024,"cloth":1024,"beam":768,"cast":896,"reflect":480,"samples":12,"webgl":0}
+0.8 {"ultra":0,"viewport":1024,"material":1024,"cloth":1024,"beam":768,"cast":896,"reflect":480,"samples":7,"webgl":0}
+1.25 {"ultra":1,"viewport":1600,"material":2048,"cloth":2048,"beam":1536,"cast":2048,"reflect":1536,"samples":24,"webgl":0}
+1.5 {"ultra":1,"viewport":1920,"material":2048,"cloth":2048,"beam":3072,"cast":4096,"reflect":2304,"samples":36,"webgl":0}
+0.6 {"ultra":0,"viewport":768,"material":1024,"cloth":1024,"beam":768,"cast":896,"reflect":480,"samples":36,"webgl":0}

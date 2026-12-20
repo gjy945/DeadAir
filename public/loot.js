@@ -2,15 +2,86 @@ import { contactShade } from './grounding.js'
 import * as T from './vendor/three.module.min.js'
 import { supplies, available } from './supplies.js'
 import { len } from './levels.js'
+import { mergeGeometries } from './vendor/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js'
 
-export function furnish(scene, map, hand = false) {
-  const metal = new T.MeshStandardMaterial({ color: 0x555551, metalness: 0.7, roughness: 0.38 })
-  const rubber = new T.MeshStandardMaterial({ color: 0x292923, roughness: 0.71 })
+// 包装在手中与货架上共用印版。印刷、纸纤维和折线留在道具自身的 UV 空间。
+function printStock(title, small, color, foil = false) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1024
+  canvas.height = 256
+  const c = canvas.getContext('2d')
+  c.fillStyle = foil ? '#843f2b' : '#dfcc9f'
+  c.fillRect(0, 0, 1024, 256)
+  c.fillStyle = color
+  for (const y of [12, 23, 224, 235]) c.fillRect(0, y, 1024, y % 2 ? 3 : 6)
+  c.textAlign = 'center'
+  c.font = 'bold 86px "SimSun",serif'
+  c.fillText(title, 512, 139, 540)
+  c.font = 'bold 30px "SimSun",serif'
+  c.fillText(small, 512, 195, 550)
+  for (let i = 0; i < 28; i++) c.fillRect(832 + i * 4, 72, 1 + ((i * 7) % 3), 106)
+  c.font = 'bold 23px monospace'
+  c.fillText('98-10-17', 888, 204)
+  c.strokeStyle = color
+  c.lineWidth = 5
+  c.beginPath()
+  c.arc(127, 128, 66, 0, 2 * Math.PI)
+  c.stroke()
+  c.font = 'bold 74px serif'
+  c.fillText('局', 127, 151)
+  let seed = 98
+  const r = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296
+  for (let i = 0; i < 26000; i++) {
+    c.fillStyle = i % 3 ? '#2d190f21' : '#fff6cb3b'
+    c.fillRect(r() * 1024, r() * 256, r() * 4, r() * 2.6)
+  }
+  const map = new T.CanvasTexture(canvas)
+  map.anisotropy = 8
+  map.colorSpace = T.SRGBColorSpace
+  return new T.MeshStandardMaterial({ map, roughness: foil ? 0.39 : 0.79, metalness: foil ? 0.24 : 0 })
+}
+
+// 把瓶盖压纹、卷边、铆钉等小件按材质合批。
+function packParts(root) {
+  const groups = new Map()
+  for (const m of root.children) {
+    if (!m.isMesh || m.material.transparent || m.children.length || !m.geometry.index) continue
+    if (!groups.has(m.material)) groups.set(m.material, [])
+    groups.get(m.material).push(m)
+  }
+  for (const [mat, parts] of groups) {
+    if (parts.length < 2) continue
+    const geo = mergeGeometries(
+      parts.map((m) => {
+        m.updateMatrix()
+        return m.geometry.applyMatrix4(m.matrix)
+      }),
+    )
+    for (const m of parts) {
+      root.remove(m)
+      m.geometry.dispose()
+    }
+    root.add(new T.Mesh(geo, mat))
+  }
+}
+
+export function furnish(scene, map, hand = false, lantern) {
+  const metal = new T.MeshStandardMaterial({
+    color: 0x83827b,
+    metalness: 0.72,
+    roughness: 0.31,
+    envMapIntensity: 1.32,
+  })
+  const rubber = new T.MeshStandardMaterial({ color: 0x323431, roughness: 0.59 })
   const brass = new T.MeshStandardMaterial({ color: 0xb89357, metalness: 0.36, roughness: 0.48 })
   const wrap = new T.MeshStandardMaterial({ color: 0x944631, roughness: 0.46 })
   const glass = new T.MeshStandardMaterial({ color: 0x4d6960, roughness: 0.2 })
   const enamel = new T.MeshStandardMaterial({ color: 0xe6d4b1, roughness: 0.52 })
   const glow = new T.MeshStandardMaterial({ color: 0xffeed1, emissive: 0xffbf65, emissiveIntensity: 0.68 })
+  const label = printStock('杏 仁 水', '市 话 局 供 应 站   ·   350 mL', '#743928')
+  const wrapper = printStock('压 缩 口 粮', '花 生    •    麦 芽    /    75 g', '#efd69f', true)
+  const safety = printStock('应 急 信 号', '折弯启用   98 型   /   内供', '#623e31')
   const props = (
     hand
       ? ['lamp', 'water', 'bar', 'clicker', 'flare'].map((kind, id) => ({ id, x: 0, z: 0, kind }))
@@ -39,40 +110,135 @@ export function furnish(scene, map, hand = false) {
       box(glow, 0.065, 0.014, 0.013, 0, 0.49, 0.158)
     }
     if (o.kind === 'lamp') {
-      tube(rubber, 0.043, 0.048, 0.205, 0.66)
-      tube(metal, 0.071, 0.043, 0.06, 0.78)
-      tube(rubber, 0.074, 0.074, 0.038, 0.826)
-      tube(glow, 0.067, 0.067, 0.005, 0.846)
-      for (let j = 0; j < 7; j++) tube(j === 5 ? brass : metal, 0.048, 0.048, 0.008, 0.59 + j * 0.021)
-      box(wrap, 0.026, 0.042, 0.015, 0, 0.731, 0.044)
+      // 同一盏旧巡检灯。玻璃朝局部 +Z，提梁中心距底座 10.4 厘米。
+      const model = lantern.clone()
+      model.rotation.y = hand ? Math.PI : Math.PI / 2
+      model.position.set(0, hand ? 0.642 - 0.104 : 0.552, hand ? -0.036 : 0)
+      root.add(model)
+      const bulb = part(new T.CircleGeometry(0.032, 32), glow, 0, 0.106, 0.144, model)
+      bulb.renderOrder = 1
     } else if (o.kind === 'water') {
-      tube(glass, 0.061, 0.059, 0.2, 0.651)
-      tube(glass, 0.024, 0.061, 0.052, 0.776)
-      tube(enamel, 0.026, 0.026, 0.044, 0.817)
-      tube(enamel, 0.062, 0.062, 0.084, 0.668)
-      tube(wrap, 0.063, 0.063, 0.018, 0.695)
+      const profile = [
+        [0, 0.551],
+        [0.048, 0.551],
+        [0.053, 0.553],
+        [0.056, 0.559],
+        [0.056, 0.581],
+        [0.055, 0.59],
+        [0.055, 0.723],
+        [0.056, 0.731],
+        [0.055, 0.749],
+        [0.051, 0.758],
+        [0.028, 0.784],
+        [0.024, 0.793],
+        [0.024, 0.818],
+        [0, 0.818],
+      ]
+      part(
+        new T.LatheGeometry(
+          profile.map(([x, y]) => new T.Vector2(x, y)),
+          48,
+        ),
+        glass,
+        0,
+        0,
+        0,
+      )
+      tube(enamel, 0.025, 0.026, 0.035, 0.818)
+      for (let k = 0; k < 36; k++) {
+        const a = (k * Math.PI) / 18
+        box(enamel, 0.0019, 0.026, 0.002, 0.0258 * Math.sin(a), 0.82, 0.0258 * Math.cos(a)).rotation.y = a
+      }
+      for (const [r, y, m] of [
+        [0.025, 0.796, wrap],
+        [0.055, 0.739, glass],
+        [0.055, 0.576, glass],
+        [0.024, 0.832, enamel],
+      ]) {
+        part(new T.TorusGeometry(r, 0.0027, 8, 48), m, 0, y, 0).rotation.x = Math.PI / 2
+      }
+      part(new T.CylinderGeometry(0.0558, 0.0558, 0.12, 56, 1, true), label, 0, 0.674, 0).rotation.y =
+        Math.PI - 0.51
     } else if (o.kind === 'bar') {
-      box(wrap, 0.212, 0.052, 0.082, 0, 0.583, 0)
-      box(enamel, 0.093, 0.054, 0.085, 0, 0.584, 0)
+      part(new RoundedBoxGeometry(0.184, 0.043, 0.076, 3, 0.011), wrap, 0, 0.578, 0)
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 17; k++) {
+          const z = (k - 8) * 0.0045
+          box(
+            wrap,
+            0.027,
+            0.0045,
+            0.0048,
+            side * (0.098 + 0.001 * (k % 2)),
+            0.578 + 0.001 * Math.cos(k),
+            z,
+          ).rotation.z = side * 0.063
+        }
+        box(wrap, 0.006, 0.006, 0.077, side * 0.094, 0.578, 0)
+      }
+      const pack = part(new T.PlaneGeometry(0.166, 0.064, 28, 8), wrapper, 0, 0.6, 0)
+      const v = pack.geometry.attributes.position
+      for (let i = 0; i < v.count; i++) v.setZ(i, 0.0008 + 0.00067 * Math.sin(v.getX(i) * 271 + v.getY(i) * 42))
+      pack.geometry.computeVertexNormals()
+      pack.rotation.x = -Math.PI / 2
+      part(new T.PlaneGeometry(0.16, 0.037), wrapper, 0, 0.578, 0.0384)
     } else if (o.kind === 'flare') {
-      tube(wrap, 0.026, 0.027, 0.242, 0.677)
-      tube(glow, 0.019, 0.019, 0.035, 0.812)
-      tube(metal, 0.028, 0.028, 0.03, 0.785)
+      tube(wrap, 0.024, 0.025, 0.232, 0.677)
+      tube(glow, 0.018, 0.019, 0.048, 0.817)
+      tube(metal, 0.027, 0.027, 0.025, 0.785)
+      for (let j = 0; j < 6; j++) tube(rubber, 0.026, 0.026, 0.004, 0.569 + j * 0.011)
+      tube(metal, 0.022, 0.022, 0.009, 0.843)
+      tube(rubber, 0.02, 0.02, 0.004, 0.846)
+      part(new T.CylinderGeometry(0.0254, 0.0254, 0.084, 40, 1, true), safety, 0, 0.726, 0).rotation.y =
+        Math.PI - 0.55
+      part(new T.TorusGeometry(0.016, 0.0024, 8, 24), metal, 0, 0.862, 0)
+      box(metal, 0.01, 0.065, 0.007, 0, 0.761, 0.029)
     } else {
-      part(new T.SphereGeometry(0.076, 16, 12), brass, 0, 0.638, 0).scale.z = 1.35
-      part(new T.SphereGeometry(0.044, 16, 12), metal, 0, 0.708, 0.059)
-      part(new T.TorusGeometry(0.034, 0.006, 8, 16), metal, 0, 0.696, -0.081)
-      box(brass, 0.032, 0.015, 0.062, 0, 0.711, 0.116)
+      part(new T.SphereGeometry(0.068, 32, 24), brass, 0, 0.631, 0).scale.set(0.88, 1.04, 1.48)
+      part(new T.SphereGeometry(0.045, 32, 24), metal, 0, 0.703, 0.059)
+      const bill = part(new T.ConeGeometry(0.017, 0.049, 5), brass, 0, 0.696, 0.119)
+      bill.rotation.x = Math.PI / 2
+      for (const side of [-1, 1]) {
+        const x = side * 0.042
+        part(new T.SphereGeometry(0.009, 12, 8), brass, x, 0.714, 0.067)
+        part(new T.SphereGeometry(0.006, 12, 8), rubber, x * 1.11, 0.714, 0.068)
+        part(new T.SphereGeometry(0.046, 24, 14), metal, x, 0.641, -0.015).scale.set(0.46, 0.97, 1.85)
+        for (let k = 0; k < 5; k++) {
+          const feather = part(
+            new T.SphereGeometry(0.021, 16, 10),
+            brass,
+            side * (0.057 - 0.002 * Math.abs(2 - k)),
+            0.617 + 0.011 * k,
+            -0.041,
+          )
+          feather.scale.set(0.33, 0.243, 2.87)
+          feather.rotation.x = 0.08 * (k - 2)
+        }
+        part(new T.TorusGeometry(0.015, 0.0035, 8, 20), brass, 0.065, 0.642 + side * 0.014, -0.017).rotation.y =
+          Math.PI / 2
+        box(brass, 0.024, 0.008, 0.058, side * 0.023, 0.555, 0.014)
+      }
+      part(new T.TorusGeometry(0.026, 0.005, 10, 24), metal, 0, 0.696, -0.081)
+      tube(brass, 0.013, 0.015, 0.02, 0.688)
     }
+    if (o.kind !== 'lamp') packParts(root)
     if (hand) {
       root.visible = false
       root.rotation.y = 0
       for (const n of root.children) n.position.y -= o.kind === 'bar' ? 0.59 : 0.642
-      if (o.kind === 'lamp') {
-        root.rotation.x = -Math.PI / 2
-        root.scale.setScalar(0.85)
+      if (o.kind === 'water') {
+        root.scale.setScalar(0.723)
+        root.position.set(-0.019, 0.031, -0.011)
+      } else if (o.kind === 'bar') {
+        root.rotation.z = Math.PI / 2
+        root.position.set(-0.029, 0.016, -0.008)
+      } else if (o.kind === 'flare') {
+        root.position.set(-0.017, 0, -0.006)
+      } else if (o.kind === 'clicker') {
+        root.rotation.y = -1.87
+        root.scale.setScalar(0.68)
+        root.position.set(-0.018, 0.021, -0.022)
       }
-      if (o.kind === 'bar') root.rotation.z = Math.PI / 2
     }
     return { root, o }
   })

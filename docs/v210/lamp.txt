@@ -1,0 +1,11 @@
+GPU ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+0 Level 0 · 教学关卡
+{
+  self: 0,
+  peer: 26,
+  monster: 22,
+  spill: 0,
+  overhead: 14,
+  view: 86,
+  room: 48
+}

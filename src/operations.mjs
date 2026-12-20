@@ -238,7 +238,6 @@ export function restore(game, v) {
     if (task.type === 'negative' && a.exposed === true) s.field.exposed = true
   }
   if (
-    game.idx === 4 &&
     Array.isArray(v.doors) &&
     v.doors.every((id) => Number.isInteger(id) && id >= 0 && id < game.map.features.doors.length)
   ) {

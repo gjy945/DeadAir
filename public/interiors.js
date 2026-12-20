@@ -140,55 +140,9 @@ export function bookcase({ box }, i, j, map) {
   }
 }
 
-function wardrobe({ box, cyl }, hospital, flip, busy) {
-  const w = hospital ? 1.235 : 1.064,
-    door = hospital ? (busy ? 0x739392 : 0x9ba59e) : 0x533126
-  const trim = hospital ? 0x435755 : 0x352219
-  const handle = hospital ? 0x899a95 : brassTrim
-  box(0, 1.137, 0.041, w + 0.151, 2.274, 0.082, trim)
-  box(0, 1.11, 0.077, w + 0.028, 2.22, 0.022, dark)
-  box(0, 1.116, 0.094, w - 0.007, 2.185, 0.033, door)
-  for (const s of [-1, 1]) {
-    box(s * (w / 2 + 0.046), 1.14, 0.086, 0.078, 2.28, 0.091, trim)
-    box(s * (w / 2 + 0.075), 1.14, 0.133, 0.012, 2.28, 0.013, hospital ? steel : brass)
-    if (hospital) {
-      box(s * (w * 0.5 + 0.09), 1.07, 0.075, 0.02, 0.176, 0.124, 0x394f53)
-      box(s * 0.376, 0.176, 0.117, 0.417, 0.186, 0.018, steel)
-    }
-  }
-  if (hospital) {
-    const x = -0.188 * flip
-    box(x, 1.61, 0.121, 0.376, 0.682, 0.023, trim)
-    box(x, 1.61, 0.135, 0.329, 0.626, 0.015, busy ? 0x27302e : 0x475451)
-    for (let k = 0; k < 9; k++) box(x, 1.35 + k * 0.065, 0.144, 0.32, 0.012, 0.006, busy ? 0x313d3c : 0x607170)
-    box(0, 0.8, 0.125, w - 0.047, 0.085, 0.045, 0x42575a)
-    box(0, 2.408, 0.072, 0.21, 0.057, 0.144, 0x3d4141)
-    box(0, 2.423, 0.081, 0.167, 0.061, 0.132, busy ? 0xd37b42 : 0x69746d, 0, 0, 0, busy)
-  } else {
-    for (const [y, h] of [
-      [0.539, 0.684],
-      [1.567, 0.93],
-    ]) {
-      box(0, y, 0.114, w - 0.21, h, 0.049, 0x38201a)
-      box(0, y, 0.154, w - 0.281, h - 0.066, 0.036, 0x613a29)
-      box(0, y, 0.177, w - 0.334, h - 0.128, 0.013, 0x563323)
-    }
-    box(0, 2.302, 0.129, w + 0.23, 0.076, 0.14, bronze)
-    box(0, 2.257, 0.131, w + 0.26, 0.021, 0.168, brass)
-    cyl(0, 1.59, 0.199, 0.047, 0.044, 0.047, brass, 0, 0, pi / 2)
-    cyl(0, 1.59, 0.221, 0.024, 0.012, 0.024, dark, 0, 0, pi / 2)
-  }
-  const edge = (w * 0.5 - 0.104) * flip
-  box(edge, 1.04, 0.124, 0.081, 0.272, 0.023, handle)
-  cyl(edge, 1.088, 0.17, 0.053, 0.091, 0.053, handle, 0, 0, pi / 2)
-  box(edge - flip * 0.073, 1.086, 0.21, 0.181, 0.031, 0.033, handle)
-  box(edge, 0.979, 0.139, 0.018, 0.039, 0.01, iron)
-  for (const y of [0.21, 1.12, 2.03]) cyl(-(w * 0.5 + 0.009) * flip, y, 0.124, 0.033, 0.131, 0.033, handle)
-}
-
 function recess({ box, cyl }, h, opening) {
   // 暗井内侧有双层井框与横撑，近距离侧移能看到纵深。
-  const bottom = opening ? 0.87 : 0.11,
+  const bottom = opening ? 0.87 : 1.72,
     height = h - bottom - (opening ? 0.518 : 0.48),
     mid = bottom + height * 0.5
   const width = opening ? pitch : 2.23
@@ -205,9 +159,8 @@ function recess({ box, cyl }, h, opening) {
     for (const s of [-1, 1]) box(0.72 * s, bottom + 0.236, 0.143, 0.036, 0.469, 0.027, steel)
   } else {
     for (let n = -5; n <= 5; n++) cyl(n * 0.181, mid, 0.083, 0.043, height, 0.043, n % 2 ? 0x494638 : 0x5a493f)
-    for (const y of [0.49, 1.455, h - 0.81]) box(0, y, 0.113, 2.184, 0.073, 0.047, 0x514e48)
-    box(0.091, 1.334, 0.148, 0.213, 0.234, 0.055, 0x443933)
-    cyl(0.091, 1.334, 0.177, 0.076, 0.052, 0.076, brass, 0, 0, pi / 2)
+    for (let k = 1; k < 7; k++)
+      box(0, bottom + (k * height) / 7, 0.122, 2.154, 0.038, 0.093, 0x514e48, 0, 0, 0.4)
   }
 }
 function serviceBundle({ box, cyl }, i, j, idx, h, open, roll) {
@@ -260,7 +213,6 @@ export function wallDetail(tools, map, i, j, a, c, h, roll) {
     { idx } = map
   const blank = map.blank(i, j)
   const free = blank && random(i, j, 101) > 0.051 && random(i, j, 101) < 0.831
-  const axis = a ? j : i
   if (idx === 1) {
     if (free && roll < 0.223) {
       recess(tools, h, false)
@@ -293,10 +245,6 @@ export function wallDetail(tools, map, i, j, a, c, h, roll) {
     return !free
   }
   if (idx === 4) {
-    if (free && (axis % 3 !== 1 || roll < 0.47)) {
-      wardrobe(tools, true, (i + j) % 2 ? 1 : -1, roll > 0.72)
-      return true
-    }
     if (blank && roll > 0.841) {
       box(0.909, 1.613, 0.037, 0.165, 0.279, 0.064, 0x6a7369)
       box(0.909, 1.608, 0.072, 0.134, 0.242, 0.023, pale)
@@ -305,13 +253,10 @@ export function wallDetail(tools, map, i, j, a, c, h, roll) {
     return !free
   }
   if (idx === 7) {
-    const guest = free && (axis % 3 === 1 || roll > 0.762)
-    if (guest) wardrobe(tools, false, (i + j) % 2 ? 1 : -1, false)
     for (const side of [-1, 1]) {
       const x = side * 1.272
       box(x, h * 0.5, 0.044, 0.057, h, 0.089, 0x4a2c21)
       box(x, h * 0.5, 0.092, 0.009, h, 0.01, brassTrim)
-      if (guest) continue
       box(side * 0.626, 0.495, 0.021, 1.152, 0.556, 0.034, 0x563224)
       box(side * 0.626, 0.495, 0.044, 1.034, 0.443, 0.022, 0x402219)
       box(side * 0.626, 0.495, 0.064, 1.002, 0.409, 0.024, 0x553020)
@@ -320,7 +265,7 @@ export function wallDetail(tools, map, i, j, a, c, h, roll) {
     box(0, h - 0.228, 0.055, pitch, 0.016, 0.08, brassTrim)
     box(0, h - 0.104, 0.063, pitch, 0.027, 0.102, brass)
     box(0, 0.831, 0.033, pitch, 0.037, 0.064, 0x8c6036)
-    return guest || !free
+    return !free
   }
   if (idx === 5 && map.district(i, j)?.no >= 1) {
     if (free && roll > 0.728) {

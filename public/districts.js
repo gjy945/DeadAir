@@ -1,3 +1,4 @@
+import { buildRooms } from './rooms.js'
 import { caseTask } from './cases.js'
 // 一层由原始进线厅和三处相关现场拼接。所有端使用相同的整数种子，过门时无需切场景。
 const locations = [
@@ -286,7 +287,16 @@ export function plan(idx, source) {
       if (!seen[j * width + i] && 'XJHGDS12345'.includes(floor[j][i]))
         throw Error('分区未连接 ' + idx + ' ' + i + ',' + j)
     }
-  return { grid: floor.map((row) => row.join('')), gates, zones, markers, field, span, core: { w, h } }
+  return {
+    ...buildRooms(idx, floor),
+    grid: floor.map((row) => row.join('')),
+    gates,
+    zones,
+    markers,
+    field,
+    span,
+    core: { w, h },
+  }
 }
 
 // 只保存最近一次交互及分区进度，不持久化玩家坐标或怪物目标。

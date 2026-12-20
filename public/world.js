@@ -7,6 +7,7 @@ import { Security } from './security.js'
 import { preloadRoll } from './contact.js'
 import { receiveRoomLight } from './grounding.js'
 import { fauna, species } from './fauna.js'
+import { GLTFLoader } from './vendor/GLTFLoader.js'
 import { Furniture } from './objects.js'
 import { theatre, deck } from './theatre.js'
 import { traffic, stranded } from './sedan.js'
@@ -49,6 +50,7 @@ function clean(obj) {
     if (m.isSkinnedMesh) m.skeleton?.dispose()
     if (m.geometry && !m.isSprite) m.geometry.dispose()
     if (m.material) {
+      if (m.userData.lantern) for (const t of Object.values(m.material)) if (t?.isTexture) t.dispose()
       if (m.material.map?.isCanvasTexture) m.material.map.dispose()
       m.material.dispose()
     }
@@ -120,6 +122,8 @@ export class World {
     const ultra = scale > 1,
       changed = ultra !== this.ultra
     this.ultra = ultra
+    this.cinema = scale >= 1.5
+    if (this.scene && this.rig && this.u?.cinema) this.configureReflections()
     const ratio = ultra
       ? Math.min(devicePixelRatio * scale, 4096 / w, 2304 / h)
       : Math.min(devicePixelRatio, 1.45, 2000 / w) * scale
@@ -130,6 +134,29 @@ export class World {
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
+  }
+  // 动态反射与表面贴图分开切换。两个高画质档共用贴图，切换时不必重新解码。
+  configureReflections() {
+    const idx = this.map.idx,
+      cinema = this.cinema,
+      ultra = this.ultra
+    this.u.cinema.value = +cinema
+    this.u.mirrorTex.value = null
+    const key = cinema ? 4096 : ultra ? 2048 : 896
+    const beam = cinema ? 3072 : ultra ? 1536 : 768
+    this.rig.ceiling.image.setSize(key, key)
+    this.rig.beam.image.setSize(beam, beam)
+    this.rig.weight = 0
+    const mirror = [2, 3, 4].includes(idx) || (cinema && [1, 5, 6, 8].includes(idx))
+    if (!mirror) {
+      this.rt?.dispose()
+      this.rt = null
+      this.u.wet.value = 0
+      return
+    }
+    const width = cinema ? 2304 : ultra ? 1536 : idx === 4 ? 480 : 768
+    if (!this.rt) this.rt = new T.WebGLRenderTarget(width, (width * 9) / 16)
+    else this.rt.setSize(width, (width * 9) / 16)
   }
   async replaceSurfaces(ultra) {
     const map = this.map,
@@ -150,13 +177,6 @@ export class World {
       t.wrapS = fresh.wrapS
       t.wrapT = fresh.wrapT
       t.needsUpdate = true
-    }
-    this.rig.ceiling.image.setSize(ultra ? 2048 : 896, ultra ? 2048 : 896)
-    this.rig.beam.image.setSize(ultra ? 1536 : 768, ultra ? 1536 : 768)
-    this.rig.weight = 0
-    if (this.rt) {
-      const width = ultra ? 1536 : map.idx === 4 ? 480 : 768
-      this.rt.setSize(width, (width * 9) / 16)
     }
     this.hdLoaded = ultra
     this.u.ultra.value = Number(ultra)
@@ -182,6 +202,7 @@ export class World {
     this.actors.clear()
     this.optics.reset()
     this.sunGrid?.dispose()
+    this.sideGrid?.dispose()
     this.rt?.dispose()
     this.rt = null
   }
@@ -189,12 +210,20 @@ export class World {
     this.dispose()
     const ticket = (this.ticket = (this.ticket || 0) + 1)
     const loadedHD = this.ultra
-    const [tex, roll, bills] = await Promise.all([
+    const [tex, roll, bills, lantern] = await Promise.all([
       surfaces(map.idx, this.ultra),
       preloadRoll(map.idx),
       map.idx === 8 ? billPhotos() : [],
+      new GLTFLoader().loadAsync('/models/vintage_flashlight.glb'),
     ])
+    lantern.scene.traverse((node) => {
+      if (!node.material) return
+      node.userData.lantern = true
+      node.material.color.multiplyScalar(0.62)
+      node.material.envMapIntensity = 0.86
+    })
     if (ticket !== this.ticket) {
+      clean(lantern.scene)
       Object.values(tex).forEach((t) => t.dispose())
       return
     }
@@ -212,30 +241,27 @@ export class World {
     scene.background = fog
     scene.userData.occlusion = idx === 7
     scene.fog = new T.FogExp2(fog, idx === 0 ? 0.032 : 0.036)
-    this.rt = [2, 3, 4].includes(idx)
-      ? new T.WebGLRenderTarget(
-          this.ultra ? 1536 : idx === 4 ? 480 : 768,
-          this.ultra ? 864 : idx === 4 ? 270 : 432,
-        )
-      : null
-    if (env.sky) {
-      const sky = new T.DataTexture(
-        env.sky.map((v) => v * 255),
-        map.w,
-        map.h,
-        T.RedFormat,
-        T.UnsignedByteType,
-      )
+    this.rt = null
+    if (env.sky || idx === 0) {
+      const cells = env.sky?.map((v) => v * 255) ?? new Uint8Array(map.w * map.h)
+      if (idx === 0)
+        for (const lamp of env.lamps)
+          cells[lamp.j * map.w + lamp.i] = Math.min(255, Math.round(lamp.energy * 200))
+      const sky = new T.DataTexture(cells, map.w, map.h, T.RedFormat, T.UnsignedByteType)
       sky.magFilter = sky.minFilter = T.LinearFilter
       sky.needsUpdate = true
       this.sunGrid = sky
     } else this.sunGrid = null
+    this.sideGrid = new T.DataTexture(env.wells.field, map.w, map.h)
+    this.sideGrid.needsUpdate = true
     const u = (this.u = {})
     for (const [k, v] of Object.entries({
       ...lightingUniforms(),
       ultra: Number(this.ultra),
+      cinema: +this.cinema,
       level: idx,
       skylights: this.sunGrid,
+      windowGrid: this.sideGrid,
       floorSize: new T.Vector2(map.w, map.h),
       omen: new T.Vector4(),
       beacon: new T.Vector4(),
@@ -272,13 +298,14 @@ export class World {
     this.parking = idx === 3 ? stranded(this) : null
     this.pack = []
     this.rig = new LightingRig(this)
+    this.configureReflections()
     const furniture = (this.furniture = new Furniture(this))
     this.stream = new Stream(this)
     this.stream.update(from, 0, map.getStage(), true)
-    this.stock = furnish(scene, map)
+    this.stock = furnish(scene, map, false, lantern.scene)
     this.localBody = new T.Group()
     scene.add(this.localBody)
-    this.own = firstPerson(this.localBody, tex, glowTexture())
+    this.own = firstPerson(this.localBody, tex, glowTexture(), lantern.scene)
     this.enemy = model(scene, tex, u)
     this.suspense = 0
     this.beacon = new T.Group()
@@ -328,7 +355,7 @@ export class World {
     furniture.update(from)
     if (idx !== 9) {
       // 每层只采样一次实景，柜门、护目镜与搪瓷等按粗糙度取预过滤反射。
-      const probe = (this.probe = new T.WebGLCubeRenderTarget(64, {
+      const probe = (this.probe = new T.WebGLCubeRenderTarget(this.cinema ? 256 : 64, {
         generateMipmaps: true,
         minFilter: T.LinearMipmapLinearFilter,
       }))
@@ -697,13 +724,28 @@ export class World {
         for (const f of this.stream.floors) f.visible = false
         u.mirrorTex.value = null
         renderer.setRenderTarget(this.rt)
-        renderer.render(scene, mc)
-        renderer.setRenderTarget(null)
-        for (const f of this.stream.floors) f.visible = true
+        const bodyVisible = this.localBody.visible
+        this.localBody.visible = false
+        u.wet.value = 0
+        try {
+          renderer.render(scene, mc)
+        } finally {
+          this.localBody.visible = bodyVisible
+          renderer.setRenderTarget(null)
+          for (const f of this.stream.floors) f.visible = true
+        }
         u.mirrorTex.value = this.rt.texture
       }
       u.wet.value =
-        map.idx === 2 ? (state.s.open ? 0.16 + state.s.signal * 0.187 : 0.91) : map.idx === 4 ? 0.26 : 0.32
+        map.idx === 2
+          ? state.s.open
+            ? 0.16 + state.s.signal * 0.187
+            : 0.91
+          : this.cinema
+            ? [0, 0.51, 0, 0.89, 0.78, 0.32, 0.63, 0, 0.47, 0][map.idx]
+            : map.idx === 4
+              ? 0.52
+              : 0.64
     } else u.wet.value = 0
     this.optics.render(renderer, scene, cam, options.quality, t, options, filming)
   }

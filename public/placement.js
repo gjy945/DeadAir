@@ -1,7 +1,10 @@
+import { roomFurniture } from './rooms.js'
 // 只在已有实体占地内摆放落地道具。碰撞、静态批处理与 glTF 实例读取相同的型号。
 export function fixture(idx, s, i, j) {
   const u = ((i * 131 + j * 71 + idx * 11) % 101) / 101
   if (s === 'T') {
+    const specified = roomFurniture(idx, i, j)
+    if (specified) return specified
     if (idx === 0 && i === 3) return 'recorder'
     if (idx === 0) return u < 0.32 ? 'parcel' : 'desk'
     if (idx === 1 || idx === 3 || idx === 6)

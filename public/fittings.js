@@ -1,3 +1,4 @@
+import { roomDoor } from './room-door.js'
 import { poster, concession } from './carnival.js'
 import { monitor, imprint, cardiograph, straySwitch } from './witness.js'
 import { peelingWall } from './seam.js'
@@ -132,11 +133,13 @@ export function fitting(world, a, group) {
     for (const side of [-1, 1]) {
       box(side * 0.848, 2.19, 0, 0.073, 1.85, 0.071, metal)
       box(0, 1.535, 0.37 * side, 2.42, 0.2, 0.034, 0xae8735)
-      for (let k = -5; k <= 5; k++) box(k * 0.212, 1.537, 0.39 * side, 0.096, 0.204, 0.012, black).rotation.z = -0.42
+      for (let k = -5; k <= 5; k++)
+        box(k * 0.212, 1.537, 0.39 * side, 0.096, 0.204, 0.012, black).rotation.z = -0.42
       label('低  管', 0, 2.18, 0.44 * side, 0.73, 0.31, side === 1 ? 0 : Math.PI, 0x2e2c19, 0xd8b54c, node)
     }
   }
-  if (a.kind === 'ward') {
+  if (a.room) animate = roomDoor(world, a, node, box, label)
+  else if (a.kind === 'ward') {
     const parts = [],
       frame = 0x4d736d
     for (const sign of [-1, 1]) {
@@ -264,7 +267,11 @@ export function fitting(world, a, group) {
       const pts = []
       for (let i = 0; i < 22; i++)
         pts.push(
-          new T.Vector3((random(i, 5) - 0.5) * 0.2, 0.055 + 0.31 * Math.abs(Math.sin(i * 0.298)), i * 0.081 - 0.837),
+          new T.Vector3(
+            (random(i, 5) - 0.5) * 0.2,
+            0.055 + 0.31 * Math.abs(Math.sin(i * 0.298)),
+            i * 0.081 - 0.837,
+          ),
         )
       bolt = mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 44, 0.011, 5), 0, 0, 0, 0xb9f2ff, node, true)
     } else jets = steam(world, node, a)

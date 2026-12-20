@@ -234,6 +234,27 @@ function release(parts) {
   }
 }
 const mixer = new T.Color()
+// 熄灯层只在闪光瞬间显示彩色。保留网格和所有材质通道，把家具图集限制在 512 像素。
+async function echoTextures(parts) {
+  const sources = new Set()
+  for (const { material } of parts)
+    for (const t of Object.values(material)) if (t?.isTexture) sources.add(t.source)
+  await Promise.all(
+    [...sources].map(async (source) => {
+      const image = source.data
+      const scale = 512 / Math.max(image.width, image.height)
+      if (scale >= 1) return
+      source.data = await createImageBitmap(image, {
+        resizeWidth: Math.round(image.width * scale),
+        resizeHeight: Math.round(image.height * scale),
+        resizeQuality: 'high',
+        colorSpaceConversion: 'none',
+        premultiplyAlpha: 'none',
+      })
+      image.close?.()
+    }),
+  )
+}
 export class Furniture {
   constructor(world) {
     this.world = world
@@ -253,6 +274,7 @@ export class Furniture {
         const [name, places] = available.shift()
         const { scene } = await loader.loadAsync('/models/' + name + '.glb')
         const { batches, size } = prepare(name, scene)
+        if (w.map.idx === 9 && !this.closed) await echoTextures(batches)
         if (this.closed) {
           release(batches)
           return

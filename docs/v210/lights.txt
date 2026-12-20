@@ -1,0 +1,20 @@
+GPU ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+0 Level 0 · 教学关卡
+{
+  self: 0,
+  peer: 26,
+  monster: 22,
+  spill: 0,
+  overhead: 14,
+  view: 86,
+  room: 48
+}
+1 Level 3 · 发电站
+2 Level 37 · 崇高
+3 Level 35 · 一座空荡荡的停车场
+4 Level 109 · 霓虹医院
+5 Level 115 · 衰败档案库
+6 Level 2 · 废弃公共带
+7 Level 5 · 恐怖旅馆
+8 Level 74 · 舞台惊魂
+9 Level 6 · 熄灯之时

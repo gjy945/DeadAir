@@ -120,3 +120,9 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 ## 2.8 营业厅与背包
 
 手电筒、杏仁水、能量棒、发条鸟、诱光棒和脑部教具由 OpenAI 图像生成工具创作。背包污渍沿用已列出的混凝土纹理。短绒地毯由本项目的 broadloom.js 程序生成。持续追击声由 cries.js 合成，实体落地声叠加上文列出的授权采样。
+
+## 2.10 房间与灯光
+
+手持和地上的巡检灯使用上表中的 Vintage Flashlight，作者为 Omar M. El-Safy，授权为 CC0。门、窗、扶手、房间布局、手套、投影和回声着色均在本项目内制作。采光和反射设计参考了 [Afterlight 开发记录](https://developers.openai.com/zh-Hans/blog/building-afterlight-with-astra)，交付文件不含参考项目的截图、模型、关卡或代码。对照页全部使用本游戏的实机画面。
+
+Level 37 窗外树冠使用 Sergej Majboroda 的 [Autumn Park](https://polyhaven.com/a/autumn_park)，来自 Poly Haven，按 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 提供。发行包使用原始色调映射全景 JPEG，在玻璃着色器中进行投影。

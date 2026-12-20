@@ -3,7 +3,7 @@ import { shoot } from '../scripts/studio.mjs'
 import assert from 'node:assert/strict'
 await shoot({ width: 1280, height: 720 }, async (page) => {
   await page.evaluate(async () => sceneData(4, 3))
-  for (const quality of [1.25, 1, 0.8, 1.25, 0.6]) {
+  for (const quality of [1.5, 1.25, 1, 0.8, 1.25, 1.5, 0.6]) {
     const sample = await page.evaluate(async (quality) => {
       w.resize(quality)
       await w.qualityReady
@@ -27,10 +27,10 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
     assert.equal(sample.viewport, Math.round(1280 * quality))
     assert.equal(sample.material, ultra ? 2048 : 1024)
     assert.equal(sample.cloth, sample.material)
-    assert.equal(sample.beam, ultra ? 1536 : 768)
-    assert.equal(sample.cast, ultra ? 2048 : 896)
-    assert.equal(sample.reflect, ultra ? 1536 : 480)
-    if (quality >= 0.8) assert.equal(sample.samples, ultra ? 24 : quality === 1 ? 12 : 7)
+    assert.equal(sample.beam, quality === 1.5 ? 3072 : ultra ? 1536 : 768)
+    assert.equal(sample.cast, quality === 1.5 ? 4096 : ultra ? 2048 : 896)
+    assert.equal(sample.reflect, quality === 1.5 ? 2304 : ultra ? 1536 : 480)
+    if (quality >= 0.8) assert.equal(sample.samples, quality === 1.5 ? 36 : ultra ? 24 : quality === 1 ? 12 : 7)
     assert.equal(sample.webgl, 0)
   }
   const latest = await page.evaluate(async () => {

@@ -1,3 +1,4 @@
+import { fanlight, traces } from './daylight.js'
 import { contactShade } from './grounding.js'
 import { instruments } from './instruments.js'
 import { fixture, deskKind } from './placement.js'
@@ -5,7 +6,7 @@ import { filingCabinet, looseFiles, hotelLamp, wallDetail, overhead, bookcase } 
 import { theatreStructure } from './theatre.js'
 import { garageDeck } from './garage.js'
 import { sedan } from './sedan.js'
-import { bathe } from './baths.js'
+import { bathe, poolWall } from './baths.js'
 import * as T from './vendor/three.module.min.js'
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js'
 import { CELL, center, dirs } from './levels.js'
@@ -130,7 +131,8 @@ export function dress(b, env, scene) {
   if (idx === 2) bathe(b, env, glows)
   for (const { i, j, x, z } of map.paths.concat(map.obstacles)) {
     const area = map.district(i, j)
-    const color = area && idx !== 0 ? (area.no + idx) % 4 : 0
+    const room = map.roomAt(i, j)
+    const color = room ? (room.index + idx) % 4 : area && idx !== 0 ? (area.no + idx) % 4 : 0
     const burn = idx === 5 && area?.no >= 1
     const wallShade = burn
       ? wallRgb.map((c, k) => c * [0.87, 0.79, 0.68][k])
@@ -167,8 +169,20 @@ export function dress(b, env, scene) {
         pz = z + c * half,
         rot = Math.atan2(-a, -c)
       b.surface(0, px, h / 2, pz, -a, 0, -c, CELL, h, wallShade, idx === 2 ? 2.4 : idx === 1 ? 1.67 : 3.1)
-      if (idx === 2) continue
+      if (room?.i === i && room.j === j) continue
       const tools = local(b, px, pz, rot)
+      const seed = random(i, j, 111 + a + c * 5)
+      const well = env.wells.panes.get(j * map.w + i)
+      const windowHere = well && well[0] === a && well[1] === c
+      if (windowHere) fanlight(tools, h, idx, seed)
+      if (idx === 2 && c === -1) poolWall(b, tools, i, j, seed)
+      const indoors =
+        room &&
+        room.dx * a + room.dz * c === 0 &&
+        map.blank(i, j) &&
+        (i - room.i) * room.dx + (j - room.j) * room.dz === Math.min(room.depth, 1 + (room.index % 2))
+      if (indoors || windowHere || seed > 0.916) traces(tools, idx, seed, indoors ? room : null)
+      if (idx === 2 || windowHere || indoors) continue
       const { box, cyl, coords } = tools
       box(
         0,
@@ -199,10 +213,19 @@ export function dress(b, env, scene) {
             0.145,
             CELL,
             0.145,
-            k === 0 ? (idx === 6 ? 0x913d22 : 0x737b74) : 0x644638,
+            k === 0 ? (idx === 6 ? 0x884531 : 0x737b74) : 0x644638,
             0,
             Math.PI / 2,
           )
+        if ((j + 2 * i) % 3 === 1) {
+          const offset = 0.31 + 0.42 * random(i, j, 27)
+          for (let k = 0; k < 2; k++) {
+            const y = side + k * 0.24
+            for (const u of [-0.028, 0.028])
+              cyl(offset + u, y, 0.17, 0.211, 0.039, 0.211, 0x4d4841, 0, Math.PI / 2)
+            cyl(offset - 0.19, y, 0.17, 0.149, 0.083, 0.149, k ? 0x8b7750 : 0x687865, 0, Math.PI / 2)
+          }
+        }
         box(-0.65, side + 0.12, 0.17, 0.065, 0.45, 0.245, iron)
       }
       if (!factory && random(i, j, 10) > 0.81) {
@@ -229,14 +252,6 @@ export function dress(b, env, scene) {
           label(txt, sx, 1.69, sz, 1.07, 0.33, rot, 0xc4bc9d, idx === 6 ? 0x772715 : 0x353a31, scene, '', 0.83),
         )
         box(0, 1.69, 0.017, 1.085, 0.35, 0.034, iron)
-      } else if (roll < 0.038 && map.blank(i, j)) {
-        // 密封门与磨砂玻璃，避免空墙看起来像没有边界。
-        box(0, 1.11, 0.027, 1.19, 2.22, 0.054, iron)
-        box(0, 1.08, 0.06, 1.05, 2.13, 0.035, idx === 7 ? brown : 0x69685c)
-        box(0, 1.59, 0.08, 0.7, 0.48, 0.03, rubber)
-        for (let j = 0; j < 8; j++) box(0, 1.39 + 0.057 * j, 0.1, 0.64, 0.039, 0.012, 0x605c4e)
-        box(0.4, 1.04, 0.109, 0.081, 0.3, 0.048, steel)
-        box(0.329, 1.08, 0.16, 0.19, 0.036, 0.05, ivory)
       }
       if (idx === 3 && roll < 0.16 && map.blank(i, j)) {
         const [xx, zz] = coords(0, 0.07)
@@ -245,6 +260,30 @@ export function dress(b, env, scene) {
     }
     if (idx === 2) continue
     overhead(b, env, i, j, x, z)
+    const fault = random(i, j, 41)
+    if (
+      (fault > (idx === 0 ? 0.988 : 0.969) || (idx === 0 && i === 10 && j === 10)) &&
+      map.at(i, j) === '.' &&
+      !env.lamps.some((l) => l.i === i && l.j === j)
+    ) {
+      // 错落的检修口沿顶板的缝打开，吊线与斜挂的板材都参与投影。
+      const tx = x + 0.325,
+        tz = z - 0.325
+      b.box(tx, h - 0.012, tz, 0.652, 0.024, 0.652, 0x181815, 0, 0, 0, false, [0.09, 0.09, 0.08])
+      for (const side of [-1, 1]) b.box(tx + side * 0.31, h - 0.028, tz, 0.024, 0.039, 0.668, steel)
+      b.box(tx + 0.177, h - 0.207, tz, 0.032, 0.531, 0.594, idx === 0 ? 0xb4a574 : 0x766f60, 0, 0.659)
+      for (let k = 0; k < 2; k++) {
+        const curve = new T.CatmullRomCurve3([
+          new T.Vector3(-0.24, 0.0, -0.26),
+          new T.Vector3(-0.196, -0.39 - k * 0.13, -0.09),
+          new T.Vector3(-0.107, -0.474 - k * 0.117, 0.108),
+          new T.Vector3(0.022, -0.01, 0.237),
+        ])
+        const wire = new T.TubeGeometry(curve, 18, 0.008, 5, false)
+        b.mesh(wire, tx, h, tz, 1, 1, 1, k ? 0x533625 : iron)
+        wire.dispose()
+      }
+    }
     if (factory && i % 3 === 0) {
       for (let k = -1; k <= 1; k++)
         b.cyl(x + 0.88 + k * 0.22, h - 0.31, z, 0.17, CELL, 0.17, k === 1 ? 0x90311a : steel, 0, 0, Math.PI / 2)

@@ -39,12 +39,14 @@ export function request(g, p, m) {
     }
   }
   p.gesture = { kind, at: g.time, duration, contact, held: p.bag[p.slot] }
+  const feature = g.map.features.interact(p)
   p.pending = {
     at: g.time + duration * contact,
     m,
     id,
     stage: g.state.stage,
-    feature: g.map.features.interact(p)?.id,
+    feature: feature?.id,
+    wasOpen: feature?.kind === 'ward' ? g.state.doors.includes(feature.number) : undefined,
   }
 }
 export function actionTick(g, p) {
@@ -63,6 +65,15 @@ export function actionTick(g, p) {
     (a.stage !== g.state.stage ||
       near(g.map, p)?.id !== a.id ||
       (a.id == null && g.map.features.interact(p)?.id !== a.feature))
+  )
+    return
+  // 两名队员同时伸手时，后到的动作不能把前一人刚打开的门反锁。
+  if (
+    a.m.type === 'use' &&
+    a.id == null &&
+    a.m.rescue == null &&
+    a.wasOpen != null &&
+    a.wasOpen !== g.state.doors.includes(g.map.features.list[a.feature].number)
   )
     return
   if (a.m.type === 'item' && p.bag[p.slot] !== p.gesture?.held) return

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>失频 · 十层取景记录</title>
+<style>
+:root{color-scheme:dark;--ink:#e7e1cc;--dust:#a29c8b;--hot:#ffbf64;--split:50%}
+*{box-sizing:border-box}
+body{margin:0;background:#131413;color:var(--ink);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(94vw,max(670px,calc(177.77svh - 366px)),1550px);margin:3vh auto}
+header,footer,nav{display:flex;align-items:center;gap:1em;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(19px,2.6vw,32px);letter-spacing:.07em;margin:0;font-weight:550}
+small,code,button,.tag{font:13px/1.6 ui-monospace,monospace;color:var(--dust)}
+code{color:var(--hot);letter-spacing:.1em}
+select{font:inherit;color:var(--ink);background:#22231f;padding:.45em;border:1px solid #47473e}
+button{background:transparent;border:1px solid #47473e;padding:.42em 1em;cursor:pointer;color:var(--ink);font-size:15px}
+button:hover,button[aria-pressed=true]{background:#e0cfaa;border-color:#e0cfaa;color:#1b1b17}
+nav{margin:14px 0 10px;gap:4px;display:grid;grid-template-columns:repeat(10,1fr)}
+nav button{padding:6px 0}
+figure{position:relative;margin:0;isolation:isolate;aspect-ratio:16/9;background:#242421;overflow:hidden}
+figure img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.tag{position:absolute;top:12px;left:14px;padding:2px 10px;color:white;background:#121312ba}
+.tag+span{right:14px;left:auto}
+#divider{position:absolute;left:var(--split);top:0;bottom:0;border-left:1px solid #fef8e6;pointer-events:none}
+#divider::after{content:"◂  ▸";white-space:pre;position:absolute;top:50%;transform:translate(-50%,-50%);background:#161612cc;border:1px solid #efe6ca;width:42px;text-align:center;line-height:36px;font-size:19px}
+input{width:100%;margin:0;position:absolute;inset:0;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid var(--hot)}
+footer{margin-top:14px;gap:8px}
+footer div{display:flex;gap:6px}
+aside{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px;padding:11px 0;border-top:1px solid #47473e}
+aside small{margin-left:auto}
+a:hover{color:var(--hot)}
+a{color:var(--dust);text-decoration:underline;text-underline-offset:4px}
+@media(max-width:720px){nav{grid-template-columns:repeat(5,1fr)}header,footer{gap:6px}small{font-size:12px}.tag{top:6px;left:6px}.tag+span{right:6px}main{margin:12px auto}}
+</style>
+<main>
+<header><div><code>失频　/　DEAD AIR</code><h1 id="title">十层取景记录</h1></div><select aria-label="画质对比">
+<option value="before cinema">2.9 极高 → 2.10 电影</option>
+<option value="before after">2.9 极高 → 2.10 极高</option>
+<option value="after cinema">2.10 极高 → 2.10 电影</option>
+</select></header>
+<nav aria-label="选择关卡"></nav>
+<figure>
+<img id="new" alt="右侧实机画面">
+<img id="old" alt="左侧实机画面">
+<span class="tag">2.9</span><span class="tag">2.10</span>
+<div id="divider"></div>
+<input aria-label="拖动分界线改变左图占比" type="range" min="0" max="100" value="50">
+</figure>
+<footer>
+<div><button data-pos="100">左图</button><button data-pos="50">对比</button><button data-pos="0">右图</button></div>
+<small>左右拖动画面，或选中后按方向键</small>
+<div><a href="cinema/gallery.jpg">泳池侧窗</a>　<a href="after/open0.jpg">推门</a>　<a href="after/work4.jpg">室内机关</a></div>
+</footer>
+<aside>
+<a id="fullLeft">左侧原图</a><a id="fullRight">右侧原图</a>
+<small id="notes"></small>
+</aside>
+</main>
+<script>
+const levels=['0 · 空号大厅','3 · 发电站','37 · 崇高','35 · 一座空荡荡的停车场','109 · 霓虹医院','115 · 衰败档案库','2 · 废弃公共带','5 · 恐怖旅馆','74 · 舞台惊魂','6 · 熄灯之时']
+const notes=[
+  '看地毯绒向、灯下亮斑和暖黄吊顶。',
+  '看砖缝、风管和地砖倒影。',
+  '看拱肩的反光、水面折射和池壁水线。',
+  '车位线上只有积水处映出顶灯。',
+  '看墙裙、柱脚潮斑和瓷砖反光。',
+  '看档案柜背后的烟痕和粗糙水泥。',
+  '看管线下方的湿痕和铁板接缝。',
+  '看墙纸、暗木饰面和偏暖的灯罩。',
+  '看舞台漆面和中间通道的反光。',
+  '看回波照到的电缆与转角。'
+]
+const select=q=>document.querySelector(q)
+const slider=select('input')
+function split(value){
+  slider.value=value
+  document.documentElement.style.setProperty('--split',value+'%')
+  select('#divider').hidden=Number(value)===0||Number(value)===100
+  for(const [i,tag] of [...document.querySelectorAll('.tag')].entries())tag.hidden=i?value>86:value<14
+}
+slider.oninput=()=>split(slider.value)
+document.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>split(b.dataset.pos))
+levels.forEach((level,i)=>{
+  const b=document.createElement('button')
+  b.textContent='L'+level.split(' ')[0]
+  b.setAttribute('aria-label','Level '+level)
+  b.onclick=()=>{
+    for(const t of select('nav').children)t.setAttribute('aria-pressed',String(b===t))
+    select('#title').textContent='Level '+level
+    select('#notes').textContent=notes[i]
+    const labels={before:'2.9 极高',after:'2.10 极高',cinema:'2.10 电影'}
+    select('select').value.split(' ').forEach((dir,j)=>{
+      const pic=select(j?'#new':'#old')
+      pic.src=dir+'/frame'+i+'.jpg'
+      select(j?'#fullRight':'#fullLeft').href=pic.src
+      pic.alt=labels[dir]+' · Level '+level
+      document.querySelectorAll('.tag')[j].textContent=labels[dir]
+    })
+  }
+  select('nav').append(b)
+})
+select('select').onchange=()=>select('nav [aria-pressed=true]').click()
+select('nav button').click()
+</script>
+</html>

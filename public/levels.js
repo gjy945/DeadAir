@@ -513,6 +513,8 @@ export function layout(idx) {
   }
   const map = {
     idx,
+    rooms: design.rooms,
+    roomAt: design.roomAt,
     l,
     grid,
     h,
@@ -549,7 +551,7 @@ export function layout(idx) {
   return map
 }
 export function clear(map, a, b) {
-  if (map.idx === 4 && map.features.intersectsDoor(a, b)) return false
+  if (map.features?.intersectsDoor(a, b)) return false
   const count = Math.ceil(len(a, b) / 0.3)
   for (let i = 1; i < count; i++) {
     const x = a.x + ((b.x - a.x) * i) / count,
@@ -559,14 +561,16 @@ export function clear(map, a, b) {
   return true
 }
 export function walkable(map, x, z, r = 0.24, crawl = true) {
+  const door = map.features?.cellAt?.(x, z)
+  if (door?.kind === 'ward') {
+    const u = Math.abs((door.x - x) * door.dz - (door.z - z) * door.dx)
+    const v = Math.abs((door.x - x) * door.dx + (door.z - z) * door.dz)
+    if (v < r + 0.13 && (map.features.closed[door.j * map.w + door.i] || (door.room && u + r > 0.68)))
+      return false
+  }
   for (const dx of [-r, r])
     for (const dz of [-r, r])
-      if (
-        map.collision(x + dx, z + dz) ||
-        ((map.idx === 1 || map.idx === 4 || map.idx === 5 || map.idx === 8) &&
-          map.features.hits(x + dx, z + dz, crawl))
-      )
-        return false
+      if (map.collision(x + dx, z + dz) || map.features?.hits(x + dx, z + dz, crawl)) return false
   for (const o of map.nearby(x, z))
     if (o.kind !== 'hatch' && Math.abs(x - o.x) < 0.8 && Math.abs(z - o.z) < 0.8) {
       const [a, b] = Math.abs(Math.sin(o.rot)) > 0.5 ? [z - o.z, x - o.x] : [x - o.x, z - o.z]

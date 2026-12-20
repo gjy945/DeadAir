@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Level 0 · 教学关卡",
+    "fps": 58.7,
+    "p95": 16.8,
+    "calls": 123,
+    "textures": 223,
+    "vram": 1093,
+    "gtt": 24
+  },
+  {
+    "name": "Level 109 · 霓虹医院",
+    "fps": 30.1,
+    "p95": 33.4,
+    "calls": 235,
+    "textures": 213,
+    "vram": 1221,
+    "gtt": 22
+  },
+  {
+    "name": "Level 6 · 熄灯之时",
+    "fps": 45.8,
+    "p95": 33.4,
+    "calls": 115,
+    "textures": 211,
+    "vram": 1229,
+    "gtt": 22
+  }
+]

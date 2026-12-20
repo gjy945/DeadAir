@@ -62,7 +62,48 @@ vec3 reconstruct(vec2 coord){
   float distance=clipNear*clipFar/(clipFar-z*(clipFar-clipNear));
   return vec3((coord-.5)*frustum,-1.)*distance;
 }
-float contact(vec2 uv){
+// 深度缓冲中追踪墙裙、金属和瓷砖的反射。到画面边缘、遮挡突变或没有命中时退回原材质。
+vec3 glossyHit(vec3 p,vec3 n,vec3 scene,float mask){
+  if(mask<.035||-p.z<.41||-p.z>18.)return scene;
+  vec3 v=normalize(p);
+  if(dot(v,n)>-.03)return scene;
+  vec3 ray=reflect(v,n);
+  vec3 start=p+n*(.021+.0016*abs(p.z));
+  float previous=.025;
+  for(int k=0;k<32;k++){
+    float t=.067+float(k)*(.079+.0087*float(k));
+    vec3 q=start+ray*t;
+    if(q.z>-.18)break;
+    vec2 st=.5+q.xy/(-q.z*frustum);
+    vec2 edge=min(st,1.-st);
+    if(min(edge.x,edge.y)<.001)break;
+    float depth=reconstruct(st).z;
+    if(depth>q.z){
+      float lo=previous, hi=t;
+      for(int b=0;b<4;b++){
+        float middle=(lo+hi)*.5;
+        vec3 m=start+ray*middle;
+        st=.5+m.xy/(-m.z*frustum);
+        float gap=reconstruct(st).z-m.z;
+        if(gap>0.)hi=middle;
+        else lo=middle;
+      }
+      vec3 hit=start+ray*hi;
+      st=.5+hit.xy/(-hit.z*frustum);
+      float error=abs(reconstruct(st).z-hit.z);
+      float confidence=(1.-smoothstep(.037,.131,error))*smoothstep(.0,.116,min(edge.x,edge.y));
+      confidence*=smoothstep(.22,.65,-hit.z)*smoothstep(.05,.24,hi)*(1.-smoothstep(5.4,10.,hi));
+      float fresnel=.126+.693*pow(1.-clamp(dot(-v,n),0.,1.),3.);
+      vec2 a=pixel*(1.5+hi*(1.-mask)*2.2),b=vec2(-a.x,a.y);
+      vec3 reflected=.32*texture2D(frame,st).rgb+.17*(texture2D(frame,st+a).rgb+
+          texture2D(frame,st-a).rgb+texture2D(frame,st+b).rgb+texture2D(frame,st-b).rgb);
+      return mix(scene,reflected,confidence*fresnel*mask);
+    }
+    previous=t;
+  }
+  return scene;
+}
+vec3 contact(vec2 uv,vec3 scene){
   // Lens warp lives between pixel centers. Snap to a texel before estimating the normal,
   // otherwise the radial distortion creates moving interference rings on flat surfaces.
   vec2 base=(floor(uv/pixel)+.5)*pixel;
@@ -75,17 +116,26 @@ float contact(vec2 uv){
   float phi=jitter(floor(gl_FragCoord.xy))*.71;
   vec2 turn=vec2(cos(phi),sin(phi));
   float shadow=0.;
-  for(int i=0;i<24;i++){
+  vec3 reflected=vec3(0.);
+  if(taps>24)scene=glossyHit(p,n,scene,1.-texture2D(frame,base).a);
+  for(int i=0;i<36;i++){
     if(i>=taps)break;
     float scale=(float(i)+.67)/float(taps);
     vec2 pos=base+turn*stepSize*scale*scale;
     vec3 delta=reconstruct((floor(clamp(pos,.001,.999)/pixel)+.5)*pixel)-p;
     float dist=length(delta);
     float projection=max(0.,dot(n,delta)/(dist+.001)-.18)*smoothstep(.002,.013,dist);
-    shadow+=projection*(1.-smoothstep(radius*.1,radius,dist));
+    float weight=projection*(1.-smoothstep(radius*.1,radius,dist));
+    shadow+=weight;
+    if(taps>24&&weight>.005){
+      vec3 sampleColor=texture2D(frame,pos).rgb;
+      reflected+=sampleColor*sampleColor*weight;
+    }
     turn=mat2(-.73737,.67549,-.67549,-.73737)*turn;
   }
-  return 1.-min(.53,shadow*(1.97/float(taps)))*(1.-smoothstep(8.,22.,-p.z));
+  float fade=1.-smoothstep(8.,22.,-p.z);
+  float occ=min(taps>24?.69:.53,shadow*((taps>24?2.81:1.97)/float(taps)))*fade;
+  return scene*(1.-occ*(lobby?.68:.84))+scene*reflected*(fade*.79/float(taps));
 }
 void main(){
   vec2 v=(st-.5)*2.;
@@ -99,7 +149,13 @@ void main(){
   vec2 uv=.5+(st-.5)*(1.-tape*.039*(1.6-r*.76));
   uv.x+=tape*(weave+.0024*tear*rowNoise)+roll*(st.y-.5);
   vec3 value=texture2D(frame,uv).rgb;
-  vec2 ca=(pixel*v*(.68*r+.24)+pixel*vec2(.84,0.))*tape;
+  float noise=jitter(gl_FragCoord.xy+tick*vec2(5.13,13.28))-.5;
+  float clump=jitter(floor(gl_FragCoord.xy*.53)+tick*.71)-.5;
+  float dye=jitter(vec2(floor(gl_FragCoord.x/4.),floor(st.y*240.))+tick)-.5;
+  noise*=lobby?.24:.39;clump*=.34;dye*=.29;rowNoise=.5+(rowNoise-.5)*.39;
+  // 只有闪光和扑脸这类能显示正常画面的帧才需要做常规成像。
+  if(blackout<.5 || reveal>0.){
+  vec2 ca=(pixel*v*(.49*r+.14)+pixel*vec2(.47,0.))*tape;
   vec3 a=texture2D(frame,uv+ca).rgb,b=texture2D(frame,uv-ca).rgb;
   value.r=mix(value.r,a.r,.62);
   value.b=mix(value.b,b.b,.74);
@@ -117,12 +173,12 @@ void main(){
   if(tape>.5 && blackout<.5){
     vec3 m=texture2D(metered,vec2(.5)).rgb;
     float d=1./max(.6,-reconstruct(uv).z);
-    float blur=min(2.5,max(0.,abs(m.g*1.5-d)-.19)*2.25);
+    float blur=min(1.35,max(0.,abs(m.g*1.5-d)-.23)*1.31);
     if(blur>.29){
       vec2 dx=pixel*blur,dy=vec2(dx.x,-dx.y);
       vec3 ring=texture2D(frame,uv+dx).rgb+texture2D(frame,uv-dx).rgb+
                 texture2D(frame,uv+dy).rgb+texture2D(frame,uv-dy).rgb;
-      value=mix(value,ring*.25,.59*smoothstep(.29,1.8,blur));
+      value=mix(value,ring*.25,.37*smoothstep(.29,1.5,blur));
     }
     float gain=clamp((lobby?.46:.445)-m.r,-.23,.21)*(lobby?.38:.45);
     value*=1.+gain*(1.-value)+vec3(-.155,.008,.178)*(m.b-.5)*(lobby?.28:.39);
@@ -133,9 +189,9 @@ void main(){
     vec3 soft=.25*(texture2D(frame,uv-hor).rgb+texture2D(frame,uv+hor).rgb+
                     texture2D(frame,uv-ver).rgb+texture2D(frame,uv+ver).rgb);
     vec3 detail=texture2D(frame,uv).rgb-soft;
-    value+=clamp(detail,-.084,.084)*(lobby?.08:.16);
+    value+=clamp(detail,-.084,.084)*(lobby?.17:.21);
   }
-  value*=mix(1.,contact(uv),lobby?.53:.69);
+  value=contact(uv,value);
   vec3 halo=texture2D(bloom,uv).rgb*.14;
   vec2 dir=vec2(1.,0.);
   for(int i=0;i<12;i++){
@@ -143,7 +199,7 @@ void main(){
     halo+=texture2D(bloom,uv+dir*pixel*dist).rgb*.072;
     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
   }
-  value+=halo*(lobby?vec3(.18)*(1.-value):(.21+.043*tape)*(1.-value));
+  value+=halo*(lobby?vec3(.135)*(1.-value):(.158+.033*tape)*(1.-value));
   // 高光在感光面溢出，沿读出方向拖色。低亮度区域保留原来的黑位。
   if(tape>.5 && !lobby){
     vec3 bleed=texture2D(bloom,uv-vec2(pixel.x*16.,0.)).rgb*.62+
@@ -154,7 +210,7 @@ void main(){
   }
   float lum=dot(value,vec3(.29,.56,.15));
   float dark=1.-smoothstep(.06,.53,lum);
-  vec3 shoulder=vec3(.048,.054,.038)*dark;
+  vec3 shoulder=vec3(.018,.022,.023)*dark;
   vec3 colorCast=mix(vec3(.978,1.01,.958),vec3(1.018,1.012,.965),smoothstep(.08,.81,lum));
   if(lobby){
     // 解析式暖色曲线。暗部保留黄灰反光，灯罩高光靠近乳白。
@@ -163,25 +219,26 @@ void main(){
     value=mix(value,value*paper+vec3(.022,.018,.009)*dark,.66);
   }else{
   value=mix(value,vec3(lum),.08+.08*tape);
-  value=(value-.4)*.95+.407;
+  value=(value-.4)*1.037+.386;
   value=mix(value,value*colorCast+shoulder,.73+.27*tape);
   }
+  // 以连续曲线压住中间调，避开单纯减曝光导致的死黑。
+  vec3 film=clamp(value,0.,1.);
+  value=mix(film,film*film*(3.-2.*film),lobby?.17:.29);
+  value+=vec3(.012,.015,.019)*(1.-smoothstep(.02,.27,lum));
   float edgeStress=tape*pressure*smoothstep(.22,1.54,r);
   if(edgeStress>.001){
     vec2 offset=v*pixel*(2.+3.*pressure);
     vec3 drag=(texture2D(frame,uv-offset).rgb+texture2D(frame,uv+offset).rgb)*.5;
     value=mix(value,drag,.27*edgeStress);
   }
-  value*=1.-(lobby?.038:.044+.021*tape)*r-.235*edgeStress;
-  float noise=jitter(gl_FragCoord.xy+tick*vec2(5.13,13.28))-.5;
-  float clump=jitter(floor(gl_FragCoord.xy*.53)+tick*.71)-.5;
-  float dye=jitter(vec2(floor(gl_FragCoord.x/4.),floor(st.y*240.))+tick)-.5;
-  noise*=lobby?.24:.39;clump*=.34;dye*=.29;rowNoise=.5+(rowNoise-.5)*.39;
+  value*=1.-(lobby?.055:.073+.026*tape)*r-.093*smoothstep(.6,2.,r)-.235*edgeStress;
   value+=noise*(.011+tape*(.017+dark*.036))+tape*clump*.022;
   value+=tape*vec3(dye,-dye*.4,dye*.87)*(.009+.024*dark);
   value+=tape*((rowNoise-.5)*.012+tear*clump*.096);
   value*=1.-tape*(lobby?.006:.009)*mod(scan,2.);
   value+=vec3(.008,.011,.008);
+  }
   if(blackout>.5) {
     // 感光元件读不到可见光。手持机以声脉冲还原近处表面，远端永远是全黑。
     vec3 q=reconstruct(uv);
@@ -192,16 +249,20 @@ void main(){
     float change=max(abs(q.z-reconstruct(uv+vec2(offsets.x,0.)).z),
                      abs(q.z-reconstruct(uv-vec2(0.,offsets.y)).z));
     float border=smoothstep(.007,.047,change/max(.5,range));
-    float fade=1.-smoothstep(2.3,9.3,range);
+    float fade=1.-smoothstep(2.8,11.6,range);
     float sweep=fract((clock-range*.081)/2.83);
     float light=.59+.41*exp(-sweep*4.9);
     float printTone=dot(texture2D(frame,uv).rgb,vec3(.27,.61,.12));
     float fleck=.88+.24*jitter(floor(uv/pixel*.67)+floor(tick*.29));
     float ribbon=.072*exp(-sweep*26.);
-    float echo=(.135+.094*grazing+.298*border+.16*printTone+ribbon)*light;
+    float echo=(.131+.108*grazing+.303*border+.196*printTone+ribbon)*light;
+    // 远处只保留回波中的轮廓，不把材质和机关一起照出来。
+    float fringe=abs(q.z-reconstruct(uv-vec2(pixel.x*3.3,0.)).z);
+    float ridge=smoothstep(.018,.093,fringe/max(.6,range));
+    echo+=ridge*.145*light;
     float detail=(1.-smoothstep(1.87,4.85,range))*mix(.631,1.235,focus);
     float sensed=echo*fleck*fade+printTone*detail;
-    vec3 pitch=vec3(.837,.938,.821)*sensed*sonar;
+    vec3 pitch=vec3(.791,.938,.877)*sensed*sonar;
     if(echoGhost>.0 && sonar>.5){
       float phase=fract((clock-range*.097)/2.83+.41);
       pitch+=echoGhost*fade*exp(-phase*18.)*vec3(.049,.123,.156)*(.62+border);
@@ -307,7 +368,7 @@ export class Optics {
     u.panic.value = opt.flicker ? motion.panic || 0 : 0
     u.smear.value.set(motion.dx || 0, motion.dy || 0)
     u.roll.value = motion.roll || 0
-    u.taps.value = quality > 1 ? 24 : quality === 1 ? 12 : 7
+    u.taps.value = quality >= 1.5 ? 36 : quality > 1 ? 24 : quality === 1 ? 12 : 7
     renderer.setRenderTarget(this.target)
     if (scene.userData.occlusion) {
       // 实墙和凸出的木质护墙板先只写一次深度，跳过它们后面的法线、湿度和阴影采样。

@@ -12,6 +12,8 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
     const result = await page.evaluate(
       async ({ segments, idx, trace, limit }) => {
         const { path, point, tile, keyOf, CELL } = await import('/levels.js')
+        s.doors = m.features.doors.map((g) => g.number)
+        m.features.setDoors(s.doors)
         const goals = [m.hub, ...m.zones.flatMap((z) => z.sites), m.exit]
         const route = [point(tile(p.x), tile(p.z))]
         for (const target of goals) {
@@ -19,8 +21,6 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
           if (!segment) throw Error('失去路线 ' + idx + ' → ' + target.id)
           route.push(...segment)
         }
-        s.doors = m.features.doors.map((g) => g.number)
-        m.features.setDoors(s.doors)
         if (limit > 0) route.length = Math.min(route.length, limit)
         const gl = w.renderer.getContext()
         const tick = () => new Promise((resolve) => requestAnimationFrame(resolve))

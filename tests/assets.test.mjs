@@ -46,6 +46,11 @@ test('27 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，
       assert.ok(image.length > 4500)
     }
   }
+  assert.equal(
+    hash(file('autumn-park.jpg')),
+    '57fab029aa63df91853cac91381fbf300f26c1ceddebf82f194a9af1340b4de3',
+  )
+  assert.ok(credits.includes('https://polyhaven.com/a/autumn_park)'))
   const frames = new Set()
   for (let level = 0; level < 10; level++)
     for (let z = 0; z < 8; z++) {

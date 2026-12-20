@@ -37,7 +37,7 @@ const initial = {
   volume: 70,
   music: 80,
   bright: 0.94,
-  quality: 1.25,
+  quality: 1.5,
   sensitivity: 1,
   fov: 70,
   motion: true,
@@ -464,6 +464,7 @@ function settings(back) {
   s +=
     '<label class="row">画面精度<select data-setting="quality">' +
     [
+      [1.5, '电影 · 150% / 动态反射'],
       [1.25, '极高 · 2K 材质 / 独显'],
       [1, '高 · 全分辨率'],
       [0.8, '中 · 80%'],

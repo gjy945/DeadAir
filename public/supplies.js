@@ -21,16 +21,29 @@ export function supplies(map) {
     list.push({ kind, x, z, id: list.length, zone })
   }
   add(map.spawn, 'lamp', -0.14, -1.36)
-  add(map.spawn, 'water', 1.76, 0.06)
-  add(map.spawn, 'bar', -1.76, 0.28)
+  add(map.spawn, 'water', 1.52, -0.59)
+  add(map.spawn, 'bar', -1.84, 0.08)
   add(map.spawn, 'clicker', 0.92, 0.66)
-  add(map.spawn, 'flare', -0.87, 0.77)
+  add(map.spawn, 'flare', -0.41, 1.28)
   for (const z of map.zones) {
     add(z.gate.entry, ['water', 'bar', 'flare', 'clicker'][z.no % 4], 0.55, 0.45, z.no)
     const a = z.sites[0]
     const base = { x: (a.i + 0.5) * 2.6, z: (a.j + 0.5) * 2.6 }
     const angle = Math.atan2(a.z - base.z, a.x - base.x) + 0.31
     add(base, 'lamp', Math.cos(angle) * 0.84, Math.sin(angle) * 0.84, z.no)
+  }
+  // 原有拾取编号不变，三个可选旁室各散放一件消耗品。
+  for (const r of map.rooms || []) {
+    if (r.index < 3 || !(r.index % 2)) continue
+    const [i, j] = r.pos(0, r.depth)
+    const kind = ['clicker', 'bar', 'water', 'flare'][(r.sector + map.idx) % 4]
+    add(
+      { x: (i + 0.5) * 2.6, z: (j + 0.5) * 2.6 },
+      kind,
+      0.86 * r.dx + 0.47 * r.dz,
+      0.86 * r.dz - 0.47 * r.dx,
+      r.sector,
+    )
   }
   return (map.supplyList = list)
 }

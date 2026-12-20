@@ -1,0 +1,2 @@
+GPU ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+{"name":"Level 35 · 一座空荡荡的停车场","idx":3,"segments":1,"meters":1076,"count":414,"t":7.3,"fps":56.4,"p50":16.9,"p95":28.4,"p99":39,"max":48.6,"above50":0,"late":[],"sections":42,"drawnSheets":71,"missing":0,"flaws":[],"noWorker":0,"peak":28,"terrainMB":39.7,"startMemory":{"geometries":275,"textures":190},"lastMemory":{"geometries":633,"textures":218},"peakGeo":643,"peakTex":222}

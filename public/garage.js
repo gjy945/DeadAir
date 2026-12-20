@@ -11,6 +11,8 @@ export function parking(map, cell) {
   const inside = (i, j) => i > z.x && i < z.x + z.span && j > z.y && j < z.y + z.span
   const canPark = (i, j) =>
     inside(i, j) &&
+    !map.roomAt(i, j) &&
+    !map.rooms.some((r) => r.i - r.dx === i && r.j - r.dz === j) &&
     at(i, j) === '.' &&
     Math.abs(i - z.gate.i) + Math.abs(j - z.gate.j) > 4 &&
     map.items.every((o) => Math.abs(i - o.i) + Math.abs(j - o.j) > 1)
