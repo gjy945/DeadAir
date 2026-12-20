@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { chromium } from 'playwright-core'
 import { serve } from '../server.mjs'
 import { chrome, card, rendererFlags } from '../tests/graphics.mjs'
-export async function shoot(viewport, callback) {
+export async function shoot(viewport, callback, setup) {
   const { server, wss } = serve(0, '127.0.0.1')
   await once(server, 'listening')
   let browser
@@ -16,6 +16,7 @@ export async function shoot(viewport, callback) {
       if (m.type() === 'error' && !m.text().includes('404')) errors.push(m.text().slice(0, 2000))
     })
     page.on('pageerror', (e) => errors.push(String(e.stack || e)))
+    if (setup) await setup(page)
     await page.goto('http://127.0.0.1:' + server.address().port + '/addresses')
     await page.evaluate(
       async (quality) => {

@@ -1,3 +1,4 @@
+import { facingSign } from './landing.js'
 import { Grounding, receiveRoomLight, throughOpening } from './grounding.js'
 import * as T from './vendor/three.module.min.js'
 import { GLTFLoader } from './vendor/GLTFLoader.js'
@@ -27,7 +28,7 @@ export function objectLocations(env) {
   for (const { i, j, s, x, z } of map.obstacles) {
     const k = fixture(idx, s, i, j)
     if (!k) continue
-    const facing = map.at(i, j + 1) === '#' || (map.at(i, j - 1) !== '#' && random(i, j, 10) > 0.6) ? pi : 0
+    const facing = facingSign(map.at, i, j) < 0 ? pi : 0
     const u = random(i, j, 61)
     const wall = map.district(i, j)
     const dim = idx === 5 && wall?.no >= 1 ? 0.65 : 1

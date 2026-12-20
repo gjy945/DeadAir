@@ -1,3 +1,4 @@
+import { slideBody } from '../public/pursuit-space.js'
 import { patrol, rememberTarget, investigate, listen, depart, waypoint } from './search.mjs'
 import { actionTick } from './actions.mjs'
 import { inventory, setupBag } from './inventory.mjs'
@@ -150,6 +151,10 @@ export class Game {
       yaw: 0,
       pitch: 0,
       stamina: 1,
+      relocated: (p.relocated || 0) + 1,
+      frameMove: false,
+      credit: 0.15,
+      baseY: 0,
       lift: 0,
       vy: 0,
       boost: 0,
@@ -238,6 +243,7 @@ export class Game {
     }
     if (!p.ready || this.paused || p.down || p.out) return
     if (m.type === 'keys') {
+      if (this.solo && p.frameMove && (!Number.isSafeInteger(m.inputId) || m.inputId <= p.inputId)) return
       p.keys = {
         fwd: clamp(m.fwd || 0, -1, 1),
         side: clamp(m.side || 0, -1, 1),
@@ -246,11 +252,17 @@ export class Game {
         focus: !!m.focus,
         lean: clamp(m.lean || 0, -1, 1),
       }
-      p.low = p.keys.low
+      if (!p.vy && !p.lift) p.low = p.keys.low
       p.yaw = clamp(m.yaw || 0, -1e6, 1e6)
       p.pitch = clamp(m.pitch || 0, -1.48, 1.48)
       if (Number.isSafeInteger(m.inputId)) p.inputId = m.inputId
       p.last = this.time
+      if (this.solo && Number.isSafeInteger(m.inputId) && Number.isFinite(m.step) && m.step > 0) {
+        p.frameMove = true
+        const dt = Math.min(0.085, m.step, p.credit)
+        p.credit -= dt
+        if (dt > 0) move(this.map, p, p.keys, dt)
+      }
       return
     }
     if (m.type === 'redial') {
@@ -371,6 +383,10 @@ export class Game {
         const start = pointAt(11, 9)
         Object.assign(p, start, {
           backstage: true,
+          relocated: (p.relocated || 0) + 1,
+          baseY: 0,
+          lift: 0,
+          vy: 0,
           safe: start,
           immune: 6,
           keys: emptyKeys(),
@@ -600,7 +616,8 @@ export class Game {
       p.immune = Math.max(0, p.immune - dt)
       if (this.time - p.last > 0.45) p.keys = { ...emptyKeys(), low: p.low }
       if (p.out) continue
-      move(this.map, p, p.keys, dt)
+      p.credit = Math.min(0.22, p.credit + dt)
+      if (!p.frameMove || this.time - p.last > 0.45) move(this.map, p, p.keys, dt)
       crossGate(this, p)
       readStation(this, p)
       nightPlayer(this, p, dt)
@@ -752,18 +769,9 @@ export class Game {
       const dYaw = Math.atan2(dx, dz) - e.yaw
       e.yaw += Math.atan2(Math.sin(dYaw), Math.cos(dYaw)) * Math.min(1, dt * (chase ? 13 : 8))
     }
-    const can = (x, z) => {
-      const i = tile(x),
-        j = tile(z)
-      return (
-        !map.features.closed[j * map.w + i] &&
-        (!map.wall(i, j) || (map.at(i, j) === 'P' && !map.collision(x, z)))
-      )
-    }
     const x0 = e.x,
       z0 = e.z
-    if (can(e.x + dx, e.z)) e.x += dx
-    if (can(e.x, e.z + dz)) e.z += dz
+    slideBody(map, e, dx, dz)
     if (plan.tracking) b0.stuck = Math.hypot(e.x - x0, e.z - z0) < 0.0001 ? (b0.stuck || 0) + dt : 0
     const stride = ((l.enemy === 'watch' ? 1.19 : l.enemy === 'light' ? 1.46 : 1.31) + (chase ? 0.52 : 0)) * 0.5
     this.brain.walk += Math.hypot(e.x - x0, e.z - z0) / stride
@@ -771,7 +779,7 @@ export class Game {
   }
   snapshot() {
     const players = this.players.map(
-      ({ keys, pending, actionAt, solveAt, last, pingTime, safe, lastGate, ...p }) => p,
+      ({ keys, credit, pending, actionAt, solveAt, last, pingTime, safe, lastGate, ...p }) => p,
     )
     return {
       type: 'state',

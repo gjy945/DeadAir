@@ -6,6 +6,7 @@ const liftCamera = `
 varying vec3 roomPoint;
 `
 const depthUniform = `
+uniform int waterPass;
 varying vec3 roomPoint;
 uniform sampler2D ceilingDepth, torchDepth;
 uniform mat4 ceilingMatrix, torchMatrix;
@@ -43,16 +44,18 @@ outgoingLight=totalEmissiveRadiance+bounced*(1.-.4*occlusionKey)*(1.-.53*occlusi
 `
 
 // 内建物理材质和房间着色器共用两张阴影深度图。阴影只衰减受照部分，保留灯泡的自发光。
-export function receiveRoomLight(group, u) {
+export function receiveRoomLight(group, u, creature = -1) {
   group.traverse((node) => {
     const m = node.material
     if (!node.isMesh || !m?.isMeshStandardMaterial || m.userData.depthLinked) return
     const encode = m.onBeforeCompile
     m.userData.depthLinked = true
-    m.customProgramCacheKey = () => 'room.v4'
+    m.customProgramCacheKey = () =>
+      creature === 2 ? 'room.creature.mist' : creature >= 0 ? 'room.creature' : 'room.v5'
     m.onBeforeCompile = (shader, renderer) => {
       encode.call(m, shader, renderer)
       for (const k of [
+        'waterPass',
         'ceilingMatrix',
         'ceilingDepth',
         'torchMatrix',
@@ -77,7 +80,34 @@ export function receiveRoomLight(group, u) {
         )
       shader.fragmentShader =
         depthUniform +
-        shader.fragmentShader.replace('#include <opaque_fragment>', addShadow + '\n#include <opaque_fragment>')
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          addShadow +
+            (creature >= 0
+              ? `
+        // 触地点在同一束光下有更密的间接遮挡，潮湿空间的低雾沿视线累积。
+        float rangeToLens=distance(roomPoint,cameraPosition);
+        outgoingLight *= mix(.57,1.,smoothstep(-.015,.28,roomPoint.y));
+        outgoingLight -= totalEmissiveRadiance * smoothstep(2.3,13.,rangeToLens)*.91;
+        ${
+          creature === 2
+            ? `
+          float veil=(1.-smoothstep(.08,.94,roomPoint.y))*(1.-exp(-.164*rangeToLens));
+          outgoingLight=mix(outgoingLight,vec3(.055,.153,.147),veil*.86);
+        `
+            : ''
+        }
+        `
+              : '') +
+            `
+        #include <opaque_fragment>
+        // 和建筑共用光程。掠射时鞋底、泳梯底端的倒影贴在接触线上。
+        if(waterPass==1){
+          if(roomPoint.y<-.001) discard;
+          gl_FragColor.a=max(.0,roomPoint.y)/max(.02,roomPoint.y-cameraPosition.y);
+        }
+        `,
+        )
     }
   })
 }

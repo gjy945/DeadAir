@@ -1,5 +1,6 @@
+import { bodyFits } from '../public/pursuit-space.js'
 // 选用的实体与出处见 docs/追逐更新.md。米数、反应时间和冷却是游戏调校值。
-import { len, clear, sight, walkable } from '../public/levels.js'
+import { len, clear, sight } from '../public/levels.js'
 
 export function resetInstinct(g) {
   g.brain = { walk: 0, ready: 0, retreat: 0, grasp: 0, swarm: 0, rage: 0, stuck: 0 }
@@ -49,7 +50,8 @@ export function strategy(g, others, seen, dt) {
   }
   const p = others[0],
     d = len(e, p),
-    canReach = clear(map, e, p)
+    canReach = clear(map, e, p),
+    contact = p.baseY ? 1.46 : 0
   const meet = () => others.some((a) => len(a, e) < 15 && looks(a, e) && clear(map, e, a))
   const face = (a) => {
     const da = toward(e, a) - e.yaw
@@ -136,7 +138,7 @@ export function strategy(g, others, seen, dt) {
     }
     if (idx === 9 && p.gait <= 1 && !p.lift && d > 2.5 && g.alert <= 0) return play('listen', 0, 'search')
     if (idx === 5 && !lamp(p) && d > 3.2 && g.alert <= 0) return play('drift', 0.33, 'search')
-    plan.catch = canReach && d < (idx === 2 ? 0.93 : 0.83)
+    plan.catch = canReach && d < (contact || (idx === 2 ? 0.93 : 0.83))
     return play(
       { 0: 'wire', 2: 'wake', 3: 'axle', 5: 'ash', 8: 'mask', 9: 'reverb' }[idx],
       { 0: 1.52, 2: 1.11, 3: 0.88, 5: 1.02, 8: 1.05, 9: 1.11 }[idx],
@@ -172,7 +174,7 @@ export function strategy(g, others, seen, dt) {
       e.yaw = b.flee
       const x = e.x - Math.sin(e.yaw) * dt * 1.1,
         z = e.z - Math.cos(e.yaw) * dt * 1.1
-      if (walkable(map, x, z, 0.26, false) && clear(map, e, { x, z })) {
+      if (bodyFits(map, x, z) && clear(map, e, { x, z })) {
         b.walk += Math.hypot(x - e.x, z - e.z) / 0.66
         e.foot = Math.floor(b.walk)
         e.x = x
@@ -181,7 +183,7 @@ export function strategy(g, others, seen, dt) {
       return play('flinch', 0, 'recoil')
     }
     if (!chase) return play('prowl', 0.92)
-    plan.catch = d < 0.9 && canReach
+    plan.catch = d < (contact || 0.9) && canReach
     return play('gallop', 1.24)
   }
   if (idx === 4) {
@@ -215,7 +217,7 @@ export function strategy(g, others, seen, dt) {
     if ((seen && seen.gait === 3) || (g.alert > 0 && chase)) b.rage = t + 4.8
     if (!chase) return play('dark', 0.51)
     if (b.rage > t) {
-      plan.catch = d < 0.93 && canReach
+      plan.catch = d < (contact || 0.93) && canReach
       return play('chase', 1.03)
     }
     if (meet()) {

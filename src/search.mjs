@@ -1,3 +1,4 @@
+import { bodyFits, passage } from '../public/pursuit-space.js'
 import { CELL, center, tile, clear, flood, len, point, path } from '../public/levels.js'
 import { pose } from './instinct.mjs'
 import { endPursuit } from './pace.mjs'
@@ -22,7 +23,7 @@ export function patrol(g, retreat = false) {
 export function rememberTarget(g, p, heard = false) {
   const { enemy: e, brain: b } = g
   if (!g.huntTime || b.inspectUntil || e.pursuing !== p.id) g.repath = 0
-  g.target = { x: p.x, z: p.z }
+  g.target = { x: p.x, z: p.z, ...(p.baseY && { baseY: p.baseY }) }
   b.inspectUntil = 0
   b.heard = heard
   b.stuck = 0
@@ -139,12 +140,29 @@ export function straight(map, a, b) {
     }
     if (blocked(x, z)) return false
   }
-  return true
+  return passage(map, a, b)
 }
 
 // 无障碍时每个模拟步直取当前位置。转角用四邻域最短路，跳过已经能直达的中间格。
 export function waypoint(g, dest, dt) {
   const { enemy: e, map, brain: b } = g
+  // 诱饵贴在柱脚、玩家站在桌面时，身体中心无法覆盖目标。
+  // 找到同侧可站立的接触点，仍按全半径寻路，不允许隔墙攻击。
+  if (!bodyFits(map, dest.x, dest.z)) {
+    const yaw = Math.atan2(e.z - dest.z, e.x - dest.x)
+    let approach = null
+    for (let radius = 0.12; radius < 1.96 && !approach; radius += 0.105) {
+      for (let k = 0; k < 16; k++) {
+        const angle = yaw + (Math.ceil(k / 2) * (k % 2 ? 1 : -1) * Math.PI) / 8
+        const q = { x: dest.x + radius * Math.cos(angle), z: dest.z + radius * Math.sin(angle) }
+        if (bodyFits(map, q.x, q.z) && clear(map, q, dest)) {
+          approach = q
+          break
+        }
+      }
+    }
+    if (approach) dest = approach
+  }
   if (straight(map, e, dest)) {
     g.route.length = 0
     g.repath = 0

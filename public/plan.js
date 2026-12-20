@@ -1,3 +1,4 @@
+import { guide, clue } from './guidance.js'
 import { lineCaption } from './relay.js'
 import { reason, recording, waveform } from './story.js'
 import { esc } from './text.js'
@@ -245,7 +246,9 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
       ? [task.title]
       : []
   const tones = recording(map, s)
+  guide.sync(map, s)
   readings.unshift(reason(map, s))
+  if (!s.open && (guide.shown || guide.manual)) readings.push(clue(map, s, guide.manual))
   const heading = full ? '总平面图' : !area ? '进线厅' : area.task.name
   const team = state.solo
     ? ''
@@ -292,7 +295,7 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
         '</div>'
       : '') +
     (team ? '<aside>' + team + '</aside>' : '') +
-    '<div class="filefoot">十月十七日　　带 ' +
+    '<div class="filefoot">N　查看思路　／　带 ' +
     pad(tapes(state.tapes)) +
     ' / 10</div>'
   )

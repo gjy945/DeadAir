@@ -20,7 +20,7 @@ function piece(parent, g, material) {
 }
 const ridge = (s, w) => Math.exp(-(s * s) / (w * w))
 const warp = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.88)
-function tailor(parent, mat, profile, axis, options = {}) {
+export function tailor(parent, mat, profile, axis, options = {}) {
   const { folds = [], fabric = false, variation = 0, grain = 1, wear = 1 } = options
   const line = new T.CatmullRomCurve3(
     profile.map(([x, y, z]) => new V(x, y, z)),
@@ -35,8 +35,8 @@ function tailor(parent, mat, profile, axis, options = {}) {
     0.38,
   )
   const length = line.getLength()
-  const cross = fabric ? 52 : 36,
-    steps = 64
+  const cross = options.cross ?? (fabric ? 52 : 36),
+    steps = options.steps ?? 64
   const frames = []
   for (let j = 0; j <= steps; j++) {
     const u = j / steps,
@@ -87,7 +87,11 @@ function tailor(parent, mat, profile, axis, options = {}) {
         theta = q * pi * 2
       const { p, shade, stressed } = ring(j, theta)
       vertices.push(p.x, p.y, p.z)
-      colors.push(shade * (1 + 0.17 * stressed), shade * (1 + 0.09 * stressed), shade)
+      if (options.band && Math.abs(p.y - options.band) < 0.024) {
+        const border = Math.abs(p.y - options.band) > 0.019
+        const tint = border ? options.edgeColor : options.tapeColor
+        colors.push(shade * tint.r, shade * tint.g, shade * tint.b)
+      } else colors.push(shade * (1 + 0.17 * stressed), shade * (1 + 0.09 * stressed), shade)
       uv.push(
         variation * 0.109 + q * profile[Math.floor(profile.length / 2)][3] * 0.012 * grain,
         0.237 + u * length * 0.00218 * grain,

@@ -1,3 +1,4 @@
+import { roomHeight } from './landing.js'
 import { press, printShader } from './imprints.js'
 import { substrates, stockIndex, millwork } from './stock.js'
 import { wallSectionShader } from './plaster.js'
@@ -16,10 +17,10 @@ import { CELL, tile, center, clear, len, keyOf } from './levels.js'
 // 墙面、地坪、顶棚和灯色按区域配对。色值按 sRGB 编写，与相机输出一致。
 export const finishes = [
   // wall, floor, wall tint, floor tint, lamp, mist, height, base bounce, fixtures
-  ['decrepit_wallpaper', 'broadloom', 0xf2db8c, 0xc5af7b, 0xfff6d9, 0x8f815a, 2.96, 0.395, 0.57],
-  ['brown_brick_02', 'floor_tiles_09', 0xc4a786, 0xaba993, 0xf0f6db, 0x797b69, 3.56, 0.39, 0.53],
-  ['blue_floor_tiles_01', 'floor_tiles_08', 0xf8fffd, 0xc1e4da, 0xf4fffa, 0x88aba4, 5.62, 0.34, 0.39],
-  ['concrete', 'concrete_floor_worn_02', 0xc9c3a9, 0xa8a58f, 0xedf0d4, 0x747967, 3.34, 0.43, 0.42],
+  ['decrepit_wallpaper', 'broadloom', 0xf2db8c, 0xc5af7b, 0xfff6d9, 0x8f815a, roomHeight[0], 0.395, 0.57],
+  ['brown_brick_02', 'floor_tiles_09', 0xc4a786, 0xaba993, 0xf0f6db, 0x797b69, roomHeight[1], 0.39, 0.53],
+  ['blue_floor_tiles_01', 'floor_tiles_08', 0xf8fffd, 0xc1e4da, 0xf4fffa, 0x88aba4, roomHeight[2], 0.34, 0.39],
+  ['concrete', 'concrete_floor_worn_02', 0xc9c3a9, 0xa8a58f, 0xedf0d4, 0x747967, roomHeight[3], 0.43, 0.42],
   [
     'painted_plaster_wall',
     'old_linoleum_flooring_01',
@@ -27,15 +28,15 @@ export const finishes = [
     0x9ba997,
     0xe4f7d9,
     0x819582,
-    3.12,
+    roomHeight[4],
     0.39,
     0.53,
   ],
-  ['grey_plaster', 'concrete_floor_worn_02', 0xd2c4a6, 0xafa18b, 0xfff6d8, 0x928467, 3.4, 0.42, 0.42],
-  ['grey_plaster_02', 'metal_plate_02', 0xd5be94, 0xafa28a, 0xffe8be, 0x8e7a59, 3.26, 0.39, 0.51],
-  ['peeling_painted_wall', 'broadloom', 0xdfbf8e, 0xb5906a, 0xffebc7, 0x957659, 3.04, 0.44, 0.53],
-  ['wood_table_001', 'diagonal_parquet', 0xcba883, 0xb89774, 0xffebc9, 0x847364, 5.65, 0.41, 0.61],
-  ['grey_plaster_02', 'dirty_tiles', 0xb7b4a2, 0x928a70, 0xd4ebc6, 0x526356, 3.82, 0.23, 0.53],
+  ['grey_plaster', 'concrete_floor_worn_02', 0xd2c4a6, 0xafa18b, 0xfff6d8, 0x928467, roomHeight[5], 0.42, 0.42],
+  ['grey_plaster_02', 'metal_plate_02', 0xd5be94, 0xafa28a, 0xffe8be, 0x8e7a59, roomHeight[6], 0.39, 0.51],
+  ['peeling_painted_wall', 'broadloom', 0xdfbf8e, 0xb5906a, 0xffebc7, 0x957659, roomHeight[7], 0.44, 0.53],
+  ['wood_table_001', 'diagonal_parquet', 0xcba883, 0xb89774, 0xffebc9, 0x847364, roomHeight[8], 0.41, 0.61],
+  ['grey_plaster_02', 'dirty_tiles', 0xb7b4a2, 0x928a70, 0xd4ebc6, 0x526356, roomHeight[9], 0.23, 0.53],
 ]
 const ceilingType = (idx) =>
   ({
@@ -453,7 +454,7 @@ varying vec3 pos, norm, light, base;
 uniform float ultra,cinema;
 uniform sampler2D outsideTex,spallTex,irradianceTex,failureTex;
 uniform sampler2D heightTex,colorTex,normTex,armTex,mirrorTex,oxideTex,oxideN,oxideArm;
-uniform mat4 mirrorVP,ceilingMatrix,torchMatrix;
+uniform mat4 submergedVP,mirrorVP,ceilingMatrix,torchMatrix;
 uniform sampler2D ceilingDepth,torchDepth,skylights,windowGrid;
 uniform vec2 floorSize;
 uniform vec3 keyLamp,torchSource,practicalTints[5],scout,scoutAim;
@@ -465,7 +466,7 @@ uniform vec3 peers[3],rays[3];
 uniform int beamCount;
 uniform float clock, flash, sceneLight, exposure, mean, alarm, wet, flicker, grain, emergency, roomHeight;
 uniform int level, kind, stock;
-uniform vec4 omen,undertow,wake[4],afterStep,beacon,blackoutCenter;
+uniform vec4 omen,undertow,wake[12],afterStep,beacon,blackoutCenter;
 uniform float alternate;
 uniform vec2 drift;
 float sat(float a){return clamp(a,0.,1.);}
@@ -608,7 +609,7 @@ void main(){
   float gloss=.02;
   float rough=.85,metal=.0,contact=1.;
   vec3 nm=vec3(0.,0.,1.);
-  float poolHeight=.0;
+  float poolHeight=.0,spindrift=.0;
   if(level==2&&(kind<3||kind==5)){
     vec3 absN=abs(n);
     bool xMajor=absN.x>absN.z;
@@ -628,12 +629,17 @@ void main(){
           grad+=omen.w*delta/max(.09,radius)*cos(r*28.)*exp(-10.*r*r-1.42*age)*.33*step(0.,k);
         }
       }
-      for(int i=0;i<4;i++){
+      for(int i=0;i<12;i++){
         float age=clock-wake[i].z;
         if(age>=0.&&age<2.35){
           vec2 delta=pos.xz-wake[i].xy;
           float radius=length(delta);
           float r=radius-age*1.54;
+          if(age<.69 && radius<.82){
+            float crest=radius-.081-age*.72;
+            float bubbles=textureLod(oxideTex,delta*3.87+vec2(wake[i].z*.12,age*.21),1.).r;
+            spindrift+=abs(wake[i].w)*exp(-282.*crest*crest-4.1*age)*smoothstep(.33,.66,bubbles);
+          }
           grad+=abs(wake[i].w)*delta/max(.09,radius)*cos(r*24.)*exp(-9.*r*r-1.61*age)*.27;
         }
       }
@@ -1327,7 +1333,21 @@ void main(){
         color*=mix(vec3(.988,.958,.942),vec3(.63,.743,.759),1.-exp(-.96*path));
         coast=.119+.84*pow(1.-incidence,2.78);
       }
+      if(ultra>.5){
+        // 泳池地面没有开裂贴图，复用其纹理单元。相机投影随探头滚转，水线的偏移趋于零。
+        vec4 waterClip=submergedVP*vec4(pos,1.);
+        vec2 screen=.5+.5*waterClip.xy/max(.01,waterClip.w);
+        vec4 hull=textureLod(failureTex,screen,.0);
+        float h=clamp((hull.a-.25)/.75,.0,.91);
+        vec4 distorted=submergedVP*vec4(pos.x+n.x*h*.31,pos.y,pos.z+n.z*h*.31,1.);
+        vec2 delta=.5+.5*distorted.xy/max(.01,distorted.w)-screen;
+        vec4 bent=textureLod(failureTex,clamp(screen+delta,0.,1.),.0);
+        vec4 leg=mix(hull,bent,smoothstep(.05,.21,bent.a));
+        float cover=smoothstep(.015,.218,leg.a);
+        color=mix(color,leg.rgb*(.78+.28*caustic(pos.xz,clock))+.113*color,cover);
+      }
       color=mix(color,reflection*vec3(.924,.977,.993),wet*coast);
+      color=mix(color,vec3(.78,.878,.844),.53*min(1.,spindrift));
       color+=reflection*(cinema>.5?.032:.07);
     }else{
       vec2 blur=vec2(.002,.016)*rough*rough;
@@ -1610,7 +1630,8 @@ export function batches(env, tex, uniforms, scene) {
           irradianceTex: { value: tex.irradiance },
           outsideTex: { value: tex.outside || tex.rusty_metal_04 },
           spallTex: { value: tex.spall || tex.peeling_painted_wall },
-          failureTex: { value: k === 1 ? tex.floorAge : tex.wallAge },
+          failureTex:
+            env.idx === 2 && k === 1 ? uniforms.submerged : { value: k === 1 ? tex.floorAge : tex.wallAge },
           oxideTex: { value: tex.rusty_metal_04 },
           oxideN: { value: tex['rusty_metal_04-n'] },
           oxideArm: { value: tex['rusty_metal_04-arm'] },

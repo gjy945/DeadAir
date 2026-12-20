@@ -25,7 +25,7 @@ export function firstPerson(scene, tex, shadow, lantern) {
   let initialized = false,
     lagX = 0,
     lagY = 0
-  return (p, cam, t, dt, options, ground) => {
+  function animate(p, cam, t, dt, options, ground) {
     const visible = p.ready && !p.out && !p.down && p.hidden == null && !p.spectating
     if (!visible) {
       initialized = false
@@ -101,4 +101,7 @@ export function firstPerson(scene, tex, shadow, lantern) {
     }
     pose(kind, reach, wink, drink)
   }
+  animate.suit = suit
+  animate.equipment = rig
+  return animate
 }

@@ -64,17 +64,28 @@ export class LightingRig {
     u[uniform].value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     const bg = scene.background,
       material = scene.overrideMaterial
+    const own = this.world.own
+    const held = own?.equipment?.visible
     const previous = renderer.getRenderTarget(),
       visible = localBody.visible
     // 开灯时顶灯缓存也要排除持灯者，避免把身后的顶灯投影叠进光斑。队友和观战模型独立。
     try {
-      if (cameraPass === this.beam || this.lit) localBody.visible = false
+      const fullBody = cameraPass === this.ceiling && !this.lit
+      if (!fullBody) localBody.visible = false
+      else if (own) {
+        own.equipment.visible = false
+        own.suit.reveal(true)
+      }
       scene.background = null
       scene.overrideMaterial = this.depth
       renderer.setRenderTarget(image)
       renderer.render(scene, camera)
       u[texture].value = image.depthTexture
     } finally {
+      if (own) {
+        own.suit.reveal(false)
+        own.equipment.visible = held
+      }
       localBody.visible = visible
       scene.overrideMaterial = material
       scene.background = bg
@@ -138,18 +149,14 @@ export class LightingRig {
     u.throwShadow.value = 0
     if (options.quality < 0.8) return
     const lit = u.flash.value > 0
-    const invalidate =
-      this.lit !== lit || this.actorCount !== this.world.actors.size || this.nearActor !== nearActor
     this.lit = lit
-    this.actorCount = this.world.actors.size
-    this.nearActor = nearActor
     if (lamp && len(lamp, p) < 12) {
       const c = this.ceiling.camera
       c.position.set(lamp.x, env.h - 0.48, lamp.z)
       c.up.copy(up)
       c.lookAt(lamp.x, -1, lamp.z)
-      if (invalidate || this.weight === 0 || nearActor || this.frame % 8 === 0 || this.world.actors.size > 0)
-        this.shadow(this.ceiling, 'ceilingMatrix', 'ceilingDepth')
+      // 使用本帧的骨架和本帧的光源矩阵。单人移动时也不能复用旧的轮廓。
+      this.shadow(this.ceiling, 'ceilingMatrix', 'ceilingDepth')
       this.weight = Math.min(1, this.weight + dt * 5.4)
       u.keyLamp.value.copy(c.position)
       u.keyPower.value = this.weight * dim

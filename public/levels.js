@@ -1,3 +1,4 @@
+import { furnitureTop, launchSpeed, elevation, ledge, roomHeight } from './landing.js'
 import { parking } from './garage.js'
 import { fixture, limits } from './placement.js'
 import { layers } from './layers.js'
@@ -67,7 +68,7 @@ export const levels = [
     en: 'BACKFLOW',
     place: '循环水泵站',
     intro: '管道的回声比脚步早了半秒。压力表下面刻着一行字，先关最高，再关最低，最后关中间。',
-    mission: '按压力顺序关闭三道阀门',
+    mission: '对照压力表关阀。先关最高，再关最低，最后关中间。',
     tip: '三只压力表曾在同一天破裂。错序会让阀门全部弹开。水深时站直行走。',
     note: '水位表 03　／　水面下有一张倒过来的天花板。灯全亮着，倒影里的我却没有脸。',
     labels: ['2 bar', '8 bar', '5 bar'],
@@ -104,7 +105,7 @@ export const levels = [
     en: 'NO PARKING',
     place: '职工停车场',
     intro: '车牌都被人卸掉了。三台缴费机还存着末班车的尾号。记下甲、乙、丙三段数字。',
-    mission: '读取三台缴费机，在进线厅门禁输入尾号',
+    mission: '读三台缴费机，按甲、乙、丙区拼出进线厅门禁的尾号。',
     tip: '前往地图上标「锁」的门禁。听到引擎声先让开车道。',
     note: '出车单 04　／　车库入口只看得见轮胎的印子。所有的脚印都从封死的电梯往外走。',
     labels: ['乙区', '丙区', '甲区'],
@@ -134,7 +135,7 @@ export const levels = [
     en: 'QUIET HOURS',
     place: '职工医院 · 留观区',
     intro: '护士站的交班条还没干。今晚只给质数床号停铃。密集的脚步声从门后传来。',
-    mission: '有几张空床按响了呼叫铃',
+    mission: '护士站的交班条写着，只给床号为质数的空床停铃。',
     tip: '别让肢团靠近两米半以内，按 F 关防火门。',
     note: '交接班 05　／　雾化室的床上躺着另一台摄像机。回放里，我看见自己刚刚进门。',
     labels: ['09 床', '11 床', '15 床', '17 床', '21 床'],
@@ -164,7 +165,7 @@ export const levels = [
     en: 'REVERSE SIDE',
     place: '话务录音库',
     intro: '旧磁带都绕反了。拼好两盘录音，把听到的四个数字倒过来送回录音机。',
-    mission: '还原两盘磁带里的编号',
+    mission: '按 A、B 接好两段录音，再倒放整串编号。',
     tip: '转角处要留心漏电的线缆。',
     note: '录音稿 06　／　我以为她一直在喊“回来”。原来她在说“别回头”。',
     labels: ['磁带 A', '磁带 B', '录音机'],
@@ -194,7 +195,7 @@ export const levels = [
     en: 'THERMAL TRIP',
     place: '南向电缆沟',
     intro: '应急电瓶只能维持九十秒。接通任意一台继电器就会开始倒数。先看好路线。',
-    mission: '在 90 秒内启动三台继电器',
+    mission: '先看好三台继电器的位置。接通第一台就会开始倒数。',
     tip: '倒数结束前接通三台。避开蒸汽。看到笑魇，熄灯、对视、慢退。',
     note: '抢修令 07　／　线路尽头没有接地。我顺着铜线摸过去，另一头缠在自己的脚踝上。',
     labels: ['一号继电器', '二号继电器', '三号继电器'],
@@ -225,7 +226,7 @@ export const levels = [
     en: 'VACANCY',
     place: '邮电招待所',
     intro: '柜台摆着一张对表通知。三只钟从左到右，每一只都比前一只快两小时。第一只钟停在凌晨三点。',
-    mission: '将三只客房时钟调到正确时刻',
+    mission: '从最小房号开始对表。第一只钟指向凌晨三点，隔壁快两小时。',
     tip: '按 F 拨快一小时，十二点后回到一点。蛾群会追光。',
     note: '登记卡 08　／　房客姓名是我，签字日期是明天。空白的退房时间一栏开始自己渗出墨水。',
     labels: ['302 室', '303 室', '301 室'],
@@ -296,7 +297,7 @@ export const levels = [
     en: 'LAST CONNECTION',
     place: '零号交换局',
     intro: '楼层指示器又跳回了零。先接过去，再接现在，最后接未来。接好以后别停，带上所有人离开。',
-    mission: '找出三个年份之间的联系',
+    mission: '按 T 用回声探路，从最早的年份开始接线。',
     tip: '请用回声测距辨别近处墙角，撤离时循海浪前进。',
     note: '录音终卷 10　／　哥哥，门外响的不是电话。那是你的闹钟。你已经睡了八年。',
     labels: ['1998', '2006', '1990'],
@@ -387,7 +388,14 @@ export function layout(idx) {
   // 寻路使用整格，碰撞则贴合柱子、桌子和车体边缘。
   const furnishing = new Array(w * h)
   let garage = null
-  const collision = (x, z) => {
+  const tops = new Map()
+  const support = (x, z) => {
+    const i = tile(x),
+      j = tile(z)
+    const top = tops.get(j * w + i)
+    return top ? top(x - center(i), z - center(j)) : 0
+  }
+  const collision = (x, z, feet = 0) => {
     const i = tile(x),
       j = tile(z),
       s = at(i, j)
@@ -403,6 +411,7 @@ export function layout(idx) {
     const dx = Math.abs(x - center(i)),
       dz = Math.abs(z - center(j))
     const item = furnishing[j * w + i]
+    if (feet > 0 && tops.has(j * w + i)) return support(x, z) > feet + 1e-5
     if (item) return limits(item, dx, dz)
     if (s === 'P') return Math.max(dx, dz) < (idx === 3 ? 0.525 : 0.635)
     if (s === 'T') return dx < 1.12 && dz < 0.63
@@ -429,6 +438,8 @@ export function layout(idx) {
         blocked[j * w + i] = 1
         if (s !== '#') {
           furnishing[j * w + i] = fixture(idx, s, i, j)
+          const top = furnitureTop(furnishing[j * w + i], s, at, i, j, idx, core, () => stage)
+          if (top) tops.set(j * w + i, top)
           obstacles.push({ ...p, s })
         }
         continue
@@ -522,6 +533,7 @@ export function layout(idx) {
     at,
     wall,
     collision,
+    support,
     items,
     paths,
     spawn,
@@ -556,11 +568,11 @@ export function clear(map, a, b) {
   for (let i = 1; i < count; i++) {
     const x = a.x + ((b.x - a.x) * i) / count,
       z = a.z + ((b.z - a.z) * i) / count
-    if (map.collision(x, z)) return false
+    if (map.collision(x, z, Math.max(a.baseY || 0, b.baseY || 0))) return false
   }
   return true
 }
-export function walkable(map, x, z, r = 0.24, crawl = true) {
+export function walkable(map, x, z, r = 0.24, crawl = true, feet = 0) {
   const door = map.features?.cellAt?.(x, z)
   if (door?.kind === 'ward') {
     const u = Math.abs((door.x - x) * door.dz - (door.z - z) * door.dx)
@@ -570,7 +582,7 @@ export function walkable(map, x, z, r = 0.24, crawl = true) {
   }
   for (const dx of [-r, r])
     for (const dz of [-r, r])
-      if (map.collision(x + dx, z + dz) || map.features?.hits(x + dx, z + dz, crawl)) return false
+      if (map.collision(x + dx, z + dz, feet) || map.features?.hits(x + dx, z + dz, crawl)) return false
   for (const o of map.nearby(x, z))
     if (o.kind !== 'hatch' && Math.abs(x - o.x) < 0.8 && Math.abs(z - o.z) < 0.8) {
       const [a, b] = Math.abs(Math.sin(o.rot)) > 0.5 ? [z - o.z, x - o.x] : [x - o.x, z - o.z]
@@ -593,10 +605,12 @@ export function jump(map, p, k) {
     k.low ||
     p.lift ||
     p.vy ||
-    !walkable(map, p.x, p.z, 0.24, false)
+    !walkable(map, p.x, p.z, 0.24, false, p.baseY)
   )
     return false
-  p.vy = 4.5
+  p.vy = launchSpeed(map, p, k)
+  p.lift = p.baseY || 0
+  p.baseY = 0
   p.launch = p.gait === 3 || !!(k.run && !p.tired && (k.side || k.fwd))
   p.jumps = (p.jumps || 0) + 1
   return true
@@ -604,6 +618,11 @@ export function jump(map, p, k) {
 // 行走、滑墙、体力都使用同一套规则，浏览器据此预测本地移动。
 export function move(map, p, k, dt) {
   if (p.hidden != null || p.down > 0 || p.out) return
+  if (dt > 1 / 30 + 0.000001) {
+    const steps = Math.ceil(dt * 30)
+    for (let i = 0; i < steps; i++) move(map, p, k, dt / steps)
+    return
+  }
   const d = Math.hypot(k.side, k.fwd) || 1
   const crawl =
     (k.low && !p.lift) ||
@@ -616,13 +635,19 @@ export function move(map, p, k, dt) {
             Math.abs((a.x - p.x) * a.dx + (a.z - p.z) * a.dz) < 0.72 &&
             Math.abs((a.x - p.x) * a.dz - (a.z - p.z) * a.dx) < 1.38,
         ))
-  const airborne = p.lift > 0 || p.vy > 0
+  const airborne = p.lift > 0 || !!p.vy
   p.lean = (p.lean || 0) + ((k.lean || 0) - (p.lean || 0)) * (1 - Math.exp(-dt * 13))
   p.boost = Math.max(0, (p.boost || 0) - dt)
   if (airborne) {
-    p.lift = Math.max(0, (p.lift || 0) + p.vy * dt - gravity * 0.5 * dt * dt)
-    p.vy = p.lift ? p.vy - gravity * dt : 0
-    if (!p.lift) p.landings = (p.landings || 0) + 1
+    const cap = (roomHeight[map.idx] || 3) - 1.84
+    const top = ledge(map, p.x, p.z)
+    p.lift = Math.min(cap, (p.lift || 0) + (p.vy || 0) * dt - gravity * 0.5 * dt * dt)
+    p.vy = p.lift >= cap ? 0 : (p.vy || 0) - gravity * dt
+    if (p.vy <= 0 && p.lift <= top) {
+      p.baseY = top
+      p.vy = p.lift = 0
+      p.landings = (p.landings || 0) + 1
+    }
   }
   const free = p.chased || p.boost > 0
   const running =
@@ -638,8 +663,15 @@ export function move(map, p, k, dt) {
   p.low = crawl
   const dx = ((k.side * Math.cos(p.yaw) - k.fwd * Math.sin(p.yaw)) * speed * dt) / d
   const dz = ((-k.fwd * Math.cos(p.yaw) - k.side * Math.sin(p.yaw)) * speed * dt) / d
-  if (walkable(map, p.x + dx, p.z, 0.24, crawl && !airborne)) p.x += dx
-  if (walkable(map, p.x, p.z + dz, 0.24, crawl && !airborne)) p.z += dz
+  const feet = elevation(p)
+  if (walkable(map, p.x + dx, p.z, 0.24, crawl && !airborne, feet)) p.x += dx
+  if (walkable(map, p.x, p.z + dz, 0.24, crawl && !airborne, feet)) p.z += dz
+  if (p.baseY && ledge(map, p.x, p.z) < p.baseY - 0.001) {
+    p.lift = p.baseY
+    p.baseY = 0
+    p.vy = 0
+    p.launch = false
+  }
 }
 export const sight = (p, o) =>
   (-(o.x - p.x) * Math.sin(p.yaw) - (o.z - p.z) * Math.cos(p.yaw)) / Math.max(0.01, len(p, o))

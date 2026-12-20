@@ -1,7 +1,8 @@
 import { bindRigid } from './skinning.js'
 import * as T from './vendor/three.module.min.js'
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js'
-import { sculpt } from './entity.js'
+import { tailor } from './work-glove.js'
+import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js'
 import { plantFoot } from './motion.js'
 import { matchOutput } from './optics.js'
 import { label } from './props.js'
@@ -44,6 +45,7 @@ function hardware(tex) {
   const add = (g, parent, tint, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => {
     if (!groups.has(parent)) groups.set(parent, [])
     m.compose(v.set(x, y, z), q.setFromEuler(angle.set(rx, ry, rz, 'YXZ')), s.set(w, h, d))
+    if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i))
     g.applyMatrix4(m)
     const p = g.attributes.position
     const col = new T.BufferAttribute(new Float32Array(p.count * 3), 3)
@@ -53,9 +55,9 @@ function hardware(tex) {
     groups.get(parent).push(g)
   }
   return {
-    oval: (...a) => add(new T.SphereGeometry(0.5, 18, 12), ...a),
-    rect: (...a) => add(new T.BoxGeometry(), ...a),
-    tube: (...a) => add(new T.CylinderGeometry(0.5, 0.5, 1, 20), ...a),
+    oval: (...a) => add(new T.SphereGeometry(0.5, 36, 24), ...a),
+    rect: (...a) => add(new RoundedBoxGeometry(1, 1, 1, 2, 0.112), ...a),
+    tube: (...a) => add(new T.CylinderGeometry(0.5, 0.5, 1, 48), ...a),
     finish() {
       for (const [parent, set] of groups) {
         const total = mergeGeometries(set)
@@ -66,8 +68,81 @@ function hardware(tex) {
     },
   }
 }
-function shell(tex, parent, tint, rings, extra) {
-  return sculpt(tex, parent, rings, tint, { fold: 0.015, wear: 0.006, ...extra })
+// 外套和手套共用毫米纸样。双道滚边按同一截面取样，屈肘时不会穿出衣料。
+function tailoring(tex, tint) {
+  const cotton = new T.MeshStandardMaterial({
+    map: tex.denim_fabric_05,
+    normalMap: tex['denim_fabric_05-n'],
+    normalScale: new T.Vector2(1.58, 1.58),
+    roughness: 0.91,
+    color: tint,
+    vertexColors: true,
+  })
+  const leather = new T.MeshStandardMaterial({
+    map: tex.leather_white,
+    normalMap: tex['leather_white-n'],
+    roughnessMap: tex['leather_white-arm'],
+    normalScale: new T.Vector2(1.72, 1.72),
+    roughness: 0.87,
+    color: 0x544d44,
+    vertexColors: true,
+  })
+  const piping = new T.MeshStandardMaterial({ color: 0x503c2a, roughness: 0.83 })
+  const thread = new T.MeshStandardMaterial({ color: 0xbfa379, roughness: 0.9 })
+  const xAxis = new T.Vector3(1, 0, 0)
+  const edge = (parent, path, width, mat) => {
+    parent.add(new T.Mesh(new T.TubeGeometry(path, 88, width, 8), mat))
+  }
+  const cloth = (parent, rings, { side, band } = {}) => {
+    const torso = rings.length >= 10,
+      short = rings.length <= 4
+    const frames = rings.map(([y, rx, rz, z = 0]) => [0, 1000 * y, z * 1000, 1000 * rx, 1000 * rz])
+    const steps = torso ? 130 : short ? 44 : 98
+    const seam = tailor(parent, cotton, frames, xAxis, {
+      fabric: true,
+      band,
+      tapeColor: new T.Color(tape).multiply(
+        new T.Color(1 / cotton.color.r, 1 / cotton.color.g, 1 / cotton.color.b),
+      ),
+      edgeColor: new T.Color(0x676255),
+      variation: rings.length + (side || 0),
+      folds: torso ? [0.12, 0.25, 0.38, 0.76] : short ? [0.54] : [0.108, 0.212, 0.61, 0.793, 0.883],
+      cross: torso ? 92 : 68,
+      steps,
+      grain: 0.93,
+      borders: [3, steps - 4],
+      borderMaterial: piping,
+    })
+    for (const a of side ? [side > 0 ? 0.32 : pi - 0.32, side > 0 ? pi : 0] : [0.22, pi - 0.22]) {
+      edge(parent, seam(a, 0.032, 0.96, 0.68), 0.00175, piping)
+      edge(parent, seam(a + 0.047, 0.04, 0.946, 0.91), 0.00084, thread)
+    }
+    if (torso) {
+      for (const a of [-pi / 2 - 0.091, -pi / 2 + 0.091]) edge(parent, seam(a, 0.41, 0.91, 1.8), 0.0023, piping)
+    }
+  }
+  function fingers(parent, side) {
+    for (let i = 0; i < 4; i++) {
+      const z = (i - 1.5) * 21 + 12,
+        reach = 131 - 3.25 * (i - 1.8) ** 2
+      const finger = tailor(
+        parent,
+        leather,
+        [
+          [21 * side, -54, z, 17, 13],
+          [32 * side, -86, z, 15, 12],
+          [28 * side, -reach + 12, z, 14, 11.8],
+          [13 * side, -reach, z + 1, 13, 11],
+          [-8 * side, -reach + 4, z + 1, 11, 10],
+          [-14 * side, -reach + 14, z + 2, 0.5, 1],
+        ],
+        new T.Vector3(0, 0, 1),
+        { folds: [0.24, 0.51, 0.735], variation: i + 3, grain: 2.3, cross: 36, steps: 58 },
+      )
+      edge(parent, finger(0.13, 0.058, 0.859, 0.28), 0.0008, piping)
+    }
+  }
+  return { cloth, fingers }
 }
 export function technician(scene, name, slot, tex, shadowMap, local = false) {
   const root = hinge(scene),
@@ -77,7 +152,7 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
   const head = hinge(spine, 0, 0.636, 0.037)
   const tint = suits[(slot - 1) % 4] || suits[0]
   const { oval, rect, tube, finish } = hardware(tex)
-  const cloth = (parent, rings, opts) => shell(tex, parent, tint, rings, opts)
+  const { cloth, fingers } = tailoring(tex, tint)
   const rig = {
     root,
     body,
@@ -136,6 +211,20 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
     rect(spine, graphite, side * 0.177, 0.025, 0.044, 0.078, 0.148, 0.107, -0.012, -side * 0.24)
     rect(spine, black, side * 0.178, 0.07, 0.056, 0.086, 0.051, 0.117, 0, -side * 0.24)
   }
+  for (let j = 0; j < 47; j++) {
+    rect(
+      spine,
+      j % 5 ? buckle : 0x504430,
+      0.002 * (j % 2 ? 1 : -1),
+      0.092 + j * 0.0081,
+      0.15,
+      0.011,
+      0.004,
+      0.004,
+    )
+  }
+  rect(spine, graphite, 0, 0.466, 0.155, 0.021, 0.036, 0.014)
+  for (let j = 0; j < 8; j++) rect(spine, black, 0, 0.351 + j * 0.015, -0.269, 0.128, 0.006, 0.006)
   // 背负式电池、滤罐与无线电天线。
   oval(spine, 0x403e33, 0, 0.321, -0.155, 0.375, 0.5, 0.186)
   rect(spine, 0x3f4038, 0, 0.325, -0.185, 0.31, 0.371, 0.165)
@@ -187,6 +276,15 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
     tube(head, graphite, side * 0.088, -0.043, 0.133, 0.078, 0.064, 0.078, pi / 2, 0.67 * side)
     tube(head, 0x7e764f, side * 0.105, -0.043, 0.153, 0.081, 0.033, 0.081, pi / 2, 0.67 * side)
     tube(head, 0x22241f, side * 0.119, -0.043, 0.17, 0.069, 0.011, 0.069, pi / 2, 0.67 * side)
+    const filter = hinge(head, side * 0.119, -0.043, 0.17)
+    filter.rotation.y = side * 0.67
+    for (let j = -4; j <= 4; j++) {
+      rect(filter, 0x827762, 0, j * 0.006, 0.006, 2 * Math.sqrt(0.031 ** 2 - (j * 0.006) ** 2), 0.0025, 0.003)
+    }
+    for (let j = 0; j < 12; j++) {
+      const a = (j * pi) / 6
+      rect(filter, 0x4a493e, 0.039 * Math.cos(a), 0.039 * Math.sin(a), -0.017, 0.005, 0.004, 0.031, 0, 0, a)
+    }
     oval(head, 0x272721, side * 0.115, 0.035, 0, 0.045, 0.117, 0.104)
     tube(head, 0x594633, side * 0.133, 0.03, 0.008, 0.082, 0.028, 0.082, 0, 0, pi / 2)
     rect(head, tape, side * 0.111, 0.111, 0.006, 0.009, 0.023, 0.104)
@@ -236,10 +334,8 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
         [-0.071, 0.081, 0.083],
         [0.027, 0.073, 0.068],
       ],
-      { side },
+      { side, band: -0.266 },
     )
-    tube(shin, tape, 0, -0.266, 0, 0.152, 0.046, 0.173)
-    tube(shin, 0x4f483b, 0, -0.291, 0, 0.152, 0.01, 0.172)
     tube(shin, 0x272925, 0, -0.363, 0, 0.145, 0.143, 0.161)
     oval(ankle, 0x2c2b26, 0, -0.007, 0.054, 0.143, 0.148, 0.287)
     rect(ankle, 0x141612, 0, -0.066, 0.054, 0.143, 0.052, 0.259)
@@ -262,10 +358,8 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
         [0.066, 0.073, 0.059],
         [0.079, 0.028, 0.026],
       ],
-      { side },
+      { side, band: -0.137 },
     )
-    tube(upper, tape, 0, -0.137, 0, 0.168, 0.046, 0.177)
-    tube(upper, graphite, 0, -0.112, 0, 0.168, 0.011, 0.177)
     cloth(
       fore,
       [
@@ -281,11 +375,17 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
     )
     tube(fore, 0x22251f, 0, -0.264, 0, 0.129, 0.102, 0.129)
     oval(hand, 0x2d2b23, 0, -0.043, 0.007, 0.096, 0.134, 0.104)
-    for (let finger = 0; finger < 4; finger++) {
-      const off = (finger - 1.5) * 0.019
-      oval(hand, graphite, 0.023 * side, -0.093, 0.013 + off, 0.039, 0.083, 0.027, 0.07, 0.06, -side * 0.17)
-      oval(hand, 0x1b1c19, 0.007 * side, -0.124, 0.015 + off, 0.048, 0.043, 0.025)
+    fingers(hand, side)
+    // 袖带压边、鞋面交叉绑带及腰包暗扣。
+    for (const y of [-0.303, -0.248, -0.236]) tube(fore, 0x403b31, 0, y, 0, 0.135, 0.006, 0.135)
+    for (let j = 0; j < 5; j++) {
+      const z = 0.038 + j * 0.021
+      for (const d of [-1, 1]) {
+        rect(ankle, 0x574f42, 0, 0.064 - j * 0.0018, z, 0.095, 0.005, 0.007, 0, d * 0.26)
+        tube(ankle, buckle, d * 0.043, 0.053 - j * 0.0019, z, 0.011, 0.006, 0.011)
+      }
     }
+    tube(thigh, buckle, side * 0.122, -0.182, 0.006, 0.016, 0.005, 0.016, 0, 0, pi / 2)
     oval(hand, 0x272722, -0.032 * side, -0.042, 0.042, 0.041, 0.087, 0.048, -0.434, -side * 0.54)
   }
   const lamp = hinge(arms[0].hand, 0, -0.064, 0.029)
@@ -313,12 +413,21 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
   shadow.rotation.x = -pi * 0.5
   shadow.position.y = 0.015
   root.add(shadow)
+  // 头盔与持灯臂同属原来的骨架，分批绑定后可在第一人称隐藏，镜中保留。
+  lamp.removeFromParent()
   if (local) {
+    lampBeam.removeFromParent()
     head.removeFromParent()
     arms[0].upper.removeFromParent()
-  } else lamp.removeFromParent()
+  }
   bindRigid(root)
-  if (!local) arms[0].hand.add(lamp)
+  if (local) {
+    bindRigid(head)
+    bindRigid(arms[0].upper)
+    spine.add(head, arms[0].upper)
+    head.visible = arms[0].upper.visible = false
+  }
+  arms[0].hand.add(lamp)
   matchOutput(root)
   let old = null,
     low = 0,
@@ -330,6 +439,11 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
     root,
     head,
     lampBeam,
+    shadow,
+    ankles: rig.ankles,
+    reveal(visible) {
+      if (local) head.visible = arms[0].upper.visible = visible
+    },
     update(p, cam, t, dt) {
       root.visible = !!(
         p.ready &&
@@ -346,7 +460,7 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
       const x = (root.position.x = mix(root.position.x, p.x, k))
       const z = (root.position.z = mix(root.position.z, p.z, k))
       const yaw = p.yaw + pi
-      root.rotation.y += wrap(yaw - root.rotation.y) * (reset ? 1 : 1 - Math.exp(-dt * 12))
+      root.rotation.y += wrap(yaw - root.rotation.y) * (local || reset ? 1 : 1 - Math.exp(-dt * 12))
       const dx = reset ? 0 : x - old.x,
         dz = reset ? 0 : z - old.z
       old = { x, z }
@@ -375,6 +489,11 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
         cosine = Math.cos(root.rotation.y)
       const forward = (sine * dx + cosine * dz) * l,
         side = (cosine * dx - sine * dz) * l
+      // 落脚约束与最终的第一人称躯干位置共用原点，转身时鞋底不在水下偏移。
+      if (local) {
+        const back = 0.14 + 0.045 * Math.max(0, -p.pitch)
+        root.position.set(p.x + back * Math.sin(p.yaw), 0, p.z + back * Math.cos(p.yaw))
+      }
       for (let i = 0; i < 2; i++) plantFoot(rig, i, forward, side, period, 0.425, motion)
       const lean =
         0.074 + 0.44 * low + 0.205 * panic + 0.046 * motion * Math.cos(2 * a) - 0.19 * pitch + 0.011 * breath
@@ -388,9 +507,6 @@ export function technician(scene, name, slot, tex, shadowMap, local = false) {
       head.rotation.y = clamp(wrap(yaw - root.rotation.y) - spine.rotation.y, -0.66, 0.66)
       head.rotation.z = 0.009 * Math.sin(t * 2.13) + 0.11 * fallen
       if (local) {
-        const back = 0.14 + 0.045 * Math.max(0, -p.pitch)
-        root.position.set(p.x + back * Math.sin(p.yaw), 0, p.z + back * Math.cos(p.yaw))
-        root.rotation.y = yaw
         spine.rotation.x = 0.018 + low * 0.02
         spine.rotation.z = -(p.lean || 0) * 0.3
       }

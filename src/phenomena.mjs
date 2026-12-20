@@ -73,7 +73,16 @@ export function useFeature(g, p) {
     const to = g.map.features.list[a.pair]
     if (!to || a.sector > s.stage) return false
     const target = point(to.i, to.j)
-    Object.assign(p, target, { gait: 0, immune: 4, keys: { side: 0, fwd: 0 }, splice: 0.74 })
+    Object.assign(p, target, {
+      relocated: (p.relocated || 0) + 1,
+      baseY: 0,
+      lift: 0,
+      vy: 0,
+      gait: 0,
+      immune: 4,
+      keys: { side: 0, fwd: 0 },
+      splice: 0.74,
+    })
     g.say('磁带跳过了几秒。这还是刚才那面墙吗？', 'splice', p.id)
     return true
   }

@@ -32,7 +32,15 @@ export function impact(bus, index, foot, hunt, dist, pan, open) {
     ((hunt ? 0.91 : 0.51) * (open ? 1 : 0.34) * Math.max(0, 1 - (dist / 30) ** 2)) / (1 + 0.14 * dist)
   if (weight <= 0) return
   const pitch = rate * (hunt ? 1.14 : 0.92) + (foot % 2) * 0.05
-  bus.play('step', weight * (index === 7 ? 0.47 : 0.82), hunt ? 0.68 : 0.87, pan, 0, 0.18, true)
+  bus.play(
+    bus.buffers?.stomp ? 'stomp' : 'step',
+    weight * (index === 7 ? 0.47 : 0.82),
+    hunt ? 0.68 : 0.87,
+    pan,
+    0,
+    0.18,
+    true,
+  )
   bus.play(key, weight * (open ? 0.76 : 0.38), pitch, pan, 0, hunt ? 0.27 : 0.21, true)
   if (hunt && [1, 4, 7].includes(index))
     bus.play(

@@ -1,3 +1,4 @@
+import { guide } from './guidance.js'
 import { relay } from './relay-view.js'
 import { lineCaption } from './relay.js'
 import { score } from './score.js'
@@ -44,7 +45,7 @@ const initial = {
   flicker: true,
   recording: true,
   indicators: true,
-  pockets: 1,
+  pockets: 0,
   captions: true,
 }
 function read(key, def) {
@@ -599,6 +600,7 @@ function online() {
         log.playing && log.save ? action('restore', '从存档开房', 'secondary') : '',
       ) +
       '<div class="rule"></div>' +
+      '<small>队友加入　填写房主的局域网或蒲公英地址，以及游戏大厅的六位号。</small>' +
       '<label class="row">房主地址<input id="hostIP" placeholder="局域网或蒲公英 IPv4，可带端口" autocomplete="off"></label>' +
       '<label class="row">房间号<input id="code" type="text" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="六位数字" value="' +
       esc(code) +
@@ -610,7 +612,7 @@ function online() {
       code = $('code').value.trim()
       startLevel = +$('start').value
       if (k === 'join' && !/^\d{6}$/.test(code)) {
-        notice('请输入房主提供的六位房间号')
+        notice('请输入游戏大厅的六位房间号，蒲公英密码只在蒲公英里使用')
         return
       }
       const peer = $('hostIP')
@@ -736,6 +738,10 @@ function receive(m) {
     return
   }
   if (m.type === 'line') {
+    if (inGame && map && state && m.sfx === 'alarm' && m.text) {
+      guide.sync(map, state.s)
+      guide.errors++
+    }
     if (m.caught === id && world && state) world.caughtUntil = state.t + 0.72
     if (m.caught && m.caught !== id) audio.cue('slam')
     else audio.cue(m.sfx, m)
@@ -1198,6 +1204,18 @@ document.addEventListener('keydown', (e) => {
     $('enter')?.click()
     return
   }
+  if (
+    key === 'KeyN' &&
+    inGame &&
+    ['play', 'puzzle'].includes(ui) &&
+    player &&
+    !player.down &&
+    !player.out &&
+    !player.spectator
+  ) {
+    if (!e.repeat) notice(guide.request(map, state.s), 8500)
+    return
+  }
   if (ui === 'puzzle' && ['relay', 'reader', 'sluice', 'xray', 'bench'].includes(panel?.kind)) {
     if (panel.kind === 'relay' && /^Key[A-E]$/.test(key)) {
       if (!e.repeat) panel.press('ear' + (key.charCodeAt(3) - 65))
@@ -1268,7 +1286,11 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup', (e) => {
   held.delete(e.code)
   if (e.code === 'KeyR') opt.focus = false
-  if (ui === 'play') sendKeys()
+  if (ui === 'play') {
+    const k = controls()
+    if ((!k.side && !k.fwd) || !k.run) audio.stopShoes()
+    sendKeys()
+  }
 })
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement) {
@@ -1326,7 +1348,7 @@ window.addEventListener('blur', () => {
 })
 window.addEventListener('resize', () => world?.resize(opt.quality))
 setInterval(() => {
-  if (inGame && ui === 'play') sendKeys()
+  if (inGame && ui === 'play' && !state?.solo) sendKeys()
 }, 1000 / 30)
 let frameAt = 0
 function frame(ms) {
@@ -1340,7 +1362,16 @@ function frame(ms) {
     const turn = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'))
     const pitch = Number(held.has('ArrowDown')) - Number(held.has('ArrowUp'))
     if (turn || pitch) look(turn * dt * 2.13, pitch * dt * 1.56)
+    if (state.solo && !player.down && !player.out)
+      send(
+        'keys',
+        motion.input({ ...k, focus: !!opt.focus, yaw: player.yaw, pitch: player.pitch, step: dt }, ms),
+      )
     travel = motion.advance(map, player, k, dt)
+  }
+  if (!state.paused && (ui === 'play' || ui === 'puzzle')) {
+    const advice = guide.update(map, state.s, player, dt)
+    if (advice) logLine(advice + '　[N] 再想想', 7500)
   }
   if (ui === 'bag') renderBag()
   if (state.paused && ui !== 'play') return audio.stopMovement()

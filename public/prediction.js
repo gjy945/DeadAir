@@ -1,4 +1,5 @@
-import { clear, len, move, walkable, jump } from './levels.js'
+import { elevation, ledge } from './landing.js'
+import { len, move, walkable, jump } from './levels.js'
 
 // 输入按发送顺序留在本机。服务器只回传已处理的编号，从不接受客户端坐标或速度。
 export class Prediction {
@@ -9,7 +10,7 @@ export class Prediction {
   input(keys, now) {
     const entry = { ...keys, inputId: ++this.sequence }
     this.history.push({ entry, now })
-    if (this.history.length > 48) this.history.shift()
+    if (this.history.length > 240) this.history.shift()
     return entry
   }
   takeOff(map, p, k) {
@@ -29,9 +30,9 @@ export class Prediction {
       q.hidden != null ||
       old.hidden != null ||
       !!q.backstage !== !!old.backstage ||
-      len(old, q) > 2.6 ||
-      !clear(map, old, q) ||
-      !walkable(map, old.x, old.z, 0.24, !!old.low)
+      (q.relocated || 0) !== (old.relocated || 0) ||
+      (!q.frameMove && len(old, q) > 2.6) ||
+      !walkable(map, old.x, old.z, 0.24, !!old.low, elevation(old))
     ) {
       this.afterJump = null
       this.history.length = 0
@@ -42,13 +43,33 @@ export class Prediction {
     const pending = this.afterJump != null && (q.inputId || 0) < this.afterJump
     if (!pending) this.afterJump = null
     if (pending || (old.jumps || 0) === (q.jumps || 0)) {
-      for (const key of ['lift', 'vy', 'jumps', 'landings', 'launch']) next[key] = old[key]
+      for (const key of ['baseY', 'lift', 'vy', 'jumps', 'landings', 'launch']) next[key] = old[key]
     }
     next.lean = old.lean
     next.x = old.x
     next.z = old.z
     const target = { ...q }
-    if (i >= 0 && now - this.history[i].now < 350) {
+    if (q.frameMove) {
+      // 单人主机和本地共用每个输入的时长。回包携带已实际积分的输入号，
+      // 不能把确认过的转向再按网络往返时间走一次。
+      if (i < 0 && this.history.length && q.inputId < this.history[0].entry.inputId) return next
+      if (i >= 0) this.history.splice(0, i + 1)
+      if (pending) return next
+      for (const { entry } of this.history) {
+        target.yaw = entry.yaw
+        if (entry.step > 0) move(map, target, entry, entry.step)
+      }
+      if (Math.abs(elevation(old) - elevation(target)) > 0.12 && !old.vy && !target.vy) {
+        Object.assign(next, {
+          x: target.x,
+          z: target.z,
+          baseY: target.baseY || 0,
+          lift: target.lift || 0,
+          vy: 0,
+        })
+        return next
+      }
+    } else if (i >= 0 && now - this.history[i].now < 350) {
       this.history.splice(0, i)
       // 在服务器位置上重放尚未确认的转向和启停。首个输入约半个物理步已在主机执行。
       let at = Math.max(now - 180, this.history[0].now + 1000 / 60)
@@ -64,7 +85,13 @@ export class Prediction {
     }
     const distance = len(target, old)
     // 高速跑动容许一个主机步长的相位差，误差超出容差后仅消除超出部分。
-    const tolerance = q.gait || old.gait ? (q.gait === 3 || old.gait === 3 ? 0.185 : 0.09) : 0.001
+    const tolerance = q.frameMove
+      ? 0.0001
+      : q.gait || old.gait
+        ? q.gait === 3 || old.gait === 3
+          ? 0.185
+          : 0.09
+        : 0.001
     if (distance > tolerance) {
       const excess = 1 - tolerance / distance
       this.dx = (target.x - old.x) * excess
@@ -86,7 +113,10 @@ export class Prediction {
     )
     const dx = this.dx * a,
       dz = this.dz * a
-    if (walkable(map, p.x + dx, p.z + dz, 0.24, p.low && !p.lift)) {
+    if (
+      walkable(map, p.x + dx, p.z + dz, 0.24, p.low && !p.lift, elevation(p)) &&
+      (!p.baseY || ledge(map, p.x + dx, p.z + dz) === p.baseY)
+    ) {
       p.x += dx
       p.z += dz
       this.dx -= dx
@@ -107,7 +137,7 @@ export function follow(previous, current, ms) {
     return current
   const k = Math.max(0, Math.min(1, ms / (1000 / 15)))
   const q = { ...current }
-  for (const field of ['x', 'z', 'lift', 'pitch', 'lean'])
+  for (const field of ['x', 'z', 'lift', 'baseY', 'pitch', 'lean'])
     q[field] = (previous[field] || 0) * (1 - k) + (current[field] || 0) * k
   const d = current.yaw - previous.yaw
   q.yaw = previous.yaw + Math.atan2(Math.sin(d), Math.cos(d)) * k

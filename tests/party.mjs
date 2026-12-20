@@ -50,6 +50,13 @@ async function launch(code = '', name = '') {
   if (code) {
     await p.locator('#code').waitFor()
     assert.equal(await p.inputValue('#code'), code)
+    if (name === '老魏') {
+      await p.fill('#hostIP', new URL(origin).host)
+      await p.fill('#code', '12345')
+      await click(p, 'join')
+      assert.match(await p.locator('#notice').innerText(), /六位/)
+      await p.fill('#code', code)
+    }
     await p.fill('#name', name)
     await click(p, 'join')
   }

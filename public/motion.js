@@ -53,7 +53,7 @@ export class CameraRig {
     const kick = m * 0.0046 * Math.sin(step + 1.1) + b * 0.011 * smoothNoise(breathing)
     const flutter = on ? 0.00135 * smoothNoise(t * 16.5) : 0
     cam.rotation.set(
-      lunge ? -0.02 : p.pitch + kick + flutter,
+      p.pitch + kick + flutter,
       p.yaw,
       lunge ? 0.026 * Math.sin(t * 42) : on ? this.roll : 0,
       'YXZ',

@@ -1,3 +1,5 @@
+import { slideBody } from './pursuit-space.js'
+import { elevation } from './landing.js'
 import { NearField } from './near-field.js'
 import { firstPerson } from './first-person.js'
 import { furnish } from './loot.js'
@@ -18,15 +20,13 @@ import { Stream } from './stream.js'
 import * as T from './vendor/three.module.min.js'
 import { lighting, surfaces, random } from './surfaces.js'
 import { technician } from './technician.js'
+import { PoolPass } from './waterline.js'
 import { waterDepth } from './features.js'
 import { len, clear, walkable } from './levels.js'
 
 import { Optics, matchOutput } from './optics.js'
 
 const pi = Math.PI
-const cranial = new T.Vector3(),
-  impactPoint = new T.Vector3(),
-  sideVector = new T.Vector3()
 const lerp = (a, b, f) => a + (b - a) * f
 function glowTexture() {
   const canvas = document.createElement('canvas')
@@ -58,12 +58,13 @@ function clean(obj) {
   })
   obj.removeFromParent()
 }
-function model(scene, tex, u, variant = 0) {
+function model(scene, tex, u, map, variant = 0) {
   const idx = u.level.value
-  const { root, head, front, update } = fauna(idx, tex, variant)
+  const { root, head, front, feet = [], update } = fauna(idx, tex, variant)
   scene.add(root)
   root.visible = false
-  if (idx === 1 || idx === 4) {
+  const contacts = []
+  if (![2, 7].includes(idx)) {
     const shadow = new T.Mesh(
       new T.PlaneGeometry(2.58, 2.43),
       new T.MeshBasicMaterial({
@@ -77,10 +78,17 @@ function model(scene, tex, u, variant = 0) {
     shadow.rotation.x = -pi / 2
     shadow.position.y = 0.008
     root.add(shadow)
+    for (const foot of feet) {
+      const patch = new T.Mesh(shadow.geometry, shadow.material.clone())
+      patch.rotation.x = -pi / 2
+      patch.scale.set(0.26, 0.37, 1)
+      root.add(patch)
+      contacts.push({ foot, patch })
+    }
   }
   matchOutput(root)
-  receiveRoomLight(root, u)
-  if (idx === 6) root.traverse((n) => n.layers.disable(2))
+  receiveRoomLight(root, u, idx)
+
   return {
     root,
     head,
@@ -89,13 +97,30 @@ function model(scene, tex, u, variant = 0) {
       if (!species[idx]) return
       const cold = !root.visible || Math.hypot(p.x - root.position.x, p.z - root.position.z) > 3
       root.visible = true
-      const k = cold || p.impact ? 1 : 1 - Math.exp(-dt * 19)
-      root.position.x = lerp(root.position.x, p.x, k)
-      root.position.z = lerp(root.position.z, p.z, k)
+      const k = cold ? 1 : 1 - Math.exp(-dt * 19)
+      if (cold) root.position.set(p.x, root.position.y, p.z)
+      else slideBody(map, root.position, (p.x - root.position.x) * k, (p.z - root.position.z) * k)
       const yaw = p.intent === 'reach' ? p.bearing : p.yaw
       const diff = yaw - root.rotation.y
       root.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * k
-      update(p, t, dt)
+      // 透过门框或立柱露出半边身体时，先侧肩，再转头。只改变骨架，不操纵玩家镜头。
+      let side = 0
+      const d = len(cam.position, root.position)
+      if (!cold && d > 1.5 && d < 14) {
+        const acrossX = ((cam.position.z - root.position.z) * 0.325) / d
+        const acrossZ = ((root.position.x - cam.position.x) * 0.325) / d
+        const ray = (sign) =>
+          clear(map, cam.position, { x: root.position.x + sign * acrossX, z: root.position.z + sign * acrossZ })
+        side = Number(ray(1)) - Number(ray(-1))
+      }
+      update(p, t, dt, side)
+      for (const { foot, patch } of contacts) {
+        foot.getWorldPosition(patch.position)
+        root.worldToLocal(patch.position)
+        patch.material.opacity = 0.82 * Math.exp(-Math.max(0, patch.position.y - 0.068) * 8)
+        patch.position.y = 0.012
+        patch.visible = !p.impact && patch.material.opacity > 0.008
+      }
     },
   }
 }
@@ -150,6 +175,7 @@ export class World {
     this.rig.ceiling.image.setSize(key, key)
     this.rig.beam.image.setSize(beam, beam)
     this.rig.weight = 0
+    this.pool?.configure(ultra, cinema)
     const mirror = [2, 3, 4].includes(idx) || (cinema && [1, 5, 6, 8].includes(idx))
     if (!mirror) {
       this.rt?.dispose()
@@ -195,6 +221,8 @@ export class World {
     this.rig = null
     this.furniture?.dispose()
     this.furniture = null
+    this.pool?.dispose()
+    this.pool = null
     this.near?.dispose()
     this.near = null
     this.probe?.dispose()
@@ -277,7 +305,10 @@ export class World {
       blackoutCenter: new T.Vector4(),
       afterStep: new T.Vector4(),
       undertow: new T.Vector4(0, 0, 0, 0),
-      wake: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -10, 0)),
+      waterPass: 0,
+      submerged: null,
+      submergedVP: new T.Matrix4(),
+      wake: Array.from({ length: 12 }, () => new T.Vector4(0, 0, -10, 0)),
       drift: new T.Vector2(),
       alternate: 0,
       autoLamp: 0,
@@ -306,6 +337,7 @@ export class World {
     this.traffic = idx === 3 ? traffic(this) : null
     this.parking = idx === 3 ? stranded(this) : null
     this.pack = []
+    this.pool = idx === 2 ? new PoolPass(this) : null
     this.rig = new LightingRig(this)
     this.configureReflections()
     const furniture = (this.furniture = new Furniture(this))
@@ -315,7 +347,10 @@ export class World {
     this.localBody = new T.Group()
     scene.add(this.localBody)
     this.own = firstPerson(this.localBody, tex, glowTexture(), lantern.scene)
-    this.enemy = model(scene, tex, u)
+    receiveRoomLight(this.own.suit.root, u)
+    this.pool?.include(this.own.suit)
+    this.enemy = model(scene, tex, u, map)
+    this.pool?.include(this.enemy)
     this.suspense = 0
     this.beacon = new T.Group()
     this.beacon.add(
@@ -324,8 +359,6 @@ export class World {
     this.beacon.add(new T.PointLight(0xffac56, 4.6, 4, 1.7))
     this.beacon.visible = false
     scene.add(this.beacon)
-    this.lastAggressor = null
-    this.impact = null
     this.caughtUntil = 0
     this.fill = new T.HemisphereLight(0xffedcd, 0x474141, 1.34)
     scene.add(this.fill)
@@ -363,7 +396,7 @@ export class World {
     await Promise.all([this.stream.warm(from), furniture.ready, this.near?.quality(loadedHD)])
     if (ticket !== this.ticket || scene !== this.scene) return
     furniture.update(from)
-    if (idx !== 9) {
+    {
       // 每层只采样一次实景，柜门、护目镜与搪瓷等按粗糙度取预过滤反射。
       const probe = (this.probe = new T.WebGLCubeRenderTarget(this.cinema ? 256 : 64, {
         generateMipmaps: true,
@@ -374,7 +407,7 @@ export class World {
       this.enemy.root.visible = this.torch.visible = false
       view.update(this.renderer, scene)
       scene.environment = probe.texture
-      scene.environmentIntensity = 0.23
+      scene.environmentIntensity = idx === 9 ? 0.038 : 0.23
     }
     if (loadedHD !== this.ultra)
       await Promise.all([this.replaceSurfaces(this.ultra), this.near?.quality(this.ultra)])
@@ -467,19 +500,20 @@ export class World {
     }
     const filming = this.handheld.sample(cam, p, t, dt, options, lunge, danger)
     if (p.hidden == null && !p.down && !lunge) {
-      cam.position.y += p.lift || 0
+      cam.position.y += elevation(p)
       const lean = p.lean || 0
       let offset = 0
       for (let i = 1; lean && i <= 9; i++) {
         const a = i * 0.055 * lean
-        if (!walkable(map, p.x + Math.cos(p.yaw) * a, p.z - Math.sin(p.yaw) * a, 0.115, p.low)) break
+        if (!walkable(map, p.x + Math.cos(p.yaw) * a, p.z - Math.sin(p.yaw) * a, 0.115, p.low, elevation(p)))
+          break
         offset = a
       }
       cam.position.x += Math.cos(p.yaw) * offset
       cam.position.z -= Math.sin(p.yaw) * offset
       cam.rotation.z -= offset * 0.29
     }
-    if (map.idx === 2) cam.position.y -= waterDepth(p.x, p.z)
+    if (map.idx === 2 && !p.baseY) cam.position.y = Math.max(0.46, cam.position.y - waterDepth(p.x, p.z))
     if (map.idx === 8) cam.position.y += deck(p.x, p.z)
     if (p.spectating) {
       // 从被观战者肩后做逐步防碰撞检测。隔墙的房间不能通过观战看到。
@@ -522,17 +556,12 @@ export class World {
     })
     this.pack[0] = this.enemy
     for (let i = 1; i < entities.length; i++) {
-      if (entities[i].active && len(p, entities[i]) < 34 && !this.pack[i])
-        this.pack[i] = model(scene, this.tex, u, i)
+      if (entities[i].active && len(p, entities[i]) < 34 && !this.pack[i]) {
+        this.pack[i] = model(scene, this.tex, u, map, i)
+        this.pool?.include(this.pack[i])
+      }
     }
     this.lead = this.pack[nearest] || this.enemy
-    if (lunge) {
-      this.impact ??= this.lastAggressor || this.lead
-      this.lead = this.impact
-    } else {
-      this.impact = null
-      if (distToEnemy <= 7) this.lastAggressor = this.lead
-    }
     for (let i = 0; i < this.pack.length; i++) {
       const m = this.pack[i],
         q = entities[i]
@@ -541,8 +570,7 @@ export class World {
         m.root.visible = false
         continue
       }
-      if (lunge && m === this.lead) continue
-      m.update(q, cam, t, dt)
+      m.update(lunge && m === this.lead ? { ...q, impact: true } : q, cam, t, dt)
       m.root.position.y = map.idx === 8 ? deck(q.x, q.z) : 0
     }
     const goalFov = lunge
@@ -569,23 +597,10 @@ export class World {
       map.idx !== 2 &&
       (t % 17.4 < 0.25 || (danger && t % 3.2 < 0.28)) &&
       Math.sin(t * 57) > -0.14
-    if (map.idx === 2 && p.gait) {
-      const rings = u.wake.value
-      const prev = rings[0]
-      if (t < prev.z || t - prev.z > (p.gait === 3 ? 0.31 : 0.51)) {
-        const side = prev.w > 0 ? -1 : 1
-        rings.unshift(
-          rings
-            .pop()
-            .set(
-              p.x + 0.13 * side * Math.cos(p.yaw),
-              p.z - 0.13 * side * Math.sin(p.yaw),
-              t,
-              side * (p.gait === 3 ? 1 : 0.66),
-            ),
-        )
-      }
-    }
+    this.pool?.update(
+      state.players.map((q) => (q.id === p.id && !p.spectator ? p : q)),
+      t,
+    )
     u.clock.value = t
     u.flash.value =
       map.idx === 9 ? 0 : (p.light ? 1 : 0) + (p.flash > 0 && options.flicker ? (2.3 * p.flash) / 0.26 : 0)
@@ -634,39 +649,9 @@ export class World {
       }
     }
     if (lunge) {
-      // 对准各自的口腔、笑弧或群心。
-      const a = cam.position,
-        actor = this.lead
+      // 被侧后方扑倒时，追兵仍然留在原来的方位与门墙遮挡后。
       const k = Math.max(0, Math.min(1, 1 - (this.caughtUntil - t) / 0.72))
-      const contact = Math.min(1, k * 1.57)
-      const ease = contact * contact * (3 - 2 * contact)
-      const dist = 0.281 + 0.786 * (1 - ease) + 0.041 * Math.sin(k * 13.7) * (1 - k)
-      const yaw = cam.rotation.y
-      const tilt = 0.186 * Math.sin(k * 6.57 + 0.3)
-      const pose = {
-        x: a.x + aim.x * 1.05,
-        z: a.z + aim.z * 1.05,
-        yaw: yaw + tilt,
-        active: true,
-        mode: 'hunt',
-        impact: true,
-      }
-      actor.root.rotation.y = pose.yaw
-      actor.root.position.set(pose.x, a.y - 1.676, pose.z)
-      actor.update(pose, cam, t, dt)
-      actor.head.updateWorldMatrix(true, false)
-      cranial.set(0, 0, actor.front).applyMatrix4(actor.head.matrixWorld)
-      sideVector.set(Math.cos(yaw), 0, -Math.sin(yaw))
-      impactPoint
-        .copy(a)
-        .addScaledVector(aim, dist)
-        .addScaledVector(sideVector, (0.153 - 0.139 * ease) * Math.sin(k * 8.9 + 0.34))
-      impactPoint.y += 0.067 * (1 - ease) + 0.029 * Math.cos(k * 9.13)
-      actor.root.position.add(impactPoint.sub(cranial))
-      actor.root.updateMatrixWorld()
-      this.torch.position.addScaledVector(sideVector, 0.086)
-      this.torch.visible = true
-      this.torch.intensity = map.idx === 6 ? 0.04 : Math.min(2.67, dist * dist * 2.43 + 0.073)
+      this.torch.intensity = Math.min(3.1, Math.max(0.12, distToEnemy ** 2 * 1.42))
       filming.panic = 1
       filming.seam = options.flicker ? 0.45 * Math.max(0, (k - 0.76) / 0.24) : 0
     } else {
@@ -674,13 +659,26 @@ export class World {
         (p.flash > 0 && options.flicker ? p.flash * 34 : 0) +
         Math.min(30, Math.max(1.7, Math.pow(distToEnemy - 0.31, 2) * 2.27))
     }
-    this.own(p, cam, t, dt, options, map.idx === 8 ? deck(p.x, p.z) : map.idx === 2 ? -waterDepth(p.x, p.z) : 0)
+    this.own(
+      p,
+      cam,
+      t,
+      dt,
+      options,
+      (p.baseY || 0) + (map.idx === 8 ? deck(p.x, p.z) : map.idx === 2 && !p.baseY ? -waterDepth(p.x, p.z) : 0),
+    )
     u.beamCount.value = 0
     for (const q of state.players)
       if (q.id !== p.id || p.spectating) {
         if (q.id !== p.id && q.light && q.ready && !q.down && !q.out && len(q, p) < 20 && clear(map, p, q)) {
           const j = u.beamCount.value++
-          u.peers.value[j].set(q.x, q.low ? 0.95 : 1.38, q.z)
+          u.peers.value[j].set(
+            q.x,
+            elevation(q) +
+              (q.low ? 0.95 : 1.38) +
+              (map.idx === 8 ? deck(q.x, q.z) : this.pool && !q.baseY ? -waterDepth(q.x, q.z) : 0),
+            q.z,
+          )
           u.rays.value[j].set(
             -Math.sin(q.yaw) * Math.cos(q.pitch),
             Math.sin(q.pitch),
@@ -690,16 +688,23 @@ export class World {
         if (!this.actors.has(q.id)) {
           const actor = technician(scene, q.name, q.id, this.tex, glowTexture())
           receiveRoomLight(actor.root, u)
+          this.pool?.include(actor)
           this.actors.set(q.id, actor)
         }
         const peer = this.actors.get(q.id)
         peer.update(q, cam, t, dt)
         // 擦身时相机不穿入队友的头盔、收录机和肩部。
         if (!q.down && len(cam.position, peer.root.position) < 0.544) peer.root.visible = false
-        peer.root.position.y = (q.lift || 0) + (map.idx === 8 ? deck(q.x, q.z) : 0)
+        peer.root.position.y =
+          elevation(q) +
+          (map.idx === 8
+            ? deck(q.x, q.z)
+            : this.pool && !q.baseY
+              ? -waterDepth(peer.root.position.x, peer.root.position.z)
+              : 0)
       }
     for (const [id, m] of this.actors)
-      if (!state.players.some((q) => q.id === id)) {
+      if ((id === p.id && !p.spectating) || !state.players.some((q) => q.id === id)) {
         clean(m.root)
         this.actors.delete(id)
       }
@@ -741,15 +746,25 @@ export class World {
         u.mirrorVP.value.multiplyMatrices(mc.projectionMatrix, mc.matrixWorldInverse)
         for (const f of this.stream.floors) f.visible = false
         u.mirrorTex.value = null
-        renderer.setRenderTarget(this.rt)
-        const bodyVisible = this.localBody.visible
-        this.localBody.visible = false
+        const { suit, equipment } = this.own
+        const held = equipment.visible,
+          shade = suit.shadow.visible
+        const previousTarget = renderer.getRenderTarget()
+        equipment.visible = false
+        suit.reveal(true)
+        suit.shadow.visible = false
         u.wet.value = 0
         try {
+          this.pool?.render(renderer, cam)
+          u.waterPass.value = 1
+          renderer.setRenderTarget(this.rt)
           renderer.render(scene, mc)
         } finally {
-          this.localBody.visible = bodyVisible
-          renderer.setRenderTarget(null)
+          u.waterPass.value = 0
+          suit.reveal(false)
+          suit.shadow.visible = shade
+          equipment.visible = held
+          renderer.setRenderTarget(previousTarget)
           for (const f of this.stream.floors) f.visible = true
         }
         u.mirrorTex.value = this.rt.texture

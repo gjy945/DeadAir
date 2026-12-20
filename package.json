@@ -2,7 +2,7 @@
   "name": "dead-air-exchange",
   "private": true,
   "type": "module",
-  "version": "2.14.0",
+  "version": "2.15.0",
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",

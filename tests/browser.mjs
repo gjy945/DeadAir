@@ -103,6 +103,9 @@ try {
   await a.keyboard.down('Tab')
   await a.locator('#chart').waitFor({ state: 'visible' })
   await shot(a, 'map')
+  await a.keyboard.press('n')
+  await a.waitForFunction(() => document.getElementById('brief').innerText.includes('听筒'))
+  await shot(a, 'map-help')
   await a.keyboard.press('m')
   await a.waitForFunction(() => document.getElementById('brief').innerText.includes('总平面图'))
   await shot(a, 'overview')
@@ -118,7 +121,8 @@ try {
   console.log('菜单、视角、35 段声音解码、移动、手电、蹲行、地图、暂停设置通过')
   async function use(s) {
     const o = g.map.items.find((x) => x.s === String(s))
-    Object.assign(me, point(o.i, o.j))
+    // 测试直接换机位也要带上与电梯、切入墙纸相同的换位序号。
+    Object.assign(me, point(o.i, o.j), { relocated: me.relocated + 1, baseY: 0, lift: 0, vy: 0 })
     g.sleep = 10000
     me.immune = 10000
     const yaw = Math.atan2(me.x - o.x, me.z - o.z)

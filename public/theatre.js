@@ -429,7 +429,7 @@ export function theatre(world) {
   return (p, state, t) => {
     root.visible = p.x < 22 * CELL + 25 && p.z < 28 * CELL
     if (!root.visible) return
-    audience.visible = (state.stage ?? -1) < 4
+    audience.visible = !state.open && (state.stage ?? -1) < world.map.zones.length
     stage.visible = audience.visible
     hatch(state.open, t)
     if (!audience.visible) return

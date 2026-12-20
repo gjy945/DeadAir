@@ -126,7 +126,9 @@ export function ensemble(stage, world, origin, level) {
     }
   })
   // 聚光灯里的灰尘只在台口出现。锥体边缘按观察角渐隐。
-  const mesh = new T.CylinderGeometry(0.09, 2.87, 4.2, 42, 1, true)
+  const rise = world.env.h - 0.906 - level
+  const depth = 5.5 * 2.6 + 0.111 - 13.12
+  const mesh = new T.CylinderGeometry(0.09, 2.87, Math.hypot(rise, depth * 2), 42, 1, true)
   const mist = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -141,8 +143,8 @@ export function ensemble(stage, world, origin, level) {
   })
   for (const k of [-2, -1, 0, 1, 2]) {
     const cone = new T.Mesh(mesh, mist)
-    cone.position.set(origin + k * 3.4, 2.706, 13.12)
-    cone.rotation.x = 0.48
+    cone.position.set(origin + k * 3.4, level + rise / 2, 13.12)
+    cone.rotation.x = Math.atan2(2 * depth, rise)
     stage.add(cone)
   }
   const mid = new T.Vector3(),
@@ -198,7 +200,12 @@ export function ensemble(stage, world, origin, level) {
       const along = Math.cos(yaw),
         across = Math.sin(yaw)
       point(mid, x, base + h, z)
-      point(spine, x - 0.052 * beat, mid.y + 0.27 * height * Math.cos(tilt), z + 0.274 * height * Math.sin(tilt))
+      point(
+        spine,
+        x - 0.052 * beat,
+        mid.y + 0.27 * height * Math.cos(tilt),
+        z + 0.274 * height * Math.sin(tilt),
+      )
       point(
         throat,
         x + Math.sin(aside) * 0.65,
@@ -257,12 +264,16 @@ export function ensemble(stage, world, origin, level) {
           const phi = random(i, k, 38) * 6.28
           const y = Math.max(
             level + 0.018,
-            base + 1.512 * height - (0.93 + random(k, i, 10) * 0.6) * (age - 0.257 * (1 - Math.exp(-age * 3.89))),
+            base +
+              1.512 * height -
+              (0.93 + random(k, i, 10) * 0.6) * (age - 0.257 * (1 - Math.exp(-age * 3.89))),
           )
           const ground = y <= level + 0.026
           point(
             pos,
-            x + 0.168 * Math.cos(phi + Math.min(age, 1.51) * 3.62) + 0.264 * Math.sin(phi) * Math.min(age, 1.03),
+            x +
+              0.168 * Math.cos(phi + Math.min(age, 1.51) * 3.62) +
+              0.264 * Math.sin(phi) * Math.min(age, 1.03),
             y,
             z + 0.211 + 0.115 * Math.sin(phi + Math.min(age, 1.4) * 2.79),
           )

@@ -1,3 +1,4 @@
+import { facingSign } from './landing.js'
 import { print } from './imprints.js'
 import { finishPart } from './stock.js'
 import { random } from './surfaces.js'
@@ -8,7 +9,7 @@ const steel = 0x59615c
 const cartons = [0xac956e, 0xb7a48a, 0x94846d, 0xb09d7b, 0x917954, 0x837e6b, 0xc3b99d]
 
 function front(map, i, j) {
-  return map.at(i, j + 1) === '#' || (map.at(i, j - 1) !== '#' && random(i, j, 10) > 0.6) ? -1 : 1
+  return facingSign(map.at, i, j)
 }
 
 export function looseFiles(tools, i, j, idx, map, kind) {

@@ -40,7 +40,7 @@ const signals = {
   reach: ['gear', 0.68, 103, 55, '手臂伸过来了！'],
   miss: ['slam', 0.59, 82, 36],
   chase: ['voice', 0.47, 89, 163, '笑魇开始追了！'],
-  drawn: ['noise', 0.54, 321, 177, '白眼朝着灯光移动。'],
+  drawn: ['noise', 0.54, 321, 177, '笑魇朝着灯光移动。'],
   flock: ['tape', 1.56, 174, 208, '振翅声变近了，关灯。'],
   swarm: ['noise', 1.24, 223, 149, '离开蛾群！'],
 }
@@ -48,7 +48,7 @@ export class Sound {
   footing = new Footing()
   roars = []
   stopShoes() {
-    this.shoe?.stop()
+    this.shoe?.stop?.()
     this.shoe = null
   }
   stopMovement() {
@@ -90,6 +90,18 @@ export class Sound {
     this.echo.connect(this.reverb)
     this.reverb.connect(this.out)
     this.reverb.gain.value = 0.17
+    // 独立合成追兵触地的低频冲击，避免隔墙的脚步与自己的跑鞋共用一段录音。
+    const stomp = a.createBuffer(1, Math.ceil(a.sampleRate * 0.29), a.sampleRate)
+    const body = stomp.getChannelData(0)
+    let phase = 0,
+      low = 0
+    for (let i = 0; i < body.length; i++) {
+      const t = i / a.sampleRate
+      phase += (2 * Math.PI * (49 + 91 * Math.exp(-t * 41))) / a.sampleRate
+      low = 0.91 * low + 0.09 * (2 * Math.random() - 1)
+      body[i] = (1 - Math.exp(-t * 760)) * (0.57 * Math.sin(phase) + 0.82 * low) * Math.exp(-19 * t)
+    }
+    this.buffers.stomp = stomp
     this.wind = a.createBuffer(1, a.sampleRate * 1.5, a.sampleRate)
     const wind = this.wind.getChannelData(0)
     for (let i = 0; i < wind.length; i++) wind[i] = Math.random() * 2 - 1
@@ -406,12 +418,13 @@ export class Sound {
     }
     if (this.jumps !== (p.jumps || 0)) {
       this.jumps = p.jumps || 0
-      this.play('step', 0.43, 1.42)
+      this.stopShoes()
+      this.play('step', 0.43, 1.42, 0, 0, 0.086, true, true)
       this.gasp(0.18, 0, 0.34, 1210)
     }
     if (this.landings !== (p.landings || 0)) {
       this.landings = p.landings || 0
-      this.play(map.idx === 2 ? 'water' : 'step', 0.76, 0.71)
+      this.play(map.idx === 2 ? 'water' : 'step', 0.76, 0.71, 0, 0, 0.154, true, true)
       this.tone(92, 0.19, 0.17, 0, 37)
     }
     const dt = Math.min(0.14, Math.max(0, t - (this.previous ?? t)))
@@ -475,6 +488,7 @@ export class Sound {
     if (travel === 0 || !p.gait || p.lift || p.hidden != null) this.stopShoes()
     if (this.footing.sample(p, t, travel)) {
       const vol = [0, 0.12, 0.33, 0.56][p.gait]
+      this.stopShoes()
       this.shoe = this.play(
         map.idx === 2 ? 'water' : [5, 8].includes(map.idx) ? 'wood' : 'step',
         vol,

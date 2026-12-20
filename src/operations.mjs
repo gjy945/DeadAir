@@ -178,7 +178,16 @@ export function ride(game, p) {
     [game, ...game.echoes].some((a) => a.enemy.active && a.enemy.mode === 'hunt' && len(p, a.enemy) < 10)
   )
     return game.say('它就在附近，无法呼叫值班电梯', 'lock', p.id)
-  Object.assign(p, z.gate.entry, { safe: z.gate.entry, immune: 6, gait: 0, keys: { fwd: 0, side: 0 } })
+  Object.assign(p, z.gate.entry, {
+    relocated: (p.relocated || 0) + 1,
+    baseY: 0,
+    lift: 0,
+    vy: 0,
+    safe: z.gate.entry,
+    immune: 6,
+    gait: 0,
+    keys: { fwd: 0, side: 0 },
+  })
   game.say('值班电梯到站　·　' + z.task.name, 'door', p.id)
 }
 // 存档只持久化能由服务器重建的逻辑数据。拒绝任意坐标、显示文本和非法状态。
