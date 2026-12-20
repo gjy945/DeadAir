@@ -8,9 +8,12 @@ app.commandLine.appendSwitch('force_high_performance_gpu')
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 let game, win
 async function main() {
+  const mode = process.env.DEADAIR_BENCHMARK
+  const short = mode === 'verify'
+  const bench = short || mode === '1'
   const { serve } = await import(pathToFileURL(path.join(__dirname, 'server.mjs')).href)
   for (let port = 1717; port <= 1727; port++) {
-    game = serve(port, '0.0.0.0')
+    game = serve(bench ? 0 : port, bench ? '127.0.0.1' : '0.0.0.0')
     try {
       await once(game.server, 'listening')
       break
@@ -22,9 +25,9 @@ async function main() {
   Menu.setApplicationMenu(null)
   win = new BrowserWindow({
     icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
-    width: 1440,
-    height: 900,
-    fullscreen: true,
+    width: short ? 800 : 1440,
+    height: short ? 450 : 900,
+    fullscreen: !short,
     autoHideMenuBar: true,
     backgroundColor: '#0e0e0c',
     show: false,
@@ -33,7 +36,7 @@ async function main() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      backgroundThrottling: true,
+      backgroundThrottling: !short,
       spellcheck: false,
     },
   })
@@ -52,9 +55,11 @@ async function main() {
     }
   })
   win.once('ready-to-show', () => {
+    if (short) return
     win.show()
     win.focus()
   })
+  if (bench) return require('./benchmark.cjs')(win, 'http://127.0.0.1:' + game.server.address().port, short)
   await win.loadURL('http://127.0.0.1:' + game.server.address().port + '/?desktop=1')
   if (process.env.DEADAIR_SMOKE === '1') {
     const { ready, renderer } = await win.webContents.executeJavaScript(`(()=>{
@@ -90,7 +95,8 @@ else {
     .whenReady()
     .then(main)
     .catch((e) => {
-      dialog.showErrorBox('失频 · 启动失败', e.message)
+      if (process.env.DEADAIR_BENCHMARK === 'verify') console.error(e)
+      else dialog.showErrorBox('失频 · 启动失败', e.message)
       app.exit(1)
     })
 }

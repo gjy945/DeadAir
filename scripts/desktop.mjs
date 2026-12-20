@@ -69,7 +69,7 @@ rmSync(dest, { recursive: true, force: true })
 mkdirSync(dest, { recursive: true })
 for (const f of ['public', 'src', 'server.mjs', 'node_modules/ws', 'CREDITS.md', 'README.md', 'docs'])
   cpSync(f, join(dest, f), { recursive: true })
-for (const script of ['main.cjs', 'preload.cjs', 'icon.png', 'icon.ico'])
+for (const script of ['main.cjs', 'benchmark.cjs', 'preload.cjs', 'icon.png', 'icon.ico'])
   cpSync(join('desktop', script), join(dest, script))
 writeFileSync(
   join(dest, 'package.json'),
@@ -120,4 +120,16 @@ try {
 }
 const { verifyWindowsIcon } = await import('./windows-resources.mjs')
 verifyWindowsIcon(out)
-console.log(out)
+const bench = resolve('dist', 'DeadAir-' + version + '-Benchmark.cmd')
+writeFileSync(
+  bench,
+  [
+    '@echo off',
+    'setlocal',
+    'set "DEADAIR_BENCHMARK=1"',
+    'start "" "%~dp0DeadAir-' + version + '-Windows-x64.exe"',
+    'endlocal',
+    '',
+  ].join('\r\n'),
+)
+console.log(out, bench)

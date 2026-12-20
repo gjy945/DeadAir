@@ -25,9 +25,9 @@ const video = spawn(
     '-i',
     'public/audio/level-37.mp3',
     '-t',
-    '18',
+    '22',
     '-af',
-    'afade=t=in:d=0.5,afade=t=out:st=16:d=2',
+    'afade=t=in:d=0.5,afade=t=out:st=20:d=2',
     '-c:a',
     'aac',
     '-b:a',
@@ -44,7 +44,7 @@ const video = spawn(
     'yuv420p',
     '-movflags',
     '+faststart',
-    'dist/DeadAir-2.11.0-Reflection.mp4',
+    'dist/DeadAir-2.12.0-Reflection.mp4',
   ],
   { stdio: ['pipe', 'ignore', 'inherit'] },
 )
@@ -55,22 +55,44 @@ try {
       [2, 5, 'window'],
       [0, 4, 'hall'],
       [4, 4, 'hospital'],
+      [0, 4, 'door'],
       [2, 5, 'arches'],
     ]) {
       await page.evaluate(
         async ({ idx, place }) => {
           await window.sceneData(idx)
-          const { p, w, options } = window
+          const { p, w, options, m, s } = window
           Object.assign(options, { bright: 0.94, fov: 70 })
           if (place === 'window') Object.assign(p, window.point(12, 7))
-          Object.assign(p, { slot: 0, bag: ['lamp'], taken: 1, light: false })
-          w.stream.update(p, 0, -1, true)
+          Object.assign(p, { slot: 0, bag: [place === 'hospital' ? 'water' : 'lamp'], taken: 1, light: false })
+          const door = place === 'door' && m.features.doors.find((a) => a.room?.index === 0)
+          if (door) {
+            s.stage = door.sector
+            s.doors = m.features.initialDoors.filter((n) => n !== door.number)
+            m.setStage(s.stage)
+            m.features.setDoors(s.doors)
+            p.x = door.x - 3.35 * door.dx
+            p.z = door.z - 3.35 * door.dz
+            p.gesture = { kind: 'use', at: 7.19, duration: 0.62 }
+          }
+          if (place === 'hall') p.gesture = { kind: 'lamp', at: 7.65, duration: 0.38 }
+          w.stream.update(p, 0, s.stage, true)
           await w.stream.warm(p)
           const start = { x: p.x, z: p.z }
           window.moveCamera = (t) => {
             const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
             const u = ease(t)
-            if (place === 'window') {
+            if (door) {
+              if (t >= 0.37 && !s.doors.includes(door.number)) {
+                s.doors.push(door.number)
+                m.features.setDoors(s.doors)
+              }
+              const step = -3.35 + 1.97 * ease(t / 0.35) + 2.54 * ease((t - 0.5) / 0.5)
+              p.x = door.x + step * door.dx
+              p.z = door.z + step * door.dz
+              p.yaw = Math.atan2(-door.dx, -door.dz) + 0.12 * (1 - u)
+              p.pitch = -0.06 - 0.27 * Math.sin(Math.PI * ease(t / 0.87))
+            } else if (place === 'window') {
               p.x = start.x - 2.61 * ease((t - 0.2) / 0.8)
               p.z = start.z - 2.55 * ease(t / 0.8)
               p.yaw = 0.78 - 0.36 * u
@@ -83,7 +105,8 @@ try {
               p.yaw = dark ? -0.31 + 0.56 * u : clinic ? -0.28 + 0.4 * u : 0.36 - 0.56 * u
               p.pitch = dark ? 0.055 - 0.12 * u : clinic ? -0.245 + 0.23 * u : -0.26 + 0.32 * u
             }
-            p.gait = t > 0.055 && t < 0.94 ? 2 : 0
+            if (place === 'hall') p.light = t > 0.46
+            p.gait = t > 0.055 && t < 0.94 && !(door && t > 0.34 && t < 0.51) ? 2 : 0
             if (!window.walkable(window.m, p.x, p.z, 0.23))
               throw Error('镜头经过障碍 ' + JSON.stringify([p.x, p.z]))
           }

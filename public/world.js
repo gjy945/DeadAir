@@ -1,3 +1,4 @@
+import { NearField } from './near-field.js'
 import { firstPerson } from './first-person.js'
 import { furnish } from './loot.js'
 import { statusLight } from './instruments.js'
@@ -129,7 +130,9 @@ export class World {
       : Math.min(devicePixelRatio, 1.45, 2000 / w) * scale
     this.renderer.setPixelRatio(ratio)
     if (changed && this.scene) {
-      this.qualityReady = this.replaceSurfaces(ultra).catch((e) => console.error('切换贴图失败', e))
+      this.qualityReady = Promise.all([this.replaceSurfaces(ultra), this.near?.quality(ultra)]).catch((e) =>
+        console.error('切换贴图失败', e),
+      )
     }
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
@@ -192,6 +195,8 @@ export class World {
     this.rig = null
     this.furniture?.dispose()
     this.furniture = null
+    this.near?.dispose()
+    this.near = null
     this.probe?.dispose()
     this.probe = null
     this.stream?.dispose()
@@ -354,7 +359,8 @@ export class World {
     this.camera.position.set(from.x, 1.61, from.z)
     this.camera.rotation.set(0, 0, 0, 'YXZ')
     matchOutput(scene)
-    await Promise.all([this.stream.warm(from), furniture.ready])
+    if (idx !== 9) this.near = new NearField(this, this.localBody.getObjectByName('local-equipment'))
+    await Promise.all([this.stream.warm(from), furniture.ready, this.near?.quality(loadedHD)])
     if (ticket !== this.ticket || scene !== this.scene) return
     furniture.update(from)
     if (idx !== 9) {
@@ -370,7 +376,8 @@ export class World {
       scene.environment = probe.texture
       scene.environmentIntensity = 0.23
     }
-    if (loadedHD !== this.ultra) await this.replaceSurfaces(this.ultra)
+    if (loadedHD !== this.ultra)
+      await Promise.all([this.replaceSurfaces(this.ultra), this.near?.quality(this.ultra)])
     this.renderer.compile(scene, this.camera)
     furniture.primeGlass(this.camera, this.torch)
     if (idx !== 9) {
@@ -701,6 +708,7 @@ export class World {
       u.sceneLight.value *= 1 - amount * [0.36, 0.49, 0.17, 0.36, 0.49, 0.44, 0.31, 0.41, 0.52, 0.1][map.idx]
     this.rig.update(p, lead, t, dt, options)
     this.circuit?.update(p, t, dt, options)
+    this.near?.update(p, dt)
     if (this.rt && options.quality >= 0.8) {
       // 旅馆地毯和医院地板的漫反射较强。复用上一帧的投影矩阵和反射纹理，快速转头时实时刷新。
       const refresh =

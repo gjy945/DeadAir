@@ -130,3 +130,12 @@ Level 37 窗外树冠使用 Sergej Majboroda 的 [Autumn Park](https://polyhaven
 ## 2.11 静态光照
 
 建筑和家具遮挡数据来自本项目关卡。离线计算使用 [Intel Embree 4.4.0](https://github.com/RenderKit/embree/tree/v4.4.0)（Apache-2.0）和 [libjpeg-turbo 2.1.5](https://github.com/libjpeg-turbo/libjpeg-turbo/tree/2.1.5)。它们只参与制作，游戏运行时读取本项目计算得到的贴图。技术参考为 [Afterlight 开发记录](https://developers.openai.com/zh-Hans/blog/building-afterlight-with-astra)。
+
+## 2.12 近景与墙体
+
+以下扫描素材来自 Poly Haven，按 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 提供。手套、工具握姿、门锁和局部光照着色由本项目制作。
+
+- Omar M. El-Safy 的 [Vintage Flashlight](https://polyhaven.com/a/vintage_flashlight)，手持手电使用 4K 颜色、OpenGL 法线与 ARM 贴图。
+- Amal Kumar 的 [Blue Plaster Weathered](https://polyhaven.com/a/blue_plaster_weathered) 与 [Damaged Plaster](https://polyhaven.com/a/damaged_plaster)，用于墙面漆层与抹灰损伤。
+- [Cracked Concrete Wall](https://polyhaven.com/a/cracked_concrete_wall) 由 Dimitrios Savva 拍摄与处理，Rico Cilliers 指导，用于墙体开裂。
+- Charlotte Baglioni 的 [Cracked Concrete 02](https://polyhaven.com/a/cracked_concrete_02)，用于地坪裂隙与潮痕分布。

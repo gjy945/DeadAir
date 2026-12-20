@@ -36,6 +36,8 @@ a{color:var(--dust);text-decoration:underline;text-underline-offset:4px}
 </style>
 <main>
 <header><div><code>失频　/　DEAD AIR</code><h1 id="title">十层取景记录</h1></div><select aria-label="画质对比">
+<option value="../v211/cinema ../v212/cinema">2.11 电影 → 2.12 电影</option>
+<option value="before ../v212/cinema">2.9 极高 → 2.12 电影</option>
 <option value="cinema ../v211/cinema">2.10 电影 → 2.11 电影</option>
 <option value="before ../v211/cinema">2.9 极高 → 2.11 电影</option>
 <option value="before cinema">2.9 极高 → 2.10 电影</option>
@@ -46,14 +48,14 @@ a{color:var(--dust);text-decoration:underline;text-underline-offset:4px}
 <figure>
 <img id="new" alt="右侧实机画面">
 <img id="old" alt="左侧实机画面">
-<span class="tag">2.10</span><span class="tag">2.11</span>
+<span class="tag">2.11</span><span class="tag">2.12</span>
 <div id="divider"></div>
 <input aria-label="拖动分界线改变左图占比" type="range" min="0" max="100" value="50">
 </figure>
 <footer>
 <div><button data-pos="100">左图</button><button data-pos="50">对比</button><button data-pos="0">右图</button></div>
 <small>左右拖动画面，或选中后按方向键</small>
-<div><a href="../v211/cinema/gallery.jpg">泳池侧窗</a>　<a href="after/open0.jpg">推门</a>　<a href="after/work4.jpg">室内机关</a></div>
+<div><a href="../v212/cinema/gallery.jpg">泳池侧窗</a>　<a href="../v212/cinema/door.jpg">收发室门</a>　<a href="../v212/cinema/water.jpg">手持近照</a></div>
 </footer>
 <aside>
 <a id="fullLeft">左侧原图</a><a id="fullRight">右侧原图</a>
@@ -92,7 +94,7 @@ levels.forEach((level,i)=>{
     for(const t of select('nav').children)t.setAttribute('aria-pressed',String(b===t))
     select('#title').textContent='Level '+level
     select('#notes').textContent=notes[i]
-    const labels={before:'2.9 极高',after:'2.10 极高',cinema:'2.10 电影','../v211/cinema':'2.11 电影'}
+    const labels={before:'2.9 极高',after:'2.10 极高',cinema:'2.10 电影','../v211/cinema':'2.11 电影','../v212/cinema':'2.12 电影'}
     select('select').value.split(' ').forEach((dir,j)=>{
       const pic=select(j?'#new':'#old')
       pic.src=dir+'/frame'+i+'.jpg'

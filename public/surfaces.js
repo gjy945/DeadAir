@@ -1,3 +1,4 @@
+import { baseLayer, weathering } from './weathering.js'
 import { charts, columns } from './charts.js'
 import { wells } from './daylight.js'
 import { indirectMap } from './radiosity.js'
@@ -76,6 +77,7 @@ export async function surfaces(idx, ultra = false, shared = {}) {
     ...new Set([
       ...finishes[idx].slice(0, 2),
       ceilingType(idx),
+      ...([0, 5, 7, 8].includes(idx) ? ['wood_table_001'] : []),
       'denim_fabric_05',
       'brown_leather',
       'rust_coarse_01',
@@ -88,6 +90,14 @@ export async function surfaces(idx, ultra = false, shared = {}) {
     const pile = broadloom(ultra)
     for (const suffix of ['', '-n', '-arm', '-height']) tex['broadloom' + suffix] = pile
   }
+  const substrate = async (name) => {
+    const tex = await loader.loadAsync('/tex/age/' + name + '.jpg')
+    tex.wrapS = tex.wrapT = T.RepeatWrapping
+    tex.anisotropy = 8
+    return tex
+  }
+  const wallAge = ultra ? substrate(baseLayer[idx]) : null
+  const floorAge = ultra && ![2, 8].includes(idx) ? substrate('cracked_concrete_02') : null
   const atlas = shared.irradiance ?? loader.loadAsync('/lighting/' + idx + '.jpg')
   const face = loader.loadAsync('/tex/porcelain.png')
   const outside = idx === 2 ? (shared.outside ?? loader.loadAsync('/autumn-park.jpg')) : null
@@ -113,6 +123,8 @@ export async function surfaces(idx, ultra = false, shared = {}) {
     tex.spall.wrapS = tex.spall.wrapT = T.RepeatWrapping
     tex.spall.anisotropy = ultra ? 8 : 2
   }
+  tex.wallAge = (await wallAge) || tex.rusty_metal_04.clone()
+  tex.floorAge = (await floorAge) || tex.rusty_metal_04.clone()
   tex.irradiance = await atlas
   tex.irradiance.flipY = false
   tex.irradiance.generateMipmaps = false
@@ -425,7 +437,7 @@ const fragment = `
 varying vec2 vUv,bakedUV;
 varying vec3 pos, norm, light, base;
 uniform float ultra,cinema;
-uniform sampler2D outsideTex,spallTex,irradianceTex;
+uniform sampler2D outsideTex,spallTex,irradianceTex,failureTex;
 uniform sampler2D heightTex,colorTex,normTex,armTex,mirrorTex,oxideTex,oxideN,oxideArm;
 uniform mat4 mirrorVP,ceilingMatrix,torchMatrix;
 uniform sampler2D ceilingDepth,torchDepth,skylights,windowGrid;
@@ -971,6 +983,7 @@ void main(){
       rough=mix(rough,.92,breakOff*strength);
     }
   }
+  ${weathering}
   float incidence=max(.0,dot(-ray,n));
   float cone=dot(aim,ray);
   float hotspot=pow(max(0.,cone),43.);
@@ -1516,6 +1529,7 @@ export function batches(env, tex, uniforms, scene) {
           irradianceTex: { value: tex.irradiance },
           outsideTex: { value: tex.outside || tex.rusty_metal_04 },
           spallTex: { value: tex.spall || tex.peeling_painted_wall },
+          failureTex: { value: k === 1 ? tex.floorAge : tex.wallAge },
           oxideTex: { value: tex.rusty_metal_04 },
           oxideN: { value: tex['rusty_metal_04-n'] },
           oxideArm: { value: tex['rusty_metal_04-arm'] },

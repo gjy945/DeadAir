@@ -76,12 +76,16 @@ export function furnish(scene, map, hand = false, lantern) {
   const rubber = new T.MeshStandardMaterial({ color: 0x323431, roughness: 0.59 })
   const brass = new T.MeshStandardMaterial({ color: 0xb89357, metalness: 0.36, roughness: 0.48 })
   const wrap = new T.MeshStandardMaterial({ color: 0x944631, roughness: 0.46 })
-  const glass = new T.MeshStandardMaterial({ color: 0x4d6960, roughness: 0.2 })
-  const enamel = new T.MeshStandardMaterial({ color: 0xe6d4b1, roughness: 0.52 })
+  const glass = new T.MeshStandardMaterial({ color: 0x34554b, roughness: 0.276, metalness: 0.12 })
+  const enamel = new T.MeshStandardMaterial({ color: 0xd5c9ab, roughness: 0.49 })
   const glow = new T.MeshStandardMaterial({ color: 0xffeed1, emissive: 0xffbf65, emissiveIntensity: 0.68 })
   const label = printStock('杏 仁 水', '市 话 局 供 应 站   ·   350 mL', '#743928')
   const wrapper = printStock('压 缩 口 粮', '花 生    •    麦 芽    /    75 g', '#efd69f', true)
   const safety = printStock('应 急 信 号', '折弯启用   98 型   /   内供', '#623e31')
+  for (const mat of [metal, brass, rubber, enamel, wrap, glass, label, wrapper, safety]) {
+    mat.userData.patina =
+      mat === brass || mat === metal ? 1 : mat === wrapper || mat === label || mat === safety ? 2 : 3
+  }
   const props = (
     hand
       ? ['lamp', 'water', 'bar', 'clicker', 'flare'].map((kind, id) => ({ id, x: 0, z: 0, kind }))
@@ -98,7 +102,7 @@ export function furnish(scene, map, hand = false, lantern) {
       return n
     }
     const box = (m, w, h, d, x, y, z) => part(new T.BoxGeometry(w, h, d), m, x, y, z)
-    const tube = (m, r, b, h, y) => part(new T.CylinderGeometry(r, b, h, 24), m, 0, y, 0)
+    const tube = (m, r, b, h, y) => part(new T.CylinderGeometry(r, b, h, hand ? 64 : 24), m, 0, y, 0)
     // 旧中继箱作临时搁架。所有补给点都是非阻挡小物。
     if (!hand) {
       contactShade(root, 0, 0.005, 0, 0.76, 0.57, 0.49, 0, true)
@@ -112,6 +116,16 @@ export function furnish(scene, map, hand = false, lantern) {
     if (o.kind === 'lamp') {
       // 同一盏旧巡检灯。玻璃朝局部 +Z，提梁中心距底座 10.4 厘米。
       const model = lantern.clone()
+      if (hand)
+        model.traverse((n) => {
+          if (!n.material) return
+          n.material = n.material.clone()
+          if (!n.material.transparent) {
+            n.material.color.multiplyScalar(0.76)
+            n.material.normalScale.setScalar(1.36)
+            n.material.envMapIntensity = 0.76
+          }
+        })
       model.rotation.y = hand ? Math.PI : Math.PI / 2
       model.position.set(0, hand ? 0.642 - 0.104 : 0.552, hand ? -0.036 : 0)
       root.add(model)
@@ -144,6 +158,9 @@ export function furnish(scene, map, hand = false, lantern) {
         0,
         0,
       )
+      for (const y of [0.564, 0.57, 0.745, 0.751])
+        part(new T.TorusGeometry(y > 0.74 ? 0.0545 : 0.0558, 0.00118, 9, 72), glass, 0, y, 0).rotation.x =
+          Math.PI / 2
       tube(enamel, 0.025, 0.026, 0.035, 0.818)
       for (let k = 0; k < 36; k++) {
         const a = (k * Math.PI) / 18
@@ -157,7 +174,7 @@ export function furnish(scene, map, hand = false, lantern) {
       ]) {
         part(new T.TorusGeometry(r, 0.0027, 8, 48), m, 0, y, 0).rotation.x = Math.PI / 2
       }
-      part(new T.CylinderGeometry(0.0558, 0.0558, 0.12, 56, 1, true), label, 0, 0.674, 0).rotation.y =
+      part(new T.CylinderGeometry(0.0567, 0.0567, 0.118, 96, 1, true), label, 0, 0.674, 0).rotation.y =
         Math.PI - 0.51
     } else if (o.kind === 'bar') {
       part(new RoundedBoxGeometry(0.184, 0.043, 0.076, 3, 0.011), wrap, 0, 0.578, 0)
@@ -200,6 +217,31 @@ export function furnish(scene, map, hand = false, lantern) {
       bill.rotation.x = Math.PI / 2
       for (const side of [-1, 1]) {
         const x = side * 0.042
+        for (const [y, z, r] of [
+          [0.714, 0.067, 0.009],
+          [0.643, -0.008, 0.011],
+          [0.645, 0.026, 0.004],
+        ]) {
+          const mount = part(
+            new T.TorusGeometry(r, 0.0017, 8, 26),
+            brass,
+            side * (y > 0.7 ? 0.043 : 0.064),
+            y,
+            z,
+          )
+          mount.rotation.y = Math.PI * 0.5
+        }
+        for (let j = 0; j < 10; j++) {
+          const a = (j + 0.5) * 0.245 - 0.94
+          const rivet = part(
+            new T.SphereGeometry(0.00185, 10, 8),
+            brass,
+            side * 0.061,
+            0.641 + 0.029 * Math.sin(a),
+            -0.015 + 0.052 * Math.cos(a),
+          )
+          rivet.scale.x = 0.9
+        }
         part(new T.SphereGeometry(0.009, 12, 8), brass, x, 0.714, 0.067)
         part(new T.SphereGeometry(0.006, 12, 8), rubber, x * 1.11, 0.714, 0.068)
         part(new T.SphereGeometry(0.046, 24, 14), metal, x, 0.641, -0.015).scale.set(0.46, 0.97, 1.85)
@@ -207,7 +249,7 @@ export function furnish(scene, map, hand = false, lantern) {
           const feather = part(
             new T.SphereGeometry(0.021, 16, 10),
             brass,
-            side * (0.057 - 0.002 * Math.abs(2 - k)),
+            side * (0.063 - 0.0017 * Math.abs(2 - k)),
             0.617 + 0.011 * k,
             -0.041,
           )
@@ -228,7 +270,7 @@ export function furnish(scene, map, hand = false, lantern) {
       for (const n of root.children) n.position.y -= o.kind === 'bar' ? 0.59 : 0.642
       if (o.kind === 'water') {
         root.scale.setScalar(0.723)
-        root.position.set(-0.019, 0.031, -0.011)
+        root.position.set(-0.019, 0.009, -0.011)
       } else if (o.kind === 'bar') {
         root.rotation.z = Math.PI / 2
         root.position.set(-0.029, 0.016, -0.008)
@@ -236,8 +278,8 @@ export function furnish(scene, map, hand = false, lantern) {
         root.position.set(-0.017, 0, -0.006)
       } else if (o.kind === 'clicker') {
         root.rotation.y = -1.87
-        root.scale.setScalar(0.68)
-        root.position.set(-0.018, 0.021, -0.022)
+        root.scale.setScalar(0.611)
+        root.position.set(-0.015, 0.017, -0.022)
       }
     }
     return { root, o }
