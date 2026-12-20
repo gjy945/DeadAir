@@ -106,7 +106,7 @@ export function dress(b, env, scene) {
     floorRgb = rgb(fc),
     ceilRgb = rgb(
       idx === 0
-        ? 0xd5cfb7
+        ? 0xf5df8b
         : idx === 7 || idx === 8
           ? 0x8c6951
           : [1, 3, 6, 9].includes(idx)
