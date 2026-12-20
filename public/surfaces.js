@@ -1,3 +1,4 @@
+import { floorField, patina } from './patina.js'
 import { roomHeight } from './landing.js'
 import { press, printShader } from './imprints.js'
 import { substrates, stockIndex, millwork } from './stock.js'
@@ -469,6 +470,7 @@ uniform int level, kind, stock;
 uniform vec4 omen,undertow,wake[12],afterStep,beacon,blackoutCenter;
 uniform float alternate;
 uniform vec2 drift;
+${floorField}
 float sat(float a){return clamp(a,0.,1.);}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 float occluded(sampler2D map,mat4 view,vec3 p,vec3 n,vec3 origin,float stepSize){
@@ -610,6 +612,7 @@ void main(){
   float rough=.85,metal=.0,contact=1.;
   vec3 nm=vec3(0.,0.,1.);
   float poolHeight=.0,spindrift=.0;
+  vec2 bedPoint=pos.xz;
   if(level==2&&(kind<3||kind==5)){
     vec3 absN=abs(n);
     bool xMajor=absN.x>absN.z;
@@ -654,6 +657,7 @@ void main(){
       vec3 rd=refract(ray,n,.751);
       vec2 bottom=pos.xz+rd.xz*(poolHeight/max(.36,-rd.y));
       float depth=poolHeight/max(.42,-rd.y);
+      bedPoint=bottom;
       vec3 tiles=ceramic(bottom,vec3(0.,1.,0.),bevel);
       vec3 attenuation=exp(-vec3(2.95,.51,.4)*depth);
       albedo=tiles*vec3(.56,.788,.813)*attenuation+vec3(.008,.25,.265)*(1.-attenuation);
@@ -1010,6 +1014,7 @@ void main(){
     }
   }
   ${weathering}
+  ${patina}
   float defect=damage.x;
   ${spillDust}
   ${millwork}

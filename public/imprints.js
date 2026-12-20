@@ -8,7 +8,8 @@ export function print(tools, id, x, y, z, width, height, turn = 0, rx = 0, rz = 
 export function press(ultra) {
   const canvas = document.createElement('canvas'),
     size = ultra ? 512 : 256
-  canvas.width = canvas.height = size * 4
+  canvas.width = size * 4
+  canvas.height = size * 5
   const c = canvas.getContext('2d')
   c.scale(size / 512, size / 512)
   const ink = '#28261f',
@@ -32,7 +33,7 @@ export function press(ultra) {
     c.strokeStyle = col
     c.stroke()
   }
-  for (let id = 0; id < 16; id++) {
+  for (let id = 0; id < 20; id++) {
     c.save()
     c.translate((id % 4) * 512, Math.floor(id / 4) * 512)
     c.beginPath()
@@ -46,7 +47,69 @@ export function press(ultra) {
       512,
       dark ? '#303432' : id < 2 ? '#e3dac0' : ['#dcc699', '#d4c5a3', '#cfb893', '#d6cdb0'][id % 4],
     )
-    if (id === 0 || id === 1) {
+    if (id === 19) {
+      // 票根是装饰，座次和验票时间都已经被撕掉。
+      rect(0, 0, 512, 512, '#d8be9b')
+      for (const inset of [19, 28]) {
+        c.strokeStyle = rust
+        c.lineWidth = 4
+        c.strokeRect(inset, inset, 512 - 2 * inset, 512 - 2 * inset)
+      }
+      for (let n = 0; n < 22; n++) rect(407, 33 + n * 21, 3, 10, rust)
+      text('工 人 文 化 宫', 219, 108, 57, rust, 354)
+      text('入 场 券', 219, 255, 108, rust, 347)
+      text('当　日　有　效', 219, 407, 37, rust)
+      for (let k = 0; k < 2; k++) text('副券'[k], 443, 194 + k * 112, 43, rust)
+    } else if (id >= 16) {
+      const carbon = id === 17
+      const pen = carbon ? '#555f74' : '#51493e'
+      const rule = carbon ? '#727886' : '#937663'
+      rect(0, 0, 512, 512, carbon ? '#b8c1be' : id === 16 ? '#d7cbb1' : '#dfcb9e')
+      text(['夜 班 交 接 记 录', '市 内 通 话 记 录', '住 宿 登 记 表'][id - 16], 255, 44, 29, pen)
+      text('一九九八年十月', 121, 79, 14, pen)
+      text(carbon ? '第二联　存根' : '值班室　留存', 392, 79, 14, pen)
+      for (let r = 0; r <= 15; r++) line(39, 96 + r * 23, 473, 96 + r * 23, r === 0 || r === 15 ? 2 : 1, rule)
+      for (const x of [39, 132, 215, 402, 473]) line(x, 96, x, 441, 1.35, rule)
+      for (const [i, label] of ['时间', '经办', '摘　　　　　要', '签字'].entries())
+        text(label, [86, 174, 309, 437][i], 107, 13, pen)
+      c.save()
+      c.globalAlpha = 0.65
+      for (let k = 0; k < 10; k++) {
+        const y = 132 + k * 23
+        const phase = id * 27 + k * 13
+        if (Math.sin(phase) < -0.74) continue
+        text(k < 6 ? '夜班' : '早班', 82, y, 12, pen)
+        for (const [x, count] of [
+          [151, 7],
+          [235, Math.round(22 + 11 * Math.sin(phase))],
+          [416, 6],
+        ]) {
+          c.beginPath()
+          c.moveTo(x, y)
+          for (let n = 0; n < count; n++) {
+            const dx = x + 4.2 * n
+            c.quadraticCurveTo(
+              dx + 9,
+              y - 11 * Math.cos(n + phase),
+              dx - 3 * Math.sin(phase + n),
+              y + 7 * Math.sin(phase * 2.4 + n * 5.2),
+            )
+          }
+          c.lineWidth = 1.35
+          c.strokeStyle = pen
+          c.stroke()
+        }
+      }
+      if (!carbon) {
+        c.translate(377, 374)
+        c.rotate(-0.28)
+        c.strokeStyle = rust
+        c.lineWidth = 3
+        c.strokeRect(-60, -22, 120, 44)
+        text('已 核 对', 0, 0, 26, rust)
+      }
+      c.restore()
+    } else if (id === 0 || id === 1) {
       // 指针单独建模，表盘沿 100° 展开。下部留出机械调零螺钉位置。
       for (let i = 0; i <= 40; i++) {
         const a = (i / 40 - 0.5) * 1.74
@@ -136,14 +199,14 @@ export const printShader = `
 if(kind==3 && vUv.y>9.5){
   float sheet=floor(vUv.x*.5);
   vec2 uv=clamp(vec2(vUv.x-sheet*2.,vUv.y-10.),0.,1.);
-  vec2 samplePoint=(vec2(mod(sheet,4.),3.-floor(sheet*.25))+.014+.972*uv)*.25;
+  vec2 samplePoint=(vec2(mod(sheet,4.),4.-floor(sheet*.25))+.014+.972*uv)/vec2(4.,5.);
   float oxide=texture2D(oxideTex,pos.xy*1.71+pos.z*.56).g;
   float wear=texture2D(oxideTex,pos.xz*.27+uv*vec2(.54,.236)).r;
   float sides=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
   vec3 ink=texture2D(armTex,samplePoint).rgb;
   bool glass=sheet<1.5||sheet==3.;
   bool plate=sheet==2.||sheet==12.||sheet==14.;
-  albedo=ink*(.77+.36*oxide+.11*wear);
+  albedo=ink*base*(.77+.36*oxide+.11*wear);
   float edge=1.-smoothstep(.002,.048+.081*wear,sides);
   albedo*=1.-vec3(.12,.18,.31)*edge;
   albedo=mix(albedo,vec3(.34,.276,.195),.26*smoothstep(.51,.923,wear+edge*.33));

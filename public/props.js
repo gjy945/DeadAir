@@ -1,3 +1,4 @@
+import { remnants, remnantSite } from './remnants.js'
 import { switchboard, drawers, cot, reservoir } from './workshop-props.js'
 import { damagedWall, exposeWall } from './plaster.js'
 import { breach, ceilingLoss } from './collapse.js'
@@ -353,12 +354,10 @@ export function dress(b, env, scene) {
       b.box(x, h - 0.027, z, 0.61, 0.058, 0.6, 0x575952)
       for (let k = 0; k < 9; k++) b.box(x, h - 0.06, z + 0.05 * k - 0.2, 0.54, 0.03, 0.023, 0x232624)
     }
-    if (random(i, j, 14) > 0.934 && idx !== 0 && idx !== 2 && idx !== 7 && map.at(i, j) === '.') {
-      for (let t = 0; t < 4; t++) {
-        let xx = x + random(i, j, 9 + t) - 0.5,
-          zz = z + random(i + t, j, 3) - 0.5
-        b.box(xx, 0.005 + t * 0.001, zz, 0.21, 0.002, 0.29, t === 0 ? 0x937553 : 0xb3aa93, random(i, t) * 4)
-      }
+    const site = remnantSite(map, i, j, random(i, j, 14))
+    if (site && !loss) {
+      const angle = random(i, j, 97) * 1.7 - 0.85
+      remnants(local(b, x + site[0], z + site[1], angle), idx, random(i, j, 9))
     }
   }
   // 转角柱子

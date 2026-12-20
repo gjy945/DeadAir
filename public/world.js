@@ -1,3 +1,4 @@
+import { fabricGrid } from './patina.js'
 import { slideBody } from './pursuit-space.js'
 import { elevation } from './landing.js'
 import { NearField } from './near-field.js'
@@ -279,16 +280,9 @@ export class World {
     scene.userData.occlusion = idx === 7
     scene.fog = new T.FogExp2(fog, idx === 0 ? 0.032 : 0.036)
     this.rt = null
-    if (env.sky || idx === 0) {
-      const cells = env.sky?.map((v) => v * 255) ?? new Uint8Array(map.w * map.h)
-      if (idx === 0)
-        for (const lamp of env.lamps)
-          cells[lamp.j * map.w + lamp.i] = Math.min(255, Math.round(lamp.energy * 200))
-      const sky = new T.DataTexture(cells, map.w, map.h, T.RedFormat, T.UnsignedByteType)
-      sky.magFilter = sky.minFilter = T.LinearFilter
-      sky.needsUpdate = true
-      this.sunGrid = sky
-    } else this.sunGrid = null
+    this.sunGrid = new T.DataTexture(fabricGrid(env), map.w, map.h, T.RGBAFormat, T.UnsignedByteType)
+    this.sunGrid.magFilter = this.sunGrid.minFilter = T.LinearFilter
+    this.sunGrid.needsUpdate = true
     this.sideGrid = new T.DataTexture(env.wells.field, map.w, map.h)
     this.sideGrid.needsUpdate = true
     const u = (this.u = {})

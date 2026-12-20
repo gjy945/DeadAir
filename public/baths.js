@@ -1,3 +1,4 @@
+import { corkBuoy } from './remnants.js'
 import { oldBaths, pennants } from './natatorium.js'
 import * as T from './vendor/three.module.min.js'
 import { CELL, center } from './levels.js'
@@ -33,6 +34,7 @@ export function bathe(b, env, glows) {
   if (map.landmarks) {
     oldBaths(b)
     pennants(b)
+    corkBuoy(b)
     // 侧廊错开柱距，最后一道高券之后只剩一个狭口。
     for (const j of [17, 12, 7]) {
       for (const i of [8, 10, 12, 14, 16]) {

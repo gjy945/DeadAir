@@ -63,6 +63,19 @@ if(kind==3 && vUv.y<1.5){
       rough=.647+.287*response.g;
       gloss=.042;
       relief=.47;
+      // 救生圈的浸渍帆布和棉绳。纤维顺着包覆方向，染料在低垂的湿边褪色。
+      if(level==2){
+        vec2 woven=vec2(pos.x*1.16+pos.z*.57,pos.y*.91-pos.z*.43);
+        float mould=texture2D(oxideTex,woven*2.08).g;
+        float salt=texture2D(oxideTex,woven*6.37).r;
+        float wet=1.-smoothstep(.31,.98,pos.y+.15*mould);
+        float discoloration=smoothstep(.32,.65,.67*mould+.56*salt);
+        albedo*=.81+.39*salt-.29*discoloration-.13*wet;
+        albedo=mix(albedo,vec3(.39,.32,.218),discoloration*(.36+.23*wet));
+        rough=mix(rough,.39,.16+.7*wet);
+        gloss=.08+.25*wet;
+        relief=.79;
+      }
     }else if(stock==3){
       float tooth=texture2D(oxideTex,coord*vec2(4.9,1.5)).g;
       float flute=cos(1256.637*metres.x)*(1.-smoothstep(.0005,.003,fwidth(metres.x)));
