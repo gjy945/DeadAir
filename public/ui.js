@@ -1,3 +1,4 @@
+import { crewCues } from './crew-cues.js'
 import { focusItem, products } from './supplies.js'
 import { showMap } from './plan.js'
 import { rescueCandidate, len, near } from './levels.js'
@@ -76,8 +77,8 @@ export function keys() {
       ['G', '闪光或诱光灯'],
       ['Enter', '队伍聊天 / 单人便笺'],
       ['V', '队伍语音 / 单人试麦'],
-      ['Z', '标记当前位置'],
-      ['J', '回拨最近接过的分机'],
+      ['Z', '标记位置，瞄准追兵标记目击点'],
+      ['X', '敲击机壳，吸引附近一只听觉敏锐的追兵'],
       ['Esc', '菜单或返回'],
       ['方向键', '转头与俯仰'],
     ]
@@ -160,17 +161,7 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   show('reticle', p.hidden == null && !p.out && !dead && !chart && (indicators || !!thing || !!friend))
   $('reticle').className = friend ? 'assist' : thing ? 'contact' : ''
   $('reticle').dataset.target = thing?.s || thing?.kind || ''
-  const ping = s.pings.at(-1)
-  html(
-    'party',
-    ping && !chart
-      ? '<span class="transmission">◇　' +
-          esc(state.players.find((a) => a.id === ping.id)?.name || '') +
-          '　' +
-          Math.round(len(p, ping)) +
-          ' m</span>'
-      : '',
-  )
+  html('party', chart ? '' : crewCues(map, p, state))
   html('counter', s.deadline && !chart ? left(Math.max(0, Math.ceil(s.deadline - state.t))) : '')
   html(
     'status',

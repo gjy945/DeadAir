@@ -180,6 +180,10 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
     if (map.hatch) symbol(g, x(map.hatch.i), y(map.hatch.j), 18, '闩', palette.cyan)
   }
   for (const q of state.s.pings) {
+    if (q.danger) {
+      symbol(g, x(q.x / CELL - 0.5), y(q.z / CELL - 0.5), 18, '!', '#d43f27')
+      continue
+    }
     g.strokeStyle = '#ff5b25'
     g.lineWidth = 4
     g.beginPath()
@@ -191,7 +195,7 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
     g.save()
     g.translate(x(q.x / CELL - 0.5), y(q.z / CELL - 0.5))
     g.rotate(-q.yaw)
-    g.fillStyle = q.down ? '#b92715' : q === p ? '#ec9132' : '#3bc6b8'
+    g.fillStyle = q.down ? '#b92715' : q === p ? '#ec9132' : q.chased ? '#cf6b27' : '#3bc6b8'
     g.strokeStyle = '#282315'
     g.lineWidth = 3.5
     const a = full ? 19 : r * 1.16
@@ -266,9 +270,11 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
               ? 'OUT'
               : q.down
                 ? '× ' + Math.ceil(q.down) + 's'
-                : q.visitor
-                  ? '—'
-                  : scan || Math.round(len(q, p)) + ' m') +
+                : q.chased
+                  ? '被追击'
+                  : q.visitor
+                    ? '—'
+                    : scan || Math.round(len(q, p)) + ' m') +
             '</em></div>'
           )
         })

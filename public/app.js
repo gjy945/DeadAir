@@ -1342,6 +1342,7 @@ document.addEventListener('keydown', (e) => {
     }
     if (key === 'KeyJ' && state.s.redial != null) send('redial', { id: state.s.redial })
     if (key === 'KeyZ') send('ping')
+    if (key === 'KeyX') send('knock')
     if (key === 'KeyP') pause()
     sendKeys()
   }

@@ -3,13 +3,17 @@ import { focusItem } from '../public/supplies.js'
 
 // 网络操作先安排动作，在手接触目标的那一帧再次检查位置、物品和队友状态。
 export function request(g, p, m) {
-  if (!['use', 'pick', 'item', 'slot', 'redial'].includes(m.type)) return g.input(p, m)
+  if (!['use', 'pick', 'item', 'slot', 'redial', 'knock'].includes(m.type)) return g.input(p, m)
   if (g.phase !== 'play' || g.paused || !p.ready || p.down || p.out || m.level !== g.idx || p.pending) return
   const id = near(g.map, p)?.id
   let kind = m.type,
     duration = 0.46,
     contact = 0.54
-  if (m.type === 'redial') {
+  if (m.type === 'knock') {
+    if (p.hidden != null || p.knockUntil > g.time || p.immune > 0) return
+    duration = 0.56
+    contact = 0.34
+  } else if (m.type === 'redial') {
     if (g.idx !== 0 || g.state.redial == null || g.state.redial !== m.id || p.hidden != null) return
     duration = 0.52
   } else if (m.type === 'pick') {

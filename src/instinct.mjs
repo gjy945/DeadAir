@@ -17,6 +17,7 @@ export function resetInstinct(g) {
     'cryTarget',
     'fear',
     'glareAt',
+    'watcher',
   ])
     delete g.enemy[key]
 }
@@ -65,7 +66,7 @@ export function strategy(g, others, seen, dt) {
     if (still) e.yaw += Math.sin(t * 5) * dt * 2
     return play('answer', still ? 0 : 1.92, still ? 'search' : 'walk')
   }
-  if (idx === 8 && meet()) return play('curtain', 0, 'still')
+  if (idx === 8 && (e.watcher || b.watchedUntil > t)) return play('curtain', 0, 'still')
   if (idx === 2) {
     // 溺影记住水花的位置，潜下后就不再追着玩家转弯。扑空后留出离开的时间。
     if (b.dive) {

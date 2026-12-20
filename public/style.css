@@ -626,6 +626,14 @@ kbd {
   text-align: right;
   line-height: 1.85;
 }
+#party .transmission {
+  display: block;
+  font-size: clamp(12px, .96vw, 17px);
+  letter-spacing: .025em;
+  text-shadow: 0 1px 3px #000, 0 0 7px #000;
+}
+#party .urgent { color: #ffb28b; }
+#party .assist { color: #b7e1ce; }
 #party .mono {
   font-size: 0.91em;
   color: var(--gold);

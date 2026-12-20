@@ -46,21 +46,25 @@ export function senses(g, p) {
 export function dazzle(g, players) {
   const { brain: b, enemy: e, time: t } = g
   if (t < b.coolUntil || t < b.fleeUntil) return
-  const source = players.find((p) => {
+  const sources = players.filter((p) => {
     if (!p.light) return false
     const d = len(p, e)
     if (d > 12 || d < 0.1 || sight(p, e) < 0.95) return false
     const dy = eyes[1] - elevation(p) - (p.low ? 1 : 1.62)
     return Math.abs(Math.atan2(dy, d) - (p.pitch || 0)) < 0.32 && visible(g.map, e, p, true)
   })
-  if (!source) {
+  // 多人交替点亮时允许光束短暂重叠。只有新照到的灯计数，同一帧只取一个。
+  const source = sources.find((p) => !b.litBy?.includes(p.id))
+  const previous = b.litBy
+  b.litBy = sources.map((p) => p.id)
+  if (!sources.length) {
     b.unlitSince ??= t
     if (t - b.unlitSince >= 0.1) b.beam = false
     if (t > b.flashUntil) e.fear = 0
     return
   }
   b.unlitSince = null
-  if (b.beam) return
+  if (!source || (b.beam && !previous?.length)) return
   b.beam = true
   if (t < b.nextFlash) return
   b.nextFlash = t + 0.32

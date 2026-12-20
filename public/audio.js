@@ -405,6 +405,12 @@ export class Sound {
         }
       }
     }
+    for (const q of state.players) {
+      const noise = q.knock
+      if (!noise || t - noise.at > 0.65 || t < noise.at - 0.15 || !due('knock-' + q.id, 1)) continue
+      playAt('metal', noise, 0.93, 1.1)
+      playAt('clank', noise, 0.75, 0.94, 0.185)
+    }
     if (state.s.rattle?.end > t && due('rattle', 0.44)) playAt('bell', state.s.rattle, 0.7, 1.75)
     if (travel === 0 || !p.gait || p.lift || p.hidden != null) this.stopShoes()
     if (this.footing.sample(p, t, travel)) {

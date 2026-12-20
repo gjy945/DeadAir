@@ -1,3 +1,4 @@
+import { acquire, intercept, knock, spot } from './cover.mjs'
 import { slideBody } from '../public/pursuit-space.js'
 import { dazzle, visible } from './perception.mjs'
 import { flee, patrol, rememberTarget, investigate, listen, depart, waypoint } from './search.mjs'
@@ -99,7 +100,6 @@ export class Game {
     this.repath = 0
     this.alert = 0
     this.sleep = 9
-    this.nextAlarm = 12
     this.ambush = 0
     for (const p of this.players) {
       p.taken = 0
@@ -176,6 +176,8 @@ export class Game {
       actionAt: null,
       solveAt: null,
       pingTime: null,
+      knockUntil: 0,
+      knock: null,
       out: false,
       spectator: false,
       down: 0,
@@ -294,12 +296,21 @@ export class Game {
       else if (p.bag[p.slot] === 'lamp') inventory(this, p, { type: 'item' })
     }
     if (m.type === 'jump') jump(this.map, p, p.keys)
+    if (m.type === 'knock') return knock(this, p)
     if (m.type === 'ping' && (p.pingTime == null || this.time > p.pingTime + 1)) {
       this.state.pings = this.state.pings.filter((x) => x.id !== p.id)
-      const o = near(this.map, p) || p
+      const threat = spot(this, p)
+      const o = threat || near(this.map, p) || p
       p.pingTime = this.time
-      this.state.pings.push({ x: o.x, z: o.z, id: p.id, until: this.time + 10 })
-      this.say(p.name + ' 标记了' + (o.label || '当前位置'), 'ping')
+      this.state.pings.push({
+        x: o.x,
+        z: o.z,
+        id: p.id,
+        danger: !!threat,
+        label: threat ? '目击追兵' : o.label || '',
+        until: this.time + (threat ? 5 : 10),
+      })
+      this.say('', 'ping')
     }
     if (m.type === 'use' || m.type === 'solve') {
       // 开台动作和面板提交分别防抖，快速翻帧后的第一次冲印不能被开台吞掉。
@@ -519,7 +530,6 @@ export class Game {
     // 警报只传递声源位置，追兵从原地赶来。
     this.route = []
     this.ambush = this.time + 32
-    this.nextAlarm = this.time + 90 + this.dice() * 47
     this.sleep = 0
     this.repath = 0
     rememberTarget(this, p, true)
@@ -599,6 +609,7 @@ export class Game {
       if (!p.ready) continue
       actionTick(this, p)
       if (this.state !== s || this.phase !== 'play') return
+      if (p.knock && this.time - p.knock.at > 2.4) p.knock = null
       p.capacitor = Math.max(0, p.capacitor - dt)
       p.flash = Math.max(0, p.flash - dt)
       if (p.down > 0) {
@@ -652,20 +663,6 @@ export class Game {
         this.alert = 3.6
       }
     }
-    if (this.time >= this.nextAlarm && this.huntTime <= 0) {
-      const active = this.players.filter(
-        (q) => live(q) && !q.immune && q.gait === 3 && !(this.rest.get(q.id) > this.time),
-      )
-      this.nextAlarm = this.time + 3
-      if (
-        active.length &&
-        this.sleep <= 0 &&
-        !this.brain.withdraw &&
-        !(this.brain.fleeUntil > this.time) &&
-        this.time >= this.spareUntil
-      )
-        listen(this, active)
-    }
     crew(this, dt)
     for (const p of this.players) {
       p.chased =
@@ -695,7 +692,7 @@ export class Game {
     const escaping = b0.fleeUntil > this.time
     const detected = (p) => !(this.reading.get(p.id) > this.time && comfortable(this, p)) && senses(this, p)
     // 追逐中保留仍看得见的原目标，避免两名队员交错时反复换人。
-    const seen = !escaping && (others.find((p) => p.id === e.pursuing && detected(p)) || others.find(detected))
+    const seen = !escaping && acquire(this, others, detected)
     if (seen) {
       if (this.idx === 5 && (seen.light || seen.flash > 0)) b0.lightTrail = this.time + 2.4
       rememberTarget(this, seen)
@@ -704,6 +701,13 @@ export class Game {
         others.unshift(seen)
       }
     } else if (!escaping && (this.huntTime > 0 || this.time >= (this.spareUntil || 0))) listen(this, others)
+    if (this.idx === 8)
+      e.watcher =
+        others.find(
+          (p) => len(p, e) < 15 && sight(p, e) > 0.927 && Math.abs(p.pitch) < 0.78 && visible(map, e, p, true),
+        )?.id ?? null
+    if (!n) b0.watchedUntil = 0
+    else if (e.watcher) b0.watchedUntil = this.time + 0.28
     const distracted =
       (this.idx === 0 && this.state.ringback?.end > this.time) ||
       ([0, 1, 2, 3, 4, 9].includes(this.idx) &&
@@ -727,11 +731,8 @@ export class Game {
       others.length &&
       (seen ||
         (this.idx === 3 && b0.brake > this.time) ||
-        (this.idx === 8 &&
-          others.some(
-            (p) =>
-              len(p, e) < 15 && visible(map, e, p, true) && sight(p, e) > 0.927 && Math.abs(p.pitch) < 0.78,
-          )) ||
+        e.watcher ||
+        (this.idx === 8 && n && b0.watchedUntil > this.time) ||
         distracted ||
         b0.dive ||
         b0.grasp ||
@@ -793,6 +794,7 @@ export class Game {
       }
     }
     if (b0.inspectUntil) b0.reacquire = true
+    intercept(this, seen, plan)
     const dest = plan.dest
     if (plan.catch) {
       const p = plan.victim || others[0]

@@ -133,10 +133,14 @@ try {
   await wait(() => game.players.length === 4, '组队')
   await a.getByText('夜班员', { exact: true }).waitFor()
   await take(a, 'roster')
+  game.sleep=120
+  game.nextOmen=120
   await click(a, 'go')
   await Promise.all([a, ...others].map(enter))
   await wait(() => game.players.every((p) => p.ready), '读带')
   assert.equal(game.idx, 4)
+  for(const q of game.players)q.immune=90
+  for(const actor of [game,...game.echoes])actor.sleep=120
   console.log('四浏览器已同时读入', layers[game.idx].label, await a.evaluate(card))
   await a.keyboard.press('f')
   await wait(() => game.players[0].bag[0] === 'lamp', '拾取手电')
@@ -163,6 +167,43 @@ try {
   await pause(300)
   await take(a, 'four-map')
   await a.keyboard.up('Tab')
+  // 用一个位置固定的目击点验证标记不会泄露移动轨迹，再用真实按键引开追兵、救人。
+  const [host, caller, patient] = game.players
+  const foe = game.enemy
+  for (const actor of [game, ...game.echoes]) actor.sleep = 90
+  Object.assign(foe, { x: host.x, z: host.z - 7, active: true, yaw: 0, mode: 'walk' })
+  await a.keyboard.press('z')
+  await wait(() => game.state.pings.some((q) => q.id === host.id && q.danger), '标记目击点')
+  const last = game.state.pings.find((q) => q.id === host.id)
+  await Promise.all(
+    others.map((p) => p.waitForFunction(() => document.querySelector('#party').innerText.includes('目击'))),
+  )
+  foe.z -= 1
+  foe.yaw=0
+  assert.ok(Math.abs(last.z - foe.z) > 0.9)
+  // 让它先锁住房主，另两名测试队员暂时处于复活保护，避免在按键前已经贴脸出手。
+  for (const q of game.players) q.immune = q === host ? 0 : 30
+  game.sleep = 0
+  await wait(() => foe.pursuing === host.id && foe.mode === 'hunt', '先锁定房主')
+  caller.immune = 0
+  await b.keyboard.press('x')
+  await wait(() => caller.knock, '敲击动作')
+  assert.ok(caller.knock.drew && foe.pursuing === caller.id, JSON.stringify({ knock: caller.knock, foe }))
+  game.sleep = 90
+  await a.waitForFunction(() => document.querySelector('#party').innerText.includes('老魏引开'))
+  await take(a, 'cover')
+  for (const q of game.players) q.immune = 30
+  Object.assign(patient, { x: host.x + 0.5, z: host.z, down: 12 })
+  await a.waitForFunction(
+    () =>
+      document.querySelector('#party').innerText.includes('救援') &&
+      document.querySelector('#verb').innerText.includes('救援'),
+  )
+  assert.ok(!(await a.locator('body').innerText()).includes('标记了当前位置'))
+  await take(a, 'rescue')
+  await a.keyboard.press('f')
+  await wait(() => !patient.down && patient.immune > 0 && patient.immune < 6, '拉起队友')
+  console.log('四端同步目击位置、敲击转移、倒地提示、按键救援通过')
   // 用缩短的倒地倒计时隔离观战逻辑，切换镜头仍然使用键盘。
   const fallen = game.players[0]
   for (const q of game.players) Object.assign(q, { immune: 30, down: 0 })

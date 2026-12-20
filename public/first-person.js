@@ -41,7 +41,8 @@ export function firstPerson(scene, tex, shadow, lantern) {
     const eat = g && ['water', 'bar'].includes(g.kind)
     const toss = g && ['clicker', 'flare'].includes(g.kind)
     const kind = eat ? g.held : p.bag?.[p.slot]
-    const reach = use ? arc : 0,
+    const reach =
+        g?.kind === 'knock' ? (0.46 + 0.46 * Math.cos((progress - 0.34) * Math.PI * 5.6)) * arc : use ? arc : 0,
       drink = eat ? arc : 0,
       throwing = toss ? Math.sin(progress * Math.PI * 2) * arc : 0
     if (last !== kind) {

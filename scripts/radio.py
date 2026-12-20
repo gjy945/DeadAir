@@ -50,49 +50,92 @@ def say(phrase,speaker,speed):
     return waveform[max(0,active[0]-1500):min(len(waveform),active[-1]+2780)]
 def filt(x,lo,hi):
     return signal.sosfilt(signal.butter(3,[lo,hi],fs=rate,btype="bandpass",output="sos"),x)
-# 断句处的停顿、相对语速和音量由每句台词单独指定。对白之外不加入合成音效。
+# 每组保留相连的短句。字段为短句数、语速、重音、尾停顿毫秒、表演和换气。
+# 电话与磁带上的换气片段只取已授权 mikeask 的 Breathing Tired 中无声带振动的部分。
 takes = [
-    ("zf_xiaobei", [(1.08, .97, 190), (1.1, 1, 135), (1.06, .94, 60), (.9, .88, 0)]),
-    ("zm_yunxi", [(1.19, 1, 20), (1.08, 1.08, 250), (.87, .68, 440), (1.03, .78, 160), (.9, .68, 0)]),
-    ("zf_xiaoxiao", [(.98, 1, 255), (1, .86, 105), (1.12, 1.09, 0)]),
-    ("zf_xiaobei", [(1.05, .92, 55), (1.03, .96, 196), (.99, .88, 110), (.84, .73, 0)]),
-    ("zm_yunxi", [(.95, .93, 286), (1.1, 1, 112), (.92, .83, 0)]),
-    ("zf_xiaoxiao", [(1.12, 1.07, 135), (1.04, .94, 272), (.9, .72, 185), (.93, 1, 0)]),
+    ("zf_xiaobei", [(2, 1.04, .95, 198), (2, 1.00, .89, 0, "fade")]),
+    ("zm_yunxi", [(1,1.08,1.13,104,"burst"), (1,.92,.62,635,"hush",0),
+                  (1,.98,.73,185,"hush"), (1,1.06,1.02,405,"panic",1), (1,.96,.75,0,"break")]),
+    ("zf_xiaoxiao", [(2,1.05,1,216,"panic"), (1,1.10,.91,321,"rush",1),
+                     (2,1.12,1.07,468,"break",2), (1,.92,.73,0,"hush")]),
+    ("zf_xiaobei", [(1,1.02,.91,173), (1,.91,.52,521,"hush",0),
+                    (1,1.04,.66,251,"hush"), (1,1.06,1.14,0,"burst")]),
+    ("zm_yunxi", [(1,.98,.86,401,"fade"), (1,1.10,1,207), (2,.97,.86,0,"fade")]),
+    ("zf_xiaoxiao", [(1,1.02,.97,105), (1,1.04,.94,312), (1,1.07,.84,546,"break",2),
+                     (1,.95,1,0,"panic")]),
 ]
-# 磁带前九段是哥哥的自述，末段换妹妹。保留句中标点，让声调自然连贯。
-log_takes = [
-    [(1,1,312),(.96,.91,144),(.87,.82,0)],
-    [(1.12,.94,162),(1.06,1,142),(.94,.85,0)],
-    [(.97,.93,240),(1.09,1,184),(.88,.81,0)],
-    [(1.02,1,310),(.96,.87,0)],
-    [(1.06,.94,300),(.87,.82,170),(1.01,.96,0)],
-    [(.96,.97,463),(.84,.77,0)],
-    [(1.07,.95,152),(1.12,1,211),(.91,.8,0)],
-    [(1.04,.98,118),(.92,.84,264),(1.02,.91,0)],
-    [(.98,.96,292),(.96,.88,157),(.84,.74,0)],
-    [(.85,.82,330),(.97,.94,228),(1.04,1,254),(.84,.78,0)],
+logs = [
+    [(1,1.01,1,302),(2,.95,.89,0,"fade")],
+    [(1,1.04,.92,238),(2,1.02,.89,0,"hush")],
+    [(1,1.01,1,345),(2,1,.90,0,"break")],
+    [(1,1.07,1,206),(1,.97,.89,0,"fade")],
+    [(1,1.04,.96,340,"rush",1),(2,.95,.84,0,"break")],
+    [(1,.99,.96,604,"fade",2),(1,.91,.77,0,"hush")],
+    [(1,1.09,.96,123),(1,1.06,.97,413,"rush",0),(1,.96,.84,0,"break")],
+    [(2,1.04,.96,316),(1,1.03,.95,0,"rush")],
+    [(1,1.01,.97,376),(2,.92,.77,0,"fade")],
+    [(2,.94,.91,377),(1,.96,.88,305),(1,.88,.76,0,"fade")],
 ]
+# 用非等距时间点调节短语内的速度和力度，急促起音、突然收声和迟疑留给不同句子。
+curves = {
+    "burst": ([1.054, 1.063, 1.025, .988, .953], [1.1, 1.16, 1, .89, .59]),
+    "panic": ([1.012, 1.065, 1.026, 1.049, 1.012], [.88, 1.08, .87, 1.15, .74]),
+    "break": ([1.022, .997, 1.041, 1.008, .976], [.99, .82, 1.02, .77, .46]),
+    "rush": ([1, 1.015, 1.029, 1.043, .984], [.92, .97, 1.07, 1, .81]),
+    "hush": ([1, 1.017, 1.008, .988, .966], [.84, 1, .91, .81, .48]),
+    "fade": ([1, 1.013, 1, .99, .98], [1, 1, .97, .9, .69]),
+}
+breath, br = sf.read(root / 'public/audio/field/breath.ogg')
+def inhale(which, gap, phone):
+    start, stop = [(.155,.488),(1.308,1.60),(2.466,2.774)][which]
+    clip = breath[round(start*br):round(stop*br)]
+    n = min(int(gap*.83),round(len(clip)*rate/br))
+    clip = filt(signal.resample(clip,n), 410, 7400)
+    clip *= signal.windows.tukey(n,.44)
+    return clip * ((.28 if phone else .17) / max(.01,np.max(np.abs(clip))))
+
+def perform(clip, mode):
+    if not mode:
+        return clip
+    speed, amplitude = curves[mode]
+    t = np.linspace(0,1,len(clip))
+    knots = [0,.18,.46,.73,1]
+    pos = np.cumsum(1 / np.interp(t,knots,speed))
+    voice = np.interp(np.arange(round(pos[-1])),pos,clip*np.interp(t,knots,amplitude))
+    if mode == 'hush':
+        voice = .67*voice + .53*filt(voice,1150,7660)
+    return voice
+
 def record(name,phrase,speaker,phone,performance):
     lines=re.findall(r"[^，。！？…]+[，。！？…]*",phrase)
-    assert len(lines)==len(performance),(name,lines)
+    assert sum(take[0] for take in performance)==len(lines),(name,lines)
     parts=[]
-    for line,(speed,level,pause) in zip(lines,performance):
-        clip=say(line.replace("……","，"),speaker,speed)
-        n=min(200,len(clip)//4)
-        clip[:n]*=np.linspace(0,1,n)
-        clip[-n:]*=np.linspace(1,0,n)
+    for count,speed,level,pause,*delivery in performance:
+        line=''.join(lines[:count])
+        lines=lines[count:]
+        # 间隔由剪辑控制，保留句内标点，让一次换气里的连读和声调完整。
+        clip=say(line.replace("……","，").replace("、","，"),speaker,speed)
+        clip=perform(clip,delivery[0] if delivery else None)
+        clip*=signal.windows.tukey(len(clip),min(.1,384/len(clip)))
         clip*=level/max(.025,np.percentile(abs(clip),99.6))
-        parts.extend([clip,np.zeros(round(pause*rate/1000))])
+        space=np.zeros(round(pause*rate/1000))
+        if len(delivery)>1:
+            air=inhale(delivery[1],len(space),phone)
+            begin=(len(space)-len(air))*2//3
+            space[begin:begin+len(air)]=air
+        parts.extend([clip,space])
     dry=np.concatenate(parts)
-    # 电话收窄频带，磁带保留气声。只有声线经处理，不生成电流、噪声或敲击。
-    voice=filt(dry,195 if phone else 92,4530 if phone else 8080)
-    data=np.tanh(.94*voice)
+    voice=filt(dry,172 if phone else 85,5220 if phone else 8550)
+    data=np.tanh(.77*voice)
     rms=np.sqrt(np.mean(data**2))
-    data*=min(.137/rms,.92/np.max(abs(data)))
-    assert np.isfinite(data).all() and rate<len(data)<rate*(7.3 if phone else 12)
+    data*=min(.134/rms,.91/np.max(abs(data)))
+    duration=len(data)/rate
+    print(name,speaker,round(duration,2),flush=True)
+    assert np.isfinite(data).all() and 3<duration<(9.5 if phone else 10)
     sf.write(args.destination/(name+".ogg"),data,rate,format="OGG",subtype="VORBIS")
-    print(name,speaker,round(len(data)/rate,2),flush=True)
-for i,(c,cast) in enumerate(zip(calls,takes)):
-    record("call"+str(i+1),c,cast[0],True,cast[1])
+
+assert len(calls)==len(takes)==6 and len(text)==len(logs)==10
+for i in [1,2,3,5,0,4]:
+    record("call"+str(i+1),calls[i],takes[i][0],True,takes[i][1])
 for i,c in enumerate(text):
-    record("log"+str(i+1),c,"zf_xiaoxiao" if i==9 else "zm_yunxi",False,log_takes[i])
+    record("log"+str(i+1),c,"zf_xiaoxiao" if i==9 else "zm_yunxi",False,logs[i])

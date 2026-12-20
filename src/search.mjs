@@ -24,10 +24,21 @@ export function patrol(g, retreat = false) {
 export function rememberTarget(g, p, heard = false) {
   const { enemy: e, brain: b } = g
   if (!g.huntTime || b.inspectUntil || e.pursuing !== p.id) g.repath = 0
-  if (!heard && g.target && e.pursuing === p.id && !b.heard && g.time - b.lastSeen < 0.18) {
-    const distance = len(g.target, p)
-    if (distance > 0.015 && distance < 0.6) b.heading = towards(g.target, p)
-  } else b.heading = null
+  const delta = g.time - b.lastSeen
+  if (!heard && g.target && e.pursuing === p.id && !b.heard && delta > 0 && delta < 0.18) {
+    const dist = len(g.target, p)
+    if (dist > 0.004 && dist < 6.5 * delta) {
+      const mix = b.velocity ? 0.58 : 1
+      b.velocity = {
+        x: (1 - mix) * (b.velocity?.x || 0) + (mix * (p.x - g.target.x)) / delta,
+        z: (1 - mix) * (b.velocity?.z || 0) + (mix * (p.z - g.target.z)) / delta,
+      }
+      b.heading = towards(g.target, p)
+      b.moved = g.time
+    } else if (dist > 0.004 || g.time - b.moved > 0.14) {
+      b.velocity = b.heading = null
+    }
+  } else b.velocity = b.heading = null
   if (!heard) b.lastSeen = g.time
   b.searchYaw = null
   g.target = { x: p.x, z: p.z, ...(p.baseY && { baseY: p.baseY }) }
@@ -43,6 +54,7 @@ export function mechanism(g, p, at) {
   for (const actor of [g, ...g.echoes]) {
     if (
       actor.brain.fleeUntil > g.time ||
+      actor.brain.cover?.until > g.time ||
       actor.spareUntil > g.time ||
       actor.sleep > 0 ||
       (actor.enemy.mode === 'hunt' && !actor.brain.heard)
@@ -129,6 +141,17 @@ export function investigate(g, dt) {
       b.inspectUntil = t + 3 + Math.random() * 2
       b.searchYaw = b.heading ?? e.yaw
       b.arrived = t
+      // 只沿最后看见的行进方向再探一小步，检查身侧盲区。不读取躲藏中的玩家位置。
+      b.peek = null
+      if (!b.heard && b.heading != null && close && g.idx !== 9) {
+        for (const reach of [1.35, 0.8]) {
+          const q = { x: target.x + Math.sin(b.heading) * reach, z: target.z + Math.cos(b.heading) * reach }
+          if (straight(g.map, e, q)) {
+            b.peek = q
+            break
+          }
+        }
+      }
       g.route = []
     }
     if (!b.inspectUntil) {
@@ -141,6 +164,9 @@ export function investigate(g, dt) {
     if (t < b.inspectUntil) {
       e.mode = 'search'
       pose(g, 'listen')
+      if (b.peek && t - b.arrived < 1.26 && len(e, b.peek) > 0.1 && straight(g.map, e, b.peek)) {
+        return { dest: b.peek, speed: 0.39 }
+      }
       const da = b.searchYaw + Math.sin((t - b.arrived) * 2.16) * 1.62 - e.yaw
       e.yaw += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 7)
       return { hold: true }
