@@ -1,3 +1,4 @@
+import { oldBaths } from './natatorium.js'
 import * as T from './vendor/three.module.min.js'
 import { CELL, center } from './levels.js'
 const white = 0xf4f6f1
@@ -30,6 +31,7 @@ export function arch(b, x, z, turn, top, span = 5.2, rise = 1.91, thick = 1.18, 
 export function bathe(b, env, glows) {
   const { map, h } = env
   if (map.landmarks) {
+    oldBaths(b)
     // 侧廊错开柱距，最后一道高券之后只剩一个狭口。
     for (const j of [17, 12, 7]) {
       for (const i of [8, 10, 12, 14, 16]) {

@@ -1,3 +1,6 @@
+import { wallSectionShader } from './plaster.js'
+import { spillDust } from './collapse.js'
+import { mosaicShader } from './natatorium.js'
 import { transmission } from './window-light.js'
 import { baseLayer, weathering } from './weathering.js'
 import { charts, columns } from './charts.js'
@@ -101,6 +104,7 @@ export async function surfaces(idx, ultra = false, shared = {}) {
   const floorAge = ultra && ![2, 8].includes(idx) ? substrate('cracked_concrete_02') : null
   const atlas = shared.irradiance ?? loader.loadAsync('/lighting/' + idx + '.jpg')
   const face = loader.loadAsync('/tex/porcelain.png')
+  const carp = idx === 2 ? (shared.carp ?? loader.loadAsync('/tex/carp.png')) : null
   const outside = idx === 2 ? (shared.outside ?? loader.loadAsync('/autumn-park.jpg')) : null
   const peeling =
     idx === 7 ? null : loader.loadAsync((ultra ? '/tex/hd/' : '/tex/') + 'peeling_painted_wall.jpg')
@@ -115,6 +119,8 @@ export async function surfaces(idx, ultra = false, shared = {}) {
     ),
   )
   if (outside) {
+    tex.carp = await carp
+    tex.carp.anisotropy = 16
     tex.outside = await outside
     tex.outside.wrapS = T.RepeatWrapping
     tex.outside.anisotropy = 8
@@ -428,14 +434,18 @@ const vert = `
 attribute vec3 illumination;
 attribute vec2 radianceUV;
 attribute vec3 tint;
+attribute vec4 condition;
 varying vec2 vUv,bakedUV;
+varying vec4 damage;
 varying vec3 pos, norm, light, base;
 void main(){
   bakedUV=radianceUV;vUv=uv;pos=position;norm=normal;light=illumination;base=tint;
+  damage=condition;
   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
 }`
 const fragment = `
 varying vec2 vUv,bakedUV;
+varying vec4 damage;
 varying vec3 pos, norm, light, base;
 uniform float ultra,cinema;
 uniform sampler2D outsideTex,spallTex,irradianceTex,failureTex;
@@ -991,6 +1001,10 @@ void main(){
     }
   }
   ${weathering}
+  float defect=damage.x;
+  ${spillDust}
+  ${mosaicShader}
+  ${wallSectionShader}
   float incidence=max(.0,dot(-ray,n));
   float cone=dot(aim,ray);
   float hotspot=pow(max(0.,cone),43.);
@@ -1271,19 +1285,24 @@ void main(){
   if(kind==1&&wet>.01){
     vec4 proj=mirrorVP*vec4(pos,1.);
     vec2 uv2=proj.xy/proj.w*.5+.5;
-    vec2 slope=n.xz;
+    float travel=1.;
     if(cinema>.5){
-      // 把微表面法线转换到镜头水平、竖直方向。原本固定的世界 XZ 偏移会在转身时反向。
-      vec2 forward=normalize(aim.xz+vec2(.00001,0.));
-      slope=vec2(dot(slope,vec2(-forward.y,forward.x)),dot(slope,forward));
-      slope*=level==2?vec2(.95,1.44):vec2(.68,.92);
-    }
-    uv2+=slope*(level==2?.04:.028);
+      // 镜面 pass 在 A 通道存物体至镜面占整条光路的比例。接触点的反射不漂，
+      // 远处窗格由真实的反射向量决定偏折。用齐次坐标避免掠射角下求长距离交点。
+      travel=textureLod(mirrorTex,uv2,.85).a;
+      vec3 optical=normalize(mix(vec3(0.,1.,0.),n,level==2?.37:.122));
+      vec3 bounce=reflect(ray,optical);
+      vec4 outgoing=mirrorVP*vec4(bounce*d,0.);
+      vec4 hit=mix(proj,outgoing,travel);
+      vec2 delta=.5*hit.xy/max(.01,hit.w)+.5-uv2;
+      float extent=level==2?.069:.033;
+      uv2+=delta*inversesqrt(1.+dot(delta,delta)/(extent*extent));
+    }else uv2+=n.xz*(level==2?.04:.028);
     vec3 reflection=texture2D(mirrorTex,clamp(uv2,.003,.997)).rgb;
     float slick=level==2?1.:smoothstep(.18,.71,texture2D(oxideTex,pos.xz*.23+.33).r);
     if(cinema>.5){
       // 反射核按视角拉长。水波保留清晰倒影，干燥的地坪只保留宽光带。
-      float cone=rough*rough*(.42+.58*incidence);
+      float cone=rough*rough*(.42+.58*incidence)*(.165+1.17*travel);
       vec2 radius=vec2(.019,.069)*cone;
       // 取锥足迹的短轴估计 mip，防止远处的反射灯带碎成离散亮点。
       float lod=clamp(log2(1.+cone*21.),0.,5.);
@@ -1406,7 +1425,11 @@ void main(){
     }
     mirrorMask*=1.-smoothstep(10.,18.,d);
   }
-  gl_FragColor=vec4(color,1.-mirrorMask);
+  float mask=1.-mirrorMask;
+  if(cinema>.5 && cameraPosition.y<-.05){
+    mask=max(0.,pos.y)/max(.05,pos.y-cameraPosition.y);
+  }
+  gl_FragColor=vec4(color,mask);
 }`
 export function batches(env, tex, uniforms, scene) {
   const data = Array.from({ length: 6 }, () => ({
@@ -1426,14 +1449,18 @@ export function batches(env, tex, uniforms, scene) {
     a.tint.push(...col)
     a.illumination.push(...(illum || env.bake(x, y, z, nx, ny, nz)))
   }
-  function surface(kind, x, y, z, nx, ny, nz, width, height, shade, size) {
+  function surface(kind, x, y, z, nx, ny, nz, width, height, shade, size, loss = 0, damage = null) {
     const a = data[kind],
       start = a.position.length / 3
     const chart = env.atlas.lookup(x, z, nx, ny, nz)
     if (chart === undefined) throw Error('丢失光照坐标 ' + [x, z, nx, ny, nz])
     const lightUV = (a.radianceUV ??= [])
-    const count = 6,
-      high = ny ? 6 : Math.ceil(height * 2.5)
+    const aperture = kind === 2 && loss !== 0
+    const count = aperture ? 8 : 6,
+      high = ny ? count : Math.ceil(height * 2.5)
+    // 同一建筑面顶点共享检修口编号，用于放置破口和正下方粉尘。
+    const code = damage || [loss, 0, 0, 0]
+    const condition = (a.condition ??= [])
     const ux = ny !== 0 ? 1 : nz,
       uz = -nx
     for (let j = 0; j <= high; j++)
@@ -1446,11 +1473,13 @@ export function batches(env, tex, uniforms, scene) {
         const s = ux * px + uz * pz,
           t = ny ? -pz * ny : py
         vertex(kind, px, py, pz, nx, ny, nz, s / size, t / size, shade)
+        condition.push(...code)
         lightUV.push(
           ((chart % columns) * 32 + 1.5 + (29 * i) / count) / (32 * columns),
           (Math.floor(chart / columns) * 32 + 1.5 + (29 * j) / high) / (32 * env.atlas.rows),
         )
         if (i < count && j < high) {
+          if (aperture && i >= 2 + loss && i < 6 + loss && j >= 3 && j < 5) continue
           const b = start + i + j * (count + 1)
           a.idx.push(b, b + 1, b + count + 1, b + count + 1, b + 1, b + count + 2)
         }
@@ -1464,7 +1493,9 @@ export function batches(env, tex, uniforms, scene) {
     n = new T.Vector3(),
     q = new T.Quaternion()
   function mesh(geo, x, y, z, w, h, d, col, ry = 0, rz = 0, rx = 0, lit = false, shade = null) {
-    const k = lit === 'ceramic' ? 5 : lit ? 4 : 3,
+    const mapped = lit === 'mosaic' || lit === 'form',
+      finish = lit === 'paper' ? 6 : lit === 'form' ? 8 : 0
+    const k = lit === 'ceramic' ? 5 : lit && !mapped && !finish ? 4 : 3,
       a = data[k],
       start = a.position.length / 3
     const color = typeof col === 'number' ? rgb(col) : col
@@ -1475,7 +1506,19 @@ export function batches(env, tex, uniforms, scene) {
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(mat)
       n.fromBufferAttribute(normal, i).applyQuaternion(q)
-      vertex(k, v.x, v.y, v.z, n.x, n.y, n.z, lit === 'pane' ? 1 : 0, 0, color, fixed)
+      vertex(
+        k,
+        v.x,
+        v.y,
+        v.z,
+        n.x,
+        n.y,
+        n.z,
+        mapped ? geo.attributes.uv.getX(i) : lit === 'pane' ? 1 : 0,
+        mapped ? (finish || 2) + geo.attributes.uv.getY(i) : finish,
+        color,
+        fixed,
+      )
     }
     if (geo.index) for (const index of geo.index.array) a.idx.push(start + index)
     else for (let i = 0; i < position.count; i++) a.idx.push(start + i)
@@ -1506,6 +1549,7 @@ export function batches(env, tex, uniforms, scene) {
       if (!a.idx.length) continue
       for (const attr of ['position', 'normal', 'uv', 'tint', 'illumination'])
         g.setAttribute(attr, new T.BufferAttribute(a[attr], attr === 'uv' ? 2 : 3))
+      if (a.condition) g.setAttribute('condition', new T.BufferAttribute(a.condition, 4))
       g.setAttribute('radianceUV', a.radianceUV ? new T.BufferAttribute(a.radianceUV, 2) : g.getAttribute('uv'))
       g.setIndex(new T.BufferAttribute(a.idx, 1))
       const mat = new T.ShaderMaterial({
@@ -1523,12 +1567,13 @@ export function batches(env, tex, uniforms, scene) {
           oxideTex: { value: tex.rusty_metal_04 },
           oxideN: { value: tex['rusty_metal_04-n'] },
           oxideArm: { value: tex['rusty_metal_04-arm'] },
-          colorTex: { value: tex[name] },
+          colorTex: { value: k === 3 && tex.carp ? tex.carp : tex[name] },
           normTex: { value: tex[name + '-n'] },
         },
         vertexShader: vert,
         fragmentShader: fragment,
       })
+      mat.defaultAttributeValues.condition = [0, 0, 0, 0]
       const m = new T.Mesh(g, mat)
       m.userData.surface = k
       if (k === 0 || k === 3) m.layers.enable(4)

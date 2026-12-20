@@ -1,3 +1,5 @@
+import { damagedWall, exposeWall } from './plaster.js'
+import { breach, ceilingLoss } from './collapse.js'
 import { upperSash } from './overgrowth.js'
 import { fanlight, traces } from './daylight.js'
 import { contactShade } from './grounding.js'
@@ -198,6 +200,8 @@ export function dress(b, env, scene) {
                 [0.78, 0.8, 0.83],
               ][color][k],
           )
+    const fault = random(i, j, 41),
+      loss = breach(env, i, j, fault)
     b.surface(
       1,
       x,
@@ -210,16 +214,16 @@ export function dress(b, env, scene) {
       CELL,
       burn ? floorRgb.map((v) => v * 0.677) : floorRgb,
       idx === 0 ? 2.25 : idx === 7 ? 2.74 : 3.85,
+      loss,
     )
     if (!env.sky?.[map.w * j + i])
-      b.surface(2, x, h, z, 0, -1, 0, CELL, CELL, burn ? ceilRgb.map((v) => v * 0.81) : ceilRgb, 2.6)
+      b.surface(2, x, h, z, 0, -1, 0, CELL, CELL, burn ? ceilRgb.map((v) => v * 0.81) : ceilRgb, 2.6, loss)
     for (const [a, c] of dirs) {
       if (map.at(i + a, j + c) !== '#') continue
       const px = x + a * half,
         pz = z + c * half,
         rot = Math.atan2(-a, -c)
-      b.surface(0, px, h / 2, pz, -a, 0, -c, CELL, h, wallShade, idx === 2 ? 2.4 : idx === 1 ? 1.67 : 3.1)
-      if (room?.i === i && room.j === j) continue
+      const doorway = room?.i === i && room.j === j
       const tools = local(b, px, pz, rot)
       const seed = random(i, j, 111 + a + c * 5)
       const well = env.wells.panes.get(j * map.w + i)
@@ -232,7 +236,26 @@ export function dress(b, env, scene) {
         room.dx * a + room.dz * c === 0 &&
         map.blank(i, j) &&
         (i - room.i) * room.dx + (j - room.j) * room.dz === Math.min(room.depth, 1 + (room.index % 2))
-      if (indoors || windowHere || seed > 0.916) traces(tools, idx, seed, indoors ? room : null)
+      const broken = !doorway && damagedWall(env, i, j, a, c, seed, indoors || windowHere)
+      const damage = broken ? exposeWall(b, tools, idx, rot, seed) : null
+      b.surface(
+        0,
+        px,
+        h / 2,
+        pz,
+        -a,
+        0,
+        -c,
+        CELL,
+        h,
+        wallShade,
+        idx === 2 ? 2.4 : idx === 1 ? 1.67 : 3.1,
+        0,
+        damage,
+      )
+      if (doorway) continue
+      if (!broken && (indoors || windowHere || seed > 0.916))
+        traces(tools, idx, seed, indoors ? room : null, b, rot)
       if (idx === 2 || windowHere || indoors) continue
       const { box, cyl, coords } = tools
       box(
@@ -284,7 +307,7 @@ export function dress(b, env, scene) {
         for (const u of [0.768, 0.812]) box(u, 0.38, 0.03, 0.013, 0.036, 0.007, iron)
       }
       const roll = random(i, j, a * 37 + c * 14)
-      if (wallDetail(tools, map, i, j, a, c, h, roll)) continue
+      if (broken || wallDetail(tools, map, i, j, a, c, h, roll)) continue
       if (idx !== 0 && roll > 0.987 && map.blank(i, j)) {
         const [sx, sz] = coords(0, 0.039)
         const txt = [
@@ -311,30 +334,7 @@ export function dress(b, env, scene) {
     }
     if (idx === 2) continue
     overhead(b, env, i, j, x, z)
-    const fault = random(i, j, 41)
-    if (
-      (fault > (idx === 0 ? 0.988 : 0.969) || (idx === 0 && i === 10 && j === 10)) &&
-      map.at(i, j) === '.' &&
-      !env.lamps.some((l) => l.i === i && l.j === j)
-    ) {
-      // 错落的检修口沿顶板的缝打开，吊线与斜挂的板材都参与投影。
-      const tx = x + 0.325,
-        tz = z - 0.325
-      b.box(tx, h - 0.012, tz, 0.652, 0.024, 0.652, 0x181815, 0, 0, 0, false, [0.09, 0.09, 0.08])
-      for (const side of [-1, 1]) b.box(tx + side * 0.31, h - 0.028, tz, 0.024, 0.039, 0.668, steel)
-      b.box(tx + 0.177, h - 0.207, tz, 0.032, 0.531, 0.594, idx === 0 ? 0xb4a574 : 0x766f60, 0, 0.659)
-      for (let k = 0; k < 2; k++) {
-        const curve = new T.CatmullRomCurve3([
-          new T.Vector3(-0.24, 0.0, -0.26),
-          new T.Vector3(-0.196, -0.39 - k * 0.13, -0.09),
-          new T.Vector3(-0.107, -0.474 - k * 0.117, 0.108),
-          new T.Vector3(0.022, -0.01, 0.237),
-        ])
-        const wire = new T.TubeGeometry(curve, 18, 0.008, 5, false)
-        b.mesh(wire, tx, h, tz, 1, 1, 1, k ? 0x533625 : iron)
-        wire.dispose()
-      }
-    }
+    if (loss) ceilingLoss(b, idx, x, z, h, loss, random(i, j, 238))
     if (factory && i % 3 === 0) {
       for (let k = -1; k <= 1; k++)
         b.cyl(x + 0.88 + k * 0.22, h - 0.31, z, 0.17, CELL, 0.17, k === 1 ? 0x90311a : steel, 0, 0, Math.PI / 2)

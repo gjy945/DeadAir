@@ -36,6 +36,8 @@ a{color:var(--dust);text-decoration:underline;text-underline-offset:4px}
 </style>
 <main>
 <header><div><code>失频　/　DEAD AIR</code><h1 id="title">十层取景记录</h1></div><select aria-label="画质对比">
+<option value="../v2121/cinema ../v213/cinema">2.12.1 电影 → 2.13 电影</option>
+<option value="before ../v213/cinema">2.9 极高 → 2.13 电影</option>
 <option value="../v211/cinema ../v2121/cinema">2.11 电影 → 2.12.1 电影</option>
 <option value="before ../v2121/cinema">2.9 极高 → 2.12.1 电影</option>
 <option value="../v212/cinema ../v2121/cinema">2.12 电影 → 2.12.1 电影</option>
@@ -51,14 +53,14 @@ a{color:var(--dust);text-decoration:underline;text-underline-offset:4px}
 <figure>
 <img id="new" alt="右侧实机画面">
 <img id="old" alt="左侧实机画面">
-<span class="tag">2.11</span><span class="tag">2.12.1</span>
+<span class="tag">2.12.1</span><span class="tag">2.13</span>
 <div id="divider"></div>
 <input aria-label="拖动分界线改变左图占比" type="range" min="0" max="100" value="50">
 </figure>
 <footer>
 <div><button data-pos="100">左图</button><button data-pos="50">对比</button><button data-pos="0">右图</button></div>
 <small>左右拖动画面，或选中后按方向键</small>
-<div><button id="window" aria-pressed="false">泳池侧窗</button>　<a href="../v212/cinema/door.jpg">收发室门</a>　<a href="../v212/cinema/water.jpg">手持近照</a></div>
+<div><button id="window" aria-pressed="false">泳池侧窗</button>　<a href="../v213/cinema/ceiling.jpg">黄室吊顶</a>　<a href="../v213/cinema/carp.jpg">拱券近照</a></div>
 </footer>
 <aside>
 <a id="fullLeft">左侧原图</a><a id="fullRight">右侧原图</a>
@@ -68,11 +70,11 @@ a{color:var(--dust);text-decoration:underline;text-underline-offset:4px}
 <script>
 const levels=['0 · 空号大厅','3 · 发电站','37 · 崇高','35 · 一座空荡荡的停车场','109 · 霓虹医院','115 · 衰败档案库','2 · 废弃公共带','5 · 恐怖旅馆','74 · 舞台惊魂','6 · 熄灯之时']
 const notes=[
-  '看地毯绒向、灯下亮斑和暖黄吊顶。',
+  '看暖黄吊顶的断面和墙纸翘边。',
   '看砖缝、风管和地砖倒影。',
-  '看拱肩的反光、水面折射和池壁水线。',
+  '看双鲤壁画、缺砖处的暗边和柱脚倒影。',
   '车位线上只有积水处映出顶灯。',
-  '看墙裙、柱脚潮斑和瓷砖反光。',
+  '看急诊牌旁的剥落和地砖上的灯影。',
   '看档案柜背后的烟痕和粗糙水泥。',
   '看管线下方的湿痕和铁板接缝。',
   '看墙纸、暗木饰面和偏暖的灯罩。',
@@ -108,7 +110,7 @@ levels.forEach((level,i)=>{
     alternate.setAttribute('aria-pressed',String(side))
     select('#title').textContent=side?'Level 37 · 泳池侧窗':'Level '+level
     select('#notes').textContent=side?'看窗前垂藤、远近树冠和水面上的窗影。':notes[i]
-    const labels={before:'2.9 极高',after:'2.10 极高',cinema:'2.10 电影','../v211/cinema':'2.11 电影','../v212/cinema':'2.12 电影','../v2121/cinema':'2.12.1 电影'}
+    const labels={before:'2.9 极高',after:'2.10 极高',cinema:'2.10 电影','../v211/cinema':'2.11 电影','../v212/cinema':'2.12 电影','../v2121/cinema':'2.12.1 电影','../v213/cinema':'2.13 电影'}
     select('select').value.split(' ').forEach((dir,j)=>{
       const pic=select(j?'#new':'#old')
       pic.src=dir+(side?'/gallery.jpg':'/frame'+i+'.jpg')
@@ -123,6 +125,6 @@ select('select').onchange=()=>{
   if(alternate.getAttribute('aria-pressed')==='true' && select('select').value.split(' ').every(dir=>dir.endsWith('cinema'))) viewWindow()
   else select('nav [aria-pressed=true]').click()
 }
-viewWindow()
+select('nav').children[2].click()
 </script>
 </html>

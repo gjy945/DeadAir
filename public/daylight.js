@@ -1,3 +1,5 @@
+import * as T from './vendor/three.module.min.js'
+import { fragments } from './collapse.js'
 // 侧光井只依附于实墙。每个受光格记录窗所在的格和朝向，射线遇墙、门、立柱即止。
 // 第四通道的 0 表示无窗。1–72 对应有三条木板的窗，73–255 对应普通窗。
 export function windowCode(rand) {
@@ -88,27 +90,56 @@ export function fanlight({ box, cyl }, h, idx, rand) {
   for (let k = 0; k < 2 + Math.floor(rand * 5); k++)
     box(0, top - 0.069 - k * 0.071, 0.177, 2.058, 0.016, 0.102, 0x83795f, 0, k === 4 ? 0.047 : 0, 0.58)
 }
-export function traces({ box, cyl }, idx, seed, r) {
+// 地面旧单据单面朝上。边缘受潮打卷，四种不同的折角和纵向褶皱。
+const sheets = Array.from({ length: 5 }, (_, n) => {
+  const sheet = new T.PlaneGeometry(0.203, 0.289, 6, 9)
+  sheet.rotateX(-Math.PI / 2)
+  const { position, uv } = sheet.attributes
+  for (let i = 0; i < position.count; i++) {
+    const x = uv.getX(i),
+      y = uv.getY(i)
+    const corner = Math.max(0, (n % 2 ? x : 1 - x) + y - 1.48)
+    position.setY(i, corner ** 2 * (0.106 + 0.031 * n) + 0.003 * (1 + Math.sin(x * 11 + n + 2 * y)))
+  }
+  sheet.computeVertexNormals()
+  return sheet
+})
+export function traces({ box, cyl, coords }, idx, seed, r, b, angle) {
   const paper = [0, 4, 5, 7, 8].includes(idx)
   const edge = seed > 0.56 ? 1 : -1
   // 杂物沿受损墙脚散落，避开房间中部的走道。
   const noise = (k) => Math.abs(Math.sin(seed * 657 + k * 31.117) * 163.7) % 1
-  for (let k = 0; k < (paper ? 8 : 16); k++) {
-    const size = 0.023 + 0.146 * noise(k)
-    const x = edge * (0.43 + 0.63 * noise(k + 12))
-    const z = 0.087 + noise(k + 91) ** 3 * 0.62
-    const y = paper ? 0.002 : 0.012 + 0.029 * noise(k + 55)
-    box(
-      x,
-      y / 2 + 0.003,
-      z,
-      size,
-      y,
-      size * (paper ? 1.33 : 0.59),
-      paper ? (k % 3 ? 0xa79470 : 0x666453) : [0x514338, 0x825841, 0x958b72, 0x4b4940][k % 4],
-      noise(k + 45) * 3,
-      0.017 * edge,
-    )
+  let sequence = 33
+  const [x, z] = coords(0.68 * edge, 0.346)
+  fragments(
+    b,
+    x,
+    z,
+    paper ? 0x918069 : idx === 2 ? 0x8a9e90 : 0x806655,
+    () => noise(sequence++),
+    paper ? 7 : 19,
+    0.8,
+    0.344,
+    angle,
+  )
+  if (paper) {
+    for (let n = 0; n < 2 + Math.floor(seed * 3); n++) {
+      const [px, pz] = coords(edge * (0.31 + 0.64 * noise(9 + n)), 0.224 + 0.48 * noise(27 + n))
+      b.mesh(
+        sheets[n],
+        px,
+        0.003 + n * 0.0017,
+        pz,
+        1,
+        1,
+        1,
+        n % 2 ? 0xaa9774 : 0xc0ac86,
+        angle + noise(n) * 4.1,
+        0,
+        0,
+        'form',
+      )
+    }
   }
   if (!r) return
   const variant = (idx + r.index) % 4

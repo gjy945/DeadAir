@@ -11,6 +11,7 @@ await shoot({ width: 960, height: 540 }, async (page) => {
       const start = p.x
       let error = 0,
         tilt = 0,
+        heights = new Set(),
         brightest = 0,
         contrast = 0
       const side = 96,
@@ -46,6 +47,7 @@ await shoot({ width: 960, height: 540 }, async (page) => {
         let low = 255,
           high = 0
         for (let k = 0; k < pixels.length; k += 4) {
+          if (pixels[k + 3] > 0 && pixels[k + 3] < 255) heights.add(pixels[k + 3])
           low = Math.min(low, pixels[k + 1])
           high = Math.max(high, pixels[k + 1])
         }
@@ -53,11 +55,20 @@ await shoot({ width: 960, height: 540 }, async (page) => {
         contrast = Math.max(contrast, high - low)
         if (w.u.mirrorTex.value !== rt.texture) throw Error('镜面纹理未绑定')
       }
-      return { index, error, tilt, brightest, contrast, gl: w.renderer.getContext().getError() }
+      return {
+        index,
+        error,
+        tilt,
+        heights: heights.size,
+        brightest,
+        contrast,
+        gl: w.renderer.getContext().getError(),
+      }
     }, index)
     console.log(JSON.stringify(result))
     assert.ok(result.error < 0.0001 && result.tilt > 0.08)
     assert.ok(result.brightest > 12 && result.contrast > 3)
+    assert.ok(result.heights >= 8, '镜面缺少高度信息')
     assert.equal(result.gl, 0)
   }
 })

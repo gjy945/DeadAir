@@ -1,0 +1,92 @@
+[
+  {
+    "name": "Level 0 · 教学关卡",
+    "fps": 16.6,
+    "p95": 66.7,
+    "calls": 179,
+    "textures": 239,
+    "vram": 1744,
+    "gtt": 26
+  },
+  {
+    "name": "Level 3 · 发电站",
+    "fps": 7.4,
+    "p95": 150,
+    "calls": 286,
+    "textures": 243,
+    "vram": 2010,
+    "gtt": 28
+  },
+  {
+    "name": "Level 37 · 崇高",
+    "fps": 9.8,
+    "p95": 116.6,
+    "calls": 315,
+    "textures": 191,
+    "vram": 2067,
+    "gtt": 28
+  },
+  {
+    "name": "Level 35 · 一座空荡荡的停车场",
+    "fps": 7.9,
+    "p95": 133.4,
+    "calls": 297,
+    "textures": 227,
+    "vram": 1915,
+    "gtt": 28
+  },
+  {
+    "name": "Level 109 · 霓虹医院",
+    "fps": 8.1,
+    "p95": 133.4,
+    "calls": 306,
+    "textures": 234,
+    "vram": 1907,
+    "gtt": 34
+  },
+  {
+    "name": "Level 115 · 衰败档案库",
+    "fps": 8.5,
+    "p95": 133.4,
+    "calls": 265,
+    "textures": 215,
+    "vram": 1992,
+    "gtt": 28
+  },
+  {
+    "name": "Level 2 · 废弃公共带",
+    "fps": 8.3,
+    "p95": 133.4,
+    "calls": 199,
+    "textures": 205,
+    "vram": 1978,
+    "gtt": 28
+  },
+  {
+    "name": "Level 5 · 恐怖旅馆",
+    "fps": 8.8,
+    "p95": 116.8,
+    "calls": 345,
+    "textures": 229,
+    "vram": 2036,
+    "gtt": 28
+  },
+  {
+    "name": "Level 74 · 舞台惊魂",
+    "fps": 10.4,
+    "p95": 100.1,
+    "calls": 552,
+    "textures": 244,
+    "vram": 2128,
+    "gtt": 26
+  },
+  {
+    "name": "Level 6 · 熄灯之时",
+    "fps": 23.1,
+    "p95": 50.1,
+    "calls": 111,
+    "textures": 241,
+    "vram": 1290,
+    "gtt": 24
+  }
+]
