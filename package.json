@@ -11,7 +11,7 @@
     "check:lobby": "node tests/lobby.mjs",
     "check:kit": "node tests/kit.mjs",
     "check:relay": "node tests/relay.mjs",
-    "check:encounters": "node tests/encounters.mjs",
+    "check:encounters": "node tests/occlusion.mjs && node tests/encounters.mjs",
     "check:music": "node tests/music.mjs",
     "check:workshop": "node tests/workshop.mjs",
     "check:benches": "node tests/benches.mjs",
