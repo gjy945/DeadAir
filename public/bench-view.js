@@ -1,7 +1,7 @@
 import { len, clear } from './levels.js'
 import { renderInstrument, tones, photoFor } from './bench-art.js'
 import { fieldTip } from './field-tips.js'
-import { pad } from './cases.js'
+
 export const controlsByFamily = {
   grid: ['left', 'up', 'down', 'right'],
   lot: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'left', 'right', 'up', 'down'],
@@ -58,24 +58,15 @@ export function installBench(panel, task, station, overlay, close, audio, send) 
     sonar: '空格探测　方向键移动',
     registry: '数字键选券　空格盖章',
   }[family]
-  const css = 'style="--phosphor:' + tones[family] + '"'
-  const html =
-    '<section class="case" ' +
-    css +
-    ' data-family="' +
-    family +
-    '"><header><span>' +
-    task.title +
-    '</span><small>' +
-    station.label +
-    '　／　' +
-    pad(station.site + 1) +
-    '</small><button data-a="hint" aria-pressed="false">H　提示</button><button data-a="back">Esc　离开</button></header><canvas width="1152" height="576" id="instrument"></canvas><p>' +
-    operating +
-    '</p><footer>' +
-    keys.map(button).join('') +
-    button('reset') +
-    '</footer></section>'
+  const desk = ['archive', 'registry'].includes(family)
+  const manual = desk || family === 'steam'
+  const switches = keys.filter((k) => !manual || !/^\d$/.test(k))
+  const html = `<section class="case ${desk ? 'desk' : 'scope'}" data-family="${family}" aria-label="${task.title}">
+    <div class="glass"><canvas width="1152" height="576" id="instrument"></canvas></div>
+    <em class="issue">${station.label}</em>
+    <footer>${switches.map(button).join('')}${button('reset')}</footer>
+    <header><small aria-live="polite"></small><p>${operating}</p><button data-a="hint" aria-pressed="false">H　提示</button><button data-a="back">Esc　松手</button></header>
+    </section>`
   const press = (k) => {
     if (k === 'back') return close()
     if (k === 'hint') {
@@ -86,7 +77,17 @@ export function installBench(panel, task, station, overlay, close, audio, send) 
       document.querySelector('.case p').textContent = reveal ? fieldTip(task) : operating
       return
     }
-    if (keys.includes(k) || k === 'reset') send('solve', { id: station.id, value: k })
+    if (keys.includes(k) || k === 'reset') {
+      const key = document.querySelector('.case footer [data-a="' + k + '"]')
+      key?.animate(
+        [
+          { translate: '0 3px', filter: 'brightness(.68)' },
+          { translate: '0 0', filter: 'brightness(1)' },
+        ],
+        { duration: 145 },
+      )
+      send('solve', { id: station.id, value: k })
+    }
   }
   overlay('puzzle', html, press, close, 'workshop')
   const canvas = document.getElementById('instrument'),
@@ -99,6 +100,28 @@ export function installBench(panel, task, station, overlay, close, audio, send) 
         tick = -1
       })
     : null
+  let sheetCount = 0
+  if (manual) {
+    function hit(e) {
+      const box = canvas.getBoundingClientRect()
+      const x = ((e.clientX - box.left) / box.width) * 960,
+        y = ((e.clientY - box.top) / box.height) * 480
+      if (family === 'registry' && x > 504 && x < 916 && y >= 81 && y < 393 && (y - 81) % 78 < 63)
+        return 1 + Math.floor((y - 81) / 78)
+      if (family === 'archive' && sheetCount && x >= 46 && x < 916 && y > 57 && y < 470)
+        return 1 + Math.floor(((x - 46) * sheetCount) / 870)
+      if (family === 'steam' && x >= 246 && x < 714 && y >= 9 && y < 471)
+        return 1 + Math.floor((x - 246) / 156) + 3 * Math.floor((y - 9) / 154)
+      return 0
+    }
+    canvas.onpointermove = (e) => {
+      canvas.style.cursor = hit(e) ? 'pointer' : 'default'
+    }
+    canvas.onclick = (e) => {
+      const n = hit(e)
+      if (n) press(String(n))
+    }
+  }
   panel.press = press
   panel.site = station.site
   const status = document.querySelector('.case header small')
@@ -116,6 +139,7 @@ export function installBench(panel, task, station, overlay, close, audio, send) 
   panel.paint = (s, t) => {
     const a = s.field.work?.[station.site]
     if (!a || t - tick < 0.032) return
+    sheetCount = a.order?.length || 0
     tick = t
     if (family === 'sonar' && a.scan !== scan) {
       scan = a.scan

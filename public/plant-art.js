@@ -83,16 +83,21 @@ function lot({ c, rect, line, border, text }, a, task, t) {
 function archive({ c, rect, line, border, text }, a, task, t, im) {
   const n = a.order.length,
     w = 870 / n
-  rect(0, 0, 960, 480, '#31271f')
-  text('档案复原    /    左起 ' + a.marks[0] + '     右止 ' + a.marks[n], 45, 44, 25, '#ecd2ac')
-  text('第 ' + (task.no + 1) + ' 卷', 908, 44, 25, '#ecd2ac', 'right')
+  rect(0, 0, 960, 480, '#fffef8')
+  text('档案复原    /    左起 ' + a.marks[0] + '     右止 ' + a.marks[n], 45, 44, 25, '#4c311b')
+  text('第 ' + (task.no + 1) + ' 卷', 908, 44, 25, '#4c311b', 'right')
   for (const [i, index] of a.order.entries()) {
     c.save()
     c.translate(46 + (i + 0.5) * w, 232)
     if (i === a.selected) c.translate(0, -9)
+    c.rotate(Math.sin(i * 51 + index) * 0.019)
     if (a.turned[i]) c.rotate(Math.PI)
     const l = -w / 2 + 4
-    rect(l, -155, w - 8, 317, '#decda6')
+    c.shadowColor = '#2a180d88'
+    c.shadowOffsetY = 4
+    c.shadowBlur = 8
+    rect(l, -155, w - 8, 317, '#fffbea')
+    c.shadowColor = 'transparent'
     if (im?.naturalWidth) {
       c.filter = 'sepia(64%) contrast(1.13)'
       c.drawImage(
@@ -114,9 +119,9 @@ function archive({ c, rect, line, border, text }, a, task, t, im) {
       for (let bit = 0; bit < 7; bit++)
         if ((a.marks[index + edge] >> bit) & 1) rect(edge ? -l - 9 : l, -127 + bit * 34, 10, 18, '#30271e')
     }
-    if (i === a.selected) border(l, -155, w - 8, 317, '#ffba5a', 5)
+    if (i === a.selected) border(l, -155, w - 8, 317, '#952510', 5)
     c.restore()
-    text(i + 1, 46 + (i + 0.5) * w, 446, 27, i === a.selected ? '#fdd08c' : '#e2decd', 'center', 700)
+    text(i + 1, 46 + (i + 0.5) * w, 446, 27, i === a.selected ? '#a32112' : '#493526', 'center', 700)
   }
 }
 function steam({ rect, text, line, dot, border }, a, task, t) {

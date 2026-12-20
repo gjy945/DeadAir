@@ -1,5 +1,5 @@
 import { nearbyHunt } from './pace.mjs'
-import { column, encounters, rapCount, incidentAt } from '../public/night.js'
+import { column, encounters, rapCount, incidentAt, knocking, knockReady } from '../public/night.js'
 import { clear, len, sight, near, tile, point, walkable } from '../public/levels.js'
 import { rng } from '../public/districts.js'
 
@@ -144,13 +144,16 @@ export function attempt(g, p, o, task) {
     case 'knock':
       if (!a || a.until < t) {
         const count = rapCount(s.nonce, k)
+        const f = s.field
+        if (!f.reply || f.reply.at + knockReady <= t) f.reply = { at: t, id: o.id, beats: knocking(s.nonce, k) }
+        const at = f.reply.at
         p.action = {
           id: o.id,
           stage: s.stage,
           kind: 'knock',
-          at: t,
-          ready: t + 0.58 + 0.4 * count,
-          until: t + 8 + count * 0.4,
+          at,
+          ready: at + knockReady,
+          until: at + knockReady + 8,
           n: 0,
         }
         sound('answerDoor', { count })
@@ -169,9 +172,13 @@ export function attempt(g, p, o, task) {
       if (a.n !== rapCount(s.nonce, k)) {
         delete p.action
         g.alert = Math.max(g.alert, 2.7)
-        g.say('敲门声不对。门后有人站了起来。', 'slam', p.id)
+        s.field.leak = t + 6
+        g.say('钥匙孔漏光了。走廊里全是翅膀声。', 'slam', p.id)
+        g.alarm(p, true)
         return false
       }
+      s.keyTurn = t
+      g.say('门闩松开，舞厅钥匙从门缝滑了出来。', 'gear')
       break
     default:
       return false

@@ -57,6 +57,18 @@ try {
   })
   const { writeFileSync } = await import('node:fs')
   writeFileSync(dir + '/clues.jpg', Buffer.from(proof.split(',')[1], 'base64'))
+  await shot('home')
+  await p.locator('#buttons [data-a=quit]').click()
+  await p.locator('[data-a=cancel]').click()
+  await p.evaluate(async () => {
+    const { World } = await import('/world.js')
+    const draw = World.prototype.draw
+    window.travel = []
+    World.prototype.draw = function (player, state, t, dt, ...rest) {
+      window.travel.push([player.x, player.z, player.lift, dt, player.gait, t])
+      return draw.call(this, player, state, t, dt, ...rest)
+    }
+  })
   await p.locator('[data-a=new]').click()
   await p.locator('#enter:enabled').click()
   const g = [...rooms.values()][0].game,
@@ -98,6 +110,41 @@ try {
   await p.keyboard.press('Space')
   await wait(() => a.lift > 0.3)
   await wait(() => a.landings === 1)
+  const before = await p.evaluate(() => window.travel.length)
+  await p.keyboard.down('Shift')
+  await p.keyboard.down('w')
+  await p.waitForTimeout(780)
+  await p.keyboard.press('Space')
+  await p.waitForTimeout(580)
+  await p.keyboard.up('w')
+  await p.keyboard.up('Shift')
+  await p.waitForTimeout(470)
+  const frames = await p.evaluate((from) => window.travel.slice(from), before)
+  const run = [],
+    intervals = []
+  let back = 0
+  for (let i = 1; i < frames.length; i++) {
+    const [x, z, , dt, gait] = frames[i]
+    intervals.push(dt * 1000)
+    if (gait !== 3 || frames[i - 1][4] !== 3) continue
+    const dz = frames[i - 1][1] - z
+    if (dz < -0.002) back++
+    run.push(Math.hypot(x - frames[i - 1][0], dz) / dt)
+  }
+  console.log('单人直线冲刺', {
+    frames: frames.length,
+    back,
+    speed: run.map((x) => +x.toFixed(2)).slice(0, 50),
+    p95ms: intervals.sort((a, b) => a - b)[Math.floor(intervals.length * 0.95)],
+  })
+  assert.ok(run.length > 3 && back === 0)
+  assert.ok(Math.hypot(a.x - frames.at(-1)[0], a.z - frames.at(-1)[1]) < 0.12)
+  await p.keyboard.press('p')
+  await p.locator('#overlay [data-a=quit]').waitFor()
+  await shot('pause')
+  await p.locator('#overlay [data-a=quit]').click()
+  await p.locator('[data-a=cancel]').click()
+  await p.locator('[data-a=continue]').click()
   const snd = await p.evaluate(() => {
     const data = new Float32Array(window.analyser.fftSize)
     window.analyser.getFloatTimeDomainData(data)

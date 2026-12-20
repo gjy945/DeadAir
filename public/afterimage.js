@@ -25,10 +25,10 @@ export function inspect(panel, s, overlay, close, audio, send) {
     seen = 0,
     submitting = false
   const html = `<section class="reader">
- <header><div><small>市话局　/　保卫科　　17 OCT 1998</small><h2>四路同步底片</h2></div><span id="filmDanger" role="status">信号接通</span><button data-a="back">Esc　离开</button></header>
+ <header><div>保卫科　十月十七日</div><span id="filmDanger" role="status">信号接通</span></header>
  <div class="frames">${names.map((name, i) => `<button class="exposure" aria-pressed="false" data-a="${i + 1}" aria-label="${name}">${strips[i].map((d, f) => `<img src="/roll/${i}-${d}.jpg" alt="" data-frame="${f}">`).join('')}<b>0${i + 1}　${name}</b><span>●</span></button>`).join('')}</div>
- <div class="filmKeys"><button data-a="left" aria-label="前一帧">◀</button>${[0, 1, 2].map((i) => `<button data-a="seek${i}" class="timecode">00:17:0${i * 3}</button>`).join('')}<button data-a="right" aria-label="后一帧">▶</button></div>
- <footer><div><span id="filmNote">三次快门，只有一个影子始终在靠近。</span><small>← → 翻帧　　1 – 4 选择机位</small></div><button data-a="fire" id="filmSend">空格　冲印</button></footer></section>`
+ <div class="filmKeys"><button data-a="left" aria-label="前一帧">◀</button>${[0, 1, 2].map((i) => `<button data-a="seek${i}" class="timecode">＋ 0${i * 3} s</button>`).join('')}<button data-a="right" aria-label="后一帧">▶</button></div>
+ <button data-a="fire" id="filmSend">冲 印</button><span id="filmNote">它一步也没退过。</span><footer class="fieldKeys">← → 翻帧　　1 – 4 选机位　　空格 冲印<button data-a="back">Esc　离开</button></footer></section>`
   function paint() {
     const cards = document.querySelectorAll('.exposure')
     cards.forEach((card, i) => {
@@ -75,7 +75,7 @@ export function inspect(panel, s, overlay, close, audio, send) {
       pick = Number(k) - 1
       audio.tone(485, 0.062, 0.054)
     } else return
-    note.textContent = '三次快门，只有一个影子始终在靠近。'
+    note.textContent = '它一步也没退过。'
     paint()
   }
   overlay('puzzle', html, press, close, 'darkroom')

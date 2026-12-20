@@ -2,8 +2,9 @@
 import { len, clear, sight, walkable } from '../public/levels.js'
 
 export function resetInstinct(g) {
-  g.brain = { walk: 0, ready: 0, retreat: 0, grasp: 0, swarm: 0, rage: 0 }
-  for (const key of ['intent', 'since', 'foot', 'reach', 'bearing', 'pursuing']) delete g.enemy[key]
+  g.brain = { walk: 0, ready: 0, retreat: 0, grasp: 0, swarm: 0, rage: 0, stuck: 0 }
+  for (const key of ['intent', 'since', 'foot', 'reach', 'bearing', 'pursuing', 'cryAt', 'cryTarget'])
+    delete g.enemy[key]
 }
 export function pose(g, intent) {
   if (g.enemy.intent !== intent) {

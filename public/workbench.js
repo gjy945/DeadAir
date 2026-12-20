@@ -1,3 +1,4 @@
+import { films } from './films.js'
 import {
   conduit,
   wind,
@@ -35,8 +36,15 @@ export function startWork(task, k, nonce, t = 0) {
       return developer(no, r)
     case 'lock':
       return reservoir(no, r, k)
-    case 'ecg':
-      return monitor(no, r, k, t)
+    case 'ecg': {
+      const a = monitor(no, r, k, t)
+      if (task.idx === 4) {
+        const target = films(nonce).bpm
+        a.hz += target - a.bpm
+        a.bpm = target
+      }
+      return a
+    }
     case 'registry':
       return ledger(no, r, k)
   }

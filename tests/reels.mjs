@@ -1,3 +1,4 @@
+import { aimGlass } from './film-operator.mjs'
 import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
 // 单人试玩必须走独立流程，关卡上锁时也能试，且没有主线存档写入。
@@ -7,7 +8,7 @@ import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { serve } from '../server.mjs'
 import { chrome, rendererFlags } from './graphics.mjs'
-import { column, rapCount, nightType } from '../public/night.js'
+import { column, knockReady, rapCount, nightType } from '../public/night.js'
 const { server, wss, rooms } = serve(0, '127.0.0.1')
 await once(server, 'listening')
 const browser = await chromium.launch({ executablePath: chrome, headless: true, args: rendererFlags() })
@@ -82,10 +83,23 @@ try {
     if (idx === 7) {
       await press('f')
       const n = rapCount(g.state.nonce, 0)
-      await delay(600 + n * 400)
+      await delay(505)
+      await p.screenshot({ path: dir + '/hotel.jpg', quality: 94 })
+      await wait(() => g.time >= g.state.field.reply.at + knockReady)
       for (let k = 1; k < n; k++) await press('f')
     }
     await press('f')
+    if (idx === 4) {
+      await aimGlass(p, g.state.nonce, true)
+      await press('Space')
+      await wait(() => g.alert > 0)
+      assert.equal(g.state.stage, stage)
+      await press('Escape')
+      await press('f')
+      await aimGlass(p, g.state.nonce)
+      await p.screenshot({ path: dir + '/xray.jpg', quality: 94 })
+      await press('Space')
+    }
     if (idx === 2) {
       await p.locator('.sluice').waitFor()
       const [first, second] = weights(g.state.nonce)

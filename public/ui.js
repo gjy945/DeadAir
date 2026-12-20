@@ -101,8 +101,14 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
       ? '离开铁柜'
       : item
         ? '拾取 ' + products[item.kind][0]
-        : o && thing === o && o.kind === 'field' && o.sector === s.stage && s.field.latched
-          ? '打开配重箱'
+        : o &&
+            thing === o &&
+            o.kind === 'field' &&
+            o.sector === s.stage &&
+            (s.field.latched || s.field.developed)
+          ? s.field.developed
+            ? '查看胸片'
+            : '打开配重箱'
           : thing?.label || (thing ? '交互' : '')
   const camera =
     thing === o &&
@@ -187,5 +193,5 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   if (chart && !dead) renderMap(map, p, state, overview)
 }
 export function credits() {
-  return '<p>配乐　Kevin MacLeod<br><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100420" target="_blank" rel="noopener">Long Note Two</a>　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100711" target="_blank" rel="noopener">The Hive</a>　·　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>环境音效　rubberduck　／　Kenney<br>场景模型与材质　Poly Haven　·　CC0<br>电话与录音　Kokoro 中文合成<br>实时渲染　Three.js</p>'
+  return '<p>十层原创配乐　失频<br>菜单与片尾音乐　Kevin MacLeod<br><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100420" target="_blank" rel="noopener">Long Note Two</a>　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100711" target="_blank" rel="noopener">The Hive</a>　·　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>环境音效　rubberduck　／　Kenney<br>场景模型与材质　Poly Haven　·　CC0<br>电话与录音　Kokoro 中文合成<br>实时渲染　Three.js</p>'
 }

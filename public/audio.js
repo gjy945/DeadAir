@@ -1,4 +1,6 @@
-import { echoFoot } from './night.js'
+import { trackName, score } from './score.js'
+import { hearCry, throat } from './cries.js'
+import { echoFoot, knockAt } from './night.js'
 import { FieldSound } from './soundscape.js'
 import { len, clear } from './levels.js'
 
@@ -62,6 +64,7 @@ export class Sound {
     this.buffers = {}
     this.index = -1
     this.next = {}
+    this.cries = []
     this.cues = []
     this.feet = []
     this.lastFoot = null
@@ -97,7 +100,8 @@ export class Sound {
     this.music.loop = true
     this.music.preload = 'auto'
     this.musicGain = a.createGain()
-    a.createMediaElementSource(this.music).connect(this.musicGain).connect(this.out)
+    this.bed = a.createGain()
+    a.createMediaElementSource(this.music).connect(this.bed).connect(this.musicGain).connect(this.out)
     this.hum = a.createGain()
     this.hum.gain.value = 0.009
     this.hum.connect(this.out)
@@ -125,7 +129,7 @@ export class Sound {
   volume() {
     if (!this.ctx) return
     this.out.gain.setTargetAtTime(this.options.volume / 100, this.ctx.currentTime, 0.06)
-    this.musicGain.gain.setTargetAtTime((0.72 * this.options.music) / 100, this.ctx.currentTime, 0.1)
+    this.musicGain.gain.setTargetAtTime((1.08 * this.options.music) / 100, this.ctx.currentTime, 0.1)
   }
   score(idx) {
     if (!this.ctx) return
@@ -135,18 +139,32 @@ export class Sound {
     this.volume()
     this.jumps = this.landings = 0
     this.air = 0
-    this.beat = 0
+    this.fright = false
+    this.clueUntil = 0
     this.scoreAt = 0
     this.index = idx
+    if (idx >= 0 && !this.buffers['cry' + idx]) {
+      const pcm = throat(idx, this.ctx.sampleRate)
+      const b = this.ctx.createBuffer(1, pcm.length, this.ctx.sampleRate)
+      b.copyToChannel(pcm, 0)
+      this.buffers['cry' + idx] = b
+    }
     this.next = {}
+    this.cries = []
     this.cues = []
     this.feet = []
     this.lastFoot = null
-    const name = [1, 3, 6, 9].includes(idx) ? 'the-hive' : 'long-note-two'
-    if (!this.music.src.includes(name)) this.music.src = '/audio/' + name + '.mp3'
-    this.music.play().catch(() => {})
+    this.duck = 1
+    this.bed.gain.setTargetAtTime(1, this.ctx.currentTime, 0.13)
+    this.track(idx)
     this.reverb.gain.value = [2, 3, 8].includes(idx) ? 0.39 : 0.18
     this.hum.gain.setTargetAtTime(idx < 0 ? 0.004 : idx === 1 ? 0.019 : 0.01, this.ctx.currentTime, 0.35)
+  }
+  track(idx) {
+    if (!this.ctx) return
+    const file = '/audio/' + trackName(idx) + '.mp3'
+    if (!this.music.src.endsWith(file)) this.music.src = file
+    this.music.play().catch(() => {})
   }
   play(key, gain = 0.6, speed = 1, pan = 0, delay = 0, span = 0) {
     const a = this.ctx,
@@ -210,6 +228,7 @@ export class Sound {
     osc.stop(t + d + 0.03)
   }
   note(n, at = 0) {
+    if (this.ctx) this.clueUntil = this.ctx.currentTime + at + 0.95
     this.tone([330, 440, 660][n - 1], 0.74, 0.23, at)
   }
   cue(name, data = {}) {
@@ -222,7 +241,7 @@ export class Sound {
         break
       case 'answerDoor':
         this.play('wood', 0.51, 0.93)
-        for (let k = 0; k < data.count; k++) this.play('wood', 0.65, 0.65, 0, 0.53 + k * 0.4)
+
         break
       case 'ignition':
         this.play('gear', 0.44, 0.6)
@@ -259,13 +278,12 @@ export class Sound {
         this.tone(141, 1.1, 0.1, 0, 89, 'sawtooth')
         break
       case 'ping':
-        this.tone(827, 0.31, 0.1)
-        this.tone(632, 0.25, 0.06, 0.18)
+        this.play('noise', 0.31, 0.86, 0, 0, 0.32)
+        this.play('click', 0.48, 0.79, 0, 0.15)
         break
       case 'ok':
         this.play('gear', 0.28)
-        this.tone(421, 0.38, 0.1)
-        this.tone(537, 0.35, 0.09, 0.18)
+        this.play('lock', 0.34, 0.83, 0, 0.13)
         break
       case 'phone':
         this.play('hide', 0.65, 1.35)
@@ -284,7 +302,7 @@ export class Sound {
         break
       case 'unlock':
         this.play('door', 0.53, 0.72)
-        this.play('gong', 0.32, 0.8)
+        this.play('motor', 0.34, 0.78, 0, 0.16, 1.2)
         break
       case 'click':
         this.play('click', 0.39, 1.04)
@@ -310,37 +328,51 @@ export class Sound {
     src.connect(f).connect(amp).connect(this.out)
     src.start(at, Math.random() * 0.24, duration)
   }
-  // 按关卡定调的持续低音与稀疏琴音。单独走音乐总线，即使浏览器禁用媒体元素也有配乐。
-  scoreNote(hz, duration, level, delay = 0) {
-    const a = this.ctx,
-      o = a.createOscillator(),
-      env = a.createGain(),
-      now = a.currentTime + delay
-    o.type = 'triangle'
-    o.frequency.value = hz
-    env.gain.setValueAtTime(0, now)
-    env.gain.linearRampToValueAtTime(level, now + Math.min(0.32, duration * 0.14))
-    env.gain.exponentialRampToValueAtTime(0.0001, now + duration)
-    o.connect(env).connect(this.musicGain)
-    o.start(now)
-    o.stop(now + duration + 0.01)
+  // 追击用连续变速的低弦与摩擦噪声。淡入时避开第一声嘶吼。
+  surge(idx) {
+    const ctx = this.ctx,
+      t = ctx.currentTime
+    const src = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter(),
+      amp = ctx.createGain()
+    const root = 440 * 2 ** ((score[idx][2] - 69) / 12)
+    src.buffer = this.wind
+    filter.type = 'bandpass'
+    filter.frequency.setValueAtTime(root * 1.3, t)
+    filter.frequency.exponentialRampToValueAtTime(root * 3.7, t + 0.42)
+    filter.Q.value = 2.2
+    amp.gain.setValueAtTime(0, t)
+    amp.gain.linearRampToValueAtTime(0.56, t + 0.24)
+    amp.gain.linearRampToValueAtTime(0, t + 0.51)
+    src.connect(filter).connect(amp).connect(this.musicGain)
+    src.start(t, Math.random() * 0.56, 0.52)
+    const bow = ctx.createOscillator()
+    bow.type = 'sawtooth'
+    bow.frequency.value = root * 0.5
+    bow.connect(filter)
+    bow.start(t)
+    bow.stop(t + 0.52)
   }
-  actionSound(map, p, t, due) {
+  actionSound(map, p, t, due, s) {
     const chase = !!p.chased
-    if (t >= this.scoreAt || this.fright !== chase) {
-      const root = [55, 46.25, 65.41, 49, 51.91, 43.65, 41.2, 58.27, 61.74, 36.71][map.idx]
-      if (this.fright !== chase) this.beat = 0
-      this.fright = chase
-      const b = this.beat++,
-        melody = [0, 7, 12, 1, 8, 7, 3, -2]
-      this.scoreAt = t + (chase ? 0.39 : 2.45)
-      if (chase) {
-        this.scoreNote(root * (b % 4 === 3 ? 1.059 : 1), 0.42, 0.21)
-        this.scoreNote(root * 3, 0.24, 0.045, 0.18)
-      } else {
-        this.scoreNote(root * (b % 4 === 3 ? 0.89 : 1), 5.8, 0.11)
-        this.scoreNote(root * 4 * 2 ** (melody[(b + map.idx) % 8] / 12), 4.45, 0.046, 0.19)
-      }
+    const duck =
+      this.speech ||
+      (s.field.reply && t - s.field.reply.at < 3.5) ||
+      s.ringback?.end > t ||
+      this.clueUntil > this.ctx.currentTime
+        ? 0.35
+        : chase
+          ? 0.71
+          : 1
+    if (duck !== this.duck) {
+      this.duck = duck
+      this.bed.gain.setTargetAtTime(duck, this.ctx.currentTime, duck < 1 ? 0.09 : 0.55)
+    }
+    if (chase && !this.fright) this.scoreAt = t + 0.32
+    this.fright = chase
+    if (chase && t >= this.scoreAt) {
+      this.surge(map.idx)
+      this.scoreAt = t + Math.max(0.31, 28 / score[map.idx][3])
     }
     if (this.jumps !== (p.jumps || 0)) {
       this.jumps = p.jumps || 0
@@ -376,7 +408,23 @@ export class Sound {
       state.enemy
     this.field.frame(map, p, state, t, e, pan, due, playAt)
     if (state.paused || p.down || p.out) return
-    this.actionSound(map, p, t, due)
+    this.actionSound(map, p, t, due, state.s)
+    const reply = state.s.field.reply
+    if (map.idx === 7 && reply) {
+      const beat = knockAt(reply, t)
+      const door = map.items[reply.id]
+      if (beat && beat.age < 0.26 && len(p, door) < 14 && this.lastKnock !== reply.at + '-' + beat.i) {
+        this.lastKnock = reply.at + '-' + beat.i
+        if (!beat.side) {
+          playAt('wood', door, 0.89, 0.67)
+          playAt('metal', door, 0.21, 1.52, 0.04)
+        } else {
+          const level = 0.5 / (1 + len(p, door) * 0.23)
+          this.play('wood', level, 1.18, beat.side * 0.91)
+          this.play('wood', level * 0.39, 0.9, beat.side * 0.46, 0.113)
+        }
+      }
+    }
     if (state.s.rattle?.end > t && due('rattle', 0.44)) playAt('bell', state.s.rattle, 0.7, 1.75)
     if (!p.lift && p.gait && p.hidden == null && due('step', [0, 0.58, 0.41, 0.288][p.gait])) {
       const vol = [0, 0.12, 0.28, 0.48][p.gait],
@@ -427,7 +475,10 @@ export class Sound {
     let pressure = 0
     for (const [i, actor] of [state.enemy, ...(state.echoes || [])].entries()) {
       const dist = len(actor, p)
-      if (!actor.active || dist > 21) continue
+      if (!actor.active) continue
+      if (actor.cryAt != null && actor.cryAt !== this.cries[i])
+        hearCry(this, map, p, actor, i, t, pan(actor), dist, clear(map, p, actor))
+      if (dist > 21) continue
       const tag = actor.intent,
         contact = actor.mode === 'hunt'
       const vol = i === 0 || actor === e ? 1 : 0.65

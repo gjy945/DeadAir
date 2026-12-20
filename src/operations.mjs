@@ -1,3 +1,5 @@
+import { mechanism } from './search.mjs'
+import { matches, films } from '../public/films.js'
 import { balanced, masses } from '../public/sluice.js'
 import { reason, sequence } from '../public/story.js'
 import { reel, approaching } from '../public/afterimage.js'
@@ -20,7 +22,10 @@ export function advance(game) {
   s.field = fieldState(game.map.zones[s.stage])
   game.map.setStage(s.stage)
   opened(game)
-  if (s.open || s.stage === 1) game.alarm(game.players.find((p) => p.ready && !p.down && !p.out))
+  const source = game.players.find((p) => p.ready && !p.down && !p.out && p.hidden == null)
+  // 远处卷闸开启也会惊动追兵；使用闸机的位置，避免锁定另一位队员。
+  const gate = s.open ? game.map.exit : game.map.zones[s.stage]?.gate.entry
+  if (source && gate) mechanism(game, source, gate)
 
   const message = reason(game.map, s)
   if (game.map.zones[s.stage]?.task.type === 'ring')
@@ -35,6 +40,7 @@ export function checkpoint(game, player, obj) {
   const anchor = point(obj.i, obj.j)
   player.safe = anchor
   game.state.anchor = obj.id
+  mechanism(game, player, anchor)
 }
 export function remote(game, p, o, value) {
   const s = game.state,
@@ -67,6 +73,25 @@ export function remote(game, p, o, value) {
     }
     s.redial = o.id
     hint(['低', '中', '高'][k] + '音分机已接通', 'melody', { notes: String(k + 1) })
+  }
+  if (task.type === 'bleach') {
+    if (value === undefined) {
+      if (!f.developed) {
+        if (!attempt(game, p, o, task)) return
+        f.developed = true
+        checkpoint(game, p, o)
+        hint('胶片上有六处金属影。', 'tape')
+      }
+      startBench(game, p, o)
+      return game.panel(p, o, 'xray')
+    }
+    if (!f.developed || !Number.isInteger(value) || value < 0 || value >= 6) return
+    if (!matches(s.nonce, value)) {
+      game.fail('金属片擦过玻璃，惊动了门外的东西。')
+      game.alarm(p, true)
+      return
+    }
+    hint('线圈上刻着 ' + films(s.nonce).bpm + '。把它带到监护室。', 'ping')
   }
   if (task.type === 'tide') {
     if (value === undefined) {
@@ -114,6 +139,7 @@ export function remote(game, p, o, value) {
     game.say('它把一封退信留在了镜头下面。', 'tape')
   }
   const complete =
+    task.type === 'bleach' ||
     task.type === 'tide' ||
     task.type === 'negative' ||
     task.type === 'ring' ||
@@ -181,6 +207,7 @@ export function restore(game, v) {
     // 2.1 的表盘、过期计时与灯阵已退役。保留已核验的站点和原分区位置。
     s.field = fieldState()
     s.field.used = [...a.used]
+    if (task.type === 'bleach' && a.developed === true) s.field.developed = true
     if (task.type === 'tide' && a.latched === true) s.field.latched = true
     if (task.type === 'negative' && a.exposed === true) s.field.exposed = true
   }

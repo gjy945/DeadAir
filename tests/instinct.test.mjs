@@ -179,3 +179,70 @@ test('溺影能扑中原地的跑者，隔墙的水花不能锁定', () => {
   for (let k = 0; k < 75 && !p.down; k++) tick(g)
   assert.ok(p.down)
 })
+
+test('十层警报只记录声源，独自藏起后追到旧位置、搜索三至五秒并沿路离开', () => {
+  for (let i = 0; i < 10; i++) {
+    const { g, p, e } = room(i)
+    const original = { ...e }
+    const last = { x: p.x, z: p.z }
+    g.alarm(p, true)
+    assert.equal(len(e, original), 0)
+    p.hidden = 1
+    p.x += 30
+    let arrival, departure
+    for (let step = 0; step < 720; step++) {
+      const before = { ...e }
+      tick(g)
+      assert.ok(len(e, before) < 0.21, '不允许跳点 ' + i)
+      if (!arrival && g.brain.inspectUntil) {
+        arrival = g.time
+        assert.ok(len(e, last) < 0.83, '抵达最后的声源 ' + i)
+      }
+      if (arrival && !departure && !g.huntTime) {
+        departure = g.time
+        assert.ok(departure - arrival >= 3 && departure - arrival <= 5.04)
+        assert.equal(e.pursuing, null)
+        assert.equal(g.target, null)
+      }
+      if (departure && g.time - departure >= 7) break
+    }
+    assert.ok(arrival && departure, '没有结束搜查 ' + i)
+    assert.ok(len(e, last) > 5, '仍在守点 ' + i)
+  }
+})
+test('看到目标后才发出一声警叫，重新发现时取消原地搜索，旧位置不跟随藏匿者', () => {
+  const { g, p, e } = room(0)
+  p.gait = 3
+  tick(g)
+  assert.equal(e.cryTarget, p.id)
+  const first = e.cryAt
+  tick(g, 4)
+  assert.equal(e.cryAt, first)
+  p.hidden = 3
+  const last = { ...g.target }
+  p.z += 3
+  for (let k = 0; k < 150 && !g.brain.inspectUntil; k++) tick(g)
+  assert.ok(g.brain.inspectUntil && len(e, last) < 0.8)
+  assert.deepEqual(g.target, last)
+  tick(g, 155)
+  assert.equal(g.target, null)
+  Object.assign(p, last, { hidden: null, gait: 3 })
+  tick(g)
+  assert.ok(e.cryAt > first)
+  assert.equal(e.pursuing, p.id)
+  assert.ok(!g.brain.inspectUntil)
+})
+test('旧警报不会把远处实体移到近处，十层均服从每步最大位移', () => {
+  for (let i = 0; i < 10; i++) {
+    const { g, p, e } = room(i)
+    const far = g.map.paths.find((q) => len(p, q) > 32 && !g.map.wall(q.i, q.j))
+    assert.ok(far)
+    Object.assign(e, far, { active: false })
+    const origin = { ...e }
+    g.alarm(p, true)
+    assert.equal(len(e, origin), 0)
+    tick(g)
+    assert.ok(len(e, origin) < 0.21)
+    assert.equal(e.cryAt, undefined)
+  }
+})

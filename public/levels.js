@@ -578,6 +578,25 @@ export function walkable(map, x, z, r = 0.24, crawl = true) {
     }
   return true
 }
+// 离地约 0.47 秒，最高点约 0.53 米。客户端和服务器共用起跳约束和弹道。
+const gravity = 19.2
+export function jump(map, p, k) {
+  if (
+    p.hidden != null ||
+    p.down ||
+    p.out ||
+    p.low ||
+    k.low ||
+    p.lift ||
+    p.vy ||
+    !walkable(map, p.x, p.z, 0.24, false)
+  )
+    return false
+  p.vy = 4.5
+  p.launch = p.gait === 3 || !!(k.run && !p.tired && (k.side || k.fwd))
+  p.jumps = (p.jumps || 0) + 1
+  return true
+}
 // 行走、滑墙、体力都使用同一套规则，浏览器据此预测本地移动。
 export function move(map, p, k, dt) {
   if (p.hidden != null || p.down > 0 || p.out) return
@@ -597,8 +616,8 @@ export function move(map, p, k, dt) {
   p.lean = (p.lean || 0) + ((k.lean || 0) - (p.lean || 0)) * (1 - Math.exp(-dt * 13))
   p.boost = Math.max(0, (p.boost || 0) - dt)
   if (airborne) {
-    p.lift = Math.max(0, (p.lift || 0) + p.vy * dt - 6.1 * dt * dt)
-    p.vy = p.lift ? p.vy - 12.2 * dt : 0
+    p.lift = Math.max(0, (p.lift || 0) + p.vy * dt - gravity * 0.5 * dt * dt)
+    p.vy = p.lift ? p.vy - gravity * dt : 0
     if (!p.lift) p.landings = (p.landings || 0) + 1
   }
   const free = p.chased || p.boost > 0

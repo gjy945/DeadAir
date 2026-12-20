@@ -1375,25 +1375,6 @@ kbd {
 @media(max-height:590px){.reelList .choose{padding:9px 12px}.reelList{gap:5px}}
 
 
-#overlay.workshop{background:radial-gradient(ellipse,#130e0a12,#09090699);backdrop-filter:blur(2px)}
-.workshop .case{font-size:clamp(12px,min(1.64vw,2.6vh),23px);width:min(90vw,125vh,1180px);color:#ebe6ce;background:linear-gradient(121deg,#463f33,#24241f 31%,#36352d 71%,#191914);border:1px solid #817766;padding:.9em 1.25em 1.15em;border-radius:9px;box-shadow:0 1em 3em #000c,inset .08em .12em .07em #bcb39664,inset -.08em -.18em .1em #0008;max-height:96vh;overflow:auto}
-.case header,.case footer{display:flex;align-items:center;gap:.55em}
-.case header{margin:0 0 .82em;letter-spacing:.08em}
-.case header span{font-weight:650;color:var(--phosphor)}
-.case small{margin-left:auto;font: .8em var(--mono);opacity:.83}
-.case canvas{display:block;width:100%;height:auto;border-radius:2.3%/4.4%;outline:.35em solid #12120e;box-shadow:0 .18em 0 .35em #a7a79966}
-.case p{font-size:.86em;letter-spacing:.025em;line-height:1.55;margin:1.05em 0 .75em}
-.case button{cursor:pointer;line-height:1.2;background:linear-gradient(#565444,#302f29);box-shadow:0 .19em .08em #090804;border:1px solid #76715e;border-radius:4px;padding:.54em .73em;font-size:.84em;white-space:nowrap;color:#f6eccf}
-.case button:active{transform:translateY(2px)}
-.case button:hover,.case button:focus-visible{color:var(--phosphor);border-color:var(--phosphor);background:#23221b}
-.case footer button{min-width:2.9em;letter-spacing:.08em}
-.case button b{font:700 1em var(--mono)}
-.case button b:not(:last-child){margin-right:.4em}
-.case footer button:last-child{margin-left:auto;color:#e7ad94}
-.case footer{flex-wrap:wrap}
-@media(max-width:690px){.case small{display:none}.case header{justify-content:space-between}.case footer button{min-width:2em;padding:.5em}}
-
-
 .reelFloors,.reelScenes{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}
 .reelFloors .choose{font-size:.94em;padding:.76em .83em}
 .reelScenes .choose{justify-content:flex-start;text-align:left;gap:1em;padding:.53em}
@@ -1419,16 +1400,6 @@ kbd {
 
 #status.spectating{top:auto;bottom:7vh;font-size:clamp(15px,1.3vw,24px);letter-spacing:.1em;color:#fbe7bc;white-space:nowrap;background:#151511aa;padding:.5em 1em}
 
-#overlay.darkroom{background:radial-gradient(ellipse at top,#54160fad,#110806ef 82%);backdrop-filter:blur(2px)}
-.reader{font-size:clamp(10px,min(1.7vw,2.25vh),24px);width:min(94vw,108vh,1370px);max-height:96vh;overflow:auto;color:#dfc5a5;padding:1.15em 1.4em;background:linear-gradient(165deg,#372921,#1b1715 34%,#231d19 79%,#15120f);box-shadow:0 18px 90px #000b,inset 0 0 0 1px #67524a,inset 0 .17em .16em #c2a08144;border-radius:.36em}
-.reader header,.reader footer,.filmKeys{display:flex;align-items:center;gap:.8em}
-.reader h2{font-size:1.32em;letter-spacing:.12em;font-weight:500;margin:.22em 0 0}
-.reader small,.reader #filmDanger{font:.76em var(--mono);color:#b29d85}
-.reader #filmDanger{margin-left:auto;color:#a5b999}
-.reader #filmDanger[data-danger=true]{color:#ff8260}
-.reader button{color:#dfc5a5;cursor:pointer;font-size:.86em;padding:.58em .95em;background:#140f0c;border:1px solid #685043;border-radius:2px;letter-spacing:.04em}
-.reader button:is(:hover,:focus-visible){color:#fff0d1;border-color:#f3c890}
-.frames{margin:.94em 0 .78em;display:grid;grid-template-columns:1fr 1fr;gap:.4em;background:repeating-linear-gradient(90deg,#13100e 0 9px,#b59369 9px 16px,#130e0b 16px 25px);padding:.46em 0;box-shadow:0 0 0 .32em #100e0c}
 .reader .exposure{position:relative;display:block;overflow:hidden;aspect-ratio:16/9;width:100%;padding:0;border:2px solid #17120e;background:#100d09}
 .exposure img:not([hidden]){width:100%;height:100%;display:block;object-fit:cover;filter:saturate(.69) brightness(1.17)}
 .exposure:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 2.2em #0d0804b5;background:repeating-linear-gradient(transparent 0 3px,#22140618 3px 4px)}
@@ -1436,24 +1407,8 @@ kbd {
 .exposure span{display:none;top:.7em;bottom:auto;right:.8em;left:auto;color:#fc8e57}
 .reader .exposure[aria-pressed=true]{border-color:#fb945f}
 .exposure[aria-pressed=true] span{display:block}
-.filmKeys{justify-content:center;gap:.34em;padding:.12em 0 .85em;border-bottom:1px solid #604535}
-.filmKeys button{font: .88em var(--mono);min-width:3em}
-.filmKeys [aria-current=true]{color:#19100b;background:#ebaa6e;border-color:#edc29b}
-.reader footer{justify-content:space-between;padding-top:.85em;font-size:.95em}
-.reader footer small{display:block;margin-top:.4em}
-.reader #filmSend{color:#291711;background:#e6b689;padding:.76em 1.28em;border-color:#f2d5a0}
 .exposing .frames{filter:sepia(.72) brightness(1.4)}
 
-/* 白色拱廊的铸铁闸箱 */
-#overlay.floodroom{background:radial-gradient(ellipse,#05242345,#001616dc);backdrop-filter:blur(3px)}
-.sluice{--ivory:#e7dbc0;width:42em;max-width:96vw;padding:1.35em 1.65em;font:clamp(10px,min(2.45vw,2.88vh),23px)/1.4 var(--font,sans-serif);color:var(--ivory);border:.22em ridge #718176;border-radius:.75em;box-shadow:inset 0 0 2.2em #001916,0 1em 4em #000b;background:repeating-linear-gradient(87deg,#ffffff04 0 1px,transparent 1px 4px),radial-gradient(ellipse at 36% 0%,#476761,#244842 57%,#0d2727)}
-.sluice header,.sluice footer,.balance,.weights,.hooks,.beam{display:flex;align-items:center;justify-content:space-between}
-.sluice header,.sluice footer{font-size:.86em;letter-spacing:.06em}
-.sluice header{border-bottom:1px solid #ffffff35;padding-bottom:.65em}
-.sluice header b{font-weight:400;font-size:.84em;color:#a1e8be;margin-left:auto;margin-right:1.9em}
-#floodWarn[data-near=true]{color:#ff986e}
-.sluice button{font-size:1em;padding:.55em 1em;min-width:0;border:1px solid #eee6c052;background:#112d2b;color:var(--ivory);line-height:1.4}
-.sluice button:hover{filter:brightness(1.28);outline:1px solid #ffebb2}
 .balance{margin:1.1em 0 1.15em}
 .gauge{border-radius:50%;width:43%;border:.55em ridge #948977;box-shadow:0 .25em .43em #000a,inset 0 0 1em .32em #1e1b16b5;background:linear-gradient(128deg,#fcf9dd7a,transparent 51%,#362c201a),radial-gradient(#ecdfbf 30%,#b4ac8e);transform:rotate(-2deg)}
 .gauge svg{display:block;width:100%;font-family:Georgia,serif;fill:#2a2a21}
@@ -1474,8 +1429,3 @@ kbd {
 .weights strong{font-size:1.6em}
 .weights button[aria-pressed=true]{opacity:.42;transform:translateY(-.32em)}
 .weights kbd{position:absolute;left:.32em;top:.3em;color:#291e13;border:1px solid #27190280;background:transparent;font:.8em monospace;line-height:1;padding:.1em .22em}
-.sluice footer{padding-top:1.1em}
-.sluice footer small{display:block;margin-top:.5em;font-size:.86em}
-.sluice footer button{background:#8d3c23;border:3px outset #ac6037;padding:.72em 1.5em}
-.sluice.locking footer button{border-style:inset;transform:translateY(3px)}
-@media(max-height:410px){.sluice{font-size:min(2.2vw,2.78vh)}}

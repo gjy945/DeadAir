@@ -1,10 +1,11 @@
+import { aimGlass } from './film-operator.mjs'
 import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
 // 集成测试使用独立临时服务。长距离移动已由 game.test 覆盖，本脚本直接把测试角色放到各台设备前，
 // 再从真实浏览器按 F、解谜、切层和检查 WebGL。运行版本不暴露调试接口。
 import { chromium } from 'playwright-core'
 import { choose, toKey } from './operator.mjs'
-import { column, rapCount } from '../public/night.js'
+import { column, knockReady, rapCount } from '../public/night.js'
 import { selectSite } from './journey.mjs'
 import { serve } from '../server.mjs'
 import { once } from 'node:events'
@@ -154,11 +155,16 @@ try {
     if (type === 'knock') {
       await press()
       const count = rapCount(g.state.nonce, o.site)
-      await delay(500 + 400 * count)
+      await delay(knockReady * 1000 + 90)
       for (let k = 1; k < count; k++) await press()
     }
     if (type === 'tide') await until(() => column(g.time, o.site) < 0.21, '潮位')
     await a.keyboard.press('f')
+    if (type === 'bleach') {
+      await aimGlass(a, g.state.nonce)
+      await shot(a, 'xray')
+      await a.keyboard.press('Space')
+    }
     if (type === 'tide') {
       await a.locator('.sluice').waitFor()
       for (const k of weights(g.state.nonce)) await a.keyboard.press(String(1 + k))

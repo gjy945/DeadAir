@@ -1,7 +1,8 @@
+import { films, printFilm } from './films.js'
 import * as T from './vendor/three.module.min.js'
 import { renderInstrument, photoFor } from './bench-art.js'
 import { startWork } from './workbench.js'
-import { column, rapCount } from './night.js'
+import { column, knockAt } from './night.js'
 
 // 坐标相对设备背板，只有活动部件单独绘制。底片和灯箱随所在分区卸载。
 export function instruments(role, t, scene, { box, cyl, round, cable, coords, tag }, task) {
@@ -270,55 +271,25 @@ export function instruments(role, t, scene, { box, cyl, round, cable, coords, ta
     round(0, 1.334, -0.037, 0.714, 0.78, 0.164, steel)
     box(0, 1.343, 0.054, 0.651, 0.71, 0.035, black)
     const c = document.createElement('canvas')
-    c.width = 400
-    c.height = 460
-    const ctx = c.getContext('2d'),
-      g = ctx.createRadialGradient(200, 203, 26, 200, 180, 266)
-    g.addColorStop(0, '#254259')
-    g.addColorStop(0.73, '#7193a5')
-    g.addColorStop(1, '#d3ede9')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, 400, 460)
-    ctx.translate(200, 0)
-    ctx.shadowBlur = 9
-    ctx.shadowColor = '#c5f8ff'
-    for (const sign of [-1, 1]) {
-      ctx.save()
-      ctx.scale(sign, 1)
-      ctx.beginPath()
-      ctx.ellipse(82, 217, 68, 142, -0.19, 0, Math.PI * 2)
-      ctx.fillStyle = '#112435cc'
-      ctx.fill()
-      function arc(x, y, a, b, h, j, u, v, w) {
-        ctx.beginPath()
-        ctx.moveTo(x, y)
-        ctx.bezierCurveTo(a, b, h, j, u, v)
-        ctx.lineWidth = w
-        ctx.stroke()
-      }
-      ctx.strokeStyle = '#dbffff75'
-      arc(8, 112, 52, 141, 109, 64, 178, 84, 13)
-      for (let k = 0; k < 11; k++) {
-        const y = 61 + k * 25,
-          r = 81 + 71 * Math.sin(k * 0.226)
-        arc(6, y, r * 0.69, y - 27, r * 1.25, y + 19, r * 0.91, y + 54, 7)
-        arc(r * 0.91, y + 54, r * 0.76, y + 74, r * 0.56, y + 72, 41, y + 94, 4)
-      }
-      for (let i = 0; i < 21; i++) {
-        const y = 128 + i * 5
-        ctx.strokeStyle = '#afcbd966'
-        arc(32, 208, 64, y + 42, 84, y, 91 + i * 2, y - 37 + 8 * i, 2)
-      }
-      ctx.restore()
-    }
-    ctx.fillStyle = '#dbffff66'
-    for (let j = 0; j < 24; j++) ctx.fillRect(-12 + Math.sin(j * 0.3) * 3, j * 17, 24, 14)
-    ctx.font = 'bold 20px monospace'
-    ctx.fillStyle = 'white'
-    ctx.fillText('R', -179, 33)
-    ctx.fillText('PA / 10' + o.site, 71, 437)
+    c.width = 600
+    c.height = 680
+    const ctx = c.getContext('2d')
     const fog = new T.CanvasTexture(c)
     fog.colorSpace = T.SRGBColorSpace
+    const im = new Image()
+    im.onload = () => {
+      ctx.drawImage(im, 0, 0, c.width, c.height)
+      fog.needsUpdate = true
+      t.showMetal = (nonce) => {
+        ctx.save()
+        ctx.scale(0.5, 0.5)
+        printFilm(ctx, im, films(nonce))
+        ctx.restore()
+        fog.needsUpdate = true
+        t.showMetal = null
+      }
+    }
+    im.src = '/props/radiograph.jpg'
     t.plate = mount(new T.PlaneGeometry(0.594, 0.665), new T.MeshBasicMaterial({ map: fog }), 0, 1.343, 0.076)
     for (let i = 0; i < 10; i++) box(-0.237 + 0.052 * i, 0.98, 0.064, 0.035, 0.009, 0.01, black)
     cable(
@@ -353,6 +324,33 @@ export function instruments(role, t, scene, { box, cyl, round, cable, coords, ta
     ring.translate(0, -0.088, 0)
     t.knocker = mount(ring, enamel(0x87603e), 0, 1.437, 0.116)
     tag('S E R V I C E', 0.879, 0.016, 0.357, 0.085, bronze, black)
+    t.slit = mount(
+      new T.PlaneGeometry(0.96, 0.028),
+      new T.MeshBasicMaterial({ color: 0xffbf61 }),
+      0,
+      0.026,
+      0.044,
+    )
+    t.slit.visible = false
+    t.keyhole = mount(
+      new T.CircleGeometry(0.018, 16),
+      new T.MeshBasicMaterial({ color: 0x150c07 }),
+      -0.43,
+      0.963,
+      0.085,
+    )
+    t.shade = mount(
+      new T.PlaneGeometry(0.17, 0.032),
+      new T.MeshBasicMaterial({ color: 0x241107 }),
+      0,
+      0.026,
+      0.047,
+    )
+    t.shade.visible = false
+    t.slideShade = (f) => {
+      const [x, z] = coords(f, 0.047)
+      t.shade.position.set(x, 0.026, z)
+    }
   } else return false
   t.role = role
   return true
@@ -370,15 +368,23 @@ export function statusLight(r, p, s, t, ultra = false) {
     return h <= 0.31 ? 0x5aff9a : 0xff4014
   }
   if (r.plate) {
+    if (s.stage > r.o.sector || s.field.developed) r.showMetal?.(s.nonce)
     r.plate.material.color.setScalar(a ? 1.43 : 0.68)
     return a ? yellow : 0xff3c16
   }
   if (r.knocker) {
-    const beat = a ? t - a.at - 0.53 : -1
-    const answering = beat >= 0 && beat < rapCount(s.nonce, r.o.site) * 0.4
-    const hit = answering ? beat % 0.4 : a?.settle ? t - (a.settle - 0.95) : 9
-    r.knocker.rotation.x = -Math.exp(-Math.max(0, hit) * 11) * Math.abs(Math.sin(hit * 19)) * 1.44
-    return answering && hit < 0.185 ? 0xffffff : a && t >= a.ready ? yellow : 0xb12e15
+    const reply = s.field.reply,
+      beat = knockAt(reply, t)
+    const genuine = beat?.side === 0
+    const hit = genuine ? beat.age : a?.settle ? t - (a.settle - 0.95) : 9
+    const leak = s.field.leak > t
+    const unlocked = s.keyTurn != null && t - s.keyTurn < 3
+    r.knocker.rotation.x = -Math.exp(-Math.max(0, hit) * 6) * Math.abs(Math.sin(hit * 15)) * 1.85
+    r.slit.visible = unlocked || leak || !!(reply && t < reply.at + 3.3)
+    r.keyhole.material.color.setHex(leak || unlocked ? 0xffd791 : 0x150c07)
+    r.shade.visible = r.slit.visible
+    if (r.shade.visible) r.slideShade(0.39 * Math.sin((t - (reply?.at ?? s.keyTurn)) * 2.34))
+    return genuine && hit < 0.22 ? 0xffedb9 : a && t >= a.ready ? yellow : 0xb12e15
   }
   return 0xff4425
 }

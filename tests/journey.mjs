@@ -1,3 +1,4 @@
+import { wire } from './film-operator.mjs'
 import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
 import { sequence } from '../public/story.js'
@@ -5,7 +6,7 @@ import { supplies, focusItem } from '../public/supplies.js'
 // Test driver. Walk on the production collision grid and talk to Game only through its input protocol.
 // A map reader knows the labelled targets. No coordinate writes, teleport commands, sleeping enemies or altered clocks.
 import { choose } from './operator.mjs'
-import { column, rapCount } from '../public/night.js'
+import { column, knockReady, rapCount } from '../public/night.js'
 import assert from 'node:assert/strict'
 import { Game } from '../src/game.mjs'
 import { len, tile, path, clear, near, point } from '../public/levels.js'
@@ -165,7 +166,7 @@ export function simulate({ seed = 1717, style = 'normal', tapes = false, verbose
       }
       if (type === 'tide' && !g.state.field.latched)
         while (column(g.time, o.site) > 0.24) if (!stay(0.12)) return false
-      if (type === 'bleach') {
+      if (type === 'bleach' && !g.state.field.developed) {
         if (!p.bag.includes('lamp')) {
           const lamp = supplies(g.map).find((a) => a.zone === o.sector && a.kind === 'lamp')
           send('keys', { yaw: face(lamp), pitch: -0.8 })
@@ -180,13 +181,17 @@ export function simulate({ seed = 1717, style = 'normal', tapes = false, verbose
       if (type === 'knock') {
         send('use')
         const taps = rapCount(g.state.nonce, o.site)
-        if (!stay(0.8 + taps * 0.4)) return false
+        if (!stay(knockReady + 0.25)) return false
         for (let i = 1; i < taps; i++) {
           send('use')
           if (!stay(0.36)) return false
         }
       }
       send('use')
+      if (type === 'bleach') {
+        if (!stay(style === 'normal' ? 7.3 : 0.4)) return false
+        send('solve', { id: o.id, value: wire(g.state.nonce) })
+      }
       if (type === 'tide') {
         if (!stay(style === 'normal' ? 6.3 : 0.4)) return false
         send('solve', { id: o.id, value: weights(g.state.nonce) })

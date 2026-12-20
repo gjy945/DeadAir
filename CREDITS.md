@@ -106,3 +106,9 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 | [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla |
 | [Worn Metal Rack](https://polyhaven.com/a/worn_metal_rack) | Luca B |
 
+
+## 2.7 原创内容
+
+十首关卡配乐由本项目编写，曲谱见 [score.js](public/score.js)，弓弦、低音与摩擦声的离线合成见 仓库内的 `scripts/score.mjs`。菜单与片尾使用前述 Kevin MacLeod 的音乐。追击叫声为程序合成的分层声线，混合了上文列出的授权现场音效。
+
+四张设备底图使用 OpenAI 图像生成工具创作，包括旧档案、泵箱、显像管和虚构的胸片。图中没有真实患者资料。可交互的刻度、指针、线圈、字迹及反光由游戏绘制。

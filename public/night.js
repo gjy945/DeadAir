@@ -16,9 +16,9 @@ export const rituals = {
     instructions: ['打开手电照着看片箱，按 F 曝光。', '黄灯亮起后五秒内关掉手电，再按 F 显影。'],
   },
   knock: {
-    title: '回应三间客房',
+    title: '只回门内的声音',
     labels: ['客房 206', '客房 314', '客房 407'],
-    instructions: ['按 F 叫门。数一数门后回了几声。', '等门灯变黄，按 F 敲回相同次数。停一秒听门锁。'],
+    instructions: ['按 F 叫门。走廊里也有人敲，留意铜环。', '等门灯变黄，按 F 敲回相同次数。停一秒听门锁。'],
   },
 }
 export const nightType = { 0: 'negative', 2: 'tide', 4: 'bleach', 7: 'knock' }
@@ -27,6 +27,29 @@ export function column(t, k) {
 }
 export function rapCount(nonce, k) {
   return 2 + ((nonce >>> (k * 5)) % 3)
+}
+// 门内的实响推动铜环，走廊的假响只从侧面传来。所有客户端按房间时标采样。
+export const knockReady = 3.32
+const knocks = [0.52, 0.98, 1.35, 1.98, 2.46, 2.87]
+export function knocking(nonce, k) {
+  const count = rapCount(nonce, k)
+  const order = [0, 1, 2, 3, 4, 5]
+  let seed = (nonce >>> 6) + k
+  for (let i = 5; i > 0; i--) {
+    const j = seed % (i + 1)
+    seed = Math.floor(seed / (i + 1))
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
+  return knocks.map((at, i) => ({ at, side: order[i] < count ? 0 : (i + nonce) % 2 ? 1 : -1 }))
+}
+export function knockAt(reply, t) {
+  if (!reply || t >= reply.at + knockReady) return null
+  for (let i = reply.beats.length - 1; i >= 0; i--) {
+    const beat = reply.beats[i]
+    const age = t - reply.at - beat.at
+    if (age >= 0) return { age, side: beat.side, i }
+  }
+  return null
 }
 export function incidentAt(s, t) {
   const q = s.incident

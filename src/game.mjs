@@ -1,7 +1,8 @@
+import { patrol, rememberTarget, investigate, listen, depart } from './search.mjs'
 import { actionTick } from './actions.mjs'
 import { inventory, setupBag } from './inventory.mjs'
 import { comfortable, endPursuit } from './pace.mjs'
-import { resetInstinct, pose, senses, strategy } from './instinct.mjs'
+import { resetInstinct, senses, strategy } from './instinct.mjs'
 import { resetNight, nightTick, nightPlayer } from './night.mjs'
 import { calls } from '../public/dialogue.js'
 import { crew, pulse, strength, readStation } from './team.mjs'
@@ -13,14 +14,13 @@ import {
   layout,
   levels,
   path,
-  flood,
   clear,
   tile,
   near,
   len,
   move,
+  jump,
   rescueCandidate,
-  sight,
   walkable,
 } from '../public/levels.js'
 export const emptyKeys = () => ({ side: 0, fwd: 0, run: false, low: false })
@@ -61,8 +61,6 @@ export class Game {
     this.map.setStage(-1)
     this.spareUntil = 0
     this.soundAt = 35 + Math.random() * 18
-    this.relocate = 0
-    this.distanceClock = 0
     this.gasp = 0
     this.idx = idx
     this.time = 0
@@ -121,6 +119,7 @@ export class Game {
     delete p.action
     delete p.fixation
     delete p.pending
+    p.launch = false
     delete p.gesture
     const pos = (ready && p.safe) || safePoint(this)
     // 同一检查点交错站位，留出摄像机和背包之间的空隙。靠墙或狭窄处逐一检查碰撞。
@@ -249,6 +248,7 @@ export class Game {
       p.low = p.keys.low
       p.yaw = clamp(m.yaw || 0, -1e6, 1e6)
       p.pitch = clamp(m.pitch || 0, -1.48, 1.48)
+      if (Number.isSafeInteger(m.inputId)) p.inputId = m.inputId
       p.last = this.time
       return
     }
@@ -278,18 +278,7 @@ export class Game {
       if (this.idx === 9) p.sonar = !p.sonar
       else if (p.bag[p.slot] === 'lamp') inventory(this, p, { type: 'item' })
     }
-    if (
-      m.type === 'jump' &&
-      p.hidden == null &&
-      !p.low &&
-      !p.lift &&
-      !p.vy &&
-      walkable(this.map, p.x, p.z, 0.24, false)
-    ) {
-      p.vy = 4.28
-      p.launch = p.gait === 3 || !!(p.keys.run && !p.tired && (p.keys.side || p.keys.fwd))
-      p.jumps = (p.jumps || 0) + 1
-    }
+    if (m.type === 'jump') jump(this.map, p, p.keys)
     if (m.type === 'ping' && (p.pingTime == null || this.time > p.pingTime + 1)) {
       this.state.pings = this.state.pings.filter((x) => x.id !== p.id)
       const o = near(this.map, p) || p
@@ -507,42 +496,14 @@ export class Game {
     )
       return
     const e = this.enemy
-    // 来电给出了位置。只从遮挡后或镜头外的可达拐角进场，绝不改变玩家坐标或朝向。
-    if (!e.active || len(e, p) > 23) {
-      // 沿玩家所在的连通路径向外搜索一次。关门、卷闸和墙体会截断备选路线。
-      const { count } = flood(this.map, p, null, true, 9)
-      const choices = []
-      for (let k = 1; k < count && choices.length < 3; k++) {
-        const cell = this.map.search.queue[k]
-        const q = pointAt(cell % this.map.w, Math.floor(cell / this.map.w))
-        const d = len(q, p)
-        if (
-          d <= 7 ||
-          d >= 15 ||
-          this.map.district(tile(q.x), tile(q.z)) !== this.map.district(tile(p.x), tile(p.z))
-        )
-          continue
-        if (
-          this.players.some((a) => !a.out && (len(q, a) < 6 || (clear(this.map, a, q) && sight(a, q) > 0.15)))
-        )
-          continue
-        choices.push(q)
-      }
-      if (choices.length) {
-        Object.assign(e, choices.at(-1))
-        this.route = []
-        resetInstinct(this)
-      }
-    }
+    // 警报只传递声源位置，追兵从原地赶来。
+    this.route = []
     this.ambush = this.time + 32
     this.nextAlarm = this.time + 90 + this.dice() * 47
     this.sleep = 0
     this.repath = 0
-    this.target = { x: p.x, z: p.z }
-    this.huntTime = 9.5
+    rememberTarget(this, p, true)
     e.active = true
-    e.pursuing = p.id
-    e.yaw = Math.atan2(p.x - e.x, p.z - e.z)
     this.alert = Math.max(this.alert, 2.6)
     this.say(
       [
@@ -562,34 +523,6 @@ export class Game {
   }
   unlock() {
     advance(this)
-  }
-  // 只在全队看不到的远端拐角换线。视野内保持实走，避免怪物在镜头前突然生成。
-  stalk(players, target) {
-    const { map } = this
-    const i = tile(target.x),
-      j = tile(target.z),
-      z = map.district(i, j)
-    const local = []
-    for (let y = j - 12; y <= j + 12; y++)
-      for (let x = i - 12; x <= i + 12; x++) {
-        if (map.wall(x, y) || map.district(x, y) !== z) continue
-        const q = pointAt(x, y),
-          d = len(q, target)
-        if (d < 17 || d > 31) continue
-        if (players.some((p) => len(q, p) < 15 || (len(q, p) < 48 && clear(map, p, q)))) continue
-        local.push(q)
-      }
-    if (!local.length) return false
-    const q = pick(local)
-    Object.assign(this.enemy, q, { mode: 'walk', yaw: Math.atan2(target.x - q.x, target.z - q.z) })
-    this.patrol = { x: target.x, z: target.z }
-    this.route = []
-    resetInstinct(this)
-    this.huntTime = 0
-    this.repath = 0
-    this.relocate = this.time + 68 + Math.random() * 25
-    this.distanceClock = 0
-    return true
   }
   tick(dt) {
     if (this.phase !== 'play' || this.paused || !this.players.some((p) => p.ready)) return
@@ -704,8 +637,11 @@ export class Game {
       }
     }
     if (this.time >= this.nextAlarm && this.huntTime <= 0) {
-      const active = this.players.filter((q) => live(q) && !q.immune && !(this.rest.get(q.id) > this.time))
-      if (active.length && this.sleep <= 0) this.alarm(active[0])
+      const active = this.players.filter(
+        (q) => live(q) && !q.immune && q.gait >= 2 && !(this.rest.get(q.id) > this.time),
+      )
+      this.nextAlarm = this.time + 3
+      if (active.length && this.sleep <= 0 && len(active[0], this.enemy) < 28) this.alarm(active[0])
     }
     crew(this, dt)
   }
@@ -718,78 +654,71 @@ export class Game {
     const others = this.players
       .filter((p) => live(p) && !p.immune && (p.id === this.focus || len(p, e) < 3.2 || !this.focus))
       .sort((a, b) => len(e, a) - len(e, b))
-    if (!others.length) {
-      if (this.brain.hunted) endPursuit(this)
-      this.huntTime = 0
-      this.brain.grasp = 0
-      this.brain.swarm = 0
-      pose(this, 'idle')
-      e.mode = 'still'
-      return
+    const b0 = this.brain
+    const seen = others.find(
+      (p) =>
+        !comfortable(this, p) &&
+        senses(this, p) &&
+        !(this.time < (this.spareUntil || 0) && len(p, e) > 2.2 && !this.state.open),
+    )
+    if (seen) rememberTarget(this, seen)
+    else if (this.time >= (this.spareUntil || 0)) listen(this, others)
+    const distracted =
+      (this.idx === 0 && this.state.ringback?.end > this.time) ||
+      ([0, 1, 2, 3, 4, 9].includes(this.idx) &&
+        this.state.rattle?.end > this.time &&
+        len(e, this.state.rattle) < 24) ||
+      ([6, 7].includes(this.idx) &&
+        this.state.beacon?.end > this.time &&
+        len(e, this.state.beacon) < 21 &&
+        clear(map, e, this.state.beacon))
+    let plan
+    // 已发动的扑击、诱饵和对视反应优先。其余情况下只追最后一次感知的位置。
+    if (
+      others.length &&
+      (seen ||
+        distracted ||
+        b0.dive ||
+        b0.grasp ||
+        b0.rest > this.time ||
+        (this.idx === 6 &&
+          this.huntTime > 0 &&
+          b0.rage <= this.time &&
+          others.some(
+            (p) =>
+              len(p, e) < 15 && clear(map, e, p) && Math.cos(p.yaw - Math.atan2(p.x - e.x, p.z - e.z)) > 0.927,
+          )))
+    ) {
+      if (!this.patrol) patrol(this)
+      plan = strategy(this, others, seen, dt)
+      if (!this.huntTime && b0.hunted) endPursuit(this)
+    } else {
+      b0.dive = null
+      plan = investigate(this, dt)
     }
-    const first = others[0],
-      closest = len(first, e)
-    this.distanceClock = closest > 38 ? this.distanceClock + dt : 0
-    if (this.state.stage >= 0 && this.distanceClock > 16 && this.time > this.relocate) {
-      this.relocate = this.time + 5
-      this.stalk(this.players.filter(live), others.find((p) => p.id === this.focus) || others[0])
-    }
-    const seen = others.find((p) => !comfortable(this, p) && senses(this, p))
-    if (seen && this.time < (this.spareUntil || 0) && len(seen, e) > 2.2 && !this.state.open) {
-      pose(this, 'idle')
-      e.mode = 'still'
-      return
-    }
-    if (seen) e.pursuing = seen.id
-    else if (this.huntTime <= 0) e.pursuing = null
-    if (seen) {
-      if (this.huntTime <= 0) this.repath = 0
-      this.target = { x: seen.x, z: seen.z }
-      this.huntTime = Math.max(this.huntTime, 4 + this.idx * 0.13 + n * 0.64)
-      this.lookUntil = this.time + this.huntTime + 3.5
-    } else this.huntTime -= dt
     const chase = this.huntTime > 0 && this.target
-    if (!chase && this.brain.hunted) endPursuit(this)
-    if (!this.patrol || len(e, this.patrol) < 1 || this.time > (this.patrolUntil || 0)) {
-      const area = map.district(tile(first.x), tile(first.z))
-      const pool = area?.paths || map.paths.slice(0, 300)
-      const local = pool.filter(
-        (q) => len(q, first) < 32 && len(q, first) > 8 && (area || (q.i < map.core.w - 1 && q.j < map.core.h)),
-      )
-      this.patrol =
-        local.length && (comfortable(this, first) || Math.random() > 0.16)
-          ? pick(local)
-          : { x: first.x, z: first.z }
-      this.patrolUntil = this.time + 22 + Math.random() * 13
+    if (e.mode === 'hunt' && e.pursuing) {
+      b0.hunted = e.pursuing
+      if (seen && b0.vocalTarget !== seen.id && this.time >= (b0.vocalAt || 0)) {
+        e.cryAt = this.time
+        e.cryTarget = seen.id
+        b0.vocalTarget = seen.id
+        b0.vocalAt = this.time + 4
+      }
     }
-    const plan = strategy(this, others, seen, dt)
-    if (e.mode === 'hunt' && e.pursuing) this.brain.hunted = e.pursuing
     const dest = plan.dest
     if (plan.catch) {
       const p = plan.victim || others[0]
       if (!lose(owner, p, '的信号中断了', 'scare')) return
-      const area = map.district(tile(p.x), tile(p.z))
-      const safe = (area?.paths || map.paths).filter(
-        (o) =>
-          (area || (o.i < map.core.w - 1 && o.j < map.core.h)) && this.players.every((q) => len(o, q) > 16),
-      )
-      Object.assign(e, pick(safe) || map.exit, { active: false, mode: 'gone' })
-      // 单人没有队友接应，倒地后留出足够时间走回未完成的设备。
-      const alone = n === 0
-      this.sleep = this.state.open ? 7 : alone ? 80 : 38
-      this.spareUntil = this.time + (alone ? 104 : 62)
-      this.repath = 0
+      // 捕获后也从当前位置走开。恢复期不追击远处的复活者。
+      this.sleep = 0.65
+      this.spareUntil = this.time + (n === 0 ? 104 : 62)
       resetInstinct(this)
-      this.huntTime = 0
-      this.patrol = null
+      depart(this)
+      e.mode = 'walk'
       return
     }
     if (plan.hold) return
-    if (!seen && chase && dest === chase && len(e, chase) < 1.3) {
-      e.mode = 'search'
-      e.yaw += Math.cos(this.time * 2.4) * dt * 1.45
-      return
-    }
     this.repath -= dt
     if (!plan.direct && this.repath <= 0) {
       this.route = path(map, e, dest, true) || []
@@ -798,6 +727,8 @@ export class Game {
     while (this.route.length && len(e, this.route[0]) < 0.12) this.route.shift()
     const b = plan.direct || (len(e, dest) < 4.6 && clear(map, e, dest)) ? dest : this.route[0]
     if (!b) {
+      if (plan.tracking) b0.stuck = (b0.stuck || 0) + dt
+      else this.patrolUntil = 0
       e.mode = 'search'
       e.yaw += Math.sin(this.time * 2.3) * dt
       return
@@ -819,6 +750,7 @@ export class Game {
       z0 = e.z
     if (can(e.x + dx, e.z)) e.x += dx
     if (can(e.x, e.z + dz)) e.z += dz
+    if (plan.tracking) b0.stuck = Math.hypot(e.x - x0, e.z - z0) < 0.0001 ? (b0.stuck || 0) + dt : 0
     const stride = ((l.enemy === 'watch' ? 1.19 : l.enemy === 'light' ? 1.46 : 1.31) + (chase ? 0.52 : 0)) * 0.5
     this.brain.walk += Math.hypot(e.x - x0, e.z - z0) / stride
     e.foot = Math.floor(this.brain.walk)

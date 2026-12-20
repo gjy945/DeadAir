@@ -1,0 +1,111 @@
+import { clear, len, move, walkable, jump } from './levels.js'
+
+// 输入按发送顺序留在本机。服务器只回传已处理的编号，从不接受客户端坐标或速度。
+export class Prediction {
+  sequence = 0
+  history = []
+  dx = 0
+  dz = 0
+  input(keys, now) {
+    const entry = { ...keys, inputId: ++this.sequence }
+    this.history.push({ entry, now })
+    if (this.history.length > 48) this.history.shift()
+    return entry
+  }
+  takeOff(map, p, k) {
+    if (!jump(map, p, k)) return false
+    this.afterJump = this.sequence + 1
+    return true
+  }
+  receive(map, old, q, now, playing) {
+    this.dx = this.dz = 0
+    const next = { ...q, yaw: old.yaw, pitch: old.pitch }
+    if (
+      !playing ||
+      q.down ||
+      q.out ||
+      old.down ||
+      old.out ||
+      q.hidden != null ||
+      old.hidden != null ||
+      !!q.backstage !== !!old.backstage ||
+      len(old, q) > 2.6 ||
+      !clear(map, old, q) ||
+      !walkable(map, old.x, old.z, 0.24, !!old.low)
+    ) {
+      this.afterJump = null
+      this.history.length = 0
+      return next
+    }
+    const i = this.history.findIndex((h) => h.entry.inputId === q.inputId)
+    // 跳跃不等下一个网络包。落地较早时避免被同一次跳跃的旧高度托回空中。
+    const pending = this.afterJump != null && (q.inputId || 0) < this.afterJump
+    if (!pending) this.afterJump = null
+    if (pending || (old.jumps || 0) === (q.jumps || 0)) {
+      for (const key of ['lift', 'vy', 'jumps', 'landings', 'launch']) next[key] = old[key]
+    }
+    next.lean = old.lean
+    next.x = old.x
+    next.z = old.z
+    const target = { ...q }
+    if (i >= 0 && now - this.history[i].now < 350) {
+      this.history.splice(0, i)
+      // 在服务器位置上重放尚未确认的转向和启停。首个输入约半个物理步已在主机执行。
+      let at = Math.max(now - 180, this.history[0].now + 1000 / 60)
+      for (const [j, { entry }] of this.history.entries()) {
+        const until = this.history[j + 1]?.now ?? now
+        target.yaw = entry.yaw
+        while (until > at) {
+          const step = Math.min(1000 / 30, until - at)
+          move(map, target, entry, step / 1000)
+          at = Math.min(until, at + 1000 / 30)
+        }
+      }
+    }
+    const distance = len(target, old)
+    // 高速跑动容许一个主机步长的相位差，误差超出容差后仅消除超出部分。
+    const tolerance = q.gait || old.gait ? (q.gait === 3 || old.gait === 3 ? 0.185 : 0.09) : 0.001
+    if (distance > tolerance) {
+      const excess = 1 - tolerance / distance
+      this.dx = (target.x - old.x) * excess
+      this.dz = (target.z - old.z) * excess
+    }
+    return next
+  }
+  advance(map, p, k, dt) {
+    // 每个渲染帧只消除一部分误差，按秒限速，禁止跨墙纠偏。
+    move(map, p, k, dt)
+    const d = Math.hypot(this.dx, this.dz)
+    if (!d || p.hidden != null || p.out || p.down) return
+    const a = Math.min(
+      1 - Math.exp(-dt * (p.gait ? 4 : 13)),
+      (dt * (p.gait ? Math.max(0.27, d * 2) : 1.32)) / d,
+    )
+    const dx = this.dx * a,
+      dz = this.dz * a
+    if (walkable(map, p.x + dx, p.z + dz, 0.24, p.low && !p.lift)) {
+      p.x += dx
+      p.z += dz
+      this.dx -= dx
+      this.dz -= dz
+    }
+  }
+}
+
+// 远端跟随镜头在两个快照间插值，切人或传送时丢弃上一条轨迹。
+export function follow(previous, current, ms) {
+  if (
+    !previous ||
+    previous.id !== current.id ||
+    len(previous, current) > 2.6 ||
+    current.hidden !== previous.hidden
+  )
+    return current
+  const k = Math.max(0, Math.min(1, ms / (1000 / 15)))
+  const q = { ...current }
+  for (const field of ['x', 'z', 'lift', 'pitch', 'lean'])
+    q[field] = (previous[field] || 0) * (1 - k) + (current[field] || 0) * k
+  const d = current.yaw - previous.yaw
+  q.yaw = previous.yaw + Math.atan2(Math.sin(d), Math.cos(d)) * k
+  return q
+}

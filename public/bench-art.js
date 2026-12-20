@@ -190,14 +190,14 @@ export function ecgChart({ c, rect, text, line, dot, border }, a, task, t, im, s
     last = x + 54
   }
   line(last, 243, 960, 243, green, 2)
-  text('处方 ' + a.bpm + ' BPM', 35, 419, 32, '#d4ddd4')
+  text(task.idx === 4 ? '外接线圈　' + a.bpm : '处方 ' + a.bpm + ' BPM', 35, 419, 32, '#d4ddd4')
   text('起搏 ' + a.hz + ' BPM', 925, 419, 36, a.bpm === a.hz ? green : '#ef996c', 'right', 700)
   text('白线通过实心峰时放电，空心峰跳过', 480, 463, 19, '#95beaa', 'center')
 }
 function registry({ c, rect, text, line, border }, a) {
   const ink = '#3a2d20',
     red = '#922e22'
-  rect(0, 0, 960, 480, '#d8c59e')
+  rect(0, 0, 960, 480, '#fffef8')
   for (let i = 0; i < 50; i++) rect(485 - i * 0.5, 0, 1, 480, '#261d1111')
   text('旅 客 底 册', 38, 52, 30, ink, 'left', 800)
   text('10 / ' + a.date, 431, 52, 24, red, 'right')
@@ -217,10 +217,22 @@ function registry({ c, rect, text, line, border }, a) {
     const y = 81 + i * 78
     c.save()
     c.translate(0, y)
-    c.rotate((i % 2 ? 1 : -1) * 0.004)
+    c.translate(Math.sin(i * 7) * 6, 0)
+    c.rotate((i % 2 ? 1 : -1) * 0.015)
     rect(508, 3, 410, 63, '#6044234d')
     rect(505, 0, 409, 62, '#efe1c1')
-    border(511, 5, 396, 51, a.stamp === i ? red : '#62462044', a.stamp === i ? 3 : 1)
+    border(511, 5, 396, 51, '#62462044', 1)
+    if (a.stamp === i) {
+      c.save()
+      c.translate(537, 30)
+      c.rotate(-0.21)
+      c.beginPath()
+      c.ellipse(0, 0, 23, 24, 0, 0, Math.PI * 2)
+      c.strokeStyle = red
+      c.lineWidth = 3
+      c.stroke()
+      c.restore()
+    }
     text(i + 1, 521, 40, 24, red, 'left', 700)
     row(a.slips[i], 555, 40)
     c.restore()

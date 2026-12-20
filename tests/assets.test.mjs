@@ -1,3 +1,4 @@
+import { score, trackName } from '../public/score.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -57,6 +58,10 @@ test('27 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，
   for (const name of ['tex/porcelain.png', 'exchange.png']) assert.equal(file(name).readUInt32BE(0), 0x89504e47)
 })
 test('音乐、电话、值班录音和交互音效均已离线打包', () => {
+  assert.equal(score.length, 10)
+  const songs = score.map((_, i) => file('audio/' + trackName(i) + '.mp3'))
+  assert.ok(songs.every((a) => a.length > 1200000))
+  assert.equal(new Set(songs.map(hash)).size, 10)
   const files = list('audio').filter((f) => f.endsWith('.ogg'))
   assert.equal(files.length, 36)
   for (const f of files) assert.equal(file('audio/' + f).toString('latin1', 0, 4), 'OggS')

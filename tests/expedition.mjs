@@ -1,3 +1,4 @@
+import { wire } from './film-operator.mjs'
 import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
 import { sequence } from '../public/story.js'
@@ -240,6 +241,12 @@ export class Expedition {
           continue
         }
         if (role === 'tide' && column(t, o.site) > 0.23) continue
+        if (role === 'bleach' && f.developed) {
+          send(p, 'solve', { id: o.id, value: wire(s.nonce) })
+          a.act = t + 0.5
+          issued = true
+          continue
+        }
         if (role === 'bleach' && !p.bag.includes('lamp')) {
           const lamp = supplies(map).find((a) => a.zone === o.sector && a.kind === 'lamp')
           send(p, 'keys', { yaw: face(lamp), pitch: -0.8 })

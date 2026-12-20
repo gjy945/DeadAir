@@ -40,8 +40,7 @@ function ghost(g, k) {
     repath: 0,
     patrol: null,
     target: null,
-    distanceClock: 0,
-    relocate: 0,
+    patrolUntil: 0,
     sleep: 8 + k * 4,
     huntTime: 0,
     gasp: 0,
@@ -79,7 +78,7 @@ export function pulse(g, p) {
   const duration = 48 + 6 * strength(g)
   g.state.charge = g.time + duration
   for (const q of g.players) q.capacitor = duration
-  // 空格是本作的设备。只有趋光实体会被吸引，闪光绝不冻结全体敌人。
+  // G 是本作的设备。只有趋光实体会被吸引，闪光绝不冻结全体敌人。
   if (g.idx === 6 || g.idx === 7) {
     let at = { x: p.x, z: p.z }
     for (let i = 1; i <= 32; i++) {

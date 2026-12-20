@@ -37,6 +37,9 @@ async function main() {
       spellcheck: false,
     },
   })
+  ipcMain.on('quit-game', (event) => {
+    if (event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame) app.quit()
+  })
   ipcMain.on('toggle-fullscreen', (event) => {
     if (event.sender === win.webContents) win.setFullScreen(!win.isFullScreen())
   })
@@ -59,7 +62,15 @@ const gl=document.createElement('canvas').getContext('webgl2'),info=gl?.getExten
 return {ready:document.getElementById('buttons').children.length>0&&!!gl&&typeof window.deadAirDesktop?.toggleFullscreen==='function',renderer:info&&gl.getParameter(info.UNMASKED_RENDERER_WEBGL)}
 })()`)
     console.log(JSON.stringify({ ready, fullscreen: win.isFullScreen(), renderer }))
-    app.exit(ready && win.isFullScreen() ? 0 : 1)
+    if (!ready || !win.isFullScreen()) return app.exit(1)
+    const watchdog = setTimeout(() => app.exit(2), 4000)
+    app.once('before-quit', () => {
+      clearTimeout(watchdog)
+      console.log('quit button verified')
+    })
+    await win.webContents.executeJavaScript(
+      `document.querySelector('[data-a=quit]').click();document.querySelector('[data-a=confirmQuit]').click()`,
+    )
   }
 }
 if (!app.requestSingleInstanceLock()) app.quit()

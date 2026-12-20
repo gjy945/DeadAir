@@ -1,10 +1,14 @@
+import { films } from '../public/films.js'
+import { startWork } from '../public/workbench.js'
+import { knockAt, knocking } from '../public/night.js'
+import { wire } from './film-operator.mjs'
 import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/game.mjs'
 import { near, point, clear, sight } from '../public/levels.js'
-import { nightType, rapCount, column, incidentAt } from '../public/night.js'
+import { nightType, knockReady, rapCount, column, incidentAt } from '../public/night.js'
 import { fieldState, record } from '../public/districts.js'
 import { nightTick, nightPlayer } from '../src/night.mjs'
 import { environment, lose } from '../src/phenomena.mjs'
@@ -104,10 +108,15 @@ test('Level 109 曝光不能跨人、跨存档或超时显影', () => {
   wait(0.25)
   send('light')
   send('use')
+  assert.equal(s.field.developed, true)
+  assert.equal(s.stage, 0)
+  wait(0.2)
+  send('solve', { id: g.map.zones[0].sites[0].id, value: wire(s.nonce) })
   assert.equal(s.stage, g.map.zones.findIndex((z) => z.task.type === nightType[g.idx]) + 1)
 })
 test('Level 5 门后回声由房间种子确定，多敲一声会招来追踪，准确回应须等停顿', () => {
   const { g, p, s, send, events, wait } = session(7)
+  g.spareUntil = 1000
   const n = rapCount(s.nonce, 0)
   function answer(m) {
     send('use')
@@ -116,7 +125,7 @@ test('Level 5 门后回声由房间种子确定，多敲一声会招来追踪，
     wait(0.25)
     send('use')
     assert.equal(p.action.n, 0)
-    wait(0.54 + n * 0.4)
+    wait(knockReady)
     for (let k = 0; k < m; k++) {
       send('use')
       wait(0.24)
@@ -262,4 +271,91 @@ test('浮闸配重唯一解，未锁定不能越过，队友失误与重载保�
   const pairs = new Set()
   for (let n = 0; n < 128; n++) pairs.add(weights(n).join(','))
   assert.equal(pairs.size, 11)
+})
+
+test('六处金属影只有一枚吻合交接单，监护仪使用该线圈的频率', () => {
+  const task = new Game({ level: 4 }).map.zones[1].task
+  const rates = new Set(),
+    indices = new Set()
+  for (let i = 0; i < 640; i++) {
+    const nonce = (i * 13032571) >>> 0
+    const answer = wire(nonce),
+      info = films(nonce)
+    const choices = info.points.filter((p) => p.turns === info.turns && p.ring === info.ring)
+    assert.equal(choices.length, 1)
+    assert.equal(info.points.filter((p) => p.turns === info.turns).length, 2)
+    indices.add(answer)
+    const a = startWork(task, 0, nonce, 4)
+    assert.equal(a.bpm, info.points[answer].number)
+    assert.notEqual(a.bpm, a.hz)
+    assert.ok(a.hz >= 35 && a.hz <= 135)
+    rates.add(a.bpm)
+  }
+  assert.equal(rates.size, 9)
+  assert.equal(indices.size, 6)
+})
+test('显影后队友可以接手，夹错引来肢团，重载只保留显影状态', () => {
+  const { g, p, s, o, wait, send } = session(4, 2)
+  const q = g.players[1]
+  Object.assign(q, { x: p.x, z: p.z, yaw: p.yaw })
+  const answer = wire(s.nonce)
+  const solve = (value) => send('solve', { id: o.id, value }, q)
+  solve(answer)
+  assert.equal(s.stage, 0)
+  p.bag[0] = 'lamp'
+  p.light = true
+  send('use')
+  wait(0.31)
+  send('light')
+  send('use')
+  assert.equal(s.field.developed, true)
+  const reload = new Game({ level: 4, save: record(g.snapshot()) })
+  assert.equal(reload.state.field.developed, true)
+  assert.equal(reload.state.nonce, s.nonce)
+  wait(0.25)
+  send('use', {}, q)
+  wait(0.23)
+  solve((answer + 1) % 6)
+  assert.equal(s.stage, 0)
+  assert.ok(g.enemy.active && g.huntTime > 0)
+  wait(0.23)
+  solve(answer)
+  assert.equal(s.stage, 1)
+})
+test('同一房间门环与左右走廊的声音互斥，暂停时不偷走节拍', () => {
+  const { g, send, wait, s } = session(7)
+  send('use')
+  wait(0.82)
+  assert.ok(s.field.reply)
+  const frozen = g.time
+  send('pause', { value: true })
+  wait(4.5)
+  assert.equal(g.time, frozen)
+  assert.equal(s.field.reply.at + knockReady > g.time, true)
+  send('pause', { value: false })
+  wait(knockReady)
+  assert.ok(g.time > frozen + 3)
+})
+test('联机共用同一轮敲门', () => {
+  const { g, p, s, send, wait } = session(7, 2)
+  const q = g.players[1]
+  Object.assign(q, { x: p.x, z: p.z, yaw: p.yaw })
+  send('use')
+  const reply = s.field.reply
+  wait(0.19)
+  send('use', {}, q)
+  assert.equal(q.action.ready, p.action.ready)
+  assert.equal(s.field.reply, reply)
+  for (let k = 0; k < 200; k++) {
+    const nonce = k * 10283131
+    const beats = knocking(nonce, 0)
+    assert.equal(beats.length, 6)
+    assert.equal(beats.filter((b) => !b.side).length, rapCount(nonce, 0))
+    for (const b of beats) {
+      const marker = { at: 1, beats }
+      const sample = knockAt(marker, b.at + 1.04)
+      assert.equal(sample.side, b.side)
+    }
+    assert.equal(knockAt({ at: 1, beats }, knockReady + 1), null)
+  }
 })

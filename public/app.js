@@ -1,8 +1,11 @@
+import { score } from './score.js'
+import { Prediction, follow } from './prediction.js'
+import { examine } from './films.js'
 import { sluice } from './sluice.js'
 import { inspect } from './afterimage.js'
 import { recording } from './story.js'
 import { focusItem, products } from './supplies.js'
-import { levels, layout, move, len, clear, walkable, rescueCandidate } from './levels.js'
+import { levels, layout, rescueCandidate } from './levels.js'
 import { installBench, keymap } from './bench-view.js'
 import { safety, warnings } from './night.js'
 import { record, fieldState } from './districts.js'
@@ -29,7 +32,7 @@ import {
 
 const initial = {
   volume: 70,
-  music: 65,
+  music: 80,
   bright: 0.94,
   quality: 1.25,
   sensitivity: 1,
@@ -59,6 +62,9 @@ const audio = new Sound(opt)
 audio.subtitle = (text) => {
   if (inGame && opt.captions) logLine(text, 1650)
 }
+let motion = new Prediction(),
+  prior = null,
+  visualTime = 0
 let ui = 'home',
   menuIndex = 0,
   socket = null,
@@ -111,9 +117,9 @@ function remember(m, force = false) {
   log.save = v
   setRecord()
 }
-const setSettings = () => {
+const setSettings = (resize = true) => {
   audio.volume()
-  world?.resize(opt.quality)
+  if (resize) world?.resize(opt.quality)
   save('settings', { ...opt, focus: false })
   $('audioBtn').innerHTML = icon(opt.volume ? 'volume' : 'mute')
 }
@@ -210,13 +216,14 @@ function home(error) {
     ['chapters', '章节选择'],
     ['settings', '游戏设置'],
     ['help', '操作与署名'],
+    ['quit', '退出游戏'],
   )
   $('buttons').innerHTML = menu.map(([k, t]) => action(k, t, '')).join('')
   bind($('buttons'), mainAction)
   ;[...$('buttons').children].forEach((el, i) => {
     const select = () => {
       if (menuIndex !== i) {
-        audio.tone(542, 0.064, 0.036)
+        audio.play('gear', 0.08, 0.68, 0, 0, 0.11)
         choose(i)
       }
     }
@@ -237,6 +244,32 @@ function mainAction(a) {
   if (a === 'chapters') chapters()
   if (a === 'settings') settings(home)
   if (a === 'help') help(home)
+  if (a === 'quit') confirmQuit(home)
+}
+function confirmQuit(back) {
+  const endingRoom = inGame && !state.solo && state.host === id && window.deadAirDesktop && !targetHost
+  const info = endingRoom
+    ? '关闭本机游戏服务后，队友也会断开连接。'
+    : inGame && !preview
+      ? '已保留最近的记录点。'
+      : ''
+  sheet(
+    'quit',
+    'STOP  /  EJECT',
+    '退出游戏？',
+    '<p>' + info + '</p>' + acts(action('cancel', '取消'), action('confirmQuit', '退出游戏', 'secondary')),
+    (k) => {
+      if (k === 'cancel') return back()
+      if (k !== 'confirmQuit') return
+      if (inGame) remember(state, true)
+      if (window.deadAirDesktop) return window.deadAirDesktop.quit()
+      home()
+      window.close()
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+      notice('游戏已结束。浏览器限制自动关页时，按 Ctrl + W 关闭此标签页。', 8000)
+    },
+    back,
+  )
 }
 let backAction
 function overlay(name, markup, handler, back = null, style = '') {
@@ -292,7 +325,7 @@ function chapters() {
       .join('') +
     '</div>'
   s += acts(
-    action('reels', '2.6　现场试玩'),
+    action('reels', '2.7　现场试玩'),
     action('archive', icon('tape') + '　遗失录音　' + tapes(log.tapes) + ' / 10', 'secondary'),
   )
   sheet(
@@ -311,7 +344,7 @@ function reels() {
     .join('')
   sheet(
     'reels',
-    'FIELD RECORDINGS　/　2.6',
+    'FIELD RECORDINGS　/　2.7',
     '现场试玩',
     '<p>选一层，再选一段录像。试玩不会写入主线存档。</p><div class="reelList reelFloors">' + labels + '</div>',
     (k) => chooseReel(+k),
@@ -342,7 +375,7 @@ function chooseReel(level) {
     .join('')
   sheet(
     'scenes',
-    'FIELD RECORDINGS　/　2.6',
+    'FIELD RECORDINGS　/　2.7',
     m.l.title,
     '<div class="reelList reelScenes">' + labels + '</div>',
     (k) => {
@@ -413,7 +446,12 @@ function settings(back) {
     '></label>'
   let s =
     slider('volume', '总音量', 0, 100, 1) +
-    slider('music', '配乐', 0, 100, 1) +
+    slider('music', '背景音乐', 0, 100, 1) +
+    '<label class="row">试听配乐<select id="audition"><option value="-1">主菜单</option>' +
+    score
+      .map(([level, title], i) => '<option value="' + i + '">Level ' + level + ' · ' + title + '</option>')
+      .join('') +
+    '</select></label>' +
     slider('bright', '画面亮度', 0.65, 1.65, 0.01) +
     slider('sensitivity', '鼠标灵敏度', 0.25, 3, 0.05) +
     slider('fov', '视野角度', 55, 90, 1)
@@ -450,19 +488,26 @@ function settings(back) {
     (k) => {
       if (k === 'full') fullscreen()
       if (k === 'reset') {
+        audio.track(audio.index)
         Object.assign(opt, initial)
         setSettings()
         settings(back)
       }
     },
-    back,
+    () => {
+      audio.track(audio.index)
+      back()
+    },
   )
+  const audition = $('audition')
+  audition.value = String(Math.max(-1, audio.index))
+  audition.onchange = () => audio.track(Number(audition.value))
   document.querySelectorAll('[data-setting]').forEach(
     (el) =>
       (el.oninput = () => {
         opt[el.dataset.setting] = el.type === 'checkbox' ? el.checked : Number(el.value)
         if (el.nextElementSibling) el.nextElementSibling.value = el.value
-        setSettings()
+        setSettings(el.dataset.setting === 'quality')
       }),
   )
 }
@@ -682,7 +727,7 @@ function receive(m) {
     if (inGame && opt.captions && (m.log != null || m.call)) logLine(m.text, m.log != null ? 11000 : 6100)
     if (inGame && m.text && !m.call && m.log == null) logLine(m.text, 4100)
     if (panel && m.text) {
-      if (['reader', 'sluice'].includes(panel.kind) && m.sfx === 'alarm') panel.reject?.()
+      if (['reader', 'sluice', 'xray'].includes(panel.kind) && m.sfx === 'alarm') panel.reject?.()
       const status = $('errorMsg')
       if (status && m.sfx === 'alarm') status.textContent = 'ERR  04'
     }
@@ -704,6 +749,7 @@ function receive(m) {
     return
   }
   if (m.type !== 'state') return
+  prior = state?.level === m.level ? state : null
   state = m
   lastMsg = performance.now()
   if (m.phase === 'lobby') {
@@ -735,7 +781,7 @@ function receive(m) {
   map.garage?.setFleet(m.s.fleet)
   remember(m)
   const old = player
-  player = { ...q, yaw: old.yaw, pitch: old.pitch }
+  player = motion.receive(map, old, q, lastMsg, inGame && ui === 'play' && !m.paused)
   if (q.backstage && !old.backstage) {
     player.yaw = 0
     player.pitch = 0
@@ -750,15 +796,6 @@ function receive(m) {
   } else if (old.down > 0) {
     player.yaw = q.yaw
     player.pitch = q.pitch
-  } else if (len(old, q) < 2.6 && clear(map, old, q) && inGame && ui === 'play' && q.hidden == null) {
-    const a = q.gait ? 0.16 : 0.48
-    const smooth = Math.min(a, 0.075 / Math.max(0.001, len(old, q)))
-    const x = old.x + (q.x - old.x) * smooth,
-      z = old.z + (q.z - old.z) * smooth
-    if (walkable(map, x, z)) {
-      player.x = x
-      player.z = z
-    }
   }
   if (
     panel &&
@@ -779,6 +816,8 @@ async function loadFloor(idx, q) {
   map.setStage(state.s.stage)
   map.features.setDoors(state.s.doors)
   map.garage?.setFleet(state.s.fleet)
+  motion = new Prediction()
+  visualTime = state.t
   player = { ...q }
   if (preview) {
     const target = map.items[preview.anchor]
@@ -842,9 +881,13 @@ function pause() {
     map.l.title,
     acts(action('continue', '继续')) +
       acts(action('settings', '设置', 'secondary'), action('help', '操作', 'secondary')) +
-      acts(action('leave', preview ? '退出试玩' : '保存并退出', 'secondary')),
+      acts(
+        action('leave', preview ? '退出试玩' : '返回主菜单', 'secondary'),
+        action('quit', '退出游戏', 'secondary'),
+      ),
     (k) => {
       if (k === 'continue') resume()
+      if (k === 'quit') confirmQuit(pause)
       if (k === 'settings') settings(pause)
       if (k === 'help') help(pause)
       if (k === 'leave') home()
@@ -875,8 +918,8 @@ function ending() {
   log.unlock = 9
   log.tapes |= state.tapes
   setRecord()
-  audio.score(-1)
-  audio.cue('gong')
+  audio.score(-2)
+  audio.cue('tape')
   const good = tapes(state.tapes) === 10
   overlay(
     'end',
@@ -916,6 +959,10 @@ function puzzle(m) {
   unlock()
   panel = m
   panel.stage = state.s.stage
+  if (m.kind === 'xray') {
+    if (map.items[m.id]?.sector !== panel.stage) return resume()
+    return examine(panel, state.s, overlay, resume, audio, send)
+  }
   if (m.kind === 'sluice') {
     if (map.items[m.id]?.sector !== panel.stage) return resume()
     return sluice(panel, state.s, overlay, resume, audio, send)
@@ -1008,7 +1055,12 @@ function watch(step = 0) {
   )
   const q = people[(i + step + people.length) % people.length]
   watched = q.id
-  return { ...q, spectating: true, hidden: null, concealed: q.hidden != null }
+  const view = follow(
+    prior?.players.find((a) => a.id === q.id),
+    q,
+    performance.now() - lastMsg,
+  )
+  return { ...view, spectating: true, hidden: null, concealed: q.hidden != null }
 }
 let selected = -1,
   bagKey = ''
@@ -1082,7 +1134,13 @@ function controls() {
 }
 function sendKeys() {
   if (!player || !inGame) return
-  send('keys', { ...controls(), focus: !!opt.focus, yaw: player.yaw, pitch: player.pitch })
+  send(
+    'keys',
+    motion.input(
+      { ...controls(), focus: !!opt.focus, yaw: player.yaw, pitch: player.pitch },
+      performance.now(),
+    ),
+  )
 }
 document.addEventListener('keydown', (e) => {
   const key = e.code
@@ -1128,7 +1186,7 @@ document.addEventListener('keydown', (e) => {
   if (ui === 'home') {
     if (key === 'ArrowDown' || key === 'ArrowUp') {
       choose(menuIndex + (key === 'ArrowDown' ? 1 : -1))
-      audio.tone(542, 0.062, 0.038)
+      audio.play('gear', 0.08, 0.68, 0, 0, 0.11)
     }
     if (key === 'Enter' || key === 'Space') $('buttons').children[menuIndex].click()
     return
@@ -1137,7 +1195,7 @@ document.addEventListener('keydown', (e) => {
     $('enter')?.click()
     return
   }
-  if (ui === 'puzzle' && ['reader', 'sluice', 'bench'].includes(panel?.kind)) {
+  if (ui === 'puzzle' && ['reader', 'sluice', 'xray', 'bench'].includes(panel?.kind)) {
     const k = keymap[key] || e.key
     if (!e.repeat || ['up', 'down', 'left', 'right'].includes(k)) panel.press(k)
     return
@@ -1171,7 +1229,7 @@ document.addEventListener('keydown', (e) => {
     if (key === 'KeyM') overview = !overview
     if (key === 'Space') {
       sendKeys()
-      send('jump')
+      if (motion.takeOff(map, player, controls())) send('jump')
     }
     if (key === 'KeyB') {
       openBag()
@@ -1271,12 +1329,18 @@ function frame(ms) {
     const turn = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'))
     const pitch = Number(held.has('ArrowDown')) - Number(held.has('ArrowUp'))
     if (turn || pitch) look(turn * dt * 2.13, pitch * dt * 1.56)
-    move(map, player, k, dt)
+    motion.advance(map, player, k, dt)
   }
   if (ui === 'bag') renderBag()
   if (state.paused && ui !== 'play') return
   const spectator = player.spectator ? watch() : null
-  world.draw(spectator || player, state, state.t + Math.min(0.1, (ms - lastMsg) / 1000), dt, opt)
+  const serverTime = state.t + Math.max(0, Math.min(0.1, (ms - lastMsg) / 1000))
+  // 镜头时钟连续前进，消除消息到达时间的抖动。切层或长时间挂起时重新同步。
+  visualTime =
+    Math.abs(serverTime - visualTime) > 0.35
+      ? serverTime
+      : visualTime + dt + Math.min(dt * 0.15, Math.max(-dt * 0.15, (serverTime - visualTime - dt) * dt * 5))
+  world.draw(spectator || player, state, visualTime, dt, opt)
   hud(
     map,
     player,
