@@ -101,7 +101,9 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
       ? '离开铁柜'
       : item
         ? '拾取 ' + products[item.kind][0]
-        : thing?.label || (thing ? '交互' : '')
+        : o && thing === o && o.kind === 'field' && o.sector === s.stage && s.field.latched
+          ? '打开配重箱'
+          : thing?.label || (thing ? '交互' : '')
   const camera =
     thing === o &&
     o?.kind === 'field' &&

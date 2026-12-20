@@ -1,3 +1,4 @@
+import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
 import { sequence } from '../public/story.js'
 import { supplies, focusItem } from '../public/supplies.js'
@@ -232,6 +233,12 @@ export class Expedition {
           continue
         }
         if (role === 'negative' && (!p.action || t - p.action.at < 1.75)) continue
+        if (role === 'tide' && s.field.latched) {
+          send(p, 'solve', { id: o.id, value: weights(s.nonce) })
+          a.act = t + 0.45
+          issued = true
+          continue
+        }
         if (role === 'tide' && column(t, o.site) > 0.23) continue
         if (role === 'bleach' && !p.bag.includes('lamp')) {
           const lamp = supplies(map).find((a) => a.zone === o.sector && a.kind === 'lamp')

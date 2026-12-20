@@ -1,3 +1,4 @@
+import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
 // 单人试玩必须走独立流程，关卡上锁时也能试，且没有主线存档写入。
 import { chromium } from 'playwright-core'
@@ -85,6 +86,30 @@ try {
       for (let k = 1; k < n; k++) await press('f')
     }
     await press('f')
+    if (idx === 2) {
+      await p.locator('.sluice').waitFor()
+      const [first, second] = weights(g.state.nonce)
+      await press(String(second + 1))
+      await press(String(first + 1))
+      await press('Space')
+      await wait(() => g.alert > 0)
+      assert.equal(g.state.stage, stage)
+      await press('Escape')
+      await press('f')
+      await p.locator('.sluice').waitFor()
+      await press(String(first + 1))
+      await press(String(second + 1))
+      await press(String(first + 1))
+      assert.equal(await p.locator('.hooks span').first().textContent(), '')
+      assert.ok(await p.locator('.hooks span').last().textContent())
+      await press('r')
+      assert.equal(await p.locator('#reading').textContent(), '0')
+      await press(String(first + 1))
+      await press(String(second + 1))
+      await delay(230)
+      await p.screenshot({ path: dir + '/sluice.jpg', quality: 94 })
+      await press('Space')
+    }
     if (idx === 0) {
       await p.keyboard.up('r')
       await p.waitForFunction(

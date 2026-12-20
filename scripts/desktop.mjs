@@ -52,17 +52,25 @@ for await (const chunk of createReadStream(existsSync(file) ? file : file + '.pa
 if (hash.digest('hex') !== sha) throw Error('Electron 文件校验失败，请检查 ' + file)
 if (!existsSync(file)) renameSync(file + '.part', file)
 if (!existsSync('node_modules/ws/wrapper.mjs')) throw Error('请先执行 npm ci')
-if (!existsSync(join(root, linux ? 'electron' : 'DeadAir.exe'))) {
+if (!linux || !existsSync(join(root, 'electron'))) {
+  if (!linux) rmSync(root, { recursive: true, force: true })
   mkdirSync(root, { recursive: true })
   if (win) run('tar.exe', ['-xf', file, '-C', root])
   else run('unzip', ['-qo', file, '-d', root])
-  if (!linux) renameSync(join(root, 'electron.exe'), join(root, 'DeadAir.exe'))
+  if (!linux) {
+    const { brand, verifyWindowsIcon } = await import('./windows-resources.mjs')
+    const exe = join(root, 'DeadAir.exe')
+    brand(join(root, 'electron.exe'), exe, version)
+    rmSync(join(root, 'electron.exe'))
+    verifyWindowsIcon(exe)
+  }
 }
 rmSync(dest, { recursive: true, force: true })
 mkdirSync(dest, { recursive: true })
 for (const f of ['public', 'src', 'server.mjs', 'node_modules/ws', 'CREDITS.md', 'README.md', 'docs'])
   cpSync(f, join(dest, f), { recursive: true })
-for (const script of ['main.cjs', 'preload.cjs']) cpSync(join('desktop', script), join(dest, script))
+for (const script of ['main.cjs', 'preload.cjs', 'icon.png', 'icon.ico'])
+  cpSync(join('desktop', script), join(dest, script))
 writeFileSync(
   join(dest, 'package.json'),
   JSON.stringify({ name: 'deadair', version, type: 'module', main: 'main.cjs' }),
@@ -97,6 +105,8 @@ try {
     nsis,
     [
       flag + 'V2',
+      flag + 'DICON=' + resolve('desktop/icon.ico'),
+      flag + 'DGAME_VERSION=' + version,
       flag + 'DSOURCE=' + root,
       flag + 'DOUTPUT=' + out,
       flag + 'DBUILD=' + key,
@@ -108,4 +118,6 @@ try {
   console.error('请安装 NSIS 3 或设置 MAKENSIS 为 makensis 可执行文件路径。可直接启动目录版 ' + root)
   throw e
 }
+const { verifyWindowsIcon } = await import('./windows-resources.mjs')
+verifyWindowsIcon(out)
 console.log(out)

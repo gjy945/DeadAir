@@ -1,3 +1,4 @@
+import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
 import { sequence } from '../public/story.js'
 import { supplies, focusItem } from '../public/supplies.js'
@@ -162,7 +163,8 @@ export function simulate({ seed = 1717, style = 'normal', tapes = false, verbose
           if (p.down) return false
         }
       }
-      if (type === 'tide') while (column(g.time, o.site) > 0.24) if (!stay(0.12)) return false
+      if (type === 'tide' && !g.state.field.latched)
+        while (column(g.time, o.site) > 0.24) if (!stay(0.12)) return false
       if (type === 'bleach') {
         if (!p.bag.includes('lamp')) {
           const lamp = supplies(g.map).find((a) => a.zone === o.sector && a.kind === 'lamp')
@@ -185,6 +187,10 @@ export function simulate({ seed = 1717, style = 'normal', tapes = false, verbose
         }
       }
       send('use')
+      if (type === 'tide') {
+        if (!stay(style === 'normal' ? 6.3 : 0.4)) return false
+        send('solve', { id: o.id, value: weights(g.state.nonce) })
+      }
       if (type === 'negative') {
         if (!stay(style === 'normal' ? 5.5 : 0.4)) return false
         send('solve', { id: o.id, value: reel(g.state.nonce).findIndex(approaching) })

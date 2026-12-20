@@ -1443,3 +1443,39 @@ kbd {
 .reader footer small{display:block;margin-top:.4em}
 .reader #filmSend{color:#291711;background:#e6b689;padding:.76em 1.28em;border-color:#f2d5a0}
 .exposing .frames{filter:sepia(.72) brightness(1.4)}
+
+/* 白色拱廊的铸铁闸箱 */
+#overlay.floodroom{background:radial-gradient(ellipse,#05242345,#001616dc);backdrop-filter:blur(3px)}
+.sluice{--ivory:#e7dbc0;width:42em;max-width:96vw;padding:1.35em 1.65em;font:clamp(10px,min(2.45vw,2.88vh),23px)/1.4 var(--font,sans-serif);color:var(--ivory);border:.22em ridge #718176;border-radius:.75em;box-shadow:inset 0 0 2.2em #001916,0 1em 4em #000b;background:repeating-linear-gradient(87deg,#ffffff04 0 1px,transparent 1px 4px),radial-gradient(ellipse at 36% 0%,#476761,#244842 57%,#0d2727)}
+.sluice header,.sluice footer,.balance,.weights,.hooks,.beam{display:flex;align-items:center;justify-content:space-between}
+.sluice header,.sluice footer{font-size:.86em;letter-spacing:.06em}
+.sluice header{border-bottom:1px solid #ffffff35;padding-bottom:.65em}
+.sluice header b{font-weight:400;font-size:.84em;color:#a1e8be;margin-left:auto;margin-right:1.9em}
+#floodWarn[data-near=true]{color:#ff986e}
+.sluice button{font-size:1em;padding:.55em 1em;min-width:0;border:1px solid #eee6c052;background:#112d2b;color:var(--ivory);line-height:1.4}
+.sluice button:hover{filter:brightness(1.28);outline:1px solid #ffebb2}
+.balance{margin:1.1em 0 1.15em}
+.gauge{border-radius:50%;width:43%;border:.55em ridge #948977;box-shadow:0 .25em .43em #000a,inset 0 0 1em .32em #1e1b16b5;background:linear-gradient(128deg,#fcf9dd7a,transparent 51%,#362c201a),radial-gradient(#ecdfbf 30%,#b4ac8e);transform:rotate(-2deg)}
+.gauge svg{display:block;width:100%;font-family:Georgia,serif;fill:#2a2a21}
+#arm{transform-origin:155px 155px;transition:transform .48s cubic-bezier(.19,.91,.33,1.16)}
+.balanceRight{width:49%;text-align:center;padding-top:.2em}
+.sluice small{font: .68em monospace;letter-spacing:.11em;color:#b9c9bc}
+.sluice h2{font-size:1.45em;letter-spacing:.28em;margin:.14em 0 .6em;color:#efe4c8}
+.beam{margin:.25em .9em 0;padding:0 .2em .34em;border-bottom:.42em ridge #bc9a62;color:#e0d9bf;font: .85em monospace}
+.beam i{width:0;height:0;border-left:.67em solid transparent;border-right:.67em solid transparent;border-bottom:1em solid #d1b27d;transform:translateY(1.7em)}
+.hooks{margin:0 0 0 auto;width:68%;height:4.3em;gap:1em;justify-content:space-between}
+.hooks span{display:grid;place-items:center;position:relative;flex:1;height:2.15em;border:1px dashed #b3c2ad70;border-radius:.3em;font:.94em Georgia,serif;transition:transform .2s}
+.hooks span:before{content:'';position:absolute;bottom:100%;height:1.2em;border-left:.22em ridge #d1ac78}
+.hooks span:not(:empty),.weights button{background:linear-gradient(100deg,#846134,#dab579 18%,#caa25b 49%,#906635 89%,#bd9455);color:#261e10;text-shadow:0 1px #fffbce80;border:2px outset #b59963;box-shadow:0 .26em .36em #001518bd}
+.load{background:#122123;border:2px inset #60746d;border-radius:.2em;font:1em monospace;padding:.36em .6em;letter-spacing:.1em}
+.load b{color:#ff9878}
+.weights{gap:.5em;padding:.68em;background:#0a2322a1;box-shadow:inset 0 .26em .58em #001514b3;border:1px inset #4d6860;border-radius:.32em}
+.weights button{position:relative;font: .86em Georgia,serif;padding:.95em .15em .58em;flex:1;border-radius:.24em;transition:opacity .2s,transform .24s}
+.weights strong{font-size:1.6em}
+.weights button[aria-pressed=true]{opacity:.42;transform:translateY(-.32em)}
+.weights kbd{position:absolute;left:.32em;top:.3em;color:#291e13;border:1px solid #27190280;background:transparent;font:.8em monospace;line-height:1;padding:.1em .22em}
+.sluice footer{padding-top:1.1em}
+.sluice footer small{display:block;margin-top:.5em;font-size:.86em}
+.sluice footer button{background:#8d3c23;border:3px outset #ac6037;padding:.72em 1.5em}
+.sluice.locking footer button{border-style:inset;transform:translateY(3px)}
+@media(max-height:410px){.sluice{font-size:min(2.2vw,2.78vh)}}

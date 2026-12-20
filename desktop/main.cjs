@@ -3,6 +3,7 @@ const { once } = require('node:events')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 app.setName('DeadAir')
+if (process.platform === 'win32') app.setAppUserModelId('DeadAir.Game')
 app.commandLine.appendSwitch('force_high_performance_gpu')
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 let game, win
@@ -20,6 +21,7 @@ async function main() {
   }
   Menu.setApplicationMenu(null)
   win = new BrowserWindow({
+    icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     width: 1440,
     height: 900,
     fullscreen: true,

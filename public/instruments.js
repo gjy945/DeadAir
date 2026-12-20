@@ -365,7 +365,7 @@ export function statusLight(r, p, s, t, ultra = false) {
   const yellow = 0xffb83b
   if (r.role === 'negative') return a && t - a.at >= 1.65 ? 0xf7ffff : yellow
   if (r.float) {
-    const h = column(t, r.o.site)
+    const h = s.stage > r.o.sector || (s.stage === r.o.sector && s.field.latched) ? 0 : column(t, r.o.site)
     r.float.position.y = 1.03 + 0.56 * h
     return h <= 0.31 ? 0x5aff9a : 0xff4014
   }

@@ -791,12 +791,12 @@ export class Game {
       return
     }
     this.repath -= dt
-    if (this.repath <= 0) {
+    if (!plan.direct && this.repath <= 0) {
       this.route = path(map, e, dest, true) || []
       this.repath = chase ? 0.34 : 1.32
     }
     while (this.route.length && len(e, this.route[0]) < 0.12) this.route.shift()
-    const b = len(e, dest) < 4.6 && clear(map, e, dest) ? dest : this.route[0]
+    const b = plan.direct || (len(e, dest) < 4.6 && clear(map, e, dest)) ? dest : this.route[0]
     if (!b) {
       e.mode = 'search'
       e.yaw += Math.sin(this.time * 2.3) * dt

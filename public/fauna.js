@@ -754,6 +754,17 @@ function interference(index, root, m) {
     oval(head, skin, 0, 0, 0, 0.31, 0.26, 0.45)
     const jaw = group(head, 0, 0.04, 0.37)
     jaw.rotation.x = -0.24
+    let immersion = 0,
+      leap = 0
+    movers.push((t, stride, run, actor, dt) => {
+      const dive = actor.intent === 'submerge',
+        breach = actor.intent === 'breach'
+      immersion += ((dive ? 1 : 0) - immersion) * (1 - Math.exp(-dt * 7))
+      leap += ((breach ? 1 : 0) - leap) * (1 - Math.exp(-dt * 13))
+      head.position.y += -0.68 * immersion + 0.28 * leap
+      head.rotation.x += 0.62 * immersion - 0.43 * leap
+      jaw.rotation.x = -0.24 + 0.21 * immersion - 0.56 * leap + 0.035 * sin(t * 5)
+    })
     mouth(jaw, m, 0.18, 0.16, 0.035)
     for (const side of [-1, 1]) {
       oval(head, m.eye, side * 0.196, 0.17, 0.225, 0.061, 0.048, 0.072)
@@ -771,7 +782,8 @@ function interference(index, root, m) {
           skin,
         )
         movers.push((t, stride) => {
-          fin.rotation.y = side * 0.43 * sin(t * 3 + stride - i)
+          fin.rotation.y = side * (0.43 * sin(t * 3 + stride - i) + immersion * 0.66 + leap * 0.4)
+          fin.rotation.z = side * (0.18 * sin(t * 4 - i) - 0.36 * immersion + 0.15 * leap)
         })
       }
     }
@@ -781,7 +793,7 @@ function interference(index, root, m) {
       oval(a, skin, 0, 0, 0, r, r * 0.84, 0.18)
       oval(a, m.bone, 0, r * 0.91, 0, 0.012, 0.049, 0.069)
       movers.push((t, stride) => {
-        a.position.x = i * 0.027 * sin(t * 3 + stride - i * 0.57)
+        a.position.x = i * (0.027 + 0.018 * leap) * sin(t * 3 + stride - i * 0.57)
         a.position.y = 0.045 * cos(t * 3 - i)
       })
     }
@@ -917,7 +929,7 @@ function interference(index, root, m) {
       head.position.y = base + 0.046 * sin(t * 3 + stride)
       head.rotation.z = 0.06 * sin(t * 2 + stride * 0.5)
       head.rotation.x = 0.15 * run
-      for (const fn of movers) fn(t, stride, run)
+      for (const fn of movers) fn(t, stride, run, p, dt)
     },
   }
 }

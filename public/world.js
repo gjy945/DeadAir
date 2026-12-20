@@ -241,6 +241,7 @@ export class World {
       beacon: new T.Vector4(),
       blackoutCenter: new T.Vector4(),
       afterStep: new T.Vector4(),
+      undertow: new T.Vector4(0, 0, 0, 0),
       wake: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -10, 0)),
       drift: new T.Vector2(),
       alternate: 0,
@@ -389,6 +390,19 @@ export class World {
       if (d < 12 && e.mode === 'hunt') danger = true
     }
     const lead = entities[nearest]
+    if (map.idx === 2) {
+      const signal = lead.active && distToEnemy < 22 && clear(map, p, lead)
+      const age = Math.max(0, t - lead.since)
+      const force =
+        lead.intent === 'submerge'
+          ? -1
+          : lead.intent === 'breach'
+            ? 1
+            : lead.intent === 'surface'
+              ? Math.max(0, 1 - age)
+              : 0
+      u.undertow.value.set(lead.x, lead.z, age || 0, signal ? force : 0)
+    }
     const dim = map.idx === 6 && lead.active && distToEnemy < 18 && clear(map, p, lead)
     const penumbra = u.blackoutCenter.value
     if (dim) {

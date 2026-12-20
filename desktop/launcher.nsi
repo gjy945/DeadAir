@@ -2,6 +2,13 @@ Unicode true
 RequestExecutionLevel user
 SilentInstall silent
 Name "Dead Air"
+Icon "${ICON}"
+VIProductVersion "${GAME_VERSION}.0"
+VIAddVersionKey "ProductName" "Dead Air"
+VIAddVersionKey "FileDescription" "失频 · Dead Air"
+VIAddVersionKey "FileVersion" "${GAME_VERSION}"
+VIAddVersionKey "ProductVersion" "${GAME_VERSION}"
+VIAddVersionKey "LegalCopyright" "Dead Air"
 OutFile "${OUTPUT}"
 SetCompressor zlib
 SetCompress auto

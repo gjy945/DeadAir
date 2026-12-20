@@ -1,3 +1,4 @@
+import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -68,6 +69,10 @@ test('Level 37 高水位不能锁闸，退潮后可以。急流中站直慢行�
   wait(3.1)
   assert.ok(column(g.time, 0) < 0.31)
   send('use')
+  assert.equal(s.field.latched, true)
+  assert.equal(s.stage, 1)
+  wait(0.25)
+  send('solve', { id: g.map.zones[1].sites[0].id, value: weights(s.nonce) })
   assert.equal(s.stage, g.map.zones.findIndex((z) => z.task.type === nightType[g.idx]) + 1)
   s.incident = { kind: 'undertow', at: 0, end: 11 }
   p.gait = 3
@@ -228,4 +233,33 @@ test('六层异常有预警、可规避，越过实体墙不会隔墙报警', ()
   const last = p.strain
   nightPlayer(g, p, 0.1)
   assert.equal(p.strain, last)
+})
+
+test('浮闸配重唯一解，未锁定不能越过，队友失误与重载保留旁通进度', () => {
+  const { g, p, s, o, send, wait } = session(2, 2)
+  const other = g.players[1]
+  Object.assign(other, { x: p.x, z: p.z, yaw: p.yaw })
+  const solve = (value) => send('solve', { id: o.id, value }, other)
+  const right = weights(s.nonce)
+  solve(right)
+  assert.equal(s.stage, 1)
+  wait(3.1)
+  send('use')
+  assert.equal(s.field.latched, true)
+  const restored = new Game({ level: 2, save: record(g.snapshot()) })
+  assert.equal(restored.state.field.latched, true)
+  assert.equal(restored.state.nonce, s.nonce)
+  for (const value of [null, [], [0, 0], [-1, 3], [1.4, 2], ['1', 2], [3, 5], [0, 1, 2]]) {
+    solve(value)
+    wait(0.21)
+    assert.equal(s.stage, 1)
+  }
+  solve([...right].reverse())
+  assert.ok(g.alert > 0 && s.field.latched)
+  wait(0.21)
+  solve(right)
+  assert.equal(s.stage, 2)
+  const pairs = new Set()
+  for (let n = 0; n < 128; n++) pairs.add(weights(n).join(','))
+  assert.equal(pairs.size, 11)
 })

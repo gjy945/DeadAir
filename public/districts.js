@@ -293,7 +293,11 @@ export function record(state, id = state.host) {
     done,
     power,
     clocks,
-    field: { used: [...used], ...(field.exposed ? { exposed: true } : {}) },
+    field: {
+      used: [...used],
+      ...(field.latched ? { latched: true } : {}),
+      ...(field.exposed ? { exposed: true } : {}),
+    },
     remaining: Math.max(0, deadline - t),
   }
 }

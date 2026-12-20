@@ -1,3 +1,4 @@
+import { balanced, masses } from '../public/sluice.js'
 import { reason, sequence } from '../public/story.js'
 import { reel, approaching } from '../public/afterimage.js'
 import { startBench } from './pace.mjs'
@@ -67,6 +68,32 @@ export function remote(game, p, o, value) {
     s.redial = o.id
     hint(['低', '中', '高'][k] + '音分机已接通', 'melody', { notes: String(k + 1) })
   }
+  if (task.type === 'tide') {
+    if (value === undefined) {
+      if (!f.latched) {
+        if (!attempt(game, p, o, task)) return
+        f.latched = true
+        checkpoint(game, p, o)
+        hint('旁通阀卡住了。配重箱的锁弹开了。', 'gear')
+      }
+      startBench(game, p, o)
+      return game.panel(p, o, 'sluice')
+    }
+    if (
+      !f.latched ||
+      !Array.isArray(value) ||
+      value.length !== 2 ||
+      value[0] === value[1] ||
+      !value.every((k) => Number.isInteger(k) && k >= 0 && k < masses.length)
+    )
+      return
+    if (!balanced(s.nonce, value)) {
+      game.fail('配重失衡，回流震动了池底。')
+      game.alarm(p, true)
+      return
+    }
+    hint('铁闸落底，水面下露出一角投影片。', 'valve')
+  }
   if (task.type === 'negative') {
     if (value === undefined) {
       if (!f.exposed) {
@@ -87,6 +114,7 @@ export function remote(game, p, o, value) {
     game.say('它把一封退信留在了镜头下面。', 'tape')
   }
   const complete =
+    task.type === 'tide' ||
     task.type === 'negative' ||
     task.type === 'ring' ||
     (task.family ? operate(game, p, o, value) : attempt(game, p, o, task))
@@ -153,6 +181,7 @@ export function restore(game, v) {
     // 2.1 的表盘、过期计时与灯阵已退役。保留已核验的站点和原分区位置。
     s.field = fieldState()
     s.field.used = [...a.used]
+    if (task.type === 'tide' && a.latched === true) s.field.latched = true
     if (task.type === 'negative' && a.exposed === true) s.field.exposed = true
   }
   if (

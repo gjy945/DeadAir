@@ -135,3 +135,47 @@ test('多人追逐分别记录目标和伸臂状态，快照不广播后台轨�
   assert.equal(new Set(all.map((a) => a.focus)).size, 4)
   assert.doesNotMatch(JSON.stringify(g.snapshot()), /"(brain|history|lane|traces)"/)
 })
+
+test('溺影锁定旧水花，收紧水纹后沿原线冲刺，横向避让留出喘息时间', () => {
+  const { g, e, p } = room(2)
+  const q = { x: p.x, z: p.z }
+  const start = { x: e.x, z: e.z }
+  p.gait = 3
+  tick(g, 1)
+  assert.equal(e.intent, 'submerge')
+  const dx = p.x - e.x,
+    dz = p.z - e.z,
+    dist = Math.hypot(dx, dz)
+  const side = [1, -1]
+    .map((k) => ({ x: p.x + (k * dz * 2) / dist, z: p.z - (k * dx * 2) / dist }))
+    .find((a) => walkable(g.map, a.x, a.z) && clear(g.map, p, a))
+  assert.ok(side, '起点横移空间')
+  Object.assign(p, side)
+  tick(g, 20)
+  assert.equal(len(e, start), 0)
+  assert.equal(g.brain.dive.x, q.x)
+  assert.equal(g.brain.dive.z, q.z)
+  tick(g, 13)
+  assert.equal(e.intent, 'breach')
+  assert.ok(len(e, q) < dist)
+  tick(g, 40)
+  assert.equal(e.intent, 'surface')
+  assert.ok(len(e, q) < 0.25)
+  assert.ok(!p.down)
+})
+test('溺影能扑中原地的跑者，隔墙的水花不能锁定', () => {
+  const { g, e, p } = room(2)
+  const start = { x: p.x, z: p.z }
+  const behind = g.map.paths.find(
+    (a) => len(e, a) > 4.4 && len(e, a) < 10 && walkable(g.map, a.x, a.z) && !clear(g.map, e, a),
+  )
+  assert.ok(behind)
+  Object.assign(p, behind, { gait: 3 })
+  tick(g, 1)
+  assert.notEqual(e.intent, 'submerge')
+  Object.assign(p, start)
+  tick(g, 1)
+  assert.equal(e.intent, 'submerge')
+  for (let k = 0; k < 75 && !p.down; k++) tick(g)
+  assert.ok(p.down)
+})

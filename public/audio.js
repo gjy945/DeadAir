@@ -44,6 +44,9 @@ const steps = {
   7: ['tape', 1.31, 135],
 }
 const signals = {
+  submerge: ['water', 0.46, 148, 37, '水面凹下去了，离开刚才的水花！'],
+  breach: ['water', 1.28, 54, 194],
+  surface: ['water', 0.72, 82, 32],
   howl: ['wail', 0.73, 191, 78, '猎犬在嚎叫，避开视线。'],
   flinch: ['gear', 0.64, 165, 86, '它在退缩，现在绕开。'],
   reach: ['gear', 0.68, 103, 55, '手臂伸过来了！'],

@@ -66,6 +66,43 @@ export function strategy(g, others, seen, dt) {
     if (still) e.yaw += Math.sin(t * 5) * dt * 2
     return play('answer', still ? 0 : 1.92, still ? 'search' : 'walk')
   }
+  if (idx === 2) {
+    // 溺影记住水花的位置，潜下后就不再追着玩家转弯。扑空后留出离开的时间。
+    if (b.dive) {
+      const splash = b.dive
+      if (t < splash.launch) {
+        face(splash)
+        return play('submerge', 0, 'hunt')
+      }
+      if (t < splash.end && clear(map, e, splash)) {
+        plan.dest = splash
+        plan.direct = true
+        plan.catch = canReach && d < 0.97
+        if (plan.catch || len(e, splash) > 0.23) return play('breach', 3.34, 'hunt')
+      }
+      b.dive = null
+      b.rest = t + 1.82
+      g.huntTime = 0
+      e.pursuing = null
+      g.repath = 0
+    }
+    if (t < b.rest) return play('surface', 0, 'search')
+    if (
+      seen &&
+      chase &&
+      (seen.gait === 3 || seen.lift > 0) &&
+      t >= (b.nextDive || 0) &&
+      len(e, seen) >= 4.4 &&
+      len(e, seen) < 10.4 &&
+      clear(map, e, seen)
+    ) {
+      b.dive = { x: seen.x, z: seen.z, launch: t + 0.94, end: t + 2.24 }
+      b.nextDive = t + 7.5
+      g.repath = 0
+      face(b.dive)
+      return play('submerge', 0, 'hunt')
+    }
+  }
   const toy = g.state.rattle
   if (toy && toy.end > t && [0, 1, 2, 3, 4, 9].includes(idx) && d > 1.7 && len(e, toy) < 24) {
     if (b.toy !== toy.end) {

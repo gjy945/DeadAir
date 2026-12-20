@@ -324,7 +324,7 @@ uniform vec3 peers[3],rays[3];
 uniform int beamCount;
 uniform float clock, flash, sceneLight, exposure, mean, alarm, wet, flicker, grain, emergency, roomHeight;
 uniform int level, kind;
-uniform vec4 omen,wake[4],afterStep,beacon,blackoutCenter;
+uniform vec4 omen,undertow,wake[4],afterStep,beacon,blackoutCenter;
 uniform float alternate;
 uniform vec2 drift;
 float sat(float a){return clamp(a,0.,1.);}
@@ -462,6 +462,13 @@ void main(){
           float r=radius-age*1.54;
           grad+=abs(wake[i].w)*delta/max(.09,radius)*cos(r*24.)*exp(-9.*r*r-1.61*age)*.27;
         }
+      }
+      // 由溺影的位置和房间时钟驱动。下潜时收拢，破水时向外推开。
+      if(undertow.w!=0.){
+        vec2 v=pos.xz-undertow.xy;
+        float d=length(v), age=undertow.z;
+        float r=d-(undertow.w<0.?max(.12,2.2-2.15*age):.31+min(1.8,age*2.6));
+        grad+=v/max(.08,d)*cos(r*17.)*exp(-4.8*r*r)*undertow.w*.49;
       }
       n=normalize(vec3(-grad.x*.94,1.,-grad.y*.94));
       vec3 rd=refract(ray,n,.751);

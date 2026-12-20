@@ -1,3 +1,4 @@
+import { sluice } from './sluice.js'
 import { inspect } from './afterimage.js'
 import { recording } from './story.js'
 import { focusItem, products } from './supplies.js'
@@ -291,7 +292,7 @@ function chapters() {
       .join('') +
     '</div>'
   s += acts(
-    action('reels', '2.5　现场试玩'),
+    action('reels', '2.6　现场试玩'),
     action('archive', icon('tape') + '　遗失录音　' + tapes(log.tapes) + ' / 10', 'secondary'),
   )
   sheet(
@@ -310,7 +311,7 @@ function reels() {
     .join('')
   sheet(
     'reels',
-    'FIELD RECORDINGS　/　2.5',
+    'FIELD RECORDINGS　/　2.6',
     '现场试玩',
     '<p>选一层，再选一段录像。试玩不会写入主线存档。</p><div class="reelList reelFloors">' + labels + '</div>',
     (k) => chooseReel(+k),
@@ -341,7 +342,7 @@ function chooseReel(level) {
     .join('')
   sheet(
     'scenes',
-    'FIELD RECORDINGS　/　2.5',
+    'FIELD RECORDINGS　/　2.6',
     m.l.title,
     '<div class="reelList reelScenes">' + labels + '</div>',
     (k) => {
@@ -681,7 +682,7 @@ function receive(m) {
     if (inGame && opt.captions && (m.log != null || m.call)) logLine(m.text, m.log != null ? 11000 : 6100)
     if (inGame && m.text && !m.call && m.log == null) logLine(m.text, 4100)
     if (panel && m.text) {
-      if (panel.kind === 'reader' && m.sfx === 'alarm') panel.reject?.()
+      if (['reader', 'sluice'].includes(panel.kind) && m.sfx === 'alarm') panel.reject?.()
       const status = $('errorMsg')
       if (status && m.sfx === 'alarm') status.textContent = 'ERR  04'
     }
@@ -915,6 +916,10 @@ function puzzle(m) {
   unlock()
   panel = m
   panel.stage = state.s.stage
+  if (m.kind === 'sluice') {
+    if (map.items[m.id]?.sector !== panel.stage) return resume()
+    return sluice(panel, state.s, overlay, resume, audio, send)
+  }
   if (m.kind === 'reader') {
     if (map.items[m.id]?.sector !== panel.stage) return resume()
     return inspect(panel, state.s, overlay, resume, audio, send)
@@ -1132,7 +1137,7 @@ document.addEventListener('keydown', (e) => {
     $('enter')?.click()
     return
   }
-  if (ui === 'puzzle' && ['reader', 'bench'].includes(panel?.kind)) {
+  if (ui === 'puzzle' && ['reader', 'sluice', 'bench'].includes(panel?.kind)) {
     const k = keymap[key] || e.key
     if (!e.repeat || ['up', 'down', 'left', 'right'].includes(k)) panel.press(k)
     return
