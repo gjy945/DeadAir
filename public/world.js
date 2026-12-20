@@ -1,0 +1,637 @@
+import { statusLight } from './instruments.js'
+import { echoFoot, incidentAt, wave, encounters } from './night.js'
+import { billPhotos } from './carnival.js'
+import { Security } from './security.js'
+import { preloadRoll } from './contact.js'
+import { receiveRoomLight } from './grounding.js'
+import { fauna, species } from './fauna.js'
+import { Furniture } from './objects.js'
+import { theatre, deck } from './theatre.js'
+import { traffic, stranded } from './sedan.js'
+import { CameraRig } from './motion.js'
+import { LightingRig, lightingUniforms } from './shadows.js'
+import { Stream } from './stream.js'
+import * as T from './vendor/three.module.min.js'
+import { lighting, surfaces, random } from './surfaces.js'
+import { technician } from './technician.js'
+import { waterDepth } from './features.js'
+import { len, clear } from './levels.js'
+
+import { Optics, matchOutput } from './optics.js'
+
+const pi = Math.PI
+const cranial = new T.Vector3(),
+  impactPoint = new T.Vector3(),
+  sideVector = new T.Vector3()
+const lerp = (a, b, f) => a + (b - a) * f
+function glowTexture() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const c = canvas.getContext('2d'),
+    g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
+  for (const [s, v] of [
+    [0, 1],
+    [0.08, 0.72],
+    [0.27, 0.29],
+    [0.5, 0.102],
+    [1, 0],
+  ])
+    g.addColorStop(s, 'rgba(255,255,255,' + v + ')')
+  c.fillStyle = g
+  c.fillRect(0, 0, 128, 128)
+  return new T.CanvasTexture(canvas)
+}
+function clean(obj) {
+  obj.traverse((m) => {
+    if (m.isInstancedMesh) m.dispose()
+    if (m.isSkinnedMesh) m.skeleton?.dispose()
+    if (m.geometry && !m.isSprite) m.geometry.dispose()
+    if (m.material) {
+      if (m.material.map?.isCanvasTexture) m.material.map.dispose()
+      m.material.dispose()
+    }
+  })
+  obj.removeFromParent()
+}
+function model(scene, tex, u, variant = 0) {
+  const idx = u.level.value
+  const { root, head, front, update } = fauna(idx, tex, variant)
+  scene.add(root)
+  root.visible = false
+  if (idx === 1 || idx === 4) {
+    const shadow = new T.Mesh(
+      new T.PlaneGeometry(2.58, 2.43),
+      new T.MeshBasicMaterial({
+        map: glowTexture(),
+        color: 0x070504,
+        transparent: true,
+        opacity: 0.94,
+        depthWrite: false,
+      }),
+    )
+    shadow.rotation.x = -pi / 2
+    shadow.position.y = 0.008
+    root.add(shadow)
+  }
+  matchOutput(root)
+  receiveRoomLight(root, u)
+  if (idx === 6) root.traverse((n) => n.layers.disable(2))
+  return {
+    root,
+    head,
+    front,
+    update(p, cam, t, dt) {
+      if (!species[idx]) return
+      const cold = !root.visible || Math.hypot(p.x - root.position.x, p.z - root.position.z) > 3
+      root.visible = true
+      const k = cold || p.impact ? 1 : 1 - Math.exp(-dt * 19)
+      root.position.x = lerp(root.position.x, p.x, k)
+      root.position.z = lerp(root.position.z, p.z, k)
+      const yaw = p.intent === 'reach' ? p.bearing : p.yaw
+      const diff = yaw - root.rotation.y
+      root.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * k
+      update(p, t, dt)
+    },
+  }
+}
+
+export class World {
+  constructor(canvas) {
+    this.renderer = new T.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    })
+    this.renderer.autoClear = true
+    this.camera = new T.PerspectiveCamera(71, 1, 0.045, 72)
+    this.camera.rotation.order = 'YXZ'
+    this.mirror = new T.PerspectiveCamera()
+    this.actors = new Map()
+    this.optics = new Optics()
+    this.glow = glowTexture()
+    this.resize()
+  }
+  resize(scale = 1) {
+    const w = innerWidth,
+      h = innerHeight
+    const ultra = scale > 1,
+      changed = ultra !== this.ultra
+    this.ultra = ultra
+    const ratio = ultra
+      ? Math.min(devicePixelRatio * scale, 4096 / w, 2304 / h)
+      : Math.min(devicePixelRatio, 1.45, 2000 / w) * scale
+    this.renderer.setPixelRatio(ratio)
+    if (changed && this.scene) {
+      this.qualityReady = this.replaceSurfaces(ultra).catch((e) => console.error('切换贴图失败', e))
+    }
+    this.renderer.setSize(w, h, false)
+    this.camera.aspect = w / h
+    this.camera.updateProjectionMatrix()
+  }
+  async replaceSurfaces(ultra) {
+    const map = this.map,
+      tex = this.tex,
+      seq = (this.swapSeq = (this.swapSeq || 0) + 1)
+    if (this.hdLoaded === ultra) return
+    const next = await surfaces(map.idx, ultra)
+    if (seq !== this.swapSeq || tex !== this.tex || !this.scene || ultra !== this.ultra) {
+      Object.values(next).forEach((t) => t.dispose())
+      return
+    }
+    // 材质、已装载分块和后续工作线程共用原 Texture 引用。新图全部解码后一次替换。
+    for (const [name, t] of Object.entries(tex)) {
+      const fresh = next[name]
+      t.dispose()
+      t.source = fresh.source
+      t.anisotropy = fresh.anisotropy
+      t.wrapS = fresh.wrapS
+      t.wrapT = fresh.wrapT
+      t.needsUpdate = true
+    }
+    this.rig.ceiling.image.setSize(ultra ? 2048 : 896, ultra ? 2048 : 896)
+    this.rig.beam.image.setSize(ultra ? 1536 : 768, ultra ? 1536 : 768)
+    this.rig.weight = 0
+    if (this.rt) {
+      const width = ultra ? 1536 : map.idx === 4 ? 480 : 768
+      this.rt.setSize(width, (width * 9) / 16)
+    }
+    this.hdLoaded = ultra
+    this.u.ultra.value = Number(ultra)
+  }
+  dispose() {
+    this.circuit?.dispose()
+    this.circuit = null
+    this.rig?.dispose()
+    this.rig = null
+    this.furniture?.dispose()
+    this.furniture = null
+    this.probe?.dispose()
+    this.probe = null
+    this.stream?.dispose()
+    this.stream = null
+    if (this.paperStock) for (const t of this.paperStock.values()) t.dispose()
+    this.paperStock = null
+    this.roll = null
+    this.bills = null
+    if (this.scene) clean(this.scene)
+    this.scene = null
+    if (this.tex) for (const t of Object.values(this.tex)) t.dispose()
+    this.actors.clear()
+    this.optics.reset()
+    this.sunGrid?.dispose()
+    this.rt?.dispose()
+    this.rt = null
+  }
+  async load(map, from = map.spawn) {
+    this.dispose()
+    const ticket = (this.ticket = (this.ticket || 0) + 1)
+    const loadedHD = this.ultra
+    const [tex, roll, bills] = await Promise.all([
+      surfaces(map.idx, this.ultra),
+      preloadRoll(map.idx),
+      map.idx === 8 ? billPhotos() : [],
+    ])
+    if (ticket !== this.ticket) {
+      Object.values(tex).forEach((t) => t.dispose())
+      return
+    }
+    this.hdLoaded = loadedHD
+    this.tex = tex
+    this.roll = roll
+    this.bills = bills
+    this.paperStock = new Map()
+    this.map = map
+    const scene = (this.scene = new T.Scene()),
+      env = (this.env = lighting(map)),
+      idx = map.idx
+    env.fog = env.fog.map((c, i) => c * [0.53, 0.58, 0.59][i])
+    const fog = new T.Color(...env.fog).convertSRGBToLinear()
+    scene.background = fog
+    scene.userData.occlusion = idx === 7
+    scene.fog = new T.FogExp2(fog, 0.036)
+    this.rt = [2, 3, 4].includes(idx)
+      ? new T.WebGLRenderTarget(
+          this.ultra ? 1536 : idx === 4 ? 480 : 768,
+          this.ultra ? 864 : idx === 4 ? 270 : 432,
+        )
+      : null
+    if (env.sky) {
+      const sky = new T.DataTexture(
+        env.sky.map((v) => v * 255),
+        map.w,
+        map.h,
+        T.RedFormat,
+        T.UnsignedByteType,
+      )
+      sky.magFilter = sky.minFilter = T.LinearFilter
+      sky.needsUpdate = true
+      this.sunGrid = sky
+    } else this.sunGrid = null
+    const u = (this.u = {})
+    for (const [k, v] of Object.entries({
+      ...lightingUniforms(),
+      ultra: Number(this.ultra),
+      level: idx,
+      skylights: this.sunGrid,
+      floorSize: new T.Vector2(map.w, map.h),
+      omen: new T.Vector4(),
+      beacon: new T.Vector4(),
+      blackoutCenter: new T.Vector4(),
+      afterStep: new T.Vector4(),
+      wake: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -10, 0)),
+      drift: new T.Vector2(),
+      alternate: 0,
+      autoLamp: 0,
+      autoSource: new T.Vector3(),
+      autoDir: new T.Vector3(),
+      clock: 0,
+      flash: 0,
+      emergency: 0,
+      aim: new T.Vector3(),
+      fog: env.fog,
+      exposure: 1,
+      alarm: 0,
+      peers: Array.from({ length: 3 }, () => new T.Vector3()),
+      rays: Array.from({ length: 3 }, () => new T.Vector3()),
+      beamCount: 0,
+      wet: 0,
+      mirrorVP: new T.Matrix4(),
+      mirrorTex: null,
+      grain: 0.013,
+      sceneLight: 1,
+      flicker: 0,
+    }))
+      u[k] = { value: v }
+    this.circuit = [1, 4, 5].includes(idx) ? new Security(this, from.id) : null
+    this.theatre = idx === 8 ? theatre(this) : null
+    this.traffic = idx === 3 ? traffic(this) : null
+    this.parking = idx === 3 ? stranded(this) : null
+    this.pack = []
+    this.rig = new LightingRig(this)
+    const furniture = (this.furniture = new Furniture(this))
+    this.stream = new Stream(this)
+    this.stream.update(from, 0, map.getStage(), true)
+    this.enemy = model(scene, tex, u)
+    this.suspense = 0
+    this.beacon = new T.Group()
+    this.beacon.add(
+      new T.Mesh(new T.SphereGeometry(0.044, 16, 12), new T.MeshBasicMaterial({ color: 0xffdc97 })),
+    )
+    this.beacon.add(new T.PointLight(0xffac56, 4.6, 4, 1.7))
+    this.beacon.visible = false
+    scene.add(this.beacon)
+    this.lastAggressor = null
+    this.impact = null
+    this.caughtUntil = 0
+    this.fill = new T.HemisphereLight(0xffedcd, 0x474141, 1.34)
+    scene.add(this.fill)
+    const key = (this.key = new T.DirectionalLight(0xffe5bf, 1.54))
+    key.position.set(7, 10, 3)
+    scene.add(key)
+    this.rim = new T.DirectionalLight(0xaae1ff, 0.94)
+    this.rim.position.set(-4, 3, -6)
+    scene.add(this.rim)
+    this.torch = new T.SpotLight(0xffe4c4, 39, 16, 0.47, 0.63)
+    scene.add(this.torch, this.torch.target)
+    // 光束中的浮尘使用同一个点云，细小颗粒在低照度和手电照射下更明显。
+    const dust = new T.BufferGeometry(),
+      coords = []
+    for (let i = 0; i < 360; i++)
+      coords.push((random(i, 1) - 0.5) * 13, (random(i, 2) - 0.5) * 4, (random(i, 3) - 0.5) * 13)
+    dust.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
+    this.motes = new T.Points(
+      dust,
+      new T.PointsMaterial({
+        color: 0xffe2b1,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.1,
+        size: 0.009,
+      }),
+    )
+    this.motes.frustumCulled = false
+    scene.add(this.motes)
+    this.handheld = new CameraRig()
+    this.camera.position.set(from.x, 1.61, from.z)
+    this.camera.rotation.set(0, 0, 0, 'YXZ')
+    matchOutput(scene)
+    await Promise.all([this.stream.warm(from), furniture.ready])
+    if (ticket !== this.ticket || scene !== this.scene) return
+    furniture.update(from)
+    if (idx !== 9) {
+      // 每层只采样一次实景，柜门、护目镜与搪瓷等按粗糙度取预过滤反射。
+      const probe = (this.probe = new T.WebGLCubeRenderTarget(64, {
+        generateMipmaps: true,
+        minFilter: T.LinearMipmapLinearFilter,
+      }))
+      const view = new T.CubeCamera(0.06, 37, probe)
+      view.position.copy(this.camera.position)
+      this.enemy.root.visible = this.torch.visible = false
+      view.update(this.renderer, scene)
+      scene.environment = probe.texture
+      scene.environmentIntensity = 0.23
+    }
+    if (loadedHD !== this.ultra) await this.replaceSurfaces(this.ultra)
+    this.renderer.compile(scene, this.camera)
+    if (idx !== 9) {
+      this.torch.visible = true
+      this.renderer.compile(scene, this.camera)
+      this.circuit?.prime(from)
+      this.torch.visible = false
+    }
+  }
+  draw(p, state, t, dt, options) {
+    if (!this.scene) return
+    const { u, camera: cam, scene, env, renderer, map } = this
+    this.stream.update(p, dt, state.s.stage ?? map.getStage())
+    this.furniture?.update(p)
+    const k = 1 - Math.exp(-12 * dt),
+      lunge = !!species[map.idx] && options.motion && t < this.caughtUntil
+    this.theatre?.(p, state.s, t)
+    this.traffic?.(p, state.s, t)
+    this.parking?.(p, state.s, t, dt, options)
+    for (const effect of this.effects || []) effect(p, state.s, t, dt, options)
+    const qEvent = incidentAt(state.s, t),
+      amount = wave(qEvent, t),
+      age = qEvent ? t - qEvent.at : 0
+    const spectral = ['double', 'rounds', 'visitor', 'understudy'].includes(qEvent?.kind)
+    const shadow = echoFoot(state.s.after, t)
+    if (shadow)
+      u.afterStep.value.set(shadow.x, shadow.z, shadow.age, shadow.strength * (options.flicker ? 1 : 0.28))
+    else u.afterStep.value.w = 0
+    u.omen.value.set(qEvent?.x || 0, qEvent?.z || 0, qEvent?.rippleTime ?? age, amount * (spectral ? 0.57 : 1))
+    u.alternate.value = Number(qEvent?.kind === encounters[map.idx][1])
+    u.drift.value.set(Math.sin(qEvent?.yaw || 0), Math.cos(qEvent?.yaw || 0))
+    const lure = state.s.beacon
+    this.beacon.visible = !!lure && lure.end > t
+    if (this.beacon.visible) {
+      this.beacon.position.set(lure.x, 0.12, lure.z)
+      u.beacon.value.set(lure.x, 0.12, lure.z, Math.min(1, (lure.end - t) * 3))
+    } else u.beacon.value.w = 0
+    const entities = [state.enemy, ...(state.echoes || [])]
+    let nearest = 0,
+      distToEnemy = Infinity,
+      danger = false
+    for (const [i, e] of entities.entries()) {
+      if (!e.active) continue
+      const d = len(p, e)
+      if (d < distToEnemy) {
+        nearest = i
+        distToEnemy = d
+      }
+      if (d < 12 && e.mode === 'hunt') danger = true
+    }
+    const lead = entities[nearest]
+    const dim = map.idx === 6 && lead.active && distToEnemy < 18 && clear(map, p, lead)
+    const penumbra = u.blackoutCenter.value
+    if (dim) {
+      penumbra.x = lead.x
+      penumbra.z = lead.z
+    }
+    penumbra.w += ((dim ? 1 : 0) - penumbra.w) * (1 - Math.exp(-dt * 3))
+    let pressure = 0
+    for (const e of entities) {
+      if (!e.active || e.mode !== 'hunt' || len(e, p) > 16) continue
+      const close = 1 - Math.min(1, Math.max(0, (len(e, p) - 1.1) / 14.9))
+      pressure = Math.max(pressure, close * (clear(map, p, e) ? 1 : 0.46))
+    }
+    this.suspense ??= 0
+    this.suspense += (pressure - this.suspense) * (1 - Math.exp(-dt * (pressure > this.suspense ? 4.6 : 1.15)))
+    cam.position.x = p.x
+    cam.position.z = p.z
+    if (p.hidden != null) {
+      const o = map.items[p.hidden]
+      cam.position.x = o.x + Math.sin(o.rot) * 0.63
+      cam.position.z = o.z + Math.cos(o.rot) * 0.63
+    }
+    const filming = this.handheld.sample(cam, p, t, dt, options, lunge, danger)
+    if (map.idx === 2) cam.position.y -= waterDepth(p.x, p.z)
+    if (map.idx === 8) cam.position.y += deck(p.x, p.z)
+    filming.pressure = this.suspense
+    if (options.motion && !lunge && !options.focus) {
+      cam.rotation.z += this.suspense * 0.009 * Math.sin(t * 5.6 + Math.sin(t * 2))
+      cam.position.y += this.suspense * 0.008 * Math.sin(t * 6.17)
+    }
+    filming.rewind = qEvent?.kind === 'reverse' && options.flicker ? amount : 0
+    filming.echo = qEvent?.kind === 'reflection' ? amount : 0
+    filming.dark = map.idx === 9
+    filming.sonar = p.sonar !== false && !(p.deaf > 0)
+    filming.intensity = Math.min(1, (p.strain || 0) * 0.83)
+    filming.seam = options.flicker
+      ? Math.max(
+          p.splice || 0,
+          spectral
+            ? 0.27 * Math.max(0, 1 - Math.min(Math.abs(age - 0.35), Math.abs(qEvent.end - t - 0.2)) * 4)
+            : 0,
+        )
+      : 0
+    filming.reveal = lunge ? 1 : options.flicker ? (p.flash || 0) * 3 : 0
+    this.pack.slice(entities.length).forEach((m) => {
+      if (m) m.root.visible = false
+    })
+    this.pack[0] = this.enemy
+    for (let i = 1; i < entities.length; i++) {
+      if (entities[i].active && len(p, entities[i]) < 34 && !this.pack[i])
+        this.pack[i] = model(scene, this.tex, u, i)
+    }
+    this.lead = this.pack[nearest] || this.enemy
+    if (lunge) {
+      this.impact ??= this.lastAggressor || this.lead
+      this.lead = this.impact
+    } else {
+      this.impact = null
+      if (distToEnemy <= 7) this.lastAggressor = this.lead
+    }
+    for (let i = 0; i < this.pack.length; i++) {
+      const m = this.pack[i],
+        q = entities[i]
+      if (!m) continue
+      if (!q?.active || len(p, q) > 35) {
+        m.root.visible = false
+        continue
+      }
+      if (lunge && m === this.lead) continue
+      m.update(q, cam, t, dt)
+      m.root.position.y = map.idx === 8 ? deck(q.x, q.z) : 0
+    }
+    const fov = lunge
+      ? Math.max(67, options.fov)
+      : options.focus
+        ? Math.max(16, options.fov * 0.286)
+        : options.fov + (options.motion ? (p.gait === 3 ? 5 : 0) + this.suspense * 3.6 : 0)
+    for (const sheet of this.notes || []) {
+      const dist = cam.position.distanceTo(sheet.pos)
+      sheet.node.visible = dist < 24
+      sheet.painted.emissiveIntensity =
+        (options.focus && dist < 8 ? 0.47 : 0.146) * (state.s.blackout > 0 && !p.light ? 0.12 : 1)
+      if (sheet.print) sheet.print.lift.emissiveIntensity = sheet.painted.emissiveIntensity * 1.09
+    }
+    if (Math.abs(cam.fov - fov) > 0.02) {
+      cam.fov = lerp(cam.fov, fov, k)
+      cam.updateProjectionMatrix()
+    }
+    const aim = cam.getWorldDirection(u.aim.value)
+    const flick =
+      options.flicker &&
+      map.idx !== 2 &&
+      (t % 17.4 < 0.25 || (danger && t % 3.2 < 0.28)) &&
+      Math.sin(t * 57) > -0.14
+    if (map.idx === 2 && p.gait) {
+      const rings = u.wake.value
+      const prev = rings[0]
+      if (t < prev.z || t - prev.z > (p.gait === 3 ? 0.31 : 0.51)) {
+        const side = prev.w > 0 ? -1 : 1
+        rings.unshift(
+          rings
+            .pop()
+            .set(
+              p.x + 0.13 * side * Math.cos(p.yaw),
+              p.z - 0.13 * side * Math.sin(p.yaw),
+              t,
+              side * (p.gait === 3 ? 1 : 0.66),
+            ),
+        )
+      }
+    }
+    u.clock.value = t
+    u.flash.value =
+      map.idx === 9 ? 0 : (p.light ? 1 : 0) + (p.flash > 0 && options.flicker ? (2.3 * p.flash) / 0.26 : 0)
+    u.flicker.value = flick ? 1 : 0
+    u.exposure.value = options.bright
+    const dark = Math.min(1, (state.s.blackout || 0) * 1.5)
+    u.emergency.value = dark
+
+    u.alarm.value =
+      state.s.warning > 0 || (map.idx === 9 && state.s.open) || (map.idx === 6 && state.s.deadline > 0)
+        ? 0.46 + (options.flicker ? Math.sin(t * 4) * 0.29 : 0)
+        : 0
+    u.sceneLight.value = (flick ? 0.58 : 1 + 0.01 * Math.sin(10 * t)) * (1 - dark * 0.84)
+    this.motes.position.set(p.x + Math.sin(t * 0.18), 1.73 + Math.sin(t * 0.29) * 0.42, p.z)
+    this.motes.rotation.y = t * 0.013
+    this.motes.material.opacity = p.light ? 0.28 : dark ? 0.022 : 0.075
+    this.torch.position.copy(cam.position)
+    this.torch.target.position.copy(cam.position).add(aim)
+    this.torch.visible = map.idx !== 9 && (!!p.light || !!(p.flash && options.flicker))
+    for (const g of this.glows)
+      g.visible = cam.position.distanceToSquared(g.position) < 460 && (!g.userData.fixture || dark < 0.5)
+    for (const r of this.tracked) {
+      const { o } = r,
+        ok =
+          o.kind === 'exit'
+            ? state.s.open
+            : o.kind === 'hub'
+              ? state.s.stage >= 0
+              : o.kind === 'field'
+                ? state.s.stage > o.sector ||
+                  (state.s.stage === o.sector && state.s.field.used.includes(o.site))
+                : o.kind === 'tape'
+                  ? state.tapes & (1 << map.idx)
+                  : state.s.done.includes(o.n)
+      if (r.dot) {
+        const signal = statusLight(r, p, state.s, t, this.ultra)
+        const col = ok ? 0x6affa8 : o.kind === 'tape' ? 0x8acafa : signal
+        r.dot.material.color.setHex(col)
+        r.halo.material.color.setHex(col)
+        r.halo.material.opacity = ok ? 0.4 : 0.67 + 0.26 * Math.sin(t * 4)
+      }
+      if (r.hand) {
+        const hour = state.s.clocks[o.n - 1]
+        r.hand.rotation.z = (-hour * pi) / 6
+      }
+    }
+    if (lunge) {
+      // 对准各自的口腔、笑弧或群心。
+      const a = cam.position,
+        actor = this.lead
+      const k = Math.max(0, Math.min(1, 1 - (this.caughtUntil - t) / 0.72))
+      const contact = Math.min(1, k * 1.57)
+      const ease = contact * contact * (3 - 2 * contact)
+      const dist = 0.281 + 0.786 * (1 - ease) + 0.041 * Math.sin(k * 13.7) * (1 - k)
+      const yaw = cam.rotation.y
+      const tilt = 0.186 * Math.sin(k * 6.57 + 0.3)
+      const pose = {
+        x: a.x + aim.x * 1.05,
+        z: a.z + aim.z * 1.05,
+        yaw: yaw + tilt,
+        active: true,
+        mode: 'hunt',
+        impact: true,
+      }
+      actor.root.rotation.y = pose.yaw
+      actor.root.position.set(pose.x, a.y - 1.676, pose.z)
+      actor.update(pose, cam, t, dt)
+      actor.head.updateWorldMatrix(true, false)
+      cranial.set(0, 0, actor.front).applyMatrix4(actor.head.matrixWorld)
+      sideVector.set(Math.cos(yaw), 0, -Math.sin(yaw))
+      impactPoint
+        .copy(a)
+        .addScaledVector(aim, dist)
+        .addScaledVector(sideVector, (0.153 - 0.139 * ease) * Math.sin(k * 8.9 + 0.34))
+      impactPoint.y += 0.067 * (1 - ease) + 0.029 * Math.cos(k * 9.13)
+      actor.root.position.add(impactPoint.sub(cranial))
+      actor.root.updateMatrixWorld()
+      this.torch.position.addScaledVector(sideVector, 0.086)
+      this.torch.visible = true
+      this.torch.intensity = map.idx === 6 ? 0.04 : Math.min(2.67, dist * dist * 2.43 + 0.073)
+      filming.panic = 1
+      filming.seam = options.flicker ? 0.45 * Math.max(0, (k - 0.76) / 0.24) : 0
+    } else {
+      this.torch.intensity =
+        (p.flash > 0 && options.flicker ? p.flash * 34 : 0) +
+        Math.min(30, Math.max(1.7, Math.pow(distToEnemy - 0.31, 2) * 2.27))
+    }
+    u.beamCount.value = 0
+    for (const q of state.players)
+      if (q.id !== p.id && map.idx !== 0 && map.idx !== 2) {
+        if (q.light && q.ready && !q.down && !q.out && len(q, p) < 20 && clear(map, p, q)) {
+          const j = u.beamCount.value++
+          u.peers.value[j].set(q.x, q.low ? 0.95 : 1.38, q.z)
+          u.rays.value[j].set(
+            -Math.sin(q.yaw) * Math.cos(q.pitch),
+            Math.sin(q.pitch),
+            -Math.cos(q.yaw) * Math.cos(q.pitch),
+          )
+        }
+        if (!this.actors.has(q.id)) {
+          const actor = technician(scene, q.name, q.id, this.tex, glowTexture())
+          receiveRoomLight(actor.root, u)
+          this.actors.set(q.id, actor)
+        }
+        const peer = this.actors.get(q.id)
+        peer.update(q, cam, t, dt)
+        // 擦身时相机不穿入队友的头盔、收录机和肩部。
+        if (!q.down && len(cam.position, peer.root.position) < 0.544) peer.root.visible = false
+        if (map.idx === 8) peer.root.position.y = deck(q.x, q.z)
+      }
+    for (const [id, m] of this.actors)
+      if (!state.players.some((q) => q.id === id)) {
+        clean(m.root)
+        this.actors.delete(id)
+      }
+    u.scoutPower.value = 0
+    if (amount > 0)
+      u.sceneLight.value *= 1 - amount * [0.36, 0.49, 0.17, 0.36, 0.49, 0.44, 0.31, 0.41, 0.52, 0.1][map.idx]
+    this.rig.update(p, lead, t, dt, options)
+    this.circuit?.update(p, t, dt, options)
+    if (this.rt && options.quality >= 0.8) {
+      const mc = this.mirror
+      mc.copy(cam)
+      mc.position.y *= -1
+      mc.up.set(0, -1, 0)
+      mc.lookAt(mc.position.x + aim.x, mc.position.y - aim.y, mc.position.z + aim.z)
+      mc.updateMatrixWorld()
+      u.mirrorVP.value.multiplyMatrices(mc.projectionMatrix, mc.matrixWorldInverse)
+      for (const f of this.stream.floors) f.visible = false
+      u.mirrorTex.value = null
+      renderer.setRenderTarget(this.rt)
+      renderer.render(scene, mc)
+      renderer.setRenderTarget(null)
+      for (const f of this.stream.floors) f.visible = true
+      u.mirrorTex.value = this.rt.texture
+      u.wet.value =
+        map.idx === 2 ? (state.s.open ? 0.16 + state.s.signal * 0.187 : 0.91) : map.idx === 4 ? 0.26 : 0.32
+    } else u.wet.value = 0
+    this.optics.render(renderer, scene, cam, options.quality, t, options, filming)
+  }
+}

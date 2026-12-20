@@ -1,0 +1,371 @@
+import * as T from './vendor/three.module.min.js'
+
+// 三维场景先输出一张带深度的影像。按反投影后的米制深度采样附近遮挡，
+// 再由低分辨率亮部纹理产生荧光管和警示灯的镜头光晕。HUD 始终保持清晰。
+const vertexShader = `
+varying vec2 st;
+void main(){ st=uv; gl_Position=vec4(position.xy,0.,1.); }
+`
+const brightPass = `
+varying vec2 st;
+uniform sampler2D frame;
+uniform vec2 pixel;
+void main(){
+  vec3 c=vec3(0.);
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+    vec3 s=texture2D(frame,st+vec2(float(i),float(j))*pixel*1.8).rgb;
+    float v=max(max(s.r,s.g),s.b);
+    c+=s*smoothstep(.57,.935,v)*.1111;
+  }
+  gl_FragColor=vec4(c,1.);
+}
+`
+// 机内点测光。两张 1×1 纹理轮换保存亮度、焦距倒数和冷暖偏差，避免逐帧回读 GPU。
+const meterPass = `
+uniform sampler2D frame, zBuffer, metered;
+uniform float clipNear,clipFar,elapsed,focus;
+void main(){
+  float light=0., weight=0., warmth=0., lens=0., center=0.;
+  for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
+    vec2 d=vec2(float(i),float(j));
+    float w=1./(1.+dot(d,d)*.45);
+    vec3 s=texture2D(frame,.5+d*vec2(.183,.19)).rgb;
+    light+=w*log2(.04+dot(s,vec3(.24,.64,.12)));
+    warmth+=w*(s.r-s.b);
+    weight+=w;
+    if(i*i+j*j<=1){
+      float z=texture2D(zBuffer,.5+d*.026).x;
+      float k=(i==0&&j==0)?4.:1.;
+      lens+=k*clamp((clipFar-z*(clipFar-clipNear))/(clipNear*clipFar),.04,1.5);
+      center+=k;
+    }
+  }
+  vec3 goal=vec3(exp2(light/weight),lens/(1.5*center),.5+.5*warmth/weight);
+  vec3 old=texture2D(metered,vec2(.5)).rgb;
+  vec3 decay=exp(-elapsed*vec3(goal.r>old.r?4.4:1.45,7.+focus*12.,1.1));
+  gl_FragColor=vec4(mix(goal,old,decay),1.);
+}
+`
+const fragmentShader = `
+varying vec2 st;
+uniform sampler2D frame,zBuffer,bloom,metered;
+uniform vec2 pixel,frustum;
+uniform float clipNear,clipFar,clock,tape,panic,roll,pressure;
+uniform vec2 smear;
+uniform float blackout,echoGhost,sonar,focus,reveal,strain,seam,rewind;
+uniform int taps;
+float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+vec3 reconstruct(vec2 coord){
+  float z=texture2D(zBuffer,coord).x;
+  float distance=clipNear*clipFar/(clipFar-z*(clipFar-clipNear));
+  return vec3((coord-.5)*frustum,-1.)*distance;
+}
+float contact(vec2 uv){
+  // Lens warp lives between pixel centers. Snap to a texel before estimating the normal,
+  // otherwise the radial distortion creates moving interference rings on flat surfaces.
+  vec2 base=(floor(uv/pixel)+.5)*pixel;
+  vec3 p=reconstruct(base);
+  vec3 u0=p-reconstruct(base-vec2(pixel.x,0.)),u1=reconstruct(base+vec2(pixel.x,0.))-p;
+  vec3 v0=p-reconstruct(base-vec2(0.,pixel.y)),v1=reconstruct(base+vec2(0.,pixel.y))-p;
+  vec3 n=normalize(cross(abs(u0.z)<abs(u1.z)?u0:u1,abs(v0.z)<abs(v1.z)?v0:v1));
+  float radius=clamp(-p.z*.073,.16,.68);
+  vec2 stepSize=radius/(-p.z*frustum);
+  float phi=jitter(floor(gl_FragCoord.xy))*.71;
+  vec2 turn=vec2(cos(phi),sin(phi));
+  float shadow=0.;
+  for(int i=0;i<24;i++){
+    if(i>=taps)break;
+    float scale=(float(i)+.67)/float(taps);
+    vec2 pos=base+turn*stepSize*scale*scale;
+    vec3 delta=reconstruct((floor(clamp(pos,.001,.999)/pixel)+.5)*pixel)-p;
+    float dist=length(delta);
+    float projection=max(0.,dot(n,delta)/(dist+.001)-.18)*smoothstep(.002,.013,dist);
+    shadow+=projection*(1.-smoothstep(radius*.1,radius,dist));
+    turn=mat2(-.73737,.67549,-.67549,-.73737)*turn;
+  }
+  return 1.-min(.53,shadow*(1.97/float(taps)))*(1.-smoothstep(8.,22.,-p.z));
+}
+void main(){
+  vec2 v=(st-.5)*2.;
+  float r=dot(v,v);
+  float tick=floor(clock*25.);
+  float scan=floor(st.y*484.);
+  float rowNoise=jitter(vec2(scan,tick));
+  float weave=(rowNoise-.5)*.00016+.000075*sin(52.*st.y+clock*13.);
+  // 磁头切换扫过画面下沿，平常只保留很小的通道误差。
+  float tear=smoothstep(.969,.999,1.-st.y)*(.25+.75*panic);
+  vec2 uv=.5+(st-.5)*(1.-tape*.039*(1.6-r*.76));
+  uv.x+=tape*(weave+.0024*tear*rowNoise)+roll*(st.y-.5);
+  if(rewind>.001){
+    float tracking=fract(st.y*.83+clock*.39);
+    float drag=1.-smoothstep(.0,.067,abs(tracking-.48));
+    uv.x+=drag*rewind*(.022+.009*rowNoise);
+    uv.y+=rewind*.002*rowNoise;
+  }
+  if(seam>.01){
+    float fault=jitter(vec2(floor(st.y*27.),tick));
+    uv.x+=pow(seam,1.5)*(.017*(fault-.5)+.23*step(.83,fault));
+    uv.y=fract(uv.y+seam*seam*.53);
+  }
+  vec3 value=texture2D(frame,uv).rgb;
+  vec2 ca=(pixel*v*(.68*r+.24)+pixel*vec2(.84,0.))*tape;
+  vec3 a=texture2D(frame,uv+ca).rgb,b=texture2D(frame,uv-ca).rgb;
+  value.r=mix(value.r,a.r,.62);
+  value.b=mix(value.b,b.b,.74);
+  vec2 shift=pixel*vec2(1.54,0.);
+  vec3 skew=texture2D(frame,uv-shift).rgb*.61+texture2D(frame,uv+shift).rgb*.39;
+  vec3 blend=mix(value,skew,.38);
+  float loma=dot(value,vec3(.299,.587,.114));
+  float lumb=dot(blend,vec3(.299,.587,.114));
+  value=mix(value,blend+(loma-lumb)*.8,tape);
+  if(dot(smear,smear)>.0000004){
+    vec3 trail=texture2D(frame,uv-smear*.4).rgb*.32+texture2D(frame,uv-smear*.85).rgb*.28+
+      texture2D(frame,uv-smear*1.31).rgb*.21+texture2D(frame,uv-smear*1.67).rgb*.19;
+    value=mix(value,trail,.43);
+  }
+  if(tape>.5 && blackout<.5){
+    vec3 m=texture2D(metered,vec2(.5)).rgb;
+    float d=1./max(.6,-reconstruct(uv).z);
+    float blur=min(2.5,max(0.,abs(m.g*1.5-d)-.19)*2.25);
+    if(blur>.29){
+      vec2 dx=pixel*blur,dy=vec2(dx.x,-dx.y);
+      vec3 ring=texture2D(frame,uv+dx).rgb+texture2D(frame,uv-dx).rgb+
+                texture2D(frame,uv+dy).rgb+texture2D(frame,uv-dy).rgb;
+      value=mix(value,ring*.25,.59*smoothstep(.29,1.8,blur));
+    }
+    float gain=clamp(.32-m.r,-.23,.21)*.72;
+    value*=1.+gain*(1.-value)+vec3(-.155,.008,.178)*(m.b-.5);
+  }
+  if(taps>12){
+    // 轻微反锐化补偿镜头滤波，限制轮廓两侧的亮边。
+    vec2 hor=vec2(pixel.x*1.35,0.),ver=vec2(0.,pixel.y*1.35);
+    vec3 soft=.25*(texture2D(frame,uv-hor).rgb+texture2D(frame,uv+hor).rgb+
+                    texture2D(frame,uv-ver).rgb+texture2D(frame,uv+ver).rgb);
+    vec3 detail=texture2D(frame,uv).rgb-soft;
+    value+=clamp(detail,-.084,.084)*.31;
+  }
+  value*=contact(uv);
+  vec3 halo=texture2D(bloom,uv).rgb*.14;
+  vec2 dir=vec2(1.,0.);
+  for(int i=0;i<12;i++){
+    float dist=3.5+float(i)*2.45;
+    halo+=texture2D(bloom,uv+dir*pixel*dist).rgb*.072;
+    dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+  }
+  value+=halo*(.32+.23*tape-.25*value);
+  // 高光在感光面溢出，沿读出方向拖色。低亮度区域保留原来的黑位。
+  if(tape>.5){
+    vec3 bleed=texture2D(bloom,uv-vec2(pixel.x*16.,0.)).rgb*.62+
+               texture2D(bloom,uv-vec2(pixel.x*43.,pixel.y*1.4)).rgb*.38;
+    vec3 ghost=texture2D(bloom,.5-(uv-.5)*.76).rgb;
+    value+=bleed*vec3(.118,.065,.039)*(1.-value)+ghost*vec3(.013,.031,.025)*r;
+    value+=halo*vec3(.05,.026,.01)*smoothstep(.14,.42,halo.r);
+  }
+  float lum=dot(value,vec3(.29,.56,.15));
+  float dark=1.-smoothstep(.06,.53,lum);
+  vec3 shoulder=vec3(.025,.034,.031)*dark;
+  vec3 colorCast=mix(vec3(.90,1.02,1.03),vec3(1.04,1.023,.95),smoothstep(.08,.81,lum));
+  value=mix(value,vec3(lum),.08+.08*tape);
+  value=clamp((value-.33)*1.095+.32,0.,1.);
+  value=mix(value,value*colorCast+shoulder,tape);
+  float edgeStress=tape*pressure*smoothstep(.22,1.54,r);
+  if(edgeStress>.001){
+    vec2 offset=v*pixel*(2.+3.*pressure);
+    vec3 drag=(texture2D(frame,uv-offset).rgb+texture2D(frame,uv+offset).rgb)*.5;
+    value=mix(value,drag,.27*edgeStress);
+  }
+  value*=1.-(.071+.084*tape)*r-.235*edgeStress;
+  float noise=jitter(gl_FragCoord.xy+tick*vec2(5.13,13.28))-.5;
+  float clump=jitter(floor(gl_FragCoord.xy*.53)+tick*.71)-.5;
+  float dye=jitter(vec2(floor(gl_FragCoord.x/4.),floor(st.y*240.))+tick)-.5;
+  value+=noise*(.011+tape*(.017+dark*.036))+tape*clump*.022;
+  value+=tape*vec3(dye,-dye*.4,dye*.87)*(.009+.024*dark);
+  value+=tape*((rowNoise-.5)*.012+tear*clump*.096);
+  value*=1.-tape*.019*mod(scan,2.);
+  value+=vec3(.008,.011,.008);
+  if(blackout>.5) {
+    // 感光元件读不到可见光。手持机以声脉冲还原近处表面，远端永远是全黑。
+    vec3 q=reconstruct(uv);
+    float range=length(q);
+    vec3 n=normalize(cross(dFdx(q),dFdy(q)));
+    float grazing=1.-abs(dot(n,normalize(q)));
+    vec2 offsets=pixel*1.35;
+    float change=max(abs(q.z-reconstruct(uv+vec2(offsets.x,0.)).z),
+                     abs(q.z-reconstruct(uv-vec2(0.,offsets.y)).z));
+    float border=smoothstep(.007,.047,change/max(.5,range));
+    float fade=1.-smoothstep(2.3,9.3,range);
+    float sweep=fract((clock-range*.081)/2.83);
+    float light=.49+.51*exp(-sweep*4.9);
+    float printTone=dot(texture2D(frame,uv).rgb,vec3(.27,.61,.12));
+    float fleck=.88+.24*jitter(floor(uv/pixel*.67)+floor(tick*.29));
+    float ribbon=.019*exp(-sweep*21.);
+    float echo=(.104+.075*grazing+.273*border+.135*printTone+ribbon)*light;
+    float detail=(1.-smoothstep(1.87,4.3,range))*mix(.631,1.235,focus);
+    float sensed=echo*fleck*fade+printTone*detail;
+    vec3 pitch=vec3(.788,.933,.907)*sensed*sonar;
+    if(echoGhost>.0 && sonar>.5){
+      float phase=fract((clock-range*.097)/2.83+.41);
+      pitch+=echoGhost*fade*exp(-phase*18.)*vec3(.049,.123,.156)*(.62+border);
+    }
+    pitch*=1.-.183*r;
+    pitch+=vec3(.003,.005,.006)+(.017+.037*tape)*noise+.025*clump*tape;
+    value=mix(pitch,value,reveal);
+  }
+  if(seam>.001){
+    value=mix(value,vec3(noise+.3),seam*(.41+.47*step(.87,rowNoise)));
+  }
+  if(strain>.001){
+    float pressure=smoothstep(.04,1.47,r)*strain;
+    value=mix(value,vec3(dot(value,vec3(.21,.67,.12)))*vec3(.44,.23,.14),pressure);
+  }
+  gl_FragColor=vec4(value,1.);
+}
+`
+function quad(fragmentShader, uniforms) {
+  const scene = new T.Scene()
+  const mesh = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader, depthTest: false, depthWrite: false }),
+  )
+  mesh.frustumCulled = false
+  scene.add(mesh)
+  return scene
+}
+export class Optics {
+  constructor() {
+    this.target = new T.WebGLRenderTarget(2, 2, { depthTexture: new T.DepthTexture(2, 2, T.UnsignedIntType) })
+    this.reduced = new T.WebGLRenderTarget(2, 2, { depthBuffer: false })
+    this.history = [0, 1].map(
+      () => new T.WebGLRenderTarget(1, 1, { depthBuffer: false, type: T.UnsignedByteType }),
+    )
+    this.blockDepth = new T.ShaderMaterial({
+      vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+      fragmentShader: 'void main(){gl_FragColor=vec4(0.);}',
+      colorWrite: false,
+      depthWrite: true,
+    })
+    const u = (this.u = {
+      frame: { value: this.target.texture },
+      zBuffer: { value: this.target.depthTexture },
+      metered: { value: this.history[0].texture },
+      elapsed: { value: 0 },
+      bloom: { value: this.reduced.texture },
+      pixel: { value: new T.Vector2() },
+      frustum: { value: new T.Vector2() },
+      clipNear: { value: 0 },
+      clipFar: { value: 0 },
+      clock: { value: 0 },
+      taps: { value: 12 },
+      echoGhost: { value: 0 },
+      blackout: { value: 0 },
+      sonar: { value: 0 },
+      reveal: { value: 0 },
+      focus: { value: 0 },
+      strain: { value: 0 },
+      seam: { value: 0 },
+      rewind: { value: 0 },
+      tape: { value: 1 },
+      panic: { value: 0 },
+      pressure: { value: 0 },
+      roll: { value: 0 },
+      smear: { value: new T.Vector2() },
+    })
+    this.meter = quad(meterPass, u)
+    this.lights = quad(brightPass, { frame: u.frame, pixel: u.pixel })
+    this.composite = quad(fragmentShader, u)
+    this.size = new T.Vector2()
+    this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
+  }
+  render(renderer, scene, cam, quality, t, opt = {}, motion = {}) {
+    if (quality < 0.8 && !motion.dark && !motion.seam && !motion.intensity) {
+      renderer.render(scene, cam)
+      return
+    }
+    const { x: w, y: h } = renderer.getDrawingBufferSize(this.size)
+    this.target.setSize(w, h)
+    const divider = quality > 1 ? 3 : 5
+    this.reduced.setSize(Math.ceil(w / divider), Math.ceil(h / divider))
+    const u = this.u,
+      hy = 2 * Math.tan((cam.fov * Math.PI) / 360)
+    u.pixel.value.set(1 / w, 1 / h)
+    u.frustum.value.set(hy * cam.aspect, hy)
+    u.clipNear.value = cam.near
+    u.clipFar.value = cam.far
+    u.clock.value = t
+    u.echoGhost.value = motion.echo || 0
+    u.blackout.value = +!!motion.dark
+    u.sonar.value = +!!motion.sonar
+    u.focus.value = +!!opt.focus
+    u.strain.value = motion.intensity || 0
+    u.reveal.value = motion.reveal || 0
+    u.seam.value = motion.seam || 0
+    u.rewind.value = opt.recording === false ? 0 : motion.rewind || 0
+    u.tape.value = opt.recording === false ? 0 : 1
+    u.pressure.value = motion.pressure || 0
+    u.panic.value = opt.flicker ? motion.panic || 0 : 0
+    u.smear.value.set(motion.dx || 0, motion.dy || 0)
+    u.roll.value = motion.roll || 0
+    u.taps.value = quality > 1 ? 24 : quality === 1 ? 12 : 7
+    renderer.setRenderTarget(this.target)
+    if (scene.userData.occlusion) {
+      // 实墙和凸出的木质护墙板先只写一次深度，跳过它们后面的法线、湿度和阴影采样。
+      const background = scene.background,
+        layers = cam.layers.mask,
+        auto = renderer.autoClear
+      cam.layers.set(4)
+      scene.overrideMaterial = this.blockDepth
+      renderer.render(scene, cam)
+      scene.overrideMaterial = null
+      cam.layers.mask = layers
+      scene.background = null
+      renderer.autoClear = false
+      renderer.render(scene, cam)
+      renderer.autoClear = auto
+      scene.background = background
+    } else renderer.render(scene, cam)
+    if (u.tape.value && !motion.dark) {
+      const dt = t - this.lastMeter
+      u.elapsed.value = dt >= 0 && dt < 0.5 && opt.flicker !== false ? dt : 8
+      this.lastMeter = t
+      const [previous, next] = this.history
+      u.metered.value = previous.texture
+      renderer.setRenderTarget(next)
+      renderer.render(this.meter, this.camera)
+      u.metered.value = next.texture
+      this.history.reverse()
+    }
+    renderer.setRenderTarget(this.reduced)
+    renderer.render(this.lights, this.camera)
+    renderer.setRenderTarget(null)
+    renderer.render(this.composite, this.camera)
+  }
+  reset() {
+    this.target.dispose()
+    this.reduced.dispose()
+    this.history.forEach((rt) => rt.dispose())
+    this.lastMeter = undefined
+  }
+}
+// 静态着色器和相机合成使用同一显示色域。Three 内建材质在离屏绘制时也作一次线性转 sRGB。
+export function matchOutput(root) {
+  root.traverse((node) => {
+    const mat = node.material
+    if (
+      node.isMesh &&
+      mat &&
+      !mat.transparent &&
+      node.userData.surface !== 1 &&
+      node.userData.surface !== 2 &&
+      node.userData.surface !== 4
+    )
+      node.layers.enable(2)
+    if (!mat || mat.isShaderMaterial || mat.userData.encoded) return
+    mat.userData.encoded = true
+    mat.onBeforeCompile = (program) => {
+      program.fragmentShader = program.fragmentShader.replace(
+        '#include <colorspace_fragment>',
+        'gl_FragColor = sRGBTransferOETF(gl_FragColor);',
+      )
+    }
+  })
+}

@@ -1,0 +1,282 @@
+import { esc } from './text.js'
+import { tile, CELL, len } from './levels.js'
+const fmt = (n) => ('0' + n).slice(-2)
+const loc = (map, p) => map.district(tile(p.x), tile(p.z))?.no ?? -1
+const label = (n) => (n < 0 ? '进线厅' : fmt(n + 1) + ' 区')
+const palette = {
+  ink: '#4b554e',
+  shaft: '#52615c',
+  paper: '#e8dcbd',
+  red: '#9a341e',
+  cyan: '#1e5550',
+  amber: '#ffc961',
+  pale: '#fff7e3',
+}
+function background(map, z, full) {
+  const { core, span } = map
+  const area = map.zones[z]
+  const x0 = full ? -1 : area ? area.x - 1 : -1,
+    y0 = full ? -1 : area ? area.y - 1 : -1
+  const w = full ? map.w + 2 : area ? span + 3 : core.w + 2,
+    h = full ? map.h + 2 : area ? span + 3 : core.h + 2
+  const u = Math.max(4, Math.floor(1280 / Math.max(w, h)))
+  const sheet = document.createElement('canvas')
+  sheet.width = u * w
+  sheet.height = u * h
+  const g = sheet.getContext('2d')
+  const x = (i) => Math.round((i - x0 + 0.5) * u),
+    y = (j) => Math.round((j - y0 + 0.5) * u)
+  g.fillStyle = palette.ink
+  g.fillRect(0, 0, w * u, h * u)
+  const belongs = (i, j) => full || (map.district(i, j)?.no ?? -1) === z || map.gateByCell[j * map.w + i] >= 0
+  g.fillStyle = palette.paper
+  for (const a of map.paths) {
+    if (a.i < x0 || a.i >= x0 + w || a.j < y0 || a.j >= y0 + h || !belongs(a.i, a.j)) continue
+    g.fillRect((a.i - x0) * u, (a.j - y0) * u, u, u)
+  }
+  for (const a of map.obstacles) {
+    if (a.i < x0 || a.i >= x0 + w || a.j < y0 || a.j >= y0 + h || !belongs(a.i, a.j)) continue
+    g.fillStyle = '#848577'
+    g.fillRect((a.i - x0) * u, (a.j - y0) * u, u, u)
+    g.fillStyle = palette.shaft
+    g.fillRect((a.i - x0 + 0.14) * u, (a.j - y0 + 0.14) * u, u * 0.72, u * 0.72)
+  }
+  if (!full) {
+    g.lineWidth = 1.3
+    g.strokeStyle = '#0c414223'
+    g.beginPath()
+    for (let i = 1; i < w; i += 6) {
+      g.moveTo(i * u, 0)
+      g.lineTo(i * u, h * u)
+    }
+    for (let j = 1; j < h; j += 6) {
+      g.moveTo(0, j * u)
+      g.lineTo(w * u, j * u)
+    }
+    g.stroke()
+  }
+  return { x0, y0, u, x, y, sheet, w, h }
+}
+function symbol(g, x, y, size, name, bg, fore = palette.pale, square = false) {
+  g.save()
+  g.translate(x, y)
+  g.fillStyle = bg
+  g.strokeStyle = '#161811cd'
+  g.lineWidth = 2
+  g.beginPath()
+  if (square) g.rect(-size * 1.1, -size, size * 2.2, size * 2)
+  else g.arc(0, 0, size, 0, Math.PI * 2)
+  g.fill()
+  g.stroke()
+  g.font = 'bold ' + Math.floor(size * 1.28) + 'px sans-serif'
+  g.fillStyle = fore
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillText(name, 0, 1)
+  g.restore()
+}
+const planCache = new WeakMap()
+export function showMap(el, map, p, state, full, pad, tapes, left) {
+  const current = loc(map, p)
+  let bg = planCache.get(map)
+  if (!bg || bg.full !== full || (!full && bg.current !== current)) {
+    bg = { ...background(map, current, full), current, full }
+    planCache.set(map, bg)
+  }
+  const { x0, y0, x, y, u, w, h, sheet } = bg
+  if (el.width !== sheet.width) el.width = sheet.width
+  if (el.height !== sheet.height) el.height = sheet.height
+  const g = el.getContext('2d')
+  g.drawImage(sheet, 0, 0)
+  const s = state.s,
+    stage = s.stage,
+    task = map.zones[stage]?.task,
+    f = s.field
+  const area = map.zones[current],
+    way = area?.next || (!area && map.gates[0])
+  const r = full ? 13 : Math.max(14, Math.min(25, u * 0.64))
+  if (full) {
+    for (const z of map.zones) {
+      const k = z.no
+      g.fillStyle = k > stage ? '#475044da' : k === stage ? '#db983e63' : '#375b536a'
+      g.fillRect(x(z.x), y(z.y), z.span * u, z.span * u)
+      const cx = x(z.x + z.span * 0.5),
+        cy = y(z.y + z.span * 0.5)
+      symbol(
+        g,
+        cx,
+        cy,
+        24,
+        pad(k + 1),
+        k === stage ? '#9f381c' : k < stage ? palette.cyan : '#353b37',
+        palette.pale,
+        true,
+      )
+    }
+    symbol(
+      g,
+      x(map.core.w * 0.5 - 1),
+      y(map.core.h * 0.5 - 1),
+      19,
+      '厅',
+      stage < 0 ? palette.red : palette.cyan,
+    )
+  } else
+    for (const o of map.items) {
+      if (o.i < x0 || o.i >= x0 + w || o.j < y0 || o.j >= y0 + h || loc(map, o) !== current) continue
+      let done = s.done.includes(o.n) || (o.s === 'D' && state.tapes & (1 << map.idx))
+      if (o.kind === 'field') done = stage > o.sector || (stage === o.sector && f.used.includes(o.site))
+      const [char, c] =
+        o.s === 'U'
+          ? ['闩', s.open ? palette.cyan : palette.red]
+          : o.s === 'X'
+            ? [map.idx === 8 ? '梯' : '出', palette.cyan]
+            : o.s === 'H'
+              ? ['柜', '#53584e']
+              : o.s === 'G'
+                ? [map.idx === 3 && stage < 0 ? '锁' : '梯', '#194666']
+                : o.s === 'D'
+                  ? ['带', '#295468']
+                  : [o.kind === 'field' ? o.site + 1 : o.n, palette.red]
+      symbol(g, x(o.i), y(o.j), o.s === 'H' ? r * 0.81 : r, done ? '✓' : char, done ? '#657261' : c)
+    }
+  if (!full && map.garage && s.fleet) {
+    g.save()
+    g.fillStyle = '#823824'
+    g.strokeStyle = '#c0ab85'
+    g.lineWidth = 1
+    for (const b of map.garage.spots)
+      if (b.on && b.i >= x0 && b.i < x0 + w && b.j >= y0 && b.j < y0 + h) {
+        g.fillRect(x(b.i) - 0.43 * u, y(b.j) - 0.4 * u, u * 1.85, 0.8 * u)
+        g.strokeRect(x(b.i) - 0.16 * u, y(b.j) - 0.33 * u, u * 0.89, 0.66 * u)
+      }
+    g.restore()
+  }
+  for (const gate of map.gates) {
+    if (!full && gate !== way && gate !== area?.gate) continue
+    const active = stage >= gate.no
+    const next = full ? gate.no === stage : gate === way
+    const arrow = gate.dx > 0 ? '→' : gate.dx < 0 ? '←' : gate.dz > 0 ? '↓' : '↑'
+    symbol(
+      g,
+      x(gate.i),
+      y(gate.j),
+      full ? 13 : r + 1,
+      active ? arrow : '闸',
+      active ? (next ? '#ffca6d' : '#255754') : '#4c392c',
+      next && active ? '#322516' : '#fff4cc',
+      true,
+    )
+  }
+  if (full && s.open) {
+    symbol(g, x(map.exit.i), y(map.exit.j), 21, map.hatch ? '梯' : '出', palette.cyan)
+    if (map.hatch) symbol(g, x(map.hatch.i), y(map.hatch.j), 18, '闩', palette.cyan)
+  }
+  for (const q of state.s.pings) {
+    g.strokeStyle = '#ff5b25'
+    g.lineWidth = 4
+    g.beginPath()
+    g.arc(x(q.x / CELL - 0.5), y(q.z / CELL - 0.5), r * 1.7, 0, Math.PI * 2)
+    g.stroke()
+  }
+  for (const q of [...state.players.filter((a) => a.id !== p.id), p]) {
+    if (q.out) continue
+    g.save()
+    g.translate(x(q.x / CELL - 0.5), y(q.z / CELL - 0.5))
+    g.rotate(-q.yaw)
+    g.fillStyle = q.down ? '#b92715' : q === p ? '#ec9132' : '#3bc6b8'
+    g.strokeStyle = '#282315'
+    g.lineWidth = 3.5
+    const a = full ? 19 : r * 1.16
+    g.beginPath()
+    g.moveTo(0, -a)
+    g.lineTo(a * 0.72, a * 0.84)
+    g.lineTo(0, a * 0.51)
+    g.lineTo(-a * 0.72, a * 0.84)
+    g.closePath()
+    g.fill()
+    g.stroke()
+    g.restore()
+  }
+  if (!full)
+    for (const a of map.features.list) {
+      if (a.sector !== current) continue
+      if (a.kind === 'ward') {
+        const shut = map.features.closed[a.j * map.w + a.i]
+        g.strokeStyle = shut ? '#812e19' : '#164437'
+        g.lineWidth = shut ? 5 : 3
+        g.beginPath()
+        g.moveTo(x(a.i - 0.45 * a.dz), y(a.j - 0.45 * a.dx))
+        g.lineTo(x(a.i + 0.45 * a.dz), y(a.j + 0.45 * a.dx))
+        g.stroke()
+      } else if (['fold', 'gramophone', 'pipes'].includes(a.kind)) {
+        g.fillStyle = '#786239'
+        g.font = 'bold ' + Math.round(r * 1.11) + 'px serif'
+        g.textAlign = 'center'
+        g.fillText(a.kind === 'pipes' ? '≡' : a.kind === 'fold' ? '?' : '♪', x(a.i), y(a.j) + 5)
+      }
+    }
+  const info = full
+    ? map.zones
+        .map((z) => '<li><b>' + pad(z.no + 1) + '</b>' + z.task.name + (z.no < stage ? '　✓' : '') + '</li>')
+        .join('')
+    : (!area ? map.l.labels : area.task.labels)
+        .map((name, i) => {
+          const done = !area
+            ? s.done.includes(i + 1)
+            : current < stage || (current === stage && f.used.includes(i))
+          return '<li><b>' + pad(i + 1) + '</b>' + name + (done ? '　✓' : '') + '</li>'
+        })
+        .join('')
+  // 抄到的设备读数只留在随身图纸上。这张纸不写解法或行动指令。
+  const readings = !area
+    ? map.idx === 7
+      ? s.clocks.map((v, i) => map.l.labels[i] + '　' + v)
+      : Object.values(s.clues)
+    : current === stage
+      ? [task.title]
+      : []
+  const heading = full ? '总平面图' : !area ? '进线厅' : area.task.name
+  const team = state.solo
+    ? ''
+    : state.players
+        .map((q) => {
+          const scan =
+            area && current === stage
+              ? area.sites.map((a) => (q.scan & (1 << a.site) ? '●' : '○')).join(' ')
+              : ''
+          return (
+            '<div>' +
+            esc(q.name) +
+            '<em>' +
+            (q.out
+              ? 'OUT'
+              : q.down
+                ? '× ' + Math.ceil(q.down) + 's'
+                : q.visitor
+                  ? '—'
+                  : scan || Math.round(len(q, p)) + ' m') +
+            '</em></div>'
+          )
+        })
+        .join('')
+  return (
+    '<div class="filemark">市话局　／　' +
+    pad(map.idx + 1) +
+    '-' +
+    pad(current + 2) +
+    '</div>' +
+    '<h2>' +
+    heading +
+    '</h2><small>' +
+    map.l.title +
+    '</small><ol>' +
+    info +
+    '</ol>' +
+    (readings.length ? '<div class="clues">' + readings.map((v) => esc(v)).join('<br>') + '</div>' : '') +
+    (team ? '<aside>' + team + '</aside>' : '') +
+    '<div class="filefoot">十月十七日　　带 ' +
+    pad(tapes(state.tapes)) +
+    ' / 10</div>'
+  )
+}

@@ -1,0 +1,100 @@
+# 《失频》制作与素材授权
+
+十个 Level 的出处、作者、译者与中英文论坛链接见[层级考据](docs/层级考据.md)。层级设定的改编文字和场景设计沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 许可。四种实体的设定来自后室维基，署名和改编范围见[追逐更新](docs/追逐更新.md)，相关改编沿用 CC BY-SA 3.0。十关空间布局、市话局故事、模型动作、电话台词与谜题为本作设计。场景和追踪者在运行时由 Three.js 绘制。主菜单背景与陶瓷面具颜色贴图使用内置 imagegen 生成，见[图像资产与完整提示词](docs/cover.md)。
+
+## 音乐
+
+- [Long Note Two](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100420) — Kevin MacLeod (incompetech.com)，ISRC USUAN1100420。
+- [The Hive](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100711) — Kevin MacLeod (incompetech.com)，ISRC USUAN1100711。
+
+Both tracks are licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/). MP3 files renamed for distribution. Volume and looping are controlled in game. For the separate in-engine preview, both tracks were excerpted, faded and mixed with dialogue and effects.
+
+## 环境、脚步和人声
+
+- rubberduck 的 [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。选用 17 段原始 Ogg，包括 bell_01、door_01、door_close_02、door_open、glass_01、gong_01、machine_02、metal_03、metal_07、noise_01、paper_01、slam_03、splash_01、switch_01、weird_01、weird_03、wooden_02。
+- © 2025 Kenney，[Starter Kit FPS](https://github.com/KenneyNL/Starter-Kit-FPS/tree/main/sounds) 的 walking、land、weapon_change 三段声音，附 [MIT 许可](public/audio/KENNEY-LICENSE.txt)。
+- 六段电话和十段值班录音为原创中文台词，使用 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) 和 [ONNX 版本](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) 离线合成，随后做频带限制、底噪和磁带处理。模型页标注 Apache 2.0。生成过程见 [scripts/radio.py](scripts/radio.py)。发行包仅使用已生成的 Ogg，不需要安装语音合成器。环境嗡鸣、心跳和报时等还使用 Web Audio 实时合成。
+
+## 引擎与网络
+
+- [Three.js r180](https://threejs.org/)，含 RoundedBoxGeometry、GLTFLoader 和 BufferGeometryUtils，调整 ES 模块导入路径，附 [MIT 许可](public/vendor/THREE-LICENSE.txt)。
+- [ws](https://github.com/websockets/ws)，附 [MIT 许可](node_modules/ws/LICENSE)。
+- 发行包内的 [Node.js v22.22.1](https://nodejs.org/dist/v22.22.1/) 使用官方 x64 版本，其许可和第三方声明随运行时提供于 `runtime/LICENSE`。
+
+## 现场照片和对白复现
+
+交班单、墙面标签、戏院海报与仪器界面由本作绘制。八十张现场照片在游戏场景内拍摄，生成程序为 [scripts/prints.mjs](scripts/prints.mjs)。[scripts/showreel.mjs](scripts/showreel.mjs) 通过游戏渲染器拍摄预览片，[scripts/mix.mjs](scripts/mix.mjs) 在本地用 FFmpeg 合成声音和画面。预览片中改编的层级美术沿用 CC BY-SA 3.0，原配乐授权见上文。
+
+制作语音时使用 Python 3.11、misaki[zh] 0.9.4、onnxruntime 1.32.0、scipy 1.17.1、numpy 2.4.6、soundfile 0.14.0。将 ONNX 仓库的 `onnx/model.onnx`、`tokenizer.json`、`voices/zm_yunxi.bin`、`voices/zf_xiaobei.bin`、`voices/zf_xiaoxiao.bin` 平铺在 `.work/studio-voice` 下，按生成脚本开头的步骤运行。旧版 `voices.py` 仅保留为备用工具，2.0 安装包内的十六段对白均由 `radio.py` 生成。安装包不含模型权重、Python 或 FFmpeg。
+
+## 场景与角色材质
+
+以下 27 套 [Poly Haven](https://polyhaven.com/license) 材质按 CC0 提供。使用 1K 颜色、OpenGL 法线、环境遮蔽与粗糙度和金属度贴图，运行时调整缩放、混色、法线和光照。下载列表见 [scripts/materials.mjs](scripts/materials.mjs)。极高画质另有 25 套同源 2K 贴图，每套含颜色、OpenGL 法线、ARM 和高度。使用下载脚本的 `--ultra` 参数可从原站校验并获取，发行版已内置。
+
+| 素材原页 | 作者 |
+| --- | --- |
+| [Blue Floor Tiles 01](https://polyhaven.com/a/blue_floor_tiles_01) | Rob Tuytel |
+| [Brown Brick 02](https://polyhaven.com/a/brown_brick_02) | Rob Tuytel |
+| [Brown Leather](https://polyhaven.com/a/brown_leather) | Rob Tuytel |
+| [Ceiling Interior](https://polyhaven.com/a/ceiling_interior) | Dimitrios Savva |
+| [Concrete](https://polyhaven.com/a/concrete) | Rob Tuytel |
+| [Concrete Floor Worn 02](https://polyhaven.com/a/concrete_floor_worn_02) | Dimitrios Savva |
+| [Dark Wood](https://polyhaven.com/a/dark_wood) | Dario Barresi、Dimitrios Savva、Rico Cilliers |
+| [Decrepit Wallpaper](https://polyhaven.com/a/decrepit_wallpaper) | Rob Tuytel |
+| [Denim Fabric 05](https://polyhaven.com/a/denim_fabric_05) | colormass、Rico Cilliers |
+| [Diagonal Parquet](https://polyhaven.com/a/diagonal_parquet) | Jenelle van Heerden、Sergej Majboroda |
+| [Dirty Carpet](https://polyhaven.com/a/dirty_carpet) | Rohit Seervi |
+| [Dirty Tiles](https://polyhaven.com/a/dirty_tiles) | Matterfield、Jenelle van Heerden |
+| [Floor Tiles 08](https://polyhaven.com/a/floor_tiles_08) | Rob Tuytel |
+| [Floor Tiles 09](https://polyhaven.com/a/floor_tiles_09) | Rob Tuytel |
+| [Grey Plaster](https://polyhaven.com/a/grey_plaster) | Rob Tuytel |
+| [Grey Plaster 02](https://polyhaven.com/a/grey_plaster_02) | Rob Tuytel |
+| [Leather White](https://polyhaven.com/a/leather_white) | Rob Tuytel |
+| [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) | Rob Tuytel |
+| [Old Linoleum Flooring 01](https://polyhaven.com/a/old_linoleum_flooring_01) | Charlotte Baglioni |
+| [Old Wooden Floor 02](https://polyhaven.com/a/old_wooden_floor_02) | Charlotte Baglioni、Jenelle van Heerden |
+| [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) | Amal Kumar |
+| [Painted Worn Brick](https://polyhaven.com/a/painted_worn_brick) | Dimitrios Savva |
+| [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) | Dimitrios Savva |
+| [Rust Coarse 01](https://polyhaven.com/a/rust_coarse_01) | Dimitrios Savva、Rico Cilliers |
+| [Rusty Metal 04](https://polyhaven.com/a/rusty_metal_04) | Amal Kumar |
+| [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet) | Amal Kumar |
+| [Wood Table 001](https://polyhaven.com/a/wood_table_001) | Dimitrios Savva、Rico Cilliers |
+
+## 陈设模型
+
+下列 30 个模型来自 Poly Haven，许可为 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。[scripts/objects.mjs](scripts/objects.mjs) 将原模型和 1K 图像封装为本地 GLB。场景根据距离和遮挡实例化这些陈设。
+
+| 素材原页 | 作者 |
+| --- | --- |
+| [Cardboard Box 01](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary |
+| [Cassette Player](https://polyhaven.com/a/cassette_player) | Oday Abuzaeed |
+| [Chinese Armchair](https://polyhaven.com/a/chinese_armchair) | Kirill Sannikov |
+| [Chinese Chandelier](https://polyhaven.com/a/chinese_chandelier) | Kirill Sannikov |
+| [Chinese Sofa](https://polyhaven.com/a/chinese_sofa) | Kirill Sannikov |
+| [Drawer Cabinet](https://polyhaven.com/a/drawer_cabinet) | Ulan Cabanilla |
+| [Industrial Caged Sconce](https://polyhaven.com/a/industrial_caged_sconce) | Ulan Cabanilla |
+| [Industrial Microscope](https://polyhaven.com/a/industrial_microscope) | Lukas Walzer |
+| [Industrial Storage Cart](https://polyhaven.com/a/industrial_storage_cart) | Jule Bielitz |
+| [Industrial Wall Sconce](https://polyhaven.com/a/industrial_wall_sconce) | Ulan Cabanilla |
+| [Lantern Chandelier 01](https://polyhaven.com/a/lantern_chandelier_01) | Kirill Sannikov |
+| [Medical Box](https://polyhaven.com/a/medical_box) | Ulan Cabanilla |
+| [Metal Office Desk](https://polyhaven.com/a/metal_office_desk) | Ulan Cabanilla |
+| [Metal Toolbox](https://polyhaven.com/a/metal_toolbox) | Mateusz Sadek |
+| [Old Gas Mask](https://polyhaven.com/a/old_gas_mask) | Michał Wiśniewski |
+| [Old Military Compressor](https://polyhaven.com/a/old_military_compressor) | Brian Speight |
+| [Portable Generator](https://polyhaven.com/a/portable_generator) | James Ray Cock |
+| [Power Box 01](https://polyhaven.com/a/power_box_01) | Rico Cilliers、Yann Kervran |
+| [Security Camera 01](https://polyhaven.com/a/security_camera_01) | Alexander Otterbeck、Yann Kervran |
+| [Tool Cart](https://polyhaven.com/a/tool_cart) | Savva Zakharov |
+| [Utility Box 01](https://polyhaven.com/a/utility_box_01) | James Ray Cock |
+| [Vintage Flashlight](https://polyhaven.com/a/vintage_flashlight) | Omar M. El-Safy |
+| [Vintage Grandfather Clock 01](https://polyhaven.com/a/vintage_grandfather_clock_01) | Yann Kervran、James Ray Cock |
+| [Vintage Radio Transceiver](https://polyhaven.com/a/vintage_radio_transceiver) | Mateusz Sadek |
+| [Vintage Suitcase](https://polyhaven.com/a/vintage_suitcase) | Maximilian Schuster |
+| [Vintage Telephone Wall Clock](https://polyhaven.com/a/vintage_telephone_wall_clock) | Adrian C |
+| [Vintage Video Camera](https://polyhaven.com/a/vintage_video_camera) | James Ray Cock、Jenelle van Heerden |
+| [Wheelchair 01](https://polyhaven.com/a/wheelchair_01) | Garreth Dean |
+| [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla |
+| [Worn Metal Rack](https://polyhaven.com/a/worn_metal_rack) | Luca B |
+

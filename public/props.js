@@ -1,0 +1,737 @@
+import { instruments } from './instruments.js'
+import { fixture, deskKind } from './placement.js'
+import { filingCabinet, looseFiles, hotelLamp, wallDetail, overhead, bookcase } from './interiors.js'
+import { theatreStructure } from './theatre.js'
+import { garageDeck } from './garage.js'
+import { sedan } from './sedan.js'
+import { bathe } from './baths.js'
+import * as T from './vendor/three.module.min.js'
+import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js'
+import { CELL, center, dirs } from './levels.js'
+import { finishes, random, rgb } from './surfaces.js'
+
+const steel = 0x706e65,
+  brass = 0x9f7846,
+  iron = 0x353839,
+  rubber = 0x171819,
+  ivory = 0xc7bd9d,
+  red = 0xbb2416,
+  darkred = 0x6e1914,
+  brown = 0x694535
+const half = CELL / 2
+const num = (i) => String(i).padStart(2, '0')
+function local(b, x, z, a = 0) {
+  const c = Math.cos(a),
+    s = Math.sin(a)
+  function at(fn) {
+    return (u, y, v, w, h, d, col, turn = 0, rz = 0, rx = 0, lit = false, shade = null) =>
+      fn(x + c * u + s * v, y, z - s * u + c * v, w, h, d, col, a + turn, rz, rx, lit, shade)
+  }
+  const rounded = (x, y, z, w, h, d, col, ry, rz, rx, lit, shade) => {
+    const g = new RoundedBoxGeometry(w, h, d, 2, Math.min(0.069, Math.min(w, h, d) * 0.28))
+    b.mesh(g, x, y, z, 1, 1, 1, col, ry, rz, rx, lit, shade)
+    g.dispose()
+  }
+  return {
+    box: at(b.box),
+    round: at(rounded),
+    cyl: at(b.cyl),
+    coords: (u, v) => [x + c * u + s * v, z - s * u + c * v],
+  }
+}
+function wire(b, pts, r, color) {
+  const curve = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p)))
+  const tube = new T.TubeGeometry(curve, Math.min(100, pts.length * 4), r, 6, false)
+  b.mesh(tube, 0, 0, 0, 1, 1, 1, color)
+  tube.dispose()
+}
+export function label(
+  text,
+  x,
+  y,
+  z,
+  width,
+  height,
+  angle,
+  fg = 0xe8dec4,
+  bg = 0x293531,
+  scene,
+  sub = '',
+  opacity = 1,
+) {
+  if (scene.labels) {
+    scene.labels.push([text, x, y, z, width, height, angle, fg, bg, sub, opacity])
+    return
+  }
+  const canvas = document.createElement('canvas')
+  const w = (canvas.width = width < 0.12 ? 64 : width < 1 ? 256 : 512),
+    h = (canvas.height = Math.max(48, Math.floor((w * height) / width)))
+  const c = canvas.getContext('2d')
+  const css = (n) => '#' + n.toString(16).padStart(6, '0')
+  if (bg !== null) {
+    c.fillStyle = css(bg)
+    c.fillRect(0, 0, w, h)
+    c.strokeStyle = css(fg)
+    c.lineWidth = 2
+    c.strokeRect(7, 7, w - 14, h - 14)
+  }
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.fillStyle = css(fg)
+  c.font =
+    'bold ' +
+    Math.min(h * (sub ? 0.43 : 0.61), w / (Math.max(1, text.length) * 0.83)) +
+    'px "Microsoft YaHei",sans-serif'
+  c.fillText(text, w / 2, h * (sub ? 0.4 : 0.53), w * 0.86)
+  if (sub) {
+    c.font = 'bold ' + Math.min(34, h * 0.17) + 'px monospace'
+    c.fillText(sub, w / 2, h * 0.756, w * 0.86)
+  }
+  const tex = new T.CanvasTexture(canvas)
+  tex.colorSpace = T.SRGBColorSpace
+  tex.anisotropy = 4
+  const m = new T.Mesh(
+    new T.PlaneGeometry(width, height),
+    new T.MeshBasicMaterial({ map: tex, transparent: true, opacity, depthWrite: false }),
+  )
+  m.position.set(x, y, z)
+  m.rotation.y = angle
+  scene.add(m)
+  return m
+}
+export function dress(b, env, scene) {
+  const { h, map, idx } = env,
+    [wall, floor, wc, fc] = finishes[idx]
+  const wallRgb = rgb(wc),
+    floorRgb = rgb(fc),
+    ceilRgb = rgb(idx === 7 || idx === 8 ? 0x8c6951 : [1, 3, 6, 9].includes(idx) ? 0x767474 : 0xbfb9ad)
+  const signs = [],
+    tracked = [],
+    glows = []
+  const factory = [1, 3, 6, 9].includes(idx)
+  if (idx === 2) bathe(b, env, glows)
+  for (const { i, j, x, z } of map.paths.concat(map.obstacles)) {
+    const area = map.district(i, j)
+    const color = area ? (area.no + idx) % 4 : 0
+    const burn = idx === 5 && area?.no >= 4
+    const wallShade = burn
+      ? wallRgb.map((c, k) => c * [0.51, 0.403, 0.335][k])
+      : color === 0
+        ? wallRgb
+        : wallRgb.map(
+            (v, k) =>
+              v *
+              [
+                [1, 1, 1],
+                [0.84, 0.91, 0.89],
+                [1.04, 0.88, 0.75],
+                [0.78, 0.8, 0.83],
+              ][color][k],
+          )
+    b.surface(
+      1,
+      x,
+      0,
+      z,
+      0,
+      1,
+      0,
+      CELL,
+      CELL,
+      burn ? floorRgb.map((v) => v * 0.677) : floorRgb,
+      idx === 0 || idx === 7 ? 2.74 : 3.85,
+    )
+    if (!env.sky?.[map.w * j + i])
+      b.surface(2, x, h, z, 0, -1, 0, CELL, CELL, burn ? ceilRgb.map((v) => v * 0.466) : ceilRgb, 2.6)
+    for (const [a, c] of dirs) {
+      if (map.at(i + a, j + c) !== '#') continue
+      const px = x + a * half,
+        pz = z + c * half,
+        rot = Math.atan2(-a, -c)
+      b.surface(0, px, h / 2, pz, -a, 0, -c, CELL, h, wallShade, idx === 2 ? 2.4 : idx === 1 ? 1.67 : 3.1)
+      if (idx === 2) continue
+      const tools = local(b, px, pz, rot)
+      const { box, cyl, coords } = tools
+      box(0, 0.07, 0.023, CELL, 0.14, 0.046, factory ? iron : idx === 4 ? 0x435956 : 0x524130)
+      box(0, 0.147, 0.028, CELL, 0.015, 0.054, steel)
+      if (!factory) box(0, h - 0.035, 0.018, CELL, 0.07, 0.036, 0x8b7e68)
+      if (idx === 4 || idx === 7 || idx === 8) {
+        box(0, 0.9, 0.033, CELL, 0.105, 0.066, idx === 4 ? 0x60807a : 0x533528)
+        box(0, 0.97, 0.038, CELL, 0.025, 0.08, steel)
+      }
+      if (idx === 8 && a !== 0 && map.blank(i, j)) {
+        for (let k = 0; k < 5; k++) box(-1.25 + k * 0.52, h / 2, 0.07, 0.082, h, 0.14, 0x392120)
+        box(0, 3, 0.18, 1.5, 0.2, 0.34, 0x9f805a)
+      }
+      if (factory && c === 0) {
+        const side = idx === 2 ? 0.58 : h - 0.5
+        for (let k = 0; k < 2; k++)
+          cyl(
+            0,
+            side + k * 0.24,
+            0.17,
+            0.145,
+            CELL,
+            0.145,
+            k === 0 ? (idx === 6 ? 0x913d22 : 0x737b74) : 0x644638,
+            0,
+            Math.PI / 2,
+          )
+        box(-0.65, side + 0.12, 0.17, 0.065, 0.45, 0.245, iron)
+      }
+      if (!factory && random(i, j, 10) > 0.81) {
+        box(0.79, 0.37, 0.012, 0.115, 0.126, 0.03, ivory)
+        for (const u of [0.768, 0.812]) box(u, 0.38, 0.03, 0.013, 0.036, 0.007, iron)
+      }
+      const roll = random(i, j, a * 37 + c * 14)
+      if (wallDetail(tools, map, i, j, a, c, h, roll)) continue
+      if (roll > 0.955 && map.blank(i, j)) {
+        const [sx, sz] = coords(0, 0.039)
+        const txt = [
+          '市内电话',
+          '配  线  室',
+          '水 深 1.8 m',
+          idx === 3 ? garageDeck(map, i, j) + '  /  P' : '',
+          '请 保 持 安 静',
+          '严禁烟火',
+          '高 温',
+          '长 住 部',
+          '请勿入座',
+          '总  机',
+        ][idx]
+        signs.push(
+          label(txt, sx, 1.69, sz, 1.07, 0.33, rot, 0xc4bc9d, idx === 6 ? 0x772715 : 0x353a31, scene, '', 0.83),
+        )
+        box(0, 1.69, 0.017, 1.085, 0.35, 0.034, iron)
+      } else if (roll < 0.038 && map.blank(i, j)) {
+        // 密封门与磨砂玻璃，避免空墙看起来像没有边界。
+        box(0, 1.11, 0.027, 1.19, 2.22, 0.054, iron)
+        box(0, 1.08, 0.06, 1.05, 2.13, 0.035, idx === 7 ? brown : 0x69685c)
+        box(0, 1.59, 0.08, 0.7, 0.48, 0.03, rubber)
+        for (let j = 0; j < 8; j++) box(0, 1.39 + 0.057 * j, 0.1, 0.64, 0.039, 0.012, 0x605c4e)
+        box(0.4, 1.04, 0.109, 0.081, 0.3, 0.048, steel)
+        box(0.329, 1.08, 0.16, 0.19, 0.036, 0.05, ivory)
+      }
+      if (idx === 3 && roll < 0.16 && map.blank(i, j)) {
+        const [xx, zz] = coords(0, 0.07)
+        label(garageDeck(map, i, j), xx, 1.82, zz, 1.8, 0.8, rot, 0x8a877d, null, scene, '', 0.75)
+      }
+    }
+    if (idx === 2) continue
+    overhead(b, env, i, j, x, z)
+    if (factory && i % 3 === 0) {
+      for (let k = -1; k <= 1; k++)
+        b.cyl(x + 0.88 + k * 0.22, h - 0.31, z, 0.17, CELL, 0.17, k === 1 ? 0x90311a : steel, 0, 0, Math.PI / 2)
+      b.box(x + 0.88, h - 0.425, z, 0.87, 0.042, 0.083, iron)
+      for (const s of [-1, 1]) b.box(x + 0.88 + s * 0.407, h - 0.215, z, 0.025, 0.43, 0.035, iron)
+    }
+    if (random(i, j, 15) > 0.937 && !factory && map.at(i, j) === '.') {
+      b.box(x, h - 0.027, z, 0.61, 0.058, 0.6, 0x575952)
+      for (let k = 0; k < 9; k++) b.box(x, h - 0.06, z + 0.05 * k - 0.2, 0.54, 0.03, 0.023, 0x232624)
+    }
+    if (random(i, j, 14) > 0.934 && idx !== 2 && idx !== 7 && map.at(i, j) === '.') {
+      for (let t = 0; t < 4; t++) {
+        let xx = x + random(i, j, 9 + t) - 0.5,
+          zz = z + random(i + t, j, 3) - 0.5
+        b.box(xx, 0.005 + t * 0.001, zz, 0.21, 0.002, 0.29, t === 0 ? 0x937553 : 0xb3aa93, random(i, t) * 4)
+      }
+    }
+  }
+  // 转角柱子
+  for (const o of map.obstacles) {
+    const { i, j, x, z, s } = o
+    const { box, cyl, round } = local(b, x, z, 0)
+    const furnishing = fixture(idx, s, i, j)
+    if (furnishing) {
+      if (furnishing === 'files') filingCabinet(local(b, x, z, 0), i, j, idx, map)
+      else if (furnishing === 'library') bookcase(local(b, x, z, 0), i, j, map)
+      else if (deskKind(furnishing)) looseFiles(local(b, x, z, 0), i, j, idx, map, furnishing)
+      continue
+    }
+    if (s === 'P') {
+      const r = idx === 3 ? 0.48 : 0.59
+      for (const [dx, dz] of dirs) {
+        b.surface(0, x + dx * r, h / 2, z + dz * r, dx, 0, dz, r * 2, h, wallRgb, 3.1)
+      }
+      if (idx === 2) continue
+      box(0, 0.09, 0, 2 * r + 0.065, 0.18, 2 * r + 0.065, iron)
+      box(0, h - 0.09, 0, 2 * r + 0.08, 0.18, 2 * r + 0.08, steel)
+      if (idx === 3) {
+        box(0, 1.3, 0, 2 * r + 0.01, 0.23, 2 * r + 0.01, 0xdeb142)
+        label(garageDeck(map, i, j), x, 1.8, z + r + 0.015, 0.71, 0.49, 0, 0x9a9686, null, scene)
+      }
+    }
+    if (s === 'R') {
+      box(0, 1.18, 0, 2.4, 2.36, 1.42, iron)
+      for (let k = 0; k < 3; k++)
+        for (const t of [-1, 1]) {
+          const dx = (k - 1) * 0.78
+          for (let row = 0; row < 6; row++) {
+            const y = 0.235 + row * 0.367
+            box(dx, y, t * 0.73, 0.744, 0.343, 0.065, idx === 1 ? 0x333b39 : 0x777060)
+            if (idx === 1) {
+              box(dx, y, t * 0.77, 0.574, 0.15, 0.024, rubber)
+              box(
+                dx + 0.245,
+                y,
+                t * 0.79,
+                0.03,
+                0.026,
+                0.01,
+                random(i + k, j + row) > 0.43 ? 0xd78c43 : 0x5cbaa3,
+                0,
+                0,
+                0,
+                true,
+              )
+            } else {
+              box(dx, y, t * 0.778, 0.185, 0.09, 0.032, 0xa1a092)
+              box(dx, y - 0.089, t * 0.8, 0.26, 0.032, 0.066, iron)
+            }
+          }
+        }
+    }
+    if (s === 'T') {
+      box(0, 0.84, 0, 2.22, 0.086, 1.23, brown)
+      for (const t of [-1, 1]) box(0.84 * t, 0.42, 0, 0.41, 0.83, 1.14, 0x4a4033)
+      round(0.3, 1.18, 0, 0.66, 0.57, 0.59, ivory)
+      box(0.3, 1.18, 0.31, 0.56, 0.46, 0.03, rubber)
+      box(0.3, 1.18, 0.334, 0.49, 0.395, 0.025, 0x1a2623)
+      box(0.3, 0.91, 0.458, 0.64, 0.048, 0.26, 0xa49f86)
+      for (let k = 0; k < 4; k++)
+        box(-0.73, 0.91 + k * 0.042, -0.12, 0.35, 0.04, 0.44, k % 2 ? brown : ivory, 0.04 * k)
+    }
+    if (s === 'B') {
+      box(0, 0.61, 0, 1.17, 0.14, 2.13, steel)
+      round(0, 0.78, 0, 1.11, 0.22, 2.09, 0xbab59e)
+      round(0, 0.95, -0.69, 0.77, 0.14, 0.45, ivory)
+      box(0, 0.91, 0.31, 1.115, 0.054, 1.43, idx === 7 ? 0x916b53 : 0x738683)
+      for (const t of [-1, 1]) {
+        box(0, 0.92, t * 1.06, 1.11, 0.43, 0.056, steel)
+        for (const a of [-1, 1]) cyl(a * 0.54, 0.62, t * 1.06, 0.068, 1.25, 0.068, iron)
+      }
+    }
+    if (s === 'O' && idx !== 2) {
+      cyl(0, h * 0.44, 0, 2.15, h * 0.88, 2.15, 0x476760)
+      for (let k = 0; k < 4; k++) cyl(0, 0.26 + k * h * 0.246, 0, 2.22, 0.083, 2.22, steel)
+      cyl(0, h - 0.2, 0, 0.45, 0.42, 0.45, iron)
+      cyl(0, 1.42, 1.11, 0.34, 0.17, 0.34, iron, 0, 0, Math.PI / 2)
+      cyl(0, 1.42, 1.21, 0.27, 0.04, 0.27, ivory, 0, 0, Math.PI / 2)
+      box(0, 1.42, 1.25, 0.018, 0.19, 0.01, rubber, 0, 0.5)
+    }
+    if (s === 'A' && (idx !== 8 || i >= map.core.w - 1)) {
+      for (const dx of [-0.82, 0, 0.82]) {
+        box(dx, 0.38, 0, 0.68, 0.18, 0.68, 0x80251d)
+        box(dx, 0.79, 0.37, 0.68, 0.9, 0.19, 0x70231e, 0, 0, 0.1)
+        box(dx, 0.19, 0, 0.49, 0.38, 0.39, rubber)
+        box(dx + 0.35, 0.65, 0, 0.092, 0.08, 0.79, brown)
+      }
+    }
+    if (s === 'K' && map.at(i - 1, j) !== 'K') {
+      const color = random(i, j) > 0.5 ? 0x3f494e : 0x806f61
+      sedan(b, x + 1.3, z, color)
+    }
+  }
+  for (const l of env.lamps) {
+    if (idx === 2 || idx === 9) continue
+    const { x, z, red: em, off } = l
+    if (idx === 7) {
+      hotelLamp(local(b, x, z), h, l, glows)
+      continue
+    }
+    if (idx === 8) {
+      const far = l.i < map.core.w - 1
+      const mid = far && l.i > 5 && l.i < 17 && l.j >= 3 && l.j < 23
+      b.cyl(x, h - 0.114, z, 0.441, 0.226, 0.441, mid ? iron : brass)
+      b.cyl(x, h - 0.231, z, 0.37, 0.025, 0.37, off ? iron : mid ? 0xeaa16a : 0xffdc9d, 0, 0, 0, !off)
+      if (!off) glows.push([x, h - 0.28, z, 0xffbd74, 1.63, mid ? 0.165 : 0.282])
+      continue
+    }
+    const y = h - (factory ? 0.27 : 0.052)
+    const { box } = local(b, x, z, 0)
+    if (factory) for (const a of [-0.51, 0.51]) box(a, h - 0.12, 0, 0.021, 0.24, 0.021, iron)
+    box(0, y, 0, 1.31, 0.094, 0.637, 0x858379)
+    box(0, y - 0.052, 0, 1.254, 0.027, 0.579, 0x3b3b36)
+    const lit = em ? 0xff5734 : l.fluorescent || idx === 1 || idx === 4 ? 0xecfff9 : 0xfff9de
+    box(0, y - 0.073, 0, 1.221, 0.02, 0.532, off ? 0x707469 : em ? 0xf84924 : 0xffedc3, 0, 0, 0, !off)
+    for (let k = -1; k <= 1; k++)
+      box(0, y - 0.09, k * 0.17, 1.2, 0.024, 0.122, off ? steel : lit, 0, 0, 0, !off)
+    if (!off)
+      glows.push([
+        x,
+        y - 0.205,
+        z,
+        em ? 0xff3512 : idx === 4 || idx === 1 || idx === 2 ? 0xb1fbff : 0xffcd78,
+        2.32,
+        0.38,
+      ])
+  }
+  // 各层的固定地标。从入口就能认出不同的楼层，标牌也和地图上的地点一一对应。
+  function sign(i, j, y, width, text, sub, face = 0x304341) {
+    const x = center(i),
+      z = j * CELL
+    b.box(x, y, z, width + 0.08, 0.58, 0.13, iron)
+    for (const dx of [-1, 1]) b.box(x + dx * width * 0.38, (h + y) / 2, z, 0.022, h - y, 0.022, steel)
+    label(text, x, y, z + 0.069, width, 0.522, 0, 0xe0d5b1, face, scene, sub, 0.91)
+  }
+  if (map.landmarks) {
+    if (idx === 0) {
+      const x = center(9),
+        z = CELL * 4
+      label('市 内 长 途 电 话', x, 1.79, z + 0.018, 2.8, 0.51, 0, 0x674b2e, null, scene, '', 0.84)
+      for (let k = 0; k < 7; k++) {
+        const xx = x - 1.16 + k * 0.38
+        b.box(xx, 1.29, z + 0.031, 0.28, 0.065 + Math.abs(Math.sin(k * 1.3)) * 0.14, 0.06, 0x784d29)
+      }
+    }
+    if (idx === 1) {
+      sign(9, 8, 2.65, 2.18, '主配线架　↑', 'M D F   /   02')
+      for (let j = 0; j < 6; j++) {
+        const dz = center(9) + j * 0.083
+        wire(
+          b,
+          [
+            [center(9) - 1.33, 2.72, dz],
+            [center(9) - 0.94, 2.47 + j * 0.042, dz],
+            [center(9), 2.23 + j * 0.09, dz + 0.36],
+            [center(9) + 1.31, 2.88, dz],
+          ],
+          0.016,
+          j % 2 ? rubber : darkred,
+        )
+      }
+    }
+    if (idx === 3) {
+      sign(11, 11, 2.48, 3.1, '←　甲区　　乙区　→', 'B 2    /    P A R K I N G', 0x233137)
+      for (let i = 0; i < 4; i++) {
+        const x = center(11),
+          z = center(12 - i * 3)
+        b.box(x, 0.012, z, 0.13, 0.008, 1.22, 0xa99b77)
+        for (const s of [-1, 1]) b.box(x + s * 0.159, 0.012, z - 0.44, 0.13, 0.008, 0.57, 0xa99b77, s * 0.74)
+      }
+    }
+    if (idx === 4) {
+      const x = center(10),
+        z = 11 * CELL
+      b.box(x, 1.71, z + 0.041, 2.39, 0.69, 0.082, 0x325b52)
+      b.box(x - 0.86, 1.71, z + 0.094, 0.39, 0.12, 0.021, ivory)
+      b.box(x - 0.86, 1.71, z + 0.094, 0.12, 0.39, 0.021, ivory)
+      label(
+        '夜 间 急 诊',
+        x + 0.215,
+        1.71,
+        z + 0.101,
+        1.65,
+        0.53,
+        0,
+        0xd2ddca,
+        null,
+        scene,
+        'N I G H T   C L I N I C',
+      )
+    }
+    if (idx === 5) {
+      sign(11, 12, 2.47, 2.08, '录 音 档 案', '1 9 9 0  —  1 9 9 8', 0x49362a)
+      for (const o of map.landmarkObstacles || map.obstacles)
+        if (o.s === 'R' && o.i % 4 === 2) {
+          label('库 ' + num(o.j), o.x, 2.04, o.z + 0.636, 0.54, 0.22, 0, 0xc6b38e, 0x3f3023, scene)
+        }
+    }
+    if (idx === 6) {
+      const x = center(1),
+        z = 11 * CELL
+      label('危　险', x, 1.69, z + 0.091, 1.04, 0.49, 0, 0xdbc997, 0x751a0f, scene, 'HIGH VOLTAGE')
+      for (let j = 0; j < 11; j++)
+        b.box(x - 1 + j * 0.2, 0.84, z + 0.09, 0.099, 0.38, 0.012, j % 2 ? 0xe29829 : rubber, 0, -0.4)
+    }
+    if (idx === 7) {
+      const x = center(11),
+        z = CELL * 13
+      b.box(x, 1.72, z + 0.035, 2.28, 0.89, 0.07, 0x744724)
+      label(
+        '邮 电 招 待 所',
+        x,
+        1.72,
+        z + 0.077,
+        2.18,
+        0.81,
+        0,
+        0xeac891,
+        0x49261f,
+        scene,
+        '←  301     /     302  ·  303  →',
+      )
+      for (const d of [-1, 1]) {
+        const xx = x + d * 1.87
+        b.box(xx, 1.7, z + 0.08, 0.19, 0.45, 0.16, brown)
+        b.cyl(xx, 1.91, z + 0.25, 0.49, 0.32, 0.49, 0xdeb279, 0, 0, 0, true)
+        b.cyl(xx, 1.74, z + 0.25, 0.49, 0.027, 0.49, brown)
+        glows.push([xx, 1.94, z + 0.53, 0xffb057, 1.6, 0.51])
+      }
+    }
+    if (idx === 8) theatreStructure(b, h, scene, glows, label)
+    if (idx === 9) {
+      for (let j = 3; j <= 15; j += 3) {
+        const x = center(11),
+          z = center(j)
+        for (let k = 0; k < 6; k++) {
+          const dz = z + 0.13 * k,
+            depth = 2.39 + random(j, k) * 0.65
+          wire(
+            b,
+            [
+              [x - 1.32, h, dz],
+              [x - 0.8, depth + 0.19, dz + 0.2],
+              [x + 0.21, depth, dz - 0.18],
+              [x + 1.31, h - 0.06, dz],
+            ],
+            0.026,
+            k === 2 ? 0x812218 : rubber,
+          )
+        }
+      }
+      sign(11, 11, 2.13, 2.02, '零 号 总 机', '0 0 : 1 7 : 0 0', 0x612016)
+    }
+  }
+  for (const sign of map.markers || []) {
+    if (idx === 2 || idx === 9) continue
+    const { i, j, zone, name, style } = sign
+    const x = center(i),
+      z = center(j)
+    const num = String(zone + 1).padStart(2, '0')
+    const side = (i + j) % 3 === 0 ? Math.PI / 2 : 0
+    const y = Math.min(h - 0.43, 2.57)
+    const { box, cyl, coords } = local(b, x, z, side)
+    const paint = [0x4c6456, 0x813427, 0x484d52, 0x645a39][(idx + zone) % 4]
+    for (const t of [-1, 1]) {
+      box(t * 0.69, (y + h) / 2, 0, 0.022, h - y, 0.022, iron)
+      const [xx, zz] = coords(0, t * 0.053)
+      label(num + '   ' + name, xx, y, zz, 1.86, 0.385, side + (t === 1 ? 0 : Math.PI), 0xebdfba, paint, scene)
+    }
+    box(0, y, 0, 1.93, 0.46, 0.1, iron)
+    if (['ward', 'counter', 'office', 'cells'].includes(style)) {
+      box(0, y - 0.244, 0, 1.88, 0.026, 0.12, 0x97865a)
+      for (let k = 0; k < 5; k++) box(0.53 + k * 0.061, y + 0.23, 0, 0.027, 0.035, 0.07, rubber)
+    } else {
+      for (let k = -1; k < 2; k++) cyl(0.76 * k, h - 0.23, 0, 0.055, 0.37, 0.055, steel)
+    }
+  }
+  for (const o of map.items) {
+    if (o.kind === 'hatch' || (o.kind === 'exit' && idx === 0)) continue
+    const { box, cyl, coords, round } = local(b, o.x, o.z, o.rot)
+    const tag = (txt, y, v, w, d, fg, bg, sub = '') => {
+      const [x, z] = coords(0, v)
+      return label(txt, x, y, z, w, d, o.rot, fg, bg, scene, sub)
+    }
+    const cable = (pts, r, col) =>
+      wire(
+        b,
+        pts.map(([u, y, v]) => {
+          const [x, z] = coords(u, v)
+          return [x, y, z]
+        }),
+        r,
+        col,
+      )
+    if (o.free) box(0, 1.2, -0.15, 1.39, 2.4, 0.26, steel)
+    let t = { o }
+    tracked.push(t)
+    if (o.kind === 'exit' || o.kind === 'hub') {
+      box(0, 1.18, 0, 1.67, 2.36, 0.25, 0x302f2b)
+      for (const u of [-0.362, 0.362]) {
+        box(u, 1.117, 0.137, 0.712, 2.22, 0.079, 0x6f7366)
+        box(u, 1.13, 0.18, 0.63, 2.11, 0.02, 0x5e645a)
+        box(u, 1.64, 0.203, 0.344, 0.47, 0.057, iron)
+        box(u, 1.64, 0.234, 0.29, 0.417, 0.016, 0x1a211e)
+        box(u, 1.02, 0.24, 0.625, 0.086, 0.12, steel)
+      }
+      box(0, 2.52, 0.044, 1.23, 0.32, 0.16, iron)
+      tag(
+        o.kind === 'hub'
+          ? idx === 3
+            ? '门 禁  /  电 梯'
+            : '值 班 电 梯'
+          : idx === 8
+            ? '返 回 舞 台'
+            : '安 全 出 口   ↗',
+        2.52,
+        0.135,
+        1.15,
+        0.27,
+        0xceffda,
+        0x106049,
+      )
+      tag('Level ' + map.l.layer.number, 0.59, 0.219, 0.84, 0.23, 0xddd5ad, 0x403e36)
+      box(0.938, 1.32, 0.009, 0.25, 0.42, 0.16, iron)
+      for (let j = 0; j < 4; j++)
+        for (let i = 0; i < 3; i++) box(0.88 + i * 0.059, 1.185 + j * 0.061, 0.098, 0.045, 0.04, 0.016, ivory)
+      t.led = coords(0.94, 0.127)
+      t.y = 1.45
+      continue
+    }
+    if (o.kind === 'hide') {
+      box(0, 1.064, 0.166, 0.85, 2.125, 0.58, 0x384038)
+      box(0, 1.074, 0.47, 0.775, 2.02, 0.048, 0x646d5d)
+      for (let i = 0; i < 6; i++) box(0, 1.65 + i * 0.052, 0.51, 0.47, 0.025, 0.04, rubber)
+      box(-0.286, 1.07, 0.528, 0.049, 0.24, 0.09, steel)
+      tag('更 衣 柜', 1.38, 0.51, 0.48, 0.16, 0xddd9bc, iron)
+      continue
+    }
+    const zone = o.kind === 'field' ? map.zones[o.sector] : null
+    const role = zone?.task.type
+    const phone = o.kind === 'phone' || o.kind === 'final'
+    const tape = o.kind === 'tape' || o.kind === 'reverse' || (o.kind === 'melody' && o.n === 1)
+    // 灯盘在设备外壳与背墙之间形成的短软影。沿局部墙面坐标绘制，可以贴合朝向不同的装置。
+    const contact = (dx, y, w, h, alpha) => {
+      const [x, z] = coords(dx, -0.109)
+      const g = new T.PlaneGeometry(w, h)
+      const mat = new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: { opacity: { value: alpha } },
+        vertexShader:
+          'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:
+          'varying vec2 v;uniform float opacity;void main(){vec2 q=abs(v-.5)*2.;float d=length(max(q-vec2(.47,.52),0.));gl_FragColor=vec4(.053,.033,.015,opacity*(1.-smoothstep(.03,.47,d)));}',
+      })
+      const m = new T.Mesh(g, mat)
+      m.position.set(x, y, z)
+      m.rotation.y = o.rot
+      scene.add(m)
+    }
+    contact(0.044, 1.28, phone ? 0.83 : 1.07, tape ? 0.81 : 1.085, 0.68)
+    if (phone) contact(-0.185, 0.49, 0.32, 0.56, 0.56)
+    if (instruments(role, t, scene, { box, cyl, round, cable, coords, tag }, zone?.task)) {
+      // 现场设备沿用墙牌和灯座。
+    } else if (phone) {
+      const col = red
+      round(0, 1.39, -0.043, 0.47, 0.69, 0.169, darkred)
+      round(0, 1.41, 0.055, 0.44, 0.62, 0.134, col)
+      round(0.049, 1.396, 0.126, 0.219, 0.28, 0.029, iron)
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 4; j++) {
+          const u = -0.013 + i * 0.063,
+            y = 1.305 + j * 0.061
+          round(u, y, 0.159, 0.048, 0.044, 0.036, 0xdbc590)
+          const [x, z] = coords(u, 0.179)
+          label('123456789*0#'[(3 - j) * 3 + i], x, y, z, 0.037, 0.038, o.rot, 0x2f271a, null, scene)
+        }
+      for (const s of [-1, 1])
+        for (const k of [-1, 1]) {
+          cyl(s * 0.181, 1.41 + k * 0.24, 0.122, 0.013, 0.009, 0.013, steel, 0, 0, Math.PI / 2)
+          box(s * 0.181, 1.41 + k * 0.24, 0.128, 0.011, 0.002, 0.003, rubber, 0, s * 0.6)
+        }
+      tag('P.T.T.   MODEL  78', 1.186, 0.125, 0.234, 0.046, 0x413222, 0xb59968)
+      for (let j = 0; j < 5; j++) box(0.04, 1.581 + 0.017 * j, 0.127, 0.207, 0.009, 0.017, darkred)
+      for (const y of [1.52, 1.63]) box(-0.16, y, 0.157, 0.094, 0.041, 0.126, red)
+      const cord = [[-0.17, 1.15, 0.044]]
+      for (let k = 0; k < 48; k++)
+        cord.push([-0.18 + 0.016 * Math.sin(k * 2), 1.13 - 0.009 * k, 0.129 + 0.016 * Math.cos(k * 2)])
+      cord.push([-0.214, 0.63, 0.142], [-0.23, 0.7, 0.147])
+      cable(cord, 0.011, rubber)
+      round(-0.236, 0.544, 0.167, 0.088, 0.348, 0.087, col, 0, -0.15)
+      for (const side of [-1, 1]) {
+        cyl(-0.236 + side * 0.023, 0.544 + side * 0.14, 0.211, 0.14, 0.125, 0.14, col, 0, 0, Math.PI / 2)
+        cyl(-0.236 + side * 0.023, 0.544 + side * 0.14, 0.279, 0.109, 0.02, 0.109, darkred, 0, 0, Math.PI / 2)
+        for (let k = 0; k < 9; k++) {
+          const a = (k * Math.PI * 2) / 9
+          cyl(
+            -0.236 + side * 0.023 + Math.cos(a) * 0.033,
+            0.544 + side * 0.14 + Math.sin(a) * 0.033,
+            0.29,
+            0.009,
+            0.004,
+            0.009,
+            rubber,
+            0,
+            0,
+            Math.PI / 2,
+          )
+        }
+      }
+    } else if (o.kind === 'valve') {
+      cyl(0, h * 0.5, 0.003, 0.22, h, 0.22, steel)
+      cyl(0, 1.31, 0.1, 0.29, 0.39, 0.29, iron, 0, 0, Math.PI / 2)
+      const ring = []
+      for (let i = 0; i <= 20; i++)
+        ring.push([Math.cos((i * Math.PI) / 10) * 0.346, 1.31 + Math.sin((i * Math.PI) / 10) * 0.346, 0.32])
+      cable(ring, 0.037, red)
+      for (let i = 0; i < 3; i++) box(0, 1.31, 0.322, 0.65, 0.04, 0.04, red, 0, (i * Math.PI) / 3)
+    } else if (o.kind === 'clock') {
+      cyl(0, 1.39, 0.02, 0.76, 0.16, 0.76, brown, 0, 0, Math.PI / 2)
+      cyl(0, 1.39, 0.106, 0.668, 0.021, 0.668, ivory, 0, 0, Math.PI / 2)
+      for (let k = 0; k < 12; k++)
+        box(
+          Math.cos((k * Math.PI) / 6) * 0.295,
+          1.39 + Math.sin((k * Math.PI) / 6) * 0.295,
+          0.123,
+          0.05,
+          0.012,
+          0.012,
+          rubber,
+          0,
+          (k * Math.PI) / 6,
+        )
+      box(0, 1.539, 0.14, 0.013, 0.28, 0.018, iron)
+      const [x, z] = coords(0, 0.16)
+      t.hand = new T.Group()
+      const hand = new T.Mesh(
+        new T.BoxGeometry(0.032, 0.216, 0.017),
+        new T.MeshBasicMaterial({ color: 0x40140f }),
+      )
+      hand.position.y = 0.098
+      t.hand.add(hand)
+      t.hand.position.set(x, 1.39, z)
+      t.hand.rotation.order = 'YXZ'
+      t.hand.rotation.y = o.rot
+      scene.add(t.hand)
+    } else if (tape) {
+      round(0, 1.38, 0, 0.59, 0.435, 0.207, rubber)
+      box(0, 1.39, 0.104, 0.55, 0.386, 0.023, 0x77786d)
+      box(0, 1.437, 0.125, 0.39, 0.197, 0.027, iron)
+      for (const t of [-0.1, 0.1]) {
+        cyl(t, 1.44, 0.15, 0.16, 0.036, 0.16, ivory, 0, 0, Math.PI / 2)
+        cyl(t, 1.44, 0.175, 0.067, 0.036, 0.067, rubber, 0, 0, Math.PI / 2)
+      }
+      for (let k = 0; k < 6; k++)
+        box(-0.188 + k * 0.075, 1.253, 0.14, 0.064, 0.061, 0.06, k === 0 ? red : ivory)
+    } else {
+      box(0, 1.364, -0.021, 0.695, 0.799, 0.203, iron)
+      box(0, 1.364, 0.095, 0.629, 0.745, 0.05, o.kind === 'nurse' ? ivory : steel)
+      box(0, 1.55, 0.13, 0.457, 0.162, 0.035, rubber)
+      for (let k = 0; k < 4; k++) {
+        box(-0.18 + k * 0.12, 1.24, 0.158, 0.089, 0.186, 0.06, iron)
+        box(-0.18 + k * 0.12, 1.24, 0.202, 0.061, 0.119, 0.053, k === 0 ? red : ivory, 0, 0, -0.34)
+      }
+      cyl(0, 2.21, -0.044, 0.056, 1.4, 0.056, steel)
+      if (idx === 5 || idx === 1 || idx === 6)
+        cable(
+          [
+            [0, 0.99, 0],
+            [0, 0.64, 0.055],
+            [-0.16, 0.1, 0.19],
+            [-0.62, 0.021, 0.3],
+            [-0.9, 0.017, 0.73],
+            [-1.16, 0.016, 0.007],
+          ],
+          0.019,
+          rubber,
+        )
+    }
+    box(0, 1.955, -0.085, 0.838, 0.246, 0.072, iron)
+    tag(
+      zone ? String(o.site + 1) + '  ' + o.label : o.label,
+      1.955,
+      -0.045,
+      0.82,
+      0.231,
+      0xf6e6ba,
+      o.kind === 'tape' ? 0x62381c : darkred,
+    )
+    cyl(0, 1.799, -0.059, 0.086, 0.125, 0.086, iron, 0, 0, Math.PI / 2)
+    cyl(0, 1.799, 0.005, 0.069, 0.02, 0.069, steel, 0, 0, Math.PI / 2)
+    t.led = coords(0, 0.022)
+    t.y = 1.799
+  }
+  return { tracked, glows }
+}

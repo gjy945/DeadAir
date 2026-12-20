@@ -1,0 +1,5 @@
+同机运行两个独立的 Chrome 上下文，房主预置选关解锁进度。
+房主通过回环地址开房，队友通过主机网卡地址加入。双方进入 Level 109 · 霓虹医院。
+ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+Chrome 双人实测通过。两端均使用 1717 端口，带房号入场、WebGL 渲染、位置标记和离房同步正常，无资源异常。

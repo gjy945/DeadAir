@@ -1,0 +1,90 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+const base = new URL('../public/', import.meta.url)
+const file = (name) => readFileSync(new URL(name, base))
+const list = (name) => readdirSync(new URL(name, base))
+const credits = file('../CREDITS.md').toString()
+const hash = (data) => createHash('sha256').update(data).digest('hex')
+test('30 个本地 GLB 均有实际网格、嵌入材质和出处，不会请求站外缓冲区', () => {
+  const names = list('models').filter((n) => n.endsWith('.glb'))
+  assert.equal(names.length, 30)
+  const hashes = new Set()
+  for (const name of names) {
+    assert.ok(credits.includes('https://polyhaven.com/a/' + name.slice(0, -4) + ')'), name)
+    const b = file('models/' + name)
+    assert.equal(b.readUInt32LE(0), 0x46546c67)
+    assert.equal(b.readUInt32LE(4), 2)
+    assert.equal(b.readUInt32LE(8), b.length)
+    assert.equal(b.readUInt32LE(16), 0x4e4f534a)
+    const jsonEnd = 20 + b.readUInt32LE(12)
+    const gltf = JSON.parse(b.subarray(20, jsonEnd).toString())
+    assert.equal(b.readUInt32LE(jsonEnd + 4), 0x004e4942)
+    assert.ok(gltf.buffers.length === 1 && !gltf.buffers[0].uri)
+    assert.ok(gltf.meshes.some((m) => m.primitives.length > 0))
+    assert.ok(
+      gltf.images.length > 0 && gltf.images.every((v) => v.uri == null && Number.isInteger(v.bufferView)),
+      name,
+    )
+    for (const view of gltf.bufferViews)
+      assert.ok((view.byteOffset || 0) + view.byteLength <= gltf.buffers[0].byteLength)
+    hashes.add(hash(b))
+  }
+  assert.equal(hashes.size, names.length)
+})
+test('27 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，封面和瓷面可用', () => {
+  const mats = list('tex').filter((a) => a.endsWith('.jpg') && !/-arm\.jpg|-n\.jpg/.test(a))
+  assert.equal(mats.length, 27)
+  for (const name of mats) {
+    const id = name.slice(0, -4)
+    assert.ok(credits.includes('https://polyhaven.com/a/' + id + ')'), name)
+    for (const suffix of ['', '-arm', '-n']) {
+      const image = file('tex/' + id + suffix + '.jpg')
+      assert.equal(image.readUInt16BE(0), 0xffd8)
+      assert.ok(image.length > 4500)
+    }
+  }
+  const frames = new Set()
+  for (let level = 0; level < 10; level++)
+    for (let z = 0; z < 8; z++) {
+      const image = file('prints/' + level + '-' + z + '.jpg')
+      assert.equal(image.readUInt16BE(0), 0xffd8)
+      assert.ok(image.length > 2500)
+      frames.add(hash(image))
+    }
+  assert.equal(frames.size, 80)
+  for (const name of ['tex/porcelain.png', 'exchange.png']) assert.equal(file(name).readUInt32BE(0), 0x89504e47)
+})
+test('音乐、电话、值班录音和交互音效均已离线打包', () => {
+  const files = list('audio').filter((f) => f.endsWith('.ogg'))
+  assert.equal(files.length, 36)
+  for (const f of files) assert.equal(file('audio/' + f).toString('latin1', 0, 4), 'OggS')
+  const spoken = files.filter((s) => /^(log|call)/.test(s))
+  assert.equal(spoken.length, 16)
+  assert.equal(new Set(spoken.map((f) => hash(file('audio/' + f)))).size, 16)
+  for (const name of ['long-note-two', 'the-hive']) assert.ok(file('audio/' + name + '.mp3').length > 8000000)
+})
+test('极高画质的 25 套原生 2K 材质都有颜色、法线、ARM 和高度图', () => {
+  const names = list('tex/hd').filter((n) => n.endsWith('.jpg'))
+  assert.equal(names.length, 100)
+  const keys = names.filter((n) => !/-arm\.jpg|-n\.jpg|-height\.jpg/.test(n))
+  assert.equal(keys.length, 25)
+  for (const key of keys) {
+    const name = key.slice(0, -4)
+    assert.ok(credits.includes('https://polyhaven.com/a/' + name + ')'))
+    for (const suffix of ['', '-n', '-arm', '-height']) {
+      const jpg = file('tex/hd/' + name + suffix + '.jpg')
+      assert.equal(jpg.readUInt16BE(0), 0xffd8)
+      let cursor = 2
+      while (cursor < jpg.length - 9) {
+        const flag = jpg.readUInt16BE(cursor)
+        if (flag === 0xffc0 || flag === 0xffc2) break
+        assert.ok(flag >= 0xff00)
+        cursor += 2 + jpg.readUInt16BE(cursor + 2)
+      }
+      assert.equal(jpg.readUInt16BE(cursor + 7), 2048, name + suffix)
+      assert.ok(jpg.readUInt16BE(cursor + 5) >= 2048)
+    }
+  }
+})

@@ -1,0 +1,4886 @@
+{
+  "group": [
+    {
+      "n": 1,
+      "normal": [
+        {
+          "seed": 1717,
+          "players": 1,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1545,
+              "meters": [
+                2973
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1569,
+              "meters": [
+                3029
+              ],
+              "caught": 1,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 74
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2001,
+              "meters": [
+                3428
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 1858,
+              "meters": [
+                3457
+              ],
+              "caught": 1,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 64
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 1851,
+              "meters": [
+                4064
+              ],
+              "caught": 9,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 306
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1577,
+              "meters": [
+                3259
+              ],
+              "caught": 2,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 170
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1835,
+              "meters": [
+                4003
+              ],
+              "caught": 8,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 338
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 2089,
+              "meters": [
+                4118
+              ],
+              "caught": 1,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 41
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1704,
+              "meters": [
+                3467
+              ],
+              "caught": 1,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 106
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 2188,
+              "meters": [
+                4754
+              ],
+              "caught": 14,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 349
+            }
+          ],
+          "caught": 37,
+          "warnings": 0,
+          "revives": 0,
+          "hours": 5.061,
+          "seconds": 18219,
+          "doors": 13,
+          "pulses": 56,
+          "dodges": 29
+        },
+        {
+          "seed": 1998,
+          "players": 1,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1545,
+              "meters": [
+                2973
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1581,
+              "meters": [
+                3042
+              ],
+              "caught": 1,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 125
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2001,
+              "meters": [
+                3428
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 1910,
+              "meters": [
+                3503
+              ],
+              "caught": 2,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 50
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 1969,
+              "meters": [
+                4131
+              ],
+              "caught": 9,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 224
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1586,
+              "meters": [
+                3236
+              ],
+              "caught": 1,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 129
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1786,
+              "meters": [
+                3932
+              ],
+              "caught": 9,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 286
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 2041,
+              "meters": [
+                4032
+              ],
+              "caught": 1,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 38
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1831,
+              "meters": [
+                3642
+              ],
+              "caught": 5,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 99
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 2003,
+              "meters": [
+                4305
+              ],
+              "caught": 10,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 264
+            }
+          ],
+          "caught": 38,
+          "warnings": 0,
+          "revives": 0,
+          "hours": 5.07,
+          "seconds": 18252,
+          "doors": 13,
+          "pulses": 47,
+          "dodges": 28
+        },
+        {
+          "seed": 2006,
+          "players": 1,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1545,
+              "meters": [
+                2973
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1763,
+              "meters": [
+                3229
+              ],
+              "caught": 3,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 43
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2001,
+              "meters": [
+                3428
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 1867,
+              "meters": [
+                3471
+              ],
+              "caught": 3,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 56
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 1613,
+              "meters": [
+                3683
+              ],
+              "caught": 3,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 381
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1593,
+              "meters": [
+                3239
+              ],
+              "caught": 1,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 110
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1868,
+              "meters": [
+                4047
+              ],
+              "caught": 8,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 337
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 2019,
+              "meters": [
+                4010
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 57
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1766,
+              "meters": [
+                3575
+              ],
+              "caught": 4,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 139
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 2119,
+              "meters": [
+                4690
+              ],
+              "caught": 14,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 380
+            }
+          ],
+          "caught": 36,
+          "warnings": 0,
+          "revives": 0,
+          "hours": 5.043,
+          "seconds": 18155,
+          "doors": 13,
+          "pulses": 58,
+          "dodges": 25
+        }
+      ],
+      "fast": {
+        "seed": 1717,
+        "players": 1,
+        "style": "fast",
+        "tapes": false,
+        "levels": [
+          {
+            "floor": 1,
+            "level": 0,
+            "seconds": 956,
+            "meters": [
+              2988
+            ],
+            "caught": 0,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 0
+          },
+          {
+            "floor": 2,
+            "level": 3,
+            "seconds": 1021,
+            "meters": [
+              3144
+            ],
+            "caught": 4,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 117
+          },
+          {
+            "floor": 3,
+            "level": 37,
+            "seconds": 1256,
+            "meters": [
+              3440
+            ],
+            "caught": 0,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 0
+          },
+          {
+            "floor": 4,
+            "level": 35,
+            "seconds": 1286,
+            "meters": [
+              3823
+            ],
+            "caught": 7,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 68
+          },
+          {
+            "floor": 5,
+            "level": 109,
+            "seconds": 1238,
+            "meters": [
+              3864
+            ],
+            "caught": 4,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 305
+          },
+          {
+            "floor": 6,
+            "level": 115,
+            "seconds": 1048,
+            "meters": [
+              3280
+            ],
+            "caught": 1,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 121
+          },
+          {
+            "floor": 7,
+            "level": 2,
+            "seconds": 1257,
+            "meters": [
+              3918
+            ],
+            "caught": 6,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 222
+          },
+          {
+            "floor": 8,
+            "level": 5,
+            "seconds": 1300,
+            "meters": [
+              4060
+            ],
+            "caught": 2,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 25
+          },
+          {
+            "floor": 9,
+            "level": 74,
+            "seconds": 1152,
+            "meters": [
+              3596
+            ],
+            "caught": 4,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 25
+          },
+          {
+            "floor": 10,
+            "level": 6,
+            "seconds": 1267,
+            "meters": [
+              3947
+            ],
+            "caught": 7,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 248
+          }
+        ],
+        "caught": 35,
+        "warnings": 0,
+        "revives": 0,
+        "hours": 3.273,
+        "seconds": 11782,
+        "doors": 13,
+        "pulses": 35,
+        "dodges": 19
+      }
+    },
+    {
+      "n": 2,
+      "normal": [
+        {
+          "seed": 1717,
+          "players": 2,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1546,
+              "meters": [
+                2973,
+                2973
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1734,
+              "meters": [
+                3109,
+                3131
+              ],
+              "caught": 12,
+              "revives": 8,
+              "wait": 179,
+              "hunt": 122
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2002,
+              "meters": [
+                3428,
+                3428
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 1865,
+              "meters": [
+                3467,
+                3447
+              ],
+              "caught": 14,
+              "revives": 13,
+              "wait": 20,
+              "hunt": 92
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 1735,
+              "meters": [
+                3603,
+                3605
+              ],
+              "caught": 11,
+              "revives": 9,
+              "wait": 90,
+              "hunt": 650
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1748,
+              "meters": [
+                3218,
+                3479
+              ],
+              "caught": 7,
+              "revives": 1,
+              "wait": 203,
+              "hunt": 309
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1827,
+              "meters": [
+                3605,
+                3697
+              ],
+              "caught": 20,
+              "revives": 10,
+              "wait": 127,
+              "hunt": 295
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 2080,
+              "meters": [
+                4091,
+                4093
+              ],
+              "caught": 10,
+              "revives": 7,
+              "wait": 29,
+              "hunt": 113
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1733,
+              "meters": [
+                3441,
+                3476
+              ],
+              "caught": 4,
+              "revives": 1,
+              "wait": 60,
+              "hunt": 279
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 2243,
+              "meters": [
+                4329,
+                4148
+              ],
+              "caught": 25,
+              "revives": 7,
+              "wait": 373,
+              "hunt": 412
+            }
+          ],
+          "caught": 103,
+          "warnings": 0,
+          "revives": 56,
+          "hours": 5.143,
+          "seconds": 18513,
+          "doors": 13,
+          "pulses": 79,
+          "dodges": 55
+        },
+        {
+          "seed": 1998,
+          "players": 2,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1546,
+              "meters": [
+                2973,
+                2973
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1711,
+              "meters": [
+                2964,
+                3148
+              ],
+              "caught": 9,
+              "revives": 5,
+              "wait": 161,
+              "hunt": 105
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2002,
+              "meters": [
+                3428,
+                3428
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 2007,
+              "meters": [
+                3445,
+                3643
+              ],
+              "caught": 17,
+              "revives": 12,
+              "wait": 97,
+              "hunt": 46
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 1835,
+              "meters": [
+                3603,
+                3822
+              ],
+              "caught": 10,
+              "revives": 2,
+              "wait": 109,
+              "hunt": 765
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1627,
+              "meters": [
+                3274,
+                3209
+              ],
+              "caught": 4,
+              "revives": 2,
+              "wait": 62,
+              "hunt": 295
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1839,
+              "meters": [
+                3653,
+                3741
+              ],
+              "caught": 26,
+              "revives": 14,
+              "wait": 177,
+              "hunt": 320
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 1974,
+              "meters": [
+                4008,
+                4009
+              ],
+              "caught": 12,
+              "revives": 12,
+              "wait": 0,
+              "hunt": 123
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1796,
+              "meters": [
+                3546,
+                3445
+              ],
+              "caught": 6,
+              "revives": 0,
+              "wait": 156,
+              "hunt": 358
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 2063,
+              "meters": [
+                4194,
+                4043
+              ],
+              "caught": 23,
+              "revives": 8,
+              "wait": 227,
+              "hunt": 421
+            }
+          ],
+          "caught": 107,
+          "warnings": 0,
+          "revives": 55,
+          "hours": 5.111,
+          "seconds": 18400,
+          "doors": 13,
+          "pulses": 78,
+          "dodges": 52
+        },
+        {
+          "seed": 2006,
+          "players": 2,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1546,
+              "meters": [
+                2973,
+                2973
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1709,
+              "meters": [
+                3077,
+                3109
+              ],
+              "caught": 7,
+              "revives": 3,
+              "wait": 137,
+              "hunt": 106
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2002,
+              "meters": [
+                3428,
+                3428
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 1811,
+              "meters": [
+                3426,
+                3422
+              ],
+              "caught": 12,
+              "revives": 12,
+              "wait": 0,
+              "hunt": 142
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 1819,
+              "meters": [
+                3732,
+                3680
+              ],
+              "caught": 7,
+              "revives": 1,
+              "wait": 226,
+              "hunt": 629
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1580,
+              "meters": [
+                3211,
+                3207
+              ],
+              "caught": 3,
+              "revives": 2,
+              "wait": 19,
+              "hunt": 240
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1808,
+              "meters": [
+                3823,
+                3588
+              ],
+              "caught": 24,
+              "revives": 11,
+              "wait": 92,
+              "hunt": 373
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 2037,
+              "meters": [
+                4055,
+                3999
+              ],
+              "caught": 6,
+              "revives": 5,
+              "wait": 51,
+              "hunt": 113
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 2068,
+              "meters": [
+                4088,
+                3592
+              ],
+              "caught": 12,
+              "revives": 0,
+              "wait": 264,
+              "hunt": 298
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 1986,
+              "meters": [
+                4145,
+                3932
+              ],
+              "caught": 24,
+              "revives": 12,
+              "wait": 59,
+              "hunt": 349
+            }
+          ],
+          "caught": 95,
+          "warnings": 0,
+          "revives": 46,
+          "hours": 5.101,
+          "seconds": 18364,
+          "doors": 13,
+          "pulses": 82,
+          "dodges": 58
+        }
+      ],
+      "fast": {
+        "seed": 1717,
+        "players": 2,
+        "style": "fast",
+        "tapes": false,
+        "levels": [
+          {
+            "floor": 1,
+            "level": 0,
+            "seconds": 956,
+            "meters": [
+              2988,
+              2989
+            ],
+            "caught": 0,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 0
+          },
+          {
+            "floor": 2,
+            "level": 3,
+            "seconds": 984,
+            "meters": [
+              3041,
+              3039
+            ],
+            "caught": 10,
+            "revives": 10,
+            "wait": 0,
+            "hunt": 308
+          },
+          {
+            "floor": 3,
+            "level": 37,
+            "seconds": 1256,
+            "meters": [
+              3440,
+              3441
+            ],
+            "caught": 0,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 0
+          },
+          {
+            "floor": 4,
+            "level": 35,
+            "seconds": 1150,
+            "meters": [
+              3433,
+              3431
+            ],
+            "caught": 10,
+            "revives": 10,
+            "wait": 0,
+            "hunt": 131
+          },
+          {
+            "floor": 5,
+            "level": 109,
+            "seconds": 1157,
+            "meters": [
+              3625,
+              3622
+            ],
+            "caught": 4,
+            "revives": 4,
+            "wait": 0,
+            "hunt": 442
+          },
+          {
+            "floor": 6,
+            "level": 115,
+            "seconds": 1034,
+            "meters": [
+              3235,
+              3235
+            ],
+            "caught": 1,
+            "revives": 1,
+            "wait": 0,
+            "hunt": 256
+          },
+          {
+            "floor": 7,
+            "level": 2,
+            "seconds": 1118,
+            "meters": [
+              3503,
+              3503
+            ],
+            "caught": 15,
+            "revives": 15,
+            "wait": 0,
+            "hunt": 335
+          },
+          {
+            "floor": 8,
+            "level": 5,
+            "seconds": 1287,
+            "meters": [
+              4026,
+              4028
+            ],
+            "caught": 8,
+            "revives": 8,
+            "wait": 0,
+            "hunt": 128
+          },
+          {
+            "floor": 9,
+            "level": 74,
+            "seconds": 1096,
+            "meters": [
+              3429,
+              3430
+            ],
+            "caught": 3,
+            "revives": 3,
+            "wait": 0,
+            "hunt": 230
+          },
+          {
+            "floor": 10,
+            "level": 6,
+            "seconds": 1244,
+            "meters": [
+              3865,
+              3797
+            ],
+            "caught": 11,
+            "revives": 10,
+            "wait": 0,
+            "hunt": 259
+          }
+        ],
+        "caught": 62,
+        "warnings": 0,
+        "revives": 61,
+        "hours": 3.134,
+        "seconds": 11281,
+        "doors": 13,
+        "pulses": 52,
+        "dodges": 36
+      }
+    },
+    {
+      "n": 3,
+      "normal": [
+        {
+          "seed": 1717,
+          "players": 3,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1546,
+              "meters": [
+                2973,
+                2973,
+                2974
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1536,
+              "meters": [
+                3023,
+                3013,
+                3009
+              ],
+              "caught": 20,
+              "revives": 20,
+              "wait": 11,
+              "hunt": 217
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2002,
+              "meters": [
+                3428,
+                3428,
+                3429
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 2096,
+              "meters": [
+                3509,
+                3488,
+                3666
+              ],
+              "caught": 38,
+              "revives": 30,
+              "wait": 208,
+              "hunt": 173
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 2168,
+              "meters": [
+                3575,
+                4348,
+                3737
+              ],
+              "caught": 26,
+              "revives": 10,
+              "wait": 550,
+              "hunt": 862
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1667,
+              "meters": [
+                3353,
+                3339,
+                3340
+              ],
+              "caught": 5,
+              "revives": 2,
+              "wait": 101,
+              "hunt": 364
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1873,
+              "meters": [
+                3565,
+                3746,
+                3842
+              ],
+              "caught": 41,
+              "revives": 25,
+              "wait": 269,
+              "hunt": 416
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 1978,
+              "meters": [
+                3995,
+                4004,
+                3996
+              ],
+              "caught": 13,
+              "revives": 13,
+              "wait": 10,
+              "hunt": 150
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1773,
+              "meters": [
+                3445,
+                3403,
+                3404
+              ],
+              "caught": 10,
+              "revives": 7,
+              "wait": 131,
+              "hunt": 373
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 2076,
+              "meters": [
+                3923,
+                3826,
+                4223
+              ],
+              "caught": 38,
+              "revives": 25,
+              "wait": 183,
+              "hunt": 513
+            }
+          ],
+          "caught": 191,
+          "warnings": 0,
+          "revives": 132,
+          "hours": 5.199,
+          "seconds": 18715,
+          "doors": 13,
+          "pulses": 82,
+          "dodges": 84
+        },
+        {
+          "seed": 1998,
+          "players": 3,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1546,
+              "meters": [
+                2973,
+                2973,
+                2974
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1689,
+              "meters": [
+                3007,
+                3192,
+                3043
+              ],
+              "caught": 23,
+              "revives": 17,
+              "wait": 212,
+              "hunt": 326
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2002,
+              "meters": [
+                3428,
+                3428,
+                3429
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 1859,
+              "meters": [
+                3439,
+                3422,
+                3436
+              ],
+              "caught": 24,
+              "revives": 23,
+              "wait": 19,
+              "hunt": 108
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 1921,
+              "meters": [
+                3692,
+                3861,
+                3621
+              ],
+              "caught": 25,
+              "revives": 11,
+              "wait": 250,
+              "hunt": 908
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1602,
+              "meters": [
+                3213,
+                3249,
+                3195
+              ],
+              "caught": 4,
+              "revives": 1,
+              "wait": 87,
+              "hunt": 395
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1759,
+              "meters": [
+                3624,
+                3556,
+                3694
+              ],
+              "caught": 37,
+              "revives": 32,
+              "wait": 94,
+              "hunt": 395
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 2016,
+              "meters": [
+                4000,
+                4063,
+                4025
+              ],
+              "caught": 20,
+              "revives": 17,
+              "wait": 86,
+              "hunt": 185
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1692,
+              "meters": [
+                3486,
+                3408,
+                3451
+              ],
+              "caught": 6,
+              "revives": 4,
+              "wait": 109,
+              "hunt": 489
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 2076,
+              "meters": [
+                3764,
+                4385,
+                3798
+              ],
+              "caught": 38,
+              "revives": 27,
+              "wait": 220,
+              "hunt": 448
+            }
+          ],
+          "caught": 177,
+          "warnings": 0,
+          "revives": 132,
+          "hours": 5.045,
+          "seconds": 18162,
+          "doors": 13,
+          "pulses": 88,
+          "dodges": 85
+        },
+        {
+          "seed": 2006,
+          "players": 3,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1546,
+              "meters": [
+                2973,
+                2973,
+                2974
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1578,
+              "meters": [
+                3055,
+                3011,
+                3020
+              ],
+              "caught": 24,
+              "revives": 23,
+              "wait": 43,
+              "hunt": 182
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2002,
+              "meters": [
+                3428,
+                3428,
+                3429
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 2061,
+              "meters": [
+                3427,
+                3726,
+                3446
+              ],
+              "caught": 28,
+              "revives": 21,
+              "wait": 273,
+              "hunt": 210
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 2305,
+              "meters": [
+                4177,
+                3768,
+                4140
+              ],
+              "caught": 29,
+              "revives": 7,
+              "wait": 625,
+              "hunt": 919
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1567,
+              "meters": [
+                3282,
+                3250,
+                3222
+              ],
+              "caught": 8,
+              "revives": 6,
+              "wait": 44,
+              "hunt": 373
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1656,
+              "meters": [
+                3609,
+                3417,
+                3422
+              ],
+              "caught": 34,
+              "revives": 31,
+              "wait": 88,
+              "hunt": 442
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 2046,
+              "meters": [
+                3999,
+                4160,
+                3999
+              ],
+              "caught": 19,
+              "revives": 18,
+              "wait": 94,
+              "hunt": 166
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1737,
+              "meters": [
+                3400,
+                3437,
+                3411
+              ],
+              "caught": 7,
+              "revives": 4,
+              "wait": 63,
+              "hunt": 392
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 1964,
+              "meters": [
+                4179,
+                3767,
+                3768
+              ],
+              "caught": 38,
+              "revives": 32,
+              "wait": 150,
+              "hunt": 433
+            }
+          ],
+          "caught": 187,
+          "warnings": 0,
+          "revives": 142,
+          "hours": 5.128,
+          "seconds": 18462,
+          "doors": 13,
+          "pulses": 85,
+          "dodges": 78
+        }
+      ],
+      "fast": {
+        "seed": 1717,
+        "players": 3,
+        "style": "fast",
+        "tapes": false,
+        "levels": [
+          {
+            "floor": 1,
+            "level": 0,
+            "seconds": 956,
+            "meters": [
+              2988,
+              2989,
+              2989
+            ],
+            "caught": 0,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 0
+          },
+          {
+            "floor": 2,
+            "level": 3,
+            "seconds": 983,
+            "meters": [
+              3042,
+              3037,
+              3044
+            ],
+            "caught": 20,
+            "revives": 20,
+            "wait": 0,
+            "hunt": 342
+          },
+          {
+            "floor": 3,
+            "level": 37,
+            "seconds": 1254,
+            "meters": [
+              3437,
+              3437,
+              3437
+            ],
+            "caught": 0,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 0
+          },
+          {
+            "floor": 4,
+            "level": 35,
+            "seconds": 1158,
+            "meters": [
+              3443,
+              3437,
+              3441
+            ],
+            "caught": 23,
+            "revives": 23,
+            "wait": 0,
+            "hunt": 150
+          },
+          {
+            "floor": 5,
+            "level": 109,
+            "seconds": 1155,
+            "meters": [
+              3619,
+              3627,
+              3620
+            ],
+            "caught": 10,
+            "revives": 10,
+            "wait": 0,
+            "hunt": 578
+          },
+          {
+            "floor": 6,
+            "level": 115,
+            "seconds": 1034,
+            "meters": [
+              3234,
+              3235,
+              3235
+            ],
+            "caught": 3,
+            "revives": 3,
+            "wait": 0,
+            "hunt": 234
+          },
+          {
+            "floor": 7,
+            "level": 2,
+            "seconds": 1119,
+            "meters": [
+              3504,
+              3503,
+              3507
+            ],
+            "caught": 26,
+            "revives": 26,
+            "wait": 0,
+            "hunt": 381
+          },
+          {
+            "floor": 8,
+            "level": 5,
+            "seconds": 1283,
+            "meters": [
+              4017,
+              4018,
+              4020
+            ],
+            "caught": 15,
+            "revives": 15,
+            "wait": 1,
+            "hunt": 184
+          },
+          {
+            "floor": 9,
+            "level": 74,
+            "seconds": 1104,
+            "meters": [
+              3430,
+              3430,
+              3452
+            ],
+            "caught": 6,
+            "revives": 5,
+            "wait": 0,
+            "hunt": 275
+          },
+          {
+            "floor": 10,
+            "level": 6,
+            "seconds": 1249,
+            "meters": [
+              3796,
+              3856,
+              3799
+            ],
+            "caught": 28,
+            "revives": 26,
+            "wait": 41,
+            "hunt": 451
+          }
+        ],
+        "caught": 131,
+        "warnings": 0,
+        "revives": 128,
+        "hours": 3.137,
+        "seconds": 11293,
+        "doors": 13,
+        "pulses": 61,
+        "dodges": 52
+      }
+    },
+    {
+      "n": 4,
+      "normal": [
+        {
+          "seed": 1717,
+          "players": 4,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1546,
+              "meters": [
+                2973,
+                2973,
+                2974,
+                2974
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1502,
+              "meters": [
+                3024,
+                3003,
+                3009,
+                3023
+              ],
+              "caught": 32,
+              "revives": 32,
+              "wait": 3,
+              "hunt": 296
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2002,
+              "meters": [
+                3428,
+                3428,
+                3429,
+                3429
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 1798,
+              "meters": [
+                3409,
+                3430,
+                3428,
+                3451
+              ],
+              "caught": 47,
+              "revives": 45,
+              "wait": 49,
+              "hunt": 292
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 1910,
+              "meters": [
+                3923,
+                3655,
+                3622,
+                3668
+              ],
+              "caught": 27,
+              "revives": 22,
+              "wait": 310,
+              "hunt": 943
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1581,
+              "meters": [
+                3209,
+                3246,
+                3216,
+                3196
+              ],
+              "caught": 7,
+              "revives": 6,
+              "wait": 47,
+              "hunt": 434
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1958,
+              "meters": [
+                3659,
+                3495,
+                3804,
+                3475
+              ],
+              "caught": 70,
+              "revives": 57,
+              "wait": 375,
+              "hunt": 653
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 2127,
+              "meters": [
+                4245,
+                4075,
+                4068,
+                4163
+              ],
+              "caught": 50,
+              "revives": 44,
+              "wait": 220,
+              "hunt": 355
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1671,
+              "meters": [
+                3401,
+                3402,
+                3400,
+                3409
+              ],
+              "caught": 5,
+              "revives": 4,
+              "wait": 60,
+              "hunt": 427
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 2197,
+              "meters": [
+                3777,
+                3893,
+                4122,
+                4100
+              ],
+              "caught": 72,
+              "revives": 54,
+              "wait": 483,
+              "hunt": 644
+            }
+          ],
+          "caught": 310,
+          "warnings": 0,
+          "revives": 264,
+          "hours": 5.081,
+          "seconds": 18293,
+          "doors": 13,
+          "pulses": 96,
+          "dodges": 113
+        },
+        {
+          "seed": 1998,
+          "players": 4,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1546,
+              "meters": [
+                2973,
+                2973,
+                2974,
+                2974
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1643,
+              "meters": [
+                3015,
+                3006,
+                3069,
+                3147
+              ],
+              "caught": 37,
+              "revives": 33,
+              "wait": 147,
+              "hunt": 392
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2002,
+              "meters": [
+                3428,
+                3428,
+                3429,
+                3429
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 1923,
+              "meters": [
+                3415,
+                3603,
+                3415,
+                3430
+              ],
+              "caught": 47,
+              "revives": 43,
+              "wait": 145,
+              "hunt": 309
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 2108,
+              "meters": [
+                3832,
+                3538,
+                3782,
+                3961
+              ],
+              "caught": 26,
+              "revives": 11,
+              "wait": 557,
+              "hunt": 1165
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1654,
+              "meters": [
+                3197,
+                3210,
+                3249,
+                3213
+              ],
+              "caught": 6,
+              "revives": 3,
+              "wait": 99,
+              "hunt": 404
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 2704,
+              "meters": [
+                4675,
+                3589,
+                4021,
+                4161
+              ],
+              "caught": 102,
+              "revives": 72,
+              "wait": 1020,
+              "hunt": 742
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 2041,
+              "meters": [
+                4048,
+                4143,
+                4044,
+                4063
+              ],
+              "caught": 39,
+              "revives": 37,
+              "wait": 76,
+              "hunt": 252
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1707,
+              "meters": [
+                3419,
+                3400,
+                3444,
+                3424
+              ],
+              "caught": 11,
+              "revives": 8,
+              "wait": 77,
+              "hunt": 499
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 2169,
+              "meters": [
+                3917,
+                3893,
+                4065,
+                4005
+              ],
+              "caught": 82,
+              "revives": 65,
+              "wait": 442,
+              "hunt": 729
+            }
+          ],
+          "caught": 350,
+          "warnings": 0,
+          "revives": 272,
+          "hours": 5.416,
+          "seconds": 19497,
+          "doors": 13,
+          "pulses": 107,
+          "dodges": 112
+        },
+        {
+          "seed": 2006,
+          "players": 4,
+          "style": "normal",
+          "tapes": false,
+          "levels": [
+            {
+              "floor": 1,
+              "level": 0,
+              "seconds": 1546,
+              "meters": [
+                2973,
+                2973,
+                2974,
+                2974
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 2,
+              "level": 3,
+              "seconds": 1975,
+              "meters": [
+                3782,
+                3009,
+                3027,
+                3019
+              ],
+              "caught": 44,
+              "revives": 37,
+              "wait": 494,
+              "hunt": 352
+            },
+            {
+              "floor": 3,
+              "level": 37,
+              "seconds": 2002,
+              "meters": [
+                3428,
+                3428,
+                3429,
+                3429
+              ],
+              "caught": 0,
+              "revives": 0,
+              "wait": 0,
+              "hunt": 0
+            },
+            {
+              "floor": 4,
+              "level": 35,
+              "seconds": 2253,
+              "meters": [
+                3844,
+                3618,
+                3558,
+                3414
+              ],
+              "caught": 60,
+              "revives": 43,
+              "wait": 507,
+              "hunt": 335
+            },
+            {
+              "floor": 5,
+              "level": 109,
+              "seconds": 1933,
+              "meters": [
+                3627,
+                3644,
+                3616,
+                3767
+              ],
+              "caught": 19,
+              "revives": 9,
+              "wait": 361,
+              "hunt": 1232
+            },
+            {
+              "floor": 6,
+              "level": 115,
+              "seconds": 1608,
+              "meters": [
+                3200,
+                3231,
+                3328,
+                3216
+              ],
+              "caught": 4,
+              "revives": 1,
+              "wait": 112,
+              "hunt": 448
+            },
+            {
+              "floor": 7,
+              "level": 2,
+              "seconds": 1882,
+              "meters": [
+                3482,
+                3498,
+                3863,
+                3494
+              ],
+              "caught": 62,
+              "revives": 53,
+              "wait": 245,
+              "hunt": 554
+            },
+            {
+              "floor": 8,
+              "level": 5,
+              "seconds": 1924,
+              "meters": [
+                4011,
+                4007,
+                4013,
+                3998
+              ],
+              "caught": 33,
+              "revives": 32,
+              "wait": 5,
+              "hunt": 260
+            },
+            {
+              "floor": 9,
+              "level": 74,
+              "seconds": 1689,
+              "meters": [
+                3392,
+                3389,
+                3401,
+                3409
+              ],
+              "caught": 6,
+              "revives": 6,
+              "wait": 79,
+              "hunt": 495
+            },
+            {
+              "floor": 10,
+              "level": 6,
+              "seconds": 2050,
+              "meters": [
+                3782,
+                3841,
+                4115,
+                3792
+              ],
+              "caught": 59,
+              "revives": 48,
+              "wait": 329,
+              "hunt": 513
+            }
+          ],
+          "caught": 287,
+          "warnings": 0,
+          "revives": 229,
+          "hours": 5.239,
+          "seconds": 18861,
+          "doors": 13,
+          "pulses": 102,
+          "dodges": 102
+        }
+      ],
+      "fast": {
+        "seed": 1717,
+        "players": 4,
+        "style": "fast",
+        "tapes": false,
+        "levels": [
+          {
+            "floor": 1,
+            "level": 0,
+            "seconds": 956,
+            "meters": [
+              2988,
+              2989,
+              2989,
+              2989
+            ],
+            "caught": 0,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 0
+          },
+          {
+            "floor": 2,
+            "level": 3,
+            "seconds": 1007,
+            "meters": [
+              3035,
+              3086,
+              3037,
+              3035
+            ],
+            "caught": 26,
+            "revives": 25,
+            "wait": 29,
+            "hunt": 553
+          },
+          {
+            "floor": 3,
+            "level": 37,
+            "seconds": 1254,
+            "meters": [
+              3437,
+              3437,
+              3437,
+              3437
+            ],
+            "caught": 0,
+            "revives": 0,
+            "wait": 0,
+            "hunt": 0
+          },
+          {
+            "floor": 4,
+            "level": 35,
+            "seconds": 1202,
+            "meters": [
+              3433,
+              3435,
+              3467,
+              3432
+            ],
+            "caught": 25,
+            "revives": 24,
+            "wait": 0,
+            "hunt": 200
+          },
+          {
+            "floor": 5,
+            "level": 109,
+            "seconds": 1155,
+            "meters": [
+              3620,
+              3621,
+              3623,
+              3624
+            ],
+            "caught": 7,
+            "revives": 7,
+            "wait": 0,
+            "hunt": 641
+          },
+          {
+            "floor": 6,
+            "level": 115,
+            "seconds": 1034,
+            "meters": [
+              3236,
+              3238,
+              3237,
+              3237
+            ],
+            "caught": 5,
+            "revives": 5,
+            "wait": 0,
+            "hunt": 276
+          },
+          {
+            "floor": 7,
+            "level": 2,
+            "seconds": 1118,
+            "meters": [
+              3502,
+              3502,
+              3501,
+              3500
+            ],
+            "caught": 34,
+            "revives": 34,
+            "wait": 0,
+            "hunt": 461
+          },
+          {
+            "floor": 8,
+            "level": 5,
+            "seconds": 1284,
+            "meters": [
+              4026,
+              4025,
+              4025,
+              4022
+            ],
+            "caught": 24,
+            "revives": 24,
+            "wait": 0,
+            "hunt": 195
+          },
+          {
+            "floor": 9,
+            "level": 74,
+            "seconds": 1096,
+            "meters": [
+              3429,
+              3429,
+              3430,
+              3430
+            ],
+            "caught": 6,
+            "revives": 6,
+            "wait": 0,
+            "hunt": 385
+          },
+          {
+            "floor": 10,
+            "level": 6,
+            "seconds": 1211,
+            "meters": [
+              3797,
+              3797,
+              3798,
+              3795
+            ],
+            "caught": 34,
+            "revives": 34,
+            "wait": 0,
+            "hunt": 429
+          }
+        ],
+        "caught": 161,
+        "warnings": 0,
+        "revives": 159,
+        "hours": 3.144,
+        "seconds": 11317,
+        "doors": 13,
+        "pulses": 64,
+        "dodges": 74
+      }
+    }
+  ],
+  "maps": [
+    {
+      "level": "Level 0 · 教学关卡",
+      "walkable": 6900,
+      "orders": 38,
+      "seconds": 1546,
+      "meters": 2973
+    },
+    {
+      "level": "Level 3 · 发电站",
+      "walkable": 8802,
+      "orders": 38,
+      "seconds": 1666,
+      "meters": 3081
+    },
+    {
+      "level": "Level 37 · 崇高",
+      "walkable": 10046,
+      "orders": 38,
+      "seconds": 2002,
+      "meters": 3428
+    },
+    {
+      "level": "Level 35 · 一座空荡荡的停车场",
+      "walkable": 9738,
+      "orders": 38,
+      "seconds": 1942,
+      "meters": 3490
+    },
+    {
+      "level": "Level 109 · 霓虹医院",
+      "walkable": 10893,
+      "orders": 40,
+      "seconds": 1931,
+      "meters": 3808
+    },
+    {
+      "level": "Level 115 · 衰败档案库",
+      "walkable": 11562,
+      "orders": 38,
+      "seconds": 1616,
+      "meters": 3252
+    },
+    {
+      "level": "Level 2 · 废弃公共带",
+      "walkable": 11607,
+      "orders": 38,
+      "seconds": 1900,
+      "meters": 3764
+    },
+    {
+      "level": "Level 5 · 恐怖旅馆",
+      "walkable": 12367,
+      "orders": 38,
+      "seconds": 2031,
+      "meters": 4049
+    },
+    {
+      "level": "Level 74 · 舞台惊魂",
+      "walkable": 12181,
+      "orders": 37,
+      "seconds": 1764,
+      "meters": 3499
+    },
+    {
+      "level": "Level 6 · 熄灯之时",
+      "walkable": 13837,
+      "orders": 38,
+      "seconds": 2095,
+      "meters": 4154
+    }
+  ],
+  "card": {
+    "backend": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "frames": 96
+  },
+  "render": [
+    {
+      "level": "Level 0 · 教学关卡",
+      "load": 1349,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.4,
+          "calls": 115,
+          "triangles": 87350
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60,
+          "median": 16.6,
+          "p95": 17.6,
+          "calls": 115,
+          "triangles": 87350
+        }
+      ],
+      "terrainMB": 7.7
+    },
+    {
+      "level": "Level 3 · 发电站",
+      "load": 2213,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 60.1,
+          "median": 16.7,
+          "p95": 17.7,
+          "calls": 220,
+          "triangles": 1114544
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 18,
+          "calls": 218,
+          "triangles": 1114540
+        },
+        {
+          "mode": "crowd-1",
+          "fps": 59.5,
+          "median": 16.5,
+          "p95": 19.6,
+          "calls": 597,
+          "triangles": 2539576
+        }
+      ],
+      "terrainMB": 23.1
+    },
+    {
+      "level": "Level 37 · 崇高",
+      "load": 672,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 59.9,
+          "median": 16.7,
+          "p95": 17.2,
+          "calls": 134,
+          "triangles": 238770
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 59.9,
+          "median": 16.6,
+          "p95": 17.4,
+          "calls": 134,
+          "triangles": 233360
+        }
+      ],
+      "terrainMB": 7.8
+    },
+    {
+      "level": "Level 35 · 一座空荡荡的停车场",
+      "load": 1126,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 60.1,
+          "median": 16.6,
+          "p95": 18.3,
+          "calls": 312,
+          "triangles": 1158074
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 18.5,
+          "calls": 316,
+          "triangles": 1159720
+        },
+        {
+          "mode": "crowd-1",
+          "fps": 53.8,
+          "median": 17.4,
+          "p95": 21,
+          "calls": 694,
+          "triangles": 2625228
+        }
+      ],
+      "terrainMB": 19.1
+    },
+    {
+      "level": "Level 109 · 霓虹医院",
+      "load": 1255,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 60.1,
+          "median": 16.7,
+          "p95": 18.6,
+          "calls": 206,
+          "triangles": 1049877
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 59.9,
+          "median": 16.4,
+          "p95": 18.8,
+          "calls": 206,
+          "triangles": 1046427
+        },
+        {
+          "mode": "crowd-1",
+          "fps": 60.1,
+          "median": 16.4,
+          "p95": 19.8,
+          "calls": 500,
+          "triangles": 2477203
+        }
+      ],
+      "terrainMB": 21.7
+    },
+    {
+      "level": "Level 115 · 衰败档案库",
+      "load": 1111,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 60,
+          "median": 16.6,
+          "p95": 17.5,
+          "calls": 94,
+          "triangles": 257278
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.5,
+          "calls": 93,
+          "triangles": 256942
+        }
+      ],
+      "terrainMB": 15.1
+    },
+    {
+      "level": "Level 2 · 废弃公共带",
+      "load": 1253,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 60.3,
+          "median": 16.7,
+          "p95": 17.8,
+          "calls": 181,
+          "triangles": 1174302
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 18.2,
+          "calls": 178,
+          "triangles": 1168960
+        },
+        {
+          "mode": "crowd-1",
+          "fps": 59.9,
+          "median": 16.7,
+          "p95": 18.5,
+          "calls": 519,
+          "triangles": 2494190
+        }
+      ],
+      "terrainMB": 39.8
+    },
+    {
+      "level": "Level 5 · 恐怖旅馆",
+      "load": 1392,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 56.7,
+          "median": 17.2,
+          "p95": 19.9,
+          "calls": 332,
+          "triangles": 1340320
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60.1,
+          "median": 16.5,
+          "p95": 19,
+          "calls": 280,
+          "triangles": 1073589
+        },
+        {
+          "mode": "crowd-1",
+          "fps": 42.5,
+          "median": 22.9,
+          "p95": 26.4,
+          "calls": 716,
+          "triangles": 2779708
+        }
+      ],
+      "terrainMB": 25
+    },
+    {
+      "level": "Level 74 · 舞台惊魂",
+      "load": 1201,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 60.1,
+          "median": 16.6,
+          "p95": 17.4,
+          "calls": 235,
+          "triangles": 1602344
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.4,
+          "calls": 230,
+          "triangles": 1601340
+        }
+      ],
+      "terrainMB": 21.1
+    },
+    {
+      "level": "Level 6 · 熄灯之时",
+      "load": 461,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 60.1,
+          "median": 16.7,
+          "p95": 18.1,
+          "calls": 171,
+          "triangles": 484918
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.8,
+          "calls": 170,
+          "triangles": 484916
+        }
+      ],
+      "terrainMB": 12.3
+    }
+  ],
+  "fullDevice": {
+    "backend": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "frames": 84
+  },
+  "fullMode": [
+    {
+      "level": "Level 0 · 教学关卡",
+      "load": 1419,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 58.9,
+          "median": 16.6,
+          "p95": 18.1,
+          "calls": 155,
+          "triangles": 110358
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.5,
+          "calls": 162,
+          "triangles": 110442
+        },
+        {
+          "mode": "solo-0.6",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.2,
+          "calls": 160,
+          "triangles": 110438
+        }
+      ],
+      "terrainMB": 7.7
+    },
+    {
+      "level": "Level 3 · 发电站",
+      "load": 2124,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 53.8,
+          "median": 18.4,
+          "p95": 20.1,
+          "calls": 229,
+          "triangles": 1166842
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.5,
+          "calls": 228,
+          "triangles": 1166840
+        },
+        {
+          "mode": "solo-0.6",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.6,
+          "calls": 120,
+          "triangles": 427928
+        },
+        {
+          "mode": "crowd-1",
+          "fps": 44.5,
+          "median": 21.8,
+          "p95": 23.9,
+          "calls": 615,
+          "triangles": 2597058
+        },
+        {
+          "mode": "crowd-0.8",
+          "fps": 53.3,
+          "median": 18.5,
+          "p95": 20.1,
+          "calls": 612,
+          "triangles": 2595426
+        }
+      ],
+      "terrainMB": 23.1
+    },
+    {
+      "level": "Level 37 · 崇高",
+      "load": 631,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 59.9,
+          "median": 16.6,
+          "p95": 17.2,
+          "calls": 210,
+          "triangles": 239700
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60,
+          "median": 16.6,
+          "p95": 17.6,
+          "calls": 206,
+          "triangles": 234588
+        },
+        {
+          "mode": "solo-0.6",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.1,
+          "calls": 106,
+          "triangles": 125574
+        }
+      ],
+      "terrainMB": 7.8
+    },
+    {
+      "level": "Level 35 · 一座空荡荡的停车场",
+      "load": 1105,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 51.3,
+          "median": 18.9,
+          "p95": 21.9,
+          "calls": 322,
+          "triangles": 1162034
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60.1,
+          "median": 16.8,
+          "p95": 17.7,
+          "calls": 325,
+          "triangles": 1179122
+        },
+        {
+          "mode": "solo-0.6",
+          "fps": 59.9,
+          "median": 16.7,
+          "p95": 17.8,
+          "calls": 150,
+          "triangles": 334871
+        },
+        {
+          "mode": "crowd-1",
+          "fps": 42,
+          "median": 23.5,
+          "p95": 26.5,
+          "calls": 787,
+          "triangles": 2704222
+        },
+        {
+          "mode": "crowd-0.8",
+          "fps": 50.5,
+          "median": 19.8,
+          "p95": 21.9,
+          "calls": 769,
+          "triangles": 2670664
+        }
+      ],
+      "terrainMB": 19.1
+    },
+    {
+      "level": "Level 109 · 霓虹医院",
+      "load": 1203,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 53.4,
+          "median": 18.2,
+          "p95": 20.9,
+          "calls": 243,
+          "triangles": 1050793
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 59.9,
+          "median": 16.7,
+          "p95": 18.8,
+          "calls": 247,
+          "triangles": 1050037
+        },
+        {
+          "mode": "solo-0.6",
+          "fps": 60,
+          "median": 16,
+          "p95": 18.9,
+          "calls": 155,
+          "triangles": 396007
+        },
+        {
+          "mode": "crowd-1",
+          "fps": 44.9,
+          "median": 21.6,
+          "p95": 25.5,
+          "calls": 550,
+          "triangles": 2516163
+        },
+        {
+          "mode": "crowd-0.8",
+          "fps": 52.6,
+          "median": 18.6,
+          "p95": 21.5,
+          "calls": 546,
+          "triangles": 2511351
+        }
+      ],
+      "terrainMB": 21.7
+    },
+    {
+      "level": "Level 115 · 衰败档案库",
+      "load": 1042,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.2,
+          "calls": 98,
+          "triangles": 257452
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 59.9,
+          "median": 16.6,
+          "p95": 17.3,
+          "calls": 102,
+          "triangles": 271684
+        },
+        {
+          "mode": "solo-0.6",
+          "fps": 59.9,
+          "median": 16.7,
+          "p95": 17.2,
+          "calls": 114,
+          "triangles": 162718
+        }
+      ],
+      "terrainMB": 15.1
+    },
+    {
+      "level": "Level 2 · 废弃公共带",
+      "load": 1215,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 53.3,
+          "median": 18.6,
+          "p95": 20.5,
+          "calls": 186,
+          "triangles": 1175160
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 59.9,
+          "median": 16.6,
+          "p95": 17.6,
+          "calls": 192,
+          "triangles": 1176162
+        },
+        {
+          "mode": "solo-0.6",
+          "fps": 60.2,
+          "median": 16.7,
+          "p95": 17.5,
+          "calls": 99,
+          "triangles": 474446
+        },
+        {
+          "mode": "crowd-1",
+          "fps": 44.1,
+          "median": 22.4,
+          "p95": 24.2,
+          "calls": 546,
+          "triangles": 2778150
+        },
+        {
+          "mode": "crowd-0.8",
+          "fps": 52.2,
+          "median": 18.9,
+          "p95": 21.1,
+          "calls": 539,
+          "triangles": 2698590
+        }
+      ],
+      "terrainMB": 39.8
+    },
+    {
+      "level": "Level 5 · 恐怖旅馆",
+      "load": 1347,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 32.9,
+          "median": 30.1,
+          "p95": 33.2,
+          "calls": 337,
+          "triangles": 1360734
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 43.6,
+          "median": 22.5,
+          "p95": 27,
+          "calls": 343,
+          "triangles": 1364720
+        },
+        {
+          "mode": "solo-0.6",
+          "fps": 60.1,
+          "median": 16.6,
+          "p95": 18.6,
+          "calls": 266,
+          "triangles": 662602
+        },
+        {
+          "mode": "crowd-1",
+          "fps": 27.2,
+          "median": 36.5,
+          "p95": 39.1,
+          "calls": 793,
+          "triangles": 2918672
+        },
+        {
+          "mode": "crowd-0.8",
+          "fps": 33.9,
+          "median": 29.2,
+          "p95": 31.4,
+          "calls": 787,
+          "triangles": 2855744
+        }
+      ],
+      "terrainMB": 25
+    },
+    {
+      "level": "Level 74 · 舞台惊魂",
+      "load": 1235,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 53,
+          "median": 18.3,
+          "p95": 21.7,
+          "calls": 275,
+          "triangles": 1622748
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 59.9,
+          "median": 16.7,
+          "p95": 18,
+          "calls": 280,
+          "triangles": 1628822
+        },
+        {
+          "mode": "solo-0.6",
+          "fps": 59.9,
+          "median": 16.6,
+          "p95": 17.5,
+          "calls": 232,
+          "triangles": 897550
+        }
+      ],
+      "terrainMB": 21.1
+    },
+    {
+      "level": "Level 6 · 熄灯之时",
+      "load": 443,
+      "samples": [
+        {
+          "mode": "solo-1",
+          "fps": 54.1,
+          "median": 17.8,
+          "p95": 19.8,
+          "calls": 175,
+          "triangles": 485136
+        },
+        {
+          "mode": "solo-0.8",
+          "fps": 60.1,
+          "median": 16.7,
+          "p95": 17.7,
+          "calls": 210,
+          "triangles": 502254
+        },
+        {
+          "mode": "solo-0.6",
+          "fps": 60,
+          "median": 16.7,
+          "p95": 17.5,
+          "calls": 156,
+          "triangles": 270954
+        }
+      ],
+      "terrainMB": 12.3
+    }
+  ],
+  "route": [
+    {
+      "name": "Level 0 · 教学关卡",
+      "idx": 0,
+      "segments": 3,
+      "meters": 3390,
+      "count": 3912,
+      "t": 65.4,
+      "fps": 59.8,
+      "p50": 16.7,
+      "p95": 20.1,
+      "p99": 32.6,
+      "max": 63.4,
+      "late": [],
+      "sections": 103,
+      "drawnSheets": 631,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 21.7,
+      "startMemory": {
+        "geometries": 190,
+        "textures": 82
+      },
+      "lastMemory": {
+        "geometries": 347,
+        "textures": 134
+      },
+      "peakGeo": 355,
+      "peakTex": 135
+    },
+    {
+      "name": "Level 3 · 发电站",
+      "idx": 1,
+      "segments": 3,
+      "meters": 3676,
+      "count": 4242,
+      "t": 71.7,
+      "fps": 59.1,
+      "p50": 16.7,
+      "p95": 21.3,
+      "p99": 33.7,
+      "max": 97.2,
+      "late": [],
+      "sections": 112,
+      "drawnSheets": 623,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 55.8,
+      "startMemory": {
+        "geometries": 159,
+        "textures": 58
+      },
+      "lastMemory": {
+        "geometries": 310,
+        "textures": 148
+      },
+      "peakGeo": 323,
+      "peakTex": 148
+    },
+    {
+      "name": "Level 37 · 崇高",
+      "idx": 2,
+      "segments": 3,
+      "meters": 3947,
+      "count": 4554,
+      "t": 75.9,
+      "fps": 60,
+      "p50": 16.7,
+      "p95": 18.3,
+      "p99": 28.4,
+      "max": 58.3,
+      "late": [],
+      "sections": 118,
+      "drawnSheets": 749,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 19.7,
+      "startMemory": {
+        "geometries": 110,
+        "textures": 28
+      },
+      "lastMemory": {
+        "geometries": 134,
+        "textures": 54
+      },
+      "peakGeo": 225,
+      "peakTex": 75
+    },
+    {
+      "name": "Level 35 · 一座空荡荡的停车场",
+      "idx": 3,
+      "segments": 3,
+      "meters": 3892,
+      "count": 4491,
+      "t": 76,
+      "fps": 59.1,
+      "p50": 16.7,
+      "p95": 20.9,
+      "p99": 33.7,
+      "max": 74.3,
+      "late": [],
+      "sections": 122,
+      "drawnSheets": 636,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 38.8,
+      "startMemory": {
+        "geometries": 167,
+        "textures": 68
+      },
+      "lastMemory": {
+        "geometries": 257,
+        "textures": 153
+      },
+      "peakGeo": 277,
+      "peakTex": 164
+    },
+    {
+      "name": "Level 109 · 霓虹医院",
+      "idx": 4,
+      "segments": 3,
+      "meters": 4412,
+      "count": 5091,
+      "t": 85,
+      "fps": 59.9,
+      "p50": 16.7,
+      "p95": 19.8,
+      "p99": 30.9,
+      "max": 87.1,
+      "late": [],
+      "sections": 132,
+      "drawnSheets": 792,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 50,
+      "startMemory": {
+        "geometries": 180,
+        "textures": 64
+      },
+      "lastMemory": {
+        "geometries": 260,
+        "textures": 138
+      },
+      "peakGeo": 289,
+      "peakTex": 151
+    },
+    {
+      "name": "Level 115 · 衰败档案库",
+      "idx": 5,
+      "segments": 3,
+      "meters": 4514,
+      "count": 5208,
+      "t": 87.1,
+      "fps": 59.8,
+      "p50": 16.7,
+      "p95": 19.9,
+      "p99": 31.5,
+      "max": 81.1,
+      "late": [],
+      "sections": 139,
+      "drawnSheets": 579,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 25.7,
+      "startMemory": {
+        "geometries": 173,
+        "textures": 68
+      },
+      "lastMemory": {
+        "geometries": 283,
+        "textures": 148
+      },
+      "peakGeo": 287,
+      "peakTex": 155
+    },
+    {
+      "name": "Level 2 · 废弃公共带",
+      "idx": 6,
+      "segments": 3,
+      "meters": 4368,
+      "count": 5040,
+      "t": 85,
+      "fps": 59.3,
+      "p50": 16.7,
+      "p95": 21.2,
+      "p99": 36.1,
+      "max": 68.2,
+      "late": [],
+      "sections": 126,
+      "drawnSheets": 782,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 94.7,
+      "startMemory": {
+        "geometries": 65,
+        "textures": 39
+      },
+      "lastMemory": {
+        "geometries": 253,
+        "textures": 121
+      },
+      "peakGeo": 300,
+      "peakTex": 132
+    },
+    {
+      "name": "Level 5 · 恐怖旅馆",
+      "idx": 7,
+      "segments": 3,
+      "meters": 4701,
+      "count": 5424,
+      "t": 96.7,
+      "fps": 56.1,
+      "p50": 16.9,
+      "p95": 24.7,
+      "p99": 61,
+      "max": 105.6,
+      "late": [],
+      "sections": 132,
+      "drawnSheets": 552,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 53.6,
+      "startMemory": {
+        "geometries": 164,
+        "textures": 79
+      },
+      "lastMemory": {
+        "geometries": 158,
+        "textures": 118
+      },
+      "peakGeo": 258,
+      "peakTex": 145
+    },
+    {
+      "name": "Level 74 · 舞台惊魂",
+      "idx": 8,
+      "segments": 3,
+      "meters": 4404,
+      "count": 5082,
+      "t": 85.1,
+      "fps": 59.7,
+      "p50": 16.7,
+      "p95": 20,
+      "p99": 35.6,
+      "max": 85.6,
+      "late": [],
+      "sections": 138,
+      "drawnSheets": 569,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 32,
+      "terrainMB": 30.1,
+      "startMemory": {
+        "geometries": 187,
+        "textures": 66
+      },
+      "lastMemory": {
+        "geometries": 326,
+        "textures": 186
+      },
+      "peakGeo": 315,
+      "peakTex": 198
+    },
+    {
+      "name": "Level 6 · 熄灯之时",
+      "idx": 9,
+      "segments": 3,
+      "meters": 4768,
+      "count": 5502,
+      "t": 91.9,
+      "fps": 59.9,
+      "p50": 16.7,
+      "p95": 18.6,
+      "p99": 31.3,
+      "max": 83.9,
+      "late": [],
+      "sections": 156,
+      "drawnSheets": 561,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 25.6,
+      "startMemory": {
+        "geometries": 0,
+        "textures": 0
+      },
+      "lastMemory": {
+        "geometries": 105,
+        "textures": 55
+      },
+      "peakGeo": 211,
+      "peakTex": 101
+    }
+  ],
+  "firstRoute": [
+    {
+      "name": "Level 0 · 教学关卡",
+      "idx": 0,
+      "segments": 3,
+      "meters": 3390,
+      "count": 3912,
+      "t": 66.1,
+      "fps": 59.2,
+      "p50": 16.6,
+      "p95": 21,
+      "p99": 47.2,
+      "max": 101.7,
+      "late": [],
+      "sections": 103,
+      "drawnSheets": 631,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 21.7,
+      "startMemory": {
+        "geometries": 190,
+        "textures": 86
+      },
+      "lastMemory": {
+        "geometries": 347,
+        "textures": 120
+      },
+      "peakGeo": 355,
+      "peakTex": 134
+    },
+    {
+      "name": "Level 3 · 发电站",
+      "idx": 1,
+      "segments": 3,
+      "meters": 3676,
+      "count": 4242,
+      "t": 72.5,
+      "fps": 58.5,
+      "p50": 16.7,
+      "p95": 22.8,
+      "p99": 43.6,
+      "max": 335.1,
+      "late": [
+        [
+          736,
+          335
+        ],
+        [
+          1771,
+          203
+        ],
+        [
+          2265,
+          203
+        ],
+        [
+          2784,
+          142
+        ]
+      ],
+      "sections": 112,
+      "drawnSheets": 623,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 55.8,
+      "startMemory": {
+        "geometries": 153,
+        "textures": 54
+      },
+      "lastMemory": {
+        "geometries": 310,
+        "textures": 133
+      },
+      "peakGeo": 327,
+      "peakTex": 133
+    },
+    {
+      "name": "Level 37 · 崇高",
+      "idx": 2,
+      "segments": 3,
+      "meters": 3947,
+      "count": 4554,
+      "t": 76.3,
+      "fps": 59.7,
+      "p50": 16.7,
+      "p95": 18.7,
+      "p99": 35.6,
+      "max": 58.7,
+      "late": [],
+      "sections": 118,
+      "drawnSheets": 749,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 19.7,
+      "startMemory": {
+        "geometries": 110,
+        "textures": 29
+      },
+      "lastMemory": {
+        "geometries": 134,
+        "textures": 39
+      },
+      "peakGeo": 225,
+      "peakTex": 67
+    },
+    {
+      "name": "Level 35 · 一座空荡荡的停车场",
+      "idx": 3,
+      "segments": 3,
+      "meters": 3892,
+      "count": 4491,
+      "t": 76.5,
+      "fps": 58.7,
+      "p50": 16.7,
+      "p95": 22.6,
+      "p99": 42.9,
+      "max": 76.9,
+      "late": [],
+      "sections": 122,
+      "drawnSheets": 636,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 38.8,
+      "startMemory": {
+        "geometries": 167,
+        "textures": 72
+      },
+      "lastMemory": {
+        "geometries": 257,
+        "textures": 138
+      },
+      "peakGeo": 274,
+      "peakTex": 155
+    },
+    {
+      "name": "Level 109 · 霓虹医院",
+      "idx": 4,
+      "segments": 3,
+      "meters": 4412,
+      "count": 5091,
+      "t": 86,
+      "fps": 59.2,
+      "p50": 16.7,
+      "p95": 21,
+      "p99": 39.6,
+      "max": 221.1,
+      "late": [
+        [
+          166,
+          170
+        ],
+        [
+          299,
+          221
+        ],
+        [
+          1441,
+          159
+        ]
+      ],
+      "sections": 132,
+      "drawnSheets": 792,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 50,
+      "startMemory": {
+        "geometries": 174,
+        "textures": 62
+      },
+      "lastMemory": {
+        "geometries": 260,
+        "textures": 123
+      },
+      "peakGeo": 289,
+      "peakTex": 138
+    },
+    {
+      "name": "Level 115 · 衰败档案库",
+      "idx": 5,
+      "segments": 3,
+      "meters": 4514,
+      "count": 5208,
+      "t": 87.4,
+      "fps": 59.6,
+      "p50": 16.7,
+      "p95": 20,
+      "p99": 35.6,
+      "max": 115.3,
+      "late": [],
+      "sections": 139,
+      "drawnSheets": 579,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 25.7,
+      "startMemory": {
+        "geometries": 167,
+        "textures": 64
+      },
+      "lastMemory": {
+        "geometries": 283,
+        "textures": 133
+      },
+      "peakGeo": 287,
+      "peakTex": 149
+    },
+    {
+      "name": "Level 2 · 废弃公共带",
+      "idx": 6,
+      "segments": 3,
+      "meters": 4368,
+      "count": 5040,
+      "t": 85.3,
+      "fps": 59.1,
+      "p50": 16.7,
+      "p95": 22.1,
+      "p99": 40.3,
+      "max": 76.1,
+      "late": [],
+      "sections": 126,
+      "drawnSheets": 782,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 94.7,
+      "startMemory": {
+        "geometries": 65,
+        "textures": 40
+      },
+      "lastMemory": {
+        "geometries": 253,
+        "textures": 107
+      },
+      "peakGeo": 300,
+      "peakTex": 129
+    },
+    {
+      "name": "Level 5 · 恐怖旅馆",
+      "idx": 7,
+      "segments": 3,
+      "meters": 4701,
+      "count": 5424,
+      "t": 100.9,
+      "fps": 53.7,
+      "p50": 17.3,
+      "p95": 26.6,
+      "p99": 69.2,
+      "max": 135.9,
+      "late": [
+        [
+          976,
+          136
+        ]
+      ],
+      "sections": 132,
+      "drawnSheets": 552,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 53.6,
+      "startMemory": {
+        "geometries": 164,
+        "textures": 83
+      },
+      "lastMemory": {
+        "geometries": 158,
+        "textures": 101
+      },
+      "peakGeo": 258,
+      "peakTex": 135
+    },
+    {
+      "name": "Level 74 · 舞台惊魂",
+      "idx": 8,
+      "segments": 3,
+      "meters": 4404,
+      "count": 5082,
+      "t": 86.4,
+      "fps": 58.8,
+      "p50": 16.7,
+      "p95": 20.9,
+      "p99": 52.3,
+      "max": 82.3,
+      "late": [],
+      "sections": 138,
+      "drawnSheets": 569,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 32,
+      "terrainMB": 30.1,
+      "startMemory": {
+        "geometries": 187,
+        "textures": 68
+      },
+      "lastMemory": {
+        "geometries": 326,
+        "textures": 171
+      },
+      "peakGeo": 315,
+      "peakTex": 185
+    },
+    {
+      "name": "Level 6 · 熄灯之时",
+      "idx": 9,
+      "segments": 3,
+      "meters": 4768,
+      "count": 5502,
+      "t": 92.6,
+      "fps": 59.4,
+      "p50": 16.7,
+      "p95": 19.3,
+      "p99": 38.6,
+      "max": 82.7,
+      "late": [],
+      "sections": 156,
+      "drawnSheets": 561,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 25.6,
+      "startMemory": {
+        "geometries": 12,
+        "textures": 22
+      },
+      "lastMemory": {
+        "geometries": 114,
+        "textures": 60
+      },
+      "peakGeo": 220,
+      "peakTex": 107
+    }
+  ],
+  "fixed": [
+    {
+      "name": "Level 3 · 发电站",
+      "idx": 1,
+      "segments": 3,
+      "meters": 3676,
+      "count": 4242,
+      "t": 73.2,
+      "fps": 58,
+      "p50": 16.7,
+      "p95": 24.7,
+      "p99": 36.6,
+      "max": 233.9,
+      "late": [
+        [
+          736,
+          136
+        ],
+        [
+          1771,
+          234
+        ]
+      ],
+      "sections": 112,
+      "drawnSheets": 623,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 55.8,
+      "startMemory": {
+        "geometries": 151,
+        "textures": 49
+      },
+      "lastMemory": {
+        "geometries": 310,
+        "textures": 147
+      },
+      "peakGeo": 323,
+      "peakTex": 147
+    },
+    {
+      "name": "Level 109 · 霓虹医院",
+      "idx": 4,
+      "segments": 3,
+      "meters": 4412,
+      "count": 5091,
+      "t": 85.4,
+      "fps": 59.6,
+      "p50": 16.7,
+      "p95": 20.6,
+      "p99": 32.5,
+      "max": 258.5,
+      "late": [
+        [
+          166,
+          259
+        ],
+        [
+          299,
+          142
+        ]
+      ],
+      "sections": 132,
+      "drawnSheets": 792,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 50,
+      "startMemory": {
+        "geometries": 174,
+        "textures": 51
+      },
+      "lastMemory": {
+        "geometries": 260,
+        "textures": 133
+      },
+      "peakGeo": 289,
+      "peakTex": 146
+    },
+    {
+      "name": "Level 5 · 恐怖旅馆",
+      "idx": 7,
+      "segments": 3,
+      "meters": 4701,
+      "count": 5424,
+      "t": 96.2,
+      "fps": 56.4,
+      "p50": 16.9,
+      "p95": 24.4,
+      "p99": 60.2,
+      "max": 121.3,
+      "late": [
+        [
+          976,
+          121
+        ]
+      ],
+      "sections": 132,
+      "drawnSheets": 552,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 53.6,
+      "startMemory": {
+        "geometries": 164,
+        "textures": 71
+      },
+      "lastMemory": {
+        "geometries": 158,
+        "textures": 110
+      },
+      "peakGeo": 256,
+      "peakTex": 137
+    }
+  ],
+  "latest": [
+    {
+      "name": "Level 3 · 发电站",
+      "idx": 1,
+      "segments": 3,
+      "meters": 1596,
+      "count": 1842,
+      "t": 30.8,
+      "fps": 59.8,
+      "p50": 16.7,
+      "p95": 20.4,
+      "p99": 31.9,
+      "max": 77,
+      "late": [],
+      "sections": 50,
+      "drawnSheets": 345,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 55.8,
+      "startMemory": {
+        "geometries": 157,
+        "textures": 57
+      },
+      "lastMemory": {
+        "geometries": 269,
+        "textures": 112
+      },
+      "peakGeo": 323,
+      "peakTex": 130
+    },
+    {
+      "name": "Level 109 · 霓虹医院",
+      "idx": 4,
+      "segments": 3,
+      "meters": 1596,
+      "count": 1842,
+      "t": 30.8,
+      "fps": 59.8,
+      "p50": 16.7,
+      "p95": 19.9,
+      "p99": 31,
+      "max": 83.8,
+      "late": [],
+      "sections": 41,
+      "drawnSheets": 320,
+      "missing": 0,
+      "flaws": [],
+      "noWorker": 0,
+      "peak": 28,
+      "terrainMB": 49.6,
+      "startMemory": {
+        "geometries": 180,
+        "textures": 58
+      },
+      "lastMemory": {
+        "geometries": 238,
+        "textures": 105
+      },
+      "peakGeo": 271,
+      "peakTex": 119
+    }
+  ],
+  "sockets": [
+    {
+      "time": "2026-12-19T23:49:47.067Z",
+      "count": 2,
+      "start": 8,
+      "style": "fast",
+      "real": 2100,
+      "rounds": 2113,
+      "level": "Level 6 · 熄灯之时",
+      "sector": 6,
+      "bytes": 93782835,
+      "packets": 63473,
+      "matched": 31690,
+      "rate": 15.09,
+      "late": 0,
+      "gap": 166,
+      "down": 15,
+      "revives": 15,
+      "doors": 0,
+      "signals": 9,
+      "memory": 114,
+      "maxHeap": 23,
+      "checks": [
+        {
+          "seconds": 0,
+          "level": 74,
+          "stage": -1
+        },
+        {
+          "seconds": 62,
+          "level": 74,
+          "stage": 0
+        },
+        {
+          "seconds": 170,
+          "level": 74,
+          "stage": 1
+        },
+        {
+          "seconds": 294,
+          "level": 74,
+          "stage": 2
+        },
+        {
+          "seconds": 393,
+          "level": 74,
+          "stage": 3
+        },
+        {
+          "seconds": 524,
+          "level": 74,
+          "stage": 4
+        },
+        {
+          "seconds": 649,
+          "level": 74,
+          "stage": 5
+        },
+        {
+          "seconds": 802,
+          "level": 74,
+          "stage": 6
+        },
+        {
+          "seconds": 937,
+          "level": 74,
+          "stage": 7
+        },
+        {
+          "seconds": 1058,
+          "level": 74,
+          "stage": 8
+        },
+        {
+          "seconds": 1102,
+          "level": 6,
+          "stage": -1
+        },
+        {
+          "seconds": 1173,
+          "level": 6,
+          "stage": 0
+        },
+        {
+          "seconds": 1292,
+          "level": 6,
+          "stage": 1
+        },
+        {
+          "seconds": 1445,
+          "level": 6,
+          "stage": 2
+        },
+        {
+          "seconds": 1606,
+          "level": 6,
+          "stage": 3
+        },
+        {
+          "seconds": 1760,
+          "level": 6,
+          "stage": 4
+        },
+        {
+          "seconds": 1919,
+          "level": 6,
+          "stage": 5
+        },
+        {
+          "seconds": 2027,
+          "level": 6,
+          "stage": 6
+        }
+      ],
+      "desc": "双人返场路线"
+    },
+    {
+      "time": "2026-12-19T23:49:45.816Z",
+      "count": 3,
+      "start": 3,
+      "style": "fast",
+      "real": 4680,
+      "rounds": 4707,
+      "level": "Level 2 · 废弃公共带",
+      "sector": 8,
+      "bytes": 418968057,
+      "packets": 209650,
+      "matched": 70604,
+      "rate": 15.09,
+      "late": 0,
+      "gap": 165,
+      "down": 63,
+      "revives": 52,
+      "doors": 13,
+      "signals": 28,
+      "memory": 129,
+      "maxHeap": 29,
+      "checks": [
+        {
+          "seconds": 0,
+          "level": 35,
+          "stage": -1
+        },
+        {
+          "seconds": 91,
+          "level": 35,
+          "stage": 0
+        },
+        {
+          "seconds": 198,
+          "level": 35,
+          "stage": 1
+        },
+        {
+          "seconds": 319,
+          "level": 35,
+          "stage": 2
+        },
+        {
+          "seconds": 450,
+          "level": 35,
+          "stage": 3
+        },
+        {
+          "seconds": 584,
+          "level": 35,
+          "stage": 4
+        },
+        {
+          "seconds": 769,
+          "level": 35,
+          "stage": 5
+        },
+        {
+          "seconds": 943,
+          "level": 35,
+          "stage": 6
+        },
+        {
+          "seconds": 1128,
+          "level": 35,
+          "stage": 7
+        },
+        {
+          "seconds": 1402,
+          "level": 35,
+          "stage": 8
+        },
+        {
+          "seconds": 1453,
+          "level": 109,
+          "stage": -1
+        },
+        {
+          "seconds": 1500,
+          "level": 109,
+          "stage": 0
+        },
+        {
+          "seconds": 1598,
+          "level": 109,
+          "stage": 1
+        },
+        {
+          "seconds": 1678,
+          "level": 109,
+          "stage": 2
+        },
+        {
+          "seconds": 1788,
+          "level": 109,
+          "stage": 3
+        },
+        {
+          "seconds": 1955,
+          "level": 109,
+          "stage": 4
+        },
+        {
+          "seconds": 2085,
+          "level": 109,
+          "stage": 5
+        },
+        {
+          "seconds": 2221,
+          "level": 109,
+          "stage": 6
+        },
+        {
+          "seconds": 2386,
+          "level": 109,
+          "stage": 7
+        },
+        {
+          "seconds": 2555,
+          "level": 109,
+          "stage": 8
+        },
+        {
+          "seconds": 2617,
+          "level": 115,
+          "stage": -1
+        },
+        {
+          "seconds": 2688,
+          "level": 115,
+          "stage": 0
+        },
+        {
+          "seconds": 2787,
+          "level": 115,
+          "stage": 1
+        },
+        {
+          "seconds": 2942,
+          "level": 115,
+          "stage": 2
+        },
+        {
+          "seconds": 3058,
+          "level": 115,
+          "stage": 3
+        },
+        {
+          "seconds": 3170,
+          "level": 115,
+          "stage": 4
+        },
+        {
+          "seconds": 3295,
+          "level": 115,
+          "stage": 5
+        },
+        {
+          "seconds": 3340,
+          "level": 115,
+          "stage": 6
+        },
+        {
+          "seconds": 3481,
+          "level": 115,
+          "stage": 7
+        },
+        {
+          "seconds": 3567,
+          "level": 115,
+          "stage": 8
+        },
+        {
+          "seconds": 3605,
+          "level": 2,
+          "stage": -1
+        },
+        {
+          "seconds": 3676,
+          "level": 2,
+          "stage": 0
+        },
+        {
+          "seconds": 3775,
+          "level": 2,
+          "stage": 1
+        },
+        {
+          "seconds": 3875,
+          "level": 2,
+          "stage": 2
+        },
+        {
+          "seconds": 4004,
+          "level": 2,
+          "stage": 3
+        },
+        {
+          "seconds": 4139,
+          "level": 2,
+          "stage": 4
+        },
+        {
+          "seconds": 4283,
+          "level": 2,
+          "stage": 5
+        },
+        {
+          "seconds": 4406,
+          "level": 2,
+          "stage": 6
+        },
+        {
+          "seconds": 4572,
+          "level": 2,
+          "stage": 7
+        },
+        {
+          "seconds": 4663,
+          "level": 2,
+          "stage": 8
+        }
+      ],
+      "desc": "三人车库路线"
+    },
+    {
+      "time": "2026-12-19T23:47:06.288Z",
+      "count": 4,
+      "start": 6,
+      "style": "fast",
+      "rtt": 0,
+      "holds": 0,
+      "real": 1420,
+      "rounds": 1429,
+      "level": "Level 2 · 废弃公共带",
+      "sector": 8,
+      "bytes": 220153049,
+      "packets": 83509,
+      "matched": 21428,
+      "rate": 15.09,
+      "late": 0,
+      "gap": 113,
+      "down": 56,
+      "revives": 45,
+      "doors": 0,
+      "signals": 16,
+      "memory": 107,
+      "maxHeap": 23,
+      "checks": [
+        {
+          "seconds": 0,
+          "level": 2,
+          "stage": -1
+        },
+        {
+          "seconds": 71,
+          "level": 2,
+          "stage": 0
+        },
+        {
+          "seconds": 171,
+          "level": 2,
+          "stage": 1
+        },
+        {
+          "seconds": 270,
+          "level": 2,
+          "stage": 2
+        },
+        {
+          "seconds": 399,
+          "level": 2,
+          "stage": 3
+        },
+        {
+          "seconds": 535,
+          "level": 2,
+          "stage": 4
+        },
+        {
+          "seconds": 756,
+          "level": 2,
+          "stage": 5
+        },
+        {
+          "seconds": 1031,
+          "level": 2,
+          "stage": 6
+        },
+        {
+          "seconds": 1286,
+          "level": 2,
+          "stage": 7
+        },
+        {
+          "seconds": 1392,
+          "level": 2,
+          "stage": 8
+        }
+      ],
+      "desc": "四人高温路线"
+    },
+    {
+      "time": "2026-12-19T23:33:09.496Z",
+      "count": 4,
+      "start": 0,
+      "style": "fast",
+      "rtt": 100,
+      "holds": 15,
+      "real": 720,
+      "rounds": 724,
+      "level": "Level 0 · 教学关卡",
+      "sector": 6,
+      "bytes": 88030510,
+      "packets": 43502,
+      "matched": 10865,
+      "rate": 15.09,
+      "late": 15,
+      "gap": 695,
+      "down": 0,
+      "revives": 0,
+      "doors": 0,
+      "signals": 0,
+      "memory": 98,
+      "maxHeap": 18,
+      "checks": [
+        {
+          "seconds": 0,
+          "level": 0,
+          "stage": -1
+        },
+        {
+          "seconds": 49,
+          "level": 0,
+          "stage": 0
+        },
+        {
+          "seconds": 144,
+          "level": 0,
+          "stage": 1
+        },
+        {
+          "seconds": 258,
+          "level": 0,
+          "stage": 2
+        },
+        {
+          "seconds": 380,
+          "level": 0,
+          "stage": 3
+        },
+        {
+          "seconds": 494,
+          "level": 0,
+          "stage": 4
+        },
+        {
+          "seconds": 586,
+          "level": 0,
+          "stage": 5
+        },
+        {
+          "seconds": 716,
+          "level": 0,
+          "stage": 6
+        }
+      ],
+      "desc": "四人附加延迟"
+    },
+    {
+      "time": "2026-12-19T23:48:38.621Z",
+      "count": 4,
+      "start": 4,
+      "style": "fast",
+      "rtt": 0,
+      "holds": 0,
+      "real": 300,
+      "rounds": 300,
+      "level": "Level 109 · 霓虹医院",
+      "sector": 2,
+      "bytes": 44213482,
+      "packets": 18004,
+      "matched": 4496,
+      "rate": 14.99,
+      "late": 0,
+      "gap": 92,
+      "down": 4,
+      "revives": 4,
+      "doors": 2,
+      "signals": 0,
+      "memory": 86,
+      "maxHeap": 11,
+      "checks": [
+        {
+          "seconds": 0,
+          "level": 109,
+          "stage": -1
+        },
+        {
+          "seconds": 46,
+          "level": 109,
+          "stage": 0
+        },
+        {
+          "seconds": 145,
+          "level": 109,
+          "stage": 1
+        },
+        {
+          "seconds": 227,
+          "level": 109,
+          "stage": 2
+        }
+      ],
+      "desc": "四人跨运行环境"
+    }
+  ],
+  "partial": {
+    "real": 6363,
+    "rounds": 6380,
+    "level": "Level 2 · 废弃公共带",
+    "sector": 5,
+    "bytes": 856120205,
+    "packets": 382989,
+    "matched": 95693,
+    "rate": 15.04,
+    "late": 0,
+    "gap": 158,
+    "down": 100,
+    "revives": 99,
+    "doors": 13,
+    "signals": 32,
+    "memory": 122,
+    "maxHeap": 30
+  },
+  "reconnect": [
+    {
+      "choice": "rotate",
+      "seed": 4081,
+      "byLevel": [
+        {
+          "name": "Level 0 · 教学关卡",
+          "restored": 10,
+          "tapes": 1
+        },
+        {
+          "name": "Level 3 · 发电站",
+          "restored": 10,
+          "tapes": 3
+        },
+        {
+          "name": "Level 37 · 崇高",
+          "restored": 10,
+          "tapes": 7
+        },
+        {
+          "name": "Level 35 · 一座空荡荡的停车场",
+          "restored": 10,
+          "tapes": 15
+        },
+        {
+          "name": "Level 109 · 霓虹医院",
+          "restored": 10,
+          "tapes": 31
+        },
+        {
+          "name": "Level 115 · 衰败档案库",
+          "restored": 10,
+          "tapes": 63
+        },
+        {
+          "name": "Level 2 · 废弃公共带",
+          "restored": 10,
+          "tapes": 127
+        },
+        {
+          "name": "Level 5 · 恐怖旅馆",
+          "restored": 10,
+          "tapes": 255
+        },
+        {
+          "name": "Level 74 · 舞台惊魂",
+          "restored": 10,
+          "tapes": 511
+        },
+        {
+          "name": "Level 6 · 熄灯之时",
+          "restored": 10,
+          "tapes": 1023
+        }
+      ],
+      "count": 100,
+      "timed": 11,
+      "bytes": 370,
+      "changes": 100
+    },
+    {
+      "choice": "1",
+      "seed": 1091,
+      "byLevel": [
+        {
+          "name": "Level 0 · 教学关卡",
+          "restored": 10,
+          "tapes": 1
+        },
+        {
+          "name": "Level 3 · 发电站",
+          "restored": 10,
+          "tapes": 3
+        },
+        {
+          "name": "Level 37 · 崇高",
+          "restored": 10,
+          "tapes": 7
+        },
+        {
+          "name": "Level 35 · 一座空荡荡的停车场",
+          "restored": 10,
+          "tapes": 15
+        },
+        {
+          "name": "Level 109 · 霓虹医院",
+          "restored": 10,
+          "tapes": 31
+        },
+        {
+          "name": "Level 115 · 衰败档案库",
+          "restored": 10,
+          "tapes": 63
+        },
+        {
+          "name": "Level 2 · 废弃公共带",
+          "restored": 10,
+          "tapes": 127
+        },
+        {
+          "name": "Level 5 · 恐怖旅馆",
+          "restored": 10,
+          "tapes": 255
+        },
+        {
+          "name": "Level 74 · 舞台惊魂",
+          "restored": 10,
+          "tapes": 511
+        },
+        {
+          "name": "Level 6 · 熄灯之时",
+          "restored": 10,
+          "tapes": 1023
+        }
+      ],
+      "count": 100,
+      "timed": 11,
+      "bytes": 368,
+      "changes": 0
+    },
+    {
+      "choice": "2",
+      "seed": 1092,
+      "byLevel": [
+        {
+          "name": "Level 0 · 教学关卡",
+          "restored": 10,
+          "tapes": 1
+        },
+        {
+          "name": "Level 3 · 发电站",
+          "restored": 10,
+          "tapes": 3
+        },
+        {
+          "name": "Level 37 · 崇高",
+          "restored": 10,
+          "tapes": 7
+        },
+        {
+          "name": "Level 35 · 一座空荡荡的停车场",
+          "restored": 10,
+          "tapes": 15
+        },
+        {
+          "name": "Level 109 · 霓虹医院",
+          "restored": 10,
+          "tapes": 31
+        },
+        {
+          "name": "Level 115 · 衰败档案库",
+          "restored": 10,
+          "tapes": 63
+        },
+        {
+          "name": "Level 2 · 废弃公共带",
+          "restored": 10,
+          "tapes": 127
+        },
+        {
+          "name": "Level 5 · 恐怖旅馆",
+          "restored": 10,
+          "tapes": 255
+        },
+        {
+          "name": "Level 74 · 舞台惊魂",
+          "restored": 10,
+          "tapes": 511
+        },
+        {
+          "name": "Level 6 · 熄灯之时",
+          "restored": 10,
+          "tapes": 1023
+        }
+      ],
+      "count": 100,
+      "timed": 11,
+      "bytes": 372,
+      "changes": 0
+    },
+    {
+      "choice": "3",
+      "seed": 1093,
+      "byLevel": [
+        {
+          "name": "Level 0 · 教学关卡",
+          "restored": 10,
+          "tapes": 1
+        },
+        {
+          "name": "Level 3 · 发电站",
+          "restored": 10,
+          "tapes": 3
+        },
+        {
+          "name": "Level 37 · 崇高",
+          "restored": 10,
+          "tapes": 7
+        },
+        {
+          "name": "Level 35 · 一座空荡荡的停车场",
+          "restored": 10,
+          "tapes": 15
+        },
+        {
+          "name": "Level 109 · 霓虹医院",
+          "restored": 10,
+          "tapes": 31
+        },
+        {
+          "name": "Level 115 · 衰败档案库",
+          "restored": 10,
+          "tapes": 63
+        },
+        {
+          "name": "Level 2 · 废弃公共带",
+          "restored": 10,
+          "tapes": 127
+        },
+        {
+          "name": "Level 5 · 恐怖旅馆",
+          "restored": 10,
+          "tapes": 255
+        },
+        {
+          "name": "Level 74 · 舞台惊魂",
+          "restored": 10,
+          "tapes": 511
+        },
+        {
+          "name": "Level 6 · 熄灯之时",
+          "restored": 10,
+          "tapes": 1023
+        }
+      ],
+      "count": 100,
+      "timed": 11,
+      "bytes": 371,
+      "changes": 0
+    },
+    {
+      "choice": "4",
+      "seed": 1094,
+      "byLevel": [
+        {
+          "name": "Level 0 · 教学关卡",
+          "restored": 10,
+          "tapes": 1
+        },
+        {
+          "name": "Level 3 · 发电站",
+          "restored": 10,
+          "tapes": 3
+        },
+        {
+          "name": "Level 37 · 崇高",
+          "restored": 10,
+          "tapes": 7
+        },
+        {
+          "name": "Level 35 · 一座空荡荡的停车场",
+          "restored": 10,
+          "tapes": 15
+        },
+        {
+          "name": "Level 109 · 霓虹医院",
+          "restored": 10,
+          "tapes": 31
+        },
+        {
+          "name": "Level 115 · 衰败档案库",
+          "restored": 10,
+          "tapes": 63
+        },
+        {
+          "name": "Level 2 · 废弃公共带",
+          "restored": 10,
+          "tapes": 127
+        },
+        {
+          "name": "Level 5 · 恐怖旅馆",
+          "restored": 10,
+          "tapes": 255
+        },
+        {
+          "name": "Level 74 · 舞台惊魂",
+          "restored": 10,
+          "tapes": 511
+        },
+        {
+          "name": "Level 6 · 熄灯之时",
+          "restored": 10,
+          "tapes": 1023
+        }
+      ],
+      "count": 100,
+      "timed": 11,
+      "bytes": 372,
+      "changes": 0
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+失频 2.2 · 2026-12-20
+本机测试环境为 Linux、Ryzen 5 5600G 核显和 Chromium 系浏览器使用的 ANGLE / Radeon 驱动。
+实机画面取自游戏引擎，角色位置和时间由脚本安排。未在玩家独显、原生 Windows 和两台蒲公英终端上实测。
+
+一、单人和多人
+浏览器按键回归使用测试房间定位到设备，压住敌人活动，验证界面与线路。完整步行和追逐由另外的服务器模拟验证，耗时是模拟角色的游戏时间。浏览器整线检查先于极高档上线，极高档另有下方的换档、逐层渲染和压测。
+WebGL 2 ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+菜单、视角、36 段声音解码、移动、手电、蹲行、地图、暂停设置通过
+通过分区 1 1 film-0
+通过分区 1 2 film-1
+通过分区 1 3 negative
+通过分区 1 4 film-3
+通过分区 1 5 film-4
+通过分区 1 6 film-5
+通过分区 1 7 film-6
+通过分区 1 8 film-7
+浏览器第 1 层通过
+通过分区 2 1 grid-0
+通过分区 2 2 grid-1
+通过分区 2 3 grid-2
+通过分区 2 4 grid-3
+通过分区 2 5 grid-4
+通过分区 2 6 grid-5
+通过分区 2 7 grid-6
+通过分区 2 8 grid-7
+浏览器第 2 层通过
+通过分区 3 1 lock-0
+通过分区 3 2 tide
+通过分区 3 3 lock-2
+通过分区 3 4 lock-3
+通过分区 3 5 lock-4
+通过分区 3 6 lock-5
+通过分区 3 7 lock-6
+通过分区 3 8 lock-7
+浏览器第 3 层通过
+通过分区 4 1 lot-0
+通过分区 4 2 lot-1
+通过分区 4 3 lot-2
+通过分区 4 4 lot-3
+通过分区 4 5 lot-4
+通过分区 4 6 lot-5
+通过分区 4 7 lot-6
+通过分区 4 8 lot-7
+浏览器第 4 层通过
+通过分区 5 1 bleach
+通过分区 5 2 ecg-1
+通过分区 5 3 ecg-2
+通过分区 5 4 ecg-3
+通过分区 5 5 ecg-4
+通过分区 5 6 ecg-5
+通过分区 5 7 ecg-6
+通过分区 5 8 ecg-7
+浏览器第 5 层通过
+通过分区 6 1 archive-0
+通过分区 6 2 archive-1
+通过分区 6 3 archive-2
+通过分区 6 4 archive-3
+通过分区 6 5 archive-4
+通过分区 6 6 archive-5
+通过分区 6 7 archive-6
+通过分区 6 8 archive-7
+浏览器第 6 层通过
+通过分区 7 1 steam-0
+通过分区 7 2 steam-1
+通过分区 7 3 steam-2
+通过分区 7 4 steam-3
+通过分区 7 5 steam-4
+通过分区 7 6 steam-5
+通过分区 7 7 steam-6
+通过分区 7 8 steam-7
+浏览器第 7 层通过
+通过分区 8 1 registry-0
+通过分区 8 2 knock
+通过分区 8 3 registry-2
+通过分区 8 4 registry-3
+通过分区 8 5 registry-4
+通过分区 8 6 registry-5
+通过分区 8 7 registry-6
+通过分区 8 8 registry-7
+浏览器第 8 层通过
+通过分区 9 1 stage-0
+通过分区 9 2 stage-1
+通过分区 9 3 stage-2
+通过分区 9 4 stage-3
+通过分区 9 5 stage-4
+通过分区 9 6 stage-5
+通过分区 9 7 stage-6
+通过分区 9 8 stage-7
+浏览器第 9 层通过
+通过分区 10 1 sonar-0
+通过分区 10 2 sonar-1
+通过分区 10 3 sonar-2
+通过分区 10 4 sonar-3
+通过分区 10 5 sonar-4
+通过分区 10 6 sonar-5
+通过分区 10 7 sonar-6
+通过分区 10 8 sonar-7
+浏览器第 10 层通过
+选关使用十个官方 Level 编号和中文名称
+双浏览器开房、加入、同层显示、队友标记、手电与离开通过
+通过 Level 0 · 教学关卡 film-5 实机按键、关台与主线存档隔离
+通过 Level 37 · 崇高 lock-4 实机按键、关台与主线存档隔离
+通过 Level 109 · 霓虹医院 ecg-3 实机按键、关台与主线存档隔离
+通过 Level 5 · 恐怖旅馆 registry-5 实机按键、关台与主线存档隔离
+通过 Level 3 · 发电站 grid-2 实机按键、关台与主线存档隔离
+通过 Level 35 · 一座空荡荡的停车场 lot-2 实机按键、关台与主线存档隔离
+通过 Level 115 · 衰败档案库 archive-2 实机按键、关台与主线存档隔离
+通过 Level 2 · 废弃公共带 steam-2 实机按键、关台与主线存档隔离
+通过 Level 74 · 舞台惊魂 stage-2 实机按键、关台与主线存档隔离
+通过 Level 6 · 熄灯之时 sonar-2 实机按键、关台与主线存档隔离
+通过 Level 0 · 教学关卡 negative 首台设备和退出后存档隔离
+通过 Level 37 · 崇高 tide 首台设备和退出后存档隔离
+通过 Level 109 · 霓虹医院 bleach 首台设备和退出后存档隔离
+通过 Level 5 · 恐怖旅馆 knock 首台设备和退出后存档隔离
+四角色模拟，开启追逐和救援
+{"seed":1717,"players":4,"style":"normal","tapes":false,"levels":[{"floor":1,"level":0,"seconds":1624,"meters":[2987,2988,2989,2988],"caught":0,"revives":0,"wait":0,"hunt":0},{"floor":2,"level":3,"seconds":1898,"meters":[3160,3204,3087,3205],"caught":48,"revives":42,"wait":185,"hunt":353},{"floor":3,"level":37,"seconds":2014,"meters":[3308,3308,3309,3309],"caught":0,"revives":0,"wait":0,"hunt":0},{"floor":4,"level":35,"seconds":1974,"meters":[3447,3539,3458,3460],"caught":53,"revives":42,"wait":63,"hunt":286},{"floor":5,"level":109,"seconds":2162,"meters":[4071,3674,3907,3851],"caught":42,"revives":23,"wait":461,"hunt":1021},{"floor":6,"level":115,"seconds":1620,"meters":[3095,3136,3089,3100],"caught":11,"revives":9,"wait":67,"hunt":482},{"floor":7,"level":2,"seconds":1990,"meters":[3511,3516,3729,3533],"caught":71,"revives":51,"wait":430,"hunt":691},{"floor":8,"level":5,"seconds":1955,"meters":[3852,3682,3761,3683],"caught":50,"revives":43,"wait":212,"hunt":386},{"floor":9,"level":74,"seconds":2034,"meters":[3806,3780,3709,3712],"caught":8,"revives":4,"wait":155,"hunt":572},{"floor":10,"level":6,"seconds":2335,"meters":[4017,4059,3959,4304],"caught":80,"revives":63,"wait":498,"hunt":729}],"caught":363,"warnings":0,"revives":277,"hours":5.446,"seconds":19605,"doors":12,"pulses":105,"dodges":110}
+多人浏览器回归和四客户端 200 秒回环测试，应用层模拟 90 毫秒 RTT
+选关窗口 960 540 10 项，纵向多出 0 横向多出 0
+选关窗口 1920 1080 10 项，纵向多出 0 横向多出 0
+选关窗口 1366 768 10 项，纵向多出 0 横向多出 0
+选关窗口 1280 720 10 项，纵向多出 0 横向多出 0
+十层中文正文、英文公开讨论和中文讨论入口共 30 条，地址顺序通过
+四浏览器已同时读入 Level 109 · 霓虹医院 ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+真实键盘输入、行走、蹲行、标记、手电、房主离开、队员接手、中途补位、空房回收通过
+checkpoint {"seconds":0,"level":109,"stage":-1}
+checkpoint {"seconds":48,"level":109,"stage":0}
+net {"rtt":90,"holds":1,"real":60,"rounds":60,"level":"Level 109 · 霓虹医院","sector":0,"bytes":8841408,"packets":3584,"matched":894,"rate":14.96,"late":1,"gap":684,"down":1,"revives":1,"doors":0,"signals":0,"memory":115,"maxHeap":24}
+net {"rtt":90,"holds":2,"real":120,"rounds":120,"level":"Level 109 · 霓虹医院","sector":0,"bytes":17767706,"packets":7220,"matched":1800,"rate":15.02,"late":2,"gap":684,"down":2,"revives":2,"doors":0,"signals":0,"memory":91,"maxHeap":24}
+checkpoint {"seconds":150,"level":109,"stage":1}
+net {"rtt":90,"holds":3,"real":180,"rounds":180,"level":"Level 109 · 霓虹医院","sector":1,"bytes":26873911,"packets":10849,"matched":2706,"rate":15.04,"late":3,"gap":684,"down":2,"revives":2,"doors":1,"signals":0,"memory":89,"maxHeap":24}
+complete {"time":"2026-12-20T03:32:28.258Z","count":4,"start":4,"style":"fast","rtt":90,"holds":4,"real":200,"rounds":201,"level":"Level 109 · 霓虹医院","sector":1,"bytes":29932861,"packets":12068,"matched":3009,"rate":15.04,"late":4,"gap":684,"down":2,"revives":2,"doors":1,"signals":0,"memory":91,"maxHeap":24,"checks":[{"seconds":0,"level":109,"stage":-1},{"seconds":48,"level":109,"stage":0},{"seconds":150,"level":109,"stage":1}]}
+二、存档迁移及换人数续玩
+Level 0 · 教学关卡 25 8
+Level 3 · 发电站 50 16
+Level 37 · 崇高 75 24
+Level 35 · 一座空荡荡的停车场 100 32
+Level 109 · 霓虹医院 125 40
+Level 115 · 衰败档案库 150 48
+Level 2 · 废弃公共带 175 56
+Level 5 · 恐怖旅馆 200 64
+Level 74 · 舞台惊魂 225 72
+Level 6 · 熄灯之时 250 80
+已迁移 250 个站点和 80 个等待队员核验的分区
+Level 0 · 教学关卡 已恢复 10 次
+Level 3 · 发电站 已恢复 10 次
+Level 37 · 崇高 已恢复 10 次
+Level 35 · 一座空荡荡的停车场 已恢复 10 次
+Level 109 · 霓虹医院 已恢复 10 次
+Level 115 · 衰败档案库 已恢复 10 次
+Level 2 · 废弃公共带 已恢复 10 次
+Level 5 · 恐怖旅馆 已恢复 10 次
+Level 74 · 舞台惊魂 已恢复 10 次
+Level 6 · 熄灯之时 已恢复 10 次
+complete {"choice":"rotate","seed":4081,"byLevel":[{"name":"Level 0 · 教学关卡","restored":10,"tapes":1},{"name":"Level 3 · 发电站","restored":10,"tapes":3},{"name":"Level 37 · 崇高","restored":10,"tapes":7},{"name":"Level 35 · 一座空荡荡的停车场","restored":10,"tapes":15},{"name":"Level 109 · 霓虹医院","restored":10,"tapes":31},{"name":"Level 115 · 衰败档案库","restored":10,"tapes":63},{"name":"Level 2 · 废弃公共带","restored":10,"tapes":127},{"name":"Level 5 · 恐怖旅馆","restored":10,"tapes":255},{"name":"Level 74 · 舞台惊魂","restored":10,"tapes":511},{"name":"Level 6 · 熄灯之时","restored":10,"tapes":1023}],"count":100,"timed":1,"bytes":338,"changes":100}
+三、12 组盘面种子，合计 2856 台。各行最后的数值是该分区抽样中最大的操作步数。
+film-0 横向重合 4
+film-1 错行校正 7
+film-3 倒装底片 11
+film-4 旋转齿孔 10
+film-5 斜轨校准 12
+film-6 反向送片 9
+film-7 末班合影 13
+grid-0 接地隔离 11
+grid-1 双瓷柱 13
+grid-2 绕开熔断点 16
+grid-3 跨区送电 16
+grid-4 交错母排 15
+grid-5 反接端子 19
+grid-6 雷击残路 25
+grid-7 黑启动 24
+lock-0 低池分流 6
+lock-2 双池联通 8
+lock-3 高位回流 8
+lock-4 反向虹吸 10
+lock-5 等深水槽 10
+lock-6 单向涵洞 12
+lock-7 三池闭环 12
+lot-0 出口封堵 16
+lot-1 错车位 17
+lot-2 逆向入库 18
+lot-3 临时占道 21
+lot-4 故障车 21
+lot-5 尾随车辆 21
+lot-6 长轴货车 23
+lot-7 末班放行 25
+ecg-1 窦性心律 5
+ecg-2 缓慢心律 5
+ecg-3 室性早搏 5
+ecg-4 交替脉搏 6
+ecg-5 双峰辨认 6
+ecg-6 漏搏补偿 6
+ecg-7 急救起搏 6
+archive-0 复原卷宗 7
+archive-1 撕裂卷边 7
+archive-2 倒置页签 13
+archive-3 归还照片 13
+archive-4 反卷胶片 15
+archive-5 错页人像 15
+archive-6 倒序索引 17
+archive-7 抹除前夜 19
+steam-0 开闸试压 9
+steam-1 热流转向 13
+steam-2 疏通回管 9
+steam-3 半开弯管 14
+steam-4 泄压回路 12
+steam-5 高温旁路 12
+steam-6 并入供暖 15
+steam-7 安全排放 19
+registry-0 核对姓氏 2
+registry-2 空房来客 2
+registry-3 过期房券 2
+registry-4 冒名入住 2
+registry-5 失窃钥匙 2
+registry-6 重复房号 2
+registry-7 末班查退 2
+stage-0 台口试灯 23
+stage-1 双幕叠影 27
+stage-2 错位剪影 27
+stage-3 伴舞入场 29
+stage-4 变换布景 26
+stage-5 第三盏灯 21
+stage-6 逆光谢幕 27
+stage-7 最后的观众 25
+sonar-0 第一声回波 17
+sonar-1 断墙 17
+sonar-2 窄巷 17
+sonar-3 第二个声源 23
+sonar-4 死路 20
+sonar-5 空管 19
+sonar-6 失真回声 22
+sonar-7 末次定位 21
+{
+  film: 264,
+  grid: 300,
+  lock: 264,
+  lot: 300,
+  ecg: 264,
+  archive: 300,
+  steam: 300,
+  registry: 264,
+  stage: 300,
+  sonar: 300
+}
+四、极高档切换。低档旁路后处理，采样字段保留上一帧的值。
+GPU ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+1.25 {"ultra":1,"viewport":1600,"material":2048,"cloth":2048,"beam":1536,"cast":2048,"reflect":1536,"samples":24,"webgl":0}
+1 {"ultra":0,"viewport":1280,"material":1024,"cloth":1024,"beam":768,"cast":896,"reflect":480,"samples":12,"webgl":0}
+0.8 {"ultra":0,"viewport":1024,"material":1024,"cloth":1024,"beam":768,"cast":896,"reflect":480,"samples":7,"webgl":0}
+1.25 {"ultra":1,"viewport":1600,"material":2048,"cloth":2048,"beam":1536,"cast":2048,"reflect":1536,"samples":24,"webgl":0}
+0.6 {"ultra":0,"viewport":768,"material":1024,"cloth":1024,"beam":768,"cast":896,"reflect":480,"samples":24,"webgl":0}
+极高档，四层实机测试。每层单人入口取 42 帧，视口 1920 × 1080，内部 2400 × 1350
+{"backend":"ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)","viewport":{"width":1920,"height":1080},"frames":42}
+{"level":"Level 0 · 教学关卡","load":2377,"samples":[{"mode":"solo-1.25","fps":28.4,"median":34.9,"p95":36.6,"calls":130,"triangles":110218}],"terrainMB":7.7}
+{"level":"Level 37 · 崇高","load":1346,"samples":[{"mode":"solo-1.25","fps":38.8,"median":25.2,"p95":26.4,"calls":199,"triangles":239538}],"terrainMB":7.8}
+{"level":"Level 109 · 霓虹医院","load":2725,"samples":[{"mode":"solo-1.25","fps":20.2,"median":49.1,"p95":53.1,"calls":351,"triangles":1487164}],"terrainMB":21.7}
+{"level":"Level 5 · 恐怖旅馆","load":2354,"samples":[{"mode":"solo-1.25","fps":14.6,"median":68.2,"p95":70.3,"calls":293,"triangles":1153321}],"terrainMB":25}
+五、高、中档，进入极高档开发前的 60 帧测试。crowd 为三名队友和四名追逐者入镜的压力场景
+{"backend":"ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)","viewport":{"width":1920,"height":1080},"frames":60}
+{"level":"Level 5 · 恐怖旅馆","load":1957,"samples":[{"mode":"solo-1","fps":32.1,"median":30.8,"p95":34.7,"calls":323,"triangles":1043473},{"mode":"solo-0.8","fps":45.1,"median":21.8,"p95":25.6,"calls":258,"triangles":1042209},{"mode":"crowd-1","fps":27.3,"median":36.1,"p95":39.5,"calls":534,"triangles":2452480},{"mode":"crowd-0.8","fps":34.4,"median":29,"p95":31.7,"calls":592,"triangles":2452050}],"terrainMB":25}
+{"level":"Level 109 · 霓虹医院","load":2277,"samples":[{"mode":"solo-1","fps":50.6,"median":18.8,"p95":23.9,"calls":344,"triangles":1217510},{"mode":"solo-0.8","fps":60.1,"median":16.6,"p95":19.2,"calls":258,"triangles":1233254},{"mode":"crowd-1","fps":41.7,"median":23.5,"p95":27.2,"calls":548,"triangles":2622276},{"mode":"crowd-0.8","fps":51.1,"median":19.1,"p95":23.6,"calls":600,"triangles":2563772}],"terrainMB":21.7}
+{"level":"Level 0 · 教学关卡","load":1004,"samples":[{"mode":"solo-1","fps":58.4,"median":16.6,"p95":18.2,"calls":164,"triangles":110446},{"mode":"solo-0.8","fps":60.1,"median":16.6,"p95":18.2,"calls":115,"triangles":87350}],"terrainMB":7.7}
+{"level":"Level 37 · 崇高","load":661,"samples":[{"mode":"solo-1","fps":59.9,"median":16.6,"p95":22.6,"calls":204,"triangles":219614},{"mode":"solo-0.8","fps":60,"median":16.7,"p95":17.1,"calls":132,"triangles":233298}],"terrainMB":7.8}
+{"level":"Level 3 · 发电站","load":1733,"samples":[{"mode":"solo-1","fps":54.5,"median":18,"p95":19.8,"calls":167,"triangles":975222},{"mode":"solo-0.8","fps":60.2,"median":16.6,"p95":18.1,"calls":151,"triangles":917754},{"mode":"crowd-1","fps":46.4,"median":20.8,"p95":24.3,"calls":345,"triangles":1753316},{"mode":"crowd-0.8","fps":56.5,"median":17.1,"p95":19.6,"calls":353,"triangles":1808964}],"terrainMB":23.1}
+{"level":"Level 35 · 一座空荡荡的停车场","load":1122,"samples":[{"mode":"solo-1","fps":51.4,"median":19,"p95":22.6,"calls":336,"triangles":1049568},{"mode":"solo-0.8","fps":59.9,"median":16.7,"p95":17.6,"calls":270,"triangles":1029784},{"mode":"crowd-1","fps":43,"median":23,"p95":25.2,"calls":534,"triangles":2157610},{"mode":"crowd-0.8","fps":51.9,"median":18.9,"p95":21.2,"calls":580,"triangles":2151152}],"terrainMB":19.1}
+{"level":"Level 115 · 衰败档案库","load":1055,"samples":[{"mode":"solo-1","fps":59.4,"median":16.6,"p95":17.6,"calls":134,"triangles":272028},{"mode":"solo-0.8","fps":60,"median":16.7,"p95":17,"calls":95,"triangles":256946}],"terrainMB":15.1}
+{"level":"Level 2 · 废弃公共带","load":1148,"samples":[{"mode":"solo-1","fps":53.2,"median":18.5,"p95":19.9,"calls":134,"triangles":1046180},{"mode":"solo-0.8","fps":60.1,"median":16.7,"p95":17.5,"calls":116,"triangles":964588},{"mode":"crowd-1","fps":45.2,"median":21.9,"p95":23.8,"calls":283,"triangles":1807654},{"mode":"crowd-0.8","fps":56.3,"median":17.6,"p95":19.8,"calls":292,"triangles":1882568}],"terrainMB":39.8}
+{"level":"Level 74 · 舞台惊魂","load":1261,"samples":[{"mode":"solo-1","fps":53.8,"median":18.2,"p95":21,"calls":282,"triangles":1632820},{"mode":"solo-0.8","fps":60.1,"median":16.6,"p95":17.4,"calls":229,"triangles":1601306}],"terrainMB":21.1}
+{"level":"Level 6 · 熄灯之时","load":453,"samples":[{"mode":"solo-1","fps":55.5,"median":17.3,"p95":18.8,"calls":186,"triangles":411852},{"mode":"solo-0.8","fps":60.2,"median":16.6,"p95":17.9,"calls":140,"triangles":394442}],"terrainMB":12.3}

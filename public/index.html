@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100f0a">
+<title>失频 · DEAD AIR</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="cover"></div>
+<div id="lens"></div>
+<svg width="0" height="0" class="defs" aria-hidden="true">
+<defs>
+  <filter id="oldInk" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.49 0.28" numOctaves="3" result="grit" seed="43"/>
+    <feDisplacementMap in="SourceGraphic" in2="grit" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="worn"/>
+    <feColorMatrix in="grit" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.5 2.2 0 0 -1.32" result="spatter"/>
+    <feComposite in="worn" in2="spatter" operator="in"/>
+  </filter>
+  <symbol id="headset" viewBox="0 0 24 24"><path d="M3 15v-3a9 9 0 1 1 18 0v3m-4-2h4v6a2 2 0 0 1-2 2h-2zM3 13h4v8H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13-.5q4 3.5 0 7m3-10q6 6.5 0 13"/></symbol>
+  <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 0 6 6m0-6-6 6"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7m-7-7h18"/></symbol>
+  <symbol id="tape" viewBox="0 0 28 20"><rect x="1" y="1" width="26" height="18" rx="1"/><circle cx="8" cy="9" r="4"/><circle cx="20" cy="9" r="4"/><path d="M8 13h12M5 19l2-3h14l2 3"/></symbol>
+</defs>
+</svg>
+<main id="home">
+  <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+  <div id="rec" class="mono"><i></i>REC<span id="tc">00:17:00</span></div>
+  <section id="mainMenu">
+    <header><h1 data-ink="失频">失频</h1>
+      <div id="sub"><span>DEAD AIR</span>
+        <svg viewBox="0 0 96 24" aria-hidden="true"><path d="M0 12h10l2-3 2 6 2-4 3 1h4l2-6 3 13 3-18 3 22 3-16 2 8 2-5 2 2h4l2-2 2 4 3-6 2 9 3-13 3 16 3-12 3 8 2-6 3 2h5l2-2 2 4 2-2h12"/></svg>
+      </div>
+    </header>
+    <nav id="buttons" aria-label="主菜单"></nav>
+  </section>
+  <div class="headphone"><svg class="ico"><use href="#headset"/></svg>建议佩戴耳机</div>
+  <div class="tools">
+    <button id="audioBtn" aria-label="切换声音" title="切换声音"><svg class="ico"><use href="#volume"/></svg></button>
+    <button id="fullBtn" aria-label="切换全屏" title="切换全屏"><svg class="ico"><use href="#expand"/></svg></button>
+  </div>
+</main>
+<div id="hud" hidden>
+  <div id="party"></div><div id="counter"></div>
+  <div id="reticle"></div><div id="status"></div>
+  <div id="subtitles" aria-live="polite"></div>
+  <div id="recording" class="mono"></div><div id="energy"><div id="stamina"></div></div><div id="legend"></div>
+  <div id="chart" hidden><canvas id="plan"></canvas><div id="brief"></div></div>
+  <div id="shutter" hidden></div>
+</div>
+<div id="overlay" hidden></div>
+<div id="notice" role="alert" hidden></div>
+<div id="scan"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

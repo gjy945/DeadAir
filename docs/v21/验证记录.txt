@@ -1,0 +1,448 @@
+
+--- final ---
+
+> dead-air-exchange@2.1.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# Subtest: 30 个本地 GLB 均有实际网格、嵌入材质和出处，不会请求站外缓冲区
+ok 1 - 30 个本地 GLB 均有实际网格、嵌入材质和出处，不会请求站外缓冲区
+  ---
+  duration_ms: 134.044096
+  type: 'test'
+  ...
+# Subtest: 27 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，封面和瓷面可用
+ok 2 - 27 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，封面和瓷面可用
+  ---
+  duration_ms: 40.920537
+  type: 'test'
+  ...
+# Subtest: 音乐、电话、值班录音和交互音效均已离线打包
+ok 3 - 音乐、电话、值班录音和交互音效均已离线打包
+  ---
+  duration_ms: 27.710008
+  type: 'test'
+  ...
+# Subtest: 十张地图封闭且所有可行走格子和设备均能到达
+ok 4 - 十张地图封闭且所有可行走格子和设备均能到达
+  ---
+  duration_ms: 1311.020888
+  type: 'test'
+  ...
+# Subtest: 未接听时出口上锁，密柜可躲避和退出，暂停冻结模拟
+ok 5 - 未接听时出口上锁，密柜可躲避和退出，暂停冻结模拟
+  ---
+  duration_ms: 38.829288
+  type: 'test'
+  ...
+# Subtest: 倒计时到期和错序会复位，解锁前允许重试
+ok 6 - 倒计时到期和错序会复位，解锁前允许重试
+  ---
+  duration_ms: 92.740763
+  type: 'test'
+  ...
+# Subtest: 追光、凝视、靠近捕获、队友救援和自动恢复
+ok 7 - 追光、凝视、靠近捕获、队友救援和自动恢复
+  ---
+  duration_ms: 69.932517
+  type: 'test'
+  ...
+# Subtest: 房主移交、满员、掉线不阻塞出口和重新集结
+ok 8 - 房主移交、满员、掉线不阻塞出口和重新集结
+  ---
+  duration_ms: 75.341005
+  type: 'test'
+  ...
+# Subtest: 不能穿墙或越过交互距离，冲刺有体力限制
+ok 9 - 不能穿墙或越过交互距离，冲刺有体力限制
+  ---
+  duration_ms: 19.764237
+  type: 'test'
+  ...
+# Subtest: 重复启动时连接原来的游戏并退出第二个进程
+ok 10 - 重复启动时连接原来的游戏并退出第二个进程
+  ---
+  duration_ms: 610.794854
+  type: 'test'
+  ...
+# Subtest: 端口被其他应用占用时给出中文提示，原有服务保持运行
+ok 11 - 端口被其他应用占用时给出中文提示，原有服务保持运行
+  ---
+  duration_ms: 599.409718
+  type: 'test'
+  ...
+# Subtest: 各关均使用收录过的 Level 名，附原页、本站论坛和署名。分区入口和每一台设备都附纸质线索
+ok 12 - 各关均使用收录过的 Level 名，附原页、本站论坛和署名。分区入口和每一台设备都附纸质线索
+  ---
+  duration_ms: 1020.859995
+  type: 'test'
+  ...
+# 107933 个可站立格，381 个纸面线索位置
+# Subtest: 八道分区闸逐段限制可达范围。每区入口、装置与末端出口均可步行到达
+ok 13 - 八道分区闸逐段限制可达范围。每区入口、装置与末端出口均可步行到达
+  ---
+  duration_ms: 440.695255
+  type: 'test'
+  ...
+# Subtest: 相邻接缝可双向切出，池水随深浅改变，宁静区不刷实体
+ok 14 - 相邻接缝可双向切出，池水随深浅改变，宁静区不刷实体
+  ---
+  duration_ms: 48.982173
+  type: 'test'
+  ...
+# Subtest: 低管只容蹲行。防火门挡住视线和追击，不能夹住玩家，开门状态随存档恢复
+ok 15 - 低管只容蹲行。防火门挡住视线和追击，不能夹住玩家，开门状态随存档恢复
+  ---
+  duration_ms: 76.378844
+  type: 'test'
+  ...
+# Subtest: 停车场两秒预警后车辆经过。电弧有前兆，蒸汽能积热，留声机会改变巡逻位置
+ok 16 - 停车场两秒预警后车辆经过。电弧有前兆，蒸汽能积热，留声机会改变巡逻位置
+  ---
+  duration_ms: 135.812049
+  type: 'test'
+  ...
+# Subtest: Level 74 有二十排座位与八处侧门。Level 6 的灯键只能切换回声测距
+ok 17 - Level 74 有二十排座位与八处侧门。Level 6 的灯键只能切换回声测距
+  ---
+  duration_ms: 39.283076
+  type: 'test'
+  ...
+# Subtest: 每位玩家都要校验接通点，等待可被断线或补齐读数解除。中途加入下一分区起参加
+ok 18 - 每位玩家都要校验接通点，等待可被断线或补齐读数解除。中途加入下一分区起参加
+  ---
+  duration_ms: 11.379577
+  type: 'test'
+  ...
+# Subtest: 多人存在独立追踪目标和共享闪光冷却。单路休眠不冻结其他实体
+ok 19 - 多人存在独立追踪目标和共享闪光冷却。单路休眠不冻结其他实体
+  ---
+  duration_ms: 15.65653
+  type: 'test'
+  ...
+# Subtest: 断线恢复能重建随机读数、倒计时、现场电路、冷却与可通行范围
+ok 20 - 断线恢复能重建随机读数、倒计时、现场电路、冷却与可通行范围
+  ---
+  duration_ms: 778.042644
+  type: 'test'
+  ...
+# Subtest: Level 35 躲车退到柱子侧面后仍能重算通路和追击目标
+ok 21 - Level 35 躲车退到柱子侧面后仍能重算通路和追击目标
+  ---
+  duration_ms: 19.436184
+  type: 'test'
+  ...
+# Subtest: 两人同时在柜子旁施救，后到的请求不能把施救者关进柜子
+ok 22 - 两人同时在柜子旁施救，后到的请求不能把施救者关进柜子
+  ---
+  duration_ms: 29.965854
+  type: 'test'
+  ...
+# Subtest: Level 74 送电才允许拉铜环。两人各自从末站返场，绕过乐池走侧阶，最后一人离台才转场
+ok 23 - Level 74 送电才允许拉铜环。两人各自从末站返场，绕过乐池走侧阶，最后一人离台才转场
+  ---
+  duration_ms: 32.438815
+  type: 'test'
+  ...
+# Subtest: Level 35 末站停车异变会避开站立、倒地、复活点与追逐者，读档后保留有效逃生通道
+ok 24 - Level 35 末站停车异变会避开站立、倒地、复活点与追逐者，读档后保留有效逃生通道
+  ---
+  duration_ms: 27.672076
+  type: 'test'
+  ...
+# Subtest: Level 0 末站的切出接缝与实际出口同一坐标，只有同区折返墙可以往返
+ok 25 - Level 0 末站的切出接缝与实际出口同一坐标，只有同区折返墙可以往返
+  ---
+  duration_ms: 8.147597
+  type: 'test'
+  ...
+# Subtest: 墙面监看、剧院海报、售卖机和浮雕避开所有线索，柜体占地不穿可行走中心
+ok 26 - 墙面监看、剧院海报、售卖机和浮雕避开所有线索，柜体占地不穿可行走中心
+  ---
+  duration_ms: 110.103833
+  type: 'test'
+  ...
+# Subtest: Level 6 的陌生开关让按动者的回声暂时消失，保留队友画面和生存状态
+ok 27 - Level 6 的陌生开关让按动者的回声暂时消失，保留队友画面和生存状态
+  ---
+  duration_ms: 19.914999
+  type: 'test'
+  ...
+# Subtest: 四人从十处入口同时上线或补位时镜头错开，每个落脚点都在可站立的地面
+ok 28 - 四人从十处入口同时上线或补位时镜头错开，每个落脚点都在可站立的地面
+  ---
+  duration_ms: 191.157474
+  type: 'test'
+  ...
+# Subtest: 主机网卡地址可访问，资源含音频分段读取，服务目录仅限 public
+ok 29 - 主机网卡地址可访问，资源含音频分段读取，服务目录仅限 public
+  ---
+  duration_ms: 137.064851
+  type: 'test'
+  ...
+# http://192.168.18.223:40025
+# Subtest: 真实 WebSocket 四人同房、房主权限、标记、位置、开灯、离开和补位
+ok 30 - 真实 WebSocket 四人同房、房主权限、标记、位置、开灯、离开和补位
+  ---
+  duration_ms: 622.016698
+  type: 'test'
+  ...
+# Subtest: 单人房间不可被其他连接加入，未知房号给出明确错误
+ok 31 - 单人房间不可被其他连接加入，未知房号给出明确错误
+  ---
+  duration_ms: 236.946399
+  type: 'test'
+  ...
+# Subtest: Level 0 取景时必须持续对准，中断后重新计时，倒地清空进度
+ok 32 - Level 0 取景时必须持续对准，中断后重新计时，倒地清空进度
+  ---
+  duration_ms: 77.042475
+  type: 'test'
+  ...
+# Subtest: Level 37 高水位不能锁闸，退潮后可以。急流中站直慢行可恢复呼吸
+ok 33 - Level 37 高水位不能锁闸，退潮后可以。急流中站直慢行可恢复呼吸
+  ---
+  duration_ms: 81.236634
+  type: 'test'
+  ...
+# Subtest: Level 109 曝光不能跨人、跨存档或超时显影
+ok 34 - Level 109 曝光不能跨人、跨存档或超时显影
+  ---
+  duration_ms: 260.551244
+  type: 'test'
+  ...
+# Subtest: Level 5 门后回声由房间种子确定，多敲一声会招来追踪，准确回应须等停顿
+ok 35 - Level 5 门后回声由房间种子确定，多敲一声会招来追踪，准确回应须等停顿
+  ---
+  duration_ms: 211.196886
+  type: 'test'
+  ...
+# Subtest: 事件用同一房间时钟，暂停冻结，八种事件均可抽到。实体显影前视线无墙
+ok 36 - 事件用同一房间时钟，暂停冻结，八种事件均可抽到。实体显影前视线无墙
+  ---
+  duration_ms: 452.053352
+  type: 'test'
+  ...
+# Subtest: 走廊中持续注视残影引起跳带，查房时关灯蹲定不触发警报
+ok 37 - 走廊中持续注视残影引起跳带，查房时关灯蹲定不触发警报
+  ---
+  duration_ms: 200.928796
+  type: 'test'
+  ...
+# Subtest: 红灯有反应时间，随后需要照明并保持注视。关灯或转开视线会解除冻结
+ok 38 - 红灯有反应时间，随后需要照明并保持注视。关灯或转开视线会解除冻结
+  ---
+  duration_ms: 67.659909
+  type: 'test'
+  ...
+# Subtest: 十层交班单的读法可独立还原所有接线、音轨、对表和门禁组合
+ok 39 - 十层交班单的读法可独立还原所有接线、音轨、对表和门禁组合
+  ---
+  duration_ms: 1051.719409
+  type: 'test'
+  ...
+# Subtest: 抬手贴耳时左右手腕与耳罩下沿相接，左右转头、歪头不改变骨长
+ok 40 - 抬手贴耳时左右手腕与耳罩下沿相接，左右转头、歪头不改变骨长
+  ---
+  duration_ms: 25.885879
+  type: 'test'
+  ...
+# Subtest: 脚掌着地时固定在世界坐标，转身或起步不会把腿拉长
+ok 41 - 脚掌着地时固定在世界坐标，转身或起步不会把腿拉长
+  ---
+  duration_ms: 10.5512
+  type: 'test'
+  ...
+# Subtest: 四类原生骨架完成巡视、搜索、冲刺、受击和停顿。四个实例步幅与惯用手错开
+ok 42 - 四类原生骨架完成巡视、搜索、冲刺、受击和停顿。四个实例步幅与惯用手错开
+  ---
+  duration_ms: 2015.193446
+  type: 'test'
+  ...
+# Subtest: 关闭晃动后原地按住奔跑也不滚动镜头，切换趴地镜头按物理高度过渡
+ok 43 - 关闭晃动后原地按住奔跑也不滚动镜头，切换趴地镜头按物理高度过渡
+  ---
+  duration_ms: 0.958331
+  type: 'test'
+  ...
+# Subtest: 抓取手掌时两侧十根手指分别屈曲，拇指与其余四指错开，所有指骨保持定长
+ok 44 - 抓取手掌时两侧十根手指分别屈曲，拇指与其余四指错开，所有指骨保持定长
+  ---
+  duration_ms: 126.525624
+  type: 'test'
+  ...
+# Subtest: 巡夜人光圈在追逐时合拢。病号牌随解冻后的肩部回弹
+ok 45 - 巡夜人光圈在追逐时合拢。病号牌随解冻后的肩部回弹
+  ---
+  duration_ms: 275.140861
+  type: 'test'
+  ...
+# Subtest: 边探索边校验，单人和多人均从第一关走到第十关结算，不改玩家坐标和计时
+ok 46 - 边探索边校验，单人和多人均从第一关走到第十关结算，不改玩家坐标和计时
+  ---
+  duration_ms: 50212.191911
+  type: 'test'
+  ...
+# 1 人用时 296 分钟，倒地 30 次，救援 0 次
+# 2 人用时 319 分钟，倒地 125 次，救援 51 次
+# 3 人用时 328 分钟，倒地 248 次，救援 168 次
+# 4 人用时 306 分钟，倒地 314 次，救援 273 次
+# Subtest: 单人收齐十卷录音，另一组随机数下仍可完成全部现场操作
+ok 47 - 单人收齐十卷录音，另一组随机数下仍可完成全部现场操作
+  ---
+  duration_ms: 2786.248312
+  type: 'test'
+  ...
+# 单人全收集用时 5.443 小时，全程 38481 米
+1..47
+# tests 47
+# suites 0
+# pass 47
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53288.827939
+
+--- browser ---
+
+> dead-air-exchange@2.1.0 check:browser
+> node tests/browser.mjs
+
+WebGL 2 ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+菜单、视角、36 段声音解码、移动、手电、蹲行、地图、暂停设置通过
+通过分区 1 1 order
+通过分区 1 2 cross
+通过分区 1 3 negative
+通过分区 1 4 dial
+通过分区 1 5 code
+通过分区 1 6 load
+通过分区 1 7 echo
+通过分区 1 8 relay
+浏览器第 1 层通过
+通过分区 2 1 load
+通过分区 2 2 dial
+通过分区 2 3 order
+通过分区 2 4 relay
+通过分区 2 5 cross
+通过分区 2 6 silent
+通过分区 2 7 code
+通过分区 2 8 echo
+浏览器第 2 层通过
+通过分区 3 1 dial
+通过分区 3 2 tide
+通过分区 3 3 load
+通过分区 3 4 order
+通过分区 3 5 echo
+通过分区 3 6 code
+通过分区 3 7 relay
+通过分区 3 8 cross
+浏览器第 3 层通过
+通过分区 4 1 code
+通过分区 4 2 relay
+通过分区 4 3 silent
+通过分区 4 4 load
+通过分区 4 5 order
+通过分区 4 6 cross
+通过分区 4 7 echo
+通过分区 4 8 dial
+浏览器第 4 层通过
+通过分区 5 1 bleach
+通过分区 5 2 load
+通过分区 5 3 echo
+通过分区 5 4 cross
+通过分区 5 5 dial
+通过分区 5 6 order
+通过分区 5 7 code
+通过分区 5 8 relay
+浏览器第 5 层通过
+通过分区 6 1 echo
+通过分区 6 2 code
+通过分区 6 3 order
+通过分区 6 4 dial
+通过分区 6 5 cross
+通过分区 6 6 load
+通过分区 6 7 relay
+通过分区 6 8 silent
+浏览器第 6 层通过
+通过分区 7 1 relay
+通过分区 7 2 order
+通过分区 7 3 silent
+通过分区 7 4 cross
+通过分区 7 5 code
+通过分区 7 6 dial
+通过分区 7 7 echo
+通过分区 7 8 load
+浏览器第 7 层通过
+通过分区 8 1 cross
+通过分区 8 2 knock
+通过分区 8 3 dial
+通过分区 8 4 load
+通过分区 8 5 order
+通过分区 8 6 echo
+通过分区 8 7 relay
+通过分区 8 8 code
+浏览器第 8 层通过
+通过分区 9 1 echo
+通过分区 9 2 cross
+通过分区 9 3 load
+通过分区 9 4 code
+通过分区 9 5 relay
+通过分区 9 6 silent
+通过分区 9 7 order
+通过分区 9 8 dial
+浏览器第 9 层通过
+通过分区 10 1 silent
+通过分区 10 2 echo
+通过分区 10 3 relay
+通过分区 10 4 dial
+通过分区 10 5 cross
+通过分区 10 6 load
+通过分区 10 7 code
+通过分区 10 8 order
+浏览器第 10 层通过
+选关使用十个官方 Level 编号和中文名称
+双浏览器开房、加入、同层显示、队友标记、手电与离开通过
+
+--- reels2 ---
+通过 Level 0 · 教学关卡 negative 首台设备和退出后存档隔离
+通过 Level 37 · 崇高 tide 首台设备和退出后存档隔离
+通过 Level 109 · 霓虹医院 bleach 首台设备和退出后存档隔离
+通过 Level 5 · 恐怖旅馆 knock 首台设备和退出后存档隔离
+
+--- party ---
+选关窗口 960 540 10 项，纵向多出 0 横向多出 0
+选关窗口 1920 1080 10 项，纵向多出 0 横向多出 0
+选关窗口 1366 768 10 项，纵向多出 0 横向多出 0
+选关窗口 1280 720 10 项，纵向多出 0 横向多出 0
+十层中文正文、英文公开讨论和中文讨论入口共 30 条，地址顺序通过
+四浏览器已同时读入 Level 109 · 霓虹医院 ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)
+真实键盘输入、行走、蹲行、标记、手电、房主离开、队员接手、中途补位、空房回收通过
+
+--- resume ---
+Level 0 · 教学关卡 已恢复 10 次
+Level 3 · 发电站 已恢复 10 次
+Level 37 · 崇高 已恢复 10 次
+Level 35 · 一座空荡荡的停车场 已恢复 10 次
+Level 109 · 霓虹医院 已恢复 10 次
+Level 115 · 衰败档案库 已恢复 10 次
+Level 2 · 废弃公共带 已恢复 10 次
+Level 5 · 恐怖旅馆 已恢复 10 次
+Level 74 · 舞台惊魂 已恢复 10 次
+Level 6 · 熄灯之时 已恢复 10 次
+complete {"choice":"rotate","seed":4081,"byLevel":[{"name":"Level 0 · 教学关卡","restored":10,"tapes":1},{"name":"Level 3 · 发电站","restored":10,"tapes":3},{"name":"Level 37 · 崇高","restored":10,"tapes":7},{"name":"Level 35 · 一座空荡荡的停车场","restored":10,"tapes":15},{"name":"Level 109 · 霓虹医院","restored":10,"tapes":31},{"name":"Level 115 · 衰败档案库","restored":10,"tapes":63},{"name":"Level 2 · 废弃公共带","restored":10,"tapes":127},{"name":"Level 5 · 恐怖旅馆","restored":10,"tapes":255},{"name":"Level 74 · 舞台惊魂","restored":10,"tapes":511},{"name":"Level 6 · 熄灯之时","restored":10,"tapes":1023}],"count":100,"timed":11,"bytes":372,"changes":100}
+
+--- soak ---
+checkpoint {"seconds":0,"level":109,"stage":-1}
+checkpoint {"seconds":46,"level":109,"stage":0}
+net {"rtt":0,"holds":0,"real":60,"rounds":60,"level":"Level 109 · 霓虹医院","sector":0,"bytes":8962032,"packets":3612,"matched":901,"rate":15.06,"late":0,"gap":80,"down":2,"revives":2,"doors":0,"signals":0,"memory":95,"maxHeap":16}
+net {"rtt":0,"holds":0,"real":120,"rounds":120,"level":"Level 109 · 霓虹医院","sector":0,"bytes":18079308,"packets":7240,"matched":1806,"rate":15.07,"late":0,"gap":80,"down":2,"revives":2,"doors":0,"signals":0,"memory":94,"maxHeap":16}
+checkpoint {"seconds":146,"level":109,"stage":1}
+complete {"time":"2026-12-20T02:52:00.088Z","count":4,"start":4,"style":"fast","rtt":0,"holds":0,"real":150,"rounds":151,"level":"Level 109 · 霓虹医院","sector":1,"bytes":22731320,"packets":9062,"matched":2260,"rate":15.07,"late":0,"gap":80,"down":3,"revives":3,"doors":0,"signals":0,"memory":94,"maxHeap":16,"checks":[{"seconds":0,"level":109,"stage":-1},{"seconds":46,"level":109,"stage":0},{"seconds":146,"level":109,"stage":1}]}
+
+--- profile ---
+{"backend":"ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)","viewport":{"width":1920,"height":1080},"frames":65}
+{"level":"Level 0 · 教学关卡","load":1330,"samples":[{"mode":"solo-1","fps":60,"median":16.6,"p95":17.7,"calls":163,"triangles":110444},{"mode":"solo-0.8","fps":59.7,"median":16.7,"p95":17.1,"calls":125,"triangles":109576},{"mode":"solo-0.63","fps":60,"median":16.7,"p95":17.3,"calls":111,"triangles":87342}],"terrainMB":7.7}
+{"level":"Level 37 · 崇高","load":652,"samples":[{"mode":"solo-1","fps":60.1,"median":16.6,"p95":17.3,"calls":203,"triangles":219612},{"mode":"solo-0.8","fps":60,"median":16.7,"p95":17.1,"calls":142,"triangles":238904},{"mode":"solo-0.63","fps":60,"median":16.7,"p95":17.2,"calls":68,"triangles":122990}],"terrainMB":7.8}
+{"level":"Level 109 · 霓虹医院","load":1597,"samples":[{"mode":"solo-1","fps":51.3,"median":18.8,"p95":21.8,"calls":402,"triangles":1415304},{"mode":"solo-0.8","fps":59.7,"median":16.5,"p95":19,"calls":331,"triangles":1415538},{"mode":"solo-0.63","fps":60.1,"median":15.8,"p95":18.6,"calls":112,"triangles":364779},{"mode":"crowd-1","fps":37.8,"median":25.4,"p95":27.5,"calls":772,"triangles":3382664},{"mode":"crowd-0.8","fps":52.4,"median":18.9,"p95":20.7,"calls":859,"triangles":3414504}],"terrainMB":21.7}
+{"level":"Level 5 · 恐怖旅馆","load":1395,"samples":[{"mode":"solo-1","fps":32.7,"median":30.8,"p95":32.6,"calls":355,"triangles":1129475},{"mode":"solo-0.8","fps":45.7,"median":21.4,"p95":23.9,"calls":286,"triangles":1082195},{"mode":"solo-0.63","fps":59,"median":16.6,"p95":18.3,"calls":202,"triangles":611598},{"mode":"crowd-1","fps":26,"median":37.7,"p95":41,"calls":748,"triangles":2897060},{"mode":"crowd-0.8","fps":35.1,"median":28.2,"p95":32.5,"calls":811,"triangles":2959056}],"terrainMB":25}

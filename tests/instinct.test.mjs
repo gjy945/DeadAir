@@ -1,0 +1,137 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Game } from '../src/game.mjs'
+import { clear, len, walkable } from '../public/levels.js'
+import { echoFoot } from '../public/night.js'
+import { senses } from '../src/instinct.mjs'
+import { crew, pulse } from '../src/team.mjs'
+import { traces } from '../src/traces.mjs'
+
+function room(level, count = 1) {
+  const g = new Game({ level, solo: count === 1 })
+  for (let i = 0; i < count; i++) g.add('测试' + i)
+  const p = g.players[0],
+    e = g.enemy
+  g.input(p, { type: 'start', level })
+  for (const a of g.players) {
+    g.input(a, { type: 'ready', level })
+    Object.assign(a, { immune: 0, light: false, gait: 0, low: false, pitch: 0 })
+  }
+  g.sleep = 0
+  g.time = 10
+  g.nextOmen = 1000
+  const q = g.map.paths.find(
+    (q) => len(q, p) > 6.6 && len(q, p) < 10 && clear(g.map, q, p) && walkable(g.map, q.x, q.z),
+  )
+  assert.ok(q, 'open lane ' + level)
+  Object.assign(e, q, { active: true, yaw: Math.atan2(p.x - q.x, p.z - q.z) })
+  p.yaw = e.yaw
+  return { g, p, e }
+}
+function tick(g, n = 1) {
+  for (let k = 0; k < n; k++) {
+    g.time += 1 / 30
+    g.track(1 / 30)
+  }
+}
+test('发电站猎犬短暂退缩后恢复追击，不能无限凝视', () => {
+  const { g, e, p } = room(1)
+  const before = len(e, p)
+  tick(g, 25)
+  assert.equal(e.intent, 'flinch')
+  assert.ok(len(e, p) > before)
+  tick(g, 44)
+  assert.equal(e.intent, 'gallop')
+})
+test('笑魇被光吸引，安静慢退不攻击。奔跑或电闸巨响会触发追逐', () => {
+  const { g, e, p } = room(6)
+  p.light = true
+  p.yaw += Math.PI
+  tick(g)
+  assert.equal(e.intent, 'drawn')
+  p.yaw -= Math.PI
+  p.light = false
+  p.gait = 1
+  tick(g)
+  assert.equal(e.intent, 'watch')
+  p.gait = 3
+  tick(g)
+  assert.equal(e.intent, 'chase')
+  p.gait = 0
+  g.alert = 1
+  g.time += 7
+  tick(g)
+  assert.equal(e.mode, 'hunt')
+})
+test('旅馆蛾群追光，转移光源可分散，短暂擦身不会立刻倒地', () => {
+  const { g, e, p } = room(7)
+  assert.ok(!senses(g, p))
+  p.light = true
+  tick(g)
+  assert.equal(e.intent, 'flock')
+  p.light = false
+  p.yaw += 0.12
+  pulse(g, p)
+  tick(g)
+  assert.equal(e.intent, 'lure')
+  assert.ok(clear(g.map, p, g.state.beacon))
+  Object.assign(e, { x: p.x, z: p.z - 0.91 })
+  tick(g, 14)
+  assert.equal(e.intent, 'swarm')
+  assert.equal(p.down, 0)
+  tick(g, 17)
+  assert.ok(p.down > 0)
+})
+test('探索足迹使用房间时钟，末步停在玩家身后。分身与水波跟随延迟步速', () => {
+  for (const level of [0, 2]) {
+    const { g, p, e } = room(level)
+    e.active = false
+    g.nextTrace = 0
+    const x = p.x,
+      z = p.z
+    for (let i = 0; i <= 8; i++) {
+      p.x = x + ((e.x - x) * i) / 9
+      p.z = z + ((e.z - z) * i) / 9
+      p.gait = 3
+      g.time += 0.25
+      traces(g)
+    }
+    p.gait = 0
+    g.time += 0.44
+    traces(g)
+    const a = g.snapshot().s.after
+    assert.ok(a?.path.length >= 5)
+    assert.equal(echoFoot(a, a.at - 0.01), null)
+    assert.ok(len(p, echoFoot(a, a.end - 0.05)) > 0.6)
+    assert.equal(echoFoot(a, a.end), null)
+    g.state.incident = {
+      x,
+      z,
+      kind: level ? 'undertow' : 'double',
+      subject: p.id,
+      at: g.time - 1,
+      end: g.time + 8,
+      yaw: Math.atan2(p.x - x, p.z - z),
+    }
+    const q = g.state.incident
+    g.time += 0.04
+    traces(g)
+    if (level === 0) assert.equal(q.mimic, 3)
+    else assert.ok(q.rippleTime > 0.06)
+    g.time += 0.63
+    traces(g)
+    if (level === 0) assert.equal(q.mimic, 0)
+    else assert.ok(q.rippleTime < 0.13)
+    g.time = a.end + 0.05
+    traces(g)
+    assert.equal(g.state.after, undefined)
+  }
+})
+test('多人追逐分别记录目标和伸臂状态，快照不广播后台轨迹', () => {
+  const { g } = room(4, 4)
+  crew(g, 1 / 30)
+  const all = [g, ...g.echoes]
+  assert.equal(new Set(all.map((a) => a.brain)).size, 4)
+  assert.equal(new Set(all.map((a) => a.focus)).size, 4)
+  assert.doesNotMatch(JSON.stringify(g.snapshot()), /"(brain|history|lane|traces)"/)
+})
