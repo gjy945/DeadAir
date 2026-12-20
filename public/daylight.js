@@ -1,4 +1,10 @@
 // 侧光井只依附于实墙。每个受光格记录窗所在的格和朝向，射线遇墙、门、立柱即止。
+// 第四通道的 0 表示无窗。1–72 对应有三条木板的窗，73–255 对应普通窗。
+export function windowCode(rand) {
+  return rand < 0.28
+    ? 1 + Math.floor((rand * 72) / 0.28)
+    : 73 + Math.min(182, Math.floor(((rand - 0.28) * 183) / 0.72))
+}
 export function wells(map, random) {
   const { idx, w, h } = map
   const panes = new Map(),
@@ -30,6 +36,7 @@ export function wells(map, random) {
           continue
         if (field[(j * w + i) * 4 + 3]) continue
         panes.set(j * w + i, [a, c])
+        const code = windowCode(random(i, j, 111 + a + c * 5))
         for (let n = 0; n < (idx === 2 ? 4 : 3); n++) {
           const x = i - a * n,
             y = j - c * n,
@@ -41,7 +48,7 @@ export function wells(map, random) {
             map.roomAt(x, y) !== r
           )
             break
-          field.set([a + 1, c + 1, n, 255], k)
+          field.set([a + 1, c + 1, n, code], k)
         }
         break
       }

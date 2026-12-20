@@ -44,7 +44,7 @@ const video = spawn(
     'yuv420p',
     '-movflags',
     '+faststart',
-    'dist/DeadAir-2.12.0-Reflection.mp4',
+    'dist/DeadAir-2.12.1-Reflection.mp4',
   ],
   { stdio: ['pipe', 'ignore', 'inherit'] },
 )

@@ -1,3 +1,4 @@
+import { transmission } from './window-light.js'
 import { baseLayer, weathering } from './weathering.js'
 import { charts, columns } from './charts.js'
 import { wells } from './daylight.js'
@@ -535,11 +536,12 @@ float caustic(vec2 p,float t){
   float k=sin(a.x+t*.7)+cos(a.y-t*.39)+sin(a.x*.7+a.y*.86+t*.451);
   return .41*exp(-abs(k)*10.)+.22*exp(-abs(k-.68)*8.)+.12*sin(k*2.63);
 }
+${transmission}
 // 与墙上的窗扇共用尺寸。光柱按观察射线积分，局部坐标以窗下沿为原点。
 vec3 sideLight(vec3 p, vec3 normal){
   vec2 cell=floor(p.xz/2.6);
   vec4 rec=texture2D(windowGrid,(cell+.5)/floorSize);
-  if(rec.w<.5)return vec3(0.);
+  if(rec.w<.001)return vec3(0.);
   vec2 axis=floor(rec.xy*255.+.5)-1.;
   vec2 q=p.xz-(cell+.5)*2.6;
   float reach=1.3-dot(q,axis)+floor(rec.z*255.+.5)*2.6;
@@ -552,6 +554,11 @@ vec3 sideLight(vec3 p, vec3 normal){
   vec2 bars=abs(fract(win/stepSize+.5)-.5)*stepSize;
   float glass=smoothstep(.012,.032+reach*.011,min(bars.x,bars.y));
   float light=mask*(.08+.92*glass+.1*cinema*(1.-glass))*(1.-smoothstep(level==2?6.:4.,level==2?10.4:7.8,reach));
+  if(cinema>.5 && light>.001) {
+    float x=dot(p.xz,vec2(-axis.y,axis.x));
+    vec2 grid=vec2(-win.x,win.y)/stepSize+vec2(floor(x/2.6)*8.,0.);
+    light*=throughPane(x,win.y,grid,reach)*shutter(-win.x,height-win.y,height,rec.w,reach);
+  }
   float diff=max(0.,dot(normal,vec3(axis.x,.54,axis.y)));
   float indirect=exp(-reach*.64)*smoothstep(-1.76,.21,edge)*(1.-smoothstep(.91,1.3,abs(win.x)));
   return vec3(light,light*diff,indirect);
@@ -1040,7 +1047,7 @@ void main(){
     vec3 windowRay=sideLight(pos+norm*.018,n);
     vec3 hue=(level==4||level==1||level==3)?vec3(.69,.843,1.):vec3(1.,.736,.434);
     lamps+=sceneLight*hue*(windowRay.y*1.76+windowRay.z*.47);
-    if(ultra>.5 && level!=0){
+    if(ultra>.5 && (level!=0 || cinema>.5)){
       float lengthRay=min(13.,d);
       float sum=0.;
       float slices=cinema>.5?22.:6.;
@@ -1049,7 +1056,7 @@ void main(){
         vec3 sampleAt=cameraPosition+ray*((float(k)+.5)*lengthRay/slices);
         sum+=sideLight(sampleAt,vec3(0.)).x;
       }
-      shaftLight=hue*sceneLight*((cinema>.5?.116:.0582)*lengthRay*sum/slices);
+      shaftLight=hue*sceneLight*((cinema>.5?(level==2?.085:level==0?.061:.107):.0582)*lengthRay*sum/slices);
     }
   }
   if(level==2 && kind!=4) {
@@ -1356,25 +1363,8 @@ void main(){
     float streak=texture2D(oxideTex,pane*vec2(.163,.09)).r;
     float veil=texture2D(oxideTex,pane*vec2(.408,.082)).g;
     float smearMask=smoothstep(.47,.79,.56*veil+.42*streak+.23*dirt);
-    if(vUv.x>.5 && level==2 && cinema>.5){
-      // 用穿过玻璃的视线与窗外的树冠平面求交。窗口和水中虚像共用同一组世界坐标。
-      vec2 horizontal=vec2(norm.z,-norm.x);
-      float x=dot(pos.xz,horizontal);
-      vec2 sight=vec2(dot(ray.xz,horizontal),ray.y)/max(.09,-dot(norm,ray));
-      vec2 outside=vec2(x,pos.y-1.38)+sight*4.6;
-      vec2 glassUV=vec2((mod(x,2.6)-1.3)/.354,(pos.y-1.27)*7./(roomHeight-1.598));
-      vec2 part=fract(glassUV);
-      float corner=length(part-.5);
-      float frost=hash(floor(glassUV)+.4+floor(x/2.6)*7.);
-      float crust=smoothstep(.31,.734,corner+.24*smearMask+.23*veil);
-      vec2 distortion=vec2(dirt,streak)-.45;
-      vec2 treeUV=vec2(.642+.0184*outside.x,.518+.031*outside.y)+distortion*.0038;
-      vec3 leaves=texture2D(outsideTex,vec2(treeUV.x,clamp(treeUV.y,.494,.853)),.58+2.8*crust).rgb;
-      float lum=dot(leaves,vec3(.26,.65,.09));
-      vec3 trans=mix(leaves,vec3(lum),.69)*vec3(1.51,1.32,1.07);
-      trans+=vec3(.33,.287,.22)*smoothstep(.44,.84,lum);
-      vec3 glow=mix(trans,vec3(1.24,1.13,.92),.19+crust*.36+.22*frost);
-      color*=glow*(1.01-.25*crust);
+    if(vUv.x>.5 && cinema>.5){
+      color*=oldPane(ray,smearMask,vec2(dirt,streak)-.45);
     }
     color*=(.89+.27*dirt)*mix(vec3(1.),vec3(.461,.414,.33),smearMask*.82);
   }

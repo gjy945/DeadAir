@@ -1,6 +1,7 @@
 import { shoot } from '../scripts/studio.mjs'
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-const dir = process.env.SHOT_DIR || '.work/immersion'
+const gallery = process.env.SHOT_POINT === 'gallery'
+const dir = process.env.SHOT_DIR || (gallery ? '.work/gallery' : '.work/immersion')
 mkdirSync(dir, { recursive: true })
 function resident(pid) {
   const clients = new Map()
@@ -20,20 +21,28 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
   const session = await page.context().browser().newBrowserCDPSession()
   const pid = (await session.send('SystemInfo.getProcessInfo')).processInfo.find((p) => p.type === 'GPU')?.id
   const result = []
-  const selected = process.argv.slice(2).map(Number)
+  const selected = gallery ? [2] : process.argv.slice(2).map(Number)
   for (const i of selected.length ? selected : [0, 4, 9]) {
-    const name = await page.evaluate(async (i) => {
-      const name = await window.sceneData(i)
-      const { p, w, options, draw } = window
-      Object.assign(options, { bright: 0.94, fov: 70 })
-      Object.assign(p, { bag: i === 9 ? [] : ['lamp'], taken: 1, slot: 0, light: false, pitch: -0.04 })
-      w.renderer.info.autoReset = false
-      for (let k = 0; k < 42; k++) {
-        await new Promise(requestAnimationFrame)
-        draw(5 + k / 60, 1 / 60)
-      }
-      return name
-    }, i)
+    const name = await page.evaluate(
+      async ({ i, gallery }) => {
+        const name = await window.sceneData(i)
+        const { p, w, options, draw } = window
+        Object.assign(options, { bright: 0.94, fov: 70 })
+        Object.assign(p, { bag: i === 9 ? [] : ['lamp'], taken: 1, slot: 0, light: false, pitch: -0.04 })
+        if (gallery) {
+          Object.assign(p, window.point(12, 7), { yaw: 0.56, pitch: 0.06 })
+          w.stream.update(p, 0, -1, true)
+          await w.stream.warm(p)
+        }
+        w.renderer.info.autoReset = false
+        for (let k = 0; k < 42; k++) {
+          await new Promise(requestAnimationFrame)
+          draw(5 + k / 60, 1 / 60)
+        }
+        return name
+      },
+      { i, gallery },
+    )
     const samples = []
     const timer = setInterval(() => samples.push(resident(pid)), 180)
     const stats = await page.evaluate(async () => {
@@ -42,11 +51,12 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
         pix = new Uint8Array(4)
       const times = [],
         calls = []
+      const center = p.yaw
       const frame = () => new Promise(requestAnimationFrame)
       let last = await frame()
       for (let k = 1; k <= 180; k++) {
         w.renderer.info.reset()
-        p.yaw = Math.sin((k * Math.PI) / 90) * 0.295
+        p.yaw = center + Math.sin((k * Math.PI) / 90) * 0.295
         draw(6 + k / 60, 1 / 60)
         gl.readPixels(140, 120, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pix)
         calls.push(w.renderer.info.render.calls)
@@ -64,7 +74,7 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
     })
     clearInterval(timer)
     const [vram, gtt] = [0, 1].map((j) => Math.max(0, ...samples.map((v) => v[j])))
-    const data = { name, ...stats, vram, gtt }
+    const data = { name: gallery ? name + ' · 侧窗' : name, ...stats, vram, gtt }
     result.push(data)
     console.log(data)
     const jpg = await page.evaluate(() => {

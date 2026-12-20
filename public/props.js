@@ -1,3 +1,4 @@
+import { upperSash } from './overgrowth.js'
 import { fanlight, traces } from './daylight.js'
 import { contactShade } from './grounding.js'
 import { instruments } from './instruments.js'
@@ -224,6 +225,7 @@ export function dress(b, env, scene) {
       const well = env.wells.panes.get(j * map.w + i)
       const windowHere = well && well[0] === a && well[1] === c
       if (windowHere) fanlight(tools, h, idx, seed)
+      if (windowHere && idx === 2 && c === -1) upperSash(b, tools, i, j, h, seed)
       if (idx === 2 && c === -1) poolWall(b, tools, i, j, seed)
       const indoors =
         room &&
