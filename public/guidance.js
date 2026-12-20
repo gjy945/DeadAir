@@ -1,3 +1,4 @@
+import { sideHint } from './nightshift.js'
 // 提示只解释识别方法，不读取本局的谜底。手动查询与自动补充都留在本机。
 const entries = [
   ['停一下，听营业厅哪边还有铃声。', '按住 Tab 看营业厅的位置。走到响铃的红电话前，面向听筒按 F。'],
@@ -59,6 +60,7 @@ const exits = [
   '按 T 辨认转角，朝海浪声越来越响的方向走。',
 ]
 export function clue(map, s, detail = false) {
+  if (map.l.type === 'shift') return detail ? map.l.tip : sideHint(map, s)
   if (s.open) return exits[map.idx]
   const t = map.zones[s.stage]?.task
   if (!t) return entries[map.idx][Number(detail)]

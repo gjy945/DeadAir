@@ -1,3 +1,4 @@
+import { initShift, tickShift, useShift } from './nightshift.mjs'
 import { acquire, intercept, knock, spot } from './cover.mjs'
 import { slideBody } from '../public/pursuit-space.js'
 import { dazzle, visible } from './perception.mjs'
@@ -16,7 +17,7 @@ import {
   sight,
   point as pointAt,
   layout,
-  levels,
+  episodes,
   clear,
   tile,
   near,
@@ -50,8 +51,8 @@ export class Game {
     this.time = 0
     this.deaths = 0
     this.elapsed = 0
-    this.begin(Math.trunc(clamp(level, 0, levels.length - 1)))
-    restore(this, save)
+    this.begin(Math.trunc(clamp(level, 0, episodes.length - 1)))
+    if (this.map.l.type !== 'shift') restore(this, save)
     if (this.state.nonce === save?.nonce) this.resumeKit = save.kit
   }
   begin(idx) {
@@ -66,7 +67,7 @@ export class Game {
     this.spareUntil = 0
     this.soundAt = 35 + Math.random() * 18
     this.gasp = 0
-    this.idx = idx
+    this.idx = this.map.idx
     this.time = 0
     this.paused = false
     this.state = {
@@ -109,6 +110,7 @@ export class Game {
   reseed(nonce) {
     this.state.nonce = nonce
     resetNight(this)
+    initShift(this)
     const random = rng(nonce),
       melodies = ['12313', '12132', '12331', '12321', '12213', '32312', '21233', '31132']
     this.answer =
@@ -218,13 +220,13 @@ export class Game {
       this.wipeAt = 0
       return
     }
-    if (this.idx === 9) {
+    if (this.idx === 9 || this.map.l.type === 'shift') {
       this.phase = 'end'
       this.emit({ type: 'ended' })
       return
     }
     this.begin(this.idx + 1)
-    this.emit({ type: 'next', level: this.idx })
+    this.emit({ type: 'next', level: this.map.episode })
   }
   say(text, sfx = 'ok', to, extra = {}) {
     this.emit({ type: 'line', text, sfx, ...extra }, to)
@@ -233,9 +235,9 @@ export class Game {
     if (!p) return
     if (m.type === 'start' && p.id === this.host && this.phase === 'lobby') {
       this.phase = 'play'
-      this.emit({ type: 'next', level: this.idx })
+      this.emit({ type: 'next', level: this.map.episode })
     }
-    if (this.phase !== 'play' || m.level !== this.idx) return
+    if (this.phase !== 'play' || m.level !== this.map.episode) return
     if (m.type === 'ready') {
       p.ready = true
       return
@@ -370,6 +372,7 @@ export class Game {
       this.say('屏住呼吸。按 F 离开铁柜。', 'hide', p.id)
       return
     }
+    if (l.type === 'shift' && useShift(this, p, o)) return
     if (o.kind === 'tape') {
       this.tapes |= 1 << this.idx
       this.say(l.note, 'tape', undefined, { log: this.idx })
@@ -565,7 +568,8 @@ export class Game {
     s.warning = Math.max(0, s.warning - dt)
     s.signal = Math.max(0, s.signal - dt)
     s.blackout = Math.max(0, s.blackout - dt)
-    if ((this.idx === 1 || this.idx === 7) && this.time > 20 && this.time % 137 < dt) {
+    if (this.map.l.type === 'shift') tickShift(this)
+    else if ((this.idx === 1 || this.idx === 7) && this.time > 20 && this.time % 137 < dt) {
       s.blackout = 6
       this.say('备用电源切换中，选中手电后按右键', 'slam')
     }
@@ -645,6 +649,7 @@ export class Game {
     if (s.waiting) advance(this)
     if (!signals(this)) return
     if (
+      this.map.l.type !== 'shift' &&
       this.time >= this.soundAt &&
       ![this, ...this.echoes].some((a) => a.enemy.mode === 'hunt') &&
       !s.after &&
@@ -685,7 +690,7 @@ export class Game {
       ? []
       : this.players.filter((p) => live(p) && !p.immune).sort((a, b) => len(e, a) - len(e, b))
     // 复活保护、首次安全读题仍有效。警报冷却只拦截远处声源，不遮挡眼前的目标。
-    if (this.idx === 1 && dazzle(this, others)) {
+    if (this.map.episode === 1 && dazzle(this, others)) {
       depart(this)
       flee(this)
     }
@@ -817,6 +822,13 @@ export class Game {
       e.yaw += Math.sin(this.time * 2.3) * dt
       return
     }
+    if (map.episode === 10 && this.state.blackout > 0) {
+      const underLamp = map.items.some(
+        (o) => o.n >= 4 && this.state.done.includes(o.n) && len(o, e) < 5 && clear(map, e, o),
+      )
+      plan.speed *= underLamp ? 0.34 : 1.22
+    }
+    if (map.episode === 11 && chase && seen) plan.speed *= sight(seen, e) < -0.18 ? 1.26 : 0.87
     const step =
       dt *
       plan.speed *
@@ -847,7 +859,7 @@ export class Game {
       code: this.code,
       host: this.host,
       solo: this.solo,
-      level: this.idx,
+      level: this.map.episode,
       paused: this.paused,
       players,
       s: this.state,

@@ -85,7 +85,7 @@ test('泳池标志绳为双面折叠织物，损坏旗面不挡玩家', () => {
   assert.ok(parts[7].normal.some((v, i) => i % 3 === 2 && v < -0.3))
 })
 
-test('礼堂 480 个座位保留一个空位，每位观众有一套头发和双手', async () => {
+test('历史版本对照 · 礼堂 480 个座位保留一个空位，每位观众有一套头发和双手', async () => {
   const { patrons, palm } = await import('../public/house.js')
   const { rowCenters } = await import('../public/theatre.js')
   const seats = []

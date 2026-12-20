@@ -4,7 +4,7 @@ import { fauna, species } from '../public/fauna.js'
 import { technician } from '../public/technician.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-test('实机全身、十种追兵的可见三角面与骨骼、材质', (t) => {
+test('历史版本对照 · 全身、十种追兵的可见三角面与骨骼、材质', (t) => {
   const previous = globalThis.document
   t.after(() => {
     if (previous) globalThis.document = previous

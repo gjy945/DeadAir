@@ -179,7 +179,7 @@ export class Grounding {
     this.sites = []
     if ([2, 9].includes(map.idx)) return
     for (const { i, j, s, x, z } of map.obstacles) {
-      const k = fixture(map.idx, s, i, j)
+      const k = fixture(map.episode === 11 ? 0 : map.idx, s, i, j)
       const w = k ? footprint(k) : other[s]
       if (!w || (s === 'K' && map.at(i - 1, j) === 'K') || (s === 'A' && i < map.core.w - 1)) continue
       const floor = s === 'K' ? 0.017 : 0.007

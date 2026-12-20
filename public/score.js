@@ -1,4 +1,4 @@
-// 外部完整曲目。文件来源与原始校验值见 audio/sources.txt。
+// 外部完整曲目。文件来源与原始校验值见 audio/sources.txt 与 audio/bonus-sources.txt。
 export const score = [
   [0, 'Hazy Darkness'],
   [3, 'Factory Ambiance'],
@@ -10,6 +10,8 @@ export const score = [
   [5, 'Creepy Ambient Loop'],
   [74, 'Horror Loop'],
   [6, 'Abandoned Passages'],
+  [1, 'Post Apocalyptic Wastelands'],
+  [4, 'Overture'],
 ]
 export const trackName = (idx) =>
   idx === -2 ? 'the-hive' : idx < 0 ? 'long-note-two' : 'level-' + score[idx][0]

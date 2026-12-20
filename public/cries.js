@@ -10,8 +10,10 @@ export const callsigns = [
   ['虫群尖鸣', 'wing', 1.08],
   ['舞台尖叫', 'woodFoot', 0.92],
   ['喉音回响', 'breath', 0.76],
+  ['库房里的重吼', 'bones', 0.79],
+  ['窗后的呜咽', 'breath', 0.89],
 ]
-export const sustained = new Set([0, 1, 4, 6, 9])
+export const sustained = new Set([0, 1, 4, 6, 9, 10])
 export function cry(sound, index, pan, gain) {
   const [, layer, rate] = callsigns[index]
   sound.play('cry' + index, gain * 0.83, rate, pan)
@@ -23,10 +25,14 @@ export function hearCry(sound, map, p, actor, i, t, pan, distance, visible) {
   const chased = actor.cryTarget === p.id
   if (!chased && distance > 21) return
   const gain = ((chased ? 1 : 0.57) * (visible ? 1 : 0.48)) / (1 + distance * 0.047)
-  cry(sound, map.idx, pan, gain)
+  cry(sound, map.episode ?? map.idx, pan, gain)
   if (chased && !sound.speech)
     sound.subtitle?.(
-      '［' + (pan < -0.38 ? '左侧' : pan > 0.38 ? '右侧' : '近处') + '传来' + callsigns[map.idx][0] + '］',
+      '［' +
+        (pan < -0.38 ? '左侧' : pan > 0.38 ? '右侧' : '近处') +
+        '传来' +
+        callsigns[map.episode ?? map.idx][0] +
+        '］',
     )
 }
 

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { serve } from '../server.mjs'
 import { chrome, card, rendererFlags } from './graphics.mjs'
 import { layers } from '../public/layers.js'
+import {episodes} from '../public/levels.js'
 const { server, wss, rooms } = serve(0, '127.0.0.1')
 await once(server, 'listening')
 const origin = 'http://127.0.0.1:' + server.address().port + '/'
@@ -114,11 +115,11 @@ try {
   const links = await a.locator('.sourceList a').evaluateAll((tags) => tags.map((e) => e.href))
   assert.deepEqual(
     links,
-    layers.flatMap((v) => [v.source, v.publicForum, v.forum]),
+    episodes.flatMap(({layer:v}) => [v.source, v.publicForum, v.forum]),
   )
   await pause(310)
   await take(a, 'forum')
-  console.log('十层中文正文、英文公开讨论和中文讨论入口共', links.length, '条，地址顺序通过')
+  console.log('十二层中文正文、英文公开讨论和中文讨论入口共', links.length, '条，地址顺序通过')
   await click(a, 'back')
   await click(a, 'back')
   await click(a, 'online')

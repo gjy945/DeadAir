@@ -364,7 +364,7 @@ export function dress(b, env, scene) {
   for (const o of map.obstacles) {
     const { i, j, x, z, s } = o
     const { box, cyl, round } = local(b, x, z, 0)
-    const furnishing = fixture(idx, s, i, j)
+    const furnishing = fixture(map.episode === 11 ? 0 : idx, s, i, j)
     if (furnishing) {
       if (furnishing === 'files') filingCabinet(local(b, x, z, 0), i, j, idx, map)
       else if (furnishing === 'library') bookcase(local(b, x, z, 0), i, j, map)
@@ -489,7 +489,7 @@ export function dress(b, env, scene) {
     for (const dx of [-1, 1]) b.box(x + dx * width * 0.38, (h + y) / 2, z, 0.022, h - y, 0.022, steel)
     label(text, x, y, z + 0.069, width, 0.522, 0, 0xe0d5b1, face, scene, sub, 0.91)
   }
-  if (map.landmarks) {
+  if (map.landmarks && map.l.type !== 'shift') {
     if (idx === 1) {
       sign(9, 8, 2.65, 2.18, '主配线架　↑', 'M D F   /   02')
       for (let j = 0; j < 6; j++) {
@@ -631,7 +631,7 @@ export function dress(b, env, scene) {
     }
   }
   for (const o of map.items) {
-    if (o.kind === 'hatch' || (o.kind === 'exit' && idx === 0)) continue
+    if (o.kind === 'hatch' || (o.kind === 'exit' && map.episode === 0)) continue
     const { box, cyl, coords, round } = local(b, o.x, o.z, o.rot)
     const tag = (txt, y, v, w, d, fg, bg, sub = '') => {
       const [x, z] = coords(0, v)
@@ -696,6 +696,50 @@ export function dress(b, env, scene) {
       box(-0.286, 1.07, 0.528, 0.049, 0.24, 0.09, steel)
       tag('更 衣 柜', 1.38, 0.51, 0.48, 0.16, 0xddd9bc, iron)
       continue
+    }
+    if (o.kind === 'shift') {
+      // 现场装置的固定部分仍走场景批处理。只让变化的封条、货箱、玻璃与百叶帘单独绘制。
+      const frame = new T.Group()
+      frame.position.set(o.x, 0, o.z)
+      frame.rotation.y = o.rot
+      scene.add(frame)
+      const slab = (group, x, y, z, w, h, d, col, emissive = 0) => {
+        const m = new T.Mesh(
+          new T.BoxGeometry(w, h, d),
+          new T.MeshStandardMaterial({ color: col, roughness: 0.49, metalness: 0.21, emissive }),
+        )
+        m.position.set(x, y, z)
+        m.castShadow = m.receiveShadow = true
+        group.add(m)
+        return m
+      }
+      if (map.episode === 10 && o.n <= 3) {
+        const crate = (t.crate = new T.Group())
+        frame.add(crate)
+        box(0, 0.058, 0.159, 1.03, 0.11, 0.59, iron)
+        for (let k = 0; k < 6; k++)
+          slab(crate, 0, 0.17 + k * 0.111, 0.147, 0.89, 0.106, 0.49, k % 2 ? 0x775233 : 0x66482e)
+        for (const x of [-0.32, 0.32]) slab(crate, x, 0.459, 0.149, 0.049, 0.69, 0.51, 0x46443f)
+        slab(crate, 0, 0.705, 0.406, 0.256, 0.19, 0.012, 0xb78242, 0x472a09)
+        label('封　存', 0, 0.704, 0.414, 0.221, 0.104, 0, 0x2a2216, 0xc0985e, crate)
+        tag(o.label, 1.39, 0.015, 0.85, 0.257, ivory, iron)
+        continue
+      }
+      if (map.episode === 11 && o.n <= 4) {
+        t.pane = slab(frame, 0, 1.59, 0, 1.89, 1.81, 0.056, 0x172127)
+        for (const x of [-0.965, 0, 0.965]) box(x, 1.59, 0.048, 0.06, 1.88, 0.132, steel)
+        for (const y of [0.66, 1.97, 2.52]) box(0, y, 0.056, 2, 0.062, 0.116, steel)
+        box(0, 0.585, 0.083, 2.14, 0.11, 0.325, ivory)
+        t.blind = slab(frame, 0, 2.5, 0.138, 1.99, 1.87, 0.037, 0x454a41)
+        t.blind.scale.y = 0.02
+        for (let i = 0; i < 18; i++) box(0, 2.54 + i * 0.008, 0.168, 2, 0.007, 0.061, iron)
+        tag(o.label, 0.48, 0.092, 0.67, 0.162, ivory, iron)
+        continue
+      }
+      if (map.episode === 10) {
+        box(0, 2.32, 0, 0.87, 0.32, 0.29, iron)
+        t.lamp = slab(frame, 0, 2.32, 0.161, 0.79, 0.211, 0.081, 0x6b7769)
+      }
     }
     const zone = o.kind === 'field' ? map.zones[o.sector] : null
     const role = zone?.task.type

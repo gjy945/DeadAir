@@ -1,3 +1,4 @@
+import { importedEnemy, loadCast, releaseCast, technician } from './cast.js'
 import { fabricGrid } from './patina.js'
 import { slideBody } from './pursuit-space.js'
 import { elevation } from './landing.js'
@@ -10,7 +11,7 @@ import { billPhotos } from './carnival.js'
 import { Security } from './security.js'
 import { preloadRoll } from './contact.js'
 import { receiveRoomLight } from './grounding.js'
-import { fauna, species } from './fauna.js'
+
 import { GLTFLoader } from './vendor/GLTFLoader.js'
 import { Furniture } from './objects.js'
 import { theatre, deck } from './theatre.js'
@@ -20,7 +21,6 @@ import { LightingRig, lightingUniforms } from './shadows.js'
 import { Stream } from './stream.js'
 import * as T from './vendor/three.module.min.js'
 import { lighting, surfaces, random } from './surfaces.js'
-import { technician } from './technician.js'
 import { PoolPass } from './waterline.js'
 import { waterDepth } from './features.js'
 import { len, clear, walkable } from './levels.js'
@@ -61,7 +61,7 @@ function clean(obj) {
 }
 function model(scene, tex, u, map, variant = 0) {
   const idx = u.level.value
-  const { root, head, front, feet = [], update } = fauna(idx, tex, variant)
+  const { root, head, front, feet = [], update } = importedEnemy(map, variant)
   scene.add(root)
   root.visible = false
   const contacts = []
@@ -95,7 +95,6 @@ function model(scene, tex, u, map, variant = 0) {
     head,
     front,
     update(p, cam, t, dt) {
-      if (!species[idx]) return
       const cold = !root.visible || Math.hypot(p.x - root.position.x, p.z - root.position.z) > 3
       root.visible = true
       const k = cold ? 1 : 1 - Math.exp(-dt * 19)
@@ -216,6 +215,7 @@ export class World {
     this.u.ultra.value = Number(ultra)
   }
   dispose() {
+    releaseCast(this.map?.cast)
     this.circuit?.dispose()
     this.circuit = null
     this.rig?.dispose()
@@ -248,11 +248,12 @@ export class World {
     this.dispose()
     const ticket = (this.ticket = (this.ticket || 0) + 1)
     const loadedHD = this.ultra
-    const [tex, roll, bills, lantern] = await Promise.all([
+    const [tex, roll, bills, lantern, cast] = await Promise.all([
       surfaces(map.idx, this.ultra),
       preloadRoll(map.idx),
       map.idx === 8 ? billPhotos() : [],
       new GLTFLoader().loadAsync('/models/vintage_flashlight.glb'),
+      loadCast(map),
     ])
     lantern.scene.traverse((node) => {
       if (!node.material) return
@@ -261,6 +262,7 @@ export class World {
       node.material.envMapIntensity = 0.86
     })
     if (ticket !== this.ticket) {
+      releaseCast(cast)
       clean(lantern.scene)
       Object.values(tex).forEach((t) => t.dispose())
       return
@@ -271,6 +273,8 @@ export class World {
     this.bills = bills
     this.paperStock = new Map()
     this.map = map
+    map.cast = cast
+    cast.lantern = lantern
     const scene = (this.scene = new T.Scene()),
       env = (this.env = lighting(map)),
       idx = map.idx
@@ -340,7 +344,7 @@ export class World {
     this.stock = furnish(scene, map, false, lantern.scene)
     this.localBody = new T.Group()
     scene.add(this.localBody)
-    this.own = firstPerson(this.localBody, tex, glowTexture(), lantern.scene)
+    this.own = firstPerson(this.localBody, tex, glowTexture(), lantern.scene, cast)
     receiveRoomLight(this.own.suit.root, u)
     this.pool?.include(this.own.suit)
     this.enemy = model(scene, tex, u, map)
@@ -421,7 +425,7 @@ export class World {
     this.furniture?.update(p)
     this.stock(p, state.s, t)
     const k = 1 - Math.exp(-12 * dt),
-      lunge = !!species[map.idx] && options.motion && t < this.caughtUntil
+      lunge = options.motion && t < this.caughtUntil
     this.theatre?.(p, state.s, t)
     this.traffic?.(p, state.s, t)
     this.parking?.(p, state.s, t, dt, options)
@@ -629,6 +633,17 @@ export class World {
                 : o.kind === 'tape'
                   ? state.tapes & (1 << map.idx)
                   : state.s.done.includes(o.n)
+      if (r.crate)
+        r.crate.visible =
+          !ok && !state.s.blackout && state.s.empty !== o.n && state.s.done.filter((n) => n <= 3).length < 2
+      if (r.lamp) r.lamp.material.emissive.setHex(ok ? 0x42ff97 : 0x39190a)
+      if (r.pane) {
+        const safe = state.s.opaque.includes(o.n)
+        r.pane.material.emissive.setHex(safe ? 0x010301 : 0xe2ecd8)
+        r.pane.material.roughness = safe ? 0.16 : 0.43
+        r.blind.scale.y += ((state.s.open ? 1 : 0.02) - r.blind.scale.y) * (1 - Math.exp(-dt * 3))
+        r.blind.position.y = 2.54 - r.blind.scale.y * 0.935
+      }
       if (r.dot) {
         const signal = statusLight(r, p, state.s, t, this.ultra)
         const ringing = state.s.ringback?.id === o.id && state.s.ringback.end > t && Math.sin(t * 12) > 0
@@ -680,7 +695,7 @@ export class World {
           )
         }
         if (!this.actors.has(q.id)) {
-          const actor = technician(scene, q.name, q.id, this.tex, glowTexture())
+          const actor = technician(scene, q.name, q.id, map.cast, glowTexture())
           receiveRoomLight(actor.root, u)
           this.pool?.include(actor)
           this.actors.set(q.id, actor)

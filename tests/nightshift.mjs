@@ -1,0 +1,133 @@
+// 独立服务上通过菜单、鼠标和键盘完成两盘支线。省略步行，用服务器的换位序号切到设备前。
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { mkdir } from 'node:fs/promises'
+import { setTimeout as delay } from 'node:timers/promises'
+import { chromium } from 'playwright-core'
+import { serve } from '../server.mjs'
+import { chrome, rendererFlags } from './graphics.mjs'
+import { point } from '../public/levels.js'
+const { server, rooms, wss } = serve(0, '127.0.0.1')
+await once(server, 'listening')
+const browser = await chromium.launch({ executablePath: chrome, args: rendererFlags() })
+const dir = process.env.SHOT_DIR || '.work/shift'
+await mkdir(dir, { recursive: true })
+try {
+  for (const level of [10, 11]) {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+    const errors = []
+    p.on('pageerror', (e) => {
+      errors.push(e.message)
+      console.log(e.stack)
+    })
+    p.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        errors.push(msg.text())
+        console.log(msg.text().slice(0, 260))
+      }
+    })
+    p.on('response', (r) => {
+      if (r.status() >= 400) errors.push(r.url())
+    })
+    await p.addInitScript(() =>
+      localStorage.setItem(
+        'da.record',
+        JSON.stringify({ level: 4, unlock: 6, playing: true, tapes: 1, save: { level: 4 } }),
+      ),
+    )
+    await p.goto('http://127.0.0.1:' + server.address().port)
+    const click = (k) =>
+      p
+        .locator('[data-a="' + k + '"]:visible')
+        .first()
+        .click()
+    const shot = async (key) => p.screenshot({ path: dir + '/' + level + '-' + key + '.jpg', quality: 93 })
+    let guest
+    if (process.env.COOP) {
+      await click('online')
+      await p.selectOption('#start', String(level))
+      await click('host')
+      const code = await p.locator('.roomno').textContent()
+      guest = await browser.newPage({ viewport: { width: 960, height: 540 } })
+      guest.on('pageerror', (e) => errors.push(e.message))
+      await guest.goto('http://127.0.0.1:' + server.address().port + '/?room=' + code)
+      await guest.fill('#name', '夜班搭档')
+      await guest.locator('[data-a=join]').click()
+      await p.getByText('夜班搭档', { exact: true }).waitFor()
+      await click('go')
+      await guest.locator('#enter:enabled').click({ timeout: 50000 })
+    } else {
+      await click('chapters')
+      await click('side')
+      await click(level)
+    }
+    await p.locator('#enter:enabled').click({ timeout: 50000 })
+    await p.waitForSelector('#hud')
+    const g = [...rooms.values()].find((r) => r.game.map.episode === level).game,
+      me = g.players[0]
+    g.sleep = 10000
+    for (const player of g.players) player.immune = 9000
+    await p.keyboard.press('f')
+    await delay(1100)
+    await shot('entry')
+    await p.keyboard.down('Tab')
+    await p.waitForSelector('#chart')
+    await shot('map')
+    await p.keyboard.up('Tab')
+    const main = p
+    const use = async (s, p = main, me = g.players[p === guest ? 1 : 0]) => {
+      const o = g.map.items.find((o) => o.s === String(s))
+      Object.assign(me, point(o.i, o.j), { relocated: me.relocated + 1, baseY: 0, lift: 0, vy: 0 })
+      const yaw = Math.atan2(me.x - o.x, me.z - o.z)
+      if (!(await p.evaluate(() => !!document.pointerLockElement))) await p.locator('#view').click()
+      await p.evaluate(
+        (dx) => {
+          while (dx) {
+            const n = Math.max(-100, Math.min(100, dx))
+            document.dispatchEvent(new MouseEvent('mousemove', { movementX: n }))
+            dx -= n
+          }
+        },
+        Math.round((me.yaw - yaw) / 0.0022),
+      )
+      await p.waitForFunction((k) => document.querySelector('#reticle').dataset.target === k, o.s)
+      await delay(350)
+      await p.screenshot({ path: dir + '/' + level + '-' + o.s + '.jpg', quality: 93 })
+      await p.keyboard.press('f')
+      await delay(690)
+    }
+    if (level === 10) {
+      for (const n of [1, 2, 3].filter((n) => n !== g.state.empty)) await use(n)
+      assert.equal(g.state.cells, 2)
+      await use(4, guest)
+      await use(5)
+      g.state.nextCut = g.time + 0.1
+      await delay(400)
+      await use('X')
+    } else {
+      await use(g.state.opaque[0])
+      await use(g.state.opaque[1], guest)
+      await use(5)
+    }
+    assert.equal(g.state.open, true)
+    await use('X')
+    if (guest) {
+      assert.equal(g.phase, 'play')
+      await use('X', guest)
+      await guest.close()
+    }
+    assert.equal(g.phase, 'end')
+    await shot('end')
+    const record = await p.evaluate(() => JSON.parse(localStorage.getItem('da.record')))
+    assert.equal(record.level, 4)
+    assert.equal(record.unlock, 6)
+    assert.equal(record.save.level, 4)
+    assert.deepEqual(errors, [])
+    console.log(g.map.l.title, '选关、拾取、图纸、设备、北门、主线存档隔离通过')
+    await p.close()
+  }
+} finally {
+  await browser.close()
+  wss.close()
+  server.close()
+}

@@ -1,0 +1,69 @@
+{
+  "level-1": {
+    "author": "subspaceaudio",
+    "license": "CC0",
+    "page": "https://opengameart.org/content/horror-atmosphere",
+    "download": "https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Post%20Apocalyptic%20Wastelands%20%5BLoop%20Ready%5D.ogg",
+    "sha256": "07a9f02bd9365d746da423353bfde04d736a6123f5799f4b754feceaac30e051",
+    "member": "Juhani Junkala - Post Apocalyptic Wastelands [Loop Ready].ogg",
+    "seconds": 159.5,
+    "offset": 0,
+    "gainDb": -0.9,
+    "file": "level-1.mp3",
+    "renderedSha256": "d98b769f5418be25a08853501f10b0d4c8517888094afaacb05a327ba80c6724",
+    "title": "Post Apocalyptic Wastelands"
+  },
+  "level-4": {
+    "author": "lisboa",
+    "license": "CC0",
+    "page": "https://opengameart.org/content/horror-music",
+    "download": "https://opengameart.org/sites/default/files/Overture_0.mp3",
+    "sha256": "ea9c1b715712c833609a7ad7c9b69186e324323b9a4e2be97e37b33be946aeb8",
+    "member": "Overture.mp3",
+    "seconds": 51.75,
+    "offset": 0,
+    "gainDb": 4.2,
+    "file": "level-4.mp3",
+    "renderedSha256": "4807cffba85d2b9c13fd0a7efb87328c93ef07fa187b0fc9e6414eaf2a309987",
+    "title": "Overture"
+  },
+  "cry10": {
+    "author": "rubberduck",
+    "license": "CC0",
+    "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+    "download": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
+    "sha256": "6d251aeaaaa9c2fffed8fc2f64bab3104725ceabf9259a8441994e7a20cfe22f",
+    "member": "roar_06.ogg",
+    "seconds": 0.95,
+    "offset": 0,
+    "gainDb": 0.3,
+    "file": "field/cry10.ogg",
+    "renderedSha256": "49ebed61760fa54ae9aa242f7eef728624fbe7789d4634bdebcd450428a4f6cb"
+  },
+  "cry11": {
+    "author": "rubberduck",
+    "license": "CC0",
+    "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+    "download": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
+    "sha256": "6d251aeaaaa9c2fffed8fc2f64bab3104725ceabf9259a8441994e7a20cfe22f",
+    "member": "weird_09.ogg",
+    "seconds": 0.33,
+    "offset": 0,
+    "gainDb": -5.0,
+    "file": "field/cry11.ogg",
+    "renderedSha256": "9ff8301c5742a040dbc0435d4032c36c630ee08fd15070c5e3b23a89d083007e"
+  },
+  "growl10": {
+    "author": "rubberduck",
+    "license": "CC0",
+    "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+    "download": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
+    "sha256": "6d251aeaaaa9c2fffed8fc2f64bab3104725ceabf9259a8441994e7a20cfe22f",
+    "member": "monster_14.ogg",
+    "seconds": 0.491,
+    "offset": 0.029,
+    "gainDb": -0.5,
+    "file": "field/growl10.ogg",
+    "renderedSha256": "64794a0b3bcc64022e2b3ca9b53bee79f677da294fbf555b5b5ab47ab6dc3b11"
+  }
+}

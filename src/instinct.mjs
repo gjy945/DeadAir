@@ -154,6 +154,10 @@ export function strategy(g, others, seen, dt) {
     }
     return play('lure', len(e, decoy) > 0.68 ? 1.08 : 0, 'walk')
   }
+  if (map.l.type === 'shift') {
+    plan.catch = d < (contact || 0.86) && canReach
+    return play(map.episode === 10 ? 'charge' : 'stalk', chase ? 1.23 : 1)
+  }
   if (idx === 1) {
     // Entity 8 直接对视只产生一次短暂退缩，不能无限定身。
     if (chase && t > b.ready && meet()) {

@@ -151,7 +151,7 @@ export function features(map, cell) {
       z.lanes = selected
     }
   }
-  if (idx === 0) {
+  if (map.episode === 0) {
     const exit = map.exit
     mark(exit, 'breach', Math.sin(exit.rot), Math.cos(exit.rot), { sector: 7, turn: exit.rot })
   }

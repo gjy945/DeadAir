@@ -11,7 +11,7 @@ import { inspect } from './afterimage.js'
 import { recording, sequence } from './story.js'
 import { kitMarkup, bindKit } from './kit.js'
 import { focusItem } from './supplies.js'
-import { levels, layout, rescueCandidate } from './levels.js'
+import { episodes, levels, layout, rescueCandidate } from './levels.js'
 import { installBench, keymap } from './bench-view.js'
 import { safety, warnings } from './night.js'
 import { record, fieldState } from './districts.js'
@@ -101,7 +101,7 @@ let panel = null,
 
 const setRecord = () => save('record', log)
 function remember(m, force = false) {
-  if (preview) return
+  if (preview || !valid(m.level)) return
   const v = record(m, id)
   const signature = JSON.stringify([
     m.level,
@@ -353,7 +353,8 @@ function chapters() {
       .join('') +
     '</div>'
   s += acts(
-    action('reels', '2.8　现场试玩'),
+    action('side', '支线录像'),
+    action('reels', '现场试玩'),
     action('archive', icon('tape') + '　遗失录音　' + tapes(log.tapes) + ' / 10', 'secondary'),
   )
   sheet(
@@ -361,9 +362,37 @@ function chapters() {
     'CHAPTERS',
     '章节选择',
     s,
-    (k) => (k === 'reels' ? reels() : k === 'archive' ? archive(chapters) : connect('create', true, +k)),
+    (k) =>
+      k === 'side'
+        ? sideTapes()
+        : k === 'reels'
+          ? reels()
+          : k === 'archive'
+            ? archive(chapters)
+            : connect('create', true, +k),
     home,
     true,
+  )
+}
+function sideTapes() {
+  sheet(
+    'side',
+    'NIGHT SHIFT',
+    '支线录像',
+    '<div class="chapterList">' +
+      episodes
+        .slice(10)
+        .map((l, i) =>
+          action(
+            10 + i,
+            '<span>' + String.fromCharCode(65 + i) + '</span><span>' + l.title + '</span>▶',
+            'choose',
+          ),
+        )
+        .join('') +
+      '</div><p>独立录像，可在联机大厅选择。不会覆盖主线存档。</p>',
+    (k) => connect('create', true, +k),
+    chapters,
   )
 }
 function reels() {
@@ -570,7 +599,7 @@ function help(back) {
           'RECORDS',
           '层级出处',
           '<div class="sourceList">' +
-            levels
+            episodes
               .map(
                 (l) =>
                   '<div><strong>' +
@@ -600,19 +629,19 @@ function help(back) {
   )
 }
 function online() {
-  const opts = levels
-    .slice(0, log.unlock + 1)
-    .map(
-      (l, i) =>
-        '<option value="' +
-        i +
-        '" ' +
-        (startLevel === i ? 'selected' : '') +
-        '>' +
-        pad(i + 1) +
-        '　' +
-        l.title +
-        '</option>',
+  const opts = episodes
+    .map((l, i) =>
+      i > log.unlock && i < 10
+        ? ''
+        : '<option value="' +
+          i +
+          '" ' +
+          (startLevel === i ? 'selected' : '') +
+          '>' +
+          pad(i + 1) +
+          '　' +
+          l.title +
+          '</option>',
     )
     .join('')
   sheet(
@@ -680,7 +709,7 @@ function updateLobby() {
   if (ui !== 'lobby' || !$('members') || $('members').dataset.host !== String(isHost)) {
     sheet(
       'lobby',
-      'CO-OP　/　' + pad(state.level + 1) + ' ' + levels[state.level].title,
+      'CO-OP　/　' + pad(state.level + 1) + ' ' + episodes[state.level].title,
       '等待接入',
       '<div class="row">房间号<b class="roomno">' +
         state.code +
@@ -842,7 +871,7 @@ function receive(m) {
     notice('本段录像结束，已返回试玩列表。')
     return
   }
-  if (map?.idx !== m.level) {
+  if (map?.episode !== m.level) {
     loadFloor(m.level, q).catch((err) => {
       console.error(err)
       home('无法载入 3D 场景，请启用 WebGL 2 和硬件加速后重试。')
@@ -897,7 +926,7 @@ async function loadFloor(idx, q) {
     const target = map.items[preview.anchor]
     player.yaw = Math.atan2(player.x - target.x, player.z - target.z)
     player.pitch = -0.113
-  } else {
+  } else if (valid(idx)) {
     log.playing = true
     log.level = idx
     log.unlock = Math.max(log.unlock, idx)
@@ -909,7 +938,7 @@ async function loadFloor(idx, q) {
   show('hud', false)
   $('lens').className = ''
   $('subtitles').replaceChildren()
-  const l = levels[idx]
+  const l = episodes[idx]
   overlay(
     'intro',
     '<article class="intro leader"><div class="kicker">TAPE ' +
@@ -919,7 +948,7 @@ async function loadFloor(idx, q) {
       '</h2><p>' +
       (preview
         ? map.zones[preview.stage].task.why + '<br>' + (safety[idx] || '')
-        : l.subtitle + '<br>' + safety[idx]) +
+        : l.subtitle + '<br>' + (safety[idx] ?? l.intro + '<br>' + l.mission)) +
       '</p><button id="enter" disabled>读带中</button></article>',
     null,
     home,
@@ -991,6 +1020,24 @@ function ending() {
   show('cover')
   show('view', false)
   $('lens').className = ''
+  if (state.level >= 10) {
+    audio.score(-1)
+    audio.cue('tape')
+    const c = episodes[state.level]
+    return sheet(
+      'end',
+      'END OF TAPE',
+      c.title,
+      '<p>' +
+        (state.level === 10
+          ? '门外停着那辆末班货车。驾驶室里，签收单还没干。'
+          : '窗帘全都落下了。楼下的玻璃里，你看见自己还在四楼。') +
+        '</p>' +
+        acts(action('home', '收起录像')),
+      () => home(),
+      home,
+    )
+  }
   log.finished = true
   log.playing = false
   log.unlock = 9

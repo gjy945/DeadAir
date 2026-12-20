@@ -6,8 +6,13 @@ import { rng } from './districts.js'
 import { CELL, tile, center, dirs, len } from './levels.js'
 
 // 交班条只作为建筑中的纸张出现。纸面使用印章、折痕、笔压和纸纤维，独立于取景器。
+function noteClue(map, index) {
+  if (map.episode === 10) return { motif: 'fuses', phrase: '绿灯能留住它。门闩只在断电时松开。' }
+  if (map.episode === 11) return { motif: 'registry', phrase: '窗外有光，玻璃上却没有我的影子。' }
+  return paperClue(map.idx, index)
+}
 export function orderText(map, index) {
-  return [paperClue(map.idx, index).phrase]
+  return [noteClue(map, index).phrase]
 }
 const paperColor = ['#e3d5ad', '#dcd6ba', '#cfddcf', '#e2cca9', '#d1d9d2']
 const print = '"Noto Serif CJK SC","Songti SC",SimSun,serif'
@@ -134,7 +139,7 @@ export function printOrder(map, index, copy = 0) {
   )
   line(c, 36, 128, 563, 128, '#7c281d', 4)
   line(c, 36, 135, 563, 135, '#7c281d', 1.3)
-  const { motif, phrase } = paperClue(map.idx, index)
+  const { motif, phrase } = noteClue(map, index)
   sketch(c, motif, r)
   c.textAlign = 'center'
   line(c, 42, 591, 557, 591, '#796d566f', 1.3)
@@ -221,6 +226,7 @@ export function noteSites(map) {
     if (best) wallSlots.push(best)
   }
   aim(map.spawn, 0, -1, -1)
+  if (map.l?.type === 'shift') return wallSlots
   for (const z of map.zones) aim(z.gate.entry, z.gate.dx, z.gate.dz, z.no)
   for (const o of map.items) {
     if (o.kind === 'hatch' || o.kind === 'tape' || o.kind === 'hide' || o.kind === 'exit' || o.free) continue

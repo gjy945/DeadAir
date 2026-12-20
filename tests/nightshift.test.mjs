@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { Game } from '../src/game.mjs'
+import { request } from '../src/actions.mjs'
+import { point, near, path, walkable, len } from '../public/levels.js'
+import { roles } from '../public/cast.js'
+import { sideHint } from '../public/nightshift.js'
+
+function start(level, count = 4) {
+  const g = new Game({ level, solo: count === 1 })
+  for (let i = 0; i < count; i++) g.add('夜班' + i)
+  g.input(g.players[0], { type: 'start', level })
+  for (const p of g.players) g.input(p, { type: 'ready', level })
+  g.sleep = 10000
+  if (count > 1) for (const p of g.players) p.immune = 10000
+  return g
+}
+function aim(g, p, key) {
+  const o = g.map.items.find((o) => o.s === String(key))
+  const q = point(o.i, o.j)
+  Object.assign(p, q, { yaw: Math.atan2(q.x - o.x, q.z - o.z) })
+  assert.equal(near(g.map, p), o)
+}
+function tick(g, n = 18) {
+  for (let k = 0; k < n; k++) g.tick(1 / 30)
+}
+function use(g, key, which = [0]) {
+  for (const i of which) {
+    const p = g.players[i]
+    aim(g, p, key)
+    request(g, p, { type: 'use', level: g.map.episode })
+  }
+  tick(g)
+}
+test('支线设备、北门和躲藏柜均可达，四人开局使用独立录像编号', () => {
+  for (const level of [10, 11]) {
+    const g = start(level)
+    assert.equal(g.snapshot().level, level)
+    assert.equal(g.map.l.layer.number, level === 10 ? 1 : 4)
+    for (const o of g.map.items) {
+      const target = point(o.i, o.j)
+      assert.ok(walkable(g.map, target.x, target.z))
+      assert.ok(path(g.map, g.map.spawn, target, true)?.length)
+      aim(g, g.players[0], o.s)
+    }
+    request(g, g.players[0], { type: 'use', level: g.idx })
+    assert.ok(!g.players[0].pending)
+  }
+})
+test('仓库四人同时拆箱不复制电芯，停电换货、北门联锁和撤离', () => {
+  for (const nonce of [0, 1, 2]) {
+    const g = start(10),
+      s = g.state
+    g.reseed(nonce)
+    const a = (s.empty % 3) + 1
+    use(g, s.empty)
+    assert.equal(s.cells, 0)
+    use(g, a, [0, 1, 2, 3])
+    assert.equal(s.cells, 1)
+    use(g, 5, [1, 2])
+    assert.equal(s.cells, 0)
+    const empty = s.empty
+    s.nextCut = g.time + 0.01
+    tick(g)
+    assert.notEqual(s.empty, empty)
+    use(g, empty)
+    assert.equal(s.cells, 0)
+    tick(g, 368)
+    use(g, empty, [3])
+    use(g, 4, [2])
+    assert.equal(s.cells, 0)
+    use(g, 'X')
+    assert.equal(s.open, false)
+    s.nextCut = g.time + 0.01
+    tick(g)
+    use(g, 'X')
+    assert.equal(s.open, true)
+    use(g, 'X', [1, 2, 3])
+    assert.equal(g.phase, 'play')
+    use(g, 'X')
+    assert.equal(g.phase, 'end')
+  }
+})
+test('办公室六种窗位，亮窗报警，黑窗验收单共享，遮光后四人撤离', () => {
+  const seen = new Set()
+  for (let i = 0; i < 6; i++) {
+    const g = start(11),
+      s = g.state
+    g.reseed(i)
+    seen.add(s.opaque.join())
+    use(
+      g,
+      [1, 2, 3, 4].find((n) => !s.opaque.includes(n)),
+    )
+    assert.ok(s.warning > 0)
+    assert.equal(s.done.length, 0)
+    use(g, s.opaque[0], [1, 3])
+    use(g, 5)
+    assert.equal(s.open, false)
+    use(g, s.opaque[1], [2])
+    assert.match(sideHint(g.map, s), /总闸/)
+    use(g, 5)
+    assert.ok(s.open)
+    use(g, 'X', [0, 1, 2, 3])
+    assert.equal(g.phase, 'end')
+  }
+  assert.equal(seen.size, 6)
+})
+test('支线追兵可见即追，转角后搜查，目标丢失时不穿墙跳位', () => {
+  for (const level of [10, 11]) {
+    const g = start(level, 1),
+      p = g.players[0],
+      e = g.enemy
+    Object.assign(p, { immune: 0, yaw: 0 })
+    Object.assign(e, { x: p.x, z: p.z - 2.6, yaw: 0, active: true })
+    g.sleep = 0
+    tick(g, 1)
+    assert.equal(e.mode, 'hunt')
+    assert.equal(e.pursuing, p.id)
+    p.hidden = g.map.items.find((o) => o.kind === 'hide').id
+    for (let i = 0; i < 450; i++) {
+      const old = { x: e.x, z: e.z }
+      tick(g, 1)
+      assert.ok(len(e, old) < 0.26)
+      assert.ok(!g.map.collision(e.x, e.z))
+    }
+    assert.notEqual(e.mode, 'hunt')
+  }
+})
+test('外部演员逐件验证许可、来源、GLB 包头、关键材质和校验值', () => {
+  const manifest = JSON.parse(readFileSync('public/cast/credits.txt'))
+  assert.deepEqual(Object.keys(manifest).sort(), [...roles, 'mask', 'suit', 'arms'].sort())
+  assert.equal(new Set(roles).size, 12)
+  for (const [role, s] of Object.entries(manifest)) {
+    assert.equal(s.license, 'CC BY 4.0')
+    assert.ok(s.author && s.title)
+    assert.match(s.page, /^https:\/\/sketchfab.com\/3d-models\//)
+    const b = readFileSync('public/cast/' + role + '.glb')
+    assert.equal(b.readUInt32LE(8), b.length)
+    assert.equal(createHash('sha256').update(b).digest('hex'), s.sha256)
+    const gl = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)))
+    assert.ok(gl.meshes.length > 0 && gl.materials.length > 0)
+    assert.ok(gl.images?.every((img) => img.bufferView != null) ?? true)
+  }
+})

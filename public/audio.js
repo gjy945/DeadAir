@@ -430,7 +430,7 @@ export class Sound {
     for (const q of state.players)
       if (q.id !== p.id && this.footing.sample(q, t))
         playAt(map.idx === 2 ? 'waterFoot' : 'boots', q, [0, 0.075, 0.24, 0.39][q.gait], 0.87)
-    if ([0, 9].includes(map.idx) && due('phone', 6.8)) {
+    if ([0, 9].includes(map.episode) && due('phone', 6.8)) {
       const dst = map.items
         .filter((o) => o.n && !state.s.done.includes(o.n))
         .sort((a, b) => len(p, a) - len(p, b))[0]

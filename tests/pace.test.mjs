@@ -21,7 +21,7 @@ function fixture(level) {
   return { g, p, e: g.enemy }
 }
 
-test('四种实体有不同网格、关节与运动，渲染过程中所有顶点和骨骼矩阵保持有限', () => {
+test('历史版本对照 · 四种实体有不同网格、关节与运动，渲染过程中所有顶点和骨骼矩阵保持有限', () => {
   const kinds = new Set(),
     counts = new Set()
   for (const [level, intent] of [

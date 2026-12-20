@@ -336,7 +336,7 @@ try {
   await click(a, 'online')
   await a.fill('#name', '甲')
   await a.selectOption('#start', '4')
-  assert.equal(await a.locator('#start option').count(), 10)
+  assert.equal(await a.locator('#start option').count(), 12)
   await click(a, 'host')
   await a.locator('.roomno').waitFor()
   const code = await a.locator('.roomno').textContent()

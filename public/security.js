@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js'
-import { technician } from './technician.js'
+import { technician } from './cast.js'
 import { clear, len } from './levels.js'
 
 const vs = `
@@ -67,7 +67,7 @@ export class Security {
     this.views = 0
     world.camera.layers.enable(3)
     // 监控画面里的自身模型复用玩家已经在照射的手电，避免为同一支灯重复编译光源。
-    this.body = technician(world.scene, '夜班', operatorId || 1, world.tex, world.glow)
+    this.body = technician(world.scene, '夜班', operatorId || 1, world.map.cast, world.glow)
     this.body.lampBeam.layers.set(3)
     this.body.root.visible = false
   }

@@ -1,0 +1,152 @@
+{
+  "wire": {
+    "title": "Scary Creature",
+    "author": "Shedmon",
+    "page": "https://sketchfab.com/3d-models/b996bf84da3d49edb52202cb4fab457c",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-086/b996bf84da3d49edb52202cb4fab457c.glb",
+    "originalSha256": "b77a8f9b1520e8eba0b73c4c3b81b59f099c5d5812c9fbdbc4052c6f83ba6600",
+    "sha256": "b77a8f9b1520e8eba0b73c4c3b81b59f099c5d5812c9fbdbc4052c6f83ba6600",
+    "specularConverted": false
+  },
+  "hound": {
+    "title": "Grimhound Rig",
+    "author": "DM-913",
+    "page": "https://sketchfab.com/3d-models/417f6ff2d90043a7ab061d560801be93",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-105/417f6ff2d90043a7ab061d560801be93.glb",
+    "originalSha256": "1ca6627a7029bf99b6b2a518e0369174e210fcc3d07d67a1010afacf659f83e9",
+    "sha256": "1ca6627a7029bf99b6b2a518e0369174e210fcc3d07d67a1010afacf659f83e9",
+    "specularConverted": false
+  },
+  "drowned": {
+    "title": "Crawling mutated human",
+    "author": "Elisey",
+    "page": "https://sketchfab.com/3d-models/ce296f92e4fc4fefb48014aeb6363a97",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-036/ce296f92e4fc4fefb48014aeb6363a97.glb",
+    "originalSha256": "ae847fe74f1c6567b849d4ec22f4da5ffbdfab1ea9feed94bb37fadfc27cd66a",
+    "sha256": "8b6371de8c12aae5bbe4b04870f995a610ddf2ea01cbca18e009e4301ae40b87",
+    "specularConverted": true
+  },
+  "car": {
+    "title": "Abandoned Car",
+    "author": "Leandro Andrade",
+    "page": "https://sketchfab.com/3d-models/c25ccc5a116342218d02dd57607e3f71",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-121/c25ccc5a116342218d02dd57607e3f71.glb",
+    "originalSha256": "a224b4f643db148fe5dd5aabc29be461394c5db8ea3b60951e980120e9d59323",
+    "sha256": "a224b4f643db148fe5dd5aabc29be461394c5db8ea3b60951e980120e9d59323",
+    "specularConverted": false
+  },
+  "limbs": {
+    "title": "Lesser Cyclops Variant Rig",
+    "author": "DM-913",
+    "page": "https://sketchfab.com/3d-models/40d31731af1b46b59addd81ed5750db0",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-068/40d31731af1b46b59addd81ed5750db0.glb",
+    "originalSha256": "804c1fd03e326a4ab3f08fc5e9d60ab93468029a5cbfc6ccc0ff88e4634d90e2",
+    "sha256": "804c1fd03e326a4ab3f08fc5e9d60ab93468029a5cbfc6ccc0ff88e4634d90e2",
+    "specularConverted": false
+  },
+  "burnt": {
+    "title": "Zombie: The Burnt",
+    "author": "CatBYTE Studio",
+    "page": "https://sketchfab.com/3d-models/263514e15f3c4ef792796399876ca8a8",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-113/263514e15f3c4ef792796399876ca8a8.glb",
+    "originalSha256": "54ecf815813e887eb154afcc61d7bb1205f259cad0df30385d08ba9149d57727",
+    "sha256": "54ecf815813e887eb154afcc61d7bb1205f259cad0df30385d08ba9149d57727",
+    "specularConverted": false
+  },
+  "grin": {
+    "title": "Smiler Backrooms Entity 3 Rigged",
+    "author": "Tzapfron",
+    "page": "https://sketchfab.com/3d-models/7986a34f78284cd1bab0be8a65a28f04",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-104/7986a34f78284cd1bab0be8a65a28f04.glb",
+    "originalSha256": "6376ca52ffb0d3205f8af7440ef618f8e695f3939d76e7b74d10a850624dc3ec",
+    "sha256": "6376ca52ffb0d3205f8af7440ef618f8e695f3939d76e7b74d10a850624dc3ec",
+    "specularConverted": false
+  },
+  "moth": {
+    "title": "Moth Creature",
+    "author": "Jake.Hatt",
+    "page": "https://sketchfab.com/3d-models/295df2b020dd4157bd84b67a8a142179",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-058/295df2b020dd4157bd84b67a8a142179.glb",
+    "originalSha256": "a644961cf8f2bd77c0f694755be2c2505132c776ac2a1a85678eac97001aa7ff",
+    "sha256": "a644961cf8f2bd77c0f694755be2c2505132c776ac2a1a85678eac97001aa7ff",
+    "specularConverted": false
+  },
+  "stage": {
+    "title": "Ghost Girl Animated",
+    "author": "Shaban Hafizsalim",
+    "page": "https://sketchfab.com/3d-models/1091b3ee172f4951aaeafa2581f9de1d",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-110/1091b3ee172f4951aaeafa2581f9de1d.glb",
+    "originalSha256": "27c8dba6d68b1a0d0752e35434155aaa4a259c391f4b5074e3a96cf2f40b1d39",
+    "sha256": "c6db076edc36443ff8ad710ecd7e71ee2ada4411808c35543f5e8ae8bcc116c8",
+    "specularConverted": true
+  },
+  "mask": {
+    "title": "White Mask",
+    "author": "Shedmon",
+    "page": "https://sketchfab.com/3d-models/c0d85900a7be438c8d2400bb71649d31",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-115/c0d85900a7be438c8d2400bb71649d31.glb",
+    "originalSha256": "bfd57810d7e3b3ec7f4dce1c5016d1c8f81899d4d6f8b4b9a5a8bf8dd46bafb5",
+    "sha256": "bfd57810d7e3b3ec7f4dce1c5016d1c8f81899d4d6f8b4b9a5a8bf8dd46bafb5",
+    "specularConverted": false
+  },
+  "echo": {
+    "title": "ZOMBIE. Animation test for the game",
+    "author": "stasbelyk13",
+    "page": "https://sketchfab.com/3d-models/093d4624339c43afb277a2abab9b4735",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-141/093d4624339c43afb277a2abab9b4735.glb",
+    "originalSha256": "8d254cddc5f68b5cdf6b58d40e28e271150fd3af56b57d5488a0c31550ac797a",
+    "sha256": "8d254cddc5f68b5cdf6b58d40e28e271150fd3af56b57d5488a0c31550ac797a",
+    "specularConverted": false
+  },
+  "store": {
+    "title": "Monster",
+    "author": "DJMaesen",
+    "page": "https://sketchfab.com/3d-models/4cb82518b83e4176a4b131273b6294c5",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-064/4cb82518b83e4176a4b131273b6294c5.glb",
+    "originalSha256": "a72dc089f305e86310c3b9730e1467b2fcd27b41ee2f8eb42880b98199aed039",
+    "sha256": "2f65b1d058453caa8a9b3888b91c8b109787e1c323f809c954de6a10364058d7",
+    "specularConverted": true
+  },
+  "duller": {
+    "title": "Ghoul",
+    "author": "DJMaesen",
+    "page": "https://sketchfab.com/3d-models/f37f43b23fd541df8a2926571acfce70",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-068/f37f43b23fd541df8a2926571acfce70.glb",
+    "originalSha256": "81743bc8b9664f1720906353f6be9b1fd42790eb87f39d830811c68917d42498",
+    "sha256": "81743bc8b9664f1720906353f6be9b1fd42790eb87f39d830811c68917d42498",
+    "specularConverted": false
+  },
+  "suit": {
+    "title": "antiradiation suit - ozk",
+    "author": "sanyaork",
+    "page": "https://sketchfab.com/3d-models/2e815542505d48d8be91e9f7dbebfd0a",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-045/2e815542505d48d8be91e9f7dbebfd0a.glb",
+    "originalSha256": "551845c22de6266ec11ecee81d970565f4b56e92c13e0d799ba20e6aa36d9aad",
+    "sha256": "551845c22de6266ec11ecee81d970565f4b56e92c13e0d799ba20e6aa36d9aad",
+    "specularConverted": false
+  },
+  "arms": {
+    "title": "fps arms",
+    "author": "DJMaesen",
+    "page": "https://sketchfab.com/3d-models/08ec4403a47645d8ad80633abf13d39d",
+    "license": "CC BY 4.0",
+    "archive": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-078/08ec4403a47645d8ad80633abf13d39d.glb",
+    "originalSha256": "b7dc2b68e52d71506c36b724b578a9b81b6f5897469bfd7a35f20a3d0380481c",
+    "sha256": "30f2352a1149533110f0ccf438831ccaf3e24f0f788687f08e7d22d6da535dd2",
+    "specularConverted": true
+  }
+}

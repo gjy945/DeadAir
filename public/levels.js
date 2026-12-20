@@ -1,3 +1,4 @@
+import { nightshift, floorPlan } from './nightshift.js'
 import { furnitureTop, launchSpeed, elevation, ledge, roomHeight } from './landing.js'
 import { parking } from './garage.js'
 import { fixture, limits } from './placement.js'
@@ -342,9 +343,11 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export function layout(idx) {
-  const l = levels[idx],
-    design = plan(idx, l.map.trim().split('\n')),
+export const episodes = [...levels, ...nightshift]
+export function layout(episode) {
+  const l = episodes[episode],
+    idx = l.profile ?? episode,
+    design = l.type === 'shift' ? floorPlan(l) : plan(idx, l.map.trim().split('\n')),
     { grid, zones, gates, core, span, markers } = design,
     h = grid.length,
     w = grid[0].length
@@ -450,7 +453,7 @@ export function layout(idx) {
       if (solid(s)) {
         blocked[j * w + i] = 1
         if (s !== '#') {
-          furnishing[j * w + i] = fixture(idx, s, i, j)
+          furnishing[j * w + i] = fixture(episode === 11 ? 0 : idx, s, i, j)
           const top = furnitureTop(furnishing[j * w + i], s, at, i, j, idx, core, () => stage)
           if (top) tops.set(j * w + i, top)
           obstacles.push({ ...p, s })
@@ -481,7 +484,7 @@ export function layout(idx) {
         {
           D: '遗失录音',
           G: '值班电梯',
-          X: idx === 8 ? '返回舞台' : idx === 0 ? '切出点' : '安全出口',
+          X: l.type === 'shift' ? '北门' : idx === 8 ? '返回舞台' : idx === 0 ? '切出点' : '安全出口',
           H: '铁柜',
         }[s] || l.labels[Number(s) - 1]
       const obj = {
@@ -537,6 +540,7 @@ export function layout(idx) {
   }
   const map = {
     idx,
+    episode,
     rooms: design.rooms,
     roomAt: design.roomAt,
     l,

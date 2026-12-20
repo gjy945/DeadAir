@@ -1,10 +1,9 @@
 import * as T from './vendor/three.module.min.js'
-import { technician } from './technician.js'
+import { technician, castArm } from './cast.js'
 import { furnish } from './loot.js'
-import { workGlove } from './work-glove.js'
 
-export function firstPerson(scene, tex, shadow, lantern) {
-  const suit = technician(scene, '', 1, tex, shadow, true)
+export function firstPerson(scene, tex, shadow, lantern, cast) {
+  const suit = technician(scene, '', 1, cast, shadow, true)
   suit.root.visible = false
   const rig = new T.Group(),
     hand = new T.Group(),
@@ -14,7 +13,7 @@ export function firstPerson(scene, tex, shadow, lantern) {
   rig.add(hand)
   hand.add(item)
   const equip = furnish(item, null, true, lantern)
-  const pose = workGlove(hand, tex)
+  const pose = castArm(hand, cast)
   rig.visible = false
   let swap = 0,
     last = '',

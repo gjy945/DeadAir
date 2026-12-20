@@ -1,3 +1,4 @@
+import { sideHint } from './nightshift.js'
 // 每一处的线索解释下一处的用途。第四列是现场记录编号，决定盘面难度和底片。
 export const chapters = [
   [
@@ -78,6 +79,7 @@ export function recording(map, s) {
   return null
 }
 export function reason(map, s) {
+  if (map.l.type === 'shift') return sideHint(map, s)
   const z = map.zones[s.stage]
   if (s.open) return chapters[map.idx][3]
   if (!z) return map.l.mission

@@ -63,16 +63,16 @@ test('27 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，
   for (const name of ['tex/porcelain.png', 'exchange.png']) assert.equal(file(name).readUInt32BE(0), 0x89504e47)
 })
 test('音乐、电话、值班录音和交互音效均已离线打包', () => {
-  assert.equal(score.length, 10)
+  assert.equal(score.length, 12)
   const songs = score.map((_, i) => file('audio/' + trackName(i) + '.mp3'))
-  const sources = JSON.parse(file('audio/sources.txt'))
+  const sources = { ...JSON.parse(file('audio/sources.txt')), ...JSON.parse(file('audio/bonus-sources.txt')) }
   for (const [i, [, title]] of score.entries()) {
     const track = sources[trackName(i)]
     assert.equal(track.title, title)
     assert.ok(track.seconds >= 30 && track.offset === 0)
     assert.equal(hash(songs[i]), track.renderedSha256)
   }
-  assert.equal(new Set(songs.map(hash)).size, 10)
+  assert.equal(new Set(songs.map(hash)).size, 12)
   const files = list('audio').filter((f) => f.endsWith('.ogg'))
   assert.equal(files.length, 36)
   for (const f of files) assert.equal(file('audio/' + f).toString('latin1', 0, 4), 'OggS')
@@ -105,11 +105,11 @@ test('极高画质的 25 套原生 2K 材质都有颜色、法线、ARM 和高�
   }
 })
 
-test('授权采样与曲目逐文件核验，十种发现声各不相同', () => {
-  const sources = JSON.parse(file('audio/sources.txt'))
-  assert.equal(Object.keys(sources).length, 74)
+test('授权采样与曲目逐文件核验，十二种发现声各不相同', () => {
+  const sources = { ...JSON.parse(file('audio/sources.txt')), ...JSON.parse(file('audio/bonus-sources.txt')) }
+  assert.equal(Object.keys(sources).length, 79)
   const field = list('audio/field')
-  assert.equal(field.length, 47)
+  assert.equal(field.length, 50)
   assert.deepEqual(
     field.sort(),
     Object.values(sources)
@@ -124,7 +124,7 @@ test('授权采样与曲目逐文件核验，十种发现声各不相同', () =>
     assert.match(s.sha256, /^[a-f0-9]{64}$/)
     assert.equal(hash(file('audio/' + s.file)), s.renderedSha256, s.file)
   }
-  assert.equal(new Set(score.map((_, i) => sources['cry' + i].renderedSha256)).size, 10)
+  assert.equal(new Set(score.map((_, i) => sources['cry' + i].renderedSha256)).size, 12)
   for (const name of ['audio', 'soundscape', 'cries', 'afterimage', 'bench-view', 'footing'])
     assert.doesNotMatch(file(name + '.js').toString(), /createOscillator|createPeriodicWave/)
 })

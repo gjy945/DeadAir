@@ -44,7 +44,7 @@ export class Stream {
           this.inflight.delete(job.key)
           this.lastI = -1
         }
-        worker.postMessage({ init: this.map.idx })
+        worker.postMessage({ init: this.map.episode })
         this.workers.push(job)
       } catch {
         break

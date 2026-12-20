@@ -227,18 +227,19 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
         g.fillText(a.kind === 'pipes' ? '≡' : a.kind === 'fold' ? '?' : '♪', x(a.i), y(a.j) + 5)
       }
     }
-  const info = full
-    ? map.zones
-        .map((z) => '<li><b>' + pad(z.no + 1) + '</b>' + z.task.name + (z.no < stage ? '　✓' : '') + '</li>')
-        .join('')
-    : (!area ? map.l.labels : area.task.labels)
-        .map((name, i) => {
-          const done = !area
-            ? s.done.includes(i + 1)
-            : current < stage || (current === stage && f.used.includes(i))
-          return '<li><b>' + pad(i + 1) + '</b>' + name + (done ? '　✓' : '') + '</li>'
-        })
-        .join('')
+  const info =
+    full && map.zones.length
+      ? map.zones
+          .map((z) => '<li><b>' + pad(z.no + 1) + '</b>' + z.task.name + (z.no < stage ? '　✓' : '') + '</li>')
+          .join('')
+      : (!area ? map.l.labels : area.task.labels)
+          .map((name, i) => {
+            const done = !area
+              ? s.done.includes(i + 1)
+              : current < stage || (current === stage && f.used.includes(i))
+            return '<li><b>' + pad(i + 1) + '</b>' + name + (done ? '　✓' : '') + '</li>'
+          })
+          .join('')
   // 抄到的设备读数只留在随身图纸上。这张纸不写解法或行动指令。
   const readings = !area
     ? map.idx === 7
@@ -253,7 +254,7 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
   guide.sync(map, s)
   readings.unshift(reason(map, s))
   if (!s.open && (guide.shown || guide.manual)) readings.push(clue(map, s, guide.manual))
-  const heading = full ? '总平面图' : !area ? '进线厅' : area.task.name
+  const heading = map.l.type === 'shift' ? map.l.place : full ? '总平面图' : !area ? '进线厅' : area.task.name
   const team = state.solo
     ? ''
     : state.players

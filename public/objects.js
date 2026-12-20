@@ -26,7 +26,7 @@ export function objectLocations(env) {
     slots.get(name).push({ name, x, y, z, angle, scale, axis, shade })
   }
   for (const { i, j, s, x, z } of map.obstacles) {
-    const k = fixture(idx, s, i, j)
+    const k = fixture(map.episode === 11 ? 0 : idx, s, i, j)
     if (!k) continue
     const facing = facingSign(map.at, i, j) < 0 ? pi : 0
     const u = random(i, j, 61)

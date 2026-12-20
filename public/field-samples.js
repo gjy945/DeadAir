@@ -1,4 +1,7 @@
 export const fieldSamples = [
+  'cry10',
+  'cry11',
+  'growl10',
   'cry0',
   'cry1',
   'cry2',

@@ -8,7 +8,7 @@ import { lighting } from '../public/surfaces.js'
 import { baseLayer } from '../public/weathering.js'
 import { readFileSync } from 'node:fs'
 
-test('五种手持姿势在切换、触发开关和伸手时保持蒙皮，拇指随开关移动', () => {
+test('历史版本对照 · 五种手持姿势在切换、触发开关和伸手时保持蒙皮，拇指随开关移动', () => {
   const hand = new T.Group()
   const pose = workGlove(hand, new Proxy({}, { get: () => null }))
   const hook = hand.getObjectByName('handle-grip'),

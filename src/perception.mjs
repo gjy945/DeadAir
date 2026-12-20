@@ -9,7 +9,7 @@ export const towards = (e, p) => Math.atan2(p.x - e.x, p.z - e.z)
 export function visible(map, e, p, headOnly = false) {
   if (map.features?.intersectsDoor?.(e, p)) return false
   const n = Math.ceil(len(e, p) / 0.14)
-  const start = eyes[map.idx] ?? 1.5
+  const start = map.episode === 10 ? 1.58 : map.episode === 11 ? 1.76 : (eyes[map.idx] ?? 1.5)
   const end = elevation(p) + (p.low ? 0.99 : 1.64)
   let head = true,
     chest = !headOnly

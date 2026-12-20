@@ -1,4 +1,4 @@
-import { patrons, palm } from './house.js'
+import { seatedCast } from './cast.js'
 import { receiveRoomLight } from './grounding.js'
 import { ensemble } from './ensemble.js'
 import * as T from './vendor/three.module.min.js'
@@ -214,7 +214,7 @@ export const rowCenters = Array.from(
   (_, k) => center(6 + 4 * Math.floor(k / 5) + cellSlot(k)) + (k % 5 === 4 ? 0 : (k % 5) % 2 ? 0.65 : -0.65),
 )
 
-// 座椅与观众用实例化绘制。随座位保存身高、肤色、坐姿。散场后椅子仍是实物。
+// 座椅与观众用实例化绘制。随座位保存身高、衣料明暗和坐姿。散场后椅子仍是实物。
 export function theatre(world) {
   const root = new T.Group(),
     audience = new T.Group(),
@@ -232,7 +232,6 @@ export function theatre(world) {
   }
   const tmp = new T.Object3D(),
     tint = new T.Color()
-  const standard = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.81 })
   const metal = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.35 })
   const unlit = new T.MeshBasicMaterial({ color: 0xffffff })
   const velvet = new T.MeshStandardMaterial({
@@ -257,7 +256,6 @@ export function theatre(world) {
   const box = new T.BoxGeometry()
   const pad = new RoundedBoxGeometry(1, 1, 1, 1, 0.113)
   const post = new T.CylinderGeometry(0.52, 0.4, 1, 9)
-  const ball = new T.SphereGeometry(0.5, 8, 5)
   function part(parent, geo, mat, place) {
     const obj = new T.InstancedMesh(geo, mat, seats.length)
     let count = 0
@@ -341,83 +339,8 @@ export function theatre(world) {
   part(root, box, unlit, ({ x, z, k }, set) => {
     if (k === 0 || k === 11) set(x, 0.229, z - 0.089, 0.071, 0.036, 0.61, 0xefa03a)
   })
-  const outfits = [0x282624, 0x171819, 0x2f302a, 0x342127, 0x202428, 0x212327, 0x382722]
-  const complexion = [0x735645, 0x8a6452, 0xb48c72, 0x976c51]
-  const choose = (v, n) => v[Math.floor(n * v.length) % v.length]
-  const patron = (s, place) => {
-    if (!(s.k === 3 && s.side < 0 && s.r === 0)) place()
-  }
-  patrons(world, audience, part, patron, choose, outfits, complexion, origin)
-  for (const side of [-1, 1]) {
-    part(audience, ball, standard, (s, set) =>
-      patron(s, () =>
-        set(
-          s.x + side * 0.116,
-          0.567,
-          s.z - 0.237,
-          0.18,
-          0.163,
-          0.474,
-          choose(outfits, s.seed),
-          0,
-          side * 0.08,
-        ),
-      ),
-    )
-    part(audience, post, standard, (s, set) =>
-      patron(s, () =>
-        set(s.x + side * 0.135, 0.314, s.z - 0.398, 0.126, 0.542, 0.145, choose(outfits, s.seed), -0.25),
-      ),
-    )
-    part(audience, ball, standard, (s, set) =>
-      patron(s, () => set(s.x + side * 0.138, 0.079, s.z - 0.476, 0.152, 0.135, 0.284, 0x181718)),
-    )
-    part(audience, post, standard, (s, set) =>
-      patron(s, () =>
-        set(s.x + side * 0.258, 0.892, s.z - 0.086, 0.144, 0.376, 0.156, choose(outfits, s.seed), 0.417),
-      ),
-    )
-  }
-  const hands = []
-  for (const side of [-1, 1]) {
-    const fore = new T.InstancedMesh(post, standard, seats.length)
-    const hand = new T.InstancedMesh(palm(side), standard, seats.length)
-    for (const [i, s] of seats.entries()) {
-      fore.setColorAt(i, tint.setHex(choose(outfits, s.seed)))
-      hand.setColorAt(i, tint.setHex(choose(complexion, s.seed)))
-    }
-    audience.add(fore, hand)
-    hands.push({ side, fore, hand })
-  }
-  const delta = new T.Vector3(),
-    up = new T.Vector3(0, 1, 0)
-  function clap(t) {
-    const amount = applause(t)
-    for (const { side, fore, hand } of hands) {
-      for (let i = 0; i < seats.length; i++) {
-        const s = seats[i],
-          x = s.x,
-          z = s.z
-        const open = Math.abs(Math.sin(t * (7.61 + 0.86 * s.seed) + s.seed * 7))
-        const a = 0.247 * side,
-          b = side * (0.175 + amount * (-0.151 + open * 0.121))
-        const top = 0.749 + amount * (0.252 + s.tilt)
-        const scale = s.k === 3 && s.side < 0 && s.r === 0 ? 0 : 1
-        delta.set(b - a, top - 0.733, -0.237)
-        tmp.position.set(x + (a + b) / 2, (top + 0.733) / 2, z - 0.294)
-        tmp.scale.set(scale * 0.105, scale * delta.length() * 1.09, scale * 0.116)
-        tmp.quaternion.setFromUnitVectors(up, delta.normalize())
-        tmp.updateMatrix()
-        fore.setMatrixAt(i, tmp.matrix)
-        tmp.position.set(x + b, top, z - 0.435)
-        tmp.rotation.set(0.356, 0.023, -side * 0.14)
-        tmp.scale.set(scale, scale, scale)
-        tmp.updateMatrix()
-        hand.setMatrixAt(i, tmp.matrix)
-      }
-      fore.instanceMatrix.needsUpdate = hand.instanceMatrix.needsUpdate = true
-    }
-  }
+  const pose = seatedCast(world.map.cast, audience, seats)
+  const clap = (t) => pose(t, applause(t))
   curtain(root, world)
   const perform = ensemble(stage, world, origin, stageTop),
     hatch = trapdoor(root, world)

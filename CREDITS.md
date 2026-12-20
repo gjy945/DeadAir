@@ -196,3 +196,35 @@ Level 37 窗外树冠使用 Sergej Majboroda 的 [Autumn Park](https://polyhaven
 ## 2.19 追逐、协作与对白
 
 六通电话与十段值班录音沿用上文的 Kokoro 合成声线。部分句间的短促换气取自 mikeask 的 [Breathing Tired](https://opengameart.org/content/breathing-tired)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，剪取约 0.16–0.49、1.31–1.60、2.47–2.77 秒片段，做频带、时长与音量调整。敲击机壳沿用上表 rubberduck 的 metal_03 和 thimras 的 clank。未新增合成音效或配乐。
+
+## 2.20　外部角色模型
+
+下表作品来自 Sketchfab，经 [Objaverse 1.0 存档](https://huggingface.co/datasets/allenai/objaverse) 取得，逐件依据原作者的 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可使用。作者未为本游戏背书。[模型清单](public/cast/credits.txt) 逐件列明作品页、存档地址、原文件与打包文件的 SHA-256 及材质转换情况。
+
+| 用途 | 原作品 | 原作者 | 源网格三角面 |
+| --- | --- | --- | ---: |
+| Level 0 线影 | [Scary Creature](https://sketchfab.com/3d-models/b996bf84da3d49edb52202cb4fab457c) | Shedmon | 7,032 |
+| Level 3 猎犬 | [Grimhound Rig](https://sketchfab.com/3d-models/417f6ff2d90043a7ab061d560801be93) | DM-913 | 22,136 |
+| Level 37 水下追兵 | [Crawling mutated human](https://sketchfab.com/3d-models/ce296f92e4fc4fefb48014aeb6363a97) | Elisey | 5,344 |
+| Level 35 失控车辆 | [Abandoned Car](https://sketchfab.com/3d-models/c25ccc5a116342218d02dd57607e3f71) | Leandro Andrade | 6,568 |
+| Level 109 长臂肢团 | [Lesser Cyclops Variant Rig](https://sketchfab.com/3d-models/40d31731af1b46b59addd81ed5750db0) | DM-913 | 18,164 |
+| Level 115 焦纸 | [Zombie: The Burnt](https://sketchfab.com/3d-models/263514e15f3c4ef792796399876ca8a8) | CatBYTE Studio | 33,920 |
+| Level 2 笑魇 | [Smiler Backrooms Entity 3 Rigged](https://sketchfab.com/3d-models/7986a34f78284cd1bab0be8a65a28f04) | Tzapfron | 8,728 |
+| Level 5 死亡飞蛾 | [Moth Creature](https://sketchfab.com/3d-models/295df2b020dd4157bd84b67a8a142179) | Jake.Hatt | 76,775 |
+| Level 74 演员 | [Ghost Girl Animated](https://sketchfab.com/3d-models/1091b3ee172f4951aaeafa2581f9de1d) | Shaban Hafizsalim | 128,026 |
+| Level 74 面具 | [White Mask](https://sketchfab.com/3d-models/c0d85900a7be438c8d2400bb71649d31) | Shedmon | 3,430 |
+| Level 6 回声 | [ZOMBIE. Animation test for the game](https://sketchfab.com/3d-models/093d4624339c43afb277a2abab9b4735) | stasbelyk13 | 36,362 |
+| Level 1 守库人 | [Monster](https://sketchfab.com/3d-models/4cb82518b83e4176a4b131273b6294c5) | DJMaesen | 5,802 |
+| Level 4 钝人 | [Ghoul](https://sketchfab.com/3d-models/f37f43b23fd541df8a2926571acfce70) | DJMaesen | 7,012 |
+| 值班员与观众 | [antiradiation suit - ozk](https://sketchfab.com/3d-models/2e815542505d48d8be91e9f7dbebfd0a) | sanyaork | 20,813 |
+| 第一人称手臂 | [fps arms](https://sketchfab.com/3d-models/08ec4403a47645d8ad80633abf13d39d) | DJMaesen | 7,028 |
+
+改动包括坐标、比例、颜色、粗糙度和环境反射校准，部分材质从高光工作流转换到金属度工作流。保留原网格，对骨骼动作重新编排。爬行角色使用原动画的旋转轨。舞台角色组合面具和演员两份资产，防护服用于第一人称、第三人称、监控及实例化观众，手臂使用单侧裁切。三角面为文件中各 primitive 的索引计数除以三，不代表每帧实际提交量。
+
+### 支线音乐和实体声音
+
+- Level 1 使用 Juhani Junkala / SubspaceAudio 的 [Post Apocalyptic Wastelands](https://opengameart.org/content/horror-atmosphere)。
+- Level 4 使用 lisboa 的 [Overture](https://opengameart.org/content/horror-music)。
+- 新增发现声与追击声取自 rubberduck 的 [80 CC0 Creature SFX 2](https://opengameart.org/content/80-cc0-creture-sfx-2)，分别选用 roar_06、weird_09、monster_14。
+
+以上音频按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 使用。转码、音量调整、采样截取和校验值详见[支线音源清单](public/audio/bonus-sources.txt)。层级设定的署名及许可见[夜班录像](docs/夜班录像.md)。
