@@ -44,6 +44,7 @@ const initial = {
   flicker: true,
   recording: true,
   indicators: true,
+  pockets: 1,
   captions: true,
 }
 function read(key, def) {
@@ -278,6 +279,7 @@ function confirmQuit(back) {
 let backAction
 function overlay(name, markup, handler, back = null, style = '') {
   ui = name
+  show('pocketsHUD', false)
   backAction = back
   const el = $('overlay')
   el.className = style
@@ -478,6 +480,14 @@ function settings(back) {
     toggle('flicker', '灯光闪烁与闪光') +
     toggle('recording', '磁带颗粒与镜头畸变') +
     toggle('indicators', '录像时间码与状态标识') +
+    '<label class="row">道具快捷栏<select data-setting="pockets">' +
+    ['关闭', '拾取或切换时显示', '常显']
+      .map(
+        (name, i) =>
+          '<option value="' + i + '" ' + (i === opt.pockets ? 'selected' : '') + '>' + name + '</option>',
+      )
+      .join('') +
+    '</select></label>' +
     toggle('captions', '对白与危险提示')
   s += acts(
     action('reset', '恢复默认', 'secondary'),
@@ -1349,6 +1359,7 @@ function frame(ms) {
     opt.motion && state.t < world.caughtUntil,
     overview,
     opt.indicators,
+    ui === 'play' && !spectator ? opt.pockets : 0,
   )
   panel?.paint?.(state.s, state.t + Math.min(0.1, (ms - lastMsg) / 1000))
   if (panel?.warn) panel.warn(state, player, map)

@@ -1,13 +1,14 @@
+import { contactShade } from './grounding.js'
 import * as T from './vendor/three.module.min.js'
 import { supplies, available } from './supplies.js'
 import { len } from './levels.js'
 
 export function furnish(scene, map, hand = false) {
   const metal = new T.MeshStandardMaterial({ color: 0x555551, metalness: 0.7, roughness: 0.38 })
-  const rubber = new T.MeshStandardMaterial({ color: 0x1b1b1a, roughness: 0.71 })
-  const brass = new T.MeshStandardMaterial({ color: 0xbc8a40, metalness: 0.36, roughness: 0.48 })
-  const wrap = new T.MeshStandardMaterial({ color: 0x922d18, roughness: 0.46 })
-  const glass = new T.MeshStandardMaterial({ color: 0x386960, roughness: 0.2 })
+  const rubber = new T.MeshStandardMaterial({ color: 0x292923, roughness: 0.71 })
+  const brass = new T.MeshStandardMaterial({ color: 0xb89357, metalness: 0.36, roughness: 0.48 })
+  const wrap = new T.MeshStandardMaterial({ color: 0x944631, roughness: 0.46 })
+  const glass = new T.MeshStandardMaterial({ color: 0x4d6960, roughness: 0.2 })
   const enamel = new T.MeshStandardMaterial({ color: 0xe6d4b1, roughness: 0.52 })
   const glow = new T.MeshStandardMaterial({ color: 0xffeed1, emissive: 0xffbf65, emissiveIntensity: 0.68 })
   const props = (
@@ -29,6 +30,8 @@ export function furnish(scene, map, hand = false) {
     const tube = (m, r, b, h, y) => part(new T.CylinderGeometry(r, b, h, 24), m, 0, y, 0)
     // 旧中继箱作临时搁架。所有补给点都是非阻挡小物。
     if (!hand) {
+      contactShade(root, 0, 0.005, 0, 0.76, 0.57, 0.49, 0, true)
+      contactShade(root, 0, 0.552, 0, o.kind === 'bar' ? 0.31 : 0.21, 0.19, 0.5, 0, true)
       box(metal, 0.39, 0.51, 0.29, 0, 0.26, 0)
       box(rubber, 0.415, 0.052, 0.312, 0, 0.525, 0)
       for (let j = 0; j < 4; j++) box(rubber, 0.22, 0.009, 0.012, 0, 0.28 + j * 0.034, 0.149)

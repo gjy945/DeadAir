@@ -208,7 +208,6 @@ export class World {
       env = (this.env = lighting(map)),
       idx = map.idx
     scene.userData.lobby = idx === 0
-    if (idx !== 0) env.fog = env.fog.map((c, i) => c * [0.53, 0.58, 0.59][i])
     const fog = new T.Color(...env.fog).convertSRGBToLinear()
     scene.background = fog
     scene.userData.occlusion = idx === 7
@@ -277,7 +276,9 @@ export class World {
     this.stream = new Stream(this)
     this.stream.update(from, 0, map.getStage(), true)
     this.stock = furnish(scene, map)
-    this.own = firstPerson(scene, tex, glowTexture())
+    this.localBody = new T.Group()
+    scene.add(this.localBody)
+    this.own = firstPerson(this.localBody, tex, glowTexture())
     this.enemy = model(scene, tex, u)
     this.suspense = 0
     this.beacon = new T.Group()
@@ -559,7 +560,7 @@ export class World {
       state.s.warning > 0 || (map.idx === 9 && state.s.open) || (map.idx === 6 && state.s.deadline > 0)
         ? 0.46 + (options.flicker ? Math.sin(t * 4) * 0.29 : 0)
         : 0
-    u.sceneLight.value = (flick ? 0.58 : 1 + 0.01 * Math.sin(10 * t)) * (1 - dark * 0.84)
+    u.sceneLight.value = (flick ? 0.86 : 1 + 0.01 * Math.sin(10 * t)) * (1 - dark * 0.84)
     this.motes.position.set(p.x + Math.sin(t * 0.18), 1.73 + Math.sin(t * 0.29) * 0.42, p.z)
     this.motes.rotation.y = t * 0.013
     this.motes.material.opacity = p.light ? 0.28 : dark ? 0.022 : 0.075

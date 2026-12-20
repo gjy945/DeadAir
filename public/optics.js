@@ -16,7 +16,7 @@ void main(){
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
     vec3 s=texture2D(frame,st+vec2(float(i),float(j))*pixel*1.8).rgb;
     float v=max(max(s.r,s.g),s.b);
-    c+=s*(lobby?smoothstep(.825,.96,min(s.r,s.g)):smoothstep(.57,.935,v))*.1111;
+    c+=s*(lobby?smoothstep(.825,.96,min(s.r,s.g)):smoothstep(.755,.97,v))*.1111;
   }
   gl_FragColor=vec4(c,1.);
 }
@@ -112,7 +112,7 @@ void main(){
   if(dot(smear,smear)>.0000004){
     vec3 trail=texture2D(frame,uv-smear*.4).rgb*.32+texture2D(frame,uv-smear*.85).rgb*.28+
       texture2D(frame,uv-smear*1.31).rgb*.21+texture2D(frame,uv-smear*1.67).rgb*.19;
-    value=mix(value,trail,lobby?.21:.43);
+    value=mix(value,trail,lobby?.21:.25);
   }
   if(tape>.5 && blackout<.5){
     vec3 m=texture2D(metered,vec2(.5)).rgb;
@@ -124,8 +124,8 @@ void main(){
                 texture2D(frame,uv+dy).rgb+texture2D(frame,uv-dy).rgb;
       value=mix(value,ring*.25,.59*smoothstep(.29,1.8,blur));
     }
-    float gain=clamp((lobby?.46:.32)-m.r,-.23,.21)*(lobby?.38:.72);
-    value*=1.+gain*(1.-value)+vec3(-.155,.008,.178)*(m.b-.5)*(lobby?.28:1.);
+    float gain=clamp((lobby?.46:.445)-m.r,-.23,.21)*(lobby?.38:.45);
+    value*=1.+gain*(1.-value)+vec3(-.155,.008,.178)*(m.b-.5)*(lobby?.28:.39);
   }
   if(taps>12){
     // 轻微反锐化补偿镜头滤波，限制轮廓两侧的亮边。
@@ -133,9 +133,9 @@ void main(){
     vec3 soft=.25*(texture2D(frame,uv-hor).rgb+texture2D(frame,uv+hor).rgb+
                     texture2D(frame,uv-ver).rgb+texture2D(frame,uv+ver).rgb);
     vec3 detail=texture2D(frame,uv).rgb-soft;
-    value+=clamp(detail,-.084,.084)*(lobby?.08:.31);
+    value+=clamp(detail,-.084,.084)*(lobby?.08:.16);
   }
-  value*=mix(1.,contact(uv),lobby?.53:1.);
+  value*=mix(1.,contact(uv),lobby?.53:.69);
   vec3 halo=texture2D(bloom,uv).rgb*.14;
   vec2 dir=vec2(1.,0.);
   for(int i=0;i<12;i++){
@@ -143,19 +143,19 @@ void main(){
     halo+=texture2D(bloom,uv+dir*pixel*dist).rgb*.072;
     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
   }
-  value+=halo*(lobby?vec3(.18)*(1.-value):.32+.23*tape-.25*value);
+  value+=halo*(lobby?vec3(.18)*(1.-value):(.21+.043*tape)*(1.-value));
   // 高光在感光面溢出，沿读出方向拖色。低亮度区域保留原来的黑位。
   if(tape>.5 && !lobby){
     vec3 bleed=texture2D(bloom,uv-vec2(pixel.x*16.,0.)).rgb*.62+
                texture2D(bloom,uv-vec2(pixel.x*43.,pixel.y*1.4)).rgb*.38;
     vec3 ghost=texture2D(bloom,.5-(uv-.5)*.76).rgb;
-    value+=bleed*vec3(.118,.065,.039)*(1.-value)+ghost*vec3(.013,.031,.025)*r;
+    value+=bleed*vec3(.045,.027,.016)*(1.-value)+ghost*vec3(.013,.031,.025)*r;
     value+=halo*vec3(.05,.026,.01)*smoothstep(.14,.42,halo.r);
   }
   float lum=dot(value,vec3(.29,.56,.15));
   float dark=1.-smoothstep(.06,.53,lum);
-  vec3 shoulder=vec3(.025,.034,.031)*dark;
-  vec3 colorCast=mix(vec3(.90,1.02,1.03),vec3(1.04,1.023,.95),smoothstep(.08,.81,lum));
+  vec3 shoulder=vec3(.048,.054,.038)*dark;
+  vec3 colorCast=mix(vec3(.978,1.01,.958),vec3(1.018,1.012,.965),smoothstep(.08,.81,lum));
   if(lobby){
     // 解析式暖色曲线。暗部保留黄灰反光，灯罩高光靠近乳白。
     value=mix(value,vec3(lum),.095);
@@ -163,8 +163,8 @@ void main(){
     value=mix(value,value*paper+vec3(.022,.018,.009)*dark,.66);
   }else{
   value=mix(value,vec3(lum),.08+.08*tape);
-  value=clamp((value-.33)*1.095+.32,0.,1.);
-  value=mix(value,value*colorCast+shoulder,tape);
+  value=(value-.4)*.95+.407;
+  value=mix(value,value*colorCast+shoulder,.73+.27*tape);
   }
   float edgeStress=tape*pressure*smoothstep(.22,1.54,r);
   if(edgeStress>.001){
@@ -172,15 +172,15 @@ void main(){
     vec3 drag=(texture2D(frame,uv-offset).rgb+texture2D(frame,uv+offset).rgb)*.5;
     value=mix(value,drag,.27*edgeStress);
   }
-  value*=1.-(lobby?.038:.071+.084*tape)*r-.235*edgeStress;
+  value*=1.-(lobby?.038:.044+.021*tape)*r-.235*edgeStress;
   float noise=jitter(gl_FragCoord.xy+tick*vec2(5.13,13.28))-.5;
   float clump=jitter(floor(gl_FragCoord.xy*.53)+tick*.71)-.5;
   float dye=jitter(vec2(floor(gl_FragCoord.x/4.),floor(st.y*240.))+tick)-.5;
-  if(lobby){noise*=.24;clump*=.27;dye*=.23;rowNoise=.5+(rowNoise-.5)*.35;}
+  noise*=lobby?.24:.39;clump*=.34;dye*=.29;rowNoise=.5+(rowNoise-.5)*.39;
   value+=noise*(.011+tape*(.017+dark*.036))+tape*clump*.022;
   value+=tape*vec3(dye,-dye*.4,dye*.87)*(.009+.024*dark);
   value+=tape*((rowNoise-.5)*.012+tear*clump*.096);
-  value*=1.-tape*(lobby?.006:.019)*mod(scan,2.);
+  value*=1.-tape*(lobby?.006:.009)*mod(scan,2.);
   value+=vec3(.008,.011,.008);
   if(blackout>.5) {
     // 感光元件读不到可见光。手持机以声脉冲还原近处表面，远端永远是全黑。
@@ -194,20 +194,20 @@ void main(){
     float border=smoothstep(.007,.047,change/max(.5,range));
     float fade=1.-smoothstep(2.3,9.3,range);
     float sweep=fract((clock-range*.081)/2.83);
-    float light=.49+.51*exp(-sweep*4.9);
+    float light=.59+.41*exp(-sweep*4.9);
     float printTone=dot(texture2D(frame,uv).rgb,vec3(.27,.61,.12));
     float fleck=.88+.24*jitter(floor(uv/pixel*.67)+floor(tick*.29));
-    float ribbon=.019*exp(-sweep*21.);
-    float echo=(.104+.075*grazing+.273*border+.135*printTone+ribbon)*light;
-    float detail=(1.-smoothstep(1.87,4.3,range))*mix(.631,1.235,focus);
+    float ribbon=.072*exp(-sweep*26.);
+    float echo=(.135+.094*grazing+.298*border+.16*printTone+ribbon)*light;
+    float detail=(1.-smoothstep(1.87,4.85,range))*mix(.631,1.235,focus);
     float sensed=echo*fleck*fade+printTone*detail;
-    vec3 pitch=vec3(.788,.933,.907)*sensed*sonar;
+    vec3 pitch=vec3(.837,.938,.821)*sensed*sonar;
     if(echoGhost>.0 && sonar>.5){
       float phase=fract((clock-range*.097)/2.83+.41);
       pitch+=echoGhost*fade*exp(-phase*18.)*vec3(.049,.123,.156)*(.62+border);
     }
     pitch*=1.-.183*r;
-    pitch+=vec3(.003,.005,.006)+(.017+.037*tape)*noise+.025*clump*tape;
+    pitch+=vec3(.022,.028,.021)+(.017+.037*tape)*noise+.025*clump*tape;
     value=mix(pitch,value,reveal);
   }
   value*=1.-rewind*.045*rowNoise;

@@ -1420,3 +1420,39 @@ kbd {
 .weights strong{font-size:1.6em}
 .weights button[aria-pressed=true]{opacity:.42;transform:translateY(-.32em)}
 .weights kbd{position:absolute;left:.32em;top:.3em;color:#291e13;border:1px solid #27190280;background:transparent;font:.8em monospace;line-height:1;padding:.1em .22em}
+
+/* 摄像机取景框，图标和时间码始终使用同一条基线。 */
+#recording {
+  bottom: 4.7vh;
+  font-size: clamp(11px, .82vw, 16px);
+  color: #e5e3cd;
+  letter-spacing: .05em;
+  gap: .47em;
+  text-shadow: 1px 1px 2px #19180fd9;
+}
+#recording i { background: #b34f3f; box-shadow: 0 0 3px #65221499; }
+#energy { bottom: 3.55vh; height: 2px; width: min(15vw, 10em); }
+#legend { font-size: clamp(11px, .85vw, 16px); color: #e1dfc7; }
+#pocketsHUD {
+  position: absolute;
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #d3cfb9;
+  background: linear-gradient(90deg, transparent, #16190e55 9% 91%, transparent);
+  font: 500 clamp(11px, .89vw, 17px)/2 var(--mono);
+  text-shadow: 1px 1px 1px #1e1d12;
+  opacity: 0;
+  transition: opacity .48s;
+  pointer-events: none;
+}
+#pocketsHUD.on { opacity: .85; transition-duration: .11s; }
+#pocketsHUD span { display: inline-block; padding: 0 .66em; }
+#pocketsHUD b { font-weight: 500; color: #c4c0a8; }
+#pocketsHUD .held { color: #fff7d9; box-shadow: inset 0 -1px #dfd6b59c; }
+#verb { color: #eee9d4; font-weight: 500; }
+#verb kbd { border: 0; box-shadow: inset 0 -1px #efe7c99c; background: #17160f57; }
+@media (max-width: 1080px), (max-aspect-ratio: 4/3) {
+  #pocketsHUD { bottom: 8.6vh; }
+}

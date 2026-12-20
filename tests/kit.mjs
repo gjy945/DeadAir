@@ -58,6 +58,17 @@ try {
   game.sleep = 1000
   assert.equal(a.bag[0], 'lamp')
   assert.equal(await p.locator('#quick').count(), 0)
+  const bar = p.locator('#pocketsHUD.on:visible')
+  await bar.waitFor()
+  assert.match(await bar.innerText(), /手电筒.*杏仁水.*诱光棒.*背包/s)
+  await bar.waitFor({ state: 'hidden', timeout: 5500 })
+  await key('2')
+  await bar.waitFor()
+  await p.locator('#pocketsHUD .held').filter({ hasText: '杏仁水' }).waitFor()
+  await p.waitForTimeout(200)
+  await p.screenshot({ path: dir + '/pockets.jpg', quality: 94 })
+  await key('1')
+  await wait(() => a.slot === 0)
   await key('b')
   const cell = (i) => p.locator('.kit [data-a="' + i + '"]')
   await cell(0).waitFor()
@@ -105,6 +116,25 @@ try {
   await wait(() => a.slot === 1)
   await key('b')
   await p.locator('.kit').waitFor({ state: 'hidden' })
+  for (const mode of ['2', '0']) {
+    await key('p')
+    await click('settings')
+    await p.locator('[data-setting=pockets]').selectOption(mode)
+    await click('back')
+    await click('continue')
+    await p.waitForFunction(
+      (mode) => JSON.parse(localStorage.getItem('da.settings')).pockets === Number(mode),
+      mode,
+    )
+    if (mode === '2') {
+      await p.waitForTimeout(3000)
+      await bar.waitFor()
+    } else {
+      await key('3')
+      await wait(() => a.slot === 2)
+      await p.locator('#pocketsHUD').waitFor({ state: 'hidden' })
+    }
+  }
   assert.deepEqual(errors, [])
   console.log('背包五种分辨率，悬停、拖放、右键装备、数字切换与收起通过')
 } finally {

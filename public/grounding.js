@@ -39,7 +39,7 @@ if(keyPower>.001){
 }
 if(throwShadow>.001)occlusionTorch=blocked(torchDepth,torchMatrix,roomPoint,.00114);
 vec3 bounced=max(vec3(0.),outgoingLight-totalEmissiveRadiance);
-outgoingLight=totalEmissiveRadiance+bounced*(1.-.57*occlusionKey)*(1.-.61*occlusionTorch);
+outgoingLight=totalEmissiveRadiance+bounced*(1.-.4*occlusionKey)*(1.-.53*occlusionTorch);
 `
 
 // 内建物理材质和房间着色器共用两张阴影深度图。阴影只衰减受照部分，保留灯泡的自发光。
@@ -99,7 +99,32 @@ void main(){
   float occlusion=exp(-7.3*edge*edge)*(1.-smoothstep(.54,.713,edge));
   gl_FragColor=vec4(.021,.018,.014,.43*occlusion*attenuation);
 }`
-const other = { B: [0.56, 1.05], R: [1.17, 0.71], T: [1.026, 0.479], O: [0.91, 0.87], K: [2.31, 1.07], A: [1.2, 0.434] }
+const other = {
+  B: [0.56, 1.05],
+  R: [1.17, 0.71],
+  T: [1.026, 0.479],
+  O: [0.91, 0.87],
+  K: [2.31, 1.07],
+  A: [1.2, 0.434],
+}
+// 小件的软接触影跟随父节点隐藏、拾取和销毁，薄纸和标签无需参与手电深度图。
+export function contactShade(parent, x, y, z, width, height, opacity, angle = 0, floor = false) {
+  const mesh = new T.Mesh(
+    new T.PlaneGeometry(width, height),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { opacity: { value: opacity } },
+      vertexShader:
+        'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:
+        'varying vec2 v;uniform float opacity;void main(){vec2 q=abs(v-.5)*2.;float d=length(max(q-vec2(.47,.52),0.));gl_FragColor=vec4(.073,.061,.039,opacity*(1.-smoothstep(.03,.47,d)));}',
+    }),
+  )
+  mesh.position.set(x, y, z)
+  mesh.rotation.set(floor ? -Math.PI / 2 : 0, angle, 0, 'YXZ')
+  parent.add(mesh)
+}
 export class Grounding {
   constructor(world) {
     this.draw = new T.InstancedMesh(

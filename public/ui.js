@@ -86,7 +86,36 @@ export function keys() {
 export function renderMap(map, p, state, full = false) {
   html('brief', showMap($('plan'), map, p, state, full, pad, tapes, left))
 }
-export function hud(map, p, state, chart, capture = false, overview = false, indicators = true) {
+let lastKit,
+  pocketUntil = 0
+function showPockets(p, mode, now) {
+  const bag = p.bag || []
+  const key = [p.id, p.slot, p.taken, bag[0], bag[1], bag[2]].join('|')
+  const el = $('pocketsHUD')
+  if (key !== lastKit) {
+    lastKit = key
+    pocketUntil = bag.some(Boolean) ? now + 2.65 : 0
+    html(
+      'pocketsHUD',
+      [0, 1, 2]
+        .map(
+          (i) =>
+            '<span' +
+            (p.slot === i ? ' class="held"' : '') +
+            '><b>' +
+            (i + 1) +
+            '</b> ' +
+            (products[bag[i]]?.[0] || '—') +
+            '</span>',
+        )
+        .join('') + '<span><b>B</b> 背包</span>',
+    )
+  }
+  const visible = mode === 2 || (mode === 1 && now < pocketUntil && pocketUntil - now <= 2.65)
+  if (el.hidden !== !mode) el.hidden = !mode
+  el.classList.toggle('on', visible)
+}
+export function hud(map, p, state, chart, capture = false, overview = false, indicators = true, pockets = 1) {
   const o = near(map, p),
     s = state.s
   const friend = rescueCandidate(map, state.players, p)
@@ -147,6 +176,7 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   $('stamina').style.width = 100 * p.stamina + '%'
   $('stamina').style.background = p.chased ? '#ffc474' : p.tired ? '#ec7956' : ''
   show('energy', !chart && indicators && (p.stamina < 0.998 || p.chased || p.gait === 3))
+  showPockets(p, normal && indicators && p.hidden == null ? pockets : 0, state.t)
   const tc = state.elapsed || 0
   html('recording', '<i></i> REC　' + pad(Math.floor(tc / 3600)) + ':' + left(tc % 3600))
   show('recording', !chart && indicators)

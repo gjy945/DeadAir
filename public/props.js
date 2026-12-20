@@ -1,3 +1,4 @@
+import { contactShade } from './grounding.js'
 import { instruments } from './instruments.js'
 import { fixture, deskKind } from './placement.js'
 import { filingCabinet, looseFiles, hotelLamp, wallDetail, overhead, bookcase } from './interiors.js'
@@ -87,6 +88,15 @@ export function label(
     c.font = 'bold ' + Math.min(34, h * 0.17) + 'px monospace'
     c.fillText(sub, w / 2, h * 0.756, w * 0.86)
   }
+  if (bg !== null && width > 0.55) {
+    const edge = c.createLinearGradient(0, 0, 0, h)
+    edge.addColorStop(0, '#291f1542')
+    edge.addColorStop(0.2, '#291f1500')
+    edge.addColorStop(0.79, '#291f1500')
+    edge.addColorStop(1, '#261e154d')
+    c.fillStyle = edge
+    c.fillRect(0, 0, w, h)
+  }
   const tex = new T.CanvasTexture(canvas)
   tex.colorSpace = T.SRGBColorSpace
   tex.anisotropy = 4
@@ -108,10 +118,10 @@ export function dress(b, env, scene) {
       idx === 0
         ? 0xf5df8b
         : idx === 7 || idx === 8
-          ? 0x8c6951
+          ? 0xcab693
           : [1, 3, 6, 9].includes(idx)
-            ? 0x767474
-            : 0xbfb9ad,
+            ? 0xbebca9
+            : 0xddd9bd,
     )
   const signs = [],
     tracked = [],
@@ -123,7 +133,7 @@ export function dress(b, env, scene) {
     const color = area && idx !== 0 ? (area.no + idx) % 4 : 0
     const burn = idx === 5 && area?.no >= 1
     const wallShade = burn
-      ? wallRgb.map((c, k) => c * [0.51, 0.403, 0.335][k])
+      ? wallRgb.map((c, k) => c * [0.87, 0.79, 0.68][k])
       : color === 0
         ? wallRgb
         : wallRgb.map(
@@ -150,7 +160,7 @@ export function dress(b, env, scene) {
       idx === 0 ? 2.25 : idx === 7 ? 2.74 : 3.85,
     )
     if (!env.sky?.[map.w * j + i])
-      b.surface(2, x, h, z, 0, -1, 0, CELL, CELL, burn ? ceilRgb.map((v) => v * 0.466) : ceilRgb, 2.6)
+      b.surface(2, x, h, z, 0, -1, 0, CELL, CELL, burn ? ceilRgb.map((v) => v * 0.81) : ceilRgb, 2.6)
     for (const [a, c] of dirs) {
       if (map.at(i + a, j + c) !== '#') continue
       const px = x + a * half,
@@ -382,7 +392,7 @@ export function dress(b, env, scene) {
     if (factory) for (const a of [-0.51, 0.51]) box(a, h - 0.12, 0, 0.021, 0.24, 0.021, iron)
     box(0, y, 0, 1.31, 0.094, 0.637, 0x858379)
     box(0, y - 0.052, 0, 1.254, 0.027, 0.579, 0x3b3b36)
-    const lit = em ? 0xff5734 : l.fluorescent || idx === 1 || idx === 4 ? 0xecfff9 : 0xfff9de
+    const lit = em ? 0xffae76 : l.fluorescent || idx === 1 || idx === 4 ? 0xecfff9 : 0xfff9de
     box(0, y - 0.073, 0, 1.221, 0.02, 0.532, off ? 0x707469 : em ? 0xf84924 : 0xffedc3, 0, 0, 0, !off)
     for (let k = -1; k <= 1; k++)
       box(0, y - 0.09, k * 0.17, 1.2, 0.024, 0.122, off ? steel : lit, 0, 0, 0, !off)
@@ -391,7 +401,7 @@ export function dress(b, env, scene) {
         x,
         y - 0.205,
         z,
-        em ? 0xff3512 : idx === 4 || idx === 1 || idx === 2 ? 0xb1fbff : 0xffcd78,
+        em ? 0xf79260 : idx === 4 || idx === 1 || idx === 2 ? 0xe1f7da : 0xffedc6,
         2.32,
         0.38,
       ])
@@ -542,6 +552,10 @@ export function dress(b, env, scene) {
     const { box, cyl, coords, round } = local(b, o.x, o.z, o.rot)
     const tag = (txt, y, v, w, d, fg, bg, sub = '') => {
       const [x, z] = coords(0, v)
+      if (bg !== null && w > 0.4) {
+        const [sx, sz] = coords(0, v - 0.006)
+        contactShade(scene, sx, y - 0.012, sz, w * 1.42, d * 1.59, 0.36, o.rot)
+      }
       return label(txt, x, y, z, w, d, o.rot, fg, bg, scene, sub)
     }
     const cable = (pts, r, col) =>
@@ -591,8 +605,10 @@ export function dress(b, env, scene) {
       continue
     }
     if (o.kind === 'hide') {
-      box(0, 1.064, 0.166, 0.85, 2.125, 0.58, idx === 0 ? 0x716349 : 0x384038)
-      box(0, 1.074, 0.47, 0.775, 2.02, 0.048, idx === 0 ? 0x958866 : 0x646d5d)
+      const [x, z] = coords(0, 0.213)
+      contactShade(scene, x, 0.006, z, 1.47, 1.04, 0.53, o.rot, true)
+      box(0, 1.064, 0.166, 0.85, 2.125, 0.58, idx === 0 ? 0x716349 : 0x50584c)
+      box(0, 1.074, 0.47, 0.775, 2.02, 0.048, idx === 0 ? 0x958866 : 0x838b77)
       for (let i = 0; i < 6; i++) box(0, 1.65 + i * 0.052, 0.51, 0.47, 0.025, 0.04, rubber)
       box(-0.286, 1.07, 0.528, 0.049, 0.24, 0.09, steel)
       tag('更 衣 柜', 1.38, 0.51, 0.48, 0.16, 0xddd9bc, iron)
@@ -605,20 +621,7 @@ export function dress(b, env, scene) {
     // 灯盘在设备外壳与背墙之间形成的短软影。沿局部墙面坐标绘制，可以贴合朝向不同的装置。
     const contact = (dx, y, w, h, alpha) => {
       const [x, z] = coords(dx, -0.109)
-      const g = new T.PlaneGeometry(w, h)
-      const mat = new T.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        uniforms: { opacity: { value: alpha } },
-        vertexShader:
-          'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:
-          'varying vec2 v;uniform float opacity;void main(){vec2 q=abs(v-.5)*2.;float d=length(max(q-vec2(.47,.52),0.));gl_FragColor=vec4(.053,.033,.015,opacity*(1.-smoothstep(.03,.47,d)));}',
-      })
-      const m = new T.Mesh(g, mat)
-      m.position.set(x, y, z)
-      m.rotation.y = o.rot
-      scene.add(m)
+      contactShade(scene, x, y, z, w, h, alpha, o.rot)
     }
     contact(0.044, 1.28, phone ? 0.83 : 1.07, tape ? 0.81 : 1.085, 0.68)
     if (phone) contact(-0.185, 0.49, 0.32, 0.56, 0.56)

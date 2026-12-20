@@ -50,6 +50,7 @@ export class LightingRig {
     this.lamp = null
     this.exposure = 1
     this.frame = 0
+    this.lit = false
   }
   dispose() {
     this.ceiling.image.dispose()
@@ -57,19 +58,28 @@ export class LightingRig {
     this.depth.dispose()
   }
   shadow(cameraPass, uniform, texture) {
-    const { scene, renderer, u } = this.world
+    const { scene, renderer, u, localBody } = this.world
     const { camera, image } = cameraPass
     camera.updateMatrixWorld()
     u[uniform].value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-    const bg = scene.background
-    scene.background = null
-    scene.overrideMaterial = this.depth
-    renderer.setRenderTarget(image)
-    renderer.render(scene, camera)
-    renderer.setRenderTarget(null)
-    scene.overrideMaterial = null
-    scene.background = bg
-    u[texture].value = image.depthTexture
+    const bg = scene.background,
+      material = scene.overrideMaterial
+    const previous = renderer.getRenderTarget(),
+      visible = localBody.visible
+    // 开灯时顶灯缓存也要排除持灯者，避免把身后的顶灯投影叠进光斑。队友和观战模型独立。
+    try {
+      if (cameraPass === this.beam || this.lit) localBody.visible = false
+      scene.background = null
+      scene.overrideMaterial = this.depth
+      renderer.setRenderTarget(image)
+      renderer.render(scene, camera)
+      u[texture].value = image.depthTexture
+    } finally {
+      localBody.visible = visible
+      scene.overrideMaterial = material
+      scene.background = bg
+      renderer.setRenderTarget(previous)
+    }
   }
   update(p, lead, t, dt, options) {
     const { env, u, camera: cam, lead: enemy, key, rim, fill, map } = this.world
@@ -114,31 +124,37 @@ export class LightingRig {
       const radius = len(source, focus)
       key.intensity +=
         (dim *
-          (0.28 + ((lobby ? 1.67 : 2.85) * source.energy) / (1 + (lobby ? 0.125 : 0.22) * radius * radius)) -
+          (0.28 + ((lobby ? 1.67 : 1.92) * source.energy) / (1 + (lobby ? 0.125 : 0.22) * radius * radius)) -
           key.intensity) *
         factor
       rim.position.set(-forward.x, 0.45, -forward.z)
     } else key.intensity = 0.15 * dim
     rim.intensity = (nearActor ? 0.64 : 0.32) * dim
-    fill.intensity = ((lobby ? 0.74 : 0.37) + Math.min(0.67, actorLights.length * 0.086)) * dim
+    fill.intensity = ((lobby ? 0.74 : 0.64) + Math.min(0.67, actorLights.length * 0.086)) * dim
     const ev = 0.92 + 0.27 / (1 + proc.length * 0.24) + u.emergency.value * 0.18 - (p.light ? 0.125 : 0)
     this.exposure += (ev - this.exposure) * (1 - Math.exp(-dt * (ev > this.exposure ? 0.91 : 3.5)))
     u.exposure.value = options.bright * this.exposure
     u.keyPower.value = 0
     u.throwShadow.value = 0
     if (options.quality < 0.8) return
+    const lit = u.flash.value > 0
+    const invalidate =
+      this.lit !== lit || this.actorCount !== this.world.actors.size || this.nearActor !== nearActor
+    this.lit = lit
+    this.actorCount = this.world.actors.size
+    this.nearActor = nearActor
     if (lamp && len(lamp, p) < 12) {
       const c = this.ceiling.camera
       c.position.set(lamp.x, env.h - 0.48, lamp.z)
       c.up.copy(up)
       c.lookAt(lamp.x, -1, lamp.z)
-      if (this.weight === 0 || nearActor || this.frame % 8 === 0 || this.world.actors.size > 0)
+      if (invalidate || this.weight === 0 || nearActor || this.frame % 8 === 0 || this.world.actors.size > 0)
         this.shadow(this.ceiling, 'ceilingMatrix', 'ceilingDepth')
       this.weight = Math.min(1, this.weight + dt * 5.4)
       u.keyLamp.value.copy(c.position)
       u.keyPower.value = this.weight * dim
     }
-    if (p.light || p.flash > 0) {
+    if (u.flash.value > 0) {
       const c = this.beam.camera
       const right = forward.set(1, 0, 0).applyQuaternion(cam.quaternion)
       c.position.copy(cam.position).addScaledVector(right, 0.172)

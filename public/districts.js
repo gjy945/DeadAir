@@ -242,6 +242,25 @@ export function plan(idx, source) {
     for (const cell of z.cells)
       if ((cell.i % 3 === 1 && cell.j % 3 === 1) || (cell.i === 0 && cell.j === 0))
         markers.push({ i: cell.u, j: cell.v, zone: z.no, name: t.name, style: z.style })
+    // 在装置定位之后打通偏轴视线。只移除内墙，保留墙垛、卷闸、装置背板和原有通路。
+    if (idx !== 0) {
+      const wide = ['parking', 'hall', 'basin', 'theatre'].includes(z.style)
+      const bays = rng(8317 + idx * 137 + z.no * 41)
+      for (const { u, v, i, j } of z.cells) {
+        if (i >= n - 1 || j >= n - 1 || bays() > 0.41) continue
+        const horizontal = bays() < 0.5
+        const offset = bays() < 0.5 ? 1 : -1
+        const depth = wide ? 1 : 2
+        for (let along = 3 - depth; along <= 3 + depth; along++)
+          for (let side = 0; side <= (wide ? 2 : 1); side++) {
+            const a = u + (horizontal ? along : side * offset),
+              b = v + (horizontal ? side * offset : along)
+            if (floor[b][a] !== '#' || restricted(a, b)) continue
+            if (delta.some(([dx, dy]) => 'XHJG'.includes(floor[b + dy][a + dx]))) continue
+            floor[b][a] = '.'
+          }
+      }
+    }
     delete z.cells
   }
   // 个别家具贴住死角会隔出无法站人的窄格，封掉这些缝隙。
