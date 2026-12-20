@@ -1,3 +1,4 @@
+import { plugs } from './plug.mjs'
 import { wire } from './film-operator.mjs'
 import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
@@ -227,6 +228,12 @@ export class Expedition {
           continue
         }
         const role = z?.task.type
+        if (role === 'ring' && f.plugs) {
+          send(p, 'solve', { id: o.id, value: plugs(s.nonce)[f.plugs.length] ?? 5 })
+          a.act = t + (this.fast ? 0.24 : 1.7)
+          issued = true
+          continue
+        }
         if (role === 'negative' && f.exposed) {
           send(p, 'solve', { id: o.id, value: reel(s.nonce).findIndex(approaching) })
           a.act = t + 0.45

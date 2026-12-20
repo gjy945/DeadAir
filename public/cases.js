@@ -1,3 +1,4 @@
+import { places } from './relay.js'
 import { chapters } from './story.js'
 // 每层独有的操作台。关卡编号、区域顺序与设备地址固定，盘面按本局种子变化。
 import { rituals } from './night.js'
@@ -80,8 +81,8 @@ export function caseTask(idx, scene, _, flavour) {
   if (role === 'ring')
     return {
       ...info,
-      labels: ['低音分机', '中音分机', '高音分机'],
-      instructions: ['先听三声回铃，再按音高顺序接电话。', '按 H 重听。接错会引来等在墙里的东西。'],
+      labels: places.map((x) => x + '分机'),
+      instructions: ['她经过三间屋子。录音里能听见水、马达和纸。', '按 H 重听。最后一台分机能转接快照室。'],
     }
   if (rituals[role]) {
     const a = rituals[role]

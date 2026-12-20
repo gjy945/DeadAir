@@ -1,3 +1,4 @@
+import { plugs } from './plug.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/game.mjs'
@@ -116,7 +117,7 @@ test('全员倒下从安全点重新出发，最后一位幸存者掉线也能�
   g.drop(q.id)
   assert.ok(!p.spectator && !p.out)
 })
-test('回铃谜题顺序跨局变化，错接引来追兵，正确接完进入证件快照室', () => {
+test('查线谜题顺序跨局变化，错接引来追兵，正确接完进入证件快照室', () => {
   const { g, p, doIt, tick } = room()
   g.unlock()
   const order = sequence(g.state.nonce)
@@ -131,6 +132,12 @@ test('回铃谜题顺序跨局变化，错接引来追兵，正确接完进入�
   assert.equal(g.state.field.used.length, 0)
   assert.ok(g.enemy.active)
   for (const i of order) use(i)
+  assert.deepEqual(g.state.field.plugs, [])
+  const o = g.map.zones[0].sites[order[2]]
+  for (const value of [...plugs(g.state.nonce), 5]) {
+    doIt('solve', { id: o.id, value })
+    tick(7)
+  }
   assert.equal(g.state.stage, 1)
   assert.equal(g.map.zones[1].task.type, 'negative')
 })
@@ -160,4 +167,34 @@ test('十层的四个出生位都能平视拾取手电，低头可选脚边的�
       assert.equal(focusItem(g.map, p, g.state)?.kind, 'bar')
     }
   }
+})
+
+test('Level 0 向新柱廊投发条鸟，投掷不能穿柱，追兵沿通道接近落点', () => {
+  const { g, p, tick, doIt } = room()
+  const { map, enemy: e } = g
+  const column = point(7, 10)
+  Object.assign(p, point(7, 11), { yaw: 0, immune: 0 })
+  p.bag[0] = 'clicker'
+  g.sleep = 999
+  doIt('item')
+  tick(24)
+  const toy = g.state.rattle
+  assert.ok(toy && toy.z > column.z + 0.635 && toy.z < p.z)
+  assert.equal(p.bag[0], null)
+  Object.assign(p, map.spawn)
+  Object.assign(e, point(6, 9), { active: true })
+  let close = false
+  for (let n = 0; n < 190; n++) {
+    const start = { ...e }
+    g.time += 1 / 30
+    g.track(1 / 30)
+    assert.equal(e.intent, 'distracted')
+    assert.ok(!map.collision(e.x, e.z))
+    assert.ok(Math.hypot(start.x - e.x, start.z - e.z) < 0.15)
+    if (Math.hypot(toy.x - e.x, toy.z - e.z) < 0.81) {
+      close = true
+      break
+    }
+  }
+  assert.ok(close)
 })

@@ -295,6 +295,7 @@ export function record(state, id = state.host) {
     clocks,
     field: {
       used: [...used],
+      ...(field.plugs ? { plugs: [...field.plugs] } : {}),
       ...(field.developed ? { developed: true } : {}),
       ...(field.latched ? { latched: true } : {}),
       ...(field.exposed ? { exposed: true } : {}),

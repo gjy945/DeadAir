@@ -1,3 +1,4 @@
+import { plugs } from './plug.mjs'
 import { aimGlass } from './film-operator.mjs'
 import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
@@ -81,7 +82,7 @@ try {
   let g = [...rooms.values()][0].game,
     me = g.players[0]
   assert.ok(g.solo)
-  await a.waitForFunction(() => window.decodedClips === 36)
+  await a.waitForFunction(() => window.decodedClips === 35)
   const lamp = async () => {
     await a.mouse.down({ button: 'right' })
     await a.mouse.up({ button: 'right' })
@@ -114,7 +115,7 @@ try {
   await click(a, 'back')
   await click(a, 'continue')
   await until(() => !g.paused, '取消暂停')
-  console.log('菜单、视角、36 段声音解码、移动、手电、蹲行、地图、暂停设置通过')
+  console.log('菜单、视角、35 段声音解码、移动、手电、蹲行、地图、暂停设置通过')
   async function use(s) {
     const o = g.map.items.find((x) => x.s === String(s))
     Object.assign(me, point(o.i, o.j))
@@ -275,6 +276,14 @@ try {
         await until(() => !me.low, '站起')
       }
       await use(o.s)
+      if (task.type === 'ring' && prev === 2) {
+        await a.locator('.patchbox').waitFor()
+        await a.keyboard.press('a')
+        for (const k of plugs(g.state.nonce)) await a.keyboard.press(String(k + 1))
+        await until(() => f.plugs.length === 3, '三路接线')
+        await shot(a, 'relay')
+        await a.keyboard.press('Space')
+      }
       if (task.family) {
         await a.locator('#instrument').waitFor()
         if (o.site === 0) await shot(a, task.type)

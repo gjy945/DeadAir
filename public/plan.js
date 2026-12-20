@@ -1,3 +1,4 @@
+import { lineCaption } from './relay.js'
 import { reason, recording, waveform } from './story.js'
 import { esc } from './text.js'
 import { tile, CELL, len } from './levels.js'
@@ -285,7 +286,9 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
     (readings.length
       ? '<div class="clues">' +
         readings.map((v) => esc(v)).join('<br>') +
-        (tones ? waveform(tones) + 'H　重听' : '') +
+        (tones
+          ? (map.idx === 0 ? '<br>带底杂音　' + lineCaption(s.nonce) + '<br>' : waveform(tones)) + 'H　重听'
+          : '') +
         '</div>'
       : '') +
     (team ? '<aside>' + team + '</aside>' : '') +

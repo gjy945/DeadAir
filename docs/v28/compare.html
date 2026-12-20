@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>失频 · Level 0 同机位对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#181814;color:#e6dfc8;font:16px/1.6 system-ui,sans-serif}
+main{width:min(94%,140vh,1440px);margin:3vh auto}header,nav,footer{display:flex;gap:.4em 1.3em;flex-wrap:wrap;align-items:baseline}
+header{justify-content:space-between}h1{font-size:clamp(20px,2vw,32px);margin:0}small,footer{font-size:14px;color:#bcb59e}
+nav{margin:1em 0}button{border:none;background:none;font:inherit;color:#c4bda9;cursor:pointer;border-bottom:2px solid transparent;padding:.28em 0}
+button[aria-pressed=true],button:hover{color:#ffdf93;border-color:#ffdf93}
+figure{margin:0;aspect-ratio:16/9;position:relative;overflow:hidden;--cut:50%;background:#252319}
+img,input{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+figure:after{content:"";position:absolute;top:0;bottom:0;left:var(--cut);border-left:2px solid #ffefd0;pointer-events:none}
+figure b{position:absolute;top:12px;left:12px;padding:3px 12px;background:#17150ecc;font-weight:500;font-size:14px}
+figure b+b{left:auto;right:12px}input{opacity:0;cursor:ew-resize}figure:focus-within{outline:1px solid #ffdf93}
+footer{margin-top:1em;justify-content:space-between}output{font-variant-numeric:tabular-nums;color:#eee1bc}
+</style>
+<main><header><h1>Level 0　营业厅</h1><small>失频　/　2.8　　1440 × 810　·　70°</small></header>
+<nav aria-label="切换机位"></nav>
+<figure><img id="after" alt="改造后"><img id="before" alt="改造前"><b>改造前</b><b>改造后</b><input aria-label="左右拖动比较" type="range" value="50" min="0" max="100" step=".1"></figure>
+<footer><span>左右拖动画面，或用方向键对照。</span><output></output></footer></main>
+<script>
+const $=s=>document.querySelector(s)
+const data=[['entry','入口',40.2,59.4],['floor','近景地毯',50.6,59.9],['light','顶灯',43,60.1],['corner','远景拐角',46,60],['receiver','分机与纸条',40,59.2]]
+const slider=$('input')
+slider.oninput=()=>{$('figure').style.setProperty('--cut',slider.value+'%')}
+for(const [key,label,a,b] of data){
+ const el=document.createElement('button')
+ el.textContent=label
+ el.onclick=()=>{
+  document.querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',String(q===el)))
+  for(const id of ['before','after'])$('#'+id).src=id+'/'+key+'.jpg'
+  $('output').textContent=label+'　'+a.toFixed(1)+' → '+b.toFixed(1)+' FPS'
+ }
+ $('nav').append(el)
+}
+$('button').click()
+</script></html>

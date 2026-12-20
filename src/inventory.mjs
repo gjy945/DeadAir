@@ -1,5 +1,5 @@
 import { focusItem, products, validSlot } from '../public/supplies.js'
-import { clear } from '../public/levels.js'
+import { clear, walkable } from '../public/levels.js'
 
 export function setupBag(p, v) {
   const valid =
@@ -23,7 +23,7 @@ export function inventory(g, p, m) {
     return notify(
       products[o.kind][0] +
         '　／　' +
-        (idx < 3 ? '快捷栏 ' + (idx + 1) : '已放入背包') +
+        (idx < 3 ? '已拾取' : '已放入背包') +
         (o.kind === 'lamp' ? '　右键开关' : ''),
     )
   }
@@ -60,7 +60,7 @@ export function inventory(g, p, m) {
     let at = { x: p.x, z: p.z }
     for (let n = 1; n <= 34; n++) {
       const q = { x: p.x - Math.sin(p.yaw) * n * 0.25, z: p.z - Math.cos(p.yaw) * n * 0.25 }
-      if (g.map.collision(q.x, q.z) || !clear(g.map, p, q)) break
+      if (!walkable(g.map, q.x, q.z, 0.17, false) || !clear(g.map, p, q)) break
       at = q
     }
     g.state[k === 'flare' ? 'beacon' : 'rattle'] = { ...at, end: g.time + 7 }

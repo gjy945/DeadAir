@@ -67,7 +67,7 @@ export function keys() {
       ['1 / 2 / 3', '切换快捷栏'],
       ['右键', '使用物品或开关手电'],
       ['T', '回声测距'],
-      ['H', '重听回铃或查看仪器提示'],
+      ['H', '重听磁带或查看仪器提示'],
       ['J', '回拨上一部分机诱敌（Level 0）'],
       ['Tab', '按住展开图纸'],
       ['M', '切换整层与本区图'],
@@ -94,7 +94,6 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   const thing = item || o || map.features.interact(p)
   const dead = p.down > 0
   const normal = !chart && !dead && !p.out
-  show('quick', normal && indicators && p.hidden == null)
   const prompt = friend
     ? '救援 ' + friend.name
     : p.hidden != null
@@ -122,22 +121,6 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
       ? '<kbd>R</kbd> 按住对焦　' + Math.round(focused * 100) + '%'
       : '<kbd>F</kbd> ' + esc(camera ? (s.field.exposed ? '查看底片' : '曝光') : prompt)
   html('verb', normal && prompt ? use : '')
-  html(
-    'quick',
-    (p.bag || [])
-      .slice(0, 3)
-      .map(
-        (k, n) =>
-          '<span class="' +
-          (n === p.slot ? 'on' : '') +
-          '">' +
-          (n + 1) +
-          '　' +
-          (k ? products[k][0] : '—') +
-          '</span>',
-      )
-      .join('') + '<small>B　背包</small>',
-  )
   $('lens').className = dead && !capture ? 'caught' : p.splice > 0 ? 'splice' : ''
   $('hud').className = p.hidden != null ? 'cabinet' : ''
   show('shutter', p.hidden != null)

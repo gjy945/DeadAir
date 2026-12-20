@@ -1,5 +1,6 @@
 import { trackName, score } from './score.js'
-import { hearCry, throat } from './cries.js'
+import { Footing, impact } from './footing.js'
+import { hearCry, throat, growl, pursue, stopRoar } from './cries.js'
 import { echoFoot, knockAt } from './night.js'
 import { FieldSound } from './soundscape.js'
 import { len, clear } from './levels.js'
@@ -24,7 +25,6 @@ const samples = {
   voice: 'weird_03',
   wood: 'wooden_02',
   step: 'land',
-  walk: 'walking',
   gear: 'weapon_change',
 }
 for (const [key, n] of [
@@ -32,24 +32,10 @@ for (const [key, n] of [
   ['call', 6],
 ])
   for (let i = 1; i <= n; i++) samples[key + i] = key + i
-// 脚跟触地由服务器行走距离驱动。逼近的每个方向独立混音，心跳只取最大威胁。
-const steps = {
-  0: ['metal', 0.65, 57],
-  2: ['water', 0.83, 69],
-  3: ['gear', 0.57, 48],
-  5: ['tape', 0.95, 81],
-  8: ['wood', 0.75, 58],
-  9: ['hide', 0.72, 52],
-  1: ['step', 0.71, 82],
-  4: ['hide', 0.62, 63],
-  6: ['noise', 0.53, 69],
-  7: ['tape', 1.31, 135],
-}
 const signals = {
   submerge: ['water', 0.46, 148, 37, '水面凹下去了，离开刚才的水花！'],
   breach: ['water', 1.28, 54, 194],
   surface: ['water', 0.72, 82, 32],
-  howl: ['wail', 0.73, 191, 78, '猎犬在嚎叫，避开视线。'],
   flinch: ['gear', 0.64, 165, 86, '它在退缩，现在绕开。'],
   reach: ['gear', 0.68, 103, 55, '手臂伸过来了！'],
   miss: ['slam', 0.59, 82, 36],
@@ -59,6 +45,17 @@ const signals = {
   swarm: ['noise', 1.24, 223, 149, '离开蛾群！'],
 }
 export class Sound {
+  footing = new Footing()
+  roars = []
+  stopShoes() {
+    this.shoe?.stop()
+    this.shoe = null
+  }
+  stopMovement() {
+    this.stopShoes()
+    this.footing.tracks.clear()
+    this.roars.forEach((_, i) => stopRoar(this, i))
+  }
   constructor(options) {
     this.options = options
     this.buffers = {}
@@ -131,8 +128,35 @@ export class Sound {
     this.out.gain.setTargetAtTime(this.options.volume / 100, this.ctx.currentTime, 0.06)
     this.musicGain.gain.setTargetAtTime((1.08 * this.options.music) / 100, this.ctx.currentTime, 0.1)
   }
+  stopTrace() {
+    for (const src of this.traceSources || []) src.stop()
+    this.traceSources = []
+  }
+  trace(notes, delay = 0) {
+    if (!this.ctx) return
+    this.stopTrace()
+    this.clueUntil = this.ctx.currentTime + delay + notes.length * 1.34
+    notes.forEach((n, i) => {
+      const at = delay + i * 1.34
+      const [key, rate, level] = [
+        ['water', 1.14, 0.97],
+        ['motor', 0.81, 0.91],
+        ['tape', 1.01, 1.1],
+        ['step', 0.85, 0.94],
+        ['slam', 0.92, 0.68],
+      ][n]
+      const src = this.play(key, level, rate, 0, at, 1.03, true)
+      if (src) this.traceSources.push(src)
+      if (n === 3) {
+        const foot = this.play('step', level, 0.93, 0.11, at + 0.42, 0.48, true)
+        if (foot) this.traceSources.push(foot)
+      }
+    })
+  }
   score(idx) {
     if (!this.ctx) return
+    this.stopTrace()
+    this.stopMovement()
     this.speech?.stop()
     this.speech = null
     this.field.reset()
@@ -148,6 +172,12 @@ export class Sound {
       const b = this.ctx.createBuffer(1, pcm.length, this.ctx.sampleRate)
       b.copyToChannel(pcm, 0)
       this.buffers['cry' + idx] = b
+      const bed = growl(idx, this.ctx.sampleRate)
+      if (bed) {
+        const loop = this.ctx.createBuffer(1, bed.length, this.ctx.sampleRate)
+        loop.copyToChannel(bed, 0)
+        this.buffers['growl' + idx] = loop
+      }
     }
     this.next = {}
     this.cries = []
@@ -166,7 +196,7 @@ export class Sound {
     if (!this.music.src.endsWith(file)) this.music.src = file
     this.music.play().catch(() => {})
   }
-  play(key, gain = 0.6, speed = 1, pan = 0, delay = 0, span = 0) {
+  play(key, gain = 0.6, speed = 1, pan = 0, delay = 0, span = 0, fixed = false, dry = false) {
     const a = this.ctx,
       b = this.buffers[key]
     if (!a || !b) return
@@ -179,11 +209,11 @@ export class Sound {
     panner.pan.value = Math.max(-1, Math.min(pan, 1))
     src.connect(amp).connect(panner)
     panner.connect(this.out)
-    panner.connect(this.echo)
+    if (!dry) panner.connect(this.echo)
     const at = a.currentTime + delay
     if (span && b.duration / speed > span) {
       amp.gain.setTargetAtTime(0, at + span * 0.72, 0.033)
-      src.start(at, Math.random() * Math.max(0, b.duration - span * speed), span * speed)
+      src.start(at, fixed ? 0 : Math.random() * Math.max(0, b.duration - span * speed), span * speed)
     } else src.start(at)
     return src
   }
@@ -353,7 +383,7 @@ export class Sound {
     bow.start(t)
     bow.stop(t + 0.52)
   }
-  actionSound(map, p, t, due, s) {
+  actionSound(map, p, t, due, s, travel) {
     const chase = !!p.chased
     const duck =
       this.speech ||
@@ -386,13 +416,13 @@ export class Sound {
     }
     const dt = Math.min(0.14, Math.max(0, t - (this.previous ?? t)))
     this.previous = t
-    this.air = Math.min(1, Math.max(0, this.air + dt * (p.gait === 3 ? 0.28 : -0.14)))
+    this.air = Math.min(1, Math.max(0, this.air + dt * (p.gait === 3 && travel !== 0 ? 0.28 : -0.14)))
     if (this.air > 0.21 && due('pant', 1.78 - this.air * 0.87)) {
       this.gasp(0.145 * this.air, 0, 0.45, 1340)
       this.gasp(0.23 * this.air, 0.4, 0.62, 809)
     }
   }
-  frame(map, p, state, t) {
+  frame(map, p, state, t, travel) {
     if (!this.ctx) return
     const due = (key, interval) => {
       if ((this.next[key] || 0) > t) return false
@@ -407,8 +437,8 @@ export class Sound {
       [state.enemy, ...(state.echoes || [])].filter((q) => q.active).sort((a, b) => len(p, a) - len(p, b))[0] ||
       state.enemy
     this.field.frame(map, p, state, t, e, pan, due, playAt)
-    if (state.paused || p.down || p.out) return
-    this.actionSound(map, p, t, due, state.s)
+    if (state.paused || p.down || p.out) return this.stopMovement()
+    this.actionSound(map, p, t, due, state.s, travel)
     const reply = state.s.field.reply
     if (map.idx === 7 && reply) {
       const beat = knockAt(reply, t)
@@ -426,17 +456,23 @@ export class Sound {
       }
     }
     if (state.s.rattle?.end > t && due('rattle', 0.44)) playAt('bell', state.s.rattle, 0.7, 1.75)
-    if (!p.lift && p.gait && p.hidden == null && due('step', [0, 0.58, 0.41, 0.288][p.gait])) {
-      const vol = [0, 0.12, 0.28, 0.48][p.gait],
-        rate = 0.92 + Math.random() * 0.17
-      this.play(map.idx === 2 ? 'water' : [5, 8].includes(map.idx) ? 'wood' : 'step', vol, rate, 0, 0, 0.33)
-      if (map.idx !== 2) this.play('walk', vol * 0.5, rate, 0, 0, 0.26)
-      this.tone(71, 0.09, vol * 0.31, 0, 36)
+    if (travel === 0 || !p.gait || p.lift || p.hidden != null) this.stopShoes()
+    if (this.footing.sample(p, t, travel)) {
+      const vol = [0, 0.12, 0.33, 0.56][p.gait]
+      this.shoe = this.play(
+        map.idx === 2 ? 'water' : [5, 8].includes(map.idx) ? 'wood' : 'step',
+        vol,
+        0.88 + Math.random() * 0.19,
+        0,
+        0,
+        0.15,
+        true,
+        true,
+      )
     }
-    if (due('peer', 0.44))
-      for (const q of state.players)
-        if (q.id !== p.id && q.gait && !q.lift && !q.down && !q.out)
-          playAt(map.idx === 2 ? 'water' : 'step', q, q.gait === 1 ? 0.075 : 0.27, 0.87)
+    for (const q of state.players)
+      if (q.id !== p.id && this.footing.sample(q, t))
+        playAt(map.idx === 2 ? 'water' : 'step', q, [0, 0.075, 0.24, 0.39][q.gait], 0.87)
     if ([0, 9].includes(map.idx) && due('phone', 6.8)) {
       const dst = map.items
         .filter((o) => o.n && !state.s.done.includes(o.n))
@@ -450,10 +486,8 @@ export class Sound {
       for (const phone of map.zones[0].sites) {
         if (state.s.field.used.includes(phone.site) || len(p, phone) > 19) continue
         if (!due('extension' + phone.site, 5.7 + phone.site * 0.9)) continue
-        const pitch = [330, 440, 660][phone.site]
-        const volume = (0.19 * (clear(map, p, phone) ? 1 : 0.32)) / (1 + len(p, phone) * 0.21)
-        this.tone(pitch, 0.55, volume, phone.site * 0.19, pitch, 'sine', pan(phone))
-        playAt('bell', phone, 0.32, [0.76, 1.02, 1.53][phone.site], phone.site * 0.19)
+        if (this.ctx.currentTime > this.clueUntil)
+          playAt(['water', 'motor', 'tape'][phone.site], phone, 0.58, [1.14, 0.81, 1.01][phone.site])
       }
     }
     const call = state.s.ringback
@@ -464,23 +498,33 @@ export class Sound {
       }
     }
     const shadow = echoFoot(state.s.after, t)
-    if (shadow && this.lastFoot !== state.s.after.at + '-' + shadow.i) {
-      this.lastFoot = state.s.after.at + '-' + shadow.i
+    if (shadow && this.lastFoot !== state.s.after.at) {
+      this.lastFoot = state.s.after.at
       if (len(shadow, p) < 19) {
-        const key = map.idx === 2 ? 'water' : [5, 7, 8].includes(map.idx) ? 'wood' : 'step'
-        playAt(key, shadow, 0.31, 0.69 + 0.07 * (shadow.i % 2))
-        if (shadow.i === state.s.after.path.length - 1) playAt('voice', shadow, 0.19, 0.52, 0.29)
+        playAt('tape', shadow, 0.23, 0.53)
+        playAt('voice', shadow, 0.19, 0.52, 0.31)
       }
     }
     let pressure = 0
-    for (const [i, actor] of [state.enemy, ...(state.echoes || [])].entries()) {
+    const actors = [state.enemy, ...(state.echoes || [])]
+    this.roars.forEach((_, i) => {
+      if (!actors[i]?.active) stopRoar(this, i)
+    })
+    for (const [i, actor] of actors.entries()) {
       const dist = len(actor, p)
       if (!actor.active) continue
       if (actor.cryAt != null && actor.cryAt !== this.cries[i])
         hearCry(this, map, p, actor, i, t, pan(actor), dist, clear(map, p, actor))
+      const contact = actor.mode === 'hunt'
+      if (contact || this.roars[i])
+        pursue(this, i, actor, t, dist, pan(actor), dist < 27 && clear(map, p, actor))
+      if (actor.foot !== this.feet[i]) {
+        this.feet[i] = actor.foot
+        if (actor.foot > 0 && dist < 30 && actor.mode !== 'still')
+          impact(this, map.idx, actor.foot, contact, dist, pan(actor), clear(map, p, actor))
+      }
       if (dist > 21) continue
-      const tag = actor.intent,
-        contact = actor.mode === 'hunt'
+      const tag = actor.intent
       const vol = i === 0 || actor === e ? 1 : 0.65
       const cue = signals[tag]
       if (cue && t - actor.since < 0.39 && this.cues[i] !== actor.since) {
@@ -495,18 +539,6 @@ export class Sound {
         const gain = (0.28 * vol * (clear(map, p, actor) ? 1 : 0.25)) / (1 + 0.18 * dist)
         this.play('tape', gain, 1.52, pan(actor), 0, 0.22)
         this.tone(158, 0.18, gain * 0.18, 0.04, 135, 'triangle', pan(actor))
-      }
-      if (steps[map.idx] && map.idx !== 7 && actor.foot != null && this.feet[i] !== actor.foot) {
-        this.feet[i] = actor.foot
-        if (actor.foot > 0 && actor.mode !== 'still' && actor.mode !== 'recoil') {
-          const [key, speed, low] = steps[map.idx]
-          const weight =
-            ((vol * (contact ? 0.64 : 0.32)) / (1 + 0.17 * dist)) * (clear(map, p, actor) ? 1 : 0.36)
-          if (map.idx === 4) this.play('step', weight * 0.63, 0.82, pan(actor), 0.086, 0.19)
-          if (map.idx === 1) this.play('step', weight * 0.51, 1.06, pan(actor), 0.12, 0.16)
-          this.play(key, weight, speed + (actor.foot % 2) * 0.076, pan(actor), 0, 0.37)
-          this.tone(low, 0.15, 0.21 * weight, 0, 36, 'sine', pan(actor))
-        }
       }
       if (contact) pressure = Math.max(pressure, Math.max(0, 1 - dist / 16) * (clear(map, p, actor) ? 1 : 0.51))
     }

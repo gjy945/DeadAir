@@ -25,6 +25,7 @@ try {
     const { startWork } = await import('/workbench.js')
     const { examine } = await import('/films.js')
     const { sluice } = await import('/sluice.js')
+    const { relay } = await import('/relay-view.js')
     const { inspect } = await import('/afterimage.js')
     const host = document.getElementById('overlay')
     function overlay(name, html, press, back, css) {
@@ -46,7 +47,7 @@ try {
         panel = { id: 1 },
         s = { nonce: 7243, field: {} }
       if (!z.family) {
-        const show = { bleach: examine, tide: sluice, negative: inspect }[z.type]
+        const show = { ring: relay, bleach: examine, tide: sluice, negative: inspect }[z.type]
         show(panel, s, overlay, noop, sound, send)
       } else {
         installBench(panel, z, { site: 0, label: z.labels[0], id: 1 }, overlay, noop, sound, send)
@@ -57,6 +58,7 @@ try {
     }
   })
   const list = [
+    [0, 0],
     [0, 1],
     [2, 1],
     [4, 0],

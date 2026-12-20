@@ -63,6 +63,19 @@ try {
   await p.evaluate(async () => {
     const { World } = await import('/world.js')
     const draw = World.prototype.draw
+    const { Sound } = await import('/audio.js')
+    const play = Sound.prototype.play
+    window.shoes = 0
+    window.calls = 0
+    window.stomps = 0
+    Sound.prototype.play = function (...args) {
+      const src = play.apply(this, args)
+      if (args[7] && src) window.shoes++
+      window.bus = this
+      if (args[0] === 'cry0' && src) window.calls++
+      if (args[0] === 'step' && args[5] === 0.18 && src) window.stomps++
+      return src
+    }
     window.travel = []
     World.prototype.draw = function (player, state, t, dt, ...rest) {
       window.travel.push([player.x, player.z, player.lift, dt, player.gait, t])
@@ -117,8 +130,12 @@ try {
   await p.keyboard.press('Space')
   await p.waitForTimeout(580)
   await p.keyboard.up('w')
-  await p.keyboard.up('Shift')
+  const shoes = await p.evaluate(() => window.shoes)
+  assert.ok(shoes >= 1)
   await p.waitForTimeout(470)
+  await p.keyboard.up('Shift')
+  assert.equal(await p.evaluate(() => window.shoes), shoes)
+  console.log('松开方向键、仍按住 Shift，未产生新脚步', shoes)
   const frames = await p.evaluate((from) => window.travel.slice(from), before)
   const run = [],
     intervals = []
@@ -152,6 +169,34 @@ try {
   })
   console.log('BGM', snd)
   assert.ok(snd.time > 0 && snd.peak > 0 && snd.state === 'running')
+  // 用玩家刚刚穿过的直道检验服务器发现、快照和浏览器里的实际声音节点。
+  a.immune = 0
+  g.sleep = 0
+  g.rest.clear()
+  Object.assign(g.enemy, { x: a.x, z: a.z + 5.4, yaw: Math.PI, active: true })
+  await p.waitForFunction(
+    () => window.calls > 0 && window.stomps > 0 && window.bus.roars[0]?.src.loop === true,
+    null,
+    { timeout: 3800 },
+  )
+  const voice = await p.evaluate(() => {
+    const meter = window.bus.ctx.createAnalyser()
+    window.bus.roars[0].stereo.connect(meter)
+    window.mouth = meter
+    return { calls: window.calls, steps: window.stomps }
+  })
+  await p.waitForFunction(
+    () => {
+      const signal = new Float32Array(window.mouth.fftSize)
+      window.mouth.getFloatTimeDomainData(signal)
+      return signal.some((x) => Math.abs(x) > 0.005)
+    },
+    null,
+    { timeout: 1800 },
+  )
+  a.hidden = 1
+  await p.waitForFunction(() => !window.bus.roars[0], null, { timeout: 3900 })
+  console.log('发现声、追击落脚、持续声源波形和搜查停吼通过', voice)
   assert.equal(errs.length, 0)
   console.log('拾取延迟、右键手电、低头、背包换位、切换、左右探头、蹲行与跳跃落地通过。')
 } finally {

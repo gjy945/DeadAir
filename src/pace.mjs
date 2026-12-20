@@ -23,7 +23,10 @@ export function startBench(g, p, o) {
   if (g.openedBenches.has(key)) return
   g.openedBenches.add(key)
   // 不能用开关面板消除追逐。每张工作台只给第一次安全开台留读题时间。
-  if (!nearbyHunt(g, p, 24)) respite(g, p, 12)
+  if (!nearbyHunt(g, p, 24)) {
+    g.reading.set(p.id, g.time + 12)
+    respite(g, p, 12)
+  }
 }
 export function endPursuit(g) {
   const id = g.brain.hunted

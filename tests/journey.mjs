@@ -1,3 +1,4 @@
+import { plugs } from './plug.mjs'
 import { wire } from './film-operator.mjs'
 import { weights } from './weights.mjs'
 import { reel, approaching } from '../public/afterimage.js'
@@ -188,6 +189,13 @@ export function simulate({ seed = 1717, style = 'normal', tapes = false, verbose
         }
       }
       send('use')
+      if (type === 'ring' && g.state.field.plugs) {
+        const arr = plugs(g.state.nonce)
+        for (const value of [...arr.slice(g.state.field.plugs.length), 5]) {
+          if (!stay(style === 'normal' ? 1.7 : 0.35)) return false
+          send('solve', { id: o.id, value })
+        }
+      }
       if (type === 'bleach') {
         if (!stay(style === 'normal' ? 7.3 : 0.4)) return false
         send('solve', { id: o.id, value: wire(g.state.nonce) })

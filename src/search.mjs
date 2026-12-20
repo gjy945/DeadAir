@@ -1,4 +1,4 @@
-import { clear, flood, len, point, path } from '../public/levels.js'
+import { CELL, center, tile, clear, flood, len, point, path } from '../public/levels.js'
 import { pose } from './instinct.mjs'
 import { endPursuit } from './pace.mjs'
 
@@ -58,11 +58,11 @@ export function depart(g) {
   b.avoid = { x: e.x, z: e.z, until: g.time + 20 }
   b.inspectUntil = 0
   b.heard = false
-  b.sighted = false
   b.vocalTarget = null
   g.huntTime = 0
   g.target = null
   e.pursuing = null
+  delete e.cryTarget
   g.route = []
   patrol(g, true)
 }
@@ -93,4 +93,84 @@ export function investigate(g, dt) {
   pose(g, 'wander')
   e.mode = 'walk'
   return { speed: 1, dest: g.patrol }
+}
+
+// 穿过的每个格子都要能进。射线恰好压住墙角时，禁止从两堵墙的交点挤过去。
+export function straight(map, a, b) {
+  let x = tile(a.x),
+    z = tile(a.z)
+  const endX = tile(b.x),
+    endZ = tile(b.z)
+  const dx = b.x - a.x,
+    dz = b.z - a.z,
+    sx = Math.sign(dx),
+    sz = Math.sign(dz)
+  const stepX = dx ? CELL / Math.abs(dx) : Infinity,
+    stepZ = dz ? CELL / Math.abs(dz) : Infinity
+  let tx = dx ? ((x + (sx > 0 ? 1 : 0)) * CELL - a.x) / dx : Infinity
+  let tz = dz ? ((z + (sz > 0 ? 1 : 0)) * CELL - a.z) / dz : Infinity
+  const blocked = (i, j) => {
+    if (map.features.closed[j * map.w + i]) return true
+    if (!map.wall(i, j)) return false
+    // 柱心不可达，但柱子没有占满整格。只拒绝和柱身相交的线段，给落在柱脚的诱饵留通道。
+    if (map.at?.(i, j) !== 'P') return true
+    const r = (map.idx === 3 ? 0.525 : 0.635) + 0.16
+    const cx = center(i) - a.x,
+      cz = center(j) - a.z
+    if ((!dx && Math.abs(cx) > r) || (!dz && Math.abs(cz) > r)) return false
+    const enter = Math.max(0, dx ? (cx - sx * r) / dx : 0, dz ? (cz - sz * r) / dz : 0)
+    const leave = Math.min(1, dx ? (cx + sx * r) / dx : 1, dz ? (cz + sz * r) / dz : 1)
+    return enter <= leave
+  }
+  if (map.at?.(x, z) === 'P' && blocked(x, z)) return false
+  while (x !== endX || z !== endZ) {
+    if (x !== endX && z !== endZ && Math.abs(tx - tz) < 1e-8) {
+      if (blocked(x + sx, z) || blocked(x, z + sz)) return false
+      x += sx
+      z += sz
+      tx += stepX
+      tz += stepZ
+    } else if (z === endZ || (x !== endX && tx < tz)) {
+      x += sx
+      tx += stepX
+    } else {
+      z += sz
+      tz += stepZ
+    }
+    if (blocked(x, z)) return false
+  }
+  return true
+}
+
+// 无障碍时每个模拟步直取当前位置。转角用四邻域最短路，跳过已经能直达的中间格。
+export function waypoint(g, dest, dt) {
+  const { enemy: e, map, brain: b } = g
+  if (straight(map, e, dest)) {
+    g.route.length = 0
+    g.repath = 0
+    return dest
+  }
+  g.repath -= dt
+  const cell = tile(dest.z) * map.w + tile(dest.x)
+  if (
+    g.repath <= 0 ||
+    b.routeEnd !== cell ||
+    b.routeStage !== map.getStage() ||
+    (g.route.length && !straight(map, e, g.route[0]))
+  ) {
+    const next = path(map, e, dest, true)
+    // 柱旁不足以容纳一个格心时，沿仍然畅通的上一段走出窄边。
+    if (next || b.routeEnd !== cell || !g.route.length || !straight(map, e, g.route[0])) g.route = next || []
+    b.routeEnd = cell
+    b.routeStage = map.getStage()
+    g.repath = g.huntTime > 0 ? 0.22 : 1.32
+  }
+  while (g.route.length && len(e, g.route[0]) < 0.12) g.route.shift()
+  for (let i = Math.min(12, g.route.length - 1); i > 0; i--) {
+    if (straight(map, e, g.route[i])) {
+      g.route.splice(0, i)
+      break
+    }
+  }
+  return g.route[0]
 }

@@ -207,11 +207,12 @@ export class World {
     const scene = (this.scene = new T.Scene()),
       env = (this.env = lighting(map)),
       idx = map.idx
-    env.fog = env.fog.map((c, i) => c * [0.53, 0.58, 0.59][i])
+    scene.userData.lobby = idx === 0
+    if (idx !== 0) env.fog = env.fog.map((c, i) => c * [0.53, 0.58, 0.59][i])
     const fog = new T.Color(...env.fog).convertSRGBToLinear()
     scene.background = fog
     scene.userData.occlusion = idx === 7
-    scene.fog = new T.FogExp2(fog, 0.036)
+    scene.fog = new T.FogExp2(fog, idx === 0 ? 0.032 : 0.036)
     this.rt = [2, 3, 4].includes(idx)
       ? new T.WebGLRenderTarget(
           this.ultra ? 1536 : idx === 4 ? 480 : 768,
@@ -261,7 +262,7 @@ export class World {
       wet: 0,
       mirrorVP: new T.Matrix4(),
       mirrorTex: null,
-      grain: 0.013,
+      grain: idx === 0 ? 0.003 : 0.013,
       sceneLight: 1,
       flicker: 0,
     }))

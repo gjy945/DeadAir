@@ -26,7 +26,7 @@ export function peelingWall(world, parent, a, isExit) {
     transparent: true,
     depthWrite: false,
     normalMap: world.tex['decrepit_wallpaper-n'],
-    normalScale: new T.Vector2(0.64, 0.64),
+    normalScale: new T.Vector2(0.19, 0.19),
     roughnessMap: world.tex['decrepit_wallpaper-arm'],
     roughness: 0.92,
     vertexColors: true,
@@ -53,7 +53,8 @@ export function peelingWall(world, parent, a, isExit) {
         vertices.push(x, 0.134 + height * v + 0.014 * fibre * lip, z)
         normalUV.push(0.492 + side * u * 0.3, v)
         const shade =
-          (0.57 + 0.21 * am + 0.13 * Math.sin(v * 11.1 + u * 1.38) + 0.197 * fibre) * (1 - 0.49 * Math.pow(lip, 13))
+          (0.57 + 0.21 * am + 0.13 * Math.sin(v * 11.1 + u * 1.38) + 0.197 * fibre) *
+          (1 - 0.49 * Math.pow(lip, 13))
         tint.setRGB(shade * 1.065, shade, shade * 0.866)
         const edge = Math.max(0, Math.min(1, (0.92 - u + 0.063 * Math.cos(v * 31.1) + 0.031 * fibre) / 0.58))
         colors.push(tint.r, tint.g, tint.b, edge * edge * (3 - 2 * edge))

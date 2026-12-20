@@ -1,10 +1,13 @@
+import { relay } from './relay-view.js'
+import { lineCaption } from './relay.js'
 import { score } from './score.js'
 import { Prediction, follow } from './prediction.js'
 import { examine } from './films.js'
 import { sluice } from './sluice.js'
 import { inspect } from './afterimage.js'
-import { recording } from './story.js'
-import { focusItem, products } from './supplies.js'
+import { recording, sequence } from './story.js'
+import { kitMarkup, bindKit } from './kit.js'
+import { focusItem } from './supplies.js'
 import { levels, layout, rescueCandidate } from './levels.js'
 import { installBench, keymap } from './bench-view.js'
 import { safety, warnings } from './night.js'
@@ -148,6 +151,7 @@ $('audioBtn').onclick = () => {
 document.addEventListener('pointerdown', () => audio.start(), { once: true })
 document.addEventListener('keydown', () => audio.start(), { once: true })
 function silenceKeys() {
+  audio.stopShoes()
   opt.focus = false
   held.clear()
   drag = false
@@ -325,7 +329,7 @@ function chapters() {
       .join('') +
     '</div>'
   s += acts(
-    action('reels', '2.7　现场试玩'),
+    action('reels', '2.8　现场试玩'),
     action('archive', icon('tape') + '　遗失录音　' + tapes(log.tapes) + ' / 10', 'secondary'),
   )
   sheet(
@@ -344,7 +348,7 @@ function reels() {
     .join('')
   sheet(
     'reels',
-    'FIELD RECORDINGS　/　2.7',
+    'FIELD RECORDINGS　/　2.8',
     '现场试玩',
     '<p>选一层，再选一段录像。试玩不会写入主线存档。</p><div class="reelList reelFloors">' + labels + '</div>',
     (k) => chooseReel(+k),
@@ -375,7 +379,7 @@ function chooseReel(level) {
     .join('')
   sheet(
     'scenes',
-    'FIELD RECORDINGS　/　2.7',
+    'FIELD RECORDINGS　/　2.8',
     m.l.title,
     '<div class="reelList reelScenes">' + labels + '</div>',
     (k) => {
@@ -727,7 +731,7 @@ function receive(m) {
     if (inGame && opt.captions && (m.log != null || m.call)) logLine(m.text, m.log != null ? 11000 : 6100)
     if (inGame && m.text && !m.call && m.log == null) logLine(m.text, 4100)
     if (panel && m.text) {
-      if (['reader', 'sluice', 'xray'].includes(panel.kind) && m.sfx === 'alarm') panel.reject?.()
+      if (['relay', 'reader', 'sluice', 'xray'].includes(panel.kind) && m.sfx === 'alarm') panel.reject?.()
       const status = $('errorMsg')
       if (status && m.sfx === 'alarm') status.textContent = 'ERR  04'
     }
@@ -746,6 +750,7 @@ function receive(m) {
     if (m.text) logLine(m.text, 9000)
     if (world) world.relayTime = state?.t || 0
     if (panel && !preview) resume()
+    if (map?.idx === 0 && state?.s.stage === -1) audio.trace(sequence(state.s.nonce), 3.5)
     return
   }
   if (m.type !== 'state') return
@@ -896,6 +901,7 @@ function pause() {
   )
 }
 function resume() {
+  if (panel?.kind === 'relay') audio.stopTrace()
   ui = 'play'
   backAction = null
   panel = null
@@ -959,6 +965,10 @@ function puzzle(m) {
   unlock()
   panel = m
   panel.stage = state.s.stage
+  if (m.kind === 'relay') {
+    if (map.items[m.id]?.sector !== panel.stage) return resume()
+    return relay(panel, state.s, overlay, resume, audio, send)
+  }
   if (m.kind === 'xray') {
     if (map.items[m.id]?.sector !== panel.stage) return resume()
     return examine(panel, state.s, overlay, resume, audio, send)
@@ -1075,46 +1085,28 @@ function openBag() {
 function renderBag() {
   const { bag, slot } = player,
     stamp = JSON.stringify([bag, slot, selected])
-  if (stamp === bagKey) return
+  if (stamp === bagKey) {
+    const meter = $('reserve')
+    if (meter) meter.value = player.stamina
+    return
+  }
   bagKey = stamp
-  const buttons = (a, b) =>
-    bag
-      .slice(a, b)
-      .map((k, i) => {
-        const n = i + a
-        return action(
-          n,
-          '<small>' +
-            (n < 3 ? '0' + (n + 1) : '存放 ' + pad(n - 2)) +
-            (slot === n ? '　装备中' : '') +
-            '</small><strong>' +
-            (k ? products[k][0] : '—') +
-            '</strong>',
-          selected === n ? 'marked' : '',
-        )
-      })
-      .join('')
-  const current = bag[selected < 0 ? slot : selected]
-  sheet(
+  overlay(
     'bag',
-    'FIELD KIT　 /　 ' + pad(bag.filter(Boolean).length) + '　·　12',
-    '随身物品',
-    '<div class="kit">' +
-      buttons(0, 3) +
-      '</div><div class="kit store">' +
-      buttons(3, 12) +
-      '</div><p>' +
-      (current ? products[current][1] : '选择一件物品。') +
-      '</p><small>点两格交换位置　·　选中后按 1 / 2 / 3 放入快捷栏　·　B 收起</small>',
+    kitMarkup(bag, slot, selected),
     (key) => {
-      const n = Number(key)
-      if (selected < 0) {
-        selected = n
-        renderBag()
-      } else swapBag(n)
+      if (selected >= 0) return swapBag(Number(key))
+      selected = Number(key)
+      renderBag()
     },
     resume,
+    'inventory',
   )
+  bindKit($('overlay'), bag, slot, selected, (from, to) => {
+    selected = from
+    swapBag(to)
+  })
+  $('reserve').value = player.stamina
 }
 function swapBag(to) {
   if (selected >= 0) send('swap', { from: selected, to })
@@ -1195,8 +1187,12 @@ document.addEventListener('keydown', (e) => {
     $('enter')?.click()
     return
   }
-  if (ui === 'puzzle' && ['reader', 'sluice', 'xray', 'bench'].includes(panel?.kind)) {
-    const k = keymap[key] || e.key
+  if (ui === 'puzzle' && ['relay', 'reader', 'sluice', 'xray', 'bench'].includes(panel?.kind)) {
+    if (panel.kind === 'relay' && /^Key[A-E]$/.test(key)) {
+      if (!e.repeat) panel.press('ear' + (key.charCodeAt(3) - 65))
+      return
+    }
+    const k = panel.kind === 'relay' && key === 'Backspace' ? 'undo' : keymap[key] || e.key
     if (!e.repeat || ['up', 'down', 'left', 'right'].includes(k)) panel.press(k)
     return
   }
@@ -1221,7 +1217,10 @@ document.addEventListener('keydown', (e) => {
     if (key === 'KeyH') {
       const s = state.s
       const notes = recording(map, s) || []
-      notes.forEach((n, i) => audio.note(n + 1, i * 0.55))
+      if (map.idx === 0 && notes.length) {
+        audio.trace(notes)
+        if (opt.captions) logLine('带底杂音　' + lineCaption(s.nonce), 4100)
+      } else notes.forEach((n, i) => audio.note(n + 1, i * 0.55))
     }
     held.add(key)
     if (key === 'KeyC') low = !low
@@ -1324,15 +1323,16 @@ function frame(ms) {
   frameAt = ms
   requestAnimationFrame(frame)
   if (!inGame || !player || !state || !world?.scene) return
+  let travel = 0
   if (ui === 'play' && !state.paused) {
     const k = controls()
     const turn = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'))
     const pitch = Number(held.has('ArrowDown')) - Number(held.has('ArrowUp'))
     if (turn || pitch) look(turn * dt * 2.13, pitch * dt * 1.56)
-    motion.advance(map, player, k, dt)
+    travel = motion.advance(map, player, k, dt)
   }
   if (ui === 'bag') renderBag()
-  if (state.paused && ui !== 'play') return
+  if (state.paused && ui !== 'play') return audio.stopMovement()
   const spectator = player.spectator ? watch() : null
   const serverTime = state.t + Math.max(0, Math.min(0.1, (ms - lastMsg) / 1000))
   // 镜头时钟连续前进，消除消息到达时间的抖动。切层或长时间挂起时重新同步。
@@ -1357,7 +1357,7 @@ function frame(ms) {
       '观战　' + spectator.name + (spectator.concealed ? '　·　藏匿中' : '') + '　　Q / E 切换队友'
     $('status').classList.add('spectating')
   } else $('status').classList.remove('spectating')
-  audio.frame(map, spectator || player, state, state.t)
+  audio.frame(map, spectator || player, state, state.t, spectator ? undefined : travel)
 }
 requestAnimationFrame(frame)
 const base = Date.now()

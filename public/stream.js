@@ -122,14 +122,18 @@ export class Stream {
     node.position.set(g.x, 0, g.z)
     node.rotation.y = Math.atan2(-g.dx, -g.dz)
     const steel = new T.MeshStandardMaterial({
-      color: 0x85877c,
+      color: this.map.idx === 0 ? 0xb9a27c : 0x85877c,
+      normalScale: this.map.idx === 0 ? new T.Vector2(0.27, 0.27) : new T.Vector2(1, 1),
       map: tex.rusty_metal_04,
       normalMap: tex['rusty_metal_04-n'],
-      metalness: 0.24,
+      metalness: this.map.idx === 0 ? 0.12 : 0.24,
       roughness: 0.71,
     })
     const dark = new T.MeshStandardMaterial({ color: 0x353932, roughness: 0.76, metalness: 0.36 })
-    const yellow = new T.MeshStandardMaterial({ color: 0xb98632, roughness: 0.73 })
+    const yellow = new T.MeshStandardMaterial({
+      color: this.map.idx === 0 ? 0x95815c : 0xb98632,
+      roughness: 0.73,
+    })
     const add = (parent, x, y, z, a, b, c, material) => {
       const piece = new T.Mesh(new T.BoxGeometry(a, b, c), material)
       piece.position.set(x, y, z)
@@ -183,7 +187,11 @@ export class Stream {
           r.dot = new T.Mesh(new T.SphereGeometry(0.028, 12, 8), new T.MeshBasicMaterial({ color: 0xf2c66a }))
           r.dot.position.set(x, r.y, z)
           group.add(r.dot)
-          r.halo = this.mountGlow(group, [x, r.y, z, 0xff6621, 0.74, 0.65], false)
+          r.halo = this.mountGlow(
+            group,
+            map.idx === 0 ? [x, r.y, z, 0xffb05a, 0.48, 0.38] : [x, r.y, z, 0xff6621, 0.74, 0.65],
+            false,
+          )
           unit.glows.push(r.halo)
         }
     }

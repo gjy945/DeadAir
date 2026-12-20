@@ -1,4 +1,4 @@
-import { patrol, rememberTarget, investigate, listen, depart } from './search.mjs'
+import { patrol, rememberTarget, investigate, listen, depart, waypoint } from './search.mjs'
 import { actionTick } from './actions.mjs'
 import { inventory, setupBag } from './inventory.mjs'
 import { comfortable, endPursuit } from './pace.mjs'
@@ -13,7 +13,6 @@ import {
   point as pointAt,
   layout,
   levels,
-  path,
   clear,
   tile,
   near,
@@ -54,6 +53,7 @@ export class Game {
   begin(idx) {
     this.wipeAt = 0
     this.rest = new Map()
+    this.reading = new Map()
     this.openedBenches = new Set()
     this.echoes = []
     this.focus = 0
@@ -194,6 +194,7 @@ export class Game {
   }
   drop(id) {
     this.rest.delete(id)
+    this.reading.delete(id)
     this.players = this.players.filter((p) => p.id !== id)
     if (this.host === id) this.host = this.players[0]?.id || 0
     this.state.pings = this.state.pings.filter((x) => x.id !== id)
@@ -599,11 +600,6 @@ export class Game {
       p.immune = Math.max(0, p.immune - dt)
       if (this.time - p.last > 0.45) p.keys = { ...emptyKeys(), low: p.low }
       if (p.out) continue
-      p.chased =
-        live(p) &&
-        [this, ...this.echoes].some(
-          (a) => a.enemy.active && a.enemy.mode === 'hunt' && a.enemy.pursuing === p.id,
-        )
       move(this.map, p, p.keys, dt)
       crossGate(this, p)
       readStation(this, p)
@@ -644,6 +640,13 @@ export class Game {
       if (active.length && this.sleep <= 0 && len(active[0], this.enemy) < 28) this.alarm(active[0])
     }
     crew(this, dt)
+    for (const p of this.players) {
+      p.chased =
+        live(p) &&
+        [this, ...this.echoes].some(
+          (a) => a.enemy.active && a.enemy.mode === 'hunt' && a.enemy.pursuing === p.id,
+        )
+    }
   }
   track(dt) {
     const { map, enemy: e } = this,
@@ -651,18 +654,23 @@ export class Game {
     e.active = true
     const n = strength(this),
       owner = this.owner || this
-    const others = this.players
-      .filter((p) => live(p) && !p.immune && (p.id === this.focus || len(p, e) < 3.2 || !this.focus))
-      .sort((a, b) => len(e, a) - len(e, b))
+    // 捕获后按原有巡逻路线走出人群。即使另一名队员在脚边施救，也不能马上转身再扑。
     const b0 = this.brain
+    if (b0.withdraw && (!n || this.time >= b0.withdraw.until)) b0.withdraw = null
+    const others = b0.withdraw
+      ? []
+      : this.players.filter((p) => live(p) && !p.immune).sort((a, b) => len(e, a) - len(e, b))
+    // 复活保护、首次安全读题仍有效。警报冷却只拦截远处声源，不遮挡眼前的目标。
     const seen = others.find(
-      (p) =>
-        !comfortable(this, p) &&
-        senses(this, p) &&
-        !(this.time < (this.spareUntil || 0) && len(p, e) > 2.2 && !this.state.open),
+      (p) => !(this.reading.get(p.id) > this.time && comfortable(this, p)) && senses(this, p),
     )
-    if (seen) rememberTarget(this, seen)
-    else if (this.time >= (this.spareUntil || 0)) listen(this, others)
+    if (seen) {
+      rememberTarget(this, seen)
+      if (others[0] !== seen) {
+        others.splice(others.indexOf(seen), 1)
+        others.unshift(seen)
+      }
+    } else if (this.time >= (this.spareUntil || 0)) listen(this, others)
     const distracted =
       (this.idx === 0 && this.state.ringback?.end > this.time) ||
       ([0, 1, 2, 3, 4, 9].includes(this.idx) &&
@@ -699,13 +707,17 @@ export class Game {
     const chase = this.huntTime > 0 && this.target
     if (e.mode === 'hunt' && e.pursuing) {
       b0.hunted = e.pursuing
-      if (seen && b0.vocalTarget !== seen.id && this.time >= (b0.vocalAt || 0)) {
+    }
+    if (seen && e.pursuing === seen.id && !['answer', 'distracted', 'lure'].includes(e.intent)) {
+      if ((b0.vocalTarget !== seen.id || b0.reacquire) && this.time >= (b0.vocalAt || 0)) {
         e.cryAt = this.time
         e.cryTarget = seen.id
         b0.vocalTarget = seen.id
-        b0.vocalAt = this.time + 4
+        b0.vocalAt = this.time + 1.45
+        b0.reacquire = false
       }
     }
+    if (b0.inspectUntil) b0.reacquire = true
     const dest = plan.dest
     if (plan.catch) {
       const p = plan.victim || others[0]
@@ -715,17 +727,12 @@ export class Game {
       this.spareUntil = this.time + (n === 0 ? 104 : 62)
       resetInstinct(this)
       depart(this)
+      if (n) this.brain.withdraw = { until: this.time + 10 }
       e.mode = 'walk'
       return
     }
     if (plan.hold) return
-    this.repath -= dt
-    if (!plan.direct && this.repath <= 0) {
-      this.route = path(map, e, dest, true) || []
-      this.repath = chase ? 0.34 : 1.32
-    }
-    while (this.route.length && len(e, this.route[0]) < 0.12) this.route.shift()
-    const b = plan.direct || (len(e, dest) < 4.6 && clear(map, e, dest)) ? dest : this.route[0]
+    const b = waypoint(this, dest, dt)
     if (!b) {
       if (plan.tracking) b0.stuck = (b0.stuck || 0) + dt
       else this.patrolUntil = 0
@@ -745,7 +752,14 @@ export class Game {
       const dYaw = Math.atan2(dx, dz) - e.yaw
       e.yaw += Math.atan2(Math.sin(dYaw), Math.cos(dYaw)) * Math.min(1, dt * (chase ? 13 : 8))
     }
-    const can = (x, z) => !map.wall(tile(x), tile(z)) && !map.features.closed[tile(z) * map.w + tile(x)]
+    const can = (x, z) => {
+      const i = tile(x),
+        j = tile(z)
+      return (
+        !map.features.closed[j * map.w + i] &&
+        (!map.wall(i, j) || (map.at(i, j) === 'P' && !map.collision(x, z)))
+      )
+    }
     const x0 = e.x,
       z0 = e.z
     if (can(e.x + dx, e.z)) e.x += dx

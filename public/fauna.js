@@ -309,7 +309,7 @@ function hound(root, m) {
     front: 0.26,
     update(p, t, dt, a, run) {
       const flinch = p.intent === 'flinch',
-        howl = p.intent === 'howl'
+        howl = p.intent === 'howl' || (p.mode === 'hunt' && t - p.cryAt < 0.48)
       const spring = p.impact ? 0.37 : 0
       body.position.y = 0.749 + 0.057 * run * sin(a * 2) + spring
       body.rotation.z = run * 0.044 * cos(a)

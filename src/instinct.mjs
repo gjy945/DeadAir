@@ -20,14 +20,17 @@ export function senses(g, p) {
   const { idx, enemy: e } = g,
     d = len(e, p)
   if (d > 29 || !clear(g.map, e, p)) return false
-  if (idx === 0) return d < 2.3 || ((p.gait === 3 || g.alert > 0) && d < 21) || (p.gait === 2 && d < 9)
+  const inFront = d < 15 && Math.cos(toward(e, p) - e.yaw) > 0.45 && (!p.low || d < 6)
+  if (idx === 0)
+    return inFront || d < 2.3 || ((p.gait === 3 || g.alert > 0) && d < 21) || (p.gait === 2 && d < 9)
   if (idx === 2) return d < 2.1 || (d < 20 && (p.gait === 3 || p.lift > 0 || g.alert > 0))
   if (idx === 3) return d < 4 || (d < 23 && Math.cos(toward(e, p) - e.yaw) > 0.66)
   if (idx === 5) return d < 3 || lamp(p) || (g.alert > 0 && d < 16)
   if (idx === 8) return (d < 9 && !looks(p, e)) || d < 2
   if (idx === 9) return d < 2.4 || (d < 18 && (p.gait >= 2 || p.lift > 0 || g.alert > 0))
   if (idx === 1) return d < 3.4 || (d < 20 && Math.cos(toward(e, p) - e.yaw) > 0.13) || (d < 12 && g.alert > 0)
-  if (idx === 4) return d < 2.44 || d < (g.alert > 0 ? 22 : p.gait === 3 ? 16 : p.gait === 2 ? 8 : 4.2)
+  if (idx === 4)
+    return inFront || d < 2.44 || d < (g.alert > 0 ? 22 : p.gait === 3 ? 16 : p.gait === 2 ? 8 : 4.2)
   if (idx === 6) return lamp(p) || (p.gait === 3 && d < 18) || (g.alert > 0 && d < 19) || d < 6
   if (idx === 7) return lamp(p) || d < 3.45 || (d < 8 && g.state.incident?.kind === 'inspection')
   return false
@@ -77,7 +80,6 @@ export function strategy(g, others, seen, dt) {
       }
       if (t < splash.end && clear(map, e, splash)) {
         plan.dest = splash
-        plan.direct = true
         plan.catch = canReach && d < 0.97
         if (plan.catch || len(e, splash) > 0.23) return play('breach', 3.34, 'hunt')
       }
@@ -129,7 +131,7 @@ export function strategy(g, others, seen, dt) {
         b.brake = t + 2.5
         b.next = t + 4
         g.repath = 0
-        return play('rev', 0)
+        return play('rev', 0.88)
       }
     }
     if (idx === 9 && p.gait <= 1 && !p.lift && d > 2.5 && g.alert <= 0) return play('listen', 0, 'search')
@@ -171,23 +173,14 @@ export function strategy(g, others, seen, dt) {
       const x = e.x - Math.sin(e.yaw) * dt * 1.1,
         z = e.z - Math.cos(e.yaw) * dt * 1.1
       if (walkable(map, x, z, 0.26, false) && clear(map, e, { x, z })) {
+        b.walk += Math.hypot(x - e.x, z - e.z) / 0.66
+        e.foot = Math.floor(b.walk)
         e.x = x
         e.z = z
       }
       return play('flinch', 0, 'recoil')
     }
-    if (!chase) {
-      b.sighted = false
-      return play('prowl', 0.92)
-    }
-    if (!b.sighted) {
-      b.sighted = true
-      b.howl = t + 0.56
-    }
-    if (t < b.howl && d > 3) {
-      if (seen) face(seen)
-      return play('howl', 0)
-    }
+    if (!chase) return play('prowl', 0.92)
     plan.catch = d < 0.9 && canReach
     return play('gallop', 1.24)
   }

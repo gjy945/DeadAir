@@ -1,3 +1,4 @@
+import { broadloom } from './broadloom.js'
 import { noteSites, wallSlot } from './notices.js'
 import * as T from './vendor/three.module.min.js'
 import { CELL, tile, center, clear, len, keyOf } from './levels.js'
@@ -5,7 +6,7 @@ import { CELL, tile, center, clear, len, keyOf } from './levels.js'
 // 墙面、地坪、顶棚和灯色按区域配对。色值按 sRGB 编写，与相机输出一致。
 export const finishes = [
   // wall, floor, wall tint, floor tint, lamp, mist, height, base bounce, fixtures
-  ['decrepit_wallpaper', 'dirty_carpet', 0xe6c986, 0x75583c, 0xffedbc, 0x796035, 2.96, 0.26, 0.64],
+  ['decrepit_wallpaper', 'broadloom', 0xf2db8c, 0xc5af7b, 0xfff6d9, 0x8f815a, 2.96, 0.46, 0.57],
   ['brown_brick_02', 'floor_tiles_09', 0xb08268, 0x84827b, 0xd1ebfa, 0x3f4143, 3.56, 0.2, 0.53],
   ['blue_floor_tiles_01', 'floor_tiles_08', 0xf8fffd, 0xc3efed, 0xf4fffa, 0x7ab8bc, 5.62, 0.34, 0.39],
   ['concrete', 'concrete_floor_worn_02', 0xa39e94, 0x817e76, 0xc7d7e6, 0x2c3846, 3.34, 0.18, 0.42],
@@ -41,6 +42,7 @@ const averages = {
   floor_tiles_09: 0.43,
   dark_wood: 0.214,
   diagonal_parquet: 0.45,
+  broadloom: 0.75,
   dirty_carpet: 0.197,
   ceiling_interior: 0.45,
   blue_floor_tiles_01: 0.61,
@@ -79,6 +81,11 @@ export async function surfaces(idx, ultra = false) {
       'rusty_metal_04',
     ]),
   ]
+  if (idx === 0) {
+    names.splice(names.indexOf('broadloom'), 1)
+    const pile = broadloom(ultra)
+    for (const suffix of ['', '-n', '-arm', '-height']) tex['broadloom' + suffix] = pile
+  }
   const face = loader.loadAsync('/tex/porcelain.png')
   await Promise.all(
     names.flatMap((name) =>
@@ -116,7 +123,10 @@ export function lighting(map) {
     const { i, j } = p,
       ax = Math.abs(i - spawn.i),
       near = p.j === spawn.j - 1 && ax === 0
-    const entrance = idx === 0 && ax === 0 && [3, 6, 9].includes(spawn.j - j)
+    const lobby = idx === 0 && i >= 5 && i <= 13 && j >= 3 && j <= 13
+    const entrance =
+      lobby && [408, 510, 605, 612, 708, 812, 906, 910, 1108, 1111, 1209, 1306].includes(100 * j + i)
+    if (lobby && !entrance) continue
     const main = p.j === spawn.j && ax === 0
     if (idx === 2) {
       const lobby = i < map.core.w - 1 && j < map.core.h
@@ -157,11 +167,15 @@ export function lighting(map) {
       off,
       red,
       energy:
-        idx === 2
-          ? 1.21
-          : off
+        idx === 0
+          ? off
             ? 0
-            : (seats ? 0.48 : 1) * (0.68 + 0.6 * random(i, j, idx)) * (near ? 1.02 : 1) * (red ? 0.89 : 1),
+            : 0.81 + 0.12 * random(i, j, 0)
+          : idx === 2
+            ? 1.21
+            : off
+              ? 0
+              : (seats ? 0.48 : 1) * (0.68 + 0.6 * random(i, j, idx)) * (near ? 1.02 : 1) * (red ? 0.89 : 1),
       tint: idx === 2 ? [0.802, 0.93, 1.0] : red ? [1, 0.22, 0.11] : temp,
       fluorescent,
     }
@@ -184,6 +198,7 @@ export function lighting(map) {
     return local
   }
   // 采样点紧贴实体边缘而非整格中心，防止细柱下面出现一整块黑色方格。
+  const reach = idx === 0 ? 4 : 3
   const irradiance = new Map()
   function sample(x, z) {
     const u = Math.round(x * 2.31),
@@ -193,13 +208,13 @@ export function lighting(map) {
     const i = tile(x),
       j = tile(z),
       list = []
-    for (let a = Math.max(i - 3, 0); a < map.w && a <= i + 3; a++)
-      for (let b = j - 3; b <= j + 3; b++) {
+    for (let a = Math.max(i - reach, 0); a < map.w && a <= i + reach; a++)
+      for (let b = j - reach; b <= j + reach; b++) {
         const l = cells[b * map.w + a]
         if (!l) continue
         const dx = x - l.x,
           dz = z - l.z
-        if (dx * dx + dz * dz > 66) continue
+        if (dx * dx + dz * dz > (idx === 0 ? 100 : 66)) continue
         let visible = true
         const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.48)
         for (let step = 1; step < steps; step++) {
@@ -235,6 +250,33 @@ export function lighting(map) {
     }
     if (ny === 0)
       corner *= (0.48 + 0.52 * (1 - Math.exp(-y * 3))) * (0.69 + 0.31 * (1 - Math.exp(-(h - y) * 5)))
+    if (idx === 0) {
+      // 面光源近似。限制灯下的峰值，让受光地毯和浅色墙面向背光面回填漫反射。
+      let key = 0,
+        reflected = 0,
+        spill = 0
+      for (const l of local) {
+        const dx = l.x - x,
+          dz = l.z - z,
+          dy = h - 0.14 - y
+        const lateral = dx * dx + dz * dz
+        const d2 = lateral + dy * dy
+        const fade = Math.max(0, 1 - lateral / 100)
+        const incidence = Math.max(0, (nx * dx + ny * dy + nz * dz) / Math.sqrt(1.6 + d2))
+        if (ny < 0) spill += l.energy * Math.exp(-lateral * 0.94)
+        const flux = (l.energy * fade) / (1 + 0.145 * d2)
+        key += flux * (ny < 0 ? 0.17 : (0.09 + 0.91 * incidence) * (0.56 + 0.44 * Math.min(1, dy * 0.81)))
+        reflected += (l.energy * fade) / (1 + 0.073 * lateral)
+      }
+      const bounce = ambient * (ny < 0 ? 0.72 : ny === 0 ? 0.6 : 0.58) + 0.2 * (1 - Math.exp(-reflected * 0.43))
+      const energy = bounce + 0.76 * (1 - Math.exp(-key * 1.24)) + 0.21 * spill
+      const pillar =
+        ny !== 0 && map.at(i, j) === 'P'
+          ? Math.max(0, Math.max(Math.abs(x - center(i)), Math.abs(z - center(j))) - 0.61)
+          : 5
+      const ao = (0.28 + 0.72 * corner) * (1 - 0.39 * Math.exp(-pillar * 3.2))
+      return [energy * ao, (energy * 0.976 - 0.008) * ao, (energy * 0.87 - 0.013) * ao]
+    }
     const bounce =
       ambient *
       (idx === 2
@@ -494,6 +536,43 @@ void main(){
       albedo*=.82+.18*smoothstep(.022,.19,pos.y);
       rough=.255;gloss=.185;
     }
+  }else if(level==0 && kind<3){
+    vec3 tu=abs(n.x)>.5?vec3(0.,0.,-n.x):vec3(abs(n.z)>.5?n.z:1.,0.,0.);
+    vec3 tv=cross(n,tu);
+    if(kind==1){
+      vec4 pile=texture2D(colorTex,uv);
+      float wear=texture2D(oxideTex,pos.xz*.081).g;
+      float tuft=texture2D(colorTex,uv*.48).a-.75;
+      float nap=texture2D(oxideTex,pos.xz*.32).g-.44;
+      albedo*=1.+(pile.a-.75)*1.04+tuft*.68+(wear-.48)*.077+nap*.042;
+      rough=pile.b;
+      nm.xy=pile.rg*2.-1.;
+      n=normalize(n+.31*(nm.r*tu+nm.g*tv));
+    }else{
+      vec3 stock=texture2D(colorTex,uv).rgb;
+      float value=dot(stock,vec3(.3,.58,.12));
+      float paper=clamp(value/mean-.99,-.42,.36);
+      nm=texture2D(normTex,uv).xyz*2.-1.;
+      n=normalize(n+(kind==0?.14:.085)*(nm.r*tu+nm.g*tv));
+      rough=.83+.09*(texture2D(armTex,uv).g-.5);
+      albedo*=1.+paper*(kind==0?.22:.20);
+      if(kind==0){
+        float u=abs(norm.x)>.5?pos.z:pos.x;
+        albedo*=mix(1.,damask(vec2(u,pos.y)),.76*(1.-smoothstep(5.,16.,d)));
+        albedo*=.955+.045*smoothstep(.0,.31,pos.y);
+        float seam=abs(fract(u/1.3+.147)-.5);
+        albedo*=1.-.065*(1.-smoothstep(.001,.004+fwidth(seam),seam));
+      }else{
+        vec2 grid=abs(fract(pos.xz/.65)-.5)*.65;
+        float seam=min(grid.x,grid.y);
+        float aa=clamp(fwidth(seam),.001,.055);
+        vec2 hole=pos.xz/.014;
+        float micro=1.-smoothstep(.21,.62,max(fwidth(hole.x),fwidth(hole.y)));
+        albedo*=1.-.14*micro*(1.-smoothstep(.075,.244,length(fract(hole)-.5)));
+        albedo*=1.-.24*(1.-smoothstep(.006-aa,.012+aa,seam))*(1.-smoothstep(9.,21.,d));
+        albedo*=.975+.045*hash(floor(pos.xz/.65+.5));
+      }
+    }
   }else if(kind<3){
     vec3 tu=abs(n.x)>.5?vec3(0.,0.,-n.x):vec3(abs(n.z)>.5?n.z:1.,0.,0.);
     vec3 tv=cross(n,tu);
@@ -546,17 +625,15 @@ void main(){
         smoothstep(.54,.82,run*.64+.48*stains)*smoothstep(roomHeight-1.38,roomHeight,pos.y);
       albedo*=mix(vec3(1.),vec3(.52,.465,.397),min(1.,damp));
       rough=mix(rough,.27,sat(damp*.88));
-      if(level==0||level==7){
+      if(level==7){
         float ink=damask(vec2(u,pos.y));
         albedo*=ink;
-        if(level==7){
-          albedo=mix(albedo,base,.57);
-          albedo=mix(albedo,vec3(.89,.674,.381),clamp((1.-ink)*4.,0.,.91));
-          if(pos.y<.91){
-            vec3 wood=texture2D(oxideTex,vec2(u*.96,pos.y*.043)).rgb;
-            albedo=vec3(.356,.201,.132)*(.77+wood*.51);
-            rough=.329;
-          }
+        albedo=mix(albedo,base,.57);
+        albedo=mix(albedo,vec3(.89,.674,.381),clamp((1.-ink)*4.,0.,.91));
+        if(pos.y<.91){
+          vec3 wood=texture2D(oxideTex,vec2(u*.96,pos.y*.043)).rgb;
+          albedo=vec3(.356,.201,.132)*(.77+wood*.51);
+          rough=.329;
         }
         albedo*=.93+.07*smoothstep(0.,.018,fract(u/.65));
       }
@@ -571,7 +648,7 @@ void main(){
       albedo*=1.-longMark*.45;
       float leakLine=(1.-smoothstep(.015,.08,abs(pos.y-.24-.18*pores-.13*run)))*change;
       albedo*=1.-leakLine*.2;
-      if(level==0||level==4){
+      if(level==4){
         float sheet=fract(u/1.3+.147);
         float split=(1.-smoothstep(.002,.008,min(sheet,1.-sheet)))*(.25+.6*change);
         albedo*=1.-split*.5;
@@ -581,7 +658,7 @@ void main(){
       float rubbed=texture2D(oxideTex,pos.xz*.235).r;
       float stain=smoothstep(.31,.81,dampMask*.63+rubbed*.53+pores*.11);
       albedo*=mix(vec3(1.),vec3(.62,.66,.60),stain*.79);
-      if(level==0||level==7)albedo=mix(albedo,base,.48);
+      if(level==7)albedo=mix(albedo,base,.48);
       if(level==7){
         vec2 cell=(pos.xz+vec2(5.,4.))/1.051;
         vec2 q=abs(fract(cell)-.5);
@@ -612,12 +689,12 @@ void main(){
       vec2 f=abs(fract(pos.xz/.65)-.5)*.65;
       float seam=min(f.x,f.y);
       float aa=min(.014,max(.0008,fwidth(seam)));
-      if(level==0||level==4)
+      if(level==4)
         albedo*=.61+.39*smoothstep(.006-aa,.011+aa,seam)+.19*(1.-smoothstep(.0,.005+aa,seam));
       if(level==7||level==8)albedo*=.77+.23*smoothstep(.002,.045,seam);
       float leak=smoothstep(.45,.81,texture2D(oxideTex,pos.xz*.159).g+.24*fine);
       albedo*=mix(vec3(1.),vec3(.63,.52,.36),leak*.59);
-      if(level==0||level==4)albedo*=.92+.095*hash(floor(pos.xz/.65+.5));
+      if(level==4)albedo*=.92+.095*hash(floor(pos.xz/.65+.5));
     }
   }else if(kind==3){
     vec3 weights=abs(n);
@@ -636,6 +713,12 @@ void main(){
     rough=clamp(.23+arm.g*.64-.17*paint,.18,.9);
     metal=arm.b*.42;
     gloss=.084+.16*paint;
+    if(level==0){
+      albedo=mix(albedo,base,.47);
+      rough=mix(.79,rough,.28);
+      metal*=.52;
+      gloss*=.55;
+    }
   }
   float incidence=max(.0,dot(-ray,n));
   float cone=dot(aim,ray);
@@ -683,13 +766,7 @@ void main(){
   }else if(level==0){
     vec2 bay=pos.xz/2.6;
     float bank=hash(floor(bay*.5));
-    float corridor=sin(bay.x*1.57+.42)*sin(bay.y*1.57+.42);
-    lamps*=vec3(1.06,1.016,.91)*(.942+.156*corridor);
-    lamps+=vec3(.007,.014,.014)*(1.-corridor);
-    vec2 lampCell=fract((bay+.5)*.5)-.5;
-    float spill=exp(-dot(lampCell,lampCell)*7.3);
-    lamps*=mix(vec3(.84,.889,.92),vec3(1.16,1.08,.94),spill)*(.93+.14*bank);
-    if(kind==1)lamps*=.87+.21*texture2D(oxideTex,pos.xz*.13).g;
+    lamps*=.99+.02*bank;
     if(omen.w>0.)lamps*=1.-omen.w*(.18+.72*smoothstep(-1.,.55,cos(length(pos.xz-omen.xy)*.91-omen.z*1.8+bank*.3)));
   }else if(level==4){
     float shade=.5+.5*sin(pos.x*.59+pos.z*.617);
@@ -752,8 +829,8 @@ void main(){
     }
   }
   if(keyPower>.01&&kind!=4){
-    float blockage=occluded(ceilingDepth,ceilingMatrix,pos,normalize(norm),keyLamp,.0027);
-    lamps*=1.-blockage*keyPower*.78*(1.-smoothstep(1.,7.9,length(keyLamp-pos)));
+    float blockage=occluded(ceilingDepth,ceilingMatrix,pos,normalize(norm),keyLamp,level==0?.0042:.0027);
+    lamps*=1.-blockage*keyPower*(level==0?.38:.78)*(1.-smoothstep(1.,7.9,length(keyLamp-pos)));
   }
   if(level==3&&autoLamp>.001){
     vec3 rail=vec3(-autoDir.z,0.,autoDir.x);
@@ -812,6 +889,7 @@ void main(){
   float spec=pow(max(0.,dot(n,halfV)),shininess);
   float fresnel=.035+.965*pow(1.-min(1.,incidence),5.);
   float kSpec=(1.-rough*.75)*(.05+gloss+.28*metal+fresnel*.23);
+  if(level==0){sheen*=kind==1?.18:.36;scatter*=.26;kSpec*=kind==1?.14:.4;}
   vec3 color=albedo*(lamps*(1.+slope*.63)+tint)*contact;
   color+=kSpec*contact*(spec*lamps+(.08+.86*pow(incidence,shininess))*torch);
   color+=(sheen*contact+scatter)*sceneLight;
@@ -880,6 +958,10 @@ void main(){
     color+=lightInAir(ray,d);
   }
   color*=exposure;
+  if(level==0 && kind!=4){
+    vec3 high=max(vec3(0.),color-.69);
+    color=min(color,vec3(.69))+.28*(1.-exp(-3.57*high));
+  }
   if(level==2&&kind!=4){
     vec3 highlight=max(color-.485,vec3(0.));
     color=min(color,vec3(.485))+.515*(1.-exp(-highlight*1.81));
@@ -894,7 +976,7 @@ void main(){
   }
   color=clamp(color,0.,1.28);
   color=mix(color,1.-.21*exp(-max(color-.79,vec3(0.))*4.76),step(.79,color));
-  float distanceFog=1.-exp(-d*d*(level==2?.00068:.00147));
+  float distanceFog=1.-exp(-d*d*(level==2?.00068:level==0?.00104:.00147));
   color=mix(color,fog*(.78+.22*sceneLight),max(distanceFog,smoothstep(26.,36.,d)));
   color+=(hash(gl_FragCoord.xy+floor(clock*21.))-.5)*grain;
   gl_FragColor=vec4(color,1.);

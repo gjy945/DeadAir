@@ -116,3 +116,63 @@ test('追兵搜索遵守步数限制，不污染后续完整寻路', () => {
   assert.ok(flood(g.map, p, null, true, 9).count < full)
   assert.equal(flood(g.map, p, null, true).count, full)
 })
+
+import { switchboard, wired } from '../public/relay.js'
+import { sequence } from '../public/story.js'
+import { plugs } from './plug.mjs'
+test('查线台 512 组种子逐列不断线，每局 60 种有序接法仅一个解', () => {
+  const distinct = new Set()
+  for (let k = 1; k <= 512; k++) {
+    const nonce = Math.imul(9833191, k) >>> 0
+    const { sources, paths } = switchboard(nonce)
+    assert.equal(new Set(sources).size, 5)
+    for (let k = 0; k < 8; k++) assert.equal(new Set(paths.map((p) => p[k])).size, 5)
+    let count = 0
+    for (let a = 0; a < 5; a++)
+      for (let b = 0; b < 5; b++)
+        for (let c = 0; c < 5; c++) {
+          if (new Set([a, b, c]).size !== 3) continue
+          if (wired(nonce, [a, b, c])) count++
+        }
+    assert.equal(count, 1)
+    distinct.add(plugs(nonce).join(''))
+  }
+  assert.ok(distinct.size >= 55)
+})
+test('同一台查线机可多人接手，越距、重复、过早转接均无效；读档保留接线', () => {
+  const { g, p, q, tick, face, s, restore } = team()
+  g.unlock()
+  const order = sequence(s.nonce)
+  const [a, b, c] = order.map((k) => g.map.zones[0].sites[k])
+  const use = (who, o) => {
+    face(who, o)
+    g.input(who, { type: 'use', level: 0 })
+    tick(7)
+  }
+  const pin = (who, value) => {
+    g.input(who, { type: 'solve', id: c.id, value, level: 0 })
+    tick(7)
+  }
+  const [u, v, w] = plugs(s.nonce)
+  use(p, a)
+  use(q, b)
+  face(p, c)
+  pin(p, u)
+  assert.equal(s.field.plugs, undefined)
+  use(p, c)
+  pin(q, v)
+  assert.deepEqual(s.field.plugs, [])
+  pin(p, u)
+  use(q, c)
+  pin(q, u)
+  pin(q, 5)
+  pin(q, 8)
+  pin(q, [u, v, w])
+  assert.deepEqual(s.field.plugs, [u])
+  pin(q, v)
+  assert.deepEqual(restore().field.plugs, [u, v])
+  pin(q, w)
+  pin(p, 5)
+  assert.equal(s.stage, 1)
+  assert.ok(!s.field.plugs)
+})

@@ -1,3 +1,4 @@
+import { wired, places } from '../public/relay.js'
 import { mechanism } from './search.mjs'
 import { matches, films } from '../public/films.js'
 import { balanced, masses } from '../public/sluice.js'
@@ -28,12 +29,6 @@ export function advance(game) {
   if (source && gate) mechanism(game, source, gate)
 
   const message = reason(game.map, s)
-  if (game.map.zones[s.stage]?.task.type === 'ring')
-    game.say('电话正在转接。按 H 重听回铃。', 'melody', undefined, {
-      notes: sequence(s.nonce)
-        .map((n) => n + 1)
-        .join(''),
-    })
   game.emit({ type: 'unlock', text: message })
 }
 export function checkpoint(game, player, obj) {
@@ -66,13 +61,39 @@ export function remote(game, p, o, value) {
   }
   if (used.includes(k)) return game.say('设备已完成', 'click', p.id)
   if (task.type === 'ring') {
+    const final = used.length === 2
+    if (value !== undefined && (!final || !f.plugs)) return
     if (sequence(s.nonce)[used.length] !== k) {
+      if (value !== undefined) return
       game.alert = 7
       game.alarm(p, true)
-      return hint('串线了。有人听见你了，快躲！已接通的分机仍然有效。', 'slam')
+      return hint('她没走到这里。听筒里传来了你的脚步。', 'slam')
+    }
+    if (final) {
+      if (value === undefined) {
+        f.plugs ??= []
+        return game.panel(p, o, 'relay')
+      }
+      if (!Number.isInteger(value)) return
+      if (value >= 0 && value < 5) {
+        if (f.plugs.length >= 3 || f.plugs.includes(value)) return
+        f.plugs.push(value)
+        return hint('', 'gear')
+      }
+      if (value === -1) {
+        if (f.plugs.length) f.plugs.pop()
+        return hint('', 'click')
+      }
+      if (value !== 5 || f.plugs.length !== 3) return
+      if (!wired(s.nonce, f.plugs)) {
+        f.plugs = []
+        game.fail('串进来第四个人的呼吸。')
+        game.alarm(p, true)
+        return
+      }
     }
     s.redial = o.id
-    hint(['低', '中', '高'][k] + '音分机已接通', 'melody', { notes: String(k + 1) })
+    hint(places[k] + '分机接通。' + (used.length === 1 ? '最后一台分机的查线盖松开了。' : ''), 'phone')
   }
   if (task.type === 'bleach') {
     if (value === undefined) {
@@ -207,6 +228,11 @@ export function restore(game, v) {
     // 2.1 的表盘、过期计时与灯阵已退役。保留已核验的站点和原分区位置。
     s.field = fieldState()
     s.field.used = [...a.used]
+    if (task.type === 'ring') {
+      if (a.used.some((site, i) => site !== sequence(v.nonce)[i])) s.field.used = []
+      if (s.field.used.length === 2 && unique(a.plugs, 5) && a.plugs.length <= 3 && a.plugs.every((x) => x < 5))
+        s.field.plugs = [...a.plugs]
+    }
     if (task.type === 'bleach' && a.developed === true) s.field.developed = true
     if (task.type === 'tide' && a.latched === true) s.field.latched = true
     if (task.type === 'negative' && a.exposed === true) s.field.exposed = true

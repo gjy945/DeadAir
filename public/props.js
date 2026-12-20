@@ -104,7 +104,15 @@ export function dress(b, env, scene) {
     [wall, floor, wc, fc] = finishes[idx]
   const wallRgb = rgb(wc),
     floorRgb = rgb(fc),
-    ceilRgb = rgb(idx === 7 || idx === 8 ? 0x8c6951 : [1, 3, 6, 9].includes(idx) ? 0x767474 : 0xbfb9ad)
+    ceilRgb = rgb(
+      idx === 0
+        ? 0xd5cfb7
+        : idx === 7 || idx === 8
+          ? 0x8c6951
+          : [1, 3, 6, 9].includes(idx)
+            ? 0x767474
+            : 0xbfb9ad,
+    )
   const signs = [],
     tracked = [],
     glows = []
@@ -112,7 +120,7 @@ export function dress(b, env, scene) {
   if (idx === 2) bathe(b, env, glows)
   for (const { i, j, x, z } of map.paths.concat(map.obstacles)) {
     const area = map.district(i, j)
-    const color = area ? (area.no + idx) % 4 : 0
+    const color = area && idx !== 0 ? (area.no + idx) % 4 : 0
     const burn = idx === 5 && area?.no >= 1
     const wallShade = burn
       ? wallRgb.map((c, k) => c * [0.51, 0.403, 0.335][k])
@@ -139,7 +147,7 @@ export function dress(b, env, scene) {
       CELL,
       CELL,
       burn ? floorRgb.map((v) => v * 0.677) : floorRgb,
-      idx === 0 || idx === 7 ? 2.74 : 3.85,
+      idx === 0 ? 2.25 : idx === 7 ? 2.74 : 3.85,
     )
     if (!env.sky?.[map.w * j + i])
       b.surface(2, x, h, z, 0, -1, 0, CELL, CELL, burn ? ceilRgb.map((v) => v * 0.466) : ceilRgb, 2.6)
@@ -152,8 +160,16 @@ export function dress(b, env, scene) {
       if (idx === 2) continue
       const tools = local(b, px, pz, rot)
       const { box, cyl, coords } = tools
-      box(0, 0.07, 0.023, CELL, 0.14, 0.046, factory ? iron : idx === 4 ? 0x435956 : 0x524130)
-      box(0, 0.147, 0.028, CELL, 0.015, 0.054, steel)
+      box(
+        0,
+        0.07,
+        0.023,
+        CELL,
+        0.14,
+        0.046,
+        factory ? iron : idx === 4 ? 0x435956 : idx === 0 ? 0x877754 : 0x524130,
+      )
+      box(0, 0.147, 0.028, CELL, 0.015, 0.054, idx === 0 ? 0x9a865a : steel)
       if (!factory) box(0, h - 0.035, 0.018, CELL, 0.07, 0.036, 0x8b7e68)
       if (idx === 4 || idx === 7 || idx === 8) {
         box(0, 0.9, 0.033, CELL, 0.105, 0.066, idx === 4 ? 0x60807a : 0x533528)
@@ -225,11 +241,16 @@ export function dress(b, env, scene) {
       b.box(x + 0.88, h - 0.425, z, 0.87, 0.042, 0.083, iron)
       for (const s of [-1, 1]) b.box(x + 0.88 + s * 0.407, h - 0.215, z, 0.025, 0.43, 0.035, iron)
     }
-    if (random(i, j, 15) > 0.937 && !factory && map.at(i, j) === '.') {
+    if (
+      random(i, j, 15) > 0.937 &&
+      !factory &&
+      map.at(i, j) === '.' &&
+      (idx !== 0 || !env.lamps.some((l) => l.i === i && l.j === j))
+    ) {
       b.box(x, h - 0.027, z, 0.61, 0.058, 0.6, 0x575952)
       for (let k = 0; k < 9; k++) b.box(x, h - 0.06, z + 0.05 * k - 0.2, 0.54, 0.03, 0.023, 0x232624)
     }
-    if (random(i, j, 14) > 0.934 && idx !== 2 && idx !== 7 && map.at(i, j) === '.') {
+    if (random(i, j, 14) > 0.934 && idx !== 0 && idx !== 2 && idx !== 7 && map.at(i, j) === '.') {
       for (let t = 0; t < 4; t++) {
         let xx = x + random(i, j, 9 + t) - 0.5,
           zz = z + random(i + t, j, 3) - 0.5
@@ -249,13 +270,13 @@ export function dress(b, env, scene) {
       continue
     }
     if (s === 'P') {
-      const r = idx === 3 ? 0.48 : 0.59
+      const r = idx === 3 ? 0.48 : idx === 0 ? 0.61 : 0.59
       for (const [dx, dz] of dirs) {
         b.surface(0, x + dx * r, h / 2, z + dz * r, dx, 0, dz, r * 2, h, wallRgb, 3.1)
       }
       if (idx === 2) continue
-      box(0, 0.09, 0, 2 * r + 0.065, 0.18, 2 * r + 0.065, iron)
-      box(0, h - 0.09, 0, 2 * r + 0.08, 0.18, 2 * r + 0.08, steel)
+      box(0, 0.09, 0, 2 * r + 0.065, 0.18, 2 * r + 0.065, idx === 0 ? 0x827453 : iron)
+      box(0, h - 0.09, 0, 2 * r + 0.08, 0.18, 2 * r + 0.08, idx === 0 ? 0xad9e7e : steel)
       if (idx === 3) {
         box(0, 1.3, 0, 2 * r + 0.01, 0.23, 2 * r + 0.01, 0xdeb142)
         label(garageDeck(map, i, j), x, 1.8, z + r + 0.015, 0.71, 0.49, 0, 0x9a9686, null, scene)
@@ -349,6 +370,15 @@ export function dress(b, env, scene) {
     }
     const y = h - (factory ? 0.27 : 0.052)
     const { box } = local(b, x, z, 0)
+    if (idx === 0) {
+      // 薄边嵌入式灯盘，三条乳白扩散罩和两道细隔片。
+      box(0, h - 0.026, 0, 1.3, 0.05, 0.65, 0xada58b)
+      box(0, h - 0.052, 0, 1.246, 0.012, 0.596, 0x796f54)
+      for (let k = -1; k <= 1; k++)
+        box(0, h - 0.061, k * 0.185, 1.205, 0.016, 0.177, off ? 0xb0a985 : 0xfffbe2, 0, 0, 0, !off)
+      if (!off) glows.push([x, h - 0.11, z, 0xfff6cf, 1.73, 0.126])
+      continue
+    }
     if (factory) for (const a of [-0.51, 0.51]) box(a, h - 0.12, 0, 0.021, 0.24, 0.021, iron)
     box(0, y, 0, 1.31, 0.094, 0.637, 0x858379)
     box(0, y - 0.052, 0, 1.254, 0.027, 0.579, 0x3b3b36)
@@ -375,15 +405,6 @@ export function dress(b, env, scene) {
     label(text, x, y, z + 0.069, width, 0.522, 0, 0xe0d5b1, face, scene, sub, 0.91)
   }
   if (map.landmarks) {
-    if (idx === 0) {
-      const x = center(9),
-        z = CELL * 4
-      label('市 内 长 途 电 话', x, 1.79, z + 0.018, 2.8, 0.51, 0, 0x674b2e, null, scene, '', 0.84)
-      for (let k = 0; k < 7; k++) {
-        const xx = x - 1.16 + k * 0.38
-        b.box(xx, 1.29, z + 0.031, 0.28, 0.065 + Math.abs(Math.sin(k * 1.3)) * 0.14, 0.06, 0x784d29)
-      }
-    }
     if (idx === 1) {
       sign(9, 8, 2.65, 2.18, '主配线架　↑', 'M D F   /   02')
       for (let j = 0; j < 6; j++) {
@@ -502,7 +523,7 @@ export function dress(b, env, scene) {
     const side = (i + j) % 3 === 0 ? Math.PI / 2 : 0
     const y = Math.min(h - 0.43, 2.57)
     const { box, cyl, coords } = local(b, x, z, side)
-    const paint = [0x4c6456, 0x813427, 0x484d52, 0x645a39][(idx + zone) % 4]
+    const paint = idx === 0 ? 0x776444 : [0x4c6456, 0x813427, 0x484d52, 0x645a39][(idx + zone) % 4]
     for (const t of [-1, 1]) {
       box(t * 0.69, (y + h) / 2, 0, 0.022, h - y, 0.022, iron)
       const [xx, zz] = coords(0, t * 0.053)
@@ -539,8 +560,8 @@ export function dress(b, env, scene) {
     if (o.kind === 'exit' || o.kind === 'hub') {
       box(0, 1.18, 0, 1.67, 2.36, 0.25, 0x302f2b)
       for (const u of [-0.362, 0.362]) {
-        box(u, 1.117, 0.137, 0.712, 2.22, 0.079, 0x6f7366)
-        box(u, 1.13, 0.18, 0.63, 2.11, 0.02, 0x5e645a)
+        box(u, 1.117, 0.137, 0.712, 2.22, 0.079, idx === 0 ? 0x95886c : 0x6f7366)
+        box(u, 1.13, 0.18, 0.63, 2.11, 0.02, idx === 0 ? 0x83785e : 0x5e645a)
         box(u, 1.64, 0.203, 0.344, 0.47, 0.057, iron)
         box(u, 1.64, 0.234, 0.29, 0.417, 0.016, 0x1a211e)
         box(u, 1.02, 0.24, 0.625, 0.086, 0.12, steel)
@@ -570,8 +591,8 @@ export function dress(b, env, scene) {
       continue
     }
     if (o.kind === 'hide') {
-      box(0, 1.064, 0.166, 0.85, 2.125, 0.58, 0x384038)
-      box(0, 1.074, 0.47, 0.775, 2.02, 0.048, 0x646d5d)
+      box(0, 1.064, 0.166, 0.85, 2.125, 0.58, idx === 0 ? 0x716349 : 0x384038)
+      box(0, 1.074, 0.47, 0.775, 2.02, 0.048, idx === 0 ? 0x958866 : 0x646d5d)
       for (let i = 0; i < 6; i++) box(0, 1.65 + i * 0.052, 0.51, 0.47, 0.025, 0.04, rubber)
       box(-0.286, 1.07, 0.528, 0.049, 0.24, 0.09, steel)
       tag('更 衣 柜', 1.38, 0.51, 0.48, 0.16, 0xddd9bc, iron)
@@ -604,8 +625,8 @@ export function dress(b, env, scene) {
     if (instruments(role, t, scene, { box, cyl, round, cable, coords, tag }, zone?.task)) {
       // 现场设备沿用墙牌和灯座。
     } else if (phone) {
-      const col = red
-      round(0, 1.39, -0.043, 0.47, 0.69, 0.169, darkred)
+      const col = idx === 0 ? 0x90543a : red
+      round(0, 1.39, -0.043, 0.47, 0.69, 0.169, idx === 0 ? 0x5b392a : darkred)
       round(0, 1.41, 0.055, 0.44, 0.62, 0.134, col)
       round(0.049, 1.396, 0.126, 0.219, 0.28, 0.029, iron)
       for (let i = 0; i < 3; i++)
@@ -623,7 +644,7 @@ export function dress(b, env, scene) {
         }
       tag('P.T.T.   MODEL  78', 1.186, 0.125, 0.234, 0.046, 0x413222, 0xb59968)
       for (let j = 0; j < 5; j++) box(0.04, 1.581 + 0.017 * j, 0.127, 0.207, 0.009, 0.017, darkred)
-      for (const y of [1.52, 1.63]) box(-0.16, y, 0.157, 0.094, 0.041, 0.126, red)
+      for (const y of [1.52, 1.63]) box(-0.16, y, 0.157, 0.094, 0.041, 0.126, col)
       const cord = [[-0.17, 1.15, 0.044]]
       for (let k = 0; k < 48; k++)
         cord.push([-0.18 + 0.016 * Math.sin(k * 2), 1.13 - 0.009 * k, 0.129 + 0.016 * Math.cos(k * 2)])
@@ -725,8 +746,8 @@ export function dress(b, env, scene) {
       -0.045,
       0.82,
       0.231,
-      0xf6e6ba,
-      o.kind === 'tape' ? 0x62381c : darkred,
+      idx === 0 ? 0xd8c79e : 0xf6e6ba,
+      idx === 0 ? 0x624936 : o.kind === 'tape' ? 0x62381c : darkred,
     )
     cyl(0, 1.799, -0.059, 0.086, 0.125, 0.086, iron, 0, 0, Math.PI / 2)
     cyl(0, 1.799, 0.005, 0.069, 0.02, 0.069, steel, 0, 0, Math.PI / 2)

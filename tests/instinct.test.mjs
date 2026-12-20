@@ -246,3 +246,42 @@ test('旧警报不会把远处实体移到近处，十层均服从每步最大�
     assert.equal(e.cryAt, undefined)
   }
 })
+
+test('多人捕获后先走开，救援者靠近不会立刻受到同一只追兵的第二次扑击', () => {
+  const { g, e, p } = room(0, 2)
+  const q = g.players[1]
+  Object.assign(e, { x: p.x, z: p.z - 0.45 })
+  Object.assign(q, { x: p.x + 0.64, z: p.z })
+  tick(g)
+  assert.ok(p.down && g.brain.withdraw)
+  const at = { ...e }
+  g.input(q, { type: 'use', rescue: p.id, level: 0 })
+  assert.equal(p.down, 0)
+  for (let i = 0; i < 160; i++) {
+    const prev = { ...e }
+    tick(g)
+    assert.equal(q.down, 0)
+    assert.ok(len(e, prev) < 0.15)
+  }
+  assert.ok(len(e, at) > 3)
+  tick(g, 155)
+  assert.equal(g.brain.withdraw, null)
+})
+
+test('线影和猎犬看到正面目标的首个模拟步就开口并直追，不等旧路或叫声结束', () => {
+  for (const level of [0, 1]) {
+    const { g, p, e } = room(level)
+    p.yaw += Math.PI
+    g.spareUntil = g.time + 50
+    g.rest.set(p.id, g.time + 20)
+    g.route = [{ x: e.x + 1, z: e.z + 2 }]
+    g.repath = 1
+    const old = { ...e }
+    tick(g)
+    assert.equal(e.mode, 'hunt')
+    assert.equal(e.cryAt, g.time)
+    assert.equal(e.cryTarget, p.id)
+    assert.ok(len(e, p) < len(old, p))
+    assert.ok(Math.abs(len(e, p) + len(old, e) - len(old, p)) < 0.00001)
+  }
+})

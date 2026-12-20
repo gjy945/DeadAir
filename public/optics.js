@@ -10,12 +10,13 @@ const brightPass = `
 varying vec2 st;
 uniform sampler2D frame;
 uniform vec2 pixel;
+uniform bool lobby;
 void main(){
   vec3 c=vec3(0.);
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
     vec3 s=texture2D(frame,st+vec2(float(i),float(j))*pixel*1.8).rgb;
     float v=max(max(s.r,s.g),s.b);
-    c+=s*smoothstep(.57,.935,v)*.1111;
+    c+=s*(lobby?smoothstep(.825,.96,min(s.r,s.g)):smoothstep(.57,.935,v))*.1111;
   }
   gl_FragColor=vec4(c,1.);
 }
@@ -54,6 +55,7 @@ uniform float clipNear,clipFar,clock,tape,panic,roll,pressure;
 uniform vec2 smear;
 uniform float blackout,echoGhost,sonar,focus,reveal,strain,seam,rewind;
 uniform int taps;
+uniform bool lobby;
 float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 reconstruct(vec2 coord){
   float z=texture2D(zBuffer,coord).x;
@@ -110,7 +112,7 @@ void main(){
   if(dot(smear,smear)>.0000004){
     vec3 trail=texture2D(frame,uv-smear*.4).rgb*.32+texture2D(frame,uv-smear*.85).rgb*.28+
       texture2D(frame,uv-smear*1.31).rgb*.21+texture2D(frame,uv-smear*1.67).rgb*.19;
-    value=mix(value,trail,.43);
+    value=mix(value,trail,lobby?.21:.43);
   }
   if(tape>.5 && blackout<.5){
     vec3 m=texture2D(metered,vec2(.5)).rgb;
@@ -122,8 +124,8 @@ void main(){
                 texture2D(frame,uv+dy).rgb+texture2D(frame,uv-dy).rgb;
       value=mix(value,ring*.25,.59*smoothstep(.29,1.8,blur));
     }
-    float gain=clamp(.32-m.r,-.23,.21)*.72;
-    value*=1.+gain*(1.-value)+vec3(-.155,.008,.178)*(m.b-.5);
+    float gain=clamp((lobby?.46:.32)-m.r,-.23,.21)*(lobby?.38:.72);
+    value*=1.+gain*(1.-value)+vec3(-.155,.008,.178)*(m.b-.5)*(lobby?.28:1.);
   }
   if(taps>12){
     // 轻微反锐化补偿镜头滤波，限制轮廓两侧的亮边。
@@ -131,9 +133,9 @@ void main(){
     vec3 soft=.25*(texture2D(frame,uv-hor).rgb+texture2D(frame,uv+hor).rgb+
                     texture2D(frame,uv-ver).rgb+texture2D(frame,uv+ver).rgb);
     vec3 detail=texture2D(frame,uv).rgb-soft;
-    value+=clamp(detail,-.084,.084)*.31;
+    value+=clamp(detail,-.084,.084)*(lobby?.08:.31);
   }
-  value*=contact(uv);
+  value*=mix(1.,contact(uv),lobby?.53:1.);
   vec3 halo=texture2D(bloom,uv).rgb*.14;
   vec2 dir=vec2(1.,0.);
   for(int i=0;i<12;i++){
@@ -141,9 +143,9 @@ void main(){
     halo+=texture2D(bloom,uv+dir*pixel*dist).rgb*.072;
     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
   }
-  value+=halo*(.32+.23*tape-.25*value);
+  value+=halo*(lobby?vec3(.18)*(1.-value):.32+.23*tape-.25*value);
   // 高光在感光面溢出，沿读出方向拖色。低亮度区域保留原来的黑位。
-  if(tape>.5){
+  if(tape>.5 && !lobby){
     vec3 bleed=texture2D(bloom,uv-vec2(pixel.x*16.,0.)).rgb*.62+
                texture2D(bloom,uv-vec2(pixel.x*43.,pixel.y*1.4)).rgb*.38;
     vec3 ghost=texture2D(bloom,.5-(uv-.5)*.76).rgb;
@@ -154,23 +156,31 @@ void main(){
   float dark=1.-smoothstep(.06,.53,lum);
   vec3 shoulder=vec3(.025,.034,.031)*dark;
   vec3 colorCast=mix(vec3(.90,1.02,1.03),vec3(1.04,1.023,.95),smoothstep(.08,.81,lum));
+  if(lobby){
+    // 解析式暖色曲线。暗部保留黄灰反光，灯罩高光靠近乳白。
+    value=mix(value,vec3(lum),.095);
+    vec3 paper=mix(vec3(1.,.973,.865),vec3(1.,.996,.956),smoothstep(.16,.95,lum));
+    value=mix(value,value*paper+vec3(.022,.018,.009)*dark,.66);
+  }else{
   value=mix(value,vec3(lum),.08+.08*tape);
   value=clamp((value-.33)*1.095+.32,0.,1.);
   value=mix(value,value*colorCast+shoulder,tape);
+  }
   float edgeStress=tape*pressure*smoothstep(.22,1.54,r);
   if(edgeStress>.001){
     vec2 offset=v*pixel*(2.+3.*pressure);
     vec3 drag=(texture2D(frame,uv-offset).rgb+texture2D(frame,uv+offset).rgb)*.5;
     value=mix(value,drag,.27*edgeStress);
   }
-  value*=1.-(.071+.084*tape)*r-.235*edgeStress;
+  value*=1.-(lobby?.038:.071+.084*tape)*r-.235*edgeStress;
   float noise=jitter(gl_FragCoord.xy+tick*vec2(5.13,13.28))-.5;
   float clump=jitter(floor(gl_FragCoord.xy*.53)+tick*.71)-.5;
   float dye=jitter(vec2(floor(gl_FragCoord.x/4.),floor(st.y*240.))+tick)-.5;
+  if(lobby){noise*=.24;clump*=.27;dye*=.23;rowNoise=.5+(rowNoise-.5)*.35;}
   value+=noise*(.011+tape*(.017+dark*.036))+tape*clump*.022;
   value+=tape*vec3(dye,-dye*.4,dye*.87)*(.009+.024*dark);
   value+=tape*((rowNoise-.5)*.012+tear*clump*.096);
-  value*=1.-tape*.019*mod(scan,2.);
+  value*=1.-tape*(lobby?.006:.019)*mod(scan,2.);
   value+=vec3(.008,.011,.008);
   if(blackout>.5) {
     // 感光元件读不到可见光。手持机以声脉冲还原近处表面，远端永远是全黑。
@@ -245,6 +255,7 @@ export class Optics {
       clipNear: { value: 0 },
       clipFar: { value: 0 },
       clock: { value: 0 },
+      lobby: { value: false },
       taps: { value: 12 },
       echoGhost: { value: 0 },
       blackout: { value: 0 },
@@ -261,7 +272,7 @@ export class Optics {
       smear: { value: new T.Vector2() },
     })
     this.meter = quad(meterPass, u)
-    this.lights = quad(brightPass, { frame: u.frame, pixel: u.pixel })
+    this.lights = quad(brightPass, { frame: u.frame, pixel: u.pixel, lobby: u.lobby })
     this.composite = quad(fragmentShader, u)
     this.size = new T.Vector2()
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
@@ -282,6 +293,7 @@ export class Optics {
     u.clipNear.value = cam.near
     u.clipFar.value = cam.far
     u.clock.value = t
+    u.lobby.value = !!scene.userData.lobby
     u.echoGhost.value = motion.echo || 0
     u.blackout.value = +!!motion.dark
     u.sonar.value = +!!motion.sonar

@@ -74,9 +74,12 @@ export class Prediction {
   }
   advance(map, p, k, dt) {
     // 每个渲染帧只消除一部分误差，按秒限速，禁止跨墙纠偏。
+    const startX = p.x,
+      startZ = p.z
     move(map, p, k, dt)
+    const travel = Math.hypot(p.x - startX, p.z - startZ)
     const d = Math.hypot(this.dx, this.dz)
-    if (!d || p.hidden != null || p.out || p.down) return
+    if (!d || p.hidden != null || p.out || p.down) return travel
     const a = Math.min(
       1 - Math.exp(-dt * (p.gait ? 4 : 13)),
       (dt * (p.gait ? Math.max(0.27, d * 2) : 1.32)) / d,
@@ -89,6 +92,7 @@ export class Prediction {
       this.dx -= dx
       this.dz -= dz
     }
+    return travel
   }
 }
 

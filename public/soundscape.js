@@ -148,9 +148,9 @@ export class FieldSound {
         0.695,
       )
     } else if (q.kind === 'reverse') {
-      b.play(step % 3 === 0 ? 'click' : 'step', 0.43 * volume, 0.53 + step * 0.018, -dir)
+      if (step % 4 === 0) b.play('creak', 0.31 * volume, 0.51 + step * 0.018, -dir)
     } else if (q.kind === 'understudy' || q.kind === 'rounds' || q.kind === 'visitor' || q.kind === 'double') {
-      b.play(map.idx === 4 ? 'metal' : 'step', 0.48 * volume, step % 2 ? 0.76 : 0.61, dir, 0, 0.34)
+      if (step % 4 === 1) b.play(map.idx === 4 ? 'metal' : 'tape', 0.29 * volume, 0.54, dir, 0, 0.78)
     }
   }
   frame(map, p, state, t, e, pan, due, playAt) {

@@ -279,7 +279,8 @@ export function mountNote(world, spec, group) {
     roughness: 0.89,
     emissive: 0xffefce,
     emissiveMap: tex,
-    emissiveIntensity: 0.19,
+    color: world.map.idx === 0 ? 0xdac79c : 0xffffff,
+    emissiveIntensity: world.map.idx === 0 ? 0.08 : 0.19,
   })
   const m = new T.Mesh(paper, painted)
   node.add(m)
