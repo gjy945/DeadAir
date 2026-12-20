@@ -1,10 +1,23 @@
+import { visible } from './perception.mjs'
+export { senses } from './perception.mjs'
 import { bodyFits } from '../public/pursuit-space.js'
 // 选用的实体与出处见 docs/追逐更新.md。米数、反应时间和冷却是游戏调校值。
 import { len, clear, sight } from '../public/levels.js'
 
 export function resetInstinct(g) {
   g.brain = { walk: 0, ready: 0, retreat: 0, grasp: 0, swarm: 0, rage: 0, stuck: 0 }
-  for (const key of ['intent', 'since', 'foot', 'reach', 'bearing', 'pursuing', 'cryAt', 'cryTarget'])
+  for (const key of [
+    'intent',
+    'since',
+    'foot',
+    'reach',
+    'bearing',
+    'pursuing',
+    'cryAt',
+    'cryTarget',
+    'fear',
+    'glareAt',
+  ])
     delete g.enemy[key]
 }
 export function pose(g, intent) {
@@ -16,26 +29,6 @@ export function pose(g, intent) {
 const looks = (p, e) => sight(p, e) > 0.927 && Math.abs(p.pitch) < 0.78
 const toward = (e, p) => Math.atan2(p.x - e.x, p.z - e.z)
 const lamp = (p) => p.light || p.flash > 0
-
-export function senses(g, p) {
-  const { idx, enemy: e } = g,
-    d = len(e, p)
-  if (d > 29 || !clear(g.map, e, p)) return false
-  const inFront = d < 15 && Math.cos(toward(e, p) - e.yaw) > 0.45 && (!p.low || d < 6)
-  if (idx === 0)
-    return inFront || d < 2.3 || ((p.gait === 3 || g.alert > 0) && d < 21) || (p.gait === 2 && d < 9)
-  if (idx === 2) return d < 2.1 || (d < 20 && (p.gait === 3 || p.lift > 0 || g.alert > 0))
-  if (idx === 3) return d < 4 || (d < 23 && Math.cos(toward(e, p) - e.yaw) > 0.66)
-  if (idx === 5) return d < 3 || lamp(p) || (g.alert > 0 && d < 16)
-  if (idx === 8) return (d < 9 && !looks(p, e)) || d < 2
-  if (idx === 9) return d < 2.4 || (d < 18 && (p.gait >= 2 || p.lift > 0 || g.alert > 0))
-  if (idx === 1) return d < 3.4 || (d < 20 && Math.cos(toward(e, p) - e.yaw) > 0.13) || (d < 12 && g.alert > 0)
-  if (idx === 4)
-    return inFront || d < 2.44 || d < (g.alert > 0 ? 22 : p.gait === 3 ? 16 : p.gait === 2 ? 8 : 4.2)
-  if (idx === 6) return lamp(p) || (p.gait === 3 && d < 18) || (g.alert > 0 && d < 19) || d < 6
-  if (idx === 7) return lamp(p) || d < 3.45 || (d < 8 && g.state.incident?.kind === 'inspection')
-  return false
-}
 
 export function strategy(g, others, seen, dt) {
   const { enemy: e, time: t, idx, brain: b, map } = g
@@ -52,7 +45,7 @@ export function strategy(g, others, seen, dt) {
     d = len(e, p),
     canReach = clear(map, e, p),
     contact = p.baseY ? 1.46 : 0
-  const meet = () => others.some((a) => len(a, e) < 15 && looks(a, e) && clear(map, e, a))
+  const meet = () => others.some((a) => len(a, e) < 15 && looks(a, e) && visible(map, e, a, true))
   const face = (a) => {
     const da = toward(e, a) - e.yaw
     e.yaw += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 11)
@@ -72,6 +65,7 @@ export function strategy(g, others, seen, dt) {
     if (still) e.yaw += Math.sin(t * 5) * dt * 2
     return play('answer', still ? 0 : 1.92, still ? 'search' : 'walk')
   }
+  if (idx === 8 && meet()) return play('curtain', 0, 'still')
   if (idx === 2) {
     // 溺影记住水花的位置，潜下后就不再追着玩家转弯。扑空后留出离开的时间。
     if (b.dive) {
@@ -119,7 +113,6 @@ export function strategy(g, others, seen, dt) {
   }
   if ([0, 2, 3, 5, 8, 9].includes(idx)) {
     if (!chase) return play('wander', idx === 2 ? 0.52 : 0.87)
-    if (idx === 8 && meet()) return play('curtain', 0, 'still')
     if (idx === 3) {
       if (t >= b.charge && t < b.brake) return play('brake', 0, 'search')
       if (t < b.charge) {
@@ -127,7 +120,7 @@ export function strategy(g, others, seen, dt) {
         plan.catch = canReach && d < 1.13
         return play('rush', 1.53)
       }
-      if (seen && d < 12 && t > (b.next || 0)) {
+      if (seen && canReach && d < 12 && t > (b.next || 0)) {
         b.lane = { x: seen.x, z: seen.z }
         b.charge = t + 1.55
         b.brake = t + 2.5
@@ -136,7 +129,6 @@ export function strategy(g, others, seen, dt) {
         return play('rev', 0.88)
       }
     }
-    if (idx === 9 && p.gait <= 1 && !p.lift && d > 2.5 && g.alert <= 0) return play('listen', 0, 'search')
     if (idx === 5 && !lamp(p) && d > 3.2 && g.alert <= 0) return play('drift', 0.33, 'search')
     plan.catch = canReach && d < (contact || (idx === 2 ? 0.93 : 0.83))
     return play(
@@ -166,7 +158,7 @@ export function strategy(g, others, seen, dt) {
     if (chase && t > b.ready && meet()) {
       b.retreat = t + 1.46
       b.ready = t + 8.5
-      const a = others.find((a) => len(a, e) < 15 && looks(a, e) && clear(map, e, a))
+      const a = others.find((a) => len(a, e) < 15 && looks(a, e) && visible(map, e, a, true))
       b.flee = toward(e, a)
       g.repath = 0
     }
@@ -204,7 +196,7 @@ export function strategy(g, others, seen, dt) {
       return play('miss', 0, 'search')
     }
     e.reach = 0
-    if (d <= 2.4384 && canReach) {
+    if (seen && d <= 2.4384 && canReach) {
       b.victim = p.id
       b.grasp = t
       e.bearing = e.yaw = toward(e, p)

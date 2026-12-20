@@ -3,8 +3,9 @@ import { applause } from './theatre.js'
 import { len, clear } from './levels.js'
 import { phaseAt, carAt } from './features.js'
 
-// 一处声场只占一个循环噪声源和一组滤波器。移动时连续变换声像与截止频率。
+// 一处声场只占一个循环录音和一组滤波器。移动时连续变换声像与截止频率。
 function emitter(bus, noise, type, frequency, quality) {
+  if (!noise) return null
   const a = bus.ctx,
     src = a.createBufferSource(),
     filter = a.createBiquadFilter()
@@ -23,6 +24,7 @@ function emitter(bus, noise, type, frequency, quality) {
   return { gain, pan, filter }
 }
 function apply(voice, t, amount, pan = 0, rate = 0, time = 0.16) {
+  if (!voice) return
   voice.gain.gain.setTargetAtTime(amount, t, time)
   voice.pan.pan.setTargetAtTime(Math.min(1, Math.max(-1, pan)), t, time)
   if (rate) voice.filter.frequency.setTargetAtTime(rate, t, time)
@@ -30,14 +32,10 @@ function apply(voice, t, amount, pan = 0, rate = 0, time = 0.16) {
 export class FieldSound {
   constructor(bus) {
     this.bus = bus
-    const a = bus.ctx
-    const noise = a.createBuffer(1, a.sampleRate * 4, a.sampleRate)
-    const pcm = noise.getChannelData(0)
-    for (let i = 0; i < pcm.length; i++) pcm[i] = 2 * Math.random() - 1
-    this.air = emitter(bus, noise, 'bandpass', 135, 0.7)
-    this.hiss = emitter(bus, noise, 'highpass', 3300, 1.3)
-    this.surf = emitter(bus, noise, 'lowpass', 440, 0.33)
-    this.engine = emitter(bus, noise, 'bandpass', 133, 8.4)
+    this.air = emitter(bus, bus.buffers.air, 'bandpass', 135, 0.7)
+    this.hiss = emitter(bus, bus.buffers.hiss, 'highpass', 3300, 1.3)
+    this.surf = emitter(bus, bus.buffers.surf, 'lowpass', 440, 0.33)
+    this.engine = emitter(bus, bus.buffers.engine, 'bandpass', 133, 2.4)
     this.reset()
   }
   reset() {
@@ -47,7 +45,8 @@ export class FieldSound {
     this.cueID = null
     this.rotary = null
     this.crackle = 0
-    this.note = -1
+    this.record?.stop()
+    this.record = null
     this.alarm = 0
     this.enginePitch = 0
     this.muffled = null
@@ -67,27 +66,27 @@ export class FieldSound {
       this.cueID = id
       this.beat = -1
       if (age < 1.4) {
-        const [sample, speed, frequency] = {
-          reverse: ['tape', 0.36, 109],
-          double: ['voice', 0.61, 88],
-          undertow: ['water', 0.41, 69],
-          footfalls: ['metal', 0.46, 86],
-          rounds: ['gear', 0.53, 191],
-          codeRed: ['motor', 0.57, 201],
-          inspection: ['bell', 0.79, 163],
-          visitor: ['creak', 0.43, 104],
-          breaker: ['metal', 0.51, 81],
-          busbar: ['noise', 0.39, 119],
-          pursuit: ['motor', 0.76, 64],
-          carAlarm: ['click', 0.43, 510],
-          shelves: ['creak', 0.58, 127],
-          carbon: ['tape', 0.48, 77],
-          blowout: ['noise', 0.69, 63],
-          pressure: ['metal', 0.61, 91],
-          encore: ['voice', 0.38, 218],
-          understudy: ['creak', 0.61, 133],
-          reflection: ['bell', 0.36, 660],
-          reply: ['voice', 0.78, 188],
+        const [sample, speed] = {
+          reverse: ['tape', 0.36],
+          double: ['voice', 0.61],
+          undertow: ['water', 0.41],
+          footfalls: ['metal', 0.46],
+          rounds: ['gear', 0.53],
+          codeRed: ['motor', 0.57],
+          inspection: ['bell', 0.79],
+          visitor: ['creak', 0.43],
+          breaker: ['metal', 0.51],
+          busbar: ['noise', 0.39],
+          pursuit: ['motor', 0.76],
+          carAlarm: ['click', 0.43],
+          shelves: ['creak', 0.58],
+          carbon: ['tape', 0.48],
+          blowout: ['noise', 0.69],
+          pressure: ['metal', 0.61],
+          encore: ['voice', 0.38],
+          understudy: ['creak', 0.61],
+          reflection: ['bell', 0.36],
+          reply: ['voice', 0.78],
         }[q.kind]
         b.play(sample, 0.66 * volume, speed, dir)
         if (q.kind === 'reverse' && b.buffers.voice) {
@@ -100,10 +99,10 @@ export class FieldSound {
           }
           b.play('backwards', 0.29 * volume, 0.81, -dir, 0.41)
         }
-        b.tone(frequency, 2.46, 0.089 * volume, 0.05, frequency * 0.39, 'sine', dir)
+        b.play('shock', 0.13 * volume, 0.91, dir, 0.05, 1.8)
         if (q.kind === 'inspection') b.play('bell', 0.34 * volume, 0.75, -dir, 0.81)
         if (q.kind === 'codeRed')
-          for (let i = 0; i < 3; i++) b.tone(757, 0.25, 0.054 * volume, i * 0.47, 718, 'sine', dir)
+          for (let i = 0; i < 3; i++) b.play('switch', 0.38 * volume, 1.2, dir, i * 0.47)
       }
     }
     const water = map.idx === 2,
@@ -113,14 +112,9 @@ export class FieldSound {
     if (water) {
       const here = { x: q.x + Math.sin(q.yaw) * step * 0.57, z: q.z + Math.cos(q.yaw) * step * 0.57 }
       b.play('water', (0.17 + 0.36 * wave(q, t)) * volume, step % 2 ? 0.64 : 0.84, pan(here), 0, 0.47)
-      b.tone(93, 0.42, 0.053 * volume, 0, 37, 'sine', pan(here))
+      b.play('splash', 0.22 * volume, 0.89, pan(here))
     } else if (q.kind === 'carAlarm' || q.kind === 'reflection') {
-      const parking = q.kind === 'carAlarm',
-        hz = parking ? 533 : 939
-      if (step % 2 === 0) {
-        b.tone(hz, 0.217, 0.038 * volume, 0, parking ? 651 : 644, 'sine', dir)
-        b.tone(hz * 0.97, 0.21, 0.026 * volume, parking ? 0.31 : 0.46, parking ? 631 : 570, 'sine', -dir)
-      }
+      if (step % 2 === 0) b.play(q.kind === 'carAlarm' ? 'skid' : 'creak', 0.33 * volume, 0.97, dir, 0, 0.52)
     } else if (q.kind === 'encore' && s.stage >= 4) {
       b.play('creak', 0.18 * volume, 0.53, dir, 0, 0.54)
     } else if (q.kind === 'encore') {
@@ -178,6 +172,11 @@ export class FieldSound {
     const wobble = 0.62 + 0.3 * Math.sin(t * 0.171 + idx * 2) + 0.08 * Math.cos(t * 0.43)
     const music = [0.2, 0.21, 0.085, 0.23, 0.14, 0.2, 0.19, 0.18, 0.17, 0.055][idx]
     const gram = state.s.recordPlayer
+    if (!gram && this.record) {
+      this.record.stop()
+      this.record = null
+      this.rotary = null
+    }
     const level =
       music *
       (danger ? 1.57 : gram ? 0.48 : 0.72 + 0.27 * Math.sin(0.033 * t + idx) + 0.18 * Math.sin(0.079 * t))
@@ -201,10 +200,6 @@ export class FieldSound {
       Math.sin(t * 0.25) * 0.22,
       [176, 260, 300, 129, 236, 124, 301, 115, 108, 86][idx],
     )
-    if (rush > 0.37 && due('pant', 1.86 - rush * 0.72)) {
-      bus.play('noise', 0.029 * rush, 0.45 + Math.random() * 0.07, -0.1, 0, 0.38)
-      bus.tone(93, 0.4, rush * 0.035, 0.18, 69)
-    }
     let spray = 0,
       dir = 0,
       hz = 2300,
@@ -227,8 +222,8 @@ export class FieldSound {
         const mark = Math.floor(t / 2.83)
         if (mark !== this.lastPing) {
           this.lastPing = mark
-          bus.tone(1684, 0.145, 0.019, 0.004, 1364)
-          bus.tone(1163, 0.28, 0.008, 0.061, 936)
+          bus.play('switch', 0.19, 1.34)
+          bus.play('clank', 0.11, 0.96, 0, 0.08, 0.17, true)
         }
       } else this.lastPing = -1
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
@@ -270,42 +265,25 @@ export class FieldSound {
         if (!on && due('warning', 0.96)) playAt('metal', near, 0.141, 1.33)
       }
     } else if (idx === 7 && gram) {
-      const at = gram.until - 21
-      if (this.rotary !== at) {
-        this.rotary = at
-        this.note = -1
-      }
-      const d = len(p, gram),
-        audible = clear(map, p, gram) ? 1 : 0.26
-      const g = audible / (1 + d * 0.21),
-        note = Math.floor(Math.max(0, t - at) * 3.08)
       dir = pan(gram)
-      spray = 0.024 * g
-      hz = 3200
-      if (note !== this.note && d < 34) {
-        this.note = note
-        // 四小节自写三拍旋律。唱片转了一圈，唱针在同一个划痕落回。
-        const n = [0, 7, 12, 15, 14, 12, 3, 10, 12, 15, 19, 17, 5, 12, 17, 20, 19, 14, -5, 2, 11, 14, 12, 7][
-          note % 24
-        ]
-        const f = 146.83 * 2 ** (n / 12) * (1 + 0.006 * Math.sin(t * 5.1))
-        bus.tone(f, 0.83, 0.061 * g, 0, f * 0.992, 'triangle', dir)
-        bus.tone(f * 2.002, 0.43, 0.016 * g, 0.006, f * 1.994, 'sine', dir)
-        if (note % 3 === 0) bus.tone(f * 0.5, 0.74, 0.061 * g, 0.006, f * 0.4993, 'sine', dir)
-        if (note % 12 === 0) bus.play('noise', 0.05 * g, 1.56, dir, 0.02, 0.096)
+      const volume = (clear(map, p, gram) ? 1 : 0.26) / (1 + len(p, gram) * 0.21)
+      spray = 0.024 * volume
+      if (this.rotary !== gram.until && bus.buffers.record) {
+        this.record?.stop()
+        this.rotary = gram.until
+        const src = (this.record = ctx.createBufferSource())
+        src.buffer = bus.buffers.record
+        this.recordGain = ctx.createGain()
+        this.recordPan = ctx.createStereoPanner()
+        src.connect(this.recordGain).connect(this.recordPan).connect(bus.musicGain)
+        src.loop = true
+        src.start(now, Math.max(0, 21 - (gram.until - t)) % src.buffer.duration)
+        src.stop(now + Math.max(0, gram.until - t))
       }
-    } else if (idx === 8 && state.s.stage < 2 && applause(t) > 0.15 && due('claps', 1.27)) {
-      for (let i = 0; i < 22; i++) {
-        const offset = Math.random() * 1.18
-        bus.play(
-          'wood',
-          0.021 + Math.random() * 0.027,
-          1.16 + Math.random() * 0.9,
-          Math.random() * 2 - 1,
-          offset,
-          0.098,
-        )
-      }
+      this.recordGain?.gain.setTargetAtTime(volume * 0.42, now, 0.08)
+      this.recordPan?.pan.setTargetAtTime(dir, now, 0.08)
+    } else if (idx === 8 && state.s.stage < 2 && applause(t) > 0.15 && due('claps', 4.6)) {
+      bus.play('claps', 0.24, 1, 0, 0, 3.9)
     }
     apply(this.engine, now, motor, engineX, rpm, 0.094)
     apply(this.hiss, now, spray, dir, hz, 0.092)

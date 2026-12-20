@@ -14,43 +14,22 @@ export class Footing {
 }
 
 // 各类实体的落脚材质、速度和低频重心。巡逻轻擦，追击时加重着地和回弹。
-const surfaces = [
-  ['metal', 0.65, 57],
-  ['step', 0.71, 82],
-  ['water', 0.83, 69],
-  ['gear', 0.57, 48],
-  ['hide', 0.62, 63],
-  ['tape', 0.95, 81],
-  ['noise', 0.53, 69],
-  ['tape', 1.31, 135],
-  ['wood', 0.75, 58],
-  ['hide', 0.72, 52],
-]
+const surfaces = ['clank', 'dog', 'waterFoot', 'mech', 'bones', 'swish', 'boots', 'wing', 'woodFoot', 'tile']
 export function impact(bus, index, foot, hunt, dist, pan, open) {
-  const [key, rate, hz] = surfaces[index]
   const weight =
     ((hunt ? 0.91 : 0.51) * (open ? 1 : 0.34) * Math.max(0, 1 - (dist / 30) ** 2)) / (1 + 0.14 * dist)
   if (weight <= 0) return
-  const pitch = rate * (hunt ? 1.14 : 0.92) + (foot % 2) * 0.05
+  const pitch = (hunt ? 1.06 : 0.88) + (foot % 2) * 0.05
+  bus.play(surfaces[index], weight * 0.86, pitch, pan, 0, hunt ? 0.28 : 0.23, true)
   bus.play(
-    bus.buffers?.stomp ? 'stomp' : 'step',
-    weight * (index === 7 ? 0.47 : 0.82),
-    hunt ? 0.68 : 0.87,
+    index === 7 ? 'wing' : index === 2 ? 'splash' : 'stomp',
+    weight * (index === 7 ? 0.28 : 0.55),
+    pitch * 0.88,
     pan,
-    0,
+    0.016,
     0.18,
     true,
   )
-  bus.play(key, weight * (open ? 0.76 : 0.38), pitch, pan, 0, hunt ? 0.27 : 0.21, true)
-  if (hunt && [1, 4, 7].includes(index))
-    bus.play(
-      index === 7 ? 'tape' : 'step',
-      weight * 0.45,
-      pitch * 1.33,
-      pan,
-      index === 4 ? 0.076 : 0.105,
-      0.13,
-      true,
-    )
-  bus.tone(hz, hunt ? 0.19 : 0.12, (hunt ? 0.31 : 0.17) * weight, 0, 32, 'sine', pan)
+  if (hunt && [1, 4].includes(index))
+    bus.play(index === 4 ? 'slime' : 'dog', weight * 0.42, pitch, pan, 0.096, 0.15, true)
 }

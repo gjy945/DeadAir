@@ -24,6 +24,34 @@ try {
     }
   })
   await page.locator('[data-a=settings]').click()
+  await page.evaluate(async () => {
+    const s = window.mix
+    await s.loaded
+    // 连续点选录音会触发前一段的 onended，不应让旧回调关闭新的对白。
+    for (const [prefix, count] of [
+      ['call', 6],
+      ['log', 10],
+    ]) {
+      for (let i = 1; i <= count; i++) {
+        const key = prefix + i
+        s.speak(key)
+        const current = s.speech
+        if (!current || !s.speechBed || current.buffer !== s.buffers[key]) throw Error(key + ' 未正常播放')
+        const samples = current.buffer.getChannelData(0)
+        let power = 0
+        for (const x of samples) power += x * x
+        if (current.buffer.duration < 3 || Math.sqrt(power / samples.length) < 0.01)
+          throw Error(key + ' 过短或过轻')
+        await new Promise((r) => setTimeout(r, 45))
+        if (s.speech !== current) throw Error(key + ' 被旧录音截断')
+      }
+    }
+    s.trace([0, 2, 3])
+    if (s.speech || s.speechBed || s.traceSources.length !== 4) throw Error('重听线索未能停止对白或底噪')
+    s.stopTrace()
+    s.clueUntil = 0
+  })
+  console.log('16 段对白的解码、电平、切换与重听线索通过')
   const sample = () =>
     page.evaluate(async () => {
       const data = new Float32Array(window.meter.fftSize)
@@ -38,7 +66,7 @@ try {
   for (const [i, [level, name]] of score.entries()) {
     await page.selectOption('#audition', String(i))
     await page.waitForFunction(
-      (file) => window.mix.music.currentSrc.endsWith(file) && window.mix.music.currentTime > 0.3,
+      (file) => window.mix.music.currentSrc.endsWith(file) && window.mix.music.currentTime > 1.35,
       trackName(i) + '.mp3',
     )
     const rms = await sample()

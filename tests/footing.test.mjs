@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Footing, impact } from '../public/footing.js'
-import { growl, pursue } from '../public/cries.js'
+import { fieldSamples } from '../public/field-samples.js'
+import { pursue } from '../public/cries.js'
 import { Prediction } from '../public/prediction.js'
 import { Sound } from '../public/audio.js'
 import { straight, waypoint } from '../src/search.mjs'
@@ -75,15 +76,16 @@ test('十关落脚声有轻重、左右和遮挡，近处大于中距大于远�
     }
     const near = sample(2),
       walk = sample(2, false)
-    assert.equal(near[0][0], 'step')
+    assert.equal(
+      near[0][0],
+      ['clank', 'dog', 'waterFoot', 'mech', 'bones', 'swish', 'boots', 'wing', 'woodFoot', 'tile'][i],
+    )
     assert.equal(near[0][3], -0.66)
     assert.ok(near[0][1] > walk[0][1] && near[1][2] !== walk[1][2])
     assert.ok(near[0][1] > sample(9)[0][1] && sample(9)[0][1] > sample(22)[0][1])
     assert.ok(sample(2, true, false)[0][1] < near[0][1])
     assert.equal(sample(31).length, 0)
-    const pcm = growl(i, 12000)
-    assert.equal(!!pcm, [0, 1, 4, 6, 9].includes(i))
-    if (pcm) assert.ok(pcm.every(Number.isFinite) && pcm.some((x) => Math.abs(x) > 0.4))
+    assert.equal(fieldSamples.includes('growl' + i), [0, 1, 4, 6, 9].includes(i))
   }
 })
 test('同一追兵的持续咆哮只启动一个声源，搜查时停止', () => {

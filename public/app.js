@@ -441,7 +441,7 @@ function archive(back) {
     txt,
     (k) => audio.speak('log' + k),
     () => {
-      audio.speech?.stop()
+      audio.stopSpeech()
       back()
     },
     true,
@@ -780,7 +780,7 @@ function receive(m) {
     if (m.caught === id && world && state) world.caughtUntil = state.t + 0.72
     if (m.caught && m.caught !== id) audio.cue('slam')
     else audio.cue(m.sfx, m)
-    if (inGame && opt.captions && (m.log != null || m.call)) logLine(m.text, m.log != null ? 11000 : 6100)
+    if (inGame && opt.captions && (m.log != null || m.call)) logLine(m.text, m.log != null ? 11000 : 7600)
     if (inGame && m.text && !m.call && m.log == null) logLine(m.text, 4100)
     if (panel && m.text) {
       if (['relay', 'reader', 'sluice', 'xray'].includes(panel.kind) && m.sfx === 'alarm') panel.reject?.()
@@ -802,7 +802,8 @@ function receive(m) {
     if (m.text) logLine(m.text, 9000)
     if (world) world.relayTime = state?.t || 0
     if (panel && !preview) resume()
-    if (map?.idx === 0 && state?.s.stage === -1) audio.trace(sequence(state.s.nonce), 3.5)
+    if (map?.idx === 0 && state?.s.stage === -1)
+      audio.trace(sequence(state.s.nonce), (audio.buffers.call1?.duration || 6.7) + 0.62)
     return
   }
   if (radio.receive(m)) return
@@ -916,7 +917,9 @@ async function loadFloor(idx, q) {
       '　　1998.10.17</div><h2>' +
       l.title +
       '</h2><p>' +
-      (preview ? map.zones[preview.stage].task.why + '<br>' + (safety[idx] || '') : l.subtitle) +
+      (preview
+        ? map.zones[preview.stage].task.why + '<br>' + (safety[idx] || '')
+        : l.subtitle + '<br>' + safety[idx]) +
       '</p><button id="enter" disabled>读带中</button></article>',
     null,
     home,

@@ -227,6 +227,7 @@ test('看到目标后才发出一声警叫，重新发现时取消原地搜索�
   tick(g, 155)
   assert.equal(g.target, null)
   Object.assign(p, last, { hidden: null, gait: 3 })
+  e.yaw = Math.atan2(p.x - e.x, p.z - e.z)
   tick(g)
   assert.ok(e.cryAt > first)
   assert.equal(e.pursuing, p.id)
@@ -250,7 +251,7 @@ test('旧警报不会把远处实体移到近处，十层均服从每步最大�
 test('多人捕获后先走开，救援者靠近不会立刻受到同一只追兵的第二次扑击', () => {
   const { g, e, p } = room(0, 2)
   const q = g.players[1]
-  Object.assign(e, { x: p.x, z: p.z - 0.45 })
+  Object.assign(e, { x: p.x, z: p.z - 0.45, yaw: 0 })
   Object.assign(q, { x: p.x + 0.64, z: p.z })
   tick(g)
   assert.ok(p.down && g.brain.withdraw)

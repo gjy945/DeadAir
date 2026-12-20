@@ -42,7 +42,7 @@ export const levels = [
     place: '地下配线室',
     intro: '号码一接通，所有电话都说了同一句话。把配线架上亮错的指示灯拨回来。',
     mission: '取回两枚熔芯，修复配线盘',
-    tip: '两枚熔芯装好后去配线盘。每个开关会翻转自己和相邻的灯。盯住猎犬，趁它退缩躲到墙后。',
+    tip: '两枚熔芯装好后去配线盘。每个开关会翻转自己和相邻的灯。对准猎犬的脸，开关手电照它三次。',
     note: '检修单 02　／　熔断器完好。拔掉总线后，九号机柜仍有人在里面轻轻敲门。',
     labels: ['东线熔芯', '西线熔芯', '配线盘'],
     type: 'switch',
@@ -426,6 +426,19 @@ export function layout(idx) {
     if (s === 'B') return dx < 0.62 && dz < 1.12
     return true
   }
+  // 落脚函数用 Infinity 标志靠背与桌上杂物不可踩踏，视线只被这些物件的实际高度遮住。
+  const occludes = (x, z, y) => {
+    if (!collision(x, z)) return false
+    const cell = tile(z) * w + tile(x)
+    if (!tops.has(cell)) return true
+    const top = support(x, z)
+    if (Number.isFinite(top)) return top >= y
+    if (idx === 8 && at(tile(x), tile(z)) === 'A' && stage < 3) return y <= 1.43
+    const kind = furnishing[cell]
+    const height =
+      kind === 'chairs' || kind === 'sofa' || kind === 'wheel' ? 1.04 : kind === 'projection' ? 1.46 : 1.28
+    return y <= height
+  }
   const items = [],
     paths = [],
     obstacles = []
@@ -533,6 +546,7 @@ export function layout(idx) {
     at,
     wall,
     collision,
+    occludes,
     support,
     items,
     paths,

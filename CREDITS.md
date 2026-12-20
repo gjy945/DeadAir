@@ -15,7 +15,7 @@ Both tracks are licensed under the [Creative Commons Attribution 4.0 Internation
 
 ## 2.4 操作与桌面版
 
-通用操作、体力和物品使用参考[玩家整理的 Escape the Backrooms 资料](https://escapethebackroomswiki.wiki/zh-hans/#entities)。游戏的追逐逻辑、动作、速写和仪器谜面由本项目实现。音乐声部、追击节拍和喘息由 Web Audio 合成，与下列授权音轨混音。
+通用操作、体力和物品使用参考[玩家整理的 Escape the Backrooms 资料](https://escapethebackroomswiki.wiki/zh-hans/#entities)。游戏的追逐逻辑、动作、速写和仪器谜面由本项目实现。2.18 使用下列外部音轨，Web Audio 负责播放、声像、滤波与混音。
 
 Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/releases/tag/v44.9.0)，Electron 与 Chromium 许可文件随运行时分发。启动器用 [NSIS](https://nsis.sourceforge.io/) 构建。
 
@@ -23,7 +23,7 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 
 - rubberduck 的 [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。选用 17 段原始 Ogg，包括 bell_01、door_01、door_close_02、door_open、glass_01、gong_01、machine_02、metal_03、metal_07、noise_01、paper_01、slam_03、splash_01、switch_01、weird_01、weird_03、wooden_02。
 - © 2025 Kenney，[Starter Kit FPS](https://github.com/KenneyNL/Starter-Kit-FPS/tree/main/sounds) 的 walking、land、weapon_change 三段声音，附 [MIT 许可](public/audio/KENNEY-LICENSE.txt)。
-- 六段电话和十段值班录音为原创中文台词，使用 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) 和 [ONNX 版本](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) 离线合成，随后做频带限制、底噪和磁带处理。模型页标注 Apache 2.0。生成过程见 [scripts/radio.py](scripts/radio.py)。发行包仅使用已生成的 Ogg，不需要安装语音合成器。环境嗡鸣、心跳和报时等还使用 Web Audio 实时合成。
+- 六段电话和十段值班录音为原创中文台词，使用 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) 和 [ONNX 版本](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) 离线合成，逐句安排语速、音量、停顿和频带，播放时混入外部采样。模型页标注 Apache 2.0。生成过程见 [scripts/radio.py](scripts/radio.py)。发行包仅使用已生成的 Ogg，不需要安装语音合成器。
 
 ## 引擎与网络
 
@@ -111,7 +111,7 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 
 ## 2.7 原创内容
 
-十首关卡配乐由本项目编写，曲谱见 [score.js](public/score.js)，弓弦、低音与摩擦声的离线合成见 仓库内的 `scripts/score.mjs`。菜单与片尾使用前述 Kevin MacLeod 的音乐。追击叫声为程序合成的分层声线，混合了上文列出的授权现场音效。
+2.7 版曲目和程序合成音效已在 2.18 移除。菜单与片尾沿用 Kevin MacLeod 的音乐。
 
 四张设备底图使用 OpenAI 图像生成工具创作，包括旧档案、泵箱、显像管和虚构的胸片。图中没有真实患者资料。可交互的刻度、指针、线圈、字迹及反光由游戏绘制。
 
@@ -121,7 +121,7 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 
 ## 2.8 营业厅与背包
 
-手电筒、杏仁水、能量棒、发条鸟、诱光棒和脑部教具由 OpenAI 图像生成工具创作。背包污渍沿用已列出的混凝土纹理。短绒地毯由本项目的 broadloom.js 程序生成。持续追击声由 cries.js 合成，实体落地声叠加上文列出的授权采样。
+手电筒、杏仁水、能量棒、发条鸟、诱光棒和脑部教具由 OpenAI 图像生成工具创作。背包污渍沿用已列出的混凝土纹理。短绒地毯由本项目的 broadloom.js 程序生成。追击声和实体落地声使用下表中的授权采样。
 
 ## 2.10 房间与灯光
 
@@ -141,3 +141,54 @@ Level 37 窗外树冠使用 Sergej Majboroda 的 [Autumn Park](https://polyhaven
 - Amal Kumar 的 [Blue Plaster Weathered](https://polyhaven.com/a/blue_plaster_weathered) 与 [Damaged Plaster](https://polyhaven.com/a/damaged_plaster)，用于墙面漆层与抹灰损伤。
 - [Cracked Concrete Wall](https://polyhaven.com/a/cracked_concrete_wall) 由 Dimitrios Savva 拍摄与处理，Rico Cilliers 指导，用于墙体开裂。
 - Charlotte Baglioni 的 [Cracked Concrete 02](https://polyhaven.com/a/cracked_concrete_02)，用于地坪裂隙与潮痕分布。
+
+## 2.18 关卡配乐和音效
+
+下表列出 OpenGameArt 原始发布页。许可为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 或 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。菜单、片尾、Kenney 操作声及拟真对白见前文。[逐文件记录](public/audio/sources.txt)包含下载地址、原文件或整包 SHA-256、包内路径及成品 SHA-256。配乐为全曲转码和电平调整，部分音效裁切、转单声道或重采样，游戏按距离和场景混音、变速、滤波、延迟或倒放。
+
+| 用途或采样名 | 原作 | 发布者 | 许可 |
+| --- | --- | --- | --- |
+| Level 0 | [Hazy Darkness](https://opengameart.org/content/hazy-darkness-looping) | Eric Matyas | CC-BY 3.0 |
+| Level 3 | [Factory Ambiance](https://opengameart.org/content/factory-ambiance) | yd | CC0 |
+| Level 37 | [Ancient Caverns](https://opengameart.org/content/ancient-caverns-horror-ambient-loop) | congusbongus | CC0 |
+| Level 35 | [Dark Factory](https://opengameart.org/content/dark-factory) | Bart | CC-BY 3.0 |
+| Level 109 | [A Lurking Evil](https://opengameart.org/content/a-lurking-evil-horror-ambience) | congusbongus | CC0 |
+| Level 115 | [Echoes of the Past](https://opengameart.org/content/echoes-of-the-past) | isaiah658 | CC0 |
+| Level 2 | [Dark Cavern Ambient](https://opengameart.org/content/dark-cavern-ambient) | paul-wortmann | CC0 |
+| Level 5 | [Creepy Ambient Loop](https://opengameart.org/content/creepy-ambient-loop) | epb9000 | CC0 |
+| Level 74 | [Horror Loop](https://opengameart.org/content/horror-loop) | tinyworlds | CC0 |
+| Level 6 | [Abandoned Passages](https://opengameart.org/content/abandoned-passages-horror-ambience-loop) | congusbongus | CC0 |
+| cry0, cry2, cry8, splash, whine, ghost | [80 cc0 creature sfx](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | CC0 |
+| cry1 | [dog barking mono](https://opengameart.org/content/dog-barking-mono) | haeldb | CC0 |
+| cry3 | [car engine start up 02](https://opengameart.org/content/car-engine-start-up-02) | looneybits | CC0 |
+| cry4 | [cc0 deep monster roar](https://opengameart.org/content/cc0-deep-monster-roar) | trazzz123 | CC0 |
+| cry5, cry9, growl0, growl4, stomp, slime | [80 cc0 creture sfx 2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | CC0 |
+| cry6 | [sinister laugh](https://opengameart.org/content/sinister-laugh) | weaponguy | CC0 |
+| cry7 | [insect or alien scream short](https://opengameart.org/content/insect-or-alien-scream-short) | qubodup | CC0 |
+| growl1 | [dog growl](https://opengameart.org/content/dog-growl) | bonebrah | CC0 |
+| growl6 | [evil laughter](https://opengameart.org/content/evil-laughter) | qubodup | CC0 |
+| growl9 | [ghost breath](https://opengameart.org/content/ghost-breath) | qubodup | CC0 |
+| snort | [dog grunt](https://opengameart.org/content/dog-grunt) | qubodup | CC0 |
+| beat | [heartbeat single sound](https://opengameart.org/content/heartbeat-single-sound) | qubodup | CC0 |
+| breath | [breathing tired](https://opengameart.org/content/breathing-tired) | mikeask | CC0 |
+| wing | [insect sounds](https://opengameart.org/content/insect-sounds) | fvcalderan | CC0 |
+| hiss | [frequency static sound effects](https://opengameart.org/content/frequency-static-sound-effects) | bretbernhoft | CC0 |
+| air | [wind loop](https://opengameart.org/content/wind-loop) | antumdeluge | CC-BY 3.0 |
+| surf | [beach ocean waves](https://opengameart.org/content/beach-ocean-waves) | qubodup | CC0 |
+| engine, hum, grit | [12 ambient machine sounds](https://opengameart.org/content/12-ambient-machine-sounds) | Bart | CC-BY 3.0 |
+| page, switch, chime, swish, smack, bell_01, door_01, door_close_02, door_open, glass_01, gong_01, machine_02, metal_03, metal_07, noise_01, paper_01, slam_03, splash_01, switch_01, weird_01, weird_03, wooden_02 | [100 cc0 sfx](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 |
+| clank | [metal footsteps on concrete](https://opengameart.org/content/metal-footsteps-on-concrete) | thimras | CC0 |
+| skid | [car tire squeal skid loop](https://opengameart.org/content/car-tire-squeal-skid-loop) | qubodup | CC-BY 3.0 |
+| claps | [applause in a large hall or church](https://opengameart.org/content/applause-in-a-large-hall-or-church) | expl0it3r | CC0 |
+| record | [emotional piano loop](https://opengameart.org/content/emotional-piano-loop) | extenz | CC0 |
+| shock | [horror sfx](https://opengameart.org/content/horror-sfx) | tinyworlds | CC0 |
+| dog, boots, wood, tile, water, mech, bones | [footsteps on different surfaces](https://opengameart.org/content/footsteps-on-different-surfaces) | congusbongus | CC-BY 3.0 |
+
+### 原作者和二次整理署名
+
+- "Hazy Darkness" by Eric Matyas — [www.soundimage.org](https://www.soundimage.org/).
+- Dark Factory by Bart, [OpenGameArt.org](https://opengameart.org/content/dark-factory).
+- Wind Loop — Created by Jonathan Shaw (InspectorJ), [original sound](https://freesound.org/people/InspectorJ/sounds/376415/), loop by AntumDeluge.
+- Car Tire Squeal Skid Loop — [audible-edge](https://freesound.org/people/audible-edge/sounds/71739/), loop by qubodup.
+- Footsteps on different surfaces — congusbongus. Boots, wood, tile and water include [footstep-concrete](https://freesound.org/people/swuing/sounds/38873/) or [footstep-wood](https://freesound.org/people/swuing/sounds/38876/) by swuing. [Wolf run](https://freesound.org/people/sabotovat/sounds/414350/) by sabotovat, [Squeaky footstep](https://freesound.org/people/ceberation/sounds/235524/) by ceberation, [Water Footsteps](https://freesound.org/people/EminYILDIRIM/sounds/608663/) by EminYILDIRIM, [Robotic mechanic step sounds](https://archive.org/details/Berklee44Barkovich) by Lee Barkovich (CC BY 3.0), [bone shell](https://freesound.org/people/blukotek/sounds/249319/) by blukotek (CC0).
+- 12 Ambient Machine Sounds — A collection of sounds that have been selected, organized and prepared for OLPC by Dr. Richard Boulanger (a.k.a. Dr.B.). From 1999 - 2007, these samples were recorded in The Berklee Studios and on location in and around Boston under the supervision of Associate Professor Michael Brigida by over 250 Music Synthesis majors taking his Advanced Sampling Class at The Berklee College of Music. Editing and trimming these original, long, and often meandering recordings into usable individual samples was done by Music Synthesis students - Diane Douglas and Colman O'Reilly.

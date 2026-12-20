@@ -73,7 +73,7 @@ export function inspect(panel, s, overlay, close, audio, send) {
       audio.play('tape', 0.28, 1.2, 0, 0, 0.17)
     } else if (/^[1-4]$/.test(k)) {
       pick = Number(k) - 1
-      audio.tone(485, 0.062, 0.054)
+      audio.play('switch', 0.2, 1.19)
     } else return
     note.textContent = '它一步也没退过。'
     paint()

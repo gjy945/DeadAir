@@ -65,7 +65,13 @@ test('27 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，
 test('音乐、电话、值班录音和交互音效均已离线打包', () => {
   assert.equal(score.length, 10)
   const songs = score.map((_, i) => file('audio/' + trackName(i) + '.mp3'))
-  assert.ok(songs.every((a) => a.length > 1200000))
+  const sources = JSON.parse(file('audio/sources.txt'))
+  for (const [i, [, title]] of score.entries()) {
+    const track = sources[trackName(i)]
+    assert.equal(track.title, title)
+    assert.ok(track.seconds >= 30 && track.offset === 0)
+    assert.equal(hash(songs[i]), track.renderedSha256)
+  }
   assert.equal(new Set(songs.map(hash)).size, 10)
   const files = list('audio').filter((f) => f.endsWith('.ogg'))
   assert.equal(files.length, 36)
@@ -97,4 +103,28 @@ test('极高画质的 25 套原生 2K 材质都有颜色、法线、ARM 和高�
       assert.ok(jpg.readUInt16BE(cursor + 5) >= 2048)
     }
   }
+})
+
+test('授权采样与曲目逐文件核验，十种发现声各不相同', () => {
+  const sources = JSON.parse(file('audio/sources.txt'))
+  assert.equal(Object.keys(sources).length, 74)
+  const field = list('audio/field')
+  assert.equal(field.length, 47)
+  assert.deepEqual(
+    field.sort(),
+    Object.values(sources)
+      .map((x) => x.file)
+      .filter((x) => x.startsWith('field/'))
+      .map((x) => x.slice(6))
+      .sort(),
+  )
+  for (const s of Object.values(sources)) {
+    assert.match(s.page, /^https:\/\/opengameart\.org\/content\//)
+    assert.ok(s.author && ['CC-BY 3.0', 'CC0'].includes(s.license))
+    assert.match(s.sha256, /^[a-f0-9]{64}$/)
+    assert.equal(hash(file('audio/' + s.file)), s.renderedSha256, s.file)
+  }
+  assert.equal(new Set(score.map((_, i) => sources['cry' + i].renderedSha256)).size, 10)
+  for (const name of ['audio', 'soundscape', 'cries', 'afterimage', 'bench-view', 'footing'])
+    assert.doesNotMatch(file(name + '.js').toString(), /createOscillator|createPeriodicWave/)
 })

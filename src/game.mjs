@@ -1,5 +1,6 @@
 import { slideBody } from '../public/pursuit-space.js'
-import { patrol, rememberTarget, investigate, listen, depart, waypoint } from './search.mjs'
+import { dazzle, visible } from './perception.mjs'
+import { flee, patrol, rememberTarget, investigate, listen, depart, waypoint } from './search.mjs'
 import { actionTick } from './actions.mjs'
 import { inventory, setupBag } from './inventory.mjs'
 import { comfortable, endPursuit } from './pace.mjs'
@@ -11,6 +12,7 @@ import { environment, lose, setUp, signals, useFeature } from './phenomena.mjs'
 import { advance, checkpoint, remote, ride, restore, safePoint, crossGate } from './operations.mjs'
 import { fieldState, rng } from '../public/districts.js'
 import {
+  sight,
   point as pointAt,
   layout,
   levels,
@@ -508,6 +510,7 @@ export class Game {
       p.down ||
       p.out ||
       p.hidden != null ||
+      this.brain.fleeUntil > this.time ||
       this.spareUntil > this.time ||
       (!urgent && this.time < this.ambush)
     )
@@ -651,10 +654,17 @@ export class Game {
     }
     if (this.time >= this.nextAlarm && this.huntTime <= 0) {
       const active = this.players.filter(
-        (q) => live(q) && !q.immune && q.gait >= 2 && !(this.rest.get(q.id) > this.time),
+        (q) => live(q) && !q.immune && q.gait === 3 && !(this.rest.get(q.id) > this.time),
       )
       this.nextAlarm = this.time + 3
-      if (active.length && this.sleep <= 0 && len(active[0], this.enemy) < 28) this.alarm(active[0])
+      if (
+        active.length &&
+        this.sleep <= 0 &&
+        !this.brain.withdraw &&
+        !(this.brain.fleeUntil > this.time) &&
+        this.time >= this.spareUntil
+      )
+        listen(this, active)
     }
     crew(this, dt)
     for (const p of this.players) {
@@ -678,16 +688,22 @@ export class Game {
       ? []
       : this.players.filter((p) => live(p) && !p.immune).sort((a, b) => len(e, a) - len(e, b))
     // 复活保护、首次安全读题仍有效。警报冷却只拦截远处声源，不遮挡眼前的目标。
-    const seen = others.find(
-      (p) => !(this.reading.get(p.id) > this.time && comfortable(this, p)) && senses(this, p),
-    )
+    if (this.idx === 1 && dazzle(this, others)) {
+      depart(this)
+      flee(this)
+    }
+    const escaping = b0.fleeUntil > this.time
+    const detected = (p) => !(this.reading.get(p.id) > this.time && comfortable(this, p)) && senses(this, p)
+    // 追逐中保留仍看得见的原目标，避免两名队员交错时反复换人。
+    const seen = !escaping && (others.find((p) => p.id === e.pursuing && detected(p)) || others.find(detected))
     if (seen) {
+      if (this.idx === 5 && (seen.light || seen.flash > 0)) b0.lightTrail = this.time + 2.4
       rememberTarget(this, seen)
       if (others[0] !== seen) {
         others.splice(others.indexOf(seen), 1)
         others.unshift(seen)
       }
-    } else if (this.time >= (this.spareUntil || 0)) listen(this, others)
+    } else if (!escaping && (this.huntTime > 0 || this.time >= (this.spareUntil || 0))) listen(this, others)
     const distracted =
       (this.idx === 0 && this.state.ringback?.end > this.time) ||
       ([0, 1, 2, 3, 4, 9].includes(this.idx) &&
@@ -699,9 +715,23 @@ export class Game {
         clear(map, e, this.state.beacon))
     let plan
     // 已发动的扑击、诱饵和对视反应优先。其余情况下只追最后一次感知的位置。
-    if (
+    if (escaping) {
+      e.mode = 'walk'
+      if (e.intent !== 'flee') {
+        e.intent = 'flee'
+        e.since = this.time
+      }
+      if (len(e, b0.escape) < 0.65) flee(this)
+      plan = { dest: b0.escape, speed: 2.65 }
+    } else if (
       others.length &&
       (seen ||
+        (this.idx === 3 && b0.brake > this.time) ||
+        (this.idx === 8 &&
+          others.some(
+            (p) =>
+              len(p, e) < 15 && visible(map, e, p, true) && sight(p, e) > 0.927 && Math.abs(p.pitch) < 0.78,
+          )) ||
         distracted ||
         b0.dive ||
         b0.grasp ||
@@ -711,7 +741,9 @@ export class Game {
           b0.rage <= this.time &&
           others.some(
             (p) =>
-              len(p, e) < 15 && clear(map, e, p) && Math.cos(p.yaw - Math.atan2(p.x - e.x, p.z - e.z)) > 0.927,
+              len(p, e) < 15 &&
+              visible(map, e, p, true) &&
+              Math.cos(p.yaw - Math.atan2(p.x - e.x, p.z - e.z)) > 0.927,
           )))
     ) {
       if (!this.patrol) patrol(this)
@@ -720,16 +752,42 @@ export class Game {
     } else {
       b0.dive = null
       plan = investigate(this, dt)
+      if (this.idx === 5 && plan.tracking && !b0.heard) {
+        // 焦纸先扑向灯灭前留下的位置。余光消失后缓慢搜查。
+        const afterglow = b0.lightTrail > this.time
+        plan.speed = afterglow ? 1.4 : 0.54
+        if (!afterglow) e.mode = 'search'
+        e.intent = afterglow ? 'afterglow' : 'drift'
+      }
+      if (this.idx === 9 && this.huntTime) {
+        const victim = others.find((p) => p.id === e.pursuing && len(e, p) < 0.94 && clear(map, e, p))
+        if (victim) {
+          plan.catch = true
+          plan.victim = victim
+        }
+        if (plan.tracking) {
+          e.intent = 'reverb'
+          plan.speed = 1.11
+        }
+      }
     }
+    if (plan.catch && !plan.victim && !seen && !['breach', 'rush', 'swarm'].includes(e.intent))
+      plan.catch = false
     const chase = this.huntTime > 0 && this.target
     if (e.mode === 'hunt' && e.pursuing) {
       b0.hunted = e.pursuing
     }
-    if (seen && e.pursuing === seen.id && !['answer', 'distracted', 'lure'].includes(e.intent)) {
-      if ((b0.vocalTarget !== seen.id || b0.reacquire) && this.time >= (b0.vocalAt || 0)) {
+    const acquired =
+      seen || (this.idx === 9 && plan.tracking && others.find((p) => p.id === e.pursuing && len(e, p) < 19))
+    if (
+      acquired &&
+      e.pursuing === acquired.id &&
+      !['answer', 'distracted', 'lure', 'curtain'].includes(e.intent)
+    ) {
+      if ((b0.vocalTarget !== acquired.id || b0.reacquire) && this.time >= (b0.vocalAt || 0)) {
         e.cryAt = this.time
-        e.cryTarget = seen.id
-        b0.vocalTarget = seen.id
+        e.cryTarget = acquired.id
+        b0.vocalTarget = acquired.id
         b0.vocalAt = this.time + 1.45
         b0.reacquire = false
       }

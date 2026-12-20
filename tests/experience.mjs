@@ -73,7 +73,7 @@ try {
       if (args[7] && src) window.shoes++
       window.bus = this
       if (args[0] === 'cry0' && src) window.calls++
-      if (args[0] === 'step' && args[5] === 0.18 && src) window.stomps++
+      if (args[0] === 'stomp' && args[5] === 0.18 && src) window.stomps++
       return src
     }
     window.travel = []

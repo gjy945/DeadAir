@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { Game } from '../src/game.mjs'
 import { move, len } from '../public/levels.js'
 import { Prediction, follow } from '../public/prediction.js'
-import { hearCry, throat } from '../public/cries.js'
+import { readFileSync } from 'node:fs'
+import { hearCry } from '../public/cries.js'
 
 function setup() {
   const g = new Game({ level: 0, solo: true })
@@ -66,20 +67,21 @@ test('观战跨过角度边界只走短弧，换人或远距离传送不穿墙�
 test('十层各有独立声线，同一追击的快照只播放一次，方向和遮挡影响响度', () => {
   const lengths = new Set()
   for (let idx = 0; idx < 10; idx++) {
-    const pcm = throat(idx, 24000)
-    lengths.add(pcm.length)
-    assert.ok(pcm.every((x) => Number.isFinite(x) && Math.abs(x) <= 1))
-    assert.ok(pcm.some((x) => Math.abs(x) > 0.5))
+    const data = readFileSync(new URL('../public/audio/field/cry' + idx + '.ogg', import.meta.url))
+    lengths.add(data.length)
+    assert.equal(data.toString('ascii', 0, 4), 'OggS')
+    assert.ok(data.length > 3000)
     const plays = []
     const sound = { cries: [], play: (...args) => plays.push(args) }
     const fire = (at, visible) =>
       hearCry(sound, { idx }, { id: 2 }, { cryAt: at, cryTarget: 2 }, 0, at + 0.1, -0.8, 7, visible)
     fire(1, true)
     fire(1, true)
-    assert.equal(plays.length, 3)
+    assert.equal(plays.length, 2)
+    assert.equal(plays[0][0], 'cry' + idx)
     fire(8, false)
     assert.equal(plays[0][3], -0.8)
-    assert.ok(plays[3][1] < plays[0][1])
+    assert.ok(plays[2][1] < plays[0][1])
   }
   assert.equal(lengths.size, 10)
 })

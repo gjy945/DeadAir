@@ -1,5 +1,6 @@
 import { bodyFits, passage } from '../public/pursuit-space.js'
 import { CELL, center, tile, clear, flood, len, point, path } from '../public/levels.js'
+import { towards } from './perception.mjs'
 import { pose } from './instinct.mjs'
 import { endPursuit } from './pace.mjs'
 
@@ -23,6 +24,12 @@ export function patrol(g, retreat = false) {
 export function rememberTarget(g, p, heard = false) {
   const { enemy: e, brain: b } = g
   if (!g.huntTime || b.inspectUntil || e.pursuing !== p.id) g.repath = 0
+  if (!heard && g.target && e.pursuing === p.id && !b.heard && g.time - b.lastSeen < 0.18) {
+    const distance = len(g.target, p)
+    if (distance > 0.015 && distance < 0.6) b.heading = towards(g.target, p)
+  } else b.heading = null
+  if (!heard) b.lastSeen = g.time
+  b.searchYaw = null
   g.target = { x: p.x, z: p.z, ...(p.baseY && { baseY: p.baseY }) }
   b.inspectUntil = 0
   b.heard = heard
@@ -34,24 +41,69 @@ export function rememberTarget(g, p, heard = false) {
 export function mechanism(g, p, at) {
   if (!p || p.hidden != null || p.down || p.out) return
   for (const actor of [g, ...g.echoes]) {
-    if (actor.spareUntil > g.time || actor.sleep > 0 || (actor.enemy.mode === 'hunt' && !actor.brain.heard))
+    if (
+      actor.brain.fleeUntil > g.time ||
+      actor.spareUntil > g.time ||
+      actor.sleep > 0 ||
+      (actor.enemy.mode === 'hunt' && !actor.brain.heard)
+    )
       continue
     if (actor.focus && actor.focus !== p.id && len(actor.enemy, at) > 18) continue
     rememberTarget(actor, { id: p.id, x: at.x, z: at.z }, true)
     actor.repath = 0
   }
 }
+// 只在可达的声程内采样脚步。声音可以从背后传来，但不能授予视野或隔墙命中。
 export function listen(g, others) {
-  const { enemy: e, brain: b } = g
-  if (g.time < (b.listenAt || 0)) return
-  b.listenAt = g.time + 0.45
-  const p = others.find((p) => p.gait === 3 && len(e, p) < 17)
-  if (!p) return
-  const route = path(g.map, e, p, true)
-  if (!route || route.length > 9) return
-  rememberTarget(g, p, true)
+  const { enemy: e, brain: b, idx, time: t } = g
+  if (t < (b.listenAt || 0)) return
+  b.listenAt = t + 0.16
+  for (const p of others) {
+    const loud = p.gait === 3 || p.lift > 0
+    const range =
+      idx === 9
+        ? loud
+          ? 23
+          : p.gait === 2
+            ? 15
+            : 0
+        : idx === 2
+          ? loud
+            ? 20
+            : 0
+          : loud
+            ? [17, 20, 20, 12, 16, 8, 18, 0, 5, 23][idx]
+            : p.gait === 2
+              ? [7, 7, 0, 0, 5, 0, 0, 0, 0, 15][idx]
+              : 0
+    if (!range || len(e, p) > range || (idx === 2 && !clear(g.map, e, p))) continue
+    const route = path(g.map, e, p, true)
+    if (!route || route.length * CELL > range + CELL) continue
+    if (g.huntTime && e.pursuing !== p.id && t - b.lastSeen < 1.2) continue
+    rememberTarget(g, p, true)
+    if (idx === 6 && loud) b.rage = t + 4.8
+    b.listenAt = t + (idx === 9 ? 0.22 : loud ? 0.58 : 0.95)
+    return
+  }
+}
+// 从附近可达格中选一条真正远离灯光的路线，避免向墙面倒退。
+export function flee(g) {
+  const { map, brain: b, enemy: e } = g
+  const { count } = flood(map, e, null, true, 10)
+  let best = e,
+    score = -Infinity
+  for (let i = 1; i < count; i++) {
+    const k = map.search.queue[i],
+      q = point(k % map.w, Math.floor(k / map.w))
+    const value = len(q, b.fright) - 0.4 * Math.abs(len(q, e) - 14)
+    if (value > score && bodyFits(map, q.x, q.z)) {
+      score = value
+      best = q
+    }
+  }
+  b.escape = { x: best.x, z: best.z }
   g.repath = 0
-  b.listenAt = g.time + 1.5
+  g.route = []
 }
 export function depart(g) {
   const { brain: b, enemy: e } = g
@@ -75,17 +127,22 @@ export function investigate(g, dt) {
     const close = len(e, target) < 0.76 && clear(g.map, e, target)
     if (!b.inspectUntil && (close || b.stuck > 1.15)) {
       b.inspectUntil = t + 3 + Math.random() * 2
+      b.searchYaw = b.heading ?? e.yaw
+      b.arrived = t
       g.route = []
     }
     if (!b.inspectUntil) {
       e.mode = b.heard && len(e, target) > 21 ? 'walk' : 'hunt'
       pose(g, 'track')
-      return { speed: 0.98, dest: target, tracking: true }
+      // 拐角消失后继续按原本的追逐速度赶到最后一眼的位置。
+      const speed = b.heard ? 0.98 : [1.52, 1.24, 1.11, 0.88, 1.21, 1.02, 1.03, 1.06, 1.05, 1.11][g.idx]
+      return { speed, dest: target, tracking: true }
     }
     if (t < b.inspectUntil) {
       e.mode = 'search'
       pose(g, 'listen')
-      e.yaw += Math.cos((b.inspectUntil - t) * 2.25) * dt * 2.45
+      const da = b.searchYaw + Math.sin((t - b.arrived) * 2.16) * 1.62 - e.yaw
+      e.yaw += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 7)
       return { hold: true }
     }
     depart(g)

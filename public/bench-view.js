@@ -151,13 +151,21 @@ export function installBench(panel, task, station, overlay, close, audio, send) 
           dy = Math.floor(c / a.w) - y
         if (Math.abs(dx) + Math.abs(dy) !== 1 || c < 0 || c >= a.w * a.h || a.walls.includes(c)) continue
         const pitch = a.traps.includes(c) ? 94 : dy < 0 ? 884 : dy > 0 ? 343 : 603
-        audio.tone(pitch, 0.16, 0.077, 0.08 + 0.093 * (2 + dx + dy * 2), pitch * 0.77, 'sine', 0.91 * dx)
+        audio.play(
+          'clank',
+          0.26,
+          Math.min(1.8, 0.56 + pitch / 760),
+          0.91 * dx,
+          0.08 + 0.093 * (2 + dx + dy * 2),
+          0.16,
+          true,
+        )
       }
     }
     renderInstrument(ctx, task, a, t, img, (pulse) => {
       if (pulse.i === beat) return
       beat = pulse.i
-      audio.tone(pulse.beat ? 836 : 272, 0.091, 0.083, 0, pulse.beat ? 790 : 180)
+      audio.play(pulse.beat ? 'beat' : 'switch', 0.42, pulse.beat ? 1.07 : 0.86, 0, 0, 0.22, true)
     })
   }
 }

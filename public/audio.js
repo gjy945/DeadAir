@@ -1,12 +1,16 @@
-import { trackName, score } from './score.js'
+import { fieldSamples } from './field-samples.js'
+import { trackName } from './score.js'
 import { Footing, impact } from './footing.js'
-import { hearCry, throat, growl, pursue, stopRoar } from './cries.js'
+import { hearCry, pursue, stopRoar } from './cries.js'
 import { echoFoot, knockAt } from './night.js'
 import { FieldSound } from './soundscape.js'
 import { len, clear } from './levels.js'
 
 // 同一个混音总线让键盘、游戏内物件和录音回放都遵从音量设置。
-const samples = {
+export const samples = {
+  ...Object.fromEntries(
+    fieldSamples.map((key) => [key === 'water' || key === 'wood' ? key + 'Foot' : key, 'field/' + key]),
+  ),
   bell: 'bell_01',
   creak: 'door_01',
   hide: 'door_close_02',
@@ -33,20 +37,26 @@ for (const [key, n] of [
 ])
   for (let i = 1; i <= n; i++) samples[key + i] = key + i
 const signals = {
-  submerge: ['water', 0.46, 148, 37, '水面凹下去了，离开刚才的水花！'],
-  breach: ['water', 1.28, 54, 194],
-  surface: ['water', 0.72, 82, 32],
-  flinch: ['gear', 0.64, 165, 86, '它在退缩，现在绕开。'],
-  reach: ['gear', 0.68, 103, 55, '手臂伸过来了！'],
-  miss: ['slam', 0.59, 82, 36],
-  chase: ['voice', 0.47, 89, 163, '笑魇开始追了！'],
-  drawn: ['noise', 0.54, 321, 177, '笑魇朝着灯光移动。'],
-  flock: ['tape', 1.56, 174, 208, '振翅声变近了，关灯。'],
-  swarm: ['noise', 1.24, 223, 149, '离开蛾群！'],
+  submerge: ['splash', 0.83, '水面凹下去了，离开刚才的水花！'],
+  breach: ['water', 1.16],
+  surface: ['surf', 1.2],
+  flinch: ['snort', 0.94, '趁它退缩，用手电对准脸连照三次。'],
+  flee: ['whine', 0.89, '猎犬逃开了，趁现在离开。'],
+  reach: ['bones', 0.8, '手臂伸过来了！'],
+  miss: ['smack', 0.8],
+  rev: ['engine', 1.3, '侧移，别留在车道上！'],
+  brake: ['skid', 0.92],
+  afterglow: ['swish', 1.12, '纸页正扑向刚才的亮处。'],
+  chase: ['growl6', 0.9, '笑魇开始追了！'],
+  drawn: ['ghost', 0.9, '笑魇朝着灯光移动。'],
+  flock: ['wing', 1.1, '振翅声变近了，关灯。'],
+  swarm: ['wing', 1.4, '离开蛾群！'],
+  curtain: ['creak', 0.92, '盯住它，别移开视线。'],
 }
 export class Sound {
   footing = new Footing()
   roars = []
+  glare = []
   stopShoes() {
     this.shoe?.stop?.()
     this.shoe = null
@@ -79,32 +89,12 @@ export class Sound {
     limiter.ratio.value = 6
     this.out.connect(limiter)
     limiter.connect(a.destination)
-    this.echo = a.createConvolver()
-    const ir = a.createBuffer(2, Math.round(a.sampleRate * 1.75), a.sampleRate)
-    for (let j = 0; j < 2; j++) {
-      const data = ir.getChannelData(j)
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() - 0.5) * (1 - i / data.length) ** 4
-    }
-    this.echo.buffer = ir
+    // 只有录音参与混音。墙面早期反射只延迟已播放的采样。
+    this.echo = a.createDelay()
+    this.echo.delayTime.value = 0.083
     this.reverb = a.createGain()
-    this.echo.connect(this.reverb)
-    this.reverb.connect(this.out)
+    this.echo.connect(this.reverb).connect(this.out)
     this.reverb.gain.value = 0.17
-    // 独立合成追兵触地的低频冲击，避免隔墙的脚步与自己的跑鞋共用一段录音。
-    const stomp = a.createBuffer(1, Math.ceil(a.sampleRate * 0.29), a.sampleRate)
-    const body = stomp.getChannelData(0)
-    let phase = 0,
-      low = 0
-    for (let i = 0; i < body.length; i++) {
-      const t = i / a.sampleRate
-      phase += (2 * Math.PI * (49 + 91 * Math.exp(-t * 41))) / a.sampleRate
-      low = 0.91 * low + 0.09 * (2 * Math.random() - 1)
-      body[i] = (1 - Math.exp(-t * 760)) * (0.57 * Math.sin(phase) + 0.82 * low) * Math.exp(-19 * t)
-    }
-    this.buffers.stomp = stomp
-    this.wind = a.createBuffer(1, a.sampleRate * 1.5, a.sampleRate)
-    const wind = this.wind.getChannelData(0)
-    for (let i = 0; i < wind.length; i++) wind[i] = Math.random() * 2 - 1
     this.music = document.createElement('audio')
     this.music.loop = true
     this.music.preload = 'auto'
@@ -114,14 +104,6 @@ export class Sound {
     this.hum = a.createGain()
     this.hum.gain.value = 0.009
     this.hum.connect(this.out)
-    for (const f of [49.8, 50.12, 100, 149.8]) {
-      const osc = a.createOscillator()
-      osc.frequency.value = f
-      osc.type = f === 100 ? 'triangle' : 'sine'
-      osc.connect(this.hum)
-      osc.start()
-    }
-    this.field = new FieldSound(this)
     this.volume()
     this.loaded = Promise.all(
       Object.entries(samples).map(async ([k, v]) => {
@@ -132,7 +114,16 @@ export class Sound {
           console.warn('未能载入声音', v)
         }
       }),
-    )
+    ).then(() => {
+      const src = a.createBufferSource()
+      if (this.buffers.hum) {
+        src.buffer = this.buffers.hum
+        src.loop = true
+        src.connect(this.hum)
+        src.start()
+      }
+      this.field = new FieldSound(this)
+    })
     this.score(-1)
   }
   volume() {
@@ -147,6 +138,7 @@ export class Sound {
   trace(notes, delay = 0) {
     if (!this.ctx) return
     this.stopTrace()
+    if (!delay) this.stopSpeech()
     this.clueUntil = this.ctx.currentTime + delay + notes.length * 1.34
     notes.forEach((n, i) => {
       const at = delay + i * 1.34
@@ -169,28 +161,14 @@ export class Sound {
     if (!this.ctx) return
     this.stopTrace()
     this.stopMovement()
-    this.speech?.stop()
-    this.speech = null
-    this.field.reset()
+    this.stopSpeech()
+    this.field?.reset()
     this.volume()
     this.jumps = this.landings = 0
     this.air = 0
-    this.fright = false
+    this.glare = []
     this.clueUntil = 0
-    this.scoreAt = 0
     this.index = idx
-    if (idx >= 0 && !this.buffers['cry' + idx]) {
-      const pcm = throat(idx, this.ctx.sampleRate)
-      const b = this.ctx.createBuffer(1, pcm.length, this.ctx.sampleRate)
-      b.copyToChannel(pcm, 0)
-      this.buffers['cry' + idx] = b
-      const bed = growl(idx, this.ctx.sampleRate)
-      if (bed) {
-        const loop = this.ctx.createBuffer(1, bed.length, this.ctx.sampleRate)
-        loop.copyToChannel(bed, 0)
-        this.buffers['growl' + idx] = loop
-      }
-    }
     this.next = {}
     this.cries = []
     this.cues = []
@@ -229,49 +207,41 @@ export class Sound {
     } else src.start(at)
     return src
   }
+  stopSpeech() {
+    this.pendingSpeech = null
+    this.speech?.stop()
+    this.speechBed?.stop()
+    this.speech = this.speechBed = null
+  }
   speak(key) {
     if (!this.ctx) return
-    this.speech?.stop()
-    this.speech = this.play(key, 0.91, 0.993, 0, 0.27)
-    const spoken = this.speech
-    if (spoken)
-      spoken.onended = () => {
-        if (this.speech === spoken) this.speech = null
-      }
-    if (!this.speech)
+    this.stopSpeech()
+    const spoken = this.play(key, 0.91, 1, 0, 0.27)
+    if (!spoken) {
+      this.pendingSpeech = key
       this.loaded.then(() => {
-        if (this.buffers[key]) this.speak(key)
+        if (this.pendingSpeech === key && this.buffers[key]) this.speak(key)
       })
-  }
-  tone(f, d = 0.15, g = 0.09, delay = 0, end = f, wave = 'sine', pan = 0) {
-    if (!this.ctx) return
-    const a = this.ctx,
-      osc = a.createOscillator(),
-      amp = a.createGain(),
-      t = a.currentTime + delay
-    osc.frequency.value = f
-    osc.type = wave
-    osc.frequency.exponentialRampToValueAtTime(end, t + d)
-    amp.gain.setValueAtTime(0, t)
-    amp.gain.linearRampToValueAtTime(g, t + 0.012)
-    amp.gain.exponentialRampToValueAtTime(0.00001, t + d)
-    osc.connect(amp)
-    if (Math.abs(pan) > 0.001) {
-      const pos = a.createStereoPanner()
-      pos.pan.value = Math.max(-1, Math.min(1, pan))
-      amp.connect(pos)
-      pos.connect(this.out)
-      pos.connect(this.echo)
-    } else {
-      amp.connect(this.out)
-      amp.connect(this.echo)
+      return
     }
-    osc.start(t)
-    osc.stop(t + d + 0.03)
+    this.speech = spoken
+    this.speechBed = this.play(
+      key.startsWith('call') ? 'hiss' : 'air',
+      0.052,
+      1,
+      0,
+      0,
+      spoken.buffer.duration + 0.38,
+    )
+    spoken.onended = () => {
+      if (this.speech !== spoken) return
+      this.speechBed?.stop()
+      this.speech = this.speechBed = null
+    }
   }
   note(n, at = 0) {
     if (this.ctx) this.clueUntil = this.ctx.currentTime + at + 0.95
-    this.tone([330, 440, 660][n - 1], 0.74, 0.23, at)
+    this.play('chime', 0.44, [0.72, 1, 1.42][n - 1], 0, at, 0.64, true)
   }
   cue(name, data = {}) {
     if (!this.ctx) return
@@ -288,17 +258,17 @@ export class Sound {
       case 'ignition':
         this.play('gear', 0.44, 0.6)
         this.play('motor', 0.37, 0.72, 0, 0.11, 1.76)
-        this.tone(57, 1.68, 0.078, 0.14, 96, 'triangle')
+        this.play('cry3', 0.42, 1, 0, 0.14)
         break
       case 'impact':
         this.play('slam', 0.85, 0.59)
         this.play('glass', 0.43, 0.83, 0.28, 0.031)
-        this.tone(118, 0.74, 0.29, 0.01, 33)
+        this.play('smack', 0.65, 0.82)
         break
       case 'splice':
         this.play('tape', 0.41, 1.68)
         this.play('noise', 0.37, 0.36, 0.6, 0.05, 0.72)
-        this.tone(2510, 0.31, 0.047, 0.08, 124, 'triangle')
+        this.play('swish', 0.24, 1.2)
         break
       case 'curtain':
         for (let i = 0; i < 10; i++)
@@ -307,17 +277,17 @@ export class Sound {
         break
       case 'pulse':
         this.play('click', 0.8, 0.79)
-        this.tone(91, 0.25, 0.14, 0.01, 30)
-        this.tone(1550, 1.4, 0.034, 0.075, 6150, 'triangle')
+        this.play('switch', 0.39, 0.89)
+        this.play('hiss', 0.18, 0.91, 0, 0.075, 0.24)
         break
       case 'scare':
         this.play('slam', 0.7, 0.76)
         this.play('wail', 0.6, 0.65)
-        this.tone(130, 0.9, 0.32, 0, 28, 'sawtooth')
+        this.play('shock', 0.5, 0.92, 0, 0, 1.25)
         break
       case 'alarm':
         this.play('glass', 0.4, 0.7)
-        this.tone(141, 1.1, 0.1, 0, 89, 'sawtooth')
+        this.play('clank', 0.61, 0.92)
         break
       case 'ping':
         this.play('noise', 0.31, 0.86, 0, 0, 0.32)
@@ -353,48 +323,6 @@ export class Sound {
         if (name) this.play(name)
     }
   }
-  gasp(gain, delay, duration, hz) {
-    const a = this.ctx,
-      src = a.createBufferSource(),
-      f = a.createBiquadFilter(),
-      amp = a.createGain(),
-      at = a.currentTime + delay
-    src.buffer = this.wind
-    f.type = 'bandpass'
-    f.Q.value = 1.12
-    f.frequency.setValueAtTime(hz, at)
-    f.frequency.exponentialRampToValueAtTime(hz * 0.49, at + duration)
-    amp.gain.setValueAtTime(0, at)
-    amp.gain.linearRampToValueAtTime(gain, at + duration * 0.26)
-    amp.gain.exponentialRampToValueAtTime(0.0001, at + duration)
-    src.connect(f).connect(amp).connect(this.out)
-    src.start(at, Math.random() * 0.24, duration)
-  }
-  // 追击用连续变速的低弦与摩擦噪声。淡入时避开第一声嘶吼。
-  surge(idx) {
-    const ctx = this.ctx,
-      t = ctx.currentTime
-    const src = ctx.createBufferSource(),
-      filter = ctx.createBiquadFilter(),
-      amp = ctx.createGain()
-    const root = 440 * 2 ** ((score[idx][2] - 69) / 12)
-    src.buffer = this.wind
-    filter.type = 'bandpass'
-    filter.frequency.setValueAtTime(root * 1.3, t)
-    filter.frequency.exponentialRampToValueAtTime(root * 3.7, t + 0.42)
-    filter.Q.value = 2.2
-    amp.gain.setValueAtTime(0, t)
-    amp.gain.linearRampToValueAtTime(0.56, t + 0.24)
-    amp.gain.linearRampToValueAtTime(0, t + 0.51)
-    src.connect(filter).connect(amp).connect(this.musicGain)
-    src.start(t, Math.random() * 0.56, 0.52)
-    const bow = ctx.createOscillator()
-    bow.type = 'sawtooth'
-    bow.frequency.value = root * 0.5
-    bow.connect(filter)
-    bow.start(t)
-    bow.stop(t + 0.52)
-  }
   actionSound(map, p, t, due, s, travel) {
     const chase = !!p.chased
     const duck =
@@ -410,29 +338,22 @@ export class Sound {
       this.duck = duck
       this.bed.gain.setTargetAtTime(duck, this.ctx.currentTime, duck < 1 ? 0.09 : 0.55)
     }
-    if (chase && !this.fright) this.scoreAt = t + 0.32
-    this.fright = chase
-    if (chase && t >= this.scoreAt) {
-      this.surge(map.idx)
-      this.scoreAt = t + Math.max(0.31, 28 / score[map.idx][3])
-    }
     if (this.jumps !== (p.jumps || 0)) {
       this.jumps = p.jumps || 0
       this.stopShoes()
       this.play('step', 0.43, 1.42, 0, 0, 0.086, true, true)
-      this.gasp(0.18, 0, 0.34, 1210)
+      this.play('ghost', 0.29, 1.13, 0, 0, 0.38, true, true)
     }
     if (this.landings !== (p.landings || 0)) {
       this.landings = p.landings || 0
       this.play(map.idx === 2 ? 'water' : 'step', 0.76, 0.71, 0, 0, 0.154, true, true)
-      this.tone(92, 0.19, 0.17, 0, 37)
+      this.play('smack', 0.3, 0.96, 0, 0, 0.2, true, true)
     }
     const dt = Math.min(0.14, Math.max(0, t - (this.previous ?? t)))
     this.previous = t
     this.air = Math.min(1, Math.max(0, this.air + dt * (p.gait === 3 && travel !== 0 ? 0.28 : -0.14)))
     if (this.air > 0.21 && due('pant', 1.78 - this.air * 0.87)) {
-      this.gasp(0.145 * this.air, 0, 0.45, 1340)
-      this.gasp(0.23 * this.air, 0.4, 0.62, 809)
+      this.play('breath', 0.66 * this.air, 1, 0, 0, 0.87, false, true)
     }
   }
   frame(map, p, state, t, travel) {
@@ -449,7 +370,7 @@ export class Sound {
     const e =
       [state.enemy, ...(state.echoes || [])].filter((q) => q.active).sort((a, b) => len(p, a) - len(p, b))[0] ||
       state.enemy
-    this.field.frame(map, p, state, t, e, pan, due, playAt)
+    this.field?.frame(map, p, state, t, e, pan, due, playAt)
     if (state.paused || p.down || p.out) return this.stopMovement()
     if (map.features?.doors && due('roomTone', 0.75)) {
       const gate = map.features.doors.find(
@@ -490,7 +411,7 @@ export class Sound {
       const vol = [0, 0.12, 0.33, 0.56][p.gait]
       this.stopShoes()
       this.shoe = this.play(
-        map.idx === 2 ? 'water' : [5, 8].includes(map.idx) ? 'wood' : 'step',
+        map.idx === 2 ? 'waterFoot' : [5, 8].includes(map.idx) ? 'woodFoot' : map.idx === 4 ? 'tile' : 'boots',
         vol,
         0.88 + Math.random() * 0.19,
         0,
@@ -502,7 +423,7 @@ export class Sound {
     }
     for (const q of state.players)
       if (q.id !== p.id && this.footing.sample(q, t))
-        playAt(map.idx === 2 ? 'water' : 'step', q, [0, 0.075, 0.24, 0.39][q.gait], 0.87)
+        playAt(map.idx === 2 ? 'waterFoot' : 'boots', q, [0, 0.075, 0.24, 0.39][q.gait], 0.87)
     if ([0, 9].includes(map.idx) && due('phone', 6.8)) {
       const dst = map.items
         .filter((o) => o.n && !state.s.done.includes(o.n))
@@ -524,7 +445,7 @@ export class Sound {
     if (call?.end > t && due('callback', 1.6)) {
       for (const delay of [0, 0.31]) {
         playAt('bell', call, 0.95, 1.09, delay)
-        this.tone(396, 0.245, 0.052, delay, 404, 'triangle', pan(call))
+        this.play('switch', 0.12, 1, pan(call), delay)
       }
     }
     const shadow = echoFoot(state.s.after, t)
@@ -559,23 +480,30 @@ export class Sound {
       const cue = signals[tag]
       if (cue && t - actor.since < 0.39 && this.cues[i] !== actor.since) {
         this.cues[i] = actor.since
-        const [key, speed, hz, end, caption] = cue
+        const [key, speed, caption] = cue
         const gain = (vol * (clear(map, p, actor) ? 1 : 0.38)) / (1 + 0.21 * dist)
         this.play(key, 0.74 * gain, speed, pan(actor), 0, 0.83)
-        this.tone(hz, 0.48, 0.13 * gain, 0, end, 'triangle', pan(actor))
+
         if (caption && dist < 13 && due('caption', 3.65) && !this.speech) this.subtitle?.(caption)
+      }
+      if (
+        map.idx === 1 &&
+        actor.glareAt != null &&
+        this.glare[i] !== actor.glareAt &&
+        t - actor.glareAt < 0.4
+      ) {
+        this.glare[i] = actor.glareAt
+        if (actor.fear) this.play('snort', 0.62 / (1 + 0.12 * dist), actor.fear === 1 ? 1 : 1.26, pan(actor))
       }
       if (map.idx === 7 && due('wings' + i, contact ? 0.18 : 0.38)) {
         const gain = (0.28 * vol * (clear(map, p, actor) ? 1 : 0.25)) / (1 + 0.18 * dist)
-        this.play('tape', gain, 1.52, pan(actor), 0, 0.22)
-        this.tone(158, 0.18, gain * 0.18, 0.04, 135, 'triangle', pan(actor))
+        this.play('wing', gain, contact ? 1.2 : 0.92, pan(actor), 0, 0.28)
       }
       if (contact) pressure = Math.max(pressure, Math.max(0, 1 - dist / 16) * (clear(map, p, actor) ? 1 : 0.51))
     }
     if (pressure > 0.04 && due('beat', 0.86 - 0.49 * pressure)) {
-      this.tone(79, 0.14, 0.036 + 0.22 * pressure, 0, 42)
-      this.tone(63, 0.17, 0.025 + 0.15 * pressure, 0.193 - 0.068 * pressure, 38)
-      if (map.idx !== 7 && pressure > 0.57 && due('breathe', 2.4)) playAt('voice', e, 0.39, 0.65)
+      this.play('beat', 0.15 + 0.42 * pressure, 0.95 + 0.31 * pressure, 0, 0, 0.49, true, true)
+      if (map.idx !== 7 && pressure > 0.57 && due('breathe', 2.4)) playAt('ghost', e, 0.36, 0.9)
     }
     if (due('machine', 15 + Math.random() * 18) && [1, 6].includes(map.idx)) this.play('motor', 0.13, 0.7)
     if (![2, 9].includes(map.idx) && due('strange', 27 + Math.random() * 37) && t > 9) {

@@ -1,3 +1,4 @@
+import { samples } from '../public/audio.js'
 import { plugs } from './plug.mjs'
 import { aimGlass } from './film-operator.mjs'
 import { weights } from './weights.mjs'
@@ -82,7 +83,7 @@ try {
   let g = [...rooms.values()][0].game,
     me = g.players[0]
   assert.ok(g.solo)
-  await a.waitForFunction(() => window.decodedClips === 35)
+  await a.waitForFunction((count) => window.decodedClips === count, Object.keys(samples).length)
   const lamp = async () => {
     await a.mouse.down({ button: 'right' })
     await a.mouse.up({ button: 'right' })
@@ -118,7 +119,7 @@ try {
   await click(a, 'back')
   await click(a, 'continue')
   await until(() => !g.paused, '取消暂停')
-  console.log('菜单、视角、35 段声音解码、移动、手电、蹲行、地图、暂停设置通过')
+  console.log('菜单、视角、全部采样解码、移动、手电、蹲行、地图、暂停设置通过')
   async function use(s) {
     const o = g.map.items.find((x) => x.s === String(s))
     // 测试直接换机位也要带上与电梯、切入墙纸相同的换位序号。
