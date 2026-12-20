@@ -36,7 +36,7 @@ export class CameraRig {
       b = on ? this.breath : 0
     const step = this.phase,
       breathing = t * 2.73 + 0.41 * Math.sin(t * 0.83)
-    const weight = m * (p.gait === 3 ? 1.21 : 0.88)
+    const weight = (p.lift ? 0 : 0.59) * m * (p.gait === 3 ? 1.21 : 0.88)
     const sway =
       weight * (0.026 * Math.sin(step * 0.5) + 0.004 * Math.sin(step * 1.49)) + 0.005 * b * Math.sin(breathing)
     cam.position.x += Math.cos(p.yaw) * sway
@@ -54,7 +54,7 @@ export class CameraRig {
     const flutter = on ? 0.00135 * smoothNoise(t * 16.5) : 0
     cam.rotation.set(
       lunge ? -0.02 : p.pitch + kick + flutter,
-      p.yaw + b * 0.006 * Math.sin(t * 2.44) + flutter * 0.38,
+      p.yaw,
       lunge ? 0.026 * Math.sin(t * 42) : on ? this.roll : 0,
       'YXZ',
     )

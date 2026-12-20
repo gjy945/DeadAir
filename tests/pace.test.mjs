@@ -65,7 +65,7 @@ test('首开台读题、脱离追兵与近距离例外，不能反复开台刷�
   assert.ok(!comfortable(g, p))
   e.mode = 'hunt'
   assert.ok(clear(g.map, p, e))
-  startBench(g, p, g.map.zones[2].sites[1])
+  startBench(g, p, g.map.zones[1].sites[0])
   assert.ok(!comfortable(g, p))
   g.brain.hunted = p.id
   endPursuit(g)
@@ -105,14 +105,14 @@ test('工作台留在房间内，离开后沿用上一步，继续解到完成',
   }
   assert.ok(complete)
 })
-test('无追兵的六层没有隐藏人形，停车场车辆、剧院演出和环境危害各自独立', () => {
+test('六种新增追兵均有独立模型，在现有场景事件之外可以进入追击', () => {
   for (const level of [0, 2, 3, 5, 8, 9]) {
     const { g } = fixture(level)
-    for (let stage = -1; stage <= 8; stage++) {
+    for (let stage = -1; stage <= 3; stage++) {
       g.state.stage = stage
-      assert.equal(signals(g), false)
+      assert.equal(signals(g), true)
       assert.equal(g.enemy.active, false)
     }
-    assert.equal(fauna(level, {}).root.children.length, 0)
+    assert.ok(fauna(level, new Proxy({}, { get: () => null })).root.children.length > 0)
   }
 })

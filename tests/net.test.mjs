@@ -17,8 +17,8 @@ async function fixture(t) {
       .flat()
       .find((n) => !n.internal && n.family === 'IPv4')?.address || '127.0.0.1'
   const port = server.address().port
-  async function connect(m, ip = host) {
-    const socket = new WebSocket('ws://' + ip + ':' + port + '/link', { origin: 'http://' + ip + ':' + port })
+  async function connect(m, ip = host, origin = 'http://' + ip + ':' + port) {
+    const socket = new WebSocket('ws://' + ip + ':' + port + '/link', { origin })
     const events = []
     const tx = (type, o = {}) => socket.send(JSON.stringify({ type, level: 0, ...o }))
     socket.on('message', (data) => events.push(JSON.parse(data)))
@@ -65,7 +65,9 @@ test('真实 WebSocket 四人同房、房主权限、标记、位置、开灯、
   const lobby = await b.wait((v) => v.phase === 'play')
   const z = lobby.players[0].z
   for (const x of [a, b, c, d]) x.tx('ready')
-  a.tx('light')
+  a.tx('pick', { pick: 0 })
+  await a.wait((v) => v.players?.[0].bag?.[0] === 'lamp')
+  a.tx('item')
   a.tx('keys', { fwd: 1, run: true, yaw: 0 })
   a.tx('ping')
   const update = await c.wait((v) => v.phase === 'play' && v.players[0].z < z - 0.45 && v.players[0].light)
@@ -89,4 +91,15 @@ test('单人房间不可被其他连接加入，未知房号给出明确错误',
     const b = await connect({ type: 'join', code })
     assert.match((await b.wait((v) => v.type === 'error')).message, /找不到/)
   }
+})
+
+test('桌面版以本机窗口来源加入网卡地址上的房间，拒绝外部网页来源', async (t) => {
+  const { connect, port, host } = await fixture(t)
+  const a = await connect({ type: 'create', name: '主窗口' }, '127.0.0.1', 'http://127.0.0.1:1717')
+  const { code } = await a.wait((x) => x.type === 'state')
+  const guest = await connect({ type: 'join', name: '队友', code }, host, 'http://127.0.0.1:1727')
+  assert.equal((await guest.wait((x) => x.players?.length === 2)).code, code)
+  const other = new WebSocket('ws://' + host + ':' + port + '/link', { origin: 'http://example.org' })
+  const [reason] = await once(other, 'close')
+  assert.equal(reason, 1008)
 })

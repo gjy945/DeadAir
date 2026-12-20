@@ -11,16 +11,16 @@ export const levels = [
     en: 'DEAD LINE',
     place: '市话局 · 营业层',
     intro: '1998 年 10 月 17 日，零点十七分。停用八年的市话局呼入了你的分机。你带着摄像机推开了那扇门。',
-    mission: '接听三部红色电话',
-    tip: '铃声能指路。按住 Tab 可查看本区平面图，按 M 切换总图。这里看不见队友，只能收到标记。',
+    mission: '营业厅的红电话响了。有人在找林秋。',
+    tip: '铃声能指路。按住 Tab 可查看本区平面图，按 M 切换总图。别让脚步盖住铃声。',
     note: '值班簿 01　／　我把妹妹的声音分成十段。要是只带回九段，电话那头就还会少一个人。',
-    labels: ['营业厅', '查号台', '值班室'],
+    labels: ['营业厅'],
     type: 'phone',
     enemy: 'ear',
     speed: 2.25,
     map: `
 ###################
-#..2..#....X#....3#
+#.....#....X#.....#
 #.....#.....#.....#
 #.##....###....##.#
 #...#..#...#......#
@@ -68,7 +68,7 @@ export const levels = [
     place: '循环水泵站',
     intro: '管道的回声比脚步早了半秒。压力表下面刻着一行字，先关最高，再关最低，最后关中间。',
     mission: '按压力顺序关闭三道阀门',
-    tip: '先最高，再最低，最后中间。错序会让阀门全部弹开。水深时站直行走。',
+    tip: '三只压力表曾在同一天破裂。错序会让阀门全部弹开。水深时站直行走。',
     note: '水位表 03　／　水面下有一张倒过来的天花板。灯全亮着，倒影里的我却没有脸。',
     labels: ['2 bar', '8 bar', '5 bar'],
     type: 'valve',
@@ -105,7 +105,7 @@ export const levels = [
     place: '职工停车场',
     intro: '车牌都被人卸掉了。三台缴费机还存着末班车的尾号。记下甲、乙、丙三段数字。',
     mission: '读取三台缴费机，在进线厅门禁输入尾号',
-    tip: '按甲、乙、丙顺序拼接，前往地图上标「锁」的门禁。听到引擎声先让开车道。',
+    tip: '前往地图上标「锁」的门禁。听到引擎声先让开车道。',
     note: '出车单 04　／　车库入口只看得见轮胎的印子。所有的脚印都从封死的电梯往外走。',
     labels: ['乙区', '丙区', '甲区'],
     type: 'code',
@@ -134,8 +134,8 @@ export const levels = [
     en: 'QUIET HOURS',
     place: '职工医院 · 留观区',
     intro: '护士站的交班条还没干。今晚只给质数床号停铃。密集的脚步声从门后传来。',
-    mission: '只关闭质数床号的呼叫铃',
-    tip: '质数只可被 1 和自身整除。别让肢团靠近两米半以内，按 E 关防火门。',
+    mission: '有几张空床按响了呼叫铃',
+    tip: '别让肢团靠近两米半以内，按 F 关防火门。',
     note: '交接班 05　／　雾化室的床上躺着另一台摄像机。回放里，我看见自己刚刚进门。',
     labels: ['09 床', '11 床', '15 床', '17 床', '21 床'],
     type: 'nurse',
@@ -164,8 +164,8 @@ export const levels = [
     en: 'REVERSE SIDE',
     place: '话务录音库',
     intro: '旧磁带都绕反了。拼好两盘录音，把听到的四个数字倒过来送回录音机。',
-    mission: '收集两盘磁带，在录音机倒序输入',
-    tip: '磁带 A 在前，B 在后。把拼好的整串数字从右向左读。转角处要留心漏电的线缆。',
+    mission: '还原两盘磁带里的编号',
+    tip: '转角处要留心漏电的线缆。',
     note: '录音稿 06　／　我以为她一直在喊“回来”。原来她在说“别回头”。',
     labels: ['磁带 A', '磁带 B', '录音机'],
     type: 'reverse',
@@ -226,7 +226,7 @@ export const levels = [
     place: '邮电招待所',
     intro: '柜台摆着一张对表通知。三只钟从左到右，每一只都比前一只快两小时。第一只钟停在凌晨三点。',
     mission: '将三只客房时钟调到正确时刻',
-    tip: '按房号从小到大排钟，从三点起每次加两小时。按 E 拨快一小时，十二点后回到一点。蛾群会追光。',
+    tip: '按 F 拨快一小时，十二点后回到一点。蛾群会追光。',
     note: '登记卡 08　／　房客姓名是我，签字日期是明天。空白的退房时间一栏开始自己渗出墨水。',
     labels: ['302 室', '303 室', '301 室'],
     type: 'clock',
@@ -296,8 +296,8 @@ export const levels = [
     en: 'LAST CONNECTION',
     place: '零号交换局',
     intro: '楼层指示器又跳回了零。先接过去，再接现在，最后接未来。接好以后别停，带上所有人离开。',
-    mission: '按时间顺序接听三部电话',
-    tip: '按年份从早到晚接听。请用回声测距辨别近处墙角，撤离时循海浪前进。',
+    mission: '找出三个年份之间的联系',
+    tip: '请用回声测距辨别近处墙角，撤离时循海浪前进。',
     note: '录音终卷 10　／　哥哥，门外响的不是电话。那是你的闹钟。你已经睡了八年。',
     labels: ['1998', '2006', '1990'],
     type: 'final',
@@ -350,7 +350,7 @@ export function layout(idx) {
   const at = (x, z) => grid[z]?.[x]
   const gateByCell = new Int8Array(w * h).fill(-1),
     blocked = new Uint8Array(w * h)
-  let stage = 8
+  let stage = zones.length
   for (const g of gates) {
     gateByCell[g.j * w + g.i] = g.no
     Object.assign(g, point(g.i, g.j))
@@ -583,7 +583,7 @@ export function move(map, p, k, dt) {
   if (p.hidden != null || p.down > 0 || p.out) return
   const d = Math.hypot(k.side, k.fwd) || 1
   const crawl =
-    k.low ||
+    (k.low && !p.lift) ||
     (map.idx === 1 &&
       map.features
         .touched(p.x, p.z)
@@ -593,8 +593,21 @@ export function move(map, p, k, dt) {
             Math.abs((a.x - p.x) * a.dx + (a.z - p.z) * a.dz) < 0.72 &&
             Math.abs((a.x - p.x) * a.dz - (a.z - p.z) * a.dx) < 1.38,
         ))
-  const running = k.run && !crawl && !(p.strain > 0.81) && !p.tired && (k.side || k.fwd)
-  p.stamina = Math.max(0, Math.min(1, p.stamina + dt * (running ? -0.165 : 0.095)))
+  const airborne = p.lift > 0 || p.vy > 0
+  p.lean = (p.lean || 0) + ((k.lean || 0) - (p.lean || 0)) * (1 - Math.exp(-dt * 13))
+  p.boost = Math.max(0, (p.boost || 0) - dt)
+  if (airborne) {
+    p.lift = Math.max(0, (p.lift || 0) + p.vy * dt - 6.1 * dt * dt)
+    p.vy = p.lift ? p.vy - 12.2 * dt : 0
+    if (!p.lift) p.landings = (p.landings || 0) + 1
+  }
+  const free = p.chased || p.boost > 0
+  const running =
+    (k.run || (airborne && p.launch)) &&
+    !crawl &&
+    (free || (!(p.strain > 0.81) && !p.tired)) &&
+    (k.side || k.fwd)
+  p.stamina = free ? 1 : Math.max(0, Math.min(1, p.stamina + dt * (airborne ? 0.23 : running ? -0.087 : 0.15)))
   if (p.stamina === 0) p.tired = true
   if (p.stamina > 0.32) p.tired = false
   const speed = (crawl ? 1.17 : running ? 4.95 : 2.12) * (map.idx === 2 ? 1 - waterDepth(p.x, p.z) * 0.39 : 1)
@@ -602,8 +615,8 @@ export function move(map, p, k, dt) {
   p.low = crawl
   const dx = ((k.side * Math.cos(p.yaw) - k.fwd * Math.sin(p.yaw)) * speed * dt) / d
   const dz = ((-k.fwd * Math.cos(p.yaw) - k.side * Math.sin(p.yaw)) * speed * dt) / d
-  if (walkable(map, p.x + dx, p.z, 0.24, crawl)) p.x += dx
-  if (walkable(map, p.x, p.z + dz, 0.24, crawl)) p.z += dz
+  if (walkable(map, p.x + dx, p.z, 0.24, crawl && !airborne)) p.x += dx
+  if (walkable(map, p.x, p.z + dz, 0.24, crawl && !airborne)) p.z += dz
 }
 export const sight = (p, o) =>
   (-(o.x - p.x) * Math.sin(p.yaw) - (o.z - p.z) * Math.cos(p.yaw)) / Math.max(0.01, len(p, o))

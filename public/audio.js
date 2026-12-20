@@ -31,7 +31,18 @@ for (const [key, n] of [
 ])
   for (let i = 1; i <= n; i++) samples[key + i] = key + i
 // 脚跟触地由服务器行走距离驱动。逼近的每个方向独立混音，心跳只取最大威胁。
-const steps = { 1: ['step', 0.71, 82], 4: ['hide', 0.62, 63], 6: ['noise', 0.53, 69], 7: ['tape', 1.31, 135] }
+const steps = {
+  0: ['metal', 0.65, 57],
+  2: ['water', 0.83, 69],
+  3: ['gear', 0.57, 48],
+  5: ['tape', 0.95, 81],
+  8: ['wood', 0.75, 58],
+  9: ['hide', 0.72, 52],
+  1: ['step', 0.71, 82],
+  4: ['hide', 0.62, 63],
+  6: ['noise', 0.53, 69],
+  7: ['tape', 1.31, 135],
+}
 const signals = {
   howl: ['wail', 0.73, 191, 78, '猎犬在嚎叫，避开视线。'],
   flinch: ['gear', 0.64, 165, 86, '它在退缩，现在绕开。'],
@@ -55,6 +66,7 @@ export class Sound {
   start() {
     if (this.ctx) {
       this.ctx.resume()
+      if (this.music?.paused) this.music.play().catch(() => {})
       return
     }
     const a = (this.ctx = new AudioContext())
@@ -75,6 +87,9 @@ export class Sound {
     this.echo.connect(this.reverb)
     this.reverb.connect(this.out)
     this.reverb.gain.value = 0.17
+    this.wind = a.createBuffer(1, a.sampleRate * 1.5, a.sampleRate)
+    const wind = this.wind.getChannelData(0)
+    for (let i = 0; i < wind.length; i++) wind[i] = Math.random() * 2 - 1
     this.music = document.createElement('audio')
     this.music.loop = true
     this.music.preload = 'auto'
@@ -107,7 +122,7 @@ export class Sound {
   volume() {
     if (!this.ctx) return
     this.out.gain.setTargetAtTime(this.options.volume / 100, this.ctx.currentTime, 0.06)
-    this.musicGain.gain.setTargetAtTime((0.33 * this.options.music) / 100, this.ctx.currentTime, 0.1)
+    this.musicGain.gain.setTargetAtTime((0.72 * this.options.music) / 100, this.ctx.currentTime, 0.1)
   }
   score(idx) {
     if (!this.ctx) return
@@ -115,6 +130,10 @@ export class Sound {
     this.speech = null
     this.field.reset()
     this.volume()
+    this.jumps = this.landings = 0
+    this.air = 0
+    this.beat = 0
+    this.scoreAt = 0
     this.index = idx
     this.next = {}
     this.cues = []
@@ -271,6 +290,73 @@ export class Sound {
         if (name) this.play(name)
     }
   }
+  gasp(gain, delay, duration, hz) {
+    const a = this.ctx,
+      src = a.createBufferSource(),
+      f = a.createBiquadFilter(),
+      amp = a.createGain(),
+      at = a.currentTime + delay
+    src.buffer = this.wind
+    f.type = 'bandpass'
+    f.Q.value = 1.12
+    f.frequency.setValueAtTime(hz, at)
+    f.frequency.exponentialRampToValueAtTime(hz * 0.49, at + duration)
+    amp.gain.setValueAtTime(0, at)
+    amp.gain.linearRampToValueAtTime(gain, at + duration * 0.26)
+    amp.gain.exponentialRampToValueAtTime(0.0001, at + duration)
+    src.connect(f).connect(amp).connect(this.out)
+    src.start(at, Math.random() * 0.24, duration)
+  }
+  // 按关卡定调的持续低音与稀疏琴音。单独走音乐总线，即使浏览器禁用媒体元素也有配乐。
+  scoreNote(hz, duration, level, delay = 0) {
+    const a = this.ctx,
+      o = a.createOscillator(),
+      env = a.createGain(),
+      now = a.currentTime + delay
+    o.type = 'triangle'
+    o.frequency.value = hz
+    env.gain.setValueAtTime(0, now)
+    env.gain.linearRampToValueAtTime(level, now + Math.min(0.32, duration * 0.14))
+    env.gain.exponentialRampToValueAtTime(0.0001, now + duration)
+    o.connect(env).connect(this.musicGain)
+    o.start(now)
+    o.stop(now + duration + 0.01)
+  }
+  actionSound(map, p, t, due) {
+    const chase = !!p.chased
+    if (t >= this.scoreAt || this.fright !== chase) {
+      const root = [55, 46.25, 65.41, 49, 51.91, 43.65, 41.2, 58.27, 61.74, 36.71][map.idx]
+      if (this.fright !== chase) this.beat = 0
+      this.fright = chase
+      const b = this.beat++,
+        melody = [0, 7, 12, 1, 8, 7, 3, -2]
+      this.scoreAt = t + (chase ? 0.39 : 2.45)
+      if (chase) {
+        this.scoreNote(root * (b % 4 === 3 ? 1.059 : 1), 0.42, 0.21)
+        this.scoreNote(root * 3, 0.24, 0.045, 0.18)
+      } else {
+        this.scoreNote(root * (b % 4 === 3 ? 0.89 : 1), 5.8, 0.11)
+        this.scoreNote(root * 4 * 2 ** (melody[(b + map.idx) % 8] / 12), 4.45, 0.046, 0.19)
+      }
+    }
+    if (this.jumps !== (p.jumps || 0)) {
+      this.jumps = p.jumps || 0
+      this.play('step', 0.43, 1.42)
+      this.gasp(0.18, 0, 0.34, 1210)
+    }
+    if (this.landings !== (p.landings || 0)) {
+      this.landings = p.landings || 0
+      this.play(map.idx === 2 ? 'water' : 'step', 0.76, 0.71)
+      this.tone(92, 0.19, 0.17, 0, 37)
+    }
+    const dt = Math.min(0.14, Math.max(0, t - (this.previous ?? t)))
+    this.previous = t
+    this.air = Math.min(1, Math.max(0, this.air + dt * (p.gait === 3 ? 0.28 : -0.14)))
+    if (this.air > 0.21 && due('pant', 1.78 - this.air * 0.87)) {
+      this.gasp(0.145 * this.air, 0, 0.45, 1340)
+      this.gasp(0.23 * this.air, 0.4, 0.62, 809)
+    }
+  }
   frame(map, p, state, t) {
     if (!this.ctx) return
     const due = (key, interval) => {
@@ -287,8 +373,10 @@ export class Sound {
       state.enemy
     this.field.frame(map, p, state, t, e, pan, due, playAt)
     if (state.paused || p.down || p.out) return
-    if (p.gait && p.hidden == null && due('step', [0, 0.58, 0.41, 0.288][p.gait])) {
-      const vol = [0, 0.095, 0.21, 0.3][p.gait],
+    this.actionSound(map, p, t, due)
+    if (state.s.rattle?.end > t && due('rattle', 0.44)) playAt('bell', state.s.rattle, 0.7, 1.75)
+    if (!p.lift && p.gait && p.hidden == null && due('step', [0, 0.58, 0.41, 0.288][p.gait])) {
+      const vol = [0, 0.12, 0.28, 0.48][p.gait],
         rate = 0.92 + Math.random() * 0.17
       this.play(map.idx === 2 ? 'water' : [5, 8].includes(map.idx) ? 'wood' : 'step', vol, rate, 0, 0, 0.33)
       if (map.idx !== 2) this.play('walk', vol * 0.5, rate, 0, 0, 0.26)
@@ -296,7 +384,7 @@ export class Sound {
     }
     if (![0, 2].includes(map.idx) && due('peer', 0.44))
       for (const q of state.players)
-        if (q.id !== p.id && q.gait && !q.down && !q.out) playAt('step', q, 0.27, 0.87)
+        if (q.id !== p.id && q.gait && !q.lift && !q.down && !q.out) playAt('step', q, 0.27, 0.87)
     if ([0, 9].includes(map.idx) && due('phone', 6.8)) {
       const dst = map.items
         .filter((o) => o.n && !state.s.done.includes(o.n))

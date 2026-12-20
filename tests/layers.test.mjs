@@ -8,7 +8,7 @@ import { noteSites, orderText } from '../public/notices.js'
 import { rowCenters, deck } from '../public/theatre.js'
 import { Game } from '../src/game.mjs'
 import { advance } from '../src/operations.mjs'
-import { readStation, checked, strength } from '../src/team.mjs'
+import { readStation, strength } from '../src/team.mjs'
 import { useFeature, environment, signals } from '../src/phenomena.mjs'
 import { choose } from './operator.mjs'
 function session(level, n = 1) {
@@ -45,12 +45,12 @@ test('各关均使用收录过的 Level 名，附原页、本站论坛和署名�
     assert.ok(l.layer.publicForum.endsWith('/level-' + l.layer.number))
     const map = layout(i),
       notes = noteSites(map)
-    assert.equal(notes.filter((n) => n.large).length, 9)
-    for (let j = -1; j < 8; j++) {
+    assert.equal(notes.filter((n) => n.large).length, 4)
+    for (let j = -1; j < map.zones.length; j++) {
       const found = notes.find((n) => n.index === j && n.large)
       assert.ok(found && found.score < 16, '入口视线不通 ' + [l.title, j])
       const text = orderText(map, j).join('')
-      assert.ok(text.length > 12 && !text.match(/undefined|NaN/))
+      assert.ok(text.length >= 8 && text.length <= 23 && !text.match(/undefined|NaN/))
       if (j >= 0)
         for (const o of map.zones[j].sites) assert.ok(notes.some((n) => n.i === o.i && n.j === o.j && !n.large))
     }
@@ -59,11 +59,11 @@ test('各关均使用收录过的 Level 名，附原页、本站论坛和署名�
   }
   t.diagnostic(total + ' 个可站立格，' + posted + ' 个纸面线索位置')
 })
-test('八道分区闸逐段限制可达范围。每区入口、装置与末端出口均可步行到达', () => {
+test('三处调查地点逐段限制可达范围。每区入口、装置与末端出口均可步行到达', () => {
   for (let i = 0; i < 10; i++) {
     const m = layout(i)
-    assert.equal(m.zones.length, 8)
-    for (let n = -1; n < 8; n++) {
+    assert.equal(m.zones.length, 3)
+    for (let n = -1; n < m.zones.length; n++) {
       m.setStage(n)
       const go = flood(m, m.spawn)
       const within = (o) => go.seen[o.j * m.w + o.i] === go.epoch
@@ -71,14 +71,14 @@ test('八道分区闸逐段限制可达范围。每区入口、装置与末端�
         assert.equal(within(z.gate), z.no <= n)
         for (const o of z.sites) assert.equal(within(o), z.no <= n)
       }
-      assert.equal(within(m.exit), n === 7)
+      assert.equal(within(m.exit), n === m.zones.length - 1)
     }
     const tasks = new Set(m.zones.map((z) => z.task.type))
-    assert.equal(tasks.size, 8)
+    assert.equal(tasks.size, 3)
     for (const z of m.zones) assert.equal(z.sites.length, z.task.labels.length)
   }
 })
-test('相邻接缝可双向切出，池水随深浅改变，宁静区不刷实体', () => {
+test('相邻接缝可双向切出，池水随深浅改变，所有层会出现追兵', () => {
   const g = session(0, 2),
     p = g.players[0]
   sector(g, 0)
@@ -90,9 +90,9 @@ test('相邻接缝可双向切出，池水随深浅改变，宁静区不刷实�
   assert.equal(first.id, other.pair)
   assert.ok(p.splice > 0.5)
   for (let i = -1; i <= 8; i++) {
-    assert.equal(threatPresent(0, i), false)
-    assert.equal(threatPresent(2, i), false)
-    for (const idx of [3, 5, 8, 9]) assert.equal(threatPresent(idx, i), false)
+    assert.equal(threatPresent(0, i), true)
+    assert.equal(threatPresent(2, i), true)
+    for (const idx of [3, 5, 8, 9]) assert.equal(threatPresent(idx, i), true)
     for (const idx of [1, 4, 6, 7]) assert.equal(threatPresent(idx, i), true)
   }
   const pool = session(2),
@@ -183,38 +183,24 @@ test('Level 74 有二十排座位与八处侧门。Level 6 的灯键只能切换
   assert.equal(p.sonar, false)
   assert.equal(p.light, false)
 })
-test('每位玩家都要校验接通点，等待可被断线或补齐读数解除。中途加入下一分区起参加', () => {
+test('接通结果全队共享，其他队员无需返回同一设备签到', () => {
   const g = session(0, 2),
     [a, b] = g.players
   advance(g)
-  const z = g.map.zones[0]
-  g.state.field.used = [0, 1, 2]
-  for (const site of z.sites) {
-    setup(g, site, a)
+  for (const o of g.map.zones[0].sites) {
+    setup(g, o, a)
     readStation(g, a)
   }
-  assert.equal(checked(g), false)
+  assert.equal(b.scan, 0)
+  assert.equal(a.scan, 7)
   advance(g)
-  assert.ok(g.state.waiting)
-  assert.equal(g.state.stage, 0)
-  const c = g.add('后来者')
-  g.input(c, { type: 'ready', level: 0 })
-  assert.ok(c.visitor)
-  for (const site of z.sites) {
-    setup(g, site, b)
-    readStation(g, b)
-  }
-  g.tick(1 / 30)
   assert.equal(g.state.stage, 1)
-  assert.equal(c.visitor, false)
-  assert.ok(g.players.every((p) => p.scan === 0))
-  g.state.field.used = [0, 1, 2]
-  a.scan = 7
-  b.scan = 7
+  assert.ok(!g.state.waiting)
+  const c = g.add('新队员')
+  assert.ok(c.visitor)
+  g.input(c, { type: 'ready', level: 0 })
   advance(g)
-  assert.ok(g.state.waiting)
-  g.drop(c.id)
-  assert.equal(g.state.stage, 2)
+  assert.equal(c.visitor, false)
 })
 test('多人存在独立追踪目标和共享闪光冷却。单路休眠不冻结其他实体', () => {
   const g = session(1, 4)
@@ -245,26 +231,26 @@ test('断线恢复能重建随机读数、倒计时、现场电路、冷却与�
     setup(g, z.sites[0])
     g.input(p, { type: 'use', level: i })
     g.input(p, { type: 'pulse', level: i })
-    for (let j = 0; j < 180 && !g.state.field.used.length; j++) {
+    for (let j = 0; j < 180 && g.state.stage === z.no; j++) {
       g.time += 0.21
       const value = choose(z.task, g.state.field.work[0], g.time)
       if (value) g.input(p, { type: 'solve', level: i, id: z.sites[0].id, value })
     }
-    assert.deepEqual(g.state.field.used, [0])
+    assert.equal(g.state.stage, z.no + 1)
     const saved = JSON.parse(JSON.stringify(record(g.snapshot())))
     const copy = new Game({ level: i, save: saved, solo: true })
     const resumed = copy.add('续接')
     assert.ok(len(p, resumed) < 0.45)
     assert.equal(g.answer, copy.answer)
-    assert.equal(copy.state.stage, z.no)
+    assert.equal(copy.state.stage, z.no + 1)
     assert.deepEqual(copy.state.field, g.state.field)
     assert.ok(saved.charge > 0)
     assert.equal(resumed.capacitor, saved.charge)
-    assert.equal(copy.map.getStage(), z.no)
+    assert.equal(copy.map.getStage(), z.no + 1)
     const legacy = { ...saved, rev: 2, field: { ...saved.field, dials: [9, 2, 3], bank: [] }, remaining: 83 }
     const migrated = new Game({ level: i, save: legacy })
-    assert.equal(migrated.state.stage, z.no)
-    assert.deepEqual(migrated.state.field.used, [0])
+    assert.equal(migrated.state.stage, Math.floor((3 * saved.stage) / 8))
+    assert.deepEqual(migrated.state.field.used, [])
     assert.equal(migrated.state.deadline, 0)
     if (i === 6) {
       const timed = new Game({ level: i, save: { ...legacy, stage: -1, anchor: -1, done: [1] } })
@@ -280,7 +266,7 @@ test('Level 35 躲车退到柱子侧面后仍能重算通路和追击目标', ()
   map.setStage(3)
   const p = { x: 235.3, z: 182.49388881157654 }
   assert.ok(map.wall(90, 70) && !map.collision(p.x, p.z) && walkable(map, p.x, p.z))
-  const target = map.zones[3].sites[3]
+  const target = map.zones[0].sites[0]
   const out = path(map, p, target),
     back = path(map, target, p, true)
   assert.ok(out?.length > 40 && back?.length > 40)
@@ -322,7 +308,7 @@ test('Level 74 送电才允许拉铜环。两人各自从末站返场，绕过�
   assert.equal(events.at(-1).sfx, 'lock')
   assert.ok(!first.out)
   m.setStage(8)
-  g.state.stage = 8
+  g.state.stage = g.map.zones.length
   g.state.open = true
   for (const p of [first, second]) {
     use(p, m.exit)
@@ -350,8 +336,8 @@ test('Level 35 末站停车异变会避开站立、倒地、复活点与追逐�
   q.down = 3
   r.safe = here(2)
   Object.assign(g.enemy, here(3))
-  sector(g, 7)
-  g.state.anchor = m.zones[7].sites[1].id
+  sector(g, 2)
+  g.state.anchor = m.zones[2].sites[0].id
   advance(g)
   assert.ok(g.state.open)
   const except = g.state.fleet.except
@@ -392,12 +378,12 @@ test('Level 0 末站的切出接缝与实际出口同一坐标，只有同区折
 })
 test('墙面监看、剧院海报、售卖机和浮雕避开所有线索，柜体占地不穿可行走中心', () => {
   for (const [index, props] of [
-    [1, { screen: 8 }],
-    [4, { screen: 8, pulse: 16 }],
-    [5, { screen: 8 }],
-    [7, { face: 24 }],
-    [8, { poster: 24, corn: 16 }],
-    [9, { tempt: 8 }],
+    [1, { screen: 3 }],
+    [4, { screen: 3, pulse: 6 }],
+    [5, { screen: 3 }],
+    [7, { face: 9 }],
+    [8, { poster: 9, corn: 6 }],
+    [9, { tempt: 3 }],
   ]) {
     const m = layout(index)
     const displays = m.features.list.filter((a) => a.prop),

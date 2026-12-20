@@ -32,7 +32,7 @@ for os in Linux Windows; do
   game="DeadAir-$version-$os-x64"
   dest="$stage/$game"
   mkdir -p "$dest"/{runtime,node_modules}
-  cp -a public src tests scripts docs package*.json launch.mjs server.mjs README.md CREDITS.md "$dest/"
+  cp -a public src desktop tests scripts docs package*.json launch.mjs server.mjs README.md CREDITS.md "$dest/"
   cp -a node_modules/ws "$dest/node_modules/"
   if [[ "$os" == Linux ]]; then
     cp -a 启动游戏.sh "$dest/"
@@ -45,7 +45,7 @@ for os in Linux Windows; do
     tar -cf - -C "$stage" "$game" | gzip -4 > "$stage/$game.tar.gz"
     mv "$stage/$game.tar.gz" "dist/$game.tar.gz"
   else
-    cp -a 启动游戏.cmd "$dest/"
+    cp -a 打包游戏.cmd 启动游戏.cmd "$dest/"
     cp 启动游戏.cmd "$dest/Start.cmd"
     for part in node.exe LICENSE; do
       unzip -p "$cache/node-$node_version-win-x64.zip" "node-$node_version-win-x64/$part" > "$dest/runtime/$part"
@@ -69,6 +69,6 @@ done
 (
   cd dist
   artifacts=("DeadAir-$version-Linux-x64.tar.gz" "DeadAir-$version-Windows-x64.zip")
-  if [[ -f "失频-2.3-追逐实机片段.mp4" ]]; then artifacts+=("失频-2.3-追逐实机片段.mp4"); fi
+  if [[ -f "失频-2.4-行动实机片段.mp4" ]]; then artifacts+=("失频-2.4-行动实机片段.mp4"); fi
   sha256sum "${artifacts[@]}" | tee SHA256SUMS.txt
 )

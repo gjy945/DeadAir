@@ -96,17 +96,6 @@ void main(){
   float tear=smoothstep(.969,.999,1.-st.y)*(.25+.75*panic);
   vec2 uv=.5+(st-.5)*(1.-tape*.039*(1.6-r*.76));
   uv.x+=tape*(weave+.0024*tear*rowNoise)+roll*(st.y-.5);
-  if(rewind>.001){
-    float tracking=fract(st.y*.83+clock*.39);
-    float drag=1.-smoothstep(.0,.067,abs(tracking-.48));
-    uv.x+=drag*rewind*(.022+.009*rowNoise);
-    uv.y+=rewind*.002*rowNoise;
-  }
-  if(seam>.01){
-    float fault=jitter(vec2(floor(st.y*27.),tick));
-    uv.x+=pow(seam,1.5)*(.017*(fault-.5)+.23*step(.83,fault));
-    uv.y=fract(uv.y+seam*seam*.53);
-  }
   vec3 value=texture2D(frame,uv).rgb;
   vec2 ca=(pixel*v*(.68*r+.24)+pixel*vec2(.84,0.))*tape;
   vec3 a=texture2D(frame,uv+ca).rgb,b=texture2D(frame,uv-ca).rgb;
@@ -211,8 +200,9 @@ void main(){
     pitch+=vec3(.003,.005,.006)+(.017+.037*tape)*noise+.025*clump*tape;
     value=mix(pitch,value,reveal);
   }
+  value*=1.-rewind*.045*rowNoise;
   if(seam>.001){
-    value=mix(value,vec3(noise+.3),seam*(.41+.47*step(.87,rowNoise)));
+    value=mix(value,vec3(noise+.3),seam*(.10+.09*step(.87,rowNoise)));
   }
   if(strain>.001){
     float pressure=smoothstep(.04,1.47,r)*strain;

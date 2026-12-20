@@ -131,6 +131,8 @@ try {
   await wait(() => game.players.every((p) => p.ready), '读带')
   assert.equal(game.idx, 4)
   console.log('四浏览器已同时读入', layers[game.idx].label, await a.evaluate(card))
+  await a.keyboard.press('f')
+  await wait(() => game.players[0].bag[0] === 'lamp', '拾取手电')
   const x = game.players[1].x,
     z = game.players[1].z
   await Promise.all(others.map((p) => p.keyboard.down('w')))
@@ -142,9 +144,9 @@ try {
   await d.keyboard.up('w')
   assert.ok(Math.abs(game.players[1].x - x) < 0.5)
   await c.keyboard.press('c')
-  await d.keyboard.press('f')
-  await wait(() => game.players[2].low && game.players[3].light, '蹲行和手电')
-  await b.keyboard.press('q')
+  await a.mouse.click(410, 235, { button: 'right' })
+  await wait(() => game.players[2].low && game.players[0].light, '蹲行和手电')
+  await b.keyboard.press('v')
   await Promise.all(
     [a, c, d].map((p) => p.waitForFunction(() => document.querySelector('#party').innerText.includes('老魏'))),
   )
@@ -154,12 +156,32 @@ try {
   await pause(300)
   await take(a, 'four-map')
   await a.keyboard.up('Tab')
+  // 用缩短的倒地倒计时隔离观战逻辑，切换镜头仍然使用键盘。
+  const fallen = game.players[0]
+  for (const q of game.players) Object.assign(q, { immune: 30, down: 0 })
+  fallen.down = 0.18
+  await wait(() => fallen.spectator, '救援超时')
+  const target = () => a.locator('#status').innerText()
+  await a.waitForFunction(() => document.querySelector('#status').innerText.includes('观战'))
+  const original = await target()
+  await a.keyboard.press('e')
+  await a.waitForFunction(
+    (v) =>
+      document.querySelector('#status').innerText.includes('观战') &&
+      !document.querySelector('#status').innerText.includes(v),
+    original,
+  )
+  await pause(400)
+  await take(a, 'spectate')
+  console.log(original, '切换', await target())
+  await a.keyboard.press('q')
+  await a.waitForFunction((v) => document.querySelector('#status').innerText.includes(v), original)
   await a.close()
   await wait(() => game.players.length === 3 && game.host === game.players[0].id, '房主移交')
   const e = await launch(code, '补线员')
   await enter(e)
   await wait(() => game.players.length === 4 && game.players.at(-1).ready, '新玩家补位')
-  await e.keyboard.press('q')
+  await e.keyboard.press('v')
   await b.waitForFunction(() => document.querySelector('#party').innerText.includes('补线员'))
   await Promise.all([b, c, d, e].map((p) => p.close()))
   await wait(() => rooms.size === 0, '空房回收')

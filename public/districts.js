@@ -1,5 +1,5 @@
 import { caseTask } from './cases.js'
-// 一层由原始进线厅和八个实体分区拼接。所有端使用相同的整数种子，过门时无需切场景。
+// 一层由原始进线厅和三处相关现场拼接。所有端使用相同的整数种子，过门时无需切场景。
 const locations = [
   '挂号台|长途候接厅|证件快照室|通宵邮局|分拣大厅|空白地址库|总值班室|退信处',
   '交接间|电缆竖井|模拟交换场|绝缘试验室|载波台|接地母线|测量架|备用总配线架',
@@ -45,7 +45,7 @@ const profiles = [
   'hall cells stacks gallery plant office cells theatre',
   'gallery counter stacks cells office plant counter ward',
 ]
-const side = [6, 7, 7, 7, 8, 8, 8, 8, 8, 9]
+const side = [6, 6, 7, 7, 7, 7, 7, 7, 7, 7]
 export function rng(seed) {
   return () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
@@ -65,7 +65,7 @@ export function plan(idx, source) {
     span = n * step
   const h = source.length,
     w = source[0].length,
-    route = routes[idx % routes.length]
+    route = routes[idx % routes.length].slice(0, 3)
   const width = w + span * (Math.max(...route.map((i) => i % 4)) + 1),
     height = span * (1 + Math.floor(Math.max(...route) / 4)) + 1
   const floor = Array.from({ length: height }, () => Array(width).fill('#'))
@@ -233,7 +233,8 @@ export function plan(idx, source) {
       const p = take(x + (u ? 0.75 : 0.25) * span, y + (v ? 0.75 : 0.25) * span, 'J')
       field.set(p.j * width + p.i, { sector: z.no, site: k, label: t.labels[k], s: 'Z' + z.no + '-' + k })
     }
-    if (z.no === 7) take(x + (1 - xo * 0.79 - 0.11) * span, y + (1 - yo * 0.79 - 0.11) * span, 'X')
+    if (z.no === zones.length - 1)
+      take(x + (1 - xo * 0.79 - 0.11) * span, y + (1 - yo * 0.79 - 0.11) * span, 'X')
     for (let a = 0; a < 3; a++)
       for (let b = 0; b < 3; b++) {
         take(x + ((a + 0.45 + r() * 0.18) * span) / 3, y + ((b + 0.4 + r() * 0.25) * span) / 3, 'H', 4)
@@ -270,12 +271,15 @@ export function plan(idx, source) {
 }
 
 // 只保存最近一次交互及分区进度，不持久化玩家坐标或怪物目标。
-export function record(state) {
+export function record(state, id = state.host) {
   const { s, level, t, elapsed, deaths } = state
   const { stage, done, anchor, power, clocks, nonce, field, deadline } = s
   const { used } = field
   return {
-    rev: 3,
+    rev: 4,
+    kit: state.players
+      ?.filter((p) => p.id === id)
+      .map(({ bag, slot, taken }) => ({ bag: bag?.slice(), slot, taken }))[0],
     waiting: s.waiting,
     charge: Math.max(0, (s.charge || 0) - t),
     doors: s.doors,

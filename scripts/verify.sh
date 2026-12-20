@@ -25,11 +25,12 @@ with ZipFile(zipfile) as z:
 w=base/zipfile.stem
 l=base/f"DeadAir-{version}-Linux-x64"
 assert (w/'启动游戏.cmd').read_bytes() == (w/'Start.cmd').read_bytes() == Path('启动游戏.cmd').read_bytes()
+assert (w/'打包游戏.cmd').read_bytes() == Path('打包游戏.cmd').read_bytes()
 assert (l/'启动游戏.sh').read_bytes() == Path('启动游戏.sh').read_bytes()
 for bundle,cache,binary in ((l,"linux","node"),(w,"windows","node.exe")):
     assert sha256((bundle/'runtime'/binary).read_bytes()).hexdigest()=={'linux':'243fd8938011479f41b3de101842150fa990f33fbbb3f7aabd330857f2d79e1d','windows':'923a41f268ab49ede2e3363fbdd9e790609e385c6f3ca880b4ee9a56a8133e5a'}[cache]
     assert (bundle/'runtime'/'LICENSE').stat().st_size>130000
-    for s in ['public', 'src', 'scripts', 'docs', 'tests', 'node_modules/ws']:
+    for s in ['public', 'src', 'scripts', 'desktop', 'docs', 'tests', 'node_modules/ws']:
         for f in Path(s).rglob('*'):
             if f.is_file(): assert f.read_bytes()==(bundle/f).read_bytes(), str(f)
     for f in ['server.mjs','launch.mjs','README.md','CREDITS.md','package.json','package-lock.json']:

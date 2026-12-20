@@ -1,10 +1,10 @@
 // 六层停车楼的回转道在平面图上展开。车位只落在最后一段，保留疏散通道。
-const decks = ['B2', 'B1', 'B1', '1F', '2F', '2F', '3F', 'RF']
+const decks = ['B2', '1F', 'RF']
 export function garageDeck(map, i, j) {
   return decks[map.district(i, j)?.no] || 'B2'
 }
 export function parking(map, cell) {
-  const z = map.zones[7],
+  const z = map.zones.at(-1),
     { w, blocked, at } = map
   const spots = [],
     occupied = new Int16Array(w * map.h)
@@ -89,7 +89,9 @@ export function parking(map, cell) {
       x1 = Math.max(lane.x, ex),
       z0 = Math.min(lane.z, ez),
       z1 = Math.max(lane.z, ez)
-    return !spots.some((q) => q.on && q.x >= x0 - 3.37 && q.x <= x1 + 3.37 && q.z >= z0 - 2.07 && q.z <= z1 + 2.07)
+    return !spots.some(
+      (q) => q.on && q.x >= x0 - 3.37 && q.x <= x1 + 3.37 && q.z >= z0 - 2.07 && q.z <= z1 + 2.07,
+    )
   }
   return { spots, occupied, setFleet, safeSpawn, laneClear }
 }

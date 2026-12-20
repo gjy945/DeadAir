@@ -1,3 +1,5 @@
+import { sequence } from '../public/story.js'
+import { supplies, focusItem } from '../public/supplies.js'
 // 与网络客户端共用的操作器。只消费公开快照与平面图，用 keys、use、pulse、solve 做决策。
 // 不改坐标、寻路结果、敌人计时器、机关状态或关卡数据。
 import { column, rapCount } from '../public/night.js'
@@ -81,7 +83,7 @@ export class Expedition {
     if (this.phase !== key) {
       this.phase = key
       if (s.open) this.choice = map.exit
-      else if (z) this.choice = s.waiting ? z.sites[f.used.at(-1)] : selectSite(z, f, who, map)
+      else if (z) this.choice = s.waiting ? z.sites[f.used.at(-1)] : selectSite(z, f, who, map, s.nonce)
       else if (this.tapes && !(frame.tapes & (1 << i))) this.choice = map.items.find((q) => q.s === 'D')
       else {
         const n = orders[i].find((k) => !s.done.includes(k))
@@ -224,6 +226,12 @@ export class Expedition {
         const role = z?.task.type
         if (role === 'negative' && (!p.action || t - p.action.at < 1.75)) continue
         if (role === 'tide' && column(t, o.site) > 0.23) continue
+        if (role === 'bleach' && !p.bag.includes('lamp')) {
+          const lamp = supplies(map).find((a) => a.zone === o.sector && a.kind === 'lamp')
+          send(p, 'keys', { yaw: face(lamp), pitch: -0.8 })
+          send(p, 'pick', { pick: lamp.id })
+          continue
+        }
         if (role === 'bleach' && p.light === (p.action?.id === o.id)) {
           send(p, 'light')
           a.act = t + 0.22

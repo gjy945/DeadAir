@@ -1,3 +1,5 @@
+import { firstPerson } from './first-person.js'
+import { furnish } from './loot.js'
 import { statusLight } from './instruments.js'
 import { echoFoot, incidentAt, wave, encounters } from './night.js'
 import { billPhotos } from './carnival.js'
@@ -15,7 +17,7 @@ import * as T from './vendor/three.module.min.js'
 import { lighting, surfaces, random } from './surfaces.js'
 import { technician } from './technician.js'
 import { waterDepth } from './features.js'
-import { len, clear } from './levels.js'
+import { len, clear, walkable } from './levels.js'
 
 import { Optics, matchOutput } from './optics.js'
 
@@ -272,6 +274,8 @@ export class World {
     const furniture = (this.furniture = new Furniture(this))
     this.stream = new Stream(this)
     this.stream.update(from, 0, map.getStage(), true)
+    this.stock = furnish(scene, map)
+    this.own = firstPerson(scene, tex, glowTexture())
     this.enemy = model(scene, tex, u)
     this.suspense = 0
     this.beacon = new T.Group()
@@ -346,6 +350,7 @@ export class World {
     const { u, camera: cam, scene, env, renderer, map } = this
     this.stream.update(p, dt, state.s.stage ?? map.getStage())
     this.furniture?.update(p)
+    this.stock(p, state.s, t)
     const k = 1 - Math.exp(-12 * dt),
       lunge = !!species[map.idx] && options.motion && t < this.caughtUntil
     this.theatre?.(p, state.s, t)
@@ -406,8 +411,38 @@ export class World {
       cam.position.z = o.z + Math.cos(o.rot) * 0.63
     }
     const filming = this.handheld.sample(cam, p, t, dt, options, lunge, danger)
+    if (p.hidden == null && !p.down && !lunge) {
+      cam.position.y += p.lift || 0
+      const lean = p.lean || 0
+      let offset = 0
+      for (let i = 1; lean && i <= 9; i++) {
+        const a = i * 0.055 * lean
+        if (!walkable(map, p.x + Math.cos(p.yaw) * a, p.z - Math.sin(p.yaw) * a, 0.115, p.low)) break
+        offset = a
+      }
+      cam.position.x += Math.cos(p.yaw) * offset
+      cam.position.z -= Math.sin(p.yaw) * offset
+      cam.rotation.z -= offset * 0.29
+    }
     if (map.idx === 2) cam.position.y -= waterDepth(p.x, p.z)
     if (map.idx === 8) cam.position.y += deck(p.x, p.z)
+    if (p.spectating) {
+      // 从被观战者肩后做逐步防碰撞检测。隔墙的房间不能通过观战看到。
+      const yaw = p.yaw
+      let d = 0
+      for (let k = 1; k <= 33; k++) {
+        const x = p.x + Math.sin(yaw) * k * 0.08,
+          z = p.z + Math.cos(yaw) * k * 0.08
+        if (!walkable(map, x, z, 0.18, false) || !clear(map, p, { x, z })) break
+        d = k * 0.08
+      }
+      this.orbit = p.id !== this.watchId ? d : Math.min(d, (this.orbit || 0) + dt * 4)
+      this.watchId = p.id
+      cam.position.x = p.x + Math.sin(yaw) * this.orbit
+      cam.position.z = p.z + Math.cos(yaw) * this.orbit
+      cam.position.y = Math.min(2.33, cam.position.y + 0.4 + 0.11 * this.orbit)
+      cam.rotation.set(-0.245, yaw, 0, 'YXZ')
+    } else this.watchId = null
     filming.pressure = this.suspense
     if (options.motion && !lunge && !options.focus) {
       cam.rotation.z += this.suspense * 0.009 * Math.sin(t * 5.6 + Math.sin(t * 2))
@@ -455,11 +490,13 @@ export class World {
       m.update(q, cam, t, dt)
       m.root.position.y = map.idx === 8 ? deck(q.x, q.z) : 0
     }
-    const fov = lunge
+    const goalFov = lunge
       ? Math.max(67, options.fov)
       : options.focus
         ? Math.max(16, options.fov * 0.286)
         : options.fov + (options.motion ? (p.gait === 3 ? 5 : 0) + this.suspense * 3.6 : 0)
+    const fov = (this.smoothFov =
+      (this.smoothFov ?? goalFov) + (goalFov - (this.smoothFov ?? goalFov)) * (1 - Math.exp(-dt * 10)))
     for (const sheet of this.notes || []) {
       const dist = cam.position.distanceTo(sheet.pos)
       sheet.node.visible = dist < 24
@@ -510,8 +547,8 @@ export class World {
     this.motes.position.set(p.x + Math.sin(t * 0.18), 1.73 + Math.sin(t * 0.29) * 0.42, p.z)
     this.motes.rotation.y = t * 0.013
     this.motes.material.opacity = p.light ? 0.28 : dark ? 0.022 : 0.075
-    this.torch.position.copy(cam.position)
-    this.torch.target.position.copy(cam.position).add(aim)
+    this.torch.position.copy(cam.position).addScaledVector(aim, p.spectating ? 0 : 0.34)
+    this.torch.target.position.copy(cam.position).addScaledVector(aim, 4)
     this.torch.visible = map.idx !== 9 && (!!p.light || !!(p.flash && options.flicker))
     for (const g of this.glows)
       g.visible = cam.position.distanceToSquared(g.position) < 460 && (!g.userData.fixture || dark < 0.5)
@@ -581,10 +618,11 @@ export class World {
         (p.flash > 0 && options.flicker ? p.flash * 34 : 0) +
         Math.min(30, Math.max(1.7, Math.pow(distToEnemy - 0.31, 2) * 2.27))
     }
+    this.own(p, cam, t, dt, options, map.idx === 8 ? deck(p.x, p.z) : map.idx === 2 ? -waterDepth(p.x, p.z) : 0)
     u.beamCount.value = 0
     for (const q of state.players)
-      if (q.id !== p.id && map.idx !== 0 && map.idx !== 2) {
-        if (q.light && q.ready && !q.down && !q.out && len(q, p) < 20 && clear(map, p, q)) {
+      if (q.id !== p.id || p.spectating) {
+        if (q.id !== p.id && q.light && q.ready && !q.down && !q.out && len(q, p) < 20 && clear(map, p, q)) {
           const j = u.beamCount.value++
           u.peers.value[j].set(q.x, q.low ? 0.95 : 1.38, q.z)
           u.rays.value[j].set(
@@ -602,7 +640,7 @@ export class World {
         peer.update(q, cam, t, dt)
         // 擦身时相机不穿入队友的头盔、收录机和肩部。
         if (!q.down && len(cam.position, peer.root.position) < 0.544) peer.root.visible = false
-        if (map.idx === 8) peer.root.position.y = deck(q.x, q.z)
+        peer.root.position.y = (q.lift || 0) + (map.idx === 8 ? deck(q.x, q.z) : 0)
       }
     for (const [id, m] of this.actors)
       if (!state.players.some((q) => q.id === id)) {
@@ -615,20 +653,37 @@ export class World {
     this.rig.update(p, lead, t, dt, options)
     this.circuit?.update(p, t, dt, options)
     if (this.rt && options.quality >= 0.8) {
-      const mc = this.mirror
-      mc.copy(cam)
-      mc.position.y *= -1
-      mc.up.set(0, -1, 0)
-      mc.lookAt(mc.position.x + aim.x, mc.position.y - aim.y, mc.position.z + aim.z)
-      mc.updateMatrixWorld()
-      u.mirrorVP.value.multiplyMatrices(mc.projectionMatrix, mc.matrixWorldInverse)
-      for (const f of this.stream.floors) f.visible = false
-      u.mirrorTex.value = null
-      renderer.setRenderTarget(this.rt)
-      renderer.render(scene, mc)
-      renderer.setRenderTarget(null)
-      for (const f of this.stream.floors) f.visible = true
-      u.mirrorTex.value = this.rt.texture
+      // 旅馆地毯和医院地板的漫反射较强。复用上一帧的投影矩阵和反射纹理，快速转头时实时刷新。
+      const refresh =
+        map.idx === 2 ||
+        this.ultra ||
+        !u.mirrorTex.value ||
+        t < this.mirrorTime ||
+        t - this.mirrorTime >= 1 / 30 ||
+        (this.mirror.position.x - cam.position.x) ** 2 +
+          (this.mirror.position.z - cam.position.z) ** 2 +
+          (this.mirror.position.y + cam.position.y) ** 2 >
+          0.09 ||
+        !this.mirrorDirection ||
+        aim.dot(this.mirrorDirection) < 0.998
+      if (refresh) {
+        this.mirrorTime = t
+        ;(this.mirrorDirection ??= new T.Vector3()).copy(aim)
+        const mc = this.mirror
+        mc.copy(cam)
+        mc.position.y *= -1
+        mc.up.set(0, -1, 0)
+        mc.lookAt(mc.position.x + aim.x, mc.position.y - aim.y, mc.position.z + aim.z)
+        mc.updateMatrixWorld()
+        u.mirrorVP.value.multiplyMatrices(mc.projectionMatrix, mc.matrixWorldInverse)
+        for (const f of this.stream.floors) f.visible = false
+        u.mirrorTex.value = null
+        renderer.setRenderTarget(this.rt)
+        renderer.render(scene, mc)
+        renderer.setRenderTarget(null)
+        for (const f of this.stream.floors) f.visible = true
+        u.mirrorTex.value = this.rt.texture
+      }
       u.wet.value =
         map.idx === 2 ? (state.s.open ? 0.16 + state.s.signal * 0.187 : 0.91) : map.idx === 4 ? 0.26 : 0.32
     } else u.wet.value = 0

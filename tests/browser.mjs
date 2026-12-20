@@ -1,5 +1,5 @@
 // 集成测试使用独立临时服务。长距离移动已由 game.test 覆盖，本脚本直接把测试角色放到各台设备前，
-// 再从真实浏览器按 E、解谜、切层和检查 WebGL。运行版本不暴露调试接口。
+// 再从真实浏览器按 F、解谜、切层和检查 WebGL。运行版本不暴露调试接口。
 import { chromium } from 'playwright-core'
 import { choose, toKey } from './operator.mjs'
 import { column, rapCount } from '../public/night.js'
@@ -79,16 +79,23 @@ try {
     me = g.players[0]
   assert.ok(g.solo)
   await a.waitForFunction(() => window.decodedClips === 36)
+  const lamp = async () => {
+    await a.mouse.down({ button: 'right' })
+    await a.mouse.up({ button: 'right' })
+    await delay(310)
+  }
+  await a.keyboard.press('f')
+  await until(() => me.bag[0] === 'lamp', '拾取手电')
   const start = { x: me.x, z: me.z }
   await a.keyboard.down('w')
   await until(() => len(start, me) > 0.6, 'W 前进')
   await a.keyboard.up('w')
-  await a.keyboard.press('f')
+  await lamp()
   await until(() => me.light, '手电')
   await a.keyboard.press('c')
   await until(() => me.low, '蹲行')
   await a.keyboard.press('c')
-  await a.keyboard.press('f')
+  await lamp()
   await a.keyboard.down('Tab')
   await a.locator('#chart').waitFor({ state: 'visible' })
   await shot(a, 'map')
@@ -114,7 +121,13 @@ try {
     // 合成相对鼠标输入，以服务端收到的朝向验证视角。
     if (!(await a.evaluate(() => !!document.pointerLockElement))) await a.locator('#view').click()
     await a.evaluate(
-      (dx) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx })),
+      (dx) => {
+        while (dx) {
+          const n = Math.max(-100, Math.min(100, dx))
+          document.dispatchEvent(new MouseEvent('mousemove', { movementX: n }))
+          dx -= n
+        }
+      },
       Math.round((me.yaw - yaw) / 0.0022),
     )
     await until(() => Math.cos(me.yaw - yaw) > 0.98, '朝向 ' + s)
@@ -122,7 +135,7 @@ try {
     await delay(195)
     const type = o.kind === 'field' && g.map.zones[o.sector].task.type
     const press = async () => {
-      await a.keyboard.press('e')
+      await a.keyboard.press('f')
       await delay(370)
     }
     if (type === 'negative') {
@@ -130,10 +143,10 @@ try {
       await delay(2000)
     }
     if (type === 'bleach') {
-      if (!me.light) await a.keyboard.press('f')
+      if (!me.light) await lamp()
       await delay(240)
       await press()
-      await a.keyboard.press('f')
+      await lamp()
       await delay(240)
     }
     if (type === 'knock') {
@@ -143,16 +156,16 @@ try {
       for (let k = 1; k < count; k++) await press()
     }
     if (type === 'tide') await until(() => column(g.time, o.site) < 0.21, '潮位')
-    await a.keyboard.press('e')
+    await a.keyboard.press('f')
     if (type === 'negative') {
-      await delay(120)
+      await delay(390)
       await a.keyboard.up('r')
     }
     if (type === 'knock') await delay(1050)
-    await delay(330)
+    await delay(485)
   }
   const orders = [
-    [1, 2, 3],
+    [1],
     [1, 2, 3],
     [2, 1, 3],
     [1, 2, 3],
@@ -189,8 +202,8 @@ try {
       }
       if (i === 7) {
         for (let r = 1; r < [3, 4, 3][key - 1]; r++) {
-          await a.keyboard.press('e')
-          await delay(250)
+          await a.keyboard.press('f')
+          await delay(360)
         }
       }
     }
@@ -226,7 +239,7 @@ try {
         z = g.map.zones[n],
         task = z.task,
         f = g.state.field
-      const o = selectSite(z, f, me, g.map)
+      const o = selectSite(z, f, me, g.map, g.state.nonce)
       const prev = f.used.length
       if (me.low) {
         await a.keyboard.press('c')
@@ -295,12 +308,16 @@ try {
   await until(() => room.players.every((p) => p.ready), '两台浏览器都准备好')
   assert.equal(room.idx, 4)
   room.sleep = 10000
-  Object.assign(room.players[1], { z: room.players[0].z - 2.63, yaw: Math.PI })
-  await b.keyboard.press('q')
+  await b.keyboard.press('v')
   await a.waitForFunction(() => document.querySelector('#party').innerText.includes('乙'))
   await b.keyboard.press('f')
+  await until(() => room.players[1].bag[0] === 'lamp', '队友拾取手电')
+  await b.mouse.down({ button: 'right' })
+  await b.mouse.up({ button: 'right' })
   await until(() => room.players[1].light, '队友手电同步')
-  await delay(550)
+  await b.keyboard.down('w')
+  await delay(780)
+  await b.keyboard.up('w')
   await shot(a, 'coop')
   await b.close()
   await until(() => room.players.length === 1, '断开清理')

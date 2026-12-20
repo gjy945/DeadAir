@@ -1,7 +1,6 @@
 import { len, clear, tile, point } from '../public/levels.js'
 
-// 每个携带接收机入场的队员都要实际走到已接通的站点，仪表在近距离自动校验。
-// 中途接入者从下一分区参加校验。已接到的读数随玩家保留，死亡不重复刷点。
+// 图纸记录队员去过的位置，只用于展示与安全点。机关结果在房间内共享。
 export function beginSurvey(g) {
   const s = g.state
   s.waiting = false
@@ -21,11 +20,6 @@ export function readStation(g, p) {
       if (!g.solo && g.players.length > 1) p.safe = point(a.i, a.j)
     }
   }
-}
-export function checked(g) {
-  if (g.solo || g.players.length <= 1) return true
-  const { used } = g.state.field
-  return g.players.every((p) => p.visitor || used.every((n) => (p.scan >> n) & 1))
 }
 export function strength(g) {
   return Math.max(0, g.players.filter((p) => p.ready && !p.out).length - 1)

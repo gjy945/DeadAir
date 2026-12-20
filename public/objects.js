@@ -30,7 +30,7 @@ export function objectLocations(env) {
     const facing = map.at(i, j + 1) === '#' || (map.at(i, j - 1) !== '#' && random(i, j, 10) > 0.6) ? pi : 0
     const u = random(i, j, 61)
     const wall = map.district(i, j)
-    const dim = idx === 5 && wall?.no >= 4 ? 0.65 : 1
+    const dim = idx === 5 && wall?.no >= 1 ? 0.65 : 1
     const add = (asset, dx = 0, y = 0, dz = 0, angle = 0, scale = 1, orientation = 'base') => {
       at(
         asset,
@@ -144,7 +144,8 @@ export function objectLocations(env) {
         else if (u > 0.955) atWall('power_box_01', 1.44, 0.201)
         else if ((u > 0.916 || (period && u > 0.856)) && idx !== 3)
           atWall('industrial_caged_sconce', 2.155, 0.176, 1.42)
-        else if (idx === 3 && u > 0.89) atWall('security_camera_01', h - 0.721, 0.347, 1.106, u > 0.9 ? -0.41 : 0.34)
+        else if (idx === 3 && u > 0.89)
+          atWall('security_camera_01', h - 0.721, 0.347, 1.106, u > 0.9 ? -0.41 : 0.34)
         else if (idx === 6 && u < 0.049) atWall('old_gas_mask', 1.683, 0.165, 0.953)
       } else if (idx === 4) {
         if (u > 0.957) atWall('security_camera_01', h - 0.39, 0.325, 1, 0.46)

@@ -12,6 +12,7 @@ const browser = await chromium.launch({ executablePath: chrome, headless: true, 
 const dir = process.env.SHOT_DIR || '.work/benches'
 mkdirSync(dir, { recursive: true })
 const errors = []
+
 try {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   p.on('pageerror', (e) => errors.push(e.message))
@@ -54,7 +55,7 @@ try {
     await click(idx)
     await delay(450)
     if (idx === 0) await p.screenshot({ path: dir + '/regions.jpg' })
-    const n = { 0: 5, 1: 2, 2: 4, 3: 2, 4: 3, 5: 2, 6: 2, 7: 5, 8: 2, 9: 2 }[idx]
+    const n = [2, 0, 0, 1, 1, 0, 0, 0, 2, 0][idx]
     await click('scene-' + n)
     await p.locator('#enter:enabled').click()
     await p.locator('#hud').waitFor({ state: 'visible' })
@@ -65,7 +66,7 @@ try {
     await p.waitForFunction(() => !!document.querySelector('#reticle').dataset.target)
     await delay(800)
     await p.screenshot({ path: dir + '/device-' + idx + '.jpg', quality: 95 })
-    await press('e')
+    await press('f')
     await p.locator('#instrument').waitFor({ timeout: 4000 })
     await delay(470)
     await p.screenshot({ path: dir + '/bench-' + idx + '.jpg', quality: 95 })
@@ -76,7 +77,7 @@ try {
     await click('hint')
     assert.equal(await line.textContent(), controls)
     const began = Date.now()
-    while (!g.state.field.used.includes(0)) {
+    while (g.state.stage === stage && !g.state.field.used.includes(0)) {
       if (Date.now() - began > 17000 || errors.length)
         throw Error('操作失败 ' + JSON.stringify([errors.slice(-2), idx, g.state.field]))
       const key = choose(z.task, g.state.field.work?.[0], g.time)
@@ -84,8 +85,11 @@ try {
       else await delay(48)
     }
     await p.locator('#instrument').waitFor({ state: 'hidden' })
-    await press('p')
-    await click('leave')
+    await p.locator('[data-a="0"]').first().waitFor()
+    await p.keyboard.press('Escape')
+    await delay(400)
+    await p.keyboard.press('Escape')
+    await delay(400)
     assert.equal(await read(), before)
     console.log('通过', g.map.l.title, z.task.type, '实机按键、关台与主线存档隔离')
   }

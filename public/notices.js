@@ -1,4 +1,4 @@
-import { safety } from './night.js'
+import { paperClue, sketch } from './sketches.js'
 import { waterDepth } from './features.js'
 import { tackPrint, stockTexture } from './contact.js'
 import * as T from './vendor/three.module.min.js'
@@ -6,39 +6,12 @@ import { rng } from './districts.js'
 import { CELL, tile, center, dirs, len } from './levels.js'
 
 // 交班条只作为建筑中的纸张出现。纸面使用印章、折痕、笔压和纸纤维，独立于取景器。
-const instructions = [
-  ['把营业厅、值班室、查号台的三部红电话都接起来。', '卷闸在东墙。听见我说话，先别答。'],
-  ['找齐东、西两路熔芯，再去配线架合闸。', '每次扳动，左右相邻的灯也会翻转。四盏都得亮。'],
-  ['三只阀要分次关。先关压力最高的，再关最低的，最后关剩下的。', '水盖过腰就站起来，别往下看。'],
-  ['抄下三张停车票的尾号，按甲、乙、丙的次序交给进线厅门禁。', '看到车灯，往两侧跑。'],
-  ['停掉床头铃。护士长交代过，只停床号为质数的那几张。', '离肢团远些，把身后的防火门关好。'],
-  ['把 A 盘和 B 盘的编号顺着连起来。', '录音机倒着走。四位数都要倒过来。'],
-  ['三只继电器共用一块电瓶。第一只合闸就开始放电。', '单机九十秒。多接一台，少五秒。别烫伤。'],
-  ['按房号从小到大对表。最小的停在三点，其后每间快两小时。', '每次拨快一格。蛾群会追光。'],
-  ['到台口听一次五声报时。照着音高，在放映间重弹一遍。', '节目散场后，别坐进空出来的位子。'],
-  ['过去、现在、将来。照这个顺序接听不同年份的电话。', '手电坏了。把测距仪调到回声档，跟着海浪走。'],
-]
 export function orderText(map, index) {
-  const z = map.zones[index]
-  if (!z) return instructions[map.idx]
-  return z.task.instructions
+  return [paperClue(map.idx, index).phrase]
 }
-const fieldNote = [
-  '对着起鼓的墙纸按 E，能穿过去。',
-  '黄管下面，按 C 蹲下走。',
-  '水过腰时，千万别蹲下。',
-  '听到发动机声，躲到车道外。',
-  '离开长臂范围，按 E 关隔离门。',
-  '进第五区，避开冒火星的电线。',
-  '别跑，蹲下来能快点散热。',
-  '熄灯，绕开飞蛾。',
-  '如果掌声停了，别回头。',
-  '按 F 测距，听海浪找出口。',
-]
 const paperColor = ['#e3d5ad', '#dcd6ba', '#cfddcf', '#e2cca9', '#d1d9d2']
 const print = '"Noto Serif CJK SC","Songti SC",SimSun,serif'
 const script = '"KaiTi","STKaiti","AR PL UKai CN","Noto Serif CJK SC",serif'
-const sans = '"Noto Sans CJK SC","Microsoft YaHei",sans-serif'
 const fixed = '"Courier New",monospace'
 function line(c, x, y, x2, y2, color, width = 1) {
   c.strokeStyle = color
@@ -47,19 +20,6 @@ function line(c, x, y, x2, y2, color, width = 1) {
   c.moveTo(x, y)
   c.lineTo(x2, y2)
   c.stroke()
-}
-function wrap(ctx, s, width) {
-  const lines = []
-  let row = ''
-  for (const ch of s) {
-    if (ctx.measureText(row + ch).width > width && row && !'，。！、：'.includes(ch)) {
-      lines.push(row)
-      row = ''
-    }
-    row += ch
-  }
-  if (row) lines.push(row)
-  return lines
 }
 export function grain(canvas, r, intensity = 14) {
   const c = canvas.getContext('2d', { willReadFrequently: true })
@@ -174,57 +134,18 @@ export function printOrder(map, index, copy = 0) {
   )
   line(c, 36, 128, 563, 128, '#7c281d', 4)
   line(c, 36, 135, 563, 135, '#7c281d', 1.3)
-  c.fillStyle = '#302b24'
+  const { motif, phrase } = paperClue(map.idx, index)
+  sketch(c, motif, r)
+  c.textAlign = 'center'
+  line(c, 42, 591, 557, 591, '#796d566f', 1.3)
+  c.fillStyle = '#16354c'
+  c.font = 'bold 32px ' + script
+  c.rotate(-0.007)
+  c.fillText(phrase, 296, 572, 510)
   c.textAlign = 'left'
-  c.font = 'bold 31px ' + sans
-  c.fillText(a ? pad(index + 1) + ' 区　' + a.name : map.l.title, 41, 188, 515)
-  if (a) {
-    c.textAlign = 'right'
-    c.font = 'bold 20px ' + fixed
-    c.fillText('Level ' + map.l.layer.number, 556, 187)
-    c.textAlign = 'left'
-  }
-  for (let i = 0; i < 8; i++) line(c, 41, 216 + i * 50, 558, 216 + i * 50, '#796d566f', 1.3)
-  let y = 254
-  const body = orderText(map, index)
-  for (let i = 0; i < 2; i++) {
-    c.font = (i ? 'bold 33px ' : 'bold 32px ') + (i ? script : print)
-    c.fillStyle = i ? '#173552' : '#30281f'
-    for (const row of wrap(c, body[i], 501)) {
-      c.save()
-      c.translate(49 + r() * 5, y + r() * 3)
-      c.rotate(i ? (r() - 0.5) * 0.022 : 0)
-      c.fillText(row, 0, 0, 501)
-      c.restore()
-      y += 50
-    }
-  }
-  c.fillStyle = '#692e21'
-  c.font = 'bold 27px ' + script
-  const footnote = a
-    ? index === 7
-      ? map.idx === 8
-        ? '乘梯回舞台。走侧梯，按 E 拉起铜环。'
-        : map.idx === 0
-          ? '末站送电。看绿光，按 E 从墙缝切出。'
-          : map.idx === 3
-            ? '车灯全亮前，贴墙离开停车楼。'
-            : '末站送电。到绿门外等我。'
-      : '接通后，沿箭头走到 ' + pad(index + 2) + ' 区。'
-    : '东闸下，往第一分区。'
-  c.fillText(footnote, 44, 548, 505)
-  c.fillStyle = '#332d29'
-  c.font = 'bold 23px ' + print
-  c.fillText('并机须知　每人到各接通点核验一次。', 44, 614, 492)
   c.font = 'bold 22px ' + fixed
-  c.fillText('Level ' + map.l.layer.number + ' / ' + pad(index + 1) + '    00:17', 44, 671)
-  c.font = 'bold 23px ' + script
-  c.fillText(
-    index === -1 && map.idx === 0 ? 'E 摘机　 TAB 图纸　 右键 对焦' : safety[map.idx] || fieldNote[map.idx],
-    44,
-    720,
-    387,
-  )
+  c.fillStyle = '#593831'
+  c.fillText('L' + map.l.layer.number + '   /   ' + pad(index + 1) + '     00:17', 46, 690)
   stamp(c, 481, 673, r)
   c.restore()
   weather(c, w, h, r)

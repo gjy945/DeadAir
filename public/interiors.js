@@ -28,7 +28,7 @@ export function looseFiles({ box }, i, j, idx, map, kind) {
 
 export function filingCabinet({ box }, i, j, idx, map) {
   // 两面开敞的角钢架。一只抽到一半的文件箱占用带金属滑轨的第三层。
-  const fire = idx === 5 && map.district(i, j)?.no >= 4
+  const fire = idx === 5 && map.district(i, j)?.no >= 1
   const f = front(map, i, j)
   for (const s of [-1, 1]) {
     for (const v of [-1, 1]) {
@@ -83,7 +83,14 @@ export function hotelLamp({ cyl }, h, l, glows) {
     cyl(0, h - 0.283, 0, 0.063, 0.055, 0.063, 0x5b452e)
   }
   if (!off)
-    glows.push([x, h - (chandelier ? 0.627 : 0.229), z, 0xffb96a, chandelier ? 1.879 : 1.25, chandelier ? 0.326 : 0.21])
+    glows.push([
+      x,
+      h - (chandelier ? 0.627 : 0.229),
+      z,
+      0xffb96a,
+      chandelier ? 1.879 : 1.25,
+      chandelier ? 0.326 : 0.21,
+    ])
 }
 
 const pitch = 2.6
@@ -261,7 +268,8 @@ export function wallDetail(tools, map, i, j, a, c, h, roll) {
     }
     if (a || roll < 0.61) serviceBundle(tools, i, j, idx, h, blank, roll)
     if (free && roll > 0.734) {
-      for (let n = 0; n < 4; n++) cyl(-0.815 + n * 0.118, h / 2, 0.061, 0.057, h, 0.057, n % 2 ? 0x81543e : 0x9a7454)
+      for (let n = 0; n < 4; n++)
+        cyl(-0.815 + n * 0.118, h / 2, 0.061, 0.057, h, 0.057, n % 2 ? 0x81543e : 0x9a7454)
       for (const y of [1, 2.32]) box(-0.64, y, 0.092, 0.585, 0.09, 0.067, iron)
     }
     return !free
@@ -314,7 +322,7 @@ export function wallDetail(tools, map, i, j, a, c, h, roll) {
     box(0, 0.831, 0.033, pitch, 0.037, 0.064, 0x8c6036)
     return guest || !free
   }
-  if (idx === 5 && map.district(i, j)?.no >= 4) {
+  if (idx === 5 && map.district(i, j)?.no >= 1) {
     if (free && roll > 0.728) {
       box(-0.791, h / 2, 0.099, 0.156, h, 0.183, 0x201e20)
       for (const y of [1.1, 1.714, 2.31]) box(-0.791, y, 0.19, 0.287, 0.064, 0.058, 0x5b5048)
@@ -342,7 +350,7 @@ export function overhead(b, env, i, j, x, z) {
     b.box(x - 1.182, h - 0.066, z, 0.138, 0.132, pitch, 0x5a3826)
     b.box(x - 1.181, h - 0.137, z, 0.048, 0.017, pitch, brass)
   }
-  if (idx === 5 && map.district(i, j)?.no >= 4 && i % 4 === 1) {
+  if (idx === 5 && map.district(i, j)?.no >= 1 && i % 4 === 1) {
     b.box(x - 0.88, h - 0.133, z, 0.499, 0.177, pitch, 0x272426)
     for (const t of [-1, 1]) b.box(x - 0.88 + t * 0.23, h - 0.211, z, 0.05, 0.086, pitch, steel)
   }

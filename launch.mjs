@@ -19,10 +19,11 @@ function open() {
 }
 const { server } = serve(port, host)
 server.on('listening', () => {
-  console.log('\n  失频   /   DEAD AIR     v2.3\n\n  本机    ' + address)
+  console.log('\n  失频   /   DEAD AIR     v2.4\n\n  本机    ' + address)
   if (host === '0.0.0.0')
     for (const iface of Object.values(networkInterfaces()).flat()) {
-      if (!iface.internal && iface.family === 'IPv4') console.log('  联机    http://' + iface.address + ':' + port)
+      if (!iface.internal && iface.family === 'IPv4')
+        console.log('  联机    http://' + iface.address + ':' + port)
     }
   console.log('\n  保留此窗口。队友用浏览器打开房主联机地址，输入房间号。\n  按 Ctrl + C 停止游戏服务器。\n')
   open()

@@ -139,7 +139,7 @@ export function lighting(map) {
     const red = (idx === 9 || idx === 6 || idx === 1) && random(i, j, 12) > 0.77
     const fluorescent = region && (region.no + idx) % 3 === 1 && ![0, 2, 6, 7, 8].includes(idx)
     const temp =
-      idx === 5 && region?.no >= 4
+      idx === 5 && region?.no >= 1
         ? [1, 0.52, 0.25]
         : idx === 3
           ? random(i, j, 173) < 0.68

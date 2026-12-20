@@ -46,6 +46,18 @@ export function installBench(panel, task, station, overlay, close, audio, send) 
   }
   const button = (k) =>
     '<button data-a="' + k + '"><b>' + (legends[k] || k) + '</b>' + (names[family]?.[k] || '') + '</button>'
+  const operating = {
+    film: '方向键移片　Q / E 转动　空格冲印',
+    lock: '数字键选择池子，再选去向',
+    ecg: '左右调频　空格起搏',
+    grid: '方向键布线，反向退回',
+    lot: '数字键选车　方向键移车',
+    archive: '选两张交换　Q 翻面　空格封存',
+    steam: '数字键旋转　空格试压',
+    stage: '数字键选片　左右移位　Q 翻转　空格拉幕',
+    sonar: '空格探测　方向键移动',
+    registry: '数字键选券　空格盖章',
+  }[family]
   const css = 'style="--phosphor:' + tones[family] + '"'
   const html =
     '<section class="case" ' +
@@ -59,7 +71,7 @@ export function installBench(panel, task, station, overlay, close, audio, send) 
     '　／　' +
     pad(station.site + 1) +
     '</small><button data-a="hint" aria-pressed="false">H　提示</button><button data-a="back">Esc　离开</button></header><canvas width="1152" height="576" id="instrument"></canvas><p>' +
-    task.instructions.join('') +
+    operating +
     '</p><footer>' +
     keys.map(button).join('') +
     button('reset') +
@@ -71,7 +83,7 @@ export function installBench(panel, task, station, overlay, close, audio, send) 
       const reveal = b.getAttribute('aria-pressed') !== 'true'
       b.setAttribute('aria-pressed', String(reveal))
       b.textContent = reveal ? 'H　操作' : 'H　提示'
-      document.querySelector('.case p').textContent = reveal ? fieldTip(task) : task.instructions.join('')
+      document.querySelector('.case p').textContent = reveal ? fieldTip(task) : operating
       return
     }
     if (keys.includes(k) || k === 'reset') send('solve', { id: station.id, value: k })

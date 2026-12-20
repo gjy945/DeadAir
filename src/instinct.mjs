@@ -19,6 +19,12 @@ export function senses(g, p) {
   const { idx, enemy: e } = g,
     d = len(e, p)
   if (d > 29 || !clear(g.map, e, p)) return false
+  if (idx === 0) return d < 2.3 || ((p.gait === 3 || g.alert > 0) && d < 21) || (p.gait === 2 && d < 9)
+  if (idx === 2) return d < 2.1 || (d < 20 && (p.gait === 3 || p.lift > 0 || g.alert > 0))
+  if (idx === 3) return d < 4 || (d < 23 && Math.cos(toward(e, p) - e.yaw) > 0.66)
+  if (idx === 5) return d < 3 || lamp(p) || (g.alert > 0 && d < 16)
+  if (idx === 8) return (d < 9 && !looks(p, e)) || d < 2
+  if (idx === 9) return d < 2.4 || (d < 18 && (p.gait >= 2 || p.lift > 0 || g.alert > 0))
   if (idx === 1) return d < 3.4 || (d < 20 && Math.cos(toward(e, p) - e.yaw) > 0.13) || (d < 12 && g.alert > 0)
   if (idx === 4) return d < 2.44 || d < (g.alert > 0 ? 22 : p.gait === 3 ? 16 : p.gait === 2 ? 8 : 4.2)
   if (idx === 6) return lamp(p) || (p.gait === 3 && d < 18) || (g.alert > 0 && d < 19) || d < 6
@@ -44,6 +50,42 @@ export function strategy(g, others, seen, dt) {
   const face = (a) => {
     const da = toward(e, a) - e.yaw
     e.yaw += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 11)
+  }
+  const toy = g.state.rattle
+  if (toy && toy.end > t && [0, 1, 2, 3, 4, 9].includes(idx) && d > 1.7 && len(e, toy) < 24) {
+    if (b.toy !== toy.end) {
+      b.toy = toy.end
+      g.repath = 0
+    }
+    plan.dest = toy
+    return play('distracted', len(e, toy) < 0.8 ? 0 : 1.4, 'walk')
+  }
+  if ([0, 2, 3, 5, 8, 9].includes(idx)) {
+    if (!chase) return play('wander', idx === 2 ? 0.52 : 0.87)
+    if (idx === 8 && meet()) return play('curtain', 0, 'still')
+    if (idx === 3) {
+      if (t >= b.charge && t < b.brake) return play('brake', 0, 'search')
+      if (t < b.charge) {
+        plan.dest = b.lane
+        plan.catch = canReach && d < 1.13
+        return play('rush', 1.53)
+      }
+      if (seen && d < 12 && t > (b.next || 0)) {
+        b.lane = { x: seen.x, z: seen.z }
+        b.charge = t + 1.55
+        b.brake = t + 2.5
+        b.next = t + 4
+        g.repath = 0
+        return play('rev', 0)
+      }
+    }
+    if (idx === 9 && p.gait <= 1 && !p.lift && d > 2.5 && g.alert <= 0) return play('listen', 0, 'search')
+    if (idx === 5 && !lamp(p) && d > 3.2 && g.alert <= 0) return play('drift', 0.33, 'search')
+    plan.catch = canReach && d < (idx === 2 ? 0.93 : 0.83)
+    return play(
+      { 0: 'wire', 2: 'wake', 3: 'axle', 5: 'ash', 8: 'mask', 9: 'reverb' }[idx],
+      { 0: 1.52, 2: 1.11, 3: 0.88, 5: 1.02, 8: 1.05, 9: 1.11 }[idx],
+    )
   }
   const decoy = g.state.beacon
   if (
@@ -124,11 +166,11 @@ export function strategy(g, others, seen, dt) {
   }
   if (idx === 6) {
     // Entity 3 被光源引来，但只会因逃跑或巨响发动攻击。安静对视慢退可脱身。
-    if (seen && (seen.gait === 3 || g.alert > 0)) b.rage = t + 4.8
+    if ((seen && seen.gait === 3) || (g.alert > 0 && chase)) b.rage = t + 4.8
     if (!chase) return play('dark', 0.51)
     if (b.rage > t) {
       plan.catch = d < 0.93 && canReach
-      return play('chase', 1.17)
+      return play('chase', 1.03)
     }
     if (meet()) {
       if (seen) face(seen)

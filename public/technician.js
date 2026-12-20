@@ -69,7 +69,7 @@ function hardware(tex) {
 function shell(tex, parent, tint, rings, extra) {
   return sculpt(tex, parent, rings, tint, { fold: 0.015, wear: 0.006, ...extra })
 }
-export function technician(scene, name, slot, tex, shadowMap) {
+export function technician(scene, name, slot, tex, shadowMap, local = false) {
   const root = hinge(scene),
     fall = hinge(root),
     body = hinge(fall),
@@ -152,7 +152,8 @@ export function technician(scene, name, slot, tex, shadowMap) {
   badge(spine, name, 0.407, -0.32, 0.265, 0.073, pi)
   rect(spine, 0x2a2d2a, 0.151, 0.448, 0.098, 0.071, 0.144, 0.067, -0.126, -0.15)
   tube(spine, graphite, 0.167, 0.565, 0.102, 0.011, 0.159, 0.011, -0.114)
-  for (let k = 0; k < 4; k++) rect(spine, 0x141915, 0.15, 0.437 + 0.013 * k, 0.137, 0.043, 0.005, 0.01, -0.114, -0.15)
+  for (let k = 0; k < 4; k++)
+    rect(spine, 0x141915, 0.15, 0.437 + 0.013 * k, 0.137, 0.043, 0.005, 0.01, -0.114, -0.15)
   // 折边兜帽、白漆脱落的硬帽和密封面罩。玻璃使用场内探针反射。
   cloth(
     head,
@@ -312,7 +313,12 @@ export function technician(scene, name, slot, tex, shadowMap) {
   shadow.rotation.x = -pi * 0.5
   shadow.position.y = 0.015
   root.add(shadow)
+  if (local) {
+    head.removeFromParent()
+    arms[0].upper.removeFromParent()
+  } else lamp.removeFromParent()
   bindRigid(root)
+  if (!local) arms[0].hand.add(lamp)
   matchOutput(root)
   let old = null,
     low = 0,
@@ -336,7 +342,7 @@ export function technician(scene, name, slot, tex, shadowMap) {
         return
       }
       const reset = !old || Math.hypot(root.position.x - p.x, root.position.z - p.z) > 3
-      const k = reset ? 1 : 1 - Math.exp(-dt * 18)
+      const k = local || reset ? 1 : 1 - Math.exp(-dt * 18)
       const x = (root.position.x = mix(root.position.x, p.x, k))
       const z = (root.position.z = mix(root.position.z, p.z, k))
       const yaw = p.yaw + pi
@@ -370,7 +376,8 @@ export function technician(scene, name, slot, tex, shadowMap) {
       const forward = (sine * dx + cosine * dz) * l,
         side = (cosine * dx - sine * dz) * l
       for (let i = 0; i < 2; i++) plantFoot(rig, i, forward, side, period, 0.425, motion)
-      const lean = 0.074 + 0.44 * low + 0.205 * panic + 0.046 * motion * Math.cos(2 * a) - 0.19 * pitch + 0.011 * breath
+      const lean =
+        0.074 + 0.44 * low + 0.205 * panic + 0.046 * motion * Math.cos(2 * a) - 0.19 * pitch + 0.011 * breath
       spine.rotation.set(
         lean,
         0.128 * motion * Math.cos(a + 0.29) + 0.123 * (1 - motion),
@@ -380,7 +387,16 @@ export function technician(scene, name, slot, tex, shadowMap) {
       head.rotation.x = -lean - 0.69 * pitch + 0.021 * breath + 0.21 * fallen
       head.rotation.y = clamp(wrap(yaw - root.rotation.y) - spine.rotation.y, -0.66, 0.66)
       head.rotation.z = 0.009 * Math.sin(t * 2.13) + 0.11 * fallen
+      if (local) {
+        const back = 0.14 + 0.045 * Math.max(0, -p.pitch)
+        root.position.set(p.x + back * Math.sin(p.yaw), 0, p.z + back * Math.cos(p.yaw))
+        root.rotation.y = yaw
+        spine.rotation.x = 0.018 + low * 0.02
+        spine.rotation.z = -(p.lean || 0) * 0.3
+      }
       const carrying = p.light && !p.down
+      lamp.visible = p.bag ? p.bag[p.slot] === 'lamp' : !!p.light
+      const gesture = p.gesture ? Math.sin(pi * clamp((t - p.gesture.at) / p.gesture.duration, 0, 1)) : 0
       const sway = Math.sin(a - 0.57) * motion
       for (let i = 0; i < 2; i++) {
         const sign = i ? 1 : -1,
@@ -392,6 +408,7 @@ export function technician(scene, name, slot, tex, shadowMap) {
         fore.rotation.x = grip
           ? -1.118 - 0.54 * pitch
           : -(i ? 0.307 : 0.572) - 0.26 * panic - 0.36 * low + 0.094 * motion * Math.cos(a)
+        if (i === 0 && gesture) upper.rotation.x -= gesture * 1.11
         hand.rotation.x = grip ? -lean - upper.rotation.x - fore.rotation.x - pitch : 0.13
         hand.rotation.z = -0.121 * sign
         if (grip) hand.rotation.y = -spine.rotation.y

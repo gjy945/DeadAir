@@ -63,15 +63,13 @@ try {
         const flush = () => gl.readPixels(280, 188, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
         const samples = []
         const q = (a, v) => a.slice().sort((a, b) => a - b)[Math.min(a.length - 1, Math.floor(a.length * v))]
-        const single = [0, 2, 5, 8].includes(index)
         let t = 0
         for (const mode of modes) {
           const stress = mode.includes('crowd')
-          if (stress && (single || index === 9)) continue
           options.quality = Number(mode.split('-')[1])
           w.resize(options.quality)
           await w.qualityReady
-          state.enemy.active = !single
+          state.enemy.active = true
           state.players = [p]
           state.echoes = []
           if (stress) {

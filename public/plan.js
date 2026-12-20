@@ -1,3 +1,4 @@
+import { reason, recording, waveform } from './story.js'
 import { esc } from './text.js'
 import { tile, CELL, len } from './levels.js'
 const fmt = (n) => ('0' + n).slice(-2)
@@ -232,10 +233,14 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
   const readings = !area
     ? map.idx === 7
       ? s.clocks.map((v, i) => map.l.labels[i] + '　' + v)
-      : Object.values(s.clues)
+      : map.idx === 8
+        ? []
+        : Object.values(s.clues)
     : current === stage
       ? [task.title]
       : []
+  const tones = recording(map, s)
+  readings.unshift(reason(map, s))
   const heading = full ? '总平面图' : !area ? '进线厅' : area.task.name
   const team = state.solo
     ? ''
@@ -273,7 +278,12 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
     '</small><ol>' +
     info +
     '</ol>' +
-    (readings.length ? '<div class="clues">' + readings.map((v) => esc(v)).join('<br>') + '</div>' : '') +
+    (readings.length
+      ? '<div class="clues">' +
+        readings.map((v) => esc(v)).join('<br>') +
+        (tones ? waveform(tones) + 'H　重听' : '') +
+        '</div>'
+      : '') +
     (team ? '<aside>' + team + '</aside>' : '') +
     '<div class="filefoot">十月十七日　　带 ' +
     pad(tapes(state.tapes)) +

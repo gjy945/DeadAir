@@ -1,3 +1,4 @@
+import { chapters } from './story.js'
 // 每层独有的操作台。关卡编号、区域顺序与设备地址固定，盘面按本局种子变化。
 import { rituals } from './night.js'
 export const catalog = {
@@ -72,46 +73,30 @@ export const catalog = {
     '按窗口的夜班通告找出唯一一位住客，按数字选券，空格盖章。',
   ],
 }
-// 保持 2.1 版各站位、纸条及检查点 ID。原第四站现在也有实物和独立操作。
-const four = [5, 0, 2, 3, 1, 5, 7, 3, 2, 5]
-export function caseTask(idx, no, name, flavour) {
-  const [family, job, chapters, ...instructions] = catalog[idx]
-  const script = chapters.split('|')[no]
-  if (rituals[script]) {
-    const a = rituals[script]
-    return { ...a, type: script, name, flavour, tip: a.instructions.join('') }
+// 一处地点只承载一种核心操作。任务序号和设备难度分开，能在不同地图使用同一台仪器。
+export function caseTask(idx, scene, _, flavour) {
+  const [name, role, title, why, no = scene] = chapters[idx][scene]
+  const info = { idx, scene, no, name, title, why, flavour, type: role }
+  if (role === 'ring')
+    return {
+      ...info,
+      labels: ['低音分机', '中音分机', '高音分机'],
+      instructions: ['先听三声回铃，再按音高顺序接电话。', '按 H 重听。接错会引来等在墙里的东西。'],
+    }
+  if (rituals[role]) {
+    const a = rituals[role]
+    return { ...info, instructions: a.instructions, labels: [a.labels[0]] }
   }
-  const labels = Array.from({ length: no === four[idx] ? 4 : 3 }, (_, k) => locationLabel(family, no, k))
-  const title = job + ' · ' + script
+  const [, job, , ...instructions] = Object.values(catalog).find((a) => a[0] === role)
   return {
-    family,
-    idx,
-    no,
-    script,
-    type: family + '-' + no,
-    title,
-    labels,
-    name,
-    flavour,
+    ...info,
+    script: title,
+    family: role,
+    type: role + '-' + idx + '-' + scene,
+    labels: [job],
     instructions,
     tip: instructions.join(''),
   }
-}
-function locationLabel(f, n, k) {
-  const tag = '甲乙丙丁'[k],
-    id = String((n + 1) * 10 + k + 1)
-  return {
-    film: '底片袋 ' + id,
-    lock: tag + '区分水台',
-    ecg: id + ' 床监护仪',
-    registry: tag + '号登记簿',
-    grid: tag + '号线架',
-    lot: '车道 ' + id,
-    archive: '案卷 ' + id,
-    steam: tag + '号排汽台',
-    stage: '场记 ' + id,
-    sonar: '探头 ' + id,
-  }[f]
 }
 export function generator(seed) {
   let a = seed >>> 0

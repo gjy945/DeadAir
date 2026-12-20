@@ -294,7 +294,7 @@ export class FieldSound {
         if (note % 3 === 0) bus.tone(f * 0.5, 0.74, 0.061 * g, 0.006, f * 0.4993, 'sine', dir)
         if (note % 12 === 0) bus.play('noise', 0.05 * g, 1.56, dir, 0.02, 0.096)
       }
-    } else if (idx === 8 && state.s.stage < 4 && applause(t) > 0.15 && due('claps', 1.27)) {
+    } else if (idx === 8 && state.s.stage < 2 && applause(t) > 0.15 && due('claps', 1.27)) {
       for (let i = 0; i < 22; i++) {
         const offset = Math.random() * 1.18
         bus.play(

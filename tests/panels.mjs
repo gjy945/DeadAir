@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 export function audit(rounds, log) {
   const counts = {}
   for (let i = 0; i < 10; i++)
-    for (let n = 0; n < 8; n++) {
+    for (let n = 0; n < 3; n++) {
       const z = task(i, n)
       if (!z.family) continue
       let max = 0

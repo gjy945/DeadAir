@@ -1,6 +1,6 @@
 # 《失频》制作与素材授权
 
-十个 Level 的出处、作者、译者与中英文论坛链接见[层级考据](docs/层级考据.md)。层级设定的改编文字和场景设计沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 许可。四种实体的设定来自后室维基，署名和改编范围见[追逐更新](docs/追逐更新.md)，相关改编沿用 CC BY-SA 3.0。十关空间布局、市话局故事、模型动作、电话台词与谜题为本作设计。场景和追踪者在运行时由 Three.js 绘制。主菜单背景与陶瓷面具颜色贴图使用内置 imagegen 生成，见[图像资产与完整提示词](docs/cover.md)。
+十个 Level 的出处、作者、译者与中英文论坛链接见[层级考据](docs/层级考据.md)。层级设定的改编文字和场景设计沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 许可。四种实体的设定来自后室维基，署名和改编范围见[追逐更新](docs/追逐更新.md)，相关改编沿用 CC BY-SA 3.0。2.4 的六种录像异常为原创。十关空间布局、市话局故事、模型动作、电话台词与谜题为本作设计。场景和追踪者在运行时由 Three.js 绘制。主菜单背景与陶瓷面具颜色贴图使用内置 imagegen 生成，见[图像资产与完整提示词](docs/cover.md)。
 
 ## 音乐
 
@@ -8,6 +8,12 @@
 - [The Hive](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100711) — Kevin MacLeod (incompetech.com)，ISRC USUAN1100711。
 
 Both tracks are licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/). MP3 files renamed for distribution. Volume and looping are controlled in game. For the separate in-engine preview, both tracks were excerpted, faded and mixed with dialogue and effects.
+
+## 2.4 操作与桌面版
+
+通用操作、体力和物品使用参考[玩家整理的 Escape the Backrooms 资料](https://escapethebackroomswiki.wiki/zh-hans/#entities)。游戏的追逐逻辑、动作、速写和仪器谜面由本项目实现。音乐声部、追击节拍和喘息由 Web Audio 合成，与下列授权音轨混音。
+
+Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/releases/tag/v44.9.0)，Electron 与 Chromium 许可文件随运行时分发。启动器用 [NSIS](https://nsis.sourceforge.io/) 构建。
 
 ## 环境、脚步和人声
 

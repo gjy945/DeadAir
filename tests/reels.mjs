@@ -43,7 +43,7 @@ try {
   }
   const press = async (k) => {
     await p.keyboard.press(k)
-    await delay(280)
+    await delay(370)
   }
   for (const idx of [0, 2, 4, 7]) {
     await click('chapters')
@@ -51,7 +51,7 @@ try {
     await delay(350)
     if (idx === 0) await p.screenshot({ path: dir + '/reels.jpg', quality: 93 })
     await click(idx)
-    await click('scene-' + { 0: 2, 2: 1, 4: 0, 7: 1 }[idx])
+    await click('scene-' + { 0: 1, 2: 1, 4: 0, 7: 1 }[idx])
     await p.locator('#enter:enabled').click()
     await p.locator('#hud').waitFor({ state: 'visible' })
     const g = [...rooms.values()].find((x) => x.game.idx === idx).game
@@ -66,21 +66,29 @@ try {
     }
     if (idx === 2) await wait(() => column(g.time, 0) < 0.2)
     if (idx === 4) {
+      const lamp = async () => {
+        await p.mouse.down({ button: 'right' })
+        await p.mouse.up({ button: 'right' })
+        await delay(340)
+      }
       await press('f')
-      await press('e')
+      await wait(() => g.players[0].bag[0] === 'lamp')
+      await lamp()
       await press('f')
+      await lamp()
     }
     if (idx === 7) {
-      await press('e')
+      await press('f')
       const n = rapCount(g.state.nonce, 0)
       await delay(600 + n * 400)
-      for (let k = 1; k < n; k++) await press('e')
+      for (let k = 1; k < n; k++) await press('f')
     }
-    await press('e')
+    await press('f')
     if (idx === 0) await p.keyboard.up('r')
-    await wait(() => g.state.field.used.includes(0))
-    await press('p')
-    await click('leave')
+    await wait(() => g.state.stage > stage)
+    await p.locator('[data-a="0"]:visible').first().waitFor()
+    await click('back')
+    await click('back')
     assert.equal(await read(), before)
     console.log('通过', g.map.l.title, nightType[idx], '首台设备和退出后存档隔离')
   }

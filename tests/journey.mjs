@@ -1,3 +1,5 @@
+import { sequence } from '../public/story.js'
+import { supplies, focusItem } from '../public/supplies.js'
 // Test driver. Walk on the production collision grid and talk to Game only through its input protocol.
 // A map reader knows the labelled targets. No coordinate writes, teleport commands, sleeping enemies or altered clocks.
 import { choose } from './operator.mjs'
@@ -24,7 +26,7 @@ export function switches(bank) {
 }
 
 export const orders = [
-  [1, 3, 2],
+  [1],
   [1, 2, 3],
   [2, 1, 3],
   [1, 2, 3],
@@ -35,7 +37,8 @@ export const orders = [
   [1, 2],
   [3, 1, 2],
 ]
-export function selectSite(z, f, here, map) {
+export function selectSite(z, f, here, map, nonce) {
+  if (z.task.type === 'ring') return z.sites[sequence(nonce)[f.used.length]]
   return z.sites
     .filter((o) => !f.used.includes(o.site))
     .sort((a, b) => path(map, here, a).length - path(map, here, b).length)[0]
@@ -160,6 +163,12 @@ export function simulate({ seed = 1717, style = 'normal', tapes = false, verbose
       }
       if (type === 'tide') while (column(g.time, o.site) > 0.24) if (!stay(0.12)) return false
       if (type === 'bleach') {
+        if (!p.bag.includes('lamp')) {
+          const lamp = supplies(g.map).find((a) => a.zone === o.sector && a.kind === 'lamp')
+          send('keys', { yaw: face(lamp), pitch: -0.8 })
+          send('pick', { pick: lamp.id })
+          send('keys', { yaw: face(o) })
+        }
         if (!p.light) send('light')
         send('use')
         if (!stay(0.47)) return false
@@ -211,7 +220,7 @@ export function simulate({ seed = 1717, style = 'normal', tapes = false, verbose
           z = m.zones[s.stage],
           f = s.field
         if (s.open) o = p.backstage && m.hatch ? m.hatch : m.exit
-        else if (z) o = selectSite(z, f, p, m)
+        else if (z) o = selectSite(z, f, p, m, s.nonce)
         else if (tapes && !(g.tapes & (1 << i))) o = m.items.find((o) => o.s === 'D')
         else {
           const n = orders[i].find((k) => !s.done.includes(k))

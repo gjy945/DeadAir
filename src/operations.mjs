@@ -1,7 +1,8 @@
+import { reason, sequence } from '../public/story.js'
 import { operate } from './workbench.mjs'
 import { attempt } from './night.mjs'
 import { opened } from './phenomena.mjs'
-import { beginSurvey, checked, readStation } from './team.mjs'
+import { beginSurvey, readStation } from './team.mjs'
 import { fieldState, tones } from '../public/districts.js'
 import { point, tile, len } from '../public/levels.js'
 
@@ -9,24 +10,22 @@ import { point, tile, len } from '../public/levels.js'
 export function advance(game) {
   const s = game.state
   s.deadline = 0
-  if (s.stage >= 0 && !s.open && !checked(game)) {
-    if (!s.waiting) game.emit({ type: 'unlock', waiting: true })
-    s.waiting = true
-    return
-  }
   s.stage++
   beginSurvey(game)
-  s.open = s.stage === 8
+  s.open = s.stage === game.map.zones.length
   s.signal = 4
   s.field = fieldState(game.map.zones[s.stage])
   game.map.setStage(s.stage)
   opened(game)
+  if (s.open || s.stage === 1) game.alarm(game.players.find((p) => p.ready && !p.down && !p.out))
 
-  const message = s.open
-    ? '安全出口已通电，全员撤离'
-    : s.stage === 0
-      ? '外线已通电。穿过东墙卷闸，前往' + game.map.zones[0].task.name
-      : '第 ' + s.stage + ' 区已存档　·　前往' + game.map.zones[s.stage].task.name
+  const message = reason(game.map, s)
+  if (game.map.zones[s.stage]?.task.type === 'ring')
+    game.say('电话正在转接。按 H 重听回铃。', 'melody', undefined, {
+      notes: sequence(s.nonce)
+        .map((n) => n + 1)
+        .join(''),
+    })
   game.emit({ type: 'unlock', text: message })
 }
 export function checkpoint(game, player, obj) {
@@ -46,11 +45,6 @@ export function remote(game, p, o, value) {
   }
   if (o.sector !== s.stage) return game.say('这条分线尚未接通', 'lock', p.id)
   readStation(game, p)
-  if (s.waiting) {
-    if (checked(game)) advance(game)
-    else game.say('', 'ping', p.id)
-    return
-  }
   const used = f.used
   const mark = () => {
     if (!used.includes(k)) used.push(k)
@@ -59,17 +53,26 @@ export function remote(game, p, o, value) {
   const hint = (msg, sfx = 'click', extra = {}) => game.say(msg, sfx, undefined, extra)
   const finish = () => {
     advance(game)
-    hint('截听　／　' + task.flavour, 'tape')
+    hint('', 'tape')
   }
   if (used.includes(k)) return game.say('设备已完成', 'click', p.id)
-  const complete = task.family ? operate(game, p, o, value) : attempt(game, p, o, task)
+  if (task.type === 'ring') {
+    if (sequence(s.nonce)[used.length] !== k) {
+      game.alert = 7
+      game.alarm(p)
+      return hint('串线了。有人听见你了，快躲！已接通的分机仍然有效。', 'slam')
+    }
+    hint(['低', '中', '高'][k] + '音分机已接通', 'melody', { notes: String(k + 1) })
+  }
+  const complete =
+    task.type === 'ring' || (task.family ? operate(game, p, o, value) : attempt(game, p, o, task))
   if (!complete) return
   mark()
   if (used.length === task.labels.length) finish()
   else if (!task.family) hint('', 'ok')
 }
 export function ride(game, p) {
-  const z = game.map.zones[Math.min(7, game.state.stage)]
+  const z = game.map.zones[Math.min(game.map.zones.length - 1, game.state.stage)]
   if (!z) return
   if (
     p.immune < 0.1 &&
@@ -81,14 +84,27 @@ export function ride(game, p) {
 }
 // 存档只持久化能由服务器重建的逻辑数据。拒绝任意坐标、显示文本和非法状态。
 export function restore(game, v) {
+  // 旧版站号已改变，保留层级、随机种子与相对进度，复位到对应地点入口。
+  if (v && [2, 3].includes(v.rev) && Number.isInteger(v.stage) && v.stage >= -1 && v.stage <= 8) {
+    const stage = v.stage < 0 ? -1 : Math.floor((v.stage * game.map.zones.length) / 8)
+    v = {
+      ...v,
+      rev: 4,
+      stage,
+      done: game.idx === 0 ? (stage < 0 ? [] : [1]) : v.done,
+      anchor: stage < 0 ? -1 : -2 - Math.min(stage, game.map.zones.length - 1),
+      field: fieldState(),
+      doors: [],
+    }
+  }
   if (
     !v ||
     typeof v !== 'object' ||
-    ![2, 3].includes(v.rev) ||
+    v.rev !== 4 ||
     v.level !== game.idx ||
     !Number.isInteger(v.stage) ||
     v.stage < -1 ||
-    v.stage > 8
+    v.stage > game.map.zones.length
   )
     return
   const s = game.state
@@ -99,7 +115,8 @@ export function restore(game, v) {
   const target = game.map.zones[v.stage]
   if (!unique(v.done, game.map.l.labels.length) || v.done.includes(0)) return
   if (!ints(v.power, 4, 1) || !ints(v.clocks, 3, 12) || v.clocks.includes(0)) return
-  if (!Number.isInteger(v.anchor) || v.anchor < -9 || v.anchor >= game.map.items.length) return
+  if (!Number.isInteger(v.anchor) || v.anchor < -1 - game.map.zones.length || v.anchor >= game.map.items.length)
+    return
   if (v.anchor >= 0) {
     const item = game.map.items[v.anchor]
     if ((item.sector ?? -1) > v.stage) return
@@ -112,9 +129,6 @@ export function restore(game, v) {
     // 2.1 的表盘、过期计时与灯阵已退役。保留已核验的站点和原分区位置。
     s.field = fieldState()
     s.field.used = [...a.used]
-    // 旧负载题选中两路就已解决。若只差队友到场，在新版本继续核验，无需重解另外两台。
-    if (v.rev === 2 && v.waiting === true && task.labels.length === 4 && a.used.length === 2)
-      s.field.used = [0, 1, 2, 3]
   }
   if (
     game.idx === 4 &&
@@ -129,7 +143,7 @@ export function restore(game, v) {
   game.reseed(v.nonce)
   Object.assign(s, {
     stage: v.stage,
-    open: v.stage === 8,
+    open: v.stage === game.map.zones.length,
     anchor: v.anchor,
     done: [...v.done],
     power: [...v.power],
@@ -168,7 +182,7 @@ export function crossGate(game, p) {
   if (g === s.stage) {
     s.anchor = -2 - g
     p.safe = gate.entry
-    game.say('踏入 ' + (g + 1) + ' 区　／　' + gate.name + '　·　' + map.zones[g].task.title, 'ping', p.id)
+    game.say(reason(map, s), 'ping', p.id)
     if ([1, 4, 6].includes(g)) {
       s.blackout = 3.8
       game.say('', 'creak')

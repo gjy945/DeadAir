@@ -113,7 +113,7 @@ export function dress(b, env, scene) {
   for (const { i, j, x, z } of map.paths.concat(map.obstacles)) {
     const area = map.district(i, j)
     const color = area ? (area.no + idx) % 4 : 0
-    const burn = idx === 5 && area?.no >= 4
+    const burn = idx === 5 && area?.no >= 1
     const wallShade = burn
       ? wallRgb.map((c, k) => c * [0.51, 0.403, 0.335][k])
       : color === 0
@@ -185,10 +185,10 @@ export function dress(b, env, scene) {
       }
       const roll = random(i, j, a * 37 + c * 14)
       if (wallDetail(tools, map, i, j, a, c, h, roll)) continue
-      if (roll > 0.955 && map.blank(i, j)) {
+      if (idx !== 0 && roll > 0.987 && map.blank(i, j)) {
         const [sx, sz] = coords(0, 0.039)
         const txt = [
-          '市内电话',
+          '',
           '配  线  室',
           '水 深 1.8 m',
           idx === 3 ? garageDeck(map, i, j) + '  /  P' : '',
@@ -579,7 +579,7 @@ export function dress(b, env, scene) {
     }
     const zone = o.kind === 'field' ? map.zones[o.sector] : null
     const role = zone?.task.type
-    const phone = o.kind === 'phone' || o.kind === 'final'
+    const phone = role === 'ring' || o.kind === 'phone' || o.kind === 'final'
     const tape = o.kind === 'tape' || o.kind === 'reverse' || (o.kind === 'melody' && o.n === 1)
     // 灯盘在设备外壳与背墙之间形成的短软影。沿局部墙面坐标绘制，可以贴合朝向不同的装置。
     const contact = (dx, y, w, h, alpha) => {

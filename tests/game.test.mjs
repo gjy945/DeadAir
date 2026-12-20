@@ -99,7 +99,8 @@ test('飞蛾追光、肢团伸臂、靠近捕获、队友救援和自动恢复',
   p.immune = 0
   q.immune = 0
   Object.assign(g.enemy, { x: p.x + 6, z: p.z })
-  input(g, p, 'light')
+  input(g, p, 'pick', { pick: 0 })
+  input(g, p, 'item')
   step(g)
   assert.equal(g.enemy.mode, 'hunt')
   g.begin(4)
@@ -144,7 +145,7 @@ test('不能穿墙或越过交互距离，冲刺有体力限制', () => {
     p = g.players[0]
   input(g, p, 'solve', { id: 0, value: '0000' })
   assert.equal(g.state.done.length, 0)
-  for (let k = 0; k < 201; k++) move(g.map, p, { fwd: -1, side: 0, run: true, low: false }, 1 / 30)
+  for (let k = 0; k < 355; k++) move(g.map, p, { fwd: -1, side: 0, run: true, low: false }, 1 / 30)
   assert.equal(tile(p.z), g.map.spawn.j)
   assert.ok(p.tired)
 })

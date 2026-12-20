@@ -1,7 +1,8 @@
-import { levels, layout, move, len, walkable, rescueCandidate } from './levels.js'
+import { recording } from './story.js'
+import { focusItem, products } from './supplies.js'
+import { levels, layout, move, len, clear, walkable, rescueCandidate } from './levels.js'
 import { installBench, keymap } from './bench-view.js'
 import { safety, warnings } from './night.js'
-import { catalog } from './cases.js'
 import { record, fieldState } from './districts.js'
 import { World } from './world.js'
 import { Sound } from './audio.js'
@@ -83,12 +84,13 @@ let panel = null,
 const setRecord = () => save('record', log)
 function remember(m, force = false) {
   if (preview) return
-  const v = record(m)
+  const v = record(m, id)
   const signature = JSON.stringify([
     m.level,
     v.stage,
     v.done,
     v.anchor,
+    v.kit,
     v.field,
     v.power,
     v.clocks,
@@ -122,6 +124,7 @@ const send = (type, data = {}) => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type, level: state?.level, ...data }))
 }
 const fullscreen = () => {
+  if (window.deadAirDesktop) return window.deadAirDesktop.toggleFullscreen()
   ;(document.fullscreenElement
     ? document.exitFullscreen()
     : document.documentElement.requestFullscreen()
@@ -193,7 +196,8 @@ function home(error) {
       '继续游戏 <small>Level ' +
         levels[log.level].layer.number +
         (log.save?.stage >= 0
-          ? ' · ' + (log.save.stage === 8 ? '出口' : pad(log.save.stage + 1) + ' 区')
+          ? ' · ' +
+            (log.save.stage === (log.save.rev === 4 ? 3 : 8) ? '出口' : '现场 ' + pad(log.save.stage + 1))
           : '') +
         '</small>',
     ])
@@ -285,7 +289,7 @@ function chapters() {
       .join('') +
     '</div>'
   s += acts(
-    action('reels', '2.3　分区试玩'),
+    action('reels', '2.4　现场试玩'),
     action('archive', icon('tape') + '　遗失录音　' + tapes(log.tapes) + ' / 10', 'secondary'),
   )
   sheet(
@@ -300,18 +304,12 @@ function chapters() {
 }
 function reels() {
   const labels = levels
-    .map((l, i) =>
-      action(
-        i,
-        '<span>' + l.title + '</span><small>' + (catalog[i]?.[1] || '现场任务') + '　▶</small>',
-        'choose',
-      ),
-    )
+    .map((l, i) => action(i, '<span>' + l.title + '</span><small>' + '调查现场' + '　▶</small>', 'choose'))
     .join('')
   sheet(
     'reels',
-    'FIELD RECORDINGS　/　2.3',
-    '分区试玩',
+    'FIELD RECORDINGS　/　2.4',
+    '现场试玩',
     '<p>选一层，再选一段录像。试玩不会写入主线存档。</p><div class="reelList reelFloors">' + labels + '</div>',
     (k) => chooseReel(+k),
     chapters,
@@ -341,14 +339,14 @@ function chooseReel(level) {
     .join('')
   sheet(
     'scenes',
-    'FIELD RECORDINGS　/　2.3',
+    'FIELD RECORDINGS　/　2.4',
     m.l.title,
     '<div class="reelList reelScenes">' + labels + '</div>',
     (k) => {
       const stage = Number(k.slice(6))
       const anchor = m.zones[stage].sites[0].id
       preview = {
-        rev: 3,
+        rev: 4,
         level,
         stage,
         anchor,
@@ -538,7 +536,7 @@ function online() {
         log.playing && log.save ? action('restore', '从存档开房', 'secondary') : '',
       ) +
       '<div class="rule"></div>' +
-      '<small>加入队友前，先在浏览器打开房主的局域网或蒲公英地址。</small>' +
+      '<label class="row">房主地址<input id="hostIP" placeholder="局域网或蒲公英 IPv4，可带端口" autocomplete="off"></label>' +
       '<label class="row">房间号<input id="code" type="text" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="六位数字" value="' +
       esc(code) +
       '"></label>' +
@@ -552,6 +550,23 @@ function online() {
         notice('请输入房主提供的六位房间号')
         return
       }
+      const peer = $('hostIP')
+        .value.trim()
+        .replace(/^https?:\/\//, '')
+        .split('/')[0]
+      if (k === 'join' && peer && !/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]{1,5})?$/.test(peer))
+        return notice('请填写房主 IPv4 和端口')
+      if (
+        k === 'join' &&
+        peer &&
+        (+peer.split(':')[1] > 65535 ||
+          peer
+            .split(':')[0]
+            .split('.')
+            .some((n) => +n > 255))
+      )
+        return notice('房主地址无效')
+      targetHost = k === 'join' && peer ? peer + (peer.includes(':') ? '' : ':1717') : ''
       connect(
         k === 'join' ? 'join' : 'create',
         false,
@@ -577,7 +592,7 @@ function updateLobby() {
         '</b></div><div id="members" class="roster" data-host="' +
         isHost +
         '"></div><div class="rule"></div>' +
-        '<small>队友打开下列地址之一。使用蒲公英时，选择可互通的虚拟网卡地址。</small><div id="addresses"></div>' +
+        '<small>队友填写房主地址和房间号。使用蒲公英时选虚拟网卡地址。</small><div id="addresses"></div>' +
         acts(
           action('leave', '离开房间', 'secondary'),
           action('go', isHost ? '开始游戏' : '等待房主开始', 'primary', !isHost),
@@ -606,16 +621,21 @@ function renderAddresses() {
   if ($('addresses'))
     html(
       'addresses',
-      addresses.length
-        ? addresses.map((a) => '<div class="address">' + esc(a) + '/?room=' + state.code + '</div>').join('')
-        : '<small>使用房主的局域网 IP 和端口 ' + esc(location.port || '80') + '</small>',
+      targetHost
+        ? '<div class="address">' + esc(targetHost) + '</div>'
+        : addresses.length
+          ? addresses.map((a) => '<div class="address">' + esc(a) + '/?room=' + state.code + '</div>').join('')
+          : '<small>使用房主的局域网 IP 和端口 ' + esc(location.port || '80') + '</small>',
     )
 }
+let targetHost = ''
 function connect(type, solo, level, continuing = false) {
   audio.start()
   sheet('link', 'CONNECTING', '正在拨号', '<p>等待总机应答…</p>', null, home)
   const ws = (socket = new WebSocket(
-    (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/link',
+    (location.protocol === 'https:' ? 'wss://' : 'ws://') +
+      ((type === 'join' && targetHost) || location.host) +
+      '/link',
   ))
   const timer = setTimeout(() => {
     if (socket === ws && !id) home('连接超时，请检查房主地址和端口')
@@ -657,7 +677,7 @@ function receive(m) {
     if (m.caught && m.caught !== id) audio.cue('slam')
     else audio.cue(m.sfx, m)
     if (inGame && opt.captions && (m.log != null || m.call)) logLine(m.text, m.log != null ? 11000 : 6100)
-    if (opt.captions && m.sfx === 'slam' && m.text?.includes('敲门声')) logLine(m.text, 2900)
+    if (inGame && m.text && !m.call && m.log == null) logLine(m.text, 4100)
     if (panel && m.text) {
       const status = $('errorMsg')
       if (status && m.sfx === 'alarm') status.textContent = 'ERR  04'
@@ -674,6 +694,7 @@ function receive(m) {
   }
   if (m.type === 'unlock') {
     audio.cue('unlock')
+    if (m.text) logLine(m.text, 9000)
     if (world) world.relayTime = state?.t || 0
     if (panel) resume()
     return
@@ -721,14 +742,15 @@ function receive(m) {
   }
   if (q.down || q.out) {
     low = false
-    if (panel) resume()
+    if (panel || ui === 'bag') resume()
   } else if (old.down > 0) {
     player.yaw = q.yaw
     player.pitch = q.pitch
-  } else if (len(old, q) < 0.81 && inGame && ui === 'play' && q.hidden == null) {
-    const a = q.gait ? 0.27 : 0.65
-    const x = old.x + (q.x - old.x) * a,
-      z = old.z + (q.z - old.z) * a
+  } else if (len(old, q) < 2.6 && clear(map, old, q) && inGame && ui === 'play' && q.hidden == null) {
+    const a = q.gait ? 0.16 : 0.48
+    const smooth = Math.min(a, 0.075 / Math.max(0.001, len(old, q)))
+    const x = old.x + (q.x - old.x) * smooth,
+      z = old.z + (q.z - old.z) * smooth
     if (walkable(map, x, z)) {
       player.x = x
       player.z = z
@@ -778,9 +800,7 @@ async function loadFloor(idx, q) {
       '　　1998.10.17</div><h2>' +
       l.title +
       '</h2><p>' +
-      (preview
-        ? (map.zones[preview.stage].task.instructions || []).join('') + '<br>' + (safety[idx] || '')
-        : l.subtitle) +
+      (preview ? map.zones[preview.stage].task.why + '<br>' + (safety[idx] || '') : l.subtitle) +
       '</p><button id="enter" disabled>读带中</button></article>',
     null,
     home,
@@ -799,6 +819,7 @@ async function loadFloor(idx, q) {
   b.textContent = '播放'
   b.onclick = () => {
     if (current !== serial) return
+    audio.start()
     send('ready')
     inGame = true
     audio.cue('door')
@@ -965,13 +986,86 @@ function puzzle(m) {
   render()
 }
 
+let watched = null
+function watch(step = 0) {
+  const people = state.players.filter((q) => q.id !== id && q.ready && !q.down && !q.out)
+  if (!people.length) return null
+  const i = Math.max(
+    0,
+    people.findIndex((q) => q.id === watched),
+  )
+  const q = people[(i + step + people.length) % people.length]
+  watched = q.id
+  return { ...q, spectating: true, hidden: null, concealed: q.hidden != null }
+}
+let selected = -1,
+  bagKey = ''
+function openBag() {
+  if (player.down || player.out || player.hidden != null) return
+  silenceKeys()
+  unlock()
+  selected = -1
+  bagKey = ''
+  renderBag()
+}
+function renderBag() {
+  const { bag, slot } = player,
+    stamp = JSON.stringify([bag, slot, selected])
+  if (stamp === bagKey) return
+  bagKey = stamp
+  const buttons = (a, b) =>
+    bag
+      .slice(a, b)
+      .map((k, i) => {
+        const n = i + a
+        return action(
+          n,
+          '<small>' +
+            (n < 3 ? '0' + (n + 1) : '存放 ' + pad(n - 2)) +
+            (slot === n ? '　装备中' : '') +
+            '</small><strong>' +
+            (k ? products[k][0] : '—') +
+            '</strong>',
+          selected === n ? 'marked' : '',
+        )
+      })
+      .join('')
+  const current = bag[selected < 0 ? slot : selected]
+  sheet(
+    'bag',
+    'FIELD KIT　 /　 ' + pad(bag.filter(Boolean).length) + '　·　12',
+    '随身物品',
+    '<div class="kit">' +
+      buttons(0, 3) +
+      '</div><div class="kit store">' +
+      buttons(3, 12) +
+      '</div><p>' +
+      (current ? products[current][1] : '选择一件物品。') +
+      '</p><small>点两格交换位置　·　选中后按 1 / 2 / 3 放入快捷栏　·　B 收起</small>',
+    (key) => {
+      const n = Number(key)
+      if (selected < 0) {
+        selected = n
+        renderBag()
+      } else swapBag(n)
+    },
+    resume,
+  )
+}
+function swapBag(to) {
+  if (selected >= 0) send('swap', { from: selected, to })
+  else send('slot', { slot: to })
+  selected = -1
+  renderBag()
+}
 function controls() {
   const has = (k) => (held.has(k) ? 1 : 0)
   return {
     fwd: has('KeyW') - has('KeyS'),
     side: has('KeyD') - has('KeyA'),
     run: !!(has('ShiftLeft') || has('ShiftRight')),
-    low,
+    low: !!(has('ControlLeft') || has('ControlRight') || low),
+    lean: has('KeyE') - has('KeyQ'),
   }
 }
 function sendKeys() {
@@ -980,6 +1074,33 @@ function sendKeys() {
 }
 document.addEventListener('keydown', (e) => {
   const key = e.code
+  if (ui === 'bag' && !e.repeat) {
+    if (key === 'KeyB' || key === 'Escape') {
+      resume()
+      return
+    }
+    if (/^Digit[123]$/.test(key)) swapBag(Number(key.slice(-1)) - 1)
+    return
+  }
+  if (
+    ui === 'play' &&
+    e.ctrlKey &&
+    [
+      'KeyA',
+      'KeyS',
+      'KeyD',
+      'KeyW',
+      'KeyB',
+      'KeyF',
+      'KeyR',
+      'KeyQ',
+      'KeyE',
+      'Digit1',
+      'Digit2',
+      'Digit3',
+    ].includes(key)
+  )
+    e.preventDefault()
   if (key === 'Escape') {
     if (e.repeat) return
     if (ui === 'play') pause()
@@ -1021,25 +1142,44 @@ document.addEventListener('keydown', (e) => {
   }
   if (ui !== 'play') return
   if (!e.repeat) {
+    if (player?.spectator) {
+      if (key === 'KeyQ' || key === 'ArrowLeft') watch(-1)
+      if (key === 'KeyE' || key === 'ArrowRight') watch(1)
+      if (key === 'KeyP') pause()
+      return
+    }
+    if (key === 'KeyH') {
+      const s = state.s
+      const notes = recording(map, s) || []
+      notes.forEach((n, i) => audio.note(n + 1, i * 0.55))
+    }
     held.add(key)
     if (key === 'KeyC') low = !low
     if (key === 'KeyR') opt.focus = true
     if (key === 'KeyM') overview = !overview
     if (key === 'Space') {
       sendKeys()
-      if (player.capacitor > 0) audio.cue('click')
-      else send('pulse')
+      send('jump')
+    }
+    if (key === 'KeyB') {
+      openBag()
+      return
+    }
+    if (/^Digit[123]$/.test(key)) send('slot', { slot: Number(key.slice(-1)) - 1 })
+    if (key === 'KeyT' && map.idx === 9) send('light')
+    if (key === 'KeyG') {
+      sendKeys()
+      if (player.capacitor <= 0) send('pulse')
     }
     if (key === 'KeyF') {
-      send('light')
-      audio.cue('click')
-    }
-    if (key === 'KeyE') {
       sendKeys()
       const friend = rescueCandidate(map, state.players, player)
-      send('use', friend ? { rescue: friend.id } : {})
+      const item = focusItem(map, player, state.s)
+      if (friend) send('use', { rescue: friend.id })
+      else if (item) send('pick', { pick: item.id })
+      else send('use')
     }
-    if (key === 'KeyQ') send('ping')
+    if (key === 'KeyV') send('ping')
     if (key === 'KeyP') pause()
     sendKeys()
   }
@@ -1067,12 +1207,14 @@ $('view').addEventListener('mousedown', (e) => {
   if (ui === 'play') {
     drag = true
     lock()
-    if (e.button === 2) opt.focus = true
+    if (e.button === 2) {
+      sendKeys()
+      send('item')
+    }
   }
 })
 document.addEventListener('mouseup', (e) => {
   drag = false
-  if (e.button === 2) opt.focus = false
 })
 $('view').oncontextmenu = (e) => e.preventDefault()
 function look(x, y) {
@@ -1085,8 +1227,16 @@ function look(x, y) {
   player.pitch = Math.max(-1.39, Math.min(1.39, player.pitch - y))
 }
 document.addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement || drag)
-    look(e.movementX * 0.0022 * opt.sensitivity, e.movementY * 0.0022 * opt.sensitivity)
+  if (ui !== 'play' || (!document.pointerLockElement && !drag)) return
+  const { movementX: x, movementY: y } = e
+  if (
+    !Number.isFinite(x + y) ||
+    Math.abs(x) > Math.max(420, innerWidth * 0.44) ||
+    Math.abs(y) > Math.max(300, innerHeight * 0.43)
+  )
+    return
+  const scale = Math.min(0.0022 * opt.sensitivity, 0.34 / Math.max(1, Math.hypot(x, y)))
+  look(x * scale, y * scale)
 })
 window.addEventListener('blur', () => {
   silenceKeys()
@@ -1107,10 +1257,12 @@ function frame(ms) {
     const turn = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'))
     const pitch = Number(held.has('ArrowDown')) - Number(held.has('ArrowUp'))
     if (turn || pitch) look(turn * dt * 2.13, pitch * dt * 1.56)
-    if (k.side || k.fwd) move(map, player, k, dt)
+    move(map, player, k, dt)
   }
+  if (ui === 'bag') renderBag()
   if (state.paused && ui !== 'play') return
-  world.draw(player, state, state.t + Math.min(0.1, (ms - lastMsg) / 1000), dt, opt)
+  const spectator = player.spectator ? watch() : null
+  world.draw(spectator || player, state, state.t + Math.min(0.1, (ms - lastMsg) / 1000), dt, opt)
   hud(
     map,
     player,
@@ -1122,7 +1274,12 @@ function frame(ms) {
   )
   panel?.paint?.(state.s, state.t + Math.min(0.1, (ms - lastMsg) / 1000))
   if (panel?.warn) panel.warn(state, player, map)
-  audio.frame(map, player, state, state.t)
+  if (spectator) {
+    $('status').textContent =
+      '观战　' + spectator.name + (spectator.concealed ? '　·　藏匿中' : '') + '　　Q / E 切换队友'
+    $('status').classList.add('spectating')
+  } else $('status').classList.remove('spectating')
+  audio.frame(map, spectator || player, state, state.t)
 }
 requestAnimationFrame(frame)
 const base = Date.now()

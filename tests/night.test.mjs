@@ -50,7 +50,7 @@ test('Level 0 取景时必须持续对准，中断后重新计时，倒地清空
   assert.deepEqual(s.field.used, [])
   wait(1, { focus: true })
   send('use')
-  assert.deepEqual(s.field.used, [0])
+  assert.equal(s.stage, g.map.zones.findIndex((z) => z.task.type === nightType[g.idx]) + 1)
   wait(0.28, { focus: true })
   p.immune = 0
   lose(g, p, '中断')
@@ -63,7 +63,7 @@ test('Level 37 高水位不能锁闸，退潮后可以。急流中站直慢行�
   wait(3.1)
   assert.ok(column(g.time, 0) < 0.31)
   send('use')
-  assert.deepEqual(s.field.used, [0])
+  assert.equal(s.stage, g.map.zones.findIndex((z) => z.task.type === nightType[g.idx]) + 1)
   s.incident = { kind: 'undertow', at: 0, end: 11 }
   p.gait = 3
   environment(g, p, 0.9)
@@ -75,6 +75,7 @@ test('Level 37 高水位不能锁闸，退潮后可以。急流中站直慢行�
 })
 test('Level 109 曝光不能跨人、跨存档或超时显影', () => {
   const { g, p, send, wait, s } = session(4, 2)
+  p.bag[0] = 'lamp'
   p.light = true
   send('use')
   assert.equal(p.action.kind, 'bleach')
@@ -93,7 +94,7 @@ test('Level 109 曝光不能跨人、跨存档或超时显影', () => {
   wait(0.25)
   send('light')
   send('use')
-  assert.deepEqual(s.field.used, [0])
+  assert.equal(s.stage, g.map.zones.findIndex((z) => z.task.type === nightType[g.idx]) + 1)
 })
 test('Level 5 门后回声由房间种子确定，多敲一声会招来追踪，准确回应须等停顿', () => {
   const { g, p, s, send, events, wait } = session(7)
@@ -117,7 +118,7 @@ test('Level 5 门后回声由房间种子确定，多敲一声会招来追踪，
   assert.deepEqual(s.field.used, [])
   assert.ok(g.alert > 0)
   answer(n)
-  assert.deepEqual(s.field.used, [0])
+  assert.equal(s.stage, g.map.zones.findIndex((z) => z.task.type === nightType[g.idx]) + 1)
 })
 test('事件用同一房间时钟，暂停冻结，二十种事件均可抽到。实体显影前视线无墙', () => {
   for (const level of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
@@ -154,6 +155,7 @@ test('灯管异响时持续凝视引起跳带，旅馆熄灯不触发警报', ()
     if (!level) assert.ok(p.splice > 0.6)
     else {
       assert.ok(g.alert <= 0)
+      p.bag[0] = 'lamp'
       p.light = true
       nightPlayer(g, p, 0.1)
       assert.ok(g.alert > 1)

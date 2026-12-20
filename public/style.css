@@ -1403,3 +1403,18 @@ kbd {
 .reelScenes strong{font-size:.9em;font-weight:500}
 @media(max-width:810px){.reelFloors,.reelScenes{grid-template-columns:1fr}}
 
+#quick,#verb{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;letter-spacing:.07em;text-shadow:1px 1px 3px #000}
+#verb{top:56%;font-size:clamp(13px,1.06vw,20px)}
+#verb kbd{border:1px solid #e4ddc3;padding:.15em .45em;background:#100f0ca8}
+#quick{bottom:4.1vh;font-size:clamp(11px,.86vw,16px)}
+#quick span,#quick small{display:inline-block;color:#ede8d3;background:#13120f91;padding:.5em .8em;border-bottom:2px solid transparent;margin:0 .14em}
+#quick span.on{border-color:#eabe7a;color:#ffdc9b;background:#18140cde}
+#energy{width:min(23vw,23em);height:6px}
+.kit{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:1em 0}
+.kit button{display:grid;text-align:left;gap:.36em;background:#ffffff0b;padding:.7em 1em;border:1px solid #ded6ba55;color:#ede2c7}
+.kit button small{opacity:.7;font:500 .73em monospace}
+.kit button:hover,.kit button.marked{background:#e1c596;color:#211f1a}
+.kit.store button{padding:.5em 1em;font-size:.89em}
+@media(max-height:690px){.kit{margin:.4em 0}.kit button{gap:0;padding:.25em .6em}}
+
+#status.spectating{top:auto;bottom:7vh;font-size:clamp(15px,1.3vw,24px);letter-spacing:.1em;color:#fbe7bc;white-space:nowrap;background:#151511aa;padding:.5em 1em}

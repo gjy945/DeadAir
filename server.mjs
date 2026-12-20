@@ -1,3 +1,4 @@
+import { request as playAction } from './src/actions.mjs'
 import http from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { createReadStream, statSync } from 'node:fs'
@@ -84,12 +85,18 @@ export function serve(port = 1717, host = '0.0.0.0') {
   })
   if (direct) {
     server.on('error', (err) => {
-      console.error(err.code === 'EADDRINUSE' ? '端口 ' + port + ' 正被使用。请指定其他 PORT 后再启动。' : err.message)
+      console.error(
+        err.code === 'EADDRINUSE' ? '端口 ' + port + ' 正被使用。请指定其他 PORT 后再启动。' : err.message,
+      )
       process.exit(1)
     })
   }
   wss.on('connection', (ws, req) => {
-    if (req.headers.origin && !['http://', 'https://'].some((s) => req.headers.origin === s + req.headers.host)) {
+    if (
+      req.headers.origin &&
+      !/^http:\/\/127\.0\.0\.1:17(?:1[7-9]|2[0-7])$/.test(req.headers.origin) &&
+      !['http://', 'https://'].some((s) => req.headers.origin === s + req.headers.host)
+    ) {
       ws.close(1008)
       return
     }
@@ -114,7 +121,7 @@ export function serve(port = 1717, host = '0.0.0.0') {
       }
       if (!m || typeof m !== 'object') return
       if (p) {
-        room.game.input(p, m)
+        playAction(room.game, p, m)
         return
       }
       if (m.type === 'create') {

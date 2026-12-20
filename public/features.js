@@ -10,7 +10,18 @@ export function features(map, cell) {
     byCell = new Int16Array(w * h).fill(-1)
   const nearby = Array.from({ length: w * h })
   const mark = (p, kind, dx = 0, dz = 0, extra = {}) => {
-    const obj = { id: list.length, i: p.i, j: p.j, x: p.x, z: p.z, kind, dx, dz, turn: Math.atan2(dx, dz), ...extra }
+    const obj = {
+      id: list.length,
+      i: p.i,
+      j: p.j,
+      x: p.x,
+      z: p.z,
+      kind,
+      dx,
+      dz,
+      turn: Math.atan2(dx, dz),
+      ...extra,
+    }
     list.push(obj)
     byCell[p.j * w + p.i] = obj.id
     for (let i = p.i - 1; i <= p.i + 1; i++)
@@ -25,7 +36,8 @@ export function features(map, cell) {
     [-1, 0],
     [0, -1],
   ]
-  const flat = (p) => at(p.i, p.j) === '.' && map.gates.every((g) => Math.abs(g.i - p.i) + Math.abs(g.j - p.j) > 2)
+  const flat = (p) =>
+    at(p.i, p.j) === '.' && map.gates.every((g) => Math.abs(g.i - p.i) + Math.abs(g.j - p.j) > 2)
   const key = (x, z) => Math.floor(x / cell) + Math.floor(z / cell) * w
   const cellAt = (x, z) => list[byCell[key(x, z)]]
   const touched = (x, z) => nearby[key(x, z)] || empty
@@ -41,7 +53,9 @@ export function features(map, cell) {
       const parts = []
       for (let k = 0; k < count; k++) {
         const point = slots
-          .sort(byDistance(z.x + z.span * [0.32, 0.7, 0.65, 0.25][k], z.y + z.span * [0.29, 0.78, 0.27, 0.75][k]))
+          .sort(
+            byDistance(z.x + z.span * [0.32, 0.7, 0.65, 0.25][k], z.y + z.span * [0.29, 0.78, 0.27, 0.75][k]),
+          )
           .find((p) => clearSpace(p, 6))
         if (!point) continue
         const [dx, dz] = sides.find(([dx, dz]) => at(point.i + dx, point.j + dz) === '#')
@@ -79,10 +93,12 @@ export function features(map, cell) {
         }
       }
     }
-    if ((idx === 5 && z.no >= 4) || idx === 6) {
+    if ((idx === 5 && z.no >= 1) || idx === 6) {
       const count = idx === 5 ? 14 : 18
       for (let k = 0; k < count; k++) {
-        const point = slots.sort(byDistance(z.x + r() * z.span, z.y + r() * z.span)).find((p) => clearSpace(p, 5))
+        const point = slots
+          .sort(byDistance(z.x + r() * z.span, z.y + r() * z.span))
+          .find((p) => clearSpace(p, 5))
         if (!point) continue
         const [dx, dz] = sides.find(([dx, dz]) => at(point.i + dx, point.j + dz) === '#')
         mark(point, idx === 5 ? 'arc' : 'steam', -dx, -dz, { sector: z.no, offset: r() * 8 })
@@ -147,7 +163,9 @@ export function features(map, cell) {
   }[idx]
   if (atmosphere) {
     for (const z of zones) {
-      const candidates = z.paths.filter((p) => flat(p) && sides.some(([dx, dz]) => at(p.i + dx, p.j + dz) === '#'))
+      const candidates = z.paths.filter(
+        (p) => flat(p) && sides.some(([dx, dz]) => at(p.i + dx, p.j + dz) === '#'),
+      )
       const sites = [z.gate.entry, ...z.sites]
       for (let k = 0; k < atmosphere.length; k++) {
         const kind = atmosphere[k]
@@ -166,8 +184,10 @@ export function features(map, cell) {
               wallZ = p.z + dz * 1.11
             for (let u = 0.09; u < 0.98; u += 0.09) {
               if (
-                at(Math.floor((x + (start.x - x) * u) / cell), Math.floor((wallZ + (start.z - wallZ) * u) / cell)) ===
-                '#'
+                at(
+                  Math.floor((x + (start.x - x) * u) / cell),
+                  Math.floor((wallZ + (start.z - wallZ) * u) / cell),
+                ) === '#'
               ) {
                 missed = 1
                 break
@@ -207,7 +227,9 @@ export function features(map, cell) {
       const width = a.kind === 'corn' || a.kind === 'screen' ? 0.49 : a.kind === 'pulse' ? 0.37 : 0.0
       const depth = a.kind === 'corn' ? 0.581 : a.kind === 'screen' ? 0.495 : a.kind === 'pulse' ? 0.226 : 0
       if (!depth) return false
-      return Math.abs((x - a.x) * a.dz - (z - a.z) * a.dx) < width && (x - a.x) * a.dx + (z - a.z) * a.dz < depth
+      return (
+        Math.abs((x - a.x) * a.dz - (z - a.z) * a.dx) < width && (x - a.x) * a.dx + (z - a.z) * a.dz < depth
+      )
     }
     if (a.kind === 'ward' && closed[a.j * w + a.i]) return Math.abs((a.x - x) * a.dx + (a.z - z) * a.dz) < 0.11
     if (a.kind === 'pipes' && !crawl) return Math.abs((a.x - x) * a.dx + (a.z - z) * a.dz) < 0.48
@@ -273,7 +295,9 @@ export function phaseAt(a, t) {
 }
 export function waterDepth(x, z) {
   const q =
-    Math.sin(x * 0.214 + Math.sin(z * 0.108) * 1.6) + Math.sin(z * 0.292 - 0.5) + Math.cos((x - z) * 0.29) * 0.68
+    Math.sin(x * 0.214 + Math.sin(z * 0.108) * 1.6) +
+    Math.sin(z * 0.292 - 0.5) +
+    Math.cos((x - z) * 0.29) * 0.68
   const w = Math.max(0, Math.min(1, (q - 0.53) * 0.86))
   return 0.16 + 0.7 * w * w * (3 - 2 * w)
 }

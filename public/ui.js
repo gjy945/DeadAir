@@ -1,3 +1,4 @@
+import { focusItem, products } from './supplies.js'
 import { showMap } from './plan.js'
 import { rescueCandidate, len, near } from './levels.js'
 export const $ = (id) => document.getElementById(id)
@@ -57,15 +58,21 @@ export function keys() {
     [
       ['WASD', '移动'],
       ['鼠标', '转动视角'],
-      ['右键 / R', '按住对焦阅读'],
+      ['R', '按住对焦阅读'],
       ['Shift', '奔跑'],
-      ['C', '切换蹲行'],
-      ['E', '使用或救援'],
-      ['F', '手电或测距'],
+      ['Ctrl', '按住蹲行'],
+      ['F', '交互、拾取或救援'],
+      ['Q / E', '向左或向右探头'],
+      ['B', '背包'],
+      ['1 / 2 / 3', '切换快捷栏'],
+      ['右键', '使用物品或开关手电'],
+      ['T', '回声测距'],
+      ['H', '重听回铃或查看仪器提示'],
       ['Tab', '按住展开图纸'],
       ['M', '切换整层与本区图'],
-      ['空格', '闪光 / Level 2、5 投诱光灯'],
-      ['Q', '标记当前位置'],
+      ['空格', '跳跃，滞空恢复体力'],
+      ['G', '闪光或诱光灯'],
+      ['V', '标记当前位置'],
       ['Esc', '菜单或返回'],
       ['方向键', '转头与俯仰'],
     ]
@@ -81,8 +88,35 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   const o = near(map, p),
     s = state.s
   const friend = rescueCandidate(map, state.players, p)
-  const thing = o || map.features.interact(p)
+  const item = focusItem(map, p, s)
+  const thing = item || o || map.features.interact(p)
   const dead = p.down > 0
+  const normal = !chart && !dead && !p.out
+  show('quick', normal && indicators && p.hidden == null)
+  const prompt = friend
+    ? '救援 ' + friend.name
+    : p.hidden != null
+      ? '离开铁柜'
+      : item
+        ? '拾取 ' + products[item.kind][0]
+        : thing?.label || (thing ? '交互' : '')
+  html('verb', normal && prompt ? '<kbd>F</kbd> ' + esc(prompt) : '')
+  html(
+    'quick',
+    (p.bag || [])
+      .slice(0, 3)
+      .map(
+        (k, n) =>
+          '<span class="' +
+          (n === p.slot ? 'on' : '') +
+          '">' +
+          (n + 1) +
+          '　' +
+          (k ? products[k][0] : '—') +
+          '</span>',
+      )
+      .join('') + '<small>B　背包</small>',
+  )
   $('lens').className = dead && !capture ? 'caught' : p.splice > 0 ? 'splice' : ''
   $('hud').className = p.hidden != null ? 'cabinet' : ''
   show('shutter', p.hidden != null)
@@ -102,10 +136,13 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
       : '',
   )
   html('counter', s.deadline && !chart ? left(Math.max(0, Math.ceil(s.deadline - state.t))) : '')
-  html('status', dead ? 'NO SIGNAL　' + pad(Math.ceil(p.down)) : p.out ? 'STANDBY' : '')
+  html(
+    'status',
+    dead ? (state.solo ? '信号中断　' : '等待救援　') + pad(Math.ceil(p.down)) : p.out ? 'STANDBY' : '',
+  )
   $('stamina').style.width = 100 * p.stamina + '%'
-  $('stamina').style.background = p.tired ? '#ec7956' : ''
-  show('energy', !chart && indicators && p.stamina < 0.65)
+  $('stamina').style.background = p.chased ? '#ffc474' : p.tired ? '#ec7956' : ''
+  show('energy', !chart && indicators && (p.stamina < 0.998 || p.chased || p.gait === 3))
   const tc = state.elapsed || 0
   html('recording', '<i></i> REC　' + pad(Math.floor(tc / 3600)) + ':' + left(tc % 3600))
   show('recording', !chart && indicators)
@@ -123,7 +160,8 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
     'legend',
     strain +
       (indicators
-        ? (p.low ? '▼　' : '') +
+        ? (p.chased ? '追逐　∞　' : p.boost > 0 ? '补给 ' + Math.ceil(p.boost) + 's　' : '') +
+          (p.low ? '▼　' : '') +
           (p.light ? '◉　' : '') +
           (p.capacitor > 0 ? 'ϟ ' + Math.ceil(p.capacitor) + 's' : '')
         : ''),

@@ -658,12 +658,287 @@ function moths(root, m) {
   }
 }
 
-export const species = { 1: 'hound', 4: 'clump', 6: 'smiler', 7: 'deathmoth' }
+// 新增六种追兵是市话局录像中的异常。肢节与线束都随行进距离摆动。
+function interference(index, root, m) {
+  const head = group(root),
+    movers = []
+  const glow = new T.MeshStandardMaterial({ color: 0xffbe77, emissive: 0xf27b27, roughness: 0.18 })
+  const metal = new T.MeshStandardMaterial({ color: 0x483d36, metalness: 0.65, roughness: 0.4 })
+  const wire = (g, pts, r = 0.019, mat = m.hair) =>
+    cord(
+      g,
+      mat,
+      pts,
+      pts.map((_, i) => r * (1 - (0.68 * i) / pts.length)),
+      6,
+      10,
+    )
+  if (index === 0) {
+    // 断开的电话线结成一具背部弓起的支架，中央有一枚旋转的拨号盘。
+    for (let i = 0; i < 29; i++) {
+      const k = i * 2.4
+      wire(
+        head,
+        [
+          [0.09 * cos(k), 0.25, 0.08 * sin(k)],
+          [0.28 * cos(k), 0.04, 0.2 * sin(k)],
+          [0.165 * cos(k + 0.7), -0.29, 0.14 * sin(k + 0.7)],
+          [0.08 * cos(k), -0.55, -0.16],
+          [0.2 * cos(k), -0.98, -0.19],
+        ],
+        0.037,
+        i % 6 ? m.hair : metal,
+      )
+    }
+    const disc = group(head, 0, 0.03, 0.205)
+    oval(disc, m.pit, 0, 0, 0, 0.191, 0.191, 0.076)
+    mesh(disc, new T.TorusGeometry(0.152, 0.017, 9, 38), metal, 0, 0, 0.071)
+    for (let i = 0; i < 10; i++)
+      oval(
+        disc,
+        i === 0 ? glow : m.claw,
+        0.12 * cos(i * 0.628),
+        0.12 * sin(i * 0.628),
+        0.069,
+        0.021,
+        0.021,
+        0.012,
+      )
+    for (let i = 0; i < 6; i++) {
+      const sign = i % 2 ? 1 : -1,
+        pair = i >> 1
+      const joint = group(head, 0.16 * sign, -0.2 - pair * 0.32, 0)
+      const h = 1.56 - pair * 0.32
+      for (let k = 0; k < 5; k++)
+        wire(
+          joint,
+          [
+            [0, 0, 0.017 * k],
+            [sign * (0.4 + pair * 0.05), 0.22 - 0.15 * pair, 0.02 * k - 0.3],
+            [sign * (0.56 + 0.032 * k), -0.35, 0.34 - pair * 0.25],
+            [sign * 0.36, -h, 0.44 - 0.36 * pair],
+            [sign * 0.42, -h - 0.036, 0.69 - 0.36 * pair],
+          ],
+          0.027,
+          k ? m.hair : metal,
+        )
+      movers.push((t, stride, run) => {
+        joint.rotation.x = (0.09 + 0.26 * run) * sin(stride + i * 2.63)
+        joint.rotation.z = 0.087 * cos(3 * t + i)
+      })
+    }
+    for (let i = 0; i < 15; i++) {
+      const k = i * 7.1,
+        a = group(head)
+      wire(
+        a,
+        [
+          [0.14 * cos(k), 0.08, 0.1 * sin(k)],
+          [0.33 * cos(k), 0.43 * sin(k), -0.12],
+          [0.5 * cos(k + 0.72), 0.43 * sin(k + 0.72), -0.34],
+          [0.61 * cos(k), 0.29 * sin(k), -0.45],
+        ],
+        0.014,
+      )
+      movers.push((t) => {
+        a.rotation.y = 0.28 * sin(t * 3 + k)
+      })
+    }
+    movers.push((t) => {
+      disc.rotation.z = sin(t * 3.2) * 0.74
+    })
+  } else if (index === 2) {
+    const skin = m.ashen.clone()
+    skin.color.setHex(0x618e88)
+    skin.roughness = 0.19
+    oval(head, skin, 0, 0, 0, 0.31, 0.26, 0.45)
+    const jaw = group(head, 0, 0.04, 0.37)
+    jaw.rotation.x = -0.24
+    mouth(jaw, m, 0.18, 0.16, 0.035)
+    for (const side of [-1, 1]) {
+      oval(head, m.eye, side * 0.196, 0.17, 0.225, 0.061, 0.048, 0.072)
+      for (let i = 0; i < 4; i++) {
+        const fin = group(head, side * 0.2, 0, -i * 0.15)
+        wire(
+          fin,
+          [
+            [0, 0, 0],
+            [0.31 * side, 0.15, 0.025],
+            [0.49 * side, -0.07, -0.16],
+            [0.73 * side, -0.2, -0.5],
+          ],
+          0.066,
+          skin,
+        )
+        movers.push((t, stride) => {
+          fin.rotation.y = side * 0.43 * sin(t * 3 + stride - i)
+        })
+      }
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = group(head, 0, 0, -0.25 - i * 0.111)
+      const r = 0.24 - i * 0.014
+      oval(a, skin, 0, 0, 0, r, r * 0.84, 0.18)
+      oval(a, m.bone, 0, r * 0.91, 0, 0.012, 0.049, 0.069)
+      movers.push((t, stride) => {
+        a.position.x = i * 0.027 * sin(t * 3 + stride - i * 0.57)
+        a.position.y = 0.045 * cos(t * 3 - i)
+      })
+    }
+  } else if (index === 3) {
+    const wheel = group(head)
+    wheel.rotation.y = PI / 2
+    mesh(wheel, new T.TorusGeometry(0.415, 0.163, 16, 48), m.hair, 0, 0, 0)
+    mesh(wheel, new T.TorusGeometry(0.289, 0.038, 12, 36), metal, 0, 0, 0)
+    for (let i = 0; i < 24; i++) {
+      const n = group(wheel)
+      n.rotation.z = (i * PI) / 12
+      mesh(n, new T.BoxGeometry(0.097, 0.053, 0.25), m.pit, 0, 0.565, 0)
+      if (i % 3 === 0) mesh(n, new T.BoxGeometry(0.043, 0.32, 0.044), metal, 0, 0.14, 0)
+    }
+    movers.push((t, stride) => (wheel.rotation.x = stride * 0.49))
+    for (let i = 0; i < 6; i++) {
+      const s = i % 2 ? 1 : -1,
+        b = i >> 1,
+        n = group(head, 0.12 * s, 0, 0)
+      wire(
+        n,
+        [
+          [0, 0, 0],
+          [s * 0.51, 0.13, 0.42 - b * 0.42],
+          [s * 0.8, -0.2, 0.55 - b * 0.55],
+          [s * 0.64, -0.58, 0.62 - b * 0.62],
+        ],
+        0.077,
+        metal,
+      )
+      oval(n, b === 0 ? glow : m.claw, 0.45 * s, 0.18, 0.48 - b * 0.48, 0.087, 0.08, 0.08)
+      movers.push((t, stride, run) => (n.rotation.x = (0.1 + 0.25 * run) * sin(stride + i * 2)))
+    }
+  } else if (index === 5) {
+    oval(head, m.pit, 0, 0, 0, 0.19, 0.49, 0.21)
+    for (let i = 0; i < 47; i++) {
+      const a = group(head),
+        k = i * 2.4
+      const sheet = mesh(
+        a,
+        new T.PlaneGeometry(0.16 + 0.04 * sin(i), 0.27, 4, 3),
+        i % 4 ? m.bone : m.vein,
+        0.24 + 0.19 * cos(k),
+        0,
+        0,
+      )
+      sheet.rotation.y = PI * 0.42
+      const pos = sheet.geometry.attributes.position
+      for (let j = 0; j < pos.count; j++) pos.setZ(j, 0.046 * sin(i + j * 0.7))
+      sheet.geometry.computeVertexNormals()
+      movers.push((t, stride, run) => {
+        a.rotation.y = k + t * (1.32 + i * 0.014) + 0.15 * stride
+        a.position.y = sin(k + t * 0.91) * 0.69
+        sheet.rotation.z = 0.44 * sin(t * 5 + i) + run
+      })
+    }
+    for (let i = -2; i <= 2; i++)
+      oval(head, glow, i * 0.047, 0.13, 0.193, 0.009, 0.15 - 0.035 * Math.abs(i), 0.018)
+  } else if (index === 8) {
+    oval(head, m.bone, 0, 0, 0, 0.157, 0.232, 0.127)
+    for (const s of [-1, 1]) {
+      oval(head, m.pit, s * 0.063, 0.042, 0.114, 0.042, 0.022, 0.013).rotation.z = s * 0.3
+      const n = group(head, s * 0.2, -0.36, 0)
+      wire(
+        n,
+        [
+          [0, 0, 0],
+          [0.27 * s, -0.18, -0.04],
+          [0.46 * s, -0.27, 0.27],
+          [0.51 * s, -0.16, 0.57],
+        ],
+        0.08,
+        m.hair,
+      )
+      digits(group(n, 0.51 * s, -0.16, 0.56), m, s)
+      movers.push((t, stride, run) => (n.rotation.x = 0.51 * sin(t * 2 + s) + 0.38 * run))
+    }
+    oval(head, m.pit, 0, -0.089, 0.115, 0.023, 0.044, 0.01)
+    for (let i = 0; i < 27; i++) {
+      const k = i * 2.4,
+        n = group(head)
+      wire(
+        n,
+        [
+          [0, -0.19, -0.02],
+          [0.25 * cos(k), -0.35, 0.15 * sin(k)],
+          [0.145 * cos(k), -0.73, 0.11 * sin(k)],
+          [0.35 * cos(k), -1.48, 0.28 * sin(k) - 0.22],
+        ],
+        0.115,
+        i % 3 ? m.hair : m.gum,
+      )
+      movers.push((t) => (n.rotation.x = 0.06 * sin(t * 2.1 + k)))
+    }
+  } else {
+    const core = group(head)
+    mouth(core, m, 0.162, 0.29, 0.119)
+    for (let i = 0; i < 18; i++) {
+      const s = i % 2 ? 1 : -1,
+        j = i >> 1,
+        n = group(head, s * 0.07, -j * 0.115, -j * 0.055)
+      wire(
+        n,
+        [
+          [0, 0, 0],
+          [0.35 * s, 0.13, -0.09],
+          [0.53 * s, 0.04, 0.12],
+          [0.22 * s, -0.05, 0.27],
+        ],
+        0.047,
+        m.bone,
+      )
+      movers.push((t) => (n.rotation.y = s * 0.26 * sin(t * 4 - j * 0.45)))
+    }
+    for (const s of [-1, 1])
+      wire(
+        head,
+        [
+          [0.18 * s, -0.21, 0],
+          [0.72 * s, -0.37, 0.31],
+          [0.55 * s, -1.47, 0.49],
+        ],
+        0.086,
+        m.ashen,
+      )
+  }
+  const base = { 0: 1.84, 2: 0.37, 3: 0.6, 5: 1.26, 8: 1.77, 9: 1.51 }[index]
+  return {
+    head,
+    front: 0.36,
+    update(p, t, dt, stride, run) {
+      if (p.intent === 'curtain') return
+      head.position.y = base + 0.046 * sin(t * 3 + stride)
+      head.rotation.z = 0.06 * sin(t * 2 + stride * 0.5)
+      head.rotation.x = 0.15 * run
+      for (const fn of movers) fn(t, stride, run)
+    },
+  }
+}
+
+export const species = {
+  0: 'wire',
+  2: 'wake',
+  3: 'axle',
+  5: 'ash',
+  8: 'mask',
+  9: 'reverb',
+  1: 'hound',
+  4: 'clump',
+  6: 'smiler',
+  7: 'deathmoth',
+}
 export function fauna(index, tex, variant = 0) {
   const root = new T.Group()
   const build = { 1: hound, 4: clump, 6: smiler, 7: moths }[index]
   root.userData.species = species[index] || 'none'
-  if (!build)
+  if (!species[index])
     return {
       root,
       head: root,
@@ -672,7 +947,7 @@ export function fauna(index, tex, variant = 0) {
         root.visible = false
       },
     }
-  const parts = build(root, materials(tex))
+  const parts = build ? build(root, materials(tex)) : interference(index, root, materials(tex))
   bindRigid(root)
   let stride = variant * 0.81,
     run = 0,

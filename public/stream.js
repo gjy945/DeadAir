@@ -266,12 +266,14 @@ export class Stream {
       this.queue = []
       for (const a of list) {
         if (this.units.has(a.key)) continue
-        if (a.d < (jump ? 23 : 6)) this.install(terrain(map, w.env, map.chunks.get(a.key)))
+        if (jump ? a.d < 23 : a.d < 6 && !this.inflight.has(a.key))
+          this.install(terrain(map, w.env, map.chunks.get(a.key)))
         else this.queue.push(a.key)
       }
       this.dispatch()
     }
-    if (!this.workers.length && this.queue.length) this.install(terrain(map, w.env, map.chunks.get(this.queue.shift())))
+    if (!this.workers.length && this.queue.length)
+      this.install(terrain(map, w.env, map.chunks.get(this.queue.shift())))
     if (this.replies.length) this.install(this.replies.shift())
     if (this.changed) {
       const units = Array.from(this.units.values())
@@ -286,7 +288,10 @@ export class Stream {
     for (const door of this.doors) {
       const open = stage >= door.g.no
       door.lamp.color.setHex(open ? 0x4ef09e : 0xee4225)
-      door.shutter.position.y = Math.min(open ? 2.46 : 0, door.initial ? 2.46 : door.shutter.position.y + dt * 2.6)
+      door.shutter.position.y = Math.min(
+        open ? 2.46 : 0,
+        door.initial ? 2.46 : door.shutter.position.y + dt * 2.6,
+      )
       door.shutter.visible = door.shutter.position.y < 2.44
       door.initial = false
     }
