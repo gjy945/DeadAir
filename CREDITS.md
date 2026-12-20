@@ -126,3 +126,7 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 手持和地上的巡检灯使用上表中的 Vintage Flashlight，作者为 Omar M. El-Safy，授权为 CC0。门、窗、扶手、房间布局、手套、投影和回声着色均在本项目内制作。采光和反射设计参考了 [Afterlight 开发记录](https://developers.openai.com/zh-Hans/blog/building-afterlight-with-astra)，交付文件不含参考项目的截图、模型、关卡或代码。对照页全部使用本游戏的实机画面。
 
 Level 37 窗外树冠使用 Sergej Majboroda 的 [Autumn Park](https://polyhaven.com/a/autumn_park)，来自 Poly Haven，按 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 提供。发行包使用原始色调映射全景 JPEG，在玻璃着色器中进行投影。
+
+## 2.11 静态光照
+
+建筑和家具遮挡数据来自本项目关卡。离线计算使用 [Intel Embree 4.4.0](https://github.com/RenderKit/embree/tree/v4.4.0)（Apache-2.0）和 [libjpeg-turbo 2.1.5](https://github.com/libjpeg-turbo/libjpeg-turbo/tree/2.1.5)。它们只参与制作，游戏运行时读取本项目计算得到的贴图。技术参考为 [Afterlight 开发记录](https://developers.openai.com/zh-Hans/blog/building-afterlight-with-astra)。

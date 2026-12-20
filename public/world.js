@@ -154,23 +154,27 @@ export class World {
       this.u.wet.value = 0
       return
     }
-    const width = cinema ? 2304 : ultra ? 1536 : idx === 4 ? 480 : 768
+    const width = cinema ? 2880 : ultra ? 1536 : idx === 4 ? 480 : 768
     if (!this.rt) this.rt = new T.WebGLRenderTarget(width, (width * 9) / 16)
     else this.rt.setSize(width, (width * 9) / 16)
+    // 反射的粗糙度控制模糊锥。换档时先释放旧的单层附件再创建 mip 链。
+    this.rt.texture.generateMipmaps = cinema
+    this.rt.texture.minFilter = cinema ? T.LinearMipmapLinearFilter : T.LinearFilter
   }
   async replaceSurfaces(ultra) {
     const map = this.map,
       tex = this.tex,
       seq = (this.swapSeq = (this.swapSeq || 0) + 1)
     if (this.hdLoaded === ultra) return
-    const next = await surfaces(map.idx, ultra)
+    const next = await surfaces(map.idx, ultra, tex)
     if (seq !== this.swapSeq || tex !== this.tex || !this.scene || ultra !== this.ultra) {
-      Object.values(next).forEach((t) => t.dispose())
+      for (const [key, t] of Object.entries(next)) if (t !== tex[key]) t.dispose()
       return
     }
     // 材质、已装载分块和后续工作线程共用原 Texture 引用。新图全部解码后一次替换。
     for (const [name, t] of Object.entries(tex)) {
       const fresh = next[name]
+      if (fresh === t) continue
       t.dispose()
       t.source = fresh.source
       t.anisotropy = fresh.anisotropy
@@ -717,7 +721,13 @@ export class World {
         const mc = this.mirror
         mc.copy(cam)
         mc.position.y *= -1
-        mc.up.set(0, -1, 0)
+        // 镜头随探头倾斜时，镜像相机保留相同的滚转。浪尖偏折时还能采到屏幕外的光。
+        mc.up.set(0, 1, 0).applyQuaternion(cam.quaternion)
+        mc.up.y *= -1
+        if (this.cinema) {
+          mc.zoom *= 0.8
+          mc.updateProjectionMatrix()
+        }
         mc.lookAt(mc.position.x + aim.x, mc.position.y - aim.y, mc.position.z + aim.z)
         mc.updateMatrixWorld()
         u.mirrorVP.value.multiplyMatrices(mc.projectionMatrix, mc.matrixWorldInverse)

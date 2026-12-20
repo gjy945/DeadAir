@@ -179,7 +179,7 @@ export function objectLocations(env) {
   return slots
 }
 
-function prepare(name, scene) {
+export function prepare(name, scene) {
   // 部分下载项是展平摆放的零件库。只取完整的安装形态。
   if (name === 'industrial_caged_sconce') {
     const prefab = scene.getObjectByName('industrial_caged_sconce_a')
@@ -281,14 +281,7 @@ export class Furniture {
         }
         const radius = rangeOf(name)
         for (const p of places) {
-          const flat = p.axis === 'flat'
-          const height = (flat ? size.z : size.y) * p.scale
-          const y = p.y + height * (p.axis === 'base' || flat ? 0.5 : p.axis === 'top' ? -0.5 : 0)
-          current.position.set(p.x, y, p.z)
-          current.rotation.set(flat ? -pi / 2 : 0, p.angle, 0, 'YXZ')
-          current.scale.setScalar(p.scale)
-          current.updateMatrix()
-          p.mat = current.matrix.clone()
+          const y = placeObject(p, size)
           const l = w.env.bake(p.x, y, p.z, 0, 1, 0)
           const a = p.shade * (name.includes('chandelier') ? 1.227 : 0.951)
           p.rgb = l.map((c) => a * Math.min(1.51, Math.max(0.16, 0.19 + c * 1.11)))
@@ -393,4 +386,17 @@ export class Furniture {
     for (const v of this.stock) release(v.batches)
     this.stock.length = 0
   }
+}
+
+// 离线光照与运行时实例共用同一组轴向、中心和比例。
+export function placeObject(p, size) {
+  const flat = p.axis === 'flat'
+  const height = (flat ? size.z : size.y) * p.scale
+  const y = p.y + height * (p.axis === 'base' || flat ? 0.5 : p.axis === 'top' ? -0.5 : 0)
+  current.position.set(p.x, y, p.z)
+  current.rotation.set(flat ? -pi / 2 : 0, p.angle, 0, 'YXZ')
+  current.scale.setScalar(p.scale)
+  current.updateMatrix()
+  p.mat = current.matrix.clone()
+  return y
 }

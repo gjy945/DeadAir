@@ -274,13 +274,17 @@ export class Stream {
     const { world: w, map } = this
     const pi = tile(p.x),
       pj = tile(p.z)
-    if (pi !== this.lastI || pj !== this.lastJ) {
+    if (pi !== this.lastI || pj !== this.lastJ || this.highRange !== w.cinema) {
+      this.highRange = w.cinema
       const jump = initial || this.lastI === -1 || Math.hypot(this.lastI - pi, this.lastJ - pj) > 6
       this.lastI = pi
       this.lastJ = pj
       const width = map.stride * CELL
       const house = map.idx === 8 && pi < map.core.w && pj < map.core.h
-      const radius = house ? 65 : 43
+      const hall = map.idx === 2 || map.idx === 8
+      const visible = house ? 64 : w.cinema && map.idx !== 9 ? (hall ? 62 : 47) : 37
+      const radius = visible + 6
+      const span = Math.ceil(radius / width)
       const x = Math.floor(p.x / width),
         y = Math.floor(p.z / width)
       const distance = (cx, cy) =>
@@ -289,8 +293,8 @@ export class Stream {
           Math.max(0, Math.abs((cy + 0.5) * width - p.z) - width * 0.5),
         )
       const list = []
-      for (let j = Math.max(0, y - 3); j <= y + 3; j++)
-        for (let i = Math.max(0, x - 3); i <= x + 3; i++) {
+      for (let j = Math.max(0, y - span); j <= y + span; j++)
+        for (let i = Math.max(0, x - span); i <= x + span; i++) {
           const key = keyOf(i, j),
             d = distance(i, j)
           if (d > radius || !map.chunks.has(key)) continue
@@ -301,9 +305,9 @@ export class Stream {
       this.core.visible = pi < map.core.w + 16 && pj < map.core.h + 16
       for (const u of this.units.values()) {
         const d = distance(u.chunk.x, u.chunk.y)
-        if (d > (house ? 69 : 49)) this.evict(u)
+        if (d > radius + 6) this.evict(u)
         else {
-          u.group.visible = d < (house ? 64 : 37)
+          u.group.visible = d < visible
           const fixed = this.fixtures.get(u.chunk.key)
           if (fixed) fixed.group.visible = u.group.visible
         }

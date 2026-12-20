@@ -17,6 +17,9 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
         beam: w.rig.beam.image.width,
         cast: w.rig.ceiling.image.width,
         reflect: w.rt.width,
+        mip: w.rt.texture.generateMipmaps,
+        atlas: w.tex.irradiance.image.width,
+        flip: w.tex.irradiance.flipY,
         samples: w.optics.u.taps.value,
         webgl: w.renderer.getContext().getError(),
       }
@@ -29,8 +32,11 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
     assert.equal(sample.cloth, sample.material)
     assert.equal(sample.beam, quality === 1.5 ? 3072 : ultra ? 1536 : 768)
     assert.equal(sample.cast, quality === 1.5 ? 4096 : ultra ? 2048 : 896)
-    assert.equal(sample.reflect, quality === 1.5 ? 2304 : ultra ? 1536 : 480)
+    assert.equal(sample.reflect, quality === 1.5 ? 2880 : ultra ? 1536 : 480)
     if (quality >= 0.8) assert.equal(sample.samples, quality === 1.5 ? 36 : ultra ? 24 : quality === 1 ? 12 : 7)
+    assert.equal(sample.mip, quality === 1.5)
+    assert.equal(sample.atlas, 3584)
+    assert.equal(sample.flip, false)
     assert.equal(sample.webgl, 0)
   }
   const latest = await page.evaluate(async () => {

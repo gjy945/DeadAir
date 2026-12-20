@@ -66,7 +66,8 @@ export function label(
     return
   }
   const canvas = document.createElement('canvas')
-  const w = (canvas.width = width < 0.12 ? 64 : width < 1 ? 256 : 512),
+  const enamel = bg !== null && width > 0.55 && height >= 0.18
+  const w = (canvas.width = enamel ? (width > 1.25 ? 896 : 512) : width < 0.12 ? 64 : width < 1 ? 256 : 512),
     h = (canvas.height = Math.max(48, Math.floor((w * height) / width)))
   const c = canvas.getContext('2d')
   const css = (n) => '#' + n.toString(16).padStart(6, '0')
@@ -74,8 +75,9 @@ export function label(
     c.fillStyle = css(bg)
     c.fillRect(0, 0, w, h)
     c.strokeStyle = css(fg)
-    c.lineWidth = 2
-    c.strokeRect(7, 7, w - 14, h - 14)
+    c.lineWidth = enamel ? w / 350 : 2
+    const margin = enamel ? Math.min(w * 0.025, h * 0.077) : 7
+    c.strokeRect(margin, margin, w - 2 * margin, h - 2 * margin)
   }
   c.textAlign = 'center'
   c.textBaseline = 'middle'
@@ -89,7 +91,44 @@ export function label(
     c.font = 'bold ' + Math.min(34, h * 0.17) + 'px monospace'
     c.fillText(sub, w / 2, h * 0.756, w * 0.86)
   }
-  if (bg !== null && width > 0.55) {
+  if (enamel) {
+    // 局部脱釉和螺丝锈水按牌的位置生成，重新加载分块时痕迹不变。
+    const seed = x * 17 + z * 23 + y
+    for (let i = 0; i < 360; i++) {
+      const u = random(i, seed),
+        v = random(i, seed, 1)
+      const length = 1 + random(i, seed, 2) ** 6 * 11
+      c.fillStyle = i % 3 ? '#2b170d2e' : '#f6e5ce41'
+      const edge = i % 5 === 0
+      const row = edge ? (i % 2 ? v ** 3 * 8 : h - 1 - v ** 3 * 8) : v * h
+      c.fillRect(u * w, row, length, edge ? 2.4 : 1)
+    }
+    const r = Math.max(2, Math.min(w * 0.0072, h * 0.028))
+    for (const px of [w * 0.034, w * 0.966])
+      for (const py of [h * 0.155, h * 0.845]) {
+        const bleed = c.createLinearGradient(px, py, px, py + r * 6)
+        bleed.addColorStop(0, '#6a3719af')
+        bleed.addColorStop(1, '#4c230300')
+        c.fillStyle = bleed
+        c.fillRect(px - r, py, r * 2, r * 6)
+        const rim = c.createRadialGradient(px - r * 0.43, py - r * 0.44, 0, px, py, r * 1.67)
+        for (const [t, color] of [
+          [0, '#faf2d3'],
+          [0.47, '#948263'],
+          [0.6, '#483728'],
+          [0.69, '#140c09'],
+          [1, '#22140d00'],
+        ])
+          rim.addColorStop(t, color)
+        c.fillStyle = rim
+        c.fillRect(px - 2 * r, py - 2 * r, 4 * r, 4 * r)
+        c.save()
+        c.translate(px, py)
+        c.rotate(random(px, py, seed) * Math.PI)
+        c.fillStyle = '#201a15'
+        c.fillRect(-0.8 * r, -r * 0.16, r * 1.6, r * 0.32)
+        c.restore()
+      }
     const edge = c.createLinearGradient(0, 0, 0, h)
     edge.addColorStop(0, '#291f1542')
     edge.addColorStop(0.2, '#291f1500')
@@ -101,9 +140,19 @@ export function label(
   const tex = new T.CanvasTexture(canvas)
   tex.colorSpace = T.SRGBColorSpace
   tex.anisotropy = 4
+  const params = { map: tex, transparent: true, opacity, depthWrite: false }
   const m = new T.Mesh(
     new T.PlaneGeometry(width, height),
-    new T.MeshBasicMaterial({ map: tex, transparent: true, opacity, depthWrite: false }),
+    enamel
+      ? new T.MeshStandardMaterial({
+          ...params,
+          roughness: 0.57,
+          metalness: 0.12,
+          emissive: 0xffffff,
+          emissiveMap: tex,
+          emissiveIntensity: 0.23,
+        })
+      : new T.MeshBasicMaterial(params),
   )
   m.position.set(x, y, z)
   m.rotation.y = angle

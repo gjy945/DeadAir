@@ -1,3 +1,4 @@
+import { charts, columns } from './charts.js'
 import { wells } from './daylight.js'
 import { indirectMap } from './radiosity.js'
 import { broadloom } from './broadloom.js'
@@ -68,7 +69,7 @@ export const random = (i, j, k = 0) => {
   const r = Math.sin(i * 127.1 + j * 311.7 + k * 37.41) * 43758.5453123
   return r - Math.floor(r)
 }
-export async function surfaces(idx, ultra = false) {
+export async function surfaces(idx, ultra = false, shared = {}) {
   const loader = new T.TextureLoader()
   const tex = {}
   const names = [
@@ -87,8 +88,9 @@ export async function surfaces(idx, ultra = false) {
     const pile = broadloom(ultra)
     for (const suffix of ['', '-n', '-arm', '-height']) tex['broadloom' + suffix] = pile
   }
+  const atlas = shared.irradiance ?? loader.loadAsync('/lighting/' + idx + '.jpg')
   const face = loader.loadAsync('/tex/porcelain.png')
-  const outside = idx === 2 ? loader.loadAsync('/autumn-park.jpg') : null
+  const outside = idx === 2 ? (shared.outside ?? loader.loadAsync('/autumn-park.jpg')) : null
   const peeling =
     idx === 7 ? null : loader.loadAsync((ultra ? '/tex/hd/' : '/tex/') + 'peeling_painted_wall.jpg')
   await Promise.all(
@@ -111,6 +113,10 @@ export async function surfaces(idx, ultra = false) {
     tex.spall.wrapS = tex.spall.wrapT = T.RepeatWrapping
     tex.spall.anisotropy = ultra ? 8 : 2
   }
+  tex.irradiance = await atlas
+  tex.irradiance.flipY = false
+  tex.irradiance.generateMipmaps = false
+  tex.irradiance.minFilter = tex.irradiance.magFilter = T.LinearFilter
   tex.mask = await face
   tex.mask.colorSpace = T.SRGBColorSpace
   tex.mask.anisotropy = ultra ? 16 : 4
@@ -391,22 +397,35 @@ export function lighting(map) {
     }
     return linear
   }
-  return { map, h, idx, lamps, hue, fog, bake, localLights, sky, wells: wells(map, random) }
+  return {
+    map,
+    h,
+    idx,
+    lamps,
+    hue,
+    fog,
+    bake,
+    localLights,
+    sky,
+    atlas: charts(map, sky, h),
+    wells: wells(map, random),
+  }
 }
 const vert = `
 attribute vec3 illumination;
+attribute vec2 radianceUV;
 attribute vec3 tint;
-varying vec2 vUv;
+varying vec2 vUv,bakedUV;
 varying vec3 pos, norm, light, base;
 void main(){
-  vUv=uv;pos=position;norm=normal;light=illumination;base=tint;
+  bakedUV=radianceUV;vUv=uv;pos=position;norm=normal;light=illumination;base=tint;
   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
 }`
 const fragment = `
-varying vec2 vUv;
+varying vec2 vUv,bakedUV;
 varying vec3 pos, norm, light, base;
 uniform float ultra,cinema;
-uniform sampler2D outsideTex,spallTex;
+uniform sampler2D outsideTex,spallTex,irradianceTex;
 uniform sampler2D heightTex,colorTex,normTex,armTex,mirrorTex,oxideTex,oxideN,oxideArm;
 uniform mat4 mirrorVP,ceilingMatrix,torchMatrix;
 uniform sampler2D ceilingDepth,torchDepth,skylights,windowGrid;
@@ -522,7 +541,7 @@ vec3 sideLight(vec3 p, vec3 normal){
   float glass=smoothstep(.012,.032+reach*.011,min(bars.x,bars.y));
   float light=mask*(.08+.92*glass+.1*cinema*(1.-glass))*(1.-smoothstep(level==2?6.:4.,level==2?10.4:7.8,reach));
   float diff=max(0.,dot(normal,vec3(axis.x,.54,axis.y)));
-  float indirect=exp(-reach*.64)*smoothstep(-1.76,.21,edge);
+  float indirect=exp(-reach*.64)*smoothstep(-1.76,.21,edge)*(1.-smoothstep(.91,1.3,abs(win.x)));
   return vec3(light,light*diff,indirect);
 }
 vec3 ceramic(vec2 plane,vec3 face,out vec2 bevel){
@@ -988,7 +1007,21 @@ void main(){
     float lamp=smoothstep(.84,.988,dot(facing,rays[i]))*max(0.,dot(n,-facing));
     tint+=vec3(1.,.924,.746)*lamp*1.35/(1.+.095*dot(rd,rd));
   }
-  vec3 lamps=light*sceneLight;
+  // 静态辐照度由实际场景离线追踪。灯罩辉光和移动光源仍在后面叠加。
+  vec3 diffuseLight=light;
+  if(kind<3){
+    vec3 encoded=texture2D(irradianceTex,bakedUV).rgb;
+    vec3 energy=1.5*encoded*encoded/max(vec3(.035),1.-encoded*encoded);
+    float lift=level==0?.16:level==2?.124:level==9?.178:.135;
+    float conversion=level==2?.83:level==8?.78:level==0?.91:1.03;
+    vec3 indirect=vec3(lift)+.92*(1.-exp(-conversion*energy));
+    if(level==0)indirect*=vec3(1.,.98,.902);
+    if(level==2)indirect*=vec3(.842,.972,1.01);
+    if(kind==2)indirect+=light*.24;
+    float strength=level==9?.31:level==2?.48:level==0?.68:level==7?.64:.76;
+    diffuseLight=mix(light,indirect,strength*(.62+.21*ultra+.17*cinema));
+  }
+  vec3 lamps=diffuseLight*sceneLight;
   vec3 shaftLight=vec3(0.);
   if(level!=9 && kind!=4){
     vec3 windowRay=sideLight(pos+norm*.018,n);
@@ -1180,7 +1213,7 @@ void main(){
   color+=(sheen*contact+scatter)*sceneLight;
   if(cinema>.5&&level!=9&&kind!=4){
     // 手电和局部光源保持高光细节，降低背光区域的环境填充。
-    float key=dot(light,vec3(.3,.58,.12));
+    float key=dot(diffuseLight,vec3(.3,.58,.12));
     float spill=smoothstep(.18,.87,key);
     float gain=mix(.72,1.083,spill);
     gain=mix(gain,1.,smoothstep(.04,.64,torch+dot(shaftLight,vec3(.4,.5,.1))));
@@ -1196,7 +1229,7 @@ void main(){
         float energy=texture2D(skylights,cell/floorSize).r*1.275;
         cushion+=energy*exp(-dot(offset,offset)*.379)*(.57+.43*abs(n.y));
       }
-      float direct=dot(light,vec3(.29,.58,.13));
+      float direct=dot(diffuseLight,vec3(.29,.58,.13));
       color*=.871+.094*smoothstep(.41,.77,direct);
       color+=albedo*vec3(.199,.176,.115)*cushion*sceneLight*contact*(.83+.18*exp(-down));
     }
@@ -1217,26 +1250,41 @@ void main(){
   }
   if(kind==1&&wet>.01){
     vec4 proj=mirrorVP*vec4(pos,1.);
-    vec2 uv2=proj.xy/proj.w*.5+.5+n.xz*(level==2?.04:.028);
+    vec2 uv2=proj.xy/proj.w*.5+.5;
+    vec2 slope=n.xz;
+    if(cinema>.5){
+      // 把微表面法线转换到镜头水平、竖直方向。原本固定的世界 XZ 偏移会在转身时反向。
+      vec2 forward=normalize(aim.xz+vec2(.00001,0.));
+      slope=vec2(dot(slope,vec2(-forward.y,forward.x)),dot(slope,forward));
+      slope*=level==2?vec2(.95,1.44):vec2(.68,.92);
+    }
+    uv2+=slope*(level==2?.04:.028);
     vec3 reflection=texture2D(mirrorTex,clamp(uv2,.003,.997)).rgb;
     float slick=level==2?1.:smoothstep(.18,.71,texture2D(oxideTex,pos.xz*.23+.33).r);
     if(cinema>.5){
       // 反射核按视角拉长。水波保留清晰倒影，干燥的地坪只保留宽光带。
-      vec2 radius=vec2(.023,.086)*rough*rough*(.42+.58*incidence);
+      float cone=rough*rough*(.42+.58*incidence);
+      vec2 radius=vec2(.019,.069)*cone;
+      // 取锥足迹的短轴估计 mip，防止远处的反射灯带碎成离散亮点。
+      float lod=clamp(log2(1.+cone*21.),0.,5.);
       vec2 turn=vec2(.307,.952);
-      vec3 imageSum=reflection*2.;
+      vec3 imageSum=textureLod(mirrorTex,uv2,lod).rgb*2.;
       for(int k=0;k<14;k++){
         vec2 delta=turn*radius*sqrt((float(k)+.5)/14.);
-        imageSum+=texture2D(mirrorTex,clamp(uv2+delta,.002,.998)).rgb;
+        imageSum+=textureLod(mirrorTex,clamp(uv2+delta,.002,.998),lod).rgb;
         turn=mat2(-.73737,.67549,-.67549,-.73737)*turn;
       }
       reflection=imageSum/16.;
     }
     if(level==2){
       float coast=clamp(.04+.94*pow(1.-incidence,3.1),.095,.94);
-      if(cinema>.5)coast=.145+.802*pow(1.-incidence,2.33);
+      if(cinema>.5){
+        float path=poolHeight/max(.3,incidence);
+        color*=mix(vec3(.988,.958,.942),vec3(.63,.743,.759),1.-exp(-.96*path));
+        coast=.119+.84*pow(1.-incidence,2.78);
+      }
       color=mix(color,reflection*vec3(.924,.977,.993),wet*coast);
-      color+=reflection*.07;
+      color+=reflection*(cinema>.5?.032:.07);
     }else{
       vec2 blur=vec2(.002,.016)*rough*rough;
       if(ultra>.5&&cinema<.5)reflection=reflection*.44+.28*(texture2D(mirrorTex,clamp(uv2+blur,.003,.997)).rgb+texture2D(mirrorTex,clamp(uv2-blur,.003,.997)).rgb);
@@ -1337,8 +1385,12 @@ void main(){
   }
   color=clamp(color,0.,1.28);
   color=mix(color,1.-.21*exp(-max(color-.79,vec3(0.))*4.76),step(.79,color));
-  float distanceFog=1.-exp(-d*d*(level==2?.00052:level==0?.00089:.00089));
-  color=mix(color,fog*(.62+.21*sceneLight),max(distanceFog,smoothstep(26.,36.,d)));
+  float distanceFog=1.-exp(-d*d*(level==2?.00052:level==8?.00054:.00089));
+  // 展厅长视线保留远处轮廓。末层回声的可见距离继续独立控制。
+  bool hall=level==2||level==8;
+  float reach=level==9?0.:cinema*(hall?23.:8.);
+  float veil=max(distanceFog,smoothstep(26.+reach*.57,36.+reach,d));
+  color=mix(color,fog*(.62+.21*sceneLight),veil);
   color+=(hash(gl_FragCoord.xy+floor(clock*21.))-.5)*grain;
   // 离屏主画面的 alpha 为镜面遮罩。哑光、地毯、灯管与已做平面反射的地面不参与屏幕空间追踪。
   float mirrorMask=0.;
@@ -1374,6 +1426,9 @@ export function batches(env, tex, uniforms, scene) {
   function surface(kind, x, y, z, nx, ny, nz, width, height, shade, size) {
     const a = data[kind],
       start = a.position.length / 3
+    const chart = env.atlas.lookup(x, z, nx, ny, nz)
+    if (chart === undefined) throw Error('丢失光照坐标 ' + [x, z, nx, ny, nz])
+    const lightUV = (a.radianceUV ??= [])
     const count = 6,
       high = ny ? 6 : Math.ceil(height * 2.5)
     const ux = ny !== 0 ? 1 : nz,
@@ -1388,6 +1443,10 @@ export function batches(env, tex, uniforms, scene) {
         const s = ux * px + uz * pz,
           t = ny ? -pz * ny : py
         vertex(kind, px, py, pz, nx, ny, nz, s / size, t / size, shade)
+        lightUV.push(
+          ((chart % columns) * 32 + 1.5 + (29 * i) / count) / (32 * columns),
+          (Math.floor(chart / columns) * 32 + 1.5 + (29 * j) / high) / (32 * env.atlas.rows),
+        )
         if (i < count && j < high) {
           const b = start + i + j * (count + 1)
           a.idx.push(b, b + 1, b + count + 1, b + count + 1, b + 1, b + count + 2)
@@ -1444,6 +1503,7 @@ export function batches(env, tex, uniforms, scene) {
       if (!a.idx.length) continue
       for (const attr of ['position', 'normal', 'uv', 'tint', 'illumination'])
         g.setAttribute(attr, new T.BufferAttribute(a[attr], attr === 'uv' ? 2 : 3))
+      g.setAttribute('radianceUV', a.radianceUV ? new T.BufferAttribute(a.radianceUV, 2) : g.getAttribute('uv'))
       g.setIndex(new T.BufferAttribute(a.idx, 1))
       const mat = new T.ShaderMaterial({
         uniforms: {
@@ -1453,6 +1513,7 @@ export function batches(env, tex, uniforms, scene) {
           roomHeight: { value: env.h },
           heightTex: { value: tex[name + '-height'] },
           armTex: { value: tex[name + '-arm'] },
+          irradianceTex: { value: tex.irradiance },
           outsideTex: { value: tex.outside || tex.rusty_metal_04 },
           spallTex: { value: tex.spall || tex.peeling_painted_wall },
           oxideTex: { value: tex.rusty_metal_04 },
