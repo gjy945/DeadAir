@@ -102,11 +102,13 @@ export function firstPerson(scene, tex, shadow) {
     const swing = Math.sin(phase) * moving
     const low = Math.max(0, -p.pitch - 0.54)
     const h = kind ? 0.166 : 0.374
+    const dial = g?.kind === 'redial' ? arc : 0
     const wink = g?.kind === 'lamp' ? arc : 0
     hand.position.set(
-      0.194 + 0.013 * swing - 0.119 * reach - 0.161 * drink + 0.019 * throwing,
+      0.194 - 0.096 * dial + 0.013 * swing - 0.119 * reach - 0.161 * drink + 0.019 * throwing,
       -h +
         0.008 * Math.sin(2 * phase) * moving +
+        (kind ? 0.012 : 0.19) * dial +
         0.19 * reach -
         0.15 * reach * (kind ? 1 : 0) +
         0.153 * drink +
@@ -119,7 +121,7 @@ export function firstPerson(scene, tex, shadow) {
     hand.rotation.set(
       0.08 + 0.055 * swing + 0.77 * drink - 0.52 * throwing + 0.105 * wink,
       0.145 + 0.04 * swing,
-      -0.16 + 0.018 * swing + 0.47 * drink,
+      -0.16 + 0.91 * dial + 0.018 * swing + 0.47 * drink,
     )
     if (kind === 'lamp') hand.rotation.x -= 0.08
     for (const [i, f] of fingers.entries()) f.rotation.y = reach * (i === 0 ? -0.71 : -0.24)

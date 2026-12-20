@@ -338,6 +338,7 @@ export class World {
     }
     if (loadedHD !== this.ultra) await this.replaceSurfaces(this.ultra)
     this.renderer.compile(scene, this.camera)
+    furniture.primeGlass(this.camera, this.torch)
     if (idx !== 9) {
       this.torch.visible = true
       this.renderer.compile(scene, this.camera)
@@ -567,10 +568,11 @@ export class World {
                   : state.s.done.includes(o.n)
       if (r.dot) {
         const signal = statusLight(r, p, state.s, t, this.ultra)
-        const col = ok ? 0x6affa8 : o.kind === 'tape' ? 0x8acafa : signal
+        const ringing = state.s.ringback?.id === o.id && state.s.ringback.end > t && Math.sin(t * 12) > 0
+        const col = ringing ? 0xff781a : ok ? 0x6affa8 : o.kind === 'tape' ? 0x8acafa : signal
         r.dot.material.color.setHex(col)
         r.halo.material.color.setHex(col)
-        r.halo.material.opacity = ok ? 0.4 : 0.67 + 0.26 * Math.sin(t * 4)
+        r.halo.material.opacity = ringing ? 1 : ok ? 0.4 : 0.67 + 0.26 * Math.sin(t * 4)
       }
       if (r.hand) {
         const hour = state.s.clocks[o.n - 1]

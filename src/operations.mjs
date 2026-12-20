@@ -1,4 +1,6 @@
 import { reason, sequence } from '../public/story.js'
+import { reel, approaching } from '../public/afterimage.js'
+import { startBench } from './pace.mjs'
 import { operate } from './workbench.mjs'
 import { attempt } from './night.mjs'
 import { opened } from './phenomena.mjs'
@@ -59,13 +61,35 @@ export function remote(game, p, o, value) {
   if (task.type === 'ring') {
     if (sequence(s.nonce)[used.length] !== k) {
       game.alert = 7
-      game.alarm(p)
+      game.alarm(p, true)
       return hint('串线了。有人听见你了，快躲！已接通的分机仍然有效。', 'slam')
     }
+    s.redial = o.id
     hint(['低', '中', '高'][k] + '音分机已接通', 'melody', { notes: String(k + 1) })
   }
+  if (task.type === 'negative') {
+    if (value === undefined) {
+      if (!f.exposed) {
+        if (!attempt(game, p, o, task)) return
+        f.exposed = true
+        checkpoint(game, p, o)
+        game.say('冲印机吐出了四路底片。', 'tape')
+      }
+      startBench(game, p, o)
+      return game.panel(p, o, 'reader')
+    }
+    if (!f.exposed || !Number.isInteger(value) || value < 0 || value > 3) return
+    if (!approaching(reel(s.nonce)[value])) {
+      game.fail('废片。走廊里的电话响了。')
+      game.alarm(p, true)
+      return
+    }
+    game.say('它把一封退信留在了镜头下面。', 'tape')
+  }
   const complete =
-    task.type === 'ring' || (task.family ? operate(game, p, o, value) : attempt(game, p, o, task))
+    task.type === 'negative' ||
+    task.type === 'ring' ||
+    (task.family ? operate(game, p, o, value) : attempt(game, p, o, task))
   if (!complete) return
   mark()
   if (used.length === task.labels.length) finish()
@@ -129,6 +153,7 @@ export function restore(game, v) {
     // 2.1 的表盘、过期计时与灯阵已退役。保留已核验的站点和原分区位置。
     s.field = fieldState()
     s.field.used = [...a.used]
+    if (task.type === 'negative' && a.exposed === true) s.field.exposed = true
   }
   if (
     game.idx === 4 &&
@@ -149,6 +174,16 @@ export function restore(game, v) {
     power: [...v.power],
     clocks: [...v.clocks],
   })
+  if (game.idx === 0 && Number.isInteger(v.redial)) {
+    const phone = game.map.items[v.redial]
+    if (
+      (phone?.kind === 'phone' && s.done.includes(phone.n)) ||
+      (phone?.kind === 'field' &&
+        phone.sector === 0 &&
+        (s.stage > 0 || (s.stage === 0 && s.field.used.includes(phone.site))))
+    )
+      s.redial = phone.id
+  }
   for (const n of s.done) {
     const label = game.map.l.labels[n - 1]
     if (game.idx === 3) s.clues[n] = label + '  ' + game.answer[[1, 2, 0][n - 1]]

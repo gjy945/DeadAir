@@ -645,7 +645,7 @@ export function near(map, p) {
     .sort((a, b) => sight(p, b) - sight(p, a))[0]
 }
 // 用连续索引、访问戳和复用队列做宽度优先寻路。每次只遍历沿途的可走区域。
-export function flood(map, from, to = null, actor = false) {
+export function flood(map, from, to = null, actor = false, maxSteps = Infinity) {
   const { w, h, blocked, gateByCell } = map
   const buffers = (map.search ??= {
     queue: new Int32Array(w * h),
@@ -658,12 +658,19 @@ export function flood(map, from, to = null, actor = false) {
     stage = map.getStage()
   const start = tile(from.z) * w + tile(from.x),
     end = to ? tile(to.z) * w + tile(to.x) : -1
-  let count = 1
+  let count = 1,
+    edge = 1,
+    depth = 0
   queue[0] = start
   seen[start] = epoch
   prev[start] = -1
   for (let k = 0; k < count; k++) {
+    if (k === edge) {
+      edge = count
+      depth++
+    }
     const c = queue[k]
+    if (depth >= maxSteps) break
     if (c === end) break
     for (let d = 0; d < 4; d++) {
       const n = c + (d === 0 ? -w : d === 1 ? 1 : d === 2 ? -1 : w)

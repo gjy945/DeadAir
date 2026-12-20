@@ -51,6 +51,21 @@ export function strategy(g, others, seen, dt) {
     const da = toward(e, a) - e.yaw
     e.yaw += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 11)
   }
+  const call = g.state.ringback
+  if (idx === 0 && call?.end > t && d > 1.75) {
+    if (b.call !== call.end) {
+      b.call = call.end
+      g.repath = 0
+    }
+    // 声音把注意力留在电话旁，不能在回铃结束时自动锁定躲好的玩家。
+    g.target = call
+    g.huntTime = 0
+    e.pursuing = null
+    plan.dest = call
+    const still = len(e, call) < 0.75
+    if (still) e.yaw += Math.sin(t * 5) * dt * 2
+    return play('answer', still ? 0 : 1.92, still ? 'search' : 'walk')
+  }
   const toy = g.state.rattle
   if (toy && toy.end > t && [0, 1, 2, 3, 4, 9].includes(idx) && d > 1.7 && len(e, toy) < 24) {
     if (b.toy !== toy.end) {

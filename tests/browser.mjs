@@ -1,3 +1,4 @@
+import { reel, approaching } from '../public/afterimage.js'
 // 集成测试使用独立临时服务。长距离移动已由 game.test 覆盖，本脚本直接把测试角色放到各台设备前，
 // 再从真实浏览器按 F、解谜、切层和检查 WebGL。运行版本不暴露调试接口。
 import { chromium } from 'playwright-core'
@@ -160,6 +161,18 @@ try {
     if (type === 'negative') {
       await delay(390)
       await a.keyboard.up('r')
+      await a.waitForFunction(
+        () =>
+          document.querySelectorAll('.exposure img').length === 12 &&
+          [...document.querySelectorAll('.exposure img')].every((im) => im.naturalWidth),
+      )
+      for (const k of [
+        'ArrowRight',
+        'ArrowRight',
+        String(1 + reel(g.state.nonce).findIndex(approaching)),
+        'Space',
+      ])
+        await a.keyboard.press(k)
     }
     if (type === 'knock') await delay(1050)
     await delay(485)
@@ -212,6 +225,8 @@ try {
     await use('G')
     await until(() => len(me, g.map.zones[0].gate.entry) < 1, '电梯接驳')
     if (i === 0) {
+      await a.keyboard.press('j')
+      await until(() => g.state.ringback?.end > g.time && g.state.redial == null, '远程回拨')
       await a.keyboard.down('Tab')
       await a.locator('#chart').waitFor({ state: 'visible' })
       await shot(a, 'sector')

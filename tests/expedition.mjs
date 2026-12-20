@@ -1,3 +1,4 @@
+import { reel, approaching } from '../public/afterimage.js'
 import { sequence } from '../public/story.js'
 import { supplies, focusItem } from '../public/supplies.js'
 // 与网络客户端共用的操作器。只消费公开快照与平面图，用 keys、use、pulse、solve 做决策。
@@ -224,6 +225,12 @@ export class Expedition {
           continue
         }
         const role = z?.task.type
+        if (role === 'negative' && f.exposed) {
+          send(p, 'solve', { id: o.id, value: reel(s.nonce).findIndex(approaching) })
+          a.act = t + 0.45
+          issued = true
+          continue
+        }
         if (role === 'negative' && (!p.action || t - p.action.at < 1.75)) continue
         if (role === 'tide' && column(t, o.site) > 0.23) continue
         if (role === 'bleach' && !p.bag.includes('lamp')) {

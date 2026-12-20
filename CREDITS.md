@@ -2,6 +2,8 @@
 
 十个 Level 的出处、作者、译者与中英文论坛链接见[层级考据](docs/层级考据.md)。层级设定的改编文字和场景设计沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 许可。四种实体的设定来自后室维基，署名和改编范围见[追逐更新](docs/追逐更新.md)，相关改编沿用 CC BY-SA 3.0。2.4 的六种录像异常为原创。十关空间布局、市话局故事、模型动作、电话台词与谜题为本作设计。场景和追踪者在运行时由 Three.js 绘制。主菜单背景与陶瓷面具颜色贴图使用内置 imagegen 生成，见[图像资产与完整提示词](docs/cover.md)。
 
+快照室的十二张底片由本项目的脚本 `scripts/contact-roll.mjs` 在 Level 0 的四个机位分别渲染，使用游戏内的环境、灯光和线影模型。
+
 ## 音乐
 
 - [Long Note Two](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100420) — Kevin MacLeod (incompetech.com)，ISRC USUAN1100420。

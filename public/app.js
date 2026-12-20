@@ -1,3 +1,4 @@
+import { inspect } from './afterimage.js'
 import { recording } from './story.js'
 import { focusItem, products } from './supplies.js'
 import { levels, layout, move, len, clear, walkable, rescueCandidate } from './levels.js'
@@ -91,6 +92,7 @@ function remember(m, force = false) {
     v.done,
     v.anchor,
     v.kit,
+    v.redial,
     v.field,
     v.power,
     v.clocks,
@@ -289,7 +291,7 @@ function chapters() {
       .join('') +
     '</div>'
   s += acts(
-    action('reels', '2.4　现场试玩'),
+    action('reels', '2.5　现场试玩'),
     action('archive', icon('tape') + '　遗失录音　' + tapes(log.tapes) + ' / 10', 'secondary'),
   )
   sheet(
@@ -308,7 +310,7 @@ function reels() {
     .join('')
   sheet(
     'reels',
-    'FIELD RECORDINGS　/　2.4',
+    'FIELD RECORDINGS　/　2.5',
     '现场试玩',
     '<p>选一层，再选一段录像。试玩不会写入主线存档。</p><div class="reelList reelFloors">' + labels + '</div>',
     (k) => chooseReel(+k),
@@ -339,7 +341,7 @@ function chooseReel(level) {
     .join('')
   sheet(
     'scenes',
-    'FIELD RECORDINGS　/　2.4',
+    'FIELD RECORDINGS　/　2.5',
     m.l.title,
     '<div class="reelList reelScenes">' + labels + '</div>',
     (k) => {
@@ -679,6 +681,7 @@ function receive(m) {
     if (inGame && opt.captions && (m.log != null || m.call)) logLine(m.text, m.log != null ? 11000 : 6100)
     if (inGame && m.text && !m.call && m.log == null) logLine(m.text, 4100)
     if (panel && m.text) {
+      if (panel.kind === 'reader' && m.sfx === 'alarm') panel.reject?.()
       const status = $('errorMsg')
       if (status && m.sfx === 'alarm') status.textContent = 'ERR  04'
     }
@@ -696,7 +699,7 @@ function receive(m) {
     audio.cue('unlock')
     if (m.text) logLine(m.text, 9000)
     if (world) world.relayTime = state?.t || 0
-    if (panel) resume()
+    if (panel && !preview) resume()
     return
   }
   if (m.type !== 'state') return
@@ -912,6 +915,10 @@ function puzzle(m) {
   unlock()
   panel = m
   panel.stage = state.s.stage
+  if (m.kind === 'reader') {
+    if (map.items[m.id]?.sector !== panel.stage) return resume()
+    return inspect(panel, state.s, overlay, resume, audio, send)
+  }
   if (m.kind === 'bench') {
     const o = map.items[m.id]
     if (!o || o.sector !== panel.stage) return resume()
@@ -1125,7 +1132,7 @@ document.addEventListener('keydown', (e) => {
     $('enter')?.click()
     return
   }
-  if (ui === 'puzzle' && panel?.kind === 'bench') {
+  if (ui === 'puzzle' && ['reader', 'bench'].includes(panel?.kind)) {
     const k = keymap[key] || e.key
     if (!e.repeat || ['up', 'down', 'left', 'right'].includes(k)) panel.press(k)
     return
@@ -1179,6 +1186,7 @@ document.addEventListener('keydown', (e) => {
       else if (item) send('pick', { pick: item.id })
       else send('use')
     }
+    if (key === 'KeyJ' && state.s.redial != null) send('redial', { id: state.s.redial })
     if (key === 'KeyV') send('ping')
     if (key === 'KeyP') pause()
     sendKeys()
@@ -1192,6 +1200,7 @@ document.addEventListener('keyup', (e) => {
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement) {
     ignoreLock = false
+    if (ui !== 'play') unlock()
     return
   }
   if (ignoreLock) {

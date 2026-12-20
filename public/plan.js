@@ -139,6 +139,10 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
                 : o.s === 'D'
                   ? ['带', '#295468']
                   : [o.kind === 'field' ? o.site + 1 : o.n, palette.red]
+      if (o.id === s.redial || (o.id === s.ringback?.id && s.ringback.end > state.t)) {
+        symbol(g, x(o.i), y(o.j), r, '☎', o.id === s.redial ? palette.cyan : palette.red)
+        continue
+      }
       symbol(g, x(o.i), y(o.j), o.s === 'H' ? r * 0.81 : r, done ? '✓' : char, done ? '#657261' : c)
     }
   if (!full && map.garage && s.fleet) {

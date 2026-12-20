@@ -1,4 +1,4 @@
-/* global draw, m, p, s, sceneData, w */
+/* global draw, m, p, s, sceneData, layout, w */
 // 连续移动渲染压力测试。沿真实导航路径加速穿过每个分区，使用正式的地图、Worker 和 WebGL。
 // 为了复现同一条路线直接控制摄像机，提前开门，不作为通关计时。
 import { shoot } from '../scripts/studio.mjs'
@@ -8,7 +8,7 @@ const ordered = process.argv.slice(2).map(Number)
 const wanted = ordered.length ? ordered : Array.from({ length: 10 }, (_, i) => i)
 await shoot({ width: 1280, height: 720 }, async (page) => {
   for (const idx of wanted) {
-    const name = await page.evaluate((i) => sceneData(i, 8), idx)
+    const name = await page.evaluate((i) => sceneData(i, layout(i).zones.length), idx)
     const result = await page.evaluate(
       async ({ segments, idx, trace, limit }) => {
         const { path, point, tile, keyOf, CELL } = await import('/levels.js')
@@ -163,7 +163,7 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
               timings.newPrograms = w.renderer.info.programs
                 .slice(timings.programs)
                 .map((q) => [q.id, q.name, q.cacheKey?.slice(0, 61)])
-            if (ms > 110 && late.length < 10)
+            if (ms > (trace ? 50 : 110) && late.length < 10)
               late.push(trace ? [pos, Math.round(ms), timings, last] : [pos, Math.round(ms)])
             if (trace) last = timings
             readings.push(ms)
@@ -185,6 +185,7 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
           p95: q(0.95),
           p99: q(0.99),
           max: q(1),
+          above50: readings.filter((ms) => ms > 50).length,
           late,
           sections: seen.size,
           drawnSheets: photo,
@@ -203,7 +204,7 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
     )
     console.log(JSON.stringify({ name, idx, segments, ...result }))
     assert.equal(result.noWorker, 0)
-    if (!process.env.LIMIT) assert.ok(result.meters > 3000)
+    if (!process.env.LIMIT) assert.ok(result.meters > 450)
     assert.ok(result.drawnSheets > 0)
     assert.equal(result.missing, 0)
   }

@@ -13,6 +13,7 @@ import {
   layout,
   levels,
   path,
+  flood,
   clear,
   tile,
   near,
@@ -167,6 +168,7 @@ export class Game {
       light: false,
       ready,
       actionAt: null,
+      solveAt: null,
       pingTime: null,
       out: false,
       spectator: false,
@@ -250,6 +252,24 @@ export class Game {
       p.last = this.time
       return
     }
+    if (m.type === 'redial') {
+      const s = this.state
+      if (
+        this.idx !== 0 ||
+        p.hidden != null ||
+        s.redial == null ||
+        s.redial !== m.id ||
+        s.ringback?.end > this.time
+      )
+        return
+      const phone = this.map.items[s.redial]
+      const pos = pointAt(phone.i, phone.j)
+      if (len(p, pos) < 5) return this.say('离分机太近，回铃会暴露你。', 'lock', p.id)
+      s.ringback = { ...pos, id: phone.id, end: this.time + 7.2 }
+      delete s.redial
+      this.say(p.name + ' 回拨了' + phone.label + '。', 'click')
+      return
+    }
     if (m.type === 'pulse' && p.hidden == null && !p.capacitor && this.time >= this.state.charge) {
       pulse(this, p)
     }
@@ -278,8 +298,10 @@ export class Game {
       this.say(p.name + ' 标记了' + (o.label || '当前位置'), 'ping')
     }
     if (m.type === 'use' || m.type === 'solve') {
-      if (p.actionAt != null && this.time < p.actionAt + 0.14) return
-      p.actionAt = this.time
+      // 开台动作和面板提交分别防抖，快速翻帧后的第一次冲印不能被开台吞掉。
+      const clock = m.type === 'solve' && this.map.items[m.id]?.kind === 'field' ? 'solveAt' : 'actionAt'
+      if (p[clock] != null && this.time < p[clock] + 0.14) return
+      p[clock] = this.time
       if (m.rescue != null && (m.type !== 'use' || p.hidden != null)) return
       if (p.hidden != null) {
         p.hidden = null
@@ -391,6 +413,7 @@ export class Game {
     switch (l.type) {
       case 'phone':
         mark()
+        s.redial = o.id
         this.say('“' + calls[n - 1] + '”', 'phone', undefined, { call: n })
         if (done.length === 1) {
           this.alarm(p)
@@ -473,26 +496,40 @@ export class Game {
     }
     if (s.done.length === 3) this.unlock()
   }
-  alarm(p) {
-    if (!p || p.down || p.out || p.hidden != null || this.spareUntil > this.time || this.time < this.ambush)
+  alarm(p, urgent = false) {
+    if (
+      !p ||
+      p.down ||
+      p.out ||
+      p.hidden != null ||
+      this.spareUntil > this.time ||
+      (!urgent && this.time < this.ambush)
+    )
       return
     const e = this.enemy
     // 来电给出了位置。只从遮挡后或镜头外的可达拐角进场，绝不改变玩家坐标或朝向。
     if (!e.active || len(e, p) > 23) {
-      const z = this.map.district(tile(p.x), tile(p.z))
-      const list = (z?.paths || this.map.paths).filter(
-        (q) =>
-          len(q, p) > 7 &&
-          len(q, p) < 15 &&
-          !this.map.wall(q.i, q.j) &&
-          !this.players.some((a) => len(q, a) < 6 || (clear(this.map, a, q) && sight(a, q) > 0.15)),
-      )
-      const choices = list
-        .map((q) => ({ q, r: path(this.map, q, p, true) }))
-        .filter((x) => x.r?.length && x.r.length < 10)
-        .sort((a, b) => a.r.length - b.r.length)
+      // 沿玩家所在的连通路径向外搜索一次。关门、卷闸和墙体会截断备选路线。
+      const { count } = flood(this.map, p, null, true, 9)
+      const choices = []
+      for (let k = 1; k < count && choices.length < 3; k++) {
+        const cell = this.map.search.queue[k]
+        const q = pointAt(cell % this.map.w, Math.floor(cell / this.map.w))
+        const d = len(q, p)
+        if (
+          d <= 7 ||
+          d >= 15 ||
+          this.map.district(tile(q.x), tile(q.z)) !== this.map.district(tile(p.x), tile(p.z))
+        )
+          continue
+        if (
+          this.players.some((a) => !a.out && (len(q, a) < 6 || (clear(this.map, a, q) && sight(a, q) > 0.15)))
+        )
+          continue
+        choices.push(q)
+      }
       if (choices.length) {
-        Object.assign(e, choices[Math.min(2, choices.length - 1)].q)
+        Object.assign(e, choices.at(-1))
         this.route = []
         resetInstinct(this)
       }
@@ -787,7 +824,9 @@ export class Game {
     e.foot = Math.floor(this.brain.walk)
   }
   snapshot() {
-    const players = this.players.map(({ keys, pending, actionAt, last, pingTime, safe, lastGate, ...p }) => p)
+    const players = this.players.map(
+      ({ keys, pending, actionAt, solveAt, last, pingTime, safe, lastGate, ...p }) => p,
+    )
     return {
       type: 'state',
       phase: this.phase,

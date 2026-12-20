@@ -1,3 +1,4 @@
+import { reel, approaching } from '../public/afterimage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/game.mjs'
@@ -50,6 +51,10 @@ test('Level 0 取景时必须持续对准，中断后重新计时，倒地清空
   assert.deepEqual(s.field.used, [])
   wait(1, { focus: true })
   send('use')
+  assert.equal(s.field.exposed, true)
+  assert.equal(s.stage, 1)
+  wait(0.28)
+  send('solve', { id: g.map.zones[1].sites[0].id, value: reel(s.nonce).findIndex(approaching) })
   assert.equal(s.stage, g.map.zones.findIndex((z) => z.task.type === nightType[g.idx]) + 1)
   wait(0.28, { focus: true })
   p.immune = 0

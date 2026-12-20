@@ -47,7 +47,7 @@ export async function shoot(viewport, callback) {
           }
           const s = {
             stage,
-            open: stage === 8,
+            open: stage === m.zones.length,
             field: fieldState(m.zones[stage]),
             clocks: [10, 2, 7],
             done: [],

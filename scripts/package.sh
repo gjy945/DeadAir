@@ -69,6 +69,6 @@ done
 (
   cd dist
   artifacts=("DeadAir-$version-Linux-x64.tar.gz" "DeadAir-$version-Windows-x64.zip")
-  if [[ -f "失频-2.4-行动实机片段.mp4" ]]; then artifacts+=("失频-2.4-行动实机片段.mp4"); fi
+  if [[ -f "失频-${version%.*}-行动实机片段.mp4" ]]; then artifacts+=("失频-${version%.*}-行动实机片段.mp4"); fi
   sha256sum "${artifacts[@]}" | tee SHA256SUMS.txt
 )

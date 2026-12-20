@@ -51,6 +51,12 @@ export class Stream {
       }
     }
     this.landmarks()
+    // 固定器材、纸张和手写纹理只在读带时制作一次，移动时只切换整组可见性。
+    this.fixtures = new Map()
+    for (const chunk of this.map.chunks.values()) {
+      if (chunk.items.length || chunk.gates.length || chunk.features.length || this.notes.has(chunk.key))
+        this.prepare(chunk)
+    }
   }
   async warm(p) {
     const { world: w } = this
@@ -157,22 +163,10 @@ export class Stream {
     group.add(node)
     chunk.doors.push({ g, shutter, lamp, initial: true })
   }
-  install(payload) {
+  prepare(chunk) {
     const { world: w, map } = this
-    this.inflight.delete(payload.key)
-    if (this.units.has(payload.key) || !this.wanted.has(payload.key)) return
-    const chunk = map.chunks.get(payload.key),
-      group = new T.Group()
-    const unit = { chunk, group, glows: [], tracked: [], doors: [], bytes: 0, floors: [] }
-    const b = batches(w.env, w.tex, w.u, group)
-    const surface = b.finish(payload.data)
-    for (const m of surface) if (m.userData.surface === 1) unit.floors.push(m)
-    for (const entry of payload.data) for (const a of Object.values(entry)) unit.bytes += a.byteLength
-    for (const spec of payload.labels) {
-      const [str, x, y, z, width, height, angle, fg, bg, sub, opacity] = spec
-      label(str, x, y, z, width, height, angle, fg, bg, group, sub, opacity)
-    }
-    for (const args of payload.glows) unit.glows.push(this.mountGlow(group, args, true))
+    const group = new T.Group()
+    const unit = { group, glows: [], doors: [], tracked: [] }
     if (chunk.items.length) {
       const itemEnv = {
         ...w.env,
@@ -197,12 +191,51 @@ export class Stream {
     unit.effects = chunk.features.map((a) => fitting(w, a, group)).filter(Boolean)
     unit.notes = (this.notes.get(chunk.key) || []).map((spec) => mountNote(w, spec, group))
     matchOutput(group)
+    group.traverse((n) => {
+      const tex = n.material?.map
+      if (tex?.isCanvasTexture) w.renderer.initTexture(tex)
+    })
+    group.visible = false
+    this.fixtures.set(chunk.key, unit)
+    w.scene.add(group)
+  }
+  install(payload) {
+    const { world: w, map } = this
+    this.inflight.delete(payload.key)
+    if (this.units.has(payload.key) || !this.wanted.has(payload.key)) return
+    const chunk = map.chunks.get(payload.key),
+      group = new T.Group()
+    const unit = { chunk, group, glows: [], tracked: [], doors: [], bytes: 0, floors: [] }
+    const b = batches(w.env, w.tex, w.u, group)
+    const surface = b.finish(payload.data)
+    for (const m of surface) if (m.userData.surface === 1) unit.floors.push(m)
+    for (const entry of payload.data) for (const a of Object.values(entry)) unit.bytes += a.byteLength
+    for (const spec of payload.labels) {
+      const [str, x, y, z, width, height, angle, fg, bg, sub, opacity] = spec
+      label(str, x, y, z, width, height, angle, fg, bg, group, sub, opacity)
+    }
+    for (const args of payload.glows) unit.glows.push(this.mountGlow(group, args, true))
+    const fixed = this.fixtures.get(payload.key)
+    if (fixed) {
+      fixed.group.visible = true
+      unit.glows.push(...fixed.glows)
+      unit.doors = fixed.doors
+      unit.tracked = fixed.tracked
+      unit.notes = fixed.notes
+      unit.effects = fixed.effects
+    } else {
+      unit.notes = []
+      unit.effects = []
+    }
+    matchOutput(group)
     w.scene.add(group)
     this.units.set(chunk.key, unit)
     this.bytes += unit.bytes
     this.changed = true
   }
   evict(unit) {
+    const fixed = this.fixtures.get(unit.chunk.key)
+    if (fixed) fixed.group.visible = false
     this.bytes -= unit.bytes
     unit.group.traverse((node) => {
       if (!node.isSprite) node.geometry?.dispose()
@@ -261,7 +294,11 @@ export class Stream {
       for (const u of this.units.values()) {
         const d = distance(u.chunk.x, u.chunk.y)
         if (d > (house ? 69 : 49)) this.evict(u)
-        else u.group.visible = d < (house ? 64 : 37)
+        else {
+          u.group.visible = d < (house ? 64 : 37)
+          const fixed = this.fixtures.get(u.chunk.key)
+          if (fixed) fixed.group.visible = u.group.visible
+        }
       }
       this.queue = []
       for (const a of list) {

@@ -272,6 +272,8 @@ export class Furniture {
           p.rgb = l.map((c) => a * Math.min(1.51, Math.max(0.16, 0.19 + c * 1.11)))
         }
         for (const b of batches) {
+          // 贴图随 GLB 解码分批上传，避免靠近时临时上传整组法线、颜色和粗糙度贴图。
+          for (const t of Object.values(b.material)) if (t?.isTexture) w.renderer.initTexture(t)
           const mesh = new T.InstancedMesh(b.geometry, b.material, Math.min(128, places.length))
           mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
           // 第一帧就声明实例颜色。远处分区首次出现的模型也能在读关时编译带颜色的程序。
@@ -292,6 +294,46 @@ export class Furniture {
     if (this.closed) return
     matchOutput(group)
     receiveRoomLight(group, w.u)
+  }
+  // 三维引擎对透明双面玻璃要分两次绘制。用离屏小画面走一遍正式的照明与材质路径。
+  primeGlass(camera, torch) {
+    const { renderer, scene } = this.world
+    const pieces = this.stock.flatMap((v) => v.batches.map((b) => b.obj)).filter((o) => o.material.transparent)
+    if (!pieces.length) return
+    const saved = pieces.map((o) => [o.visible, o.count, o.layers.mask])
+    const lights = [],
+      layer = 28,
+      target = new T.WebGLRenderTarget(8, 8)
+    const lens = camera.clone(),
+      previous = renderer.getRenderTarget(),
+      lit = torch.visible
+    lens.layers.set(layer)
+    scene.traverse((o) => {
+      if (o.isLight) {
+        lights.push([o, o.layers.mask])
+        o.layers.enable(layer)
+      }
+    })
+    try {
+      for (const o of pieces) {
+        o.layers.enable(layer)
+        o.visible = true
+        o.count = Math.max(1, o.count)
+      }
+      renderer.setRenderTarget(target)
+      for (const on of [true, false]) {
+        torch.visible = on
+        renderer.render(scene, lens)
+      }
+    } finally {
+      renderer.setRenderTarget(previous)
+      target.dispose()
+      torch.visible = lit
+      for (const [obj, mask] of lights) obj.layers.mask = mask
+      pieces.forEach((o, i) => {
+        ;[o.visible, o.count, o.layers.mask] = saved[i]
+      })
+    }
   }
   update(p) {
     const i = tile(p.x),

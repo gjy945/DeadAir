@@ -1,3 +1,4 @@
+import { reel, approaching } from '../public/afterimage.js'
 import { sequence } from '../public/story.js'
 import { supplies, focusItem } from '../public/supplies.js'
 // Test driver. Walk on the production collision grid and talk to Game only through its input protocol.
@@ -184,6 +185,10 @@ export function simulate({ seed = 1717, style = 'normal', tapes = false, verbose
         }
       }
       send('use')
+      if (type === 'negative') {
+        if (!stay(style === 'normal' ? 5.5 : 0.4)) return false
+        send('solve', { id: o.id, value: reel(g.state.nonce).findIndex(approaching) })
+      }
       if (type === 'knock') return stay(1.1)
       return true
     }

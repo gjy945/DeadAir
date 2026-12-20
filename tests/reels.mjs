@@ -1,3 +1,4 @@
+import { reel, approaching } from '../public/afterimage.js'
 // 单人试玩必须走独立流程，关卡上锁时也能试，且没有主线存档写入。
 import { chromium } from 'playwright-core'
 import { once } from 'node:events'
@@ -84,7 +85,29 @@ try {
       for (let k = 1; k < n; k++) await press('f')
     }
     await press('f')
-    if (idx === 0) await p.keyboard.up('r')
+    if (idx === 0) {
+      await p.keyboard.up('r')
+      await p.waitForFunction(
+        () =>
+          document.querySelectorAll('.exposure img').length === 12 &&
+          [...document.querySelectorAll('.exposure img')].every((im) => im.naturalWidth),
+      )
+      const answer = reel(g.state.nonce).findIndex(approaching)
+      await press('ArrowRight')
+      await press('ArrowRight')
+      await press(String(((answer + 1) % 4) + 1))
+      await p.screenshot({ path: dir + '/reader.jpg', quality: 94 })
+      await press('Space')
+      await wait(() => g.alert > 0)
+      assert.equal(g.state.stage, 1)
+      await press('Escape')
+      await press('f')
+      await p.locator('.reader').waitFor()
+      await press('ArrowRight')
+      await press('ArrowRight')
+      await press(String(answer + 1))
+      await press('Space')
+    }
     await wait(() => g.state.stage > stage)
     await p.locator('[data-a="0"]:visible').first().waitFor()
     await click('back')

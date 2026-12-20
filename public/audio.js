@@ -382,9 +382,10 @@ export class Sound {
       if (map.idx !== 2) this.play('walk', vol * 0.5, rate, 0, 0, 0.26)
       this.tone(71, 0.09, vol * 0.31, 0, 36)
     }
-    if (![0, 2].includes(map.idx) && due('peer', 0.44))
+    if (due('peer', 0.44))
       for (const q of state.players)
-        if (q.id !== p.id && q.gait && !q.lift && !q.down && !q.out) playAt('step', q, 0.27, 0.87)
+        if (q.id !== p.id && q.gait && !q.lift && !q.down && !q.out)
+          playAt(map.idx === 2 ? 'water' : 'step', q, q.gait === 1 ? 0.075 : 0.27, 0.87)
     if ([0, 9].includes(map.idx) && due('phone', 6.8)) {
       const dst = map.items
         .filter((o) => o.n && !state.s.done.includes(o.n))
@@ -392,6 +393,23 @@ export class Sound {
       if (dst) {
         playAt('bell', dst, 0.63, 1.32)
         playAt('bell', dst, 0.62, 1.28, 0.37)
+      }
+    }
+    if (map.idx === 0 && state.s.stage === 0) {
+      for (const phone of map.zones[0].sites) {
+        if (state.s.field.used.includes(phone.site) || len(p, phone) > 19) continue
+        if (!due('extension' + phone.site, 5.7 + phone.site * 0.9)) continue
+        const pitch = [330, 440, 660][phone.site]
+        const volume = (0.19 * (clear(map, p, phone) ? 1 : 0.32)) / (1 + len(p, phone) * 0.21)
+        this.tone(pitch, 0.55, volume, phone.site * 0.19, pitch, 'sine', pan(phone))
+        playAt('bell', phone, 0.32, [0.76, 1.02, 1.53][phone.site], phone.site * 0.19)
+      }
+    }
+    const call = state.s.ringback
+    if (call?.end > t && due('callback', 1.6)) {
+      for (const delay of [0, 0.31]) {
+        playAt('bell', call, 0.95, 1.09, delay)
+        this.tone(396, 0.245, 0.052, delay, 404, 'triangle', pan(call))
       }
     }
     const shadow = echoFoot(state.s.after, t)

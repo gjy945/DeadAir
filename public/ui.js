@@ -68,11 +68,13 @@ export function keys() {
       ['右键', '使用物品或开关手电'],
       ['T', '回声测距'],
       ['H', '重听回铃或查看仪器提示'],
+      ['J', '回拨上一部分机诱敌（Level 0）'],
       ['Tab', '按住展开图纸'],
       ['M', '切换整层与本区图'],
       ['空格', '跳跃，滞空恢复体力'],
       ['G', '闪光或诱光灯'],
       ['V', '标记当前位置'],
+      ['J', '回拨最近接过的分机'],
       ['Esc', '菜单或返回'],
       ['方向键', '转头与俯仰'],
     ]
@@ -100,7 +102,18 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
       : item
         ? '拾取 ' + products[item.kind][0]
         : thing?.label || (thing ? '交互' : '')
-  html('verb', normal && prompt ? '<kbd>F</kbd> ' + esc(prompt) : '')
+  const camera =
+    thing === o &&
+    o?.kind === 'field' &&
+    o.sector === s.stage &&
+    map.zones[s.stage].task.type === 'negative' &&
+    !friend
+  const focused = p.action?.kind === 'negative' ? Math.min(1, (state.t - p.action.at) / 1.65) : 0
+  const use =
+    camera && !s.field.exposed && focused < 1
+      ? '<kbd>R</kbd> 按住对焦　' + Math.round(focused * 100) + '%'
+      : '<kbd>F</kbd> ' + esc(camera ? (s.field.exposed ? '查看底片' : '曝光') : prompt)
+  html('verb', normal && prompt ? use : '')
   html(
     'quick',
     (p.bag || [])
@@ -161,6 +174,7 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
     strain +
       (indicators
         ? (p.chased ? '追逐　∞　' : p.boost > 0 ? '补给 ' + Math.ceil(p.boost) + 's　' : '') +
+          (s.ringback?.end > state.t ? '回铃中　' : s.redial != null ? 'J 回拨诱敌　' : '') +
           (p.low ? '▼　' : '') +
           (p.light ? '◉　' : '') +
           (p.capacitor > 0 ? 'ϟ ' + Math.ceil(p.capacitor) + 's' : '')

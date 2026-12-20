@@ -277,6 +277,7 @@ export function record(state, id = state.host) {
   const { used } = field
   return {
     rev: 4,
+    ...(s.redial != null ? { redial: s.redial } : {}),
     kit: state.players
       ?.filter((p) => p.id === id)
       .map(({ bag, slot, taken }) => ({ bag: bag?.slice(), slot, taken }))[0],
@@ -292,7 +293,7 @@ export function record(state, id = state.host) {
     done,
     power,
     clocks,
-    field: { used: [...used] },
+    field: { used: [...used], ...(field.exposed ? { exposed: true } : {}) },
     remaining: Math.max(0, deadline - t),
   }
 }
