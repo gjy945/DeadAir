@@ -41,6 +41,7 @@
     "verify:offline": "bash scripts/verify.sh",
     "check:campaign": "node tests/campaign.mjs",
     "check:trim": "node tests/trim.mjs",
+    "check:material-light": "node tests/material-light.mjs",
     "check:interior": "node tests/interior.mjs",
     "check:catwalk": "node tests/catwalk.mjs"
   },

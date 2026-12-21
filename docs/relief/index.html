@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>失频 · 室内光影对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#11120f;color:#ebe5d3;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1512px;margin:auto;padding:clamp(12px,3vw,48px)}
+header,nav,footer{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+h1{font-size:clamp(21px,2vw,32px);font-weight:550;letter-spacing:.025em;margin:0}
+small,footer{color:#a6a594;font-size:14px}
+nav{justify-content:start;gap:4px;margin:20px 0 12px}
+button{color:#c4c1b7;padding:6px 12px;background:none;border:0;cursor:pointer;font:inherit}
+button:hover{color:white}
+button[aria-pressed=true]{box-shadow:inset 0 -2px #dabc7a;color:#f7d491}
+figure{--split:38%;margin:0;background:#070807;position:relative;aspect-ratio:16/9;overflow:hidden}
+img,input{width:100%;height:100%;position:absolute;inset:0;display:block;margin:0}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider{position:absolute;left:var(--split);height:100%;width:1px;background:white;box-shadow:0 0 3px black}
+#divider::before{content:'‹　›';background:#14140eed;color:#fff6d3;border:1px solid #fffaeaac;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:100%;height:44px;width:44px;line-height:39px;text-align:center}
+input{cursor:ew-resize;opacity:0}
+figure:focus-within{outline:2px solid #dabc7a}
+b{position:absolute;top:12px;padding:3px 10px;font:14px/1.5 monospace;background:#111c;color:#fff}
+.left{left:12px}.right{right:12px}
+footer{margin-top:14px}a{color:#e0ca96;text-underline-offset:4px;margin-left:9px}
+p{margin:8px 0;font-size:15px;color:#d4cfba}
+</style>
+<style>
+select{background:#1b1d18;color:#ebe5d3;border:1px solid #4b4c40;padding:7px 10px;font:inherit;max-width:100%}
+nav{gap:12px}
+#lamp{border:1px solid #867251;color:#f4ce89;min-width:112px}
+#lamp:disabled{color:#9c9b8e;border-color:#4b4c40;cursor:default}
+#lamp[aria-pressed=true]{background:#f1d196;color:#19170e;box-shadow:none}
+#count{font:14px monospace;letter-spacing:.08em}
+#links{margin-left:auto}#links a{color:#dbc289}
+#prev,#next{font-size:21px;border:1px solid #4b4c40;line-height:26px}
+@media(max-width:660px){#count,#links{display:none}nav{gap:7px}select{width:calc(100% - 102px)}}
+</style>
+<main>
+<header><h1>失频　/　室内光影对照</h1><small>引擎实拍　·　电影档　·　1440 × 810</small></header>
+<nav aria-label="机位">
+<button id="prev" aria-label="上一关">‹</button>
+<select aria-label="关卡"></select>
+<button id="next" aria-label="下一关">›</button>
+<small id="count"></small>
+<button id="lamp" aria-pressed="false">手电关</button>
+<span id="links"><a href="../level9/index.html">查看郊区夜景 ↗</a></span>
+</nav>
+<figure>
+<img id="update" alt="新版游戏画面"><img id="old" alt="旧版游戏画面">
+<b class="left">调整前</b><b class="right">调整后</b><div id="divider"></div>
+<input type="range" value="38" min="0" max="100" aria-label="旧版画面占比">
+</figure>
+<p aria-live="polite"></p>
+<footer><span>左右拖动分界线，或选中画面后按方向键。</span><span>查看原图<a id="before">旧版</a><a id="after">新版</a></span></footer>
+</main>
+<script>
+const scenes=[
+ [10,'Level 1　仓库','看中央的铁栅下方和近处的地坪。右侧用仓库自己的灯位重新计算了明暗，横跨地面的错位条纹已消失。'],
+ [11,'Level 4　办公室','留意立柱和天花板。办公室有了独立的光照图，墙裙上方不再映出医院的照明条纹。'],
+ [0,'Level 0　黄厅','沿地毯看到走廊深处，比较顶灯正下方与背光墙纸的色温，开手电可查看地毯的宽漫反光。'],
+ [1,'Level 3　发电站','比较近处的砖缝和管道下方的背光面。'],
+ [2,'Level 37　崇高','对照拱券、瓷砖和池边阴影。水面仍由独立的波浪和折射通道绘制。'],
+ [3,'Level 35　停车场','看立柱根部的阴影与湿地坪上连续的反光。'],
+ [4,'Level 109　霓虹医院','看墙面、地砖和柱脚的明暗交界。'],
+ [5,'Level 115　档案库','比较顶灯下的地面和沿墙暗部。'],
+ [6,'Level 2　公共带','看近处灰泥的凹陷与金属管线的反光。'],
+ [7,'Level 5　恐怖旅馆','比较壁灯照亮的压花墙纸和地毯，地毯的反光会随视角散开。'],
+ [8,'Level 74　舞台惊魂','比较前景木地板与照明范围之外的暗部。'],
+ [9,'Level 6　熄灯之时','本关禁止手电，两个版本均启用声呐。']
+]
+const $=query=>document.querySelector(query)
+const select=$('select'),lamp=$('#lamp')
+scenes.forEach(([,title])=>select.add(new Option(title)))
+let light=false
+function render(){
+ const i=select.selectedIndex
+ const [id,title,note]=scenes[i]
+ lamp.disabled=id===9
+ const active=light&&!lamp.disabled
+ lamp.setAttribute('aria-pressed',String(active))
+ lamp.textContent=lamp.disabled?'手电不可用':active?'关闭手电':'打开手电'
+ const file=id+'-'+Number(active)+'.jpg'
+ $('#update').src=$('#after').href='after/'+file
+ $('#old').src=$('#before').href='before/'+file
+ $('#old').alt=title+' 调整前'
+ $('#update').alt=title+' 调整后'
+ $('p').textContent=note
+ $('#count').textContent=String(i+1).padStart(2,'0')+' / '+scenes.length
+}
+select.onchange=render
+lamp.onclick=()=>{light=!light;render()}
+function step(n){select.selectedIndex=(select.selectedIndex+n+scenes.length)%scenes.length;render()}
+$('#prev').onclick=()=>step(-1)
+$('#next').onclick=()=>step(1)
+$('input').oninput=e=>$('figure').style.setProperty('--split',e.target.value+'%')
+render()
+</script>
+</html>

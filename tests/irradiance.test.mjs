@@ -7,8 +7,8 @@ import { layout } from '../public/levels.js'
 import { lighting, batches } from '../public/surfaces.js'
 const records = JSON.parse(readFileSync('scripts/atlases.json'))
 const sha = (data) => createHash('sha256').update(data).digest('hex')
-test('逐面光照贴图与十张地图、建筑面朝向和分块顺序一致', () => {
-  for (let i = 0; i < 10; i++) {
+test('逐面光照贴图与十二张室内地图、建筑面朝向和分块顺序一致', () => {
+  for (let i = 0; i < 12; i++) {
     const env = lighting(layout(i))
     const { faces, lookup, rows } = env.atlas
     assert.equal(faces.length, records[i].faces)

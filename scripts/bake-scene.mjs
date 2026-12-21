@@ -14,8 +14,9 @@ loader.register(() => ({ name: 'geometryOnly', loadMaterial: async () => new T.M
 const folder = process.env.BAKE_DIR || '.work/irradiance'
 mkdirSync(folder, { recursive: true })
 for (const n of process.argv.slice(2)) {
-  const idx = Number(n)
-  const map = layout(idx),
+  const episode = Number(n)
+  const map = layout(episode),
+    idx = map.idx,
     env = lighting(map)
   const { faces, rows, lookup } = env.atlas
   const lights = env.lamps
@@ -67,11 +68,11 @@ for (const n of process.argv.slice(2)) {
     for (const side of [-1, 1]) {
       lights.push([11.5 * CELL + side * 1.87, 1.94, 13 * CELL + 0.265, 1, 0.68, 0.34, 0, 0, -0.12, 0.12])
     }
-  const out = openSync(folder + '/' + idx + '.bin', 'w')
+  const out = openSync(folder + '/' + episode + '.bin', 'w')
   const write = (a) => writeSync(out, Buffer.from(a.buffer, a.byteOffset, a.byteLength))
   const ints = (...list) => write(new Uint32Array(list))
   const floats = (list) => write(new Float32Array(list))
-  ints(idx, columns, rows, faces.length, lights.length)
+  ints(episode, columns, rows, faces.length, lights.length)
   floats(lights.flat())
   const shell = new Float32Array(faces.length * 11)
   const seen = new Set()
@@ -134,5 +135,5 @@ for (const n of process.argv.slice(2)) {
   }
   ints(0, 0, 0)
   closeSync(out)
-  console.log(idx, faces.length, 'faces', lights.length, 'emitters', columns * 32, rows * 32)
+  console.log(episode, faces.length, 'faces', lights.length, 'emitters', columns * 32, rows * 32)
 }

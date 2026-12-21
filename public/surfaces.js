@@ -1,3 +1,4 @@
+import { reliefLighting, penumbra } from './relief-light.js'
 import { interiorFinish } from './interior-finish.js'
 import { floorField, patina } from './patina.js'
 import { roomHeight } from './landing.js'
@@ -123,7 +124,9 @@ export async function surfaces(idx, ultra = false, shared = {}, episode = idx) {
   }
   const wallAge = ultra ? substrate(baseLayer[idx]) : null
   const floorAge = ultra && ![2, 8].includes(idx) ? substrate('cracked_concrete_02') : null
-  const atlas = shared.irradiance ?? loader.loadAsync('/lighting/' + idx + '.jpg')
+  // 仓库和办公室只共享设备及材质，建筑面排列和灯位有各自的烘焙图。
+  const atlasIndex = episode === 10 || episode === 11 ? episode : idx
+  const atlas = shared.irradiance ?? loader.loadAsync('/lighting/' + atlasIndex + '.jpg')
   const face = loader.loadAsync('/tex/porcelain.png')
   const carp = idx === 2 ? (shared.carp ?? loader.loadAsync('/tex/carp.png')) : null
   const outside = idx === 2 ? (shared.outside ?? loader.loadAsync('/autumn-park.jpg')) : null
@@ -510,6 +513,7 @@ uniform vec2 drift;
 ${floorField}
 float sat(float a){return clamp(a,0.,1.);}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+${reliefLighting}
 float occluded(sampler2D map,mat4 view,vec3 p,vec3 n,vec3 origin,float stepSize){
   vec4 h=view*vec4(p+n*.009,1.);
   if(h.w<.01)return 0.;
@@ -521,13 +525,14 @@ float occluded(sampler2D map,mat4 view,vec3 p,vec3 n,vec3 origin,float stepSize)
   float fade=1.-smoothstep(.40,.485,edge);
   float angle=dot(n,v);
   float bias=.000065+.00068*(1.-max(0.,angle))/max(.25,h.w);
+  ${penumbra}
   float sum=0.;
   vec2 curl=vec2(.45,.15);
   for(int j=0;j<17;j++){
     if(j>=9&&ultra<.5)break;
     vec2 s=uv.xy+curl*(stepSize*(.4+float(j)*mix(.26,.092,ultra)));
     float limit=texture2D(map,s).r;
-    sum+=smoothstep(bias,bias*1.7,uv.z-limit);
+    sum+=smoothstep(bias,bias*1.7,uv.z+dot(s-uv.xy,slope)-limit);
     curl=mat2(-.7374,-.6755,.6755,-.7374)*curl;
   }
   return sum*(fade/(9.+8.*ultra))*smoothstep(.02,.25,angle);
@@ -636,6 +641,7 @@ void main(){
   vec3 ray=dir/d;
   vec3 n=normalize(norm),albedo=base;
   vec2 uv=vUv;
+  vec2 reliefVis=vec2(1.);
   float gloss=.02;
   float rough=.85,metal=.0,contact=1.;
   vec3 nm=vec3(0.,0.,1.);
@@ -699,6 +705,12 @@ void main(){
     }else{
       albedo=ceramic(plane,n,bevel);
       vec3 dnx=absN.y>.7?vec3(bevel.x,0.,bevel.y):(xMajor?vec3(0.,bevel.y,bevel.x):vec3(bevel.x,bevel.y,0.));
+      if(kind==0 || kind==2){
+        vec3 tu=absN.y>.7||!xMajor?vec3(1.,0.,0.):vec3(0.,0.,1.);
+        vec3 tv=absN.y>.7?vec3(0.,0.,1.):vec3(0.,1.,0.);
+        vec2 tileUV=plane*.485;
+        reliefVis=scanLight(tileUV,dFdx(tileUV),dFdy(tileUV),tu,tv,n,.0039,d);
+      }
       n=normalize(n+dnx);
       float nearWater=1.-smoothstep(0.,2.52,pos.y);
       float waterGlow=caustic(plane*.87+pos.xz*.17,clock);
@@ -743,6 +755,8 @@ void main(){
       uv=offset-travel*edge/(layers-1.);
       relief=(.5-layer+edge/(layers-1.))*(1.-smoothstep(3.1,7.5,d));
     }
+    float depthUV=kind==2?.0031:level==1&&kind==0?.018:kind==1?.0065:.0078;
+    reliefVis=scanLight(uv,dx,dy,tu,tv,n,depthUV,d);
     vec3 sampleColor=textureGrad(colorTex,uv,dx,dy).rgb;
     float lum=dot(sampleColor,vec3(.32,.53,.15));
     albedo*=mix(vec3(1.),clamp(mix(vec3(lum),sampleColor,.18)/mean,.51,1.42),kind==2?.32:.68);
@@ -1011,6 +1025,7 @@ void main(){
   torch*=mix(.36,1.,smoothstep(.45,2.85,d));
   torch*=.92+.08*cos(acos(clamp(cone,-1.,1.))*47.);
   if(throwShadow>.5 && torch>.004)torch*=1.-.87*occluded(torchDepth,torchMatrix,pos,normalize(norm),torchSource,.00196);
+  torch*=mix(.43,1.,reliefVis.y);
   vec3 tint=vec3(1.,.962,.87)*torch;
   // 从已绘制的灯光深度反推第一处命中面。复用同一帧的遮挡，不从 CPU 回读像素。
   if(ultra>.5 && throwShadow>.5 && d<10.){
@@ -1047,10 +1062,20 @@ void main(){
     float lift=level==0?.16:level==2?.124:level==9?.178:.135;
     float conversion=level==2?.83:level==8?.78:level==0?.91:1.03;
     vec3 indirect=vec3(lift)+.92*(1.-exp(-conversion*energy));
+    // 保留背光处偏冷的反弹光。仅重分配建筑面上的烘焙照度，不压暗手电、窗光和最终声呐。
+    if(level!=9){
+      float irradiance=dot(energy,vec3(.24,.68,.08));
+      float indirectOnly=1.-smoothstep(.045,.89,irradiance);
+      float shadeWeight=level==2?.34:level==7?.78:1.;
+      vec3 shade=mix(vec3(1.),vec3(.64,.716,.79),indirectOnly*shadeWeight);
+      vec3 sunlit=vec3(1.064,1.045,1.021);
+      vec3 balance=mix(shade,sunlit,smoothstep(.72,1.81,irradiance));
+      indirect*=mix(vec3(1.),balance,.46+.29*ultra+.25*cinema);
+    }
     if(level==0)indirect*=vec3(1.,.98,.902);
     if(level==2)indirect*=vec3(.842,.972,1.01);
     if(kind==2)indirect+=light*.24;
-    float strength=level==9?.31:level==2?.48:level==0?.68:level==7?.64:.76;
+    float strength=level==9?.31:level==2?.54:level==0?.76:level==7?.72:.81;
     diffuseLight=mix(light,indirect,strength*(.62+.21*ultra+.17*cinema));
   }
   vec3 lamps=diffuseLight*sceneLight;
@@ -1173,9 +1198,12 @@ void main(){
       tint+=vec3(.61,.38,.21)*(1.-smoothstep(.51,1.44,length(q)))*omen.w;
     }
   }
+  float keyVisible=1.;
   if(keyPower>.01&&kind!=4){
     float blockage=occluded(ceilingDepth,ceilingMatrix,pos,normalize(norm),keyLamp,.0042);
-    lamps*=1.-blockage*keyPower*(level==0?.38:.44)*(1.-smoothstep(1.,7.9,length(keyLamp-pos)));
+    float strength=min(1.,keyPower)*(1.-smoothstep(1.,7.9,length(keyLamp-pos)));
+    keyVisible=1.-strength*(1.-(1.-blockage)*reliefVis.x);
+    lamps*=mix(level==0?.56:.48,1.,keyVisible);
   }
   if(level==3&&autoLamp>.001){
     vec3 rail=vec3(-autoDir.z,0.,autoDir.x);
@@ -1192,17 +1220,20 @@ void main(){
   lamps*=1.-.06*flicker*sin(pos.z*2.);
   lamps=mix(lamps,lamps*vec3(1.4,.27,.18),alarm);
   // 灯盘反射与近距离手电反射分别使用表面粗糙度，法线也影响漫反射。
-  vec3 bulb=normalize(vec3(.34,.89,.295));
+  vec3 bulb=vec3(0.);
   vec3 sheen=vec3(0.), scatter=vec3(0.);
   if(kind!=4&&d<23.){
     for(int i=0;i<5;i++){
       vec4 source=practicals[i];
       if(source.w<=0.)break;
+      // 遮挡只作用于对应灯盘的高光，邻灯和环境反射仍可见。
+      if(distance(source.xyz,keyLamp)<.35)source.w*=keyVisible;
       vec3 incident=source.xyz-pos;
       float len2=dot(incident,incident);
       vec3 l=normalize(incident);
       float ndl=dot(l,n);
-      if(i==0)bulb=l;
+      float weight=source.w/(.64+len2);
+      bulb+=l*weight;
       if(ndl>0.){
         // 矩形灯罩的镜像投影沿地面拉长，粗糙处高光更宽更弱。
         if(kind==1 && gloss>.06 && level!=2){
@@ -1238,14 +1269,25 @@ void main(){
       scatter+=practicalTints[i]*source.w*.034*exp(-radius*radius*.87)*smoothstep(.9,2.7,along);
     }
   }
-  vec3 halfV=normalize(bulb-ray);
+  // 混合可见光源方向，走过两个灯盘的中线时，压纹的受光侧平滑过渡。
+  float directWeight=smoothstep(.0,.048,length(bulb))*(1.-smoothstep(15.,23.,d));
+  bulb/=max(.0001,length(bulb));
+  vec3 halfV=normalize(bulb-ray+vec3(0.,.00001,0.));
   float slope=max(0.,dot(n,bulb))-max(0.,dot(normalize(norm),bulb));
+  slope*=directWeight;
   float shininess=mix(108.,7.,rough*rough);
-  float spec=pow(max(0.,dot(n,halfV)),shininess);
+  float spec=directWeight*pow(max(0.,dot(n,halfV)),shininess);
   float fresnel=.035+.965*pow(1.-min(1.,incidence),5.);
   float kSpec=(1.-rough*.75)*(.05+gloss+.28*metal+fresnel*.23);
   if(level==0){sheen*=kind==1?.22:.48;scatter*=.75;kSpec*=kind==1?.23:.63;}
-  vec3 color=albedo*(lamps*(1.+slope*.63)+tint)*contact;
+  // 粗糙织物在掠射角下呈宽而暗的纤维反光，不产生抛光地面的白点。
+  if(kind==1 && (level==0 || level==7)){
+    float fuzz=pow(1.-clamp(incidence,.0,1.),3.)*rough;
+    sheen*=.37;
+    kSpec*=.36;
+    lamps+=diffuseLight*sceneLight*fuzz*(.12+.11*contact);
+  }
+  vec3 color=albedo*(lamps*(1.+slope*.79)+tint)*contact;
   color+=kSpec*contact*(spec*lamps+(.08+.86*pow(incidence,shininess))*torch);
   color+=(sheen*contact+scatter)*sceneLight;
   if(cinema>.5&&level!=9&&kind!=4){
@@ -1275,7 +1317,7 @@ void main(){
           float spill=kind==2?.42:kind==1?1.78:1.21;
           float link=(1.-smoothstep(2.2,3.81,length(offset)))*energy*lambert/(.62+r2);
           vec3 temperature=mix(vec3(.987,1.,.887),vec3(1.,.843,.61),hash(cell));
-          localLux+=temperature*spill*link;
+          localLux+=temperature*spill*link*(distance(keyLamp.xz,pos.xz+offset)<.36?keyVisible:1.);
         }
       }
       float direct=dot(diffuseLight,vec3(.29,.58,.13));

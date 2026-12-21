@@ -38,6 +38,8 @@ export const interiorFinish = `
       sheet+=stride;
     }
   }
+  if(!(level==7 && !fabric && pos.y<.91))
+    reliefVis=scanLight(sheet,dx,dy,tu,tv,n,(ceiling?.015:fabric?.008:.0024)/width,d);
   vec3 surface=textureGrad(colorTex,sheet,dx,dy).rgb;
   vec2 normalXY=textureGrad(normTex,sheet,dx,dy).rg*2.-1.;
   float response=textureGrad(armTex,sheet,dx,dy).g;
