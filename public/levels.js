@@ -1,3 +1,4 @@
+import { harvest, fieldLayout } from './harvest.js'
 import { highway } from './highway.js'
 import { estateCollision } from './estate-plan.js'
 import { villaSpace, upper, floorY } from './villas.js'
@@ -353,9 +354,14 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export const episodes = [...levels, ...nightshift, suburb, spiral, highway]
+export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest]
 export const campaign = buildRoute(episodes)
 export function layout(episode) {
+  if (episodes[episode]?.farmland) {
+    const farm = fieldLayout(CELL)
+    farm.features = features(farm, CELL)
+    return farm
+  }
   const l = episodes[episode],
     idx = l.profile ?? episode,
     design = l.type === 'shift' ? floorPlan(l) : plan(idx, l.map.trim().split('\n')),
@@ -686,6 +692,7 @@ export function walkable(map, x, z, r = 0.24, crawl = true, feet = 0) {
   for (const o of map.nearby(x, z))
     if (
       o.kind !== 'hatch' &&
+      !(map.l.farmland && o.n === 10 && map.fieldState?.shed) &&
       Math.abs(feet - (o.baseY || 0)) < 1.5 &&
       Math.abs(x - o.x) < 0.8 &&
       Math.abs(z - o.z) < 0.8
@@ -794,6 +801,7 @@ export function near(map, p) {
   if (p.hidden != null) return map.items[p.hidden]
   return map
     .nearby(p.x, p.z)
+    .filter((o) => !(map.l.farmland && o.n === 10 && map.fieldState?.shed))
     .filter((o) => !map.space || Math.abs((o.baseY || 0) - elevation(p)) < 1.2)
     .filter((o) =>
       o.kind === 'hatch'

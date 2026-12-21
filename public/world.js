@@ -1,3 +1,4 @@
+import { HarvestView } from './harvest-view.js'
 import { HighwayView } from './highway-view.js'
 import { makeRamp } from './motor-view.js'
 import { ShaftView } from './shaft-view.js'
@@ -196,6 +197,7 @@ export class World {
     this.rig.weight = 0
     this.pool?.configure(ultra, cinema)
     const mirror =
+      this.map.l.farmland ||
       this.map.l.highway ||
       this.map.l.outdoor ||
       [2, 3, 4].includes(idx) ||
@@ -370,7 +372,10 @@ export class World {
       flicker: 0,
     }))
       u[k] = { value: v }
-    this.circuit = !map.l.outdoor && !map.shaft && [1, 4, 5].includes(idx) ? new Security(this, from.id) : null
+    this.circuit =
+      !map.l.farmland && !map.l.outdoor && !map.shaft && [1, 4, 5].includes(idx)
+        ? new Security(this, from.id)
+        : null
     this.theatre = idx === 8 ? theatre(this) : null
     this.traffic = idx === 3 ? traffic(this) : null
     this.parking = idx === 3 ? stranded(this) : null
@@ -380,15 +385,17 @@ export class World {
     this.rig = new LightingRig(this)
     this.configureReflections()
     const furniture = (this.furniture =
-      map.l.outdoor || map.shaft || map.l.highway ? null : new Furniture(this))
+      map.l.outdoor || map.shaft || map.l.highway || map.l.farmland ? null : new Furniture(this))
     this.bridge = map.episode === 10 ? catwalk(this) : null
-    this.stream = map.l.highway
-      ? new HighwayView(this)
-      : map.shaft
-        ? new ShaftView(this)
-        : map.l.outdoor
-          ? new Exterior(this)
-          : new Stream(this)
+    this.stream = map.l.farmland
+      ? new HarvestView(this)
+      : map.l.highway
+        ? new HighwayView(this)
+        : map.shaft
+          ? new ShaftView(this)
+          : map.l.outdoor
+            ? new Exterior(this)
+            : new Stream(this)
     this.stream.update(from, 0, map.getStage(), true)
     this.aftermath = aftermath(scene, map, u)
     this.stock = furnish(scene, map, false, lantern.scene)
@@ -444,7 +451,7 @@ export class World {
     await Promise.all([this.stream.warm(from), furniture?.ready, this.near?.quality(loadedHD)])
     if (ticket !== this.ticket || scene !== this.scene) return
     furniture?.update(from)
-    if (!map.l.outdoor && !map.shaft && !map.l.highway) {
+    if (!map.l.farmland && !map.l.outdoor && !map.shaft && !map.l.highway) {
       // 每层只采样一次实景，柜门、护目镜与搪瓷等按粗糙度取预过滤反射。
       const probe = (this.probe = new T.WebGLCubeRenderTarget(this.cinema ? 256 : 64, {
         generateMipmaps: true,
@@ -487,6 +494,7 @@ export class World {
       renderer.setRenderTarget(target)
       renderer.render(scene, lens)
     } finally {
+      this.stream.restoreShadows?.()
       this.motes.visible = dust
       this.torch.visible = torch
       localBody.visible = actor
@@ -821,12 +829,12 @@ export class World {
     if (amount > 0)
       u.sceneLight.value *= 1 - amount * [0.36, 0.49, 0.17, 0.36, 0.49, 0.44, 0.31, 0.41, 0.52, 0.1][map.idx]
     this.threshold?.frame(state.s, t, p)
-    this.rig.update(p, lead, t, dt, options)
-    this.stream.frame?.(p, state.s, t, dt, options)
+    if (!map.l.farmland) this.rig.update(p, lead, t, dt, options)
+    this.stream.frame?.(p, state.s, map.l.farmland ? state.t : t, dt, options)
     this.circuit?.update(p, t, dt, options)
     if (map.l.highway) cam.getWorldDirection(aim)
     if (!map.l.highway || state.s.road?.parked) this.near?.update(p, dt)
-    if (this.rt && options.quality >= 0.8) {
+    if (this.rt && options.quality >= 0.8 && (!map.l.farmland || this.stream.reflect)) {
       // 旅馆地毯和医院地板的漫反射较强。复用上一帧的投影矩阵和反射纹理，快速转头时实时刷新。
       const refresh =
         map.l.highway ||

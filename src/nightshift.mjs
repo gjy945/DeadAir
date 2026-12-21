@@ -1,3 +1,4 @@
+import { initFarm, restoreFarm } from './harvest.mjs'
 import { restoreRoad } from './highway.mjs'
 import { startRoad } from '../public/highway.js'
 import { spiralUse, spiralTick, prepareTide } from './spiral.mjs'
@@ -16,6 +17,7 @@ const pairs = [
   [3, 4],
 ]
 export function initShift(g) {
+  if (g.map.l.farmland) return initFarm(g)
   if (g.map.l.highway) g.state.road = startRoad()
   const s = g.state
   if (g.map.episode === 10) Object.assign(s, { cells: 0, empty: 1 + (s.nonce % 3), nextCut: 43 })
@@ -166,6 +168,7 @@ export function useShift(g, p, o) {
 
 // 只有连续旅程会在仓库、办公室落盘。电芯和窗口状态从已完成设备重算。
 export function restoreShift(g, save) {
+  if (g.map.l.farmland) return restoreFarm(g, save)
   if (g.map.l.highway) return restoreRoad(g, save)
   if (!save?.continuous || save.level !== g.map.episode || save.rev !== 4 || !save.shift) return
   const { nonce, done, shift } = save

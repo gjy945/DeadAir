@@ -312,3 +312,10 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [The Dread](https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Dread.mp3)，Kevin MacLeod (incompetech.com)，[许可说明](https://incompetech.com/music/royalty-free/licenses/)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。完整 MP3 仅更名，游戏控制音量与循环。发动机、玻璃、拨键、敲击和涉水沿用上列已署名的采样。
 - 扫描材质使用 Poly Haven 的 [Asphalt 02](https://polyhaven.com/a/asphalt_02)、[Concrete](https://polyhaven.com/a/concrete)、[Cracked Concrete 02](https://polyhaven.com/a/cracked_concrete_02) 和 [Rusty Metal 04](https://polyhaven.com/a/rusty_metal_04)，CC0。按里程平铺，在着色器中加入车道标线、潮湿区域、车灯、雾和反射。笑魇沿用本作已署名的 grin 模型。
 - [Level 69 原文、作者、译者及改编范围](docs/层级考据.md#level-69--苦难之路)。
+
+### Level 10 · 丰裕
+
+- Kevin MacLeod（incompetech.com）作曲，[Long Note Three](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Long%20Note%20Three.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。原版完整 MP3，未重制。风、流水及机械录音沿用上列授权现场采样。
+- [Tevy](https://tevy.dev/) 的 20 套农场和植被模型，含网站提供的远景网格，共 27 个 GLB，CC0 1.0。离线解码 Meshopt、KTX2，展开为内嵌 PNG，在运行时分离谷仓门扇、移除遮挡盒。逐件来源、原始文件、三角形数和校验值见 [素材目录](public/field/sources.json)。
+- Poly Haven 的 [Brown Mud 02](https://polyhaven.com/a/brown_mud_02)、[Grass Path 2](https://polyhaven.com/a/grass_path_2)、[Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky)，CC0 1.0，使用 2K 原图。实物道具沿用上列 Poly Haven 模型。
+- [Level 10](https://backrooms-wiki.wikidot.com/level-10) 现行版本由 scutoid studios、egglord 编写，前版署名 u/Hertz3241、Stretchsterz。[中文译文](https://backrooms-wiki-cn.wikidot.com/level-10) 署名东方时雨。层级设定及其改编按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享，农场放映队、风泵排水与胶片配声为游戏新增情节。

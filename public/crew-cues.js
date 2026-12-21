@@ -1,3 +1,4 @@
+import { boxName } from './harvest.js'
 import { floorNumber } from './spiral.js'
 import { len } from './levels.js'
 import { esc } from './text.js'
@@ -16,6 +17,14 @@ export function crewCues(map, p, state) {
     map.shaft && floorNumber(q) !== floorNumber(p)
       ? 'B' + String(floorNumber(q)).padStart(2, '0')
       : bearing(p, q) + ' ' + Math.round(len(p, q)) + ' m'
+  if (state.s.farm?.carrier && mates.length) {
+    const holder = state.players.find((q) => q.id === state.s.farm.carrier)
+    if (holder)
+      line(
+        'radio',
+        boxName(state.s) + '　' + (holder.id === p.id ? '随身' : name(holder) + ' ' + direction(holder)),
+      )
+  }
   if (map.episode === 12 && !state.s.open && state.s.bearer && mates.length) {
     const operator = state.players.find((q) => q.id === state.s.bearer)
     if (operator)

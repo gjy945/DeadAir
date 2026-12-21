@@ -306,7 +306,10 @@ export function record(state, id = state.host) {
   const { used } = field
   return {
     rev: 4,
-    ...(state.continuous && s.road ? { road: Math.min(27000, Math.floor(s.road.distance / 1500) * 1500) } : {}),
+    ...(state.continuous && s.farm ? { farm: { shed: s.farm.shed, vane: s.farm.vane } } : {}),
+    ...(state.continuous && s.road
+      ? { road: Math.min(27000, Math.floor(s.road.distance / 1500) * 1500) }
+      : {}),
     ...(level === 3 && s.repair ? { repair: s.repair } : {}),
     ...(state.continuous ? { continuous: true } : {}),
     ...(state.continuous && (level === 10 || level === 11 || level === 12 || level === 13)

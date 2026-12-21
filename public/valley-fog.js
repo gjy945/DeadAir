@@ -87,3 +87,26 @@ vec3 wellMist(vec3 viewPos,vec3 source){
   return source+(1.-source)*cloud*.035;
 }
 `
+
+// 田间雾带在地表两米内最浓。采样止于实际几何，保证室内和手上的物件清楚。
+export const fieldMist = `
+uniform bool meadow;
+vec3 lowBank(vec3 viewPos,vec3 source){
+  vec3 eye=lensToWorld[3].xyz;
+  vec3 ray=mat3(lensToWorld)*normalize(viewPos);
+  float span=min(length(viewPos),240.);
+  float stepM=span/16.;
+  float veil=0.;
+  float j=jitter(gl_FragCoord.xy);
+  for(int i=0;i<16;i++){
+    vec3 a=eye+ray*((float(i)+j)*stepM);
+    float height=max(0.,a.y);
+    vec2 b=a.xz+clock*vec2(.67,-.35);
+    float stream=.49+.28*sin(b.x*.096+b.y*.037)+.17*cos(b.y*.187-b.x*.04)+.06*sin(b.x*.29-b.y*.43);
+    veil+=stepM*(.00165+.011*smoothstep(.36,.91,stream))*exp(-height*.37);
+  }
+  float glint=clamp(dot(ray,normalize(vec3(-41.,27.,-34.))),0.,1.);
+  vec3 haze=mix(vec3(.61,.65,.65),vec3(.86,.826,.73),glint*glint);
+  return mix(source,haze,1.-exp(-veil));
+}
+`

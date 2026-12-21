@@ -142,6 +142,10 @@ try {
   assert.equal(resumed.players[0].bag[0], 'lamp')
   resumed.evacuate(resumed.players[0])
   await enter(campaign.next(12))
+  await page.keyboard.down('Tab')
+  await page.getByText('放映队路线图', { exact: true }).waitFor()
+  await page.keyboard.up('Tab')
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('da.record')).save.level === 15)
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

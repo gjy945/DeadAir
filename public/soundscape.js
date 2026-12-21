@@ -1,3 +1,4 @@
+import { windSpeed, fieldSite, trackIndex, windDirection } from './harvest.js'
 import { rushAt } from './motor-ramp.js'
 import { crossingSound } from './transfer.js'
 import { incidentAt, wave } from './night.js'
@@ -243,7 +244,24 @@ export class FieldSound {
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
     }
-    if (state.s.road) {
+    if (state.s.farm) {
+      const f = state.s.farm
+      spray = 0.065 + 0.095 * windSpeed(t)
+      hz = 670 + 1450 * windSpeed(t)
+      dir = [0, 0.73, 0, -0.73][windDirection(state.s.nonce)]
+      const pump = fieldSite(3)
+      if (len(p, pump) < 36 && due('sail', 2.8 - windSpeed(t)))
+        playAt(state.s.done.length >= 3 ? 'water' : 'creak', pump, 0.82, 0.7)
+      if (f.dry && due('reel', 1.3)) playAt('gear', fieldSite(6), 0.59, 0.84)
+      if (state.s.done.length === 6 && due('channel', 1.45)) {
+        for (const [i, n] of [7, 12, 13].entries()) {
+          const o = fieldSite(n)
+          if (len(p, o) < 18) playAt(i === trackIndex(state.s.nonce) ? 'mech' : 'air', o, 0.92, 0.88)
+        }
+      }
+      if (state.s.open && len(p, fieldSite(8)) < 32 && due('projector', 1.72))
+        playAt('record', fieldSite(8), 0.75, 1.08)
+    } else if (state.s.road) {
       const r = state.s.road
       if (r.started && !r.parked) {
         motor = 0.14 + r.speed * 0.012

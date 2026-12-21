@@ -1,0 +1,260 @@
+{
+  "brown_mud_02-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_arm_2k.jpg",
+    "sha256": "3a36675669ede2c2a85062b0201372acbafdfe14ae5e48efae3a2af85b039212",
+    "source": "https://polyhaven.com/a/brown_mud_02"
+  },
+  "brown_mud_02-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_nor_gl_2k.jpg",
+    "sha256": "3d6eec0adba8fd514d5634c56f806ad40206975c3ef17de1e2468b9e3ebcf719",
+    "source": "https://polyhaven.com/a/brown_mud_02"
+  },
+  "brown_mud_02.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_diff_2k.jpg",
+    "sha256": "5c735b1df784ab1990f4e209c55d27fa4e7a19508e40484ed5aa783266783726",
+    "source": "https://polyhaven.com/a/brown_mud_02"
+  },
+  "cloud.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/overcast_soil_puresky_2k.hdr",
+    "sha256": "5414e1ac0c35e451d28595b2a2cba05e2ca301fdeb755b0a469408443093dafc",
+    "source": "https://polyhaven.com/a/overcast_soil_puresky"
+  },
+  "common-reed-far.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/common-reed/v1/lod2.glb",
+    "originalHash": "b1d5e6fc9f3d931a9f5f31a87e447c640c6c8cad6ea995016dd4b0799c300349",
+    "sha256": "fb928b8a4faa430c32f16520c87c0baa3ca81d648c21c5be5f024130ac1f8d08",
+    "source": "https://tevy.dev/models/common-reed",
+    "triangles": 72
+  },
+  "common-reed.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/common-reed/v1/lod0.glb",
+    "originalHash": "b1c835c55230b2b3e9c33ba823a416daafbddfc109b810c4b7b09ecdd58ececf",
+    "sha256": "27ab8d96d0056c0b6c211290ad5afd7a878df87f6aba47661750f4540e132672",
+    "source": "https://tevy.dev/models/common-reed",
+    "triangles": 17108
+  },
+  "farm-tractor.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/farm-tractor/v1/lod0.glb",
+    "originalHash": "6ed4708c1dc5ace1af6fdbe13f2643b9c1f62ff1baa6d85a6bf8e92133c6e7f4",
+    "sha256": "617d0f2f324e3f6fb7585aefdc6ff4fd175e88edd3c4ba4ba8192722ac8fd53c",
+    "source": "https://tevy.dev/models/farm-tractor",
+    "triangles": 35780
+  },
+  "frontier-stone-well.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/frontier-stone-well/v1/lod0.glb",
+    "originalHash": "ca15f0814ad6ead2b7d08e744c4664f72b8b8ab48eb743748619bd7aa42616a1",
+    "sha256": "9c59b1997d4af0b9e4e94723ac3de0c60a8f6c6406458939a91920fbac6074f2",
+    "source": "https://tevy.dev/models/frontier-stone-well",
+    "triangles": 888
+  },
+  "frontier-water-trough.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/frontier-water-trough/v1/lod0.glb",
+    "originalHash": "f04870a0890a653e323c6deabd623ac5e46822ed47292f677cc472696042ee74",
+    "sha256": "567bdb30b7603cd8f1be2275867e5b9122750ee2c8cc31dfeab1e1b604895105",
+    "source": "https://tevy.dev/models/frontier-water-trough",
+    "triangles": 276
+  },
+  "frontier-windpump.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/frontier-windpump/v1/lod0.glb",
+    "originalHash": "c419904d4daac0dce2c70accf54e551cdce014f7c267c5b5c21080da0809a6ea",
+    "sha256": "27f7ac9ae25b858987a30507126eff1706795ab92f158c661bbb186e7a86d616",
+    "source": "https://tevy.dev/models/frontier-windpump",
+    "triangles": 2976
+  },
+  "grain-silos.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/grain-silos/v2/lod0.glb",
+    "originalHash": "f3446723ab53c86f61db6c157c371c184a234263a7735e75127fc3b113144aa0",
+    "sha256": "dd137fd01eac45f1c7d90ec7d165a4acfcde6a925b6ebb26fd6e2272c067e0a1",
+    "source": "https://tevy.dev/models/grain-silos",
+    "triangles": 26244
+  },
+  "grain-trailer.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/grain-trailer/v1/lod0.glb",
+    "originalHash": "8c867117ea964660572316dffe4d2b235aaf66984b06555c8f0b747dbee530e3",
+    "sha256": "cda5eb6b44ecce30c6f2d9e53825e2f2c46f62f7736935357b955d68693f5972",
+    "source": "https://tevy.dev/models/grain-trailer",
+    "triangles": 26896
+  },
+  "grass_path_2-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_path_2/grass_path_2_arm_2k.jpg",
+    "sha256": "d348ba2ac0b0b2f67d50824638a0e3755a64f1d53a4c346955cf498e55ee782c",
+    "source": "https://polyhaven.com/a/grass_path_2"
+  },
+  "grass_path_2-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_path_2/grass_path_2_nor_gl_2k.jpg",
+    "sha256": "e25c3e4574021fafb3737c56a2b7373c84f1f0b9bce99b94c2b565b8cd7fd55e",
+    "source": "https://polyhaven.com/a/grass_path_2"
+  },
+  "grass_path_2.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_path_2/grass_path_2_diff_2k.jpg",
+    "sha256": "e6b353085d0fc0062832e70cfdf1b77f8b886a1fbb303541479e4f99a3b3ee79",
+    "source": "https://polyhaven.com/a/grass_path_2"
+  },
+  "grey-alder-far.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/grey-alder/v1/lod2.glb",
+    "originalHash": "22410fa40b92158cb49cc7558e4114211626c02141ca3d4f58980093e0159422",
+    "sha256": "d975c90dab69b046cafa25645177c480cceac780486e2b99d91f2125940ca3f2",
+    "source": "https://tevy.dev/models/grey-alder",
+    "triangles": 1980
+  },
+  "grey-alder.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/grey-alder/v1/lod0.glb",
+    "originalHash": "f671adcce0a062eda7e4abf54a35fda5ca426a6698d944d62059042ae284fbb4",
+    "sha256": "55d3fcdd87d3ea36742feade5aeebfa4a83da3b8a6ccc9c6e6600bf398010391",
+    "source": "https://tevy.dev/models/grey-alder",
+    "triangles": 29144
+  },
+  "hay-barn.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hay-barn/v2/lod0.glb",
+    "originalHash": "5bb15c2b9046da1ff8ffb7a5ddca43d88917f5f4c51f9c3b477f2871530199d7",
+    "sha256": "ee7301c0bbbf1e0e2d51dbee28142496059a06cc92a8f77f4e96cf6c06191671",
+    "source": "https://tevy.dev/models/hay-barn",
+    "triangles": 5608
+  },
+  "hazel-shrub-far.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hazel-shrub/v1/lod2.glb",
+    "originalHash": "64cae6a617c34e83efcd3db9d03976ca334c6327da91b7eb9817248747d2d789",
+    "sha256": "3689abb3a7dfce6906db2cbe7841e170cfc097bf95ec25d1353a0749d172957f",
+    "source": "https://tevy.dev/models/hazel-shrub",
+    "triangles": 1070
+  },
+  "hazel-shrub.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hazel-shrub/v1/lod0.glb",
+    "originalHash": "25408075168c11a8642abf2e90327f916af7075a4f57b33b18223f40c7bb79b6",
+    "sha256": "de378c98c4d11a8b566e5e1e18cce1be26b6c901aea42fd11e9d9748dae78176",
+    "source": "https://tevy.dev/models/hazel-shrub",
+    "triangles": 11672
+  },
+  "laden-wooden-handcart.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/laden-wooden-handcart/v1/lod0.glb",
+    "originalHash": "8f98e902080762b34e696fd71798c0c00bc5360ea2754000cbfd48524a43becf",
+    "sha256": "c4a1bfeb8bdd2f2905d373df8fb25b4ad71e00851da20d365e069514699c006d",
+    "source": "https://tevy.dev/models/laden-wooden-handcart",
+    "triangles": 2708
+  },
+  "lod1.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wheat-patch/v1/lod1.glb",
+    "originalHash": "8111158cf0fa15c6a52a06984edd8ed28b162849cb67eb719fae4aef2014d693",
+    "sha256": "aa2511c287855f52ee08ff9de4441e8df98ed6273fa190bcaf97b2008904a50d",
+    "source": "https://tevy.dev/models/wheat-patch",
+    "triangles": 3308
+  },
+  "lod2.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wheat-patch/v1/lod2.glb",
+    "originalHash": "896d6bfd17015f2a697fb64063aaa1c94ead8deffecc790936ec266d640bc5bb",
+    "sha256": "de0efcc0600dc937ff7d3baf4ee81cf41db7760fd560d49c85e219db97fecbd1",
+    "source": "https://tevy.dev/models/wheat-patch",
+    "triangles": 432
+  },
+  "lombardy-poplar-far.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/lombardy-poplar/v1/lod2.glb",
+    "originalHash": "cb3b4c4286d4168c368988e97595bf6b04e0a99a570060d1593c30b8f29c6915",
+    "sha256": "cd761a0608d083c384cbc8f79fa6810d38f53c6a1ec81d27a48c6995698a3a1a",
+    "source": "https://tevy.dev/models/lombardy-poplar",
+    "triangles": 3270
+  },
+  "lombardy-poplar.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/lombardy-poplar/v1/lod0.glb",
+    "originalHash": "0732a7a7e6581d14ecef09be8356ec2365b511b626fbdf8cfc301d350eaa623a",
+    "sha256": "6e90b3d78e575298504e8640f69e9e13286829fad69bd3fd2dcfa59a7cd02428",
+    "source": "https://tevy.dev/models/lombardy-poplar",
+    "triangles": 74038
+  },
+  "meadow-grass-patch-far.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/meadow-grass-patch/v1/lod2.glb",
+    "originalHash": "d5788fadc048c9f7817f2b087e0ac0067373eef83c1bdad3fe0b7260020a9ae7",
+    "sha256": "bc16ca79c241b555b1d4f8502465f41d6e1ee0e8f6aa9eeba486807e50e71137",
+    "source": "https://tevy.dev/models/meadow-grass-patch",
+    "triangles": 304
+  },
+  "meadow-grass-patch.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/meadow-grass-patch/v1/lod0.glb",
+    "originalHash": "9eae3876877776adb5e52a6a627b2567e205a9c4a608a68a9dbbbc1a485c36c8",
+    "sha256": "360912c14b38e89c618abb4c26aecf361a4cf247b72957751e389a6be8ba19b4",
+    "source": "https://tevy.dev/models/meadow-grass-patch",
+    "triangles": 11024
+  },
+  "roundpole-fence.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/roundpole-fence/v1/lod0.glb",
+    "originalHash": "1d046d37bdaea1f1794de77ca1ed9365ff7c934f672403f9348d844616906c35",
+    "sha256": "87399a212c7617235ba9ef48813717e82ded3780b49b6766b98c7d5ba1bc6df6",
+    "source": "https://tevy.dev/models/roundpole-fence",
+    "triangles": 4806
+  },
+  "square-straw-bale.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/square-straw-bale/v1/lod0.glb",
+    "originalHash": "8cb601ecf01040906a02c20394aca6f7e15e4699546e5e373451338b136b62d2",
+    "sha256": "bce84219388494ad35c35f522f3be8803633a4ce7cf760a31ff2cd3feaa846bb",
+    "source": "https://tevy.dev/models/square-straw-bale",
+    "triangles": 9088
+  },
+  "steel-drum.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/steel-drum/v1/lod0.glb",
+    "originalHash": "08f859d864280b5399fff16313830e17337b1849b82767b29b835fcad4f13a32",
+    "sha256": "e19b61ec8cef079fad7b7852ef8f9de6f456923a695c432cd8972da250551b46",
+    "source": "https://tevy.dev/models/steel-drum",
+    "triangles": 5446
+  },
+  "tied-burlap-sack.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tied-burlap-sack/v1/lod0.glb",
+    "originalHash": "2500260984688fd7a6bfef811222223099c557f2d9bb796570d81e118989d040",
+    "sha256": "c53af0ca134c8c8def7894c4746294fc83425b6dd0ad8651b1840b994d704bc3",
+    "source": "https://tevy.dev/models/tied-burlap-sack",
+    "triangles": 4296
+  },
+  "tool-shed.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tool-shed/v2/lod0.glb",
+    "originalHash": "99784ee4f540d6a060d4304906f726b168d52c93fbcb2df94cfcdb2b600fca2c",
+    "sha256": "649ad027353176088f30e360b9439ea111c2c0f419a16ea2212d037be83027d5",
+    "source": "https://tevy.dev/models/tool-shed",
+    "triangles": 1192
+  },
+  "wheat-patch.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wheat-patch/v1/lod0.glb",
+    "originalHash": "2566edcb112edf5546d502d8c18eefb3c4d35c1c8cae8c31e5b597de52a75c70",
+    "sha256": "6f7b04399daf45187d2a3495f4496b46c4b30300e0d907d4ae8491abd3106922",
+    "source": "https://tevy.dev/models/wheat-patch",
+    "triangles": 14046
+  },
+  "wheelbarrow.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wheelbarrow/v1/lod0.glb",
+    "originalHash": "cb0c3e4a324ec1da17137fde27c60d6f4c7bf42a92d5ec636d36b1aff9566805",
+    "sha256": "232bd803231dfaee96d935f51cfa0b8f3598ab03b530c8cfda97ac2a1de9b672",
+    "source": "https://tevy.dev/models/wheelbarrow",
+    "triangles": 3630
+  }
+}

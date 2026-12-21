@@ -151,7 +151,7 @@ for (const [count, nonce] of [
       assert.equal(g.map.episode, 12)
       use(g, 0, i)
     }
-    assert.equal(g.map.l.layer.number, 74)
+    assert.equal(g.map.l.layer.number, 10)
   })
 }
 test('九只猎犬有独立位置，近处猎犬能正面看见亮灯玩家并追踪', () => {

@@ -1,3 +1,4 @@
+import { farmTick, useFarm } from './harvest.mjs'
 import { report } from '../public/highway.js'
 import { driveUse, demist, roadTick } from './highway.mjs'
 import { destination } from '../public/transfer.js'
@@ -255,6 +256,8 @@ export class Game {
     const p = { id, name: (typeof name === 'string' && name.trim().slice(0, 12)) || '值班员 ' + id }
     setupBag(p, id === 1 ? this.resumeKit : null)
     this.players.push(p)
+    if (!this.host && this.state.farm && this.state.done.length && !this.state.open)
+      this.state.farm.carrier = p.id
     if (!this.host) this.host = id
     this.reset(p, false)
     if (this.phase === 'play' && this.state.stage >= 0 && this.players.length > 1) p.visitor = true
@@ -369,6 +372,10 @@ export class Game {
       }
       if (m.type === 'pulse') return demist(this, p)
       if (m.type === 'use' && focus?.o?.kind === 'drive') return driveUse(this, p)
+      return
+    }
+    if (this.map.l.farmland && (m.type === 'use' || m.type === 'solve')) {
+      if (m.type === 'use' && focus?.o) return useFarm(this, p, focus.o)
       return
     }
     if (m.type === 'redial') {
@@ -664,7 +671,8 @@ export class Game {
     const s = this.state
     if (!this.solo && this.players.every((q) => q.out)) return this.finishFloor()
     this.wipeAt = 0
-    if (this.map.l.highway) roadTick(this, dt)
+    if (this.map.l.farmland) farmTick(this)
+    else if (this.map.l.highway) roadTick(this, dt)
     else if (!this.map.shaft) nightTick(this)
     this.sleep -= dt
     this.alert -= dt
@@ -672,7 +680,7 @@ export class Game {
     if (this.idx === 2) pump(this.map, s, this.time)
     s.signal = Math.max(0, s.signal - dt)
     s.blackout = Math.max(0, s.blackout - dt)
-    if (this.map.l.type === 'shift' && !this.map.l.highway) tickShift(this, dt)
+    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland) tickShift(this, dt)
     else if ((this.idx === 1 || this.idx === 7) && this.time > 20 && this.time % 137 < dt) {
       s.blackout = 6
       this.say('备用电源切换中，选中手电后按右键', 'slam')
@@ -704,7 +712,7 @@ export class Game {
       if (p.out) continue
       p.credit = Math.min(0.22, p.credit + dt)
       if (!p.frameMove || this.time - p.last > 0.45) move(this.map, p, p.keys, dt)
-      if (this.map.l.highway) continue
+      if (this.map.l.highway || this.map.l.farmland) continue
       crossGate(this, p)
       readStation(this, p)
       nightPlayer(this, p, dt)
@@ -715,7 +723,7 @@ export class Game {
       }
       environment(this, p, dt)
     }
-    if (this.map.l.highway) return
+    if (this.map.l.highway || this.map.l.farmland) return
     escapeTick(this, dt)
     if (s.waiting) advance(this)
     if (!signals(this)) return

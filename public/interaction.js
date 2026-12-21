@@ -1,5 +1,6 @@
+import { fieldFocus } from './harvest.js'
 import { roadFocus } from './highway.js'
-import { near, clear } from './levels.js'
+import { near, clear, sight } from './levels.js'
 import { focusItem } from './supplies.js'
 import { shortcut } from './escape.js'
 
@@ -7,6 +8,7 @@ import { shortcut } from './escape.js'
 export function focusUse(map, p, s) {
   if (p.down || p.out) return
   if (map.l.highway && !s.road?.parked) return roadFocus(s, p)
+  if (map.l.farmland) return fieldFocus(map, p, s, near, clear, sight)
   const o = near(map, p)
   if (o) {
     const boarding = o.kind === 'motor' && o.slot === 3 && s.repair === 3
