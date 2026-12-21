@@ -28,7 +28,12 @@ export function advance(game) {
   const gate = s.open ? game.map.exit : game.map.zones[s.stage]?.gate.entry
   if (source && gate) mechanism(game, source, gate)
 
-  const message = s.open ? reason(game.map, s) : game.map.zones[s.stage].task.name + '的卷帘门开了。'
+  const poolNotice =
+    game.idx === 2 &&
+    ['井水倒灌了！回流井的卷帘门开了。', '水位在降。白色拱廊的门开了。', '浮闸卡住了。天井的门开了。'][s.stage]
+  const message = s.open
+    ? reason(game.map, s)
+    : poolNotice || game.map.zones[s.stage].task.name + '的卷帘门开了。'
   game.emit({ type: 'unlock', text: message })
 }
 export function checkpoint(game, player, obj) {
@@ -138,7 +143,7 @@ export function remote(game, p, o, value) {
       game.alarm(p, true)
       return
     }
-    hint('铁闸落底，水面下露出一角投影片。', 'valve')
+    hint('配重挂稳了，水在往下退。', 'valve')
   }
   if (task.type === 'negative') {
     if (value === undefined) {

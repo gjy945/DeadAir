@@ -8,6 +8,7 @@ await shoot({ width: 960, height: 540 }, async (page) => {
       const { Vector3 } = await import('/vendor/three.module.min.js')
       await window.sceneData(index)
       const { w, p, draw } = window
+      if (index === 2) window.s.poolFlow = { from: 0, to: 0.3, at: 2, seconds: 11 / 30 }
       const start = p.x
       let error = 0,
         tilt = 0,
@@ -23,14 +24,15 @@ await shoot({ width: 960, height: 540 }, async (page) => {
         p.pitch = -0.21 + 0.14 * Math.sin(i * 0.31)
         draw(2 + i / 30)
         const camera = w.camera,
-          mat = w.u.mirrorVP.value
+          mat = w.u.mirrorVP.value,
+          plane = w.u.surfaceY.value
         tilt = Math.max(tilt, Math.abs(camera.rotation.z))
         for (const x of [-0.88, 0, 0.88])
           for (const y of [-0.88, -0.54]) {
             const ray = new Vector3(x, y, 0.5).unproject(camera).sub(camera.position)
             const point = camera.position
               .clone()
-              .addScaledVector(ray, -camera.position.y / ray.y)
+              .addScaledVector(ray, (plane - camera.position.y) / ray.y)
               .applyMatrix4(mat)
             // 镜面相机多拍 25% 的画幅，水平镜面令右轴反向，上轴随镜头一起翻转。
             error = Math.max(error, Math.abs(point.x + 0.8 * x), Math.abs(point.y - 0.8 * y))

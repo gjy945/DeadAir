@@ -6,6 +6,7 @@ varying vec3 roomPoint;
 `
 const depthUniform = `
 uniform int waterPass;
+uniform float surfaceY;
 varying vec3 roomPoint;
 uniform sampler2D ceilingDepth, torchDepth;
 uniform mat4 ceilingMatrix, torchMatrix;
@@ -55,6 +56,7 @@ export function receiveRoomLight(group, u, creature = -1) {
       encode.call(m, shader, renderer)
       for (const k of [
         'waterPass',
+        'surfaceY',
         'ceilingMatrix',
         'ceilingDepth',
         'torchMatrix',
@@ -102,8 +104,8 @@ export function receiveRoomLight(group, u, creature = -1) {
         #include <opaque_fragment>
         // 和建筑共用光程。掠射时鞋底、泳梯底端的倒影贴在接触线上。
         if(waterPass==1){
-          if(roomPoint.y<-.001) discard;
-          gl_FragColor.a=max(.0,roomPoint.y)/max(.02,roomPoint.y-cameraPosition.y);
+          if(roomPoint.y<surfaceY-.001) discard;
+          gl_FragColor.a=max(.0,roomPoint.y-surfaceY)/max(.02,roomPoint.y-cameraPosition.y);
         }
         `,
         )

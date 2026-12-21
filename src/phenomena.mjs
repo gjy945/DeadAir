@@ -1,6 +1,6 @@
 import { casualty } from './casualties.mjs'
 import { point, tile, len, clear } from '../public/levels.js'
-import { lanePosition, carAt, phaseAt, waterDepth } from '../public/features.js'
+import { lanePosition, carAt, phaseAt, immersion } from '../public/features.js'
 import { threatPresent, areaAlert, vanishStage } from '../public/layers.js'
 
 export function setUp(g) {
@@ -190,7 +190,7 @@ export function environment(g, p, dt) {
   if (idx !== 2 && idx !== 5 && idx !== 6) return
   let exposed = false
   if (idx === 2) {
-    const d = waterDepth(p.x, p.z)
+    const d = immersion(map, p)
     const surge = g.state.incident?.kind === 'undertow' && time - g.state.incident.at > 1.6
     exposed = (d > 0.66 && p.low) || (surge && (p.low || p.gait === 3))
     p.strain = Math.max(0, p.strain + dt * (exposed ? 0.14 : -0.28))

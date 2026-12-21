@@ -146,3 +146,27 @@ test('四客户端同步遗物、死亡、禁止救援、团灭和重生', async
     }),
   )
 })
+test('Level 37 房主关阀后立刻转身，队友和中途入房者收到同一条倒灌曲线', async (t) => {
+  const { connect, rooms } = await fixture(t)
+  const host = await connect({ type: 'create', level: 2, name: '泵房' }, '127.0.0.1')
+  const { code } = await host.wait((v) => v.type === 'state')
+  const join = (name) => connect({ type: 'join', code, name })
+  const peer = await join('低池')
+  await peer.wait((v) => v.phase === 'lobby')
+  host.tx('start', { level: 2 })
+  await host.wait((v) => v.phase === 'play')
+  for (const c of [host, peer]) c.tx('ready', { level: 2 })
+  await peer.wait((v) => v.players?.every((p) => p.ready))
+  const g = rooms.get(code).game
+  const o = g.map.items.find((o) => o.kind === 'valve' && o.n === 2)
+  Object.assign(g.players[0], { x: o.x + 1.18, z: o.z, yaw: Math.PI / 2, pitch: 0 })
+  host.tx('use', { level: 2, target: 'use/' + o.id })
+  host.tx('keys', { level: 2, yaw: -Math.PI / 2, fwd: 1 })
+  const rising = (v) => v.s?.poolFlow?.to === 0.085
+  const b = await peer.wait((v) => rising(v) && v.players[0].yaw === -Math.PI / 2)
+  const late = await join('检修台')
+  const c = await late.wait(rising)
+  assert.deepEqual(c.s.poolFlow, b.s.poolFlow)
+  assert.deepEqual(c.s.done, [2])
+  assert.equal(b.players[0].yaw, -Math.PI / 2)
+})

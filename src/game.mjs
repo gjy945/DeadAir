@@ -1,3 +1,4 @@
+import { pump } from '../public/features.js'
 import { stairHunt, shaftPack } from './spiral.mjs'
 import { reclaim } from './casualties.mjs'
 import { startEscape, escapeTick } from './escape.mjs'
@@ -84,6 +85,7 @@ export class Game {
     if (this.map.l.type !== 'shift') restore(this, save)
     else if (this.continuous) restoreShift(this, save)
     if (save) startEscape(this, save)
+    if (save && this.idx === 2) pump(this.map, this.state, this.time, true)
     if (this.state.nonce === save?.nonce) this.resumeKit = save.kit
   }
   begin(idx) {
@@ -120,6 +122,7 @@ export class Game {
       remains: [],
       blackout: 0,
     }
+    if (this.idx === 2) pump(this.map, this.state, this.time, true)
     setUp(this)
     this.reseed(Math.floor(Math.random() * 4294967296))
     startEscape(this)
@@ -493,11 +496,11 @@ export class Game {
       return this.evacuate(p)
     }
     if (s.stage >= 0) {
-      this.say('外线已通电，可前往东侧卷闸', 'click', p.id)
+      this.say(l.type === 'valve' ? '入口阀都关了。' : '外线已通电，可前往东侧卷闸', 'click', p.id)
       return
     }
     if (l.type !== 'melody' && done.includes(n) && l.type !== 'clock') {
-      this.say(s.clues[n] || '已接通这段线路', 'click', p.id)
+      this.say(l.type === 'valve' ? '这只阀已经关了。' : s.clues[n] || '已接通这段线路', 'click', p.id)
       return
     }
     const mark = () => {
@@ -532,10 +535,11 @@ export class Game {
       case 'final': {
         if (seq[l.type === 'valve' ? 0 : 1][done.length] !== n) {
           s.done = []
-          return this.fail('次序错误，线路已复位')
+          return this.fail(l.type === 'valve' ? '次序不对，阀门全弹开了。' : '次序错误，线路已复位')
         }
         mark()
-        if (l.type === 'valve') this.say(o.label + ' 阀门关闭', 'valve')
+        if (l.type === 'valve')
+          this.say(o.label + ' 阀关了。' + (done.length === 1 ? '脚下开始冒水了。' : ''), 'valve')
         else this.say('“' + calls[n + 2] + '”', 'phone', undefined, { call: 3 + n })
         break
       }
@@ -647,6 +651,7 @@ export class Game {
     this.sleep -= dt
     this.alert -= dt
     s.warning = Math.max(0, s.warning - dt)
+    if (this.idx === 2) pump(this.map, s, this.time)
     s.signal = Math.max(0, s.signal - dt)
     s.blackout = Math.max(0, s.blackout - dt)
     if (this.map.l.type === 'shift') tickShift(this, dt)

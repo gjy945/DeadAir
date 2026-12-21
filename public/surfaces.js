@@ -488,6 +488,8 @@ export function lighting(map) {
   }
 }
 const vert = `
+uniform int level, kind;
+uniform float surfaceY;
 attribute vec3 illumination;
 attribute vec2 radianceUV;
 attribute vec3 tint;
@@ -498,13 +500,15 @@ varying vec3 pos, norm, light, base;
 void main(){
   bakedUV=radianceUV;vUv=uv;pos=position;norm=normal;light=illumination;base=tint;
   damage=condition;
-  gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+  if(level==2 && kind==1)pos.y+=surfaceY;
+  gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
 }`
 const fragment = `
 varying vec2 vUv,bakedUV;
 varying vec4 damage;
 varying vec3 pos, norm, light, base;
-uniform float ultra,cinema;
+uniform float ultra,cinema,surfaceY;
+uniform int waterPass;
 uniform sampler2D outsideTex,spallTex,irradianceTex,failureTex;
 uniform sampler2D heightTex,colorTex,normTex,armTex,mirrorTex,oxideTex,oxideN,oxideArm;
 uniform mat4 submergedVP,mirrorVP,ceilingMatrix,torchMatrix;
@@ -661,6 +665,7 @@ float roofPane(vec2 st,float blur){
   return (.035+.965*open)*clamp(.63+.54*tint+.26*hash(floor(st*vec2(4.,2.))),.52,1.12);
 }
 void main(){
+  if(level==2 && waterPass==1 && pos.y<surfaceY-.001) discard;
   vec3 dir=pos-cameraPosition;
   float d=length(dir);
   vec3 ray=dir/d;
@@ -679,7 +684,7 @@ void main(){
     vec2 bevel=vec2(0.);
     float glaze=.3;
     if(kind==1){
-      poolHeight=poolDepth(pos.xz);
+      poolHeight=poolDepth(pos.xz)+surfaceY;
       float a=wave(pos.xz,clock);
       vec2 grad=(vec2(wave(pos.xz+vec2(.017,0.),clock),wave(pos.xz+vec2(0.,.017),clock))-a)/.017;
       // 交替落水的步点与三圈衰减波前，法线同时改变池底折射和天花反射。
@@ -738,10 +743,10 @@ void main(){
         reliefVis=scanLight(tileUV,dFdx(tileUV),dFdy(tileUV),tu,tv,n,.0039,d);
       }
       n=normalize(n+dnx);
-      float nearWater=1.-smoothstep(0.,2.52,pos.y);
+      float nearWater=1.-smoothstep(0.,2.52,pos.y-surfaceY);
       float waterGlow=caustic(plane*.87+pos.xz*.17,clock);
       albedo*=1.+(vec3(-.26,.018,.024)+vec3(.245,.38,.35)*waterGlow)*nearWater;
-      albedo*=.82+.18*smoothstep(.022,.19,pos.y);
+      albedo*=.82+.18*smoothstep(.022,.19,pos.y-surfaceY);
       float lime=texture2D(oxideTex,plane*vec2(.34,.79)).g;
       float salt=(1.-smoothstep(.015,.16,abs(pos.y-.26-lime*.12)))*smoothstep(.16,.65,lime);
       float band=(1.-smoothstep(.0,.012,abs(pos.y-1.2)-.075))*(1.-absN.y);
@@ -1582,8 +1587,8 @@ void main(){
     mirrorMask*=1.-smoothstep(10.,18.,d);
   }
   float mask=1.-mirrorMask;
-  if(cinema>.5 && cameraPosition.y<-.05){
-    mask=max(0.,pos.y)/max(.05,pos.y-cameraPosition.y);
+  if(cinema>.5 && waterPass==1){
+    mask=max(0.,pos.y-surfaceY)/max(.05,pos.y-cameraPosition.y);
   }
   gl_FragColor=vec4(color,mask);
 }`

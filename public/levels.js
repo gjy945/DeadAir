@@ -11,7 +11,7 @@ import { furnitureTop, launchSpeed, elevation, ledge, roomHeight } from './landi
 import { parking } from './garage.js'
 import { fixture, limits } from './placement.js'
 import { layers } from './layers.js'
-import { features, waterDepth } from './features.js'
+import { features, immersion } from './features.js'
 import { plan } from './districts.js'
 // 地图坐标与联机模拟共用，单位为米。标记所在格可站立，装置靠最近的实墙安装。
 export const CELL = 2.6
@@ -750,7 +750,7 @@ export function move(map, p, k, dt) {
   p.stamina = free ? 1 : Math.max(0, Math.min(1, p.stamina + dt * (airborne ? 0.23 : running ? -0.087 : 0.15)))
   if (p.stamina === 0) p.tired = true
   if (p.stamina > 0.32) p.tired = false
-  const speed = (crawl ? 1.17 : running ? 4.95 : 2.12) * (map.idx === 2 ? 1 - waterDepth(p.x, p.z) * 0.39 : 1)
+  const speed = (crawl ? 1.17 : running ? 4.95 : 2.12) * (map.idx === 2 ? 1 - immersion(map, p) * 0.39 : 1)
   p.gait = k.side || k.fwd ? (crawl ? 1 : running ? 3 : 2) : 0
   p.low = crawl
   const dx = ((k.side * Math.cos(p.yaw) - k.fwd * Math.sin(p.yaw)) * speed * dt) / d

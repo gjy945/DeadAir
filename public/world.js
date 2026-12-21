@@ -30,7 +30,7 @@ import { Stream } from './stream.js'
 import * as T from './vendor/three.module.min.js'
 import { lighting, surfaces, random } from './surfaces.js'
 import { PoolPass } from './waterline.js'
-import { waterDepth } from './features.js'
+import { waterDepth, poolSurface } from './features.js'
 import { len, clear, walkable } from './levels.js'
 
 import { Optics, matchOutput } from './optics.js'
@@ -318,6 +318,7 @@ export class World {
       afterStep: new T.Vector4(),
       undertow: new T.Vector4(0, 0, 0, 0),
       waterPass: 0,
+      surfaceY: 0,
       submerged: null,
       submergedVP: new T.Matrix4(),
       wake: Array.from({ length: 12 }, () => new T.Vector4(0, 0, -10, 0)),
@@ -439,6 +440,7 @@ export class World {
   draw(p, state, t, dt, options) {
     if (!this.scene) return
     const { u, camera: cam, scene, env, renderer, map } = this
+    if (this.pool) u.surfaceY.value = poolSurface(state.s, t)
     this.stream.update(p, dt, state.s.stage ?? map.getStage())
     this.furniture?.update(p)
     this.bridge?.(state.s, dt)
@@ -531,7 +533,8 @@ export class World {
       cam.position.z -= Math.sin(p.yaw) * offset
       cam.rotation.z -= offset * 0.29
     }
-    if (map.idx === 2 && !p.baseY) cam.position.y = Math.max(0.46, cam.position.y - waterDepth(p.x, p.z))
+    if (map.idx === 2 && !p.baseY)
+      cam.position.y = Math.max(0.46 + u.surfaceY.value, cam.position.y - waterDepth(p.x, p.z))
     if (map.idx === 8) cam.position.y += deck(p.x, p.z)
     if (p.spectating) {
       // 从被观战者肩后做逐步防碰撞检测。隔墙的房间不能通过观战看到。
@@ -597,7 +600,11 @@ export class World {
         continue
       }
       m.update(lunge && m === this.lead ? { ...q, impact: true } : q, cam, t, dt)
-      m.root.position.y = map.space ? m.root.position.baseY || 0 : map.idx === 8 ? deck(q.x, q.z) : 0
+      m.root.position.y = map.space
+        ? m.root.position.baseY || 0
+        : map.idx === 8
+          ? deck(q.x, q.z)
+          : u.surfaceY.value
     }
     const goalFov = lunge
       ? Math.max(67, options.fov)
@@ -779,7 +786,7 @@ export class World {
         ;(this.mirrorDirection ??= new T.Vector3()).copy(aim)
         const mc = this.mirror
         mc.copy(cam)
-        mc.position.y *= -1
+        mc.position.y = 2 * u.surfaceY.value - cam.position.y
         // 镜头随探头倾斜时，镜像相机保留相同的滚转。浪尖偏折时还能采到屏幕外的光。
         mc.up.set(0, 1, 0).applyQuaternion(cam.quaternion)
         mc.up.y *= -1

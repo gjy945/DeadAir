@@ -23,7 +23,7 @@ export class Wakes {
         this.steps.tracks.delete(id)
       }
   }
-  sample(q, t) {
+  sample(q, t, surfaceY = 0) {
     if (!q.ready || q.baseY || q.down || q.out || q.hidden != null || q.concealed) {
       this.steps.tracks.delete(q.id)
       this.records.delete(q.id)
@@ -31,7 +31,7 @@ export class Wakes {
     }
     const prev = this.records.get(q.id)
     const next = this.steps.sample(q, t)
-    const height = (q.lift || 0) - waterDepth(q.x, q.z)
+    const height = (q.lift || 0) - waterDepth(q.x, q.z) - surfaceY
     const landing = prev && prev.height > 0 && height <= 0 && Math.hypot(q.x - prev.x, q.z - prev.z) < 1.15
     const side = next ? -(prev?.side || 1) : prev?.side || 1
     this.records.set(q.id, { time: t, height, side, x: q.x, z: q.z })
@@ -47,6 +47,7 @@ export class Wakes {
 // 水下只画落水的躯干和四肢。对每个蒙皮顶点按空气与水的折射率求视深。
 // 画面法线产生的剩余小偏折留给水面处理，避免把水线两侧各拉开一条缝。
 const vs = `
+uniform float surfaceY;
 varying vec3 submerged;
 varying vec3 fabric;
 varying vec3 facing;
@@ -60,16 +61,17 @@ void main(){
   #include <skinning_vertex>
   vec3 actual=(modelMatrix*vec4(transformed,1.)).xyz;
   submerged=actual;
+  submerged.y-=surfaceY;
   facing=normalize(mat3(modelMatrix)*objectNormal);
   fabric=color.rgb;
   float radius=length(cameraPosition.xz-actual.xz);
-  float depth=max(.0,-actual.y);
+  float depth=max(.0,-submerged.y);
   float virtualDepth=depth*.7502;
   for(int i=0;i<4;i++){
-    float tangent=radius/max(.06,cameraPosition.y+virtualDepth);
+    float tangent=radius/max(.06,cameraPosition.y-surfaceY+virtualDepth);
     virtualDepth=depth*.7502*inversesqrt(1.+.4372*tangent*tangent);
   }
-  actual.y=max(.0,actual.y)-virtualDepth;
+  actual.y=max(surfaceY,actual.y)-virtualDepth;
   gl_Position=projectionMatrix*viewMatrix*vec4(actual,1.);
 }`
 const fs = `
@@ -99,7 +101,7 @@ export class PoolPass {
     this.material = new T.ShaderMaterial({
       vertexShader: vs,
       fragmentShader: fs,
-      uniforms: { clock: u.clock },
+      uniforms: { clock: u.clock, surfaceY: u.surfaceY },
       vertexColors: true,
     })
     this.material.defaultAttributeValues.color = [0.073, 0.078, 0.069]
@@ -124,8 +126,8 @@ export class PoolPass {
   }
   update(players, t) {
     this.wakes.begin(t)
-    for (const q of players) this.wakes.sample(q, t)
-    this.drops(this.wakes.rings, t)
+    for (const q of players) this.wakes.sample(q, t, this.u.surfaceY.value)
+    this.drops(this.wakes.rings, t, this.u.surfaceY.value)
   }
   render(renderer, cam) {
     if (!this.target) return
@@ -180,7 +182,7 @@ function createSplashes(scene) {
     axis = new T.Vector3(0, 1, 0),
     velocity = new T.Vector3()
   scene.add(burst)
-  return (rings, t) => {
+  return (rings, t, surfaceY) => {
     let count = 0
     for (const wave of rings) {
       const age = t - wave.z
@@ -197,7 +199,7 @@ function createSplashes(scene) {
           s = Math.sin(angle)
         velocity.set(c * speed, initial - 9.81 * age, s * speed)
         const size = 0.003 + 0.0021 * Math.sin(j * 3.82)
-        dot.position.set(wave.x + c * r, y, wave.y + s * r)
+        dot.position.set(wave.x + c * r, y + surfaceY, wave.y + s * r)
         dot.scale.set(size, size * (1 + velocity.length() * 0.98), size)
         dot.quaternion.setFromUnitVectors(axis, velocity.normalize())
         dot.updateMatrix()

@@ -14,6 +14,7 @@ const poses = [
   ['jump', 12, 8, -1.284, 0.22, 0],
   ['run', 12, 14, -0.55, 0.16, 2.65],
   ['glass', 12, 7, -0.22, 0.7, 2.94],
+  ['flood', 12, 8, -0.48, 0, 2.51],
   ['watch', 12, 11, -0.22, 0, 0],
 ]
 await shoot({ width: 1280, height: 720 }, async (page) => {
@@ -29,6 +30,8 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
       async ({ name, i, j, pitch, yaw, dist }) => {
         const { waterDepth } = await import('/features.js')
         const q = point(i, j)
+        s.poolFlow = { from: 0, to: name === 'flood' ? 0.3 : 0, at: 0, seconds: 6 }
+
         Object.assign(p, q, {
           name: '值班员',
           slot: 0,
@@ -80,11 +83,17 @@ await shoot({ width: 1280, height: 720 }, async (page) => {
           throw Error('水下折射通道未恢复')
         if (dist && name !== 'run' && Math.abs(peer.root.position.y + waterDepth(other.x, other.z)) > 0.001)
           throw Error('水下队友脚底错位')
+        const plane = (w.mirror.position.y + w.camera.position.y) * 0.5
+        if (
+          Math.abs(plane - s.poolFlow.to) > 0.0001 ||
+          w.pool.material.uniforms.surfaceY.value !== s.poolFlow.to
+        )
+          throw Error('反射平面与折射水线不同步')
         if (w.own.equipment.visible === (name === 'watch')) throw Error('观战手持物显隐异常')
         return {
           jpg: expose(0.963),
-          depth: waterDepth(p.x, p.z),
-          other: dist ? waterDepth(other.x, other.z) : 0,
+          depth: waterDepth(p.x, p.z) + plane,
+          other: dist ? waterDepth(other.x, other.z) + plane : 0,
           peerY: peer?.root.position.y,
           error: w.renderer.getContext().getError(),
         }

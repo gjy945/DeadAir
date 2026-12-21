@@ -1,3 +1,4 @@
+import { poolSurface } from './features.js'
 import { relay } from './relay-view.js'
 import { lineCaption } from './relay.js'
 import { score } from './score.js'
@@ -888,6 +889,7 @@ function receive(m) {
     return
   }
   if (!player) return
+  if (map.idx === 2) map.surfaceY = poolSurface(m.s, m.t)
   map.setStage(m.s.stage)
   map.features.setDoors(m.s.doors)
   map.garage?.setFleet(m.s.fleet)
@@ -925,6 +927,7 @@ async function loadFloor(idx, q) {
   low = false
   overview = false
   map = layout(idx)
+  if (map.idx === 2) map.surfaceY = poolSurface(state.s, state.t)
   map.setStage(state.s.stage)
   map.features.setDoors(state.s.doors)
   map.garage?.setFleet(state.s.fleet)

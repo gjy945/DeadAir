@@ -344,3 +344,31 @@ export function waterDepth(x, z) {
   const w = Math.max(0, Math.min(1, (q - 0.53) * 0.86))
   return 0.16 + 0.7 * w * w * (3 - 2 * w)
 }
+
+// 水泵房的零点是初始水面，池底、人物和墙上的水垢均固定在世界坐标。
+// 关进水阀时支路倒灌，井水分流后逐步回落。老存档只凭机关进度还原静态水位。
+export function poolTarget(s) {
+  if (s.stage < 0) return [0, 0.085, 0.17, 0.3][s.done?.length ?? 0] ?? 0
+  if (s.stage === 0) return 0.3
+  if (s.stage === 1) return s.field?.latched ? 0.11 : 0.165
+  return 0
+}
+export function poolSurface(s, t) {
+  const f = s.poolFlow
+  if (!f) return poolTarget(s)
+  const u = Math.max(0, Math.min(1, (t - f.at) / f.seconds))
+  return f.from + (f.to - f.from) * u * u * (3 - 2 * u)
+}
+// 仅在目标改变时向联机快照写入一条曲线。途中扳回阀门也从当前高度起步。
+export function pump(map, s, t, reset = false) {
+  const to = poolTarget(s)
+  if (reset || !s.poolFlow || s.poolFlow.to !== to) {
+    const from = reset || !s.poolFlow ? to : poolSurface(s, t)
+    s.poolFlow = { from, to, at: t, seconds: 1.4 + Math.abs(to - from) * 24 }
+  }
+  map.surfaceY = poolSurface(s, t)
+}
+export function immersion(map, p) {
+  if (p.baseY) return 0
+  return Math.max(0, waterDepth(p.x, p.z) + (map.surfaceY || 0) - (p.lift || 0))
+}
