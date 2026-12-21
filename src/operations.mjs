@@ -289,12 +289,19 @@ export function restore(game, v) {
     s.deadline = Number.isFinite(v.remaining) ? Math.max(0.2, Math.min(90, v.remaining)) : 0.2
   }
   game.map.setStage(s.stage)
-  if (s.open && game.map.garage) opened(game)
+  if (s.open && game.map.ramp) {
+    opened(game)
+    if (Number.isInteger(v.repair) && v.repair >= 1 && v.repair <= 3) s.repair = v.repair
+  }
   game.elapsed = Number.isFinite(v.elapsed) ? Math.max(0, Math.min(1e8, v.elapsed)) : 0
   game.deaths = Number.isInteger(v.deaths) ? Math.max(0, Math.min(99999, v.deaths)) : 0
   game.sleep = 10
 }
 export function safePoint(game) {
+  if (game.map.ramp && game.state.repair) {
+    const step = game.state.repair
+    return step === 3 ? { x: 155.7, z: 192, baseY: 20 } : { x: 126, z: 190, baseY: step === 1 ? 4 : 12 }
+  }
   const a = game.state.anchor
   const obj = game.map.items[a]
   if (game.map.shaft && obj) return { x: 26, z: 39, baseY: obj.baseY }

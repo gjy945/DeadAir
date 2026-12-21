@@ -1,3 +1,4 @@
+import { rushAt } from './motor-ramp.js'
 import { crossingSound } from './transfer.js'
 import { incidentAt, wave } from './night.js'
 import { applause } from './theatre.js'
@@ -242,10 +243,11 @@ export class FieldSound {
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
     }
-    if (idx === 3 && state.s.car) {
-      const a = map.features.lanes[state.s.car.id],
-        car = carAt(a, state.s.car, t)
-      const dist = len(p, car),
+    if (idx === 3 && (state.s.car || (state.s.rush && map.ramp.contains(p.x, p.z)))) {
+      const rush = state.s.rush && map.ramp.contains(p.x, p.z) ? state.s.rush : null
+      const a = rush ? { dx: rush.sign, dz: 0 } : map.features.lanes[state.s.car?.id]
+      const car = rush ? rushAt(rush, t) : carAt(a, state.s.car, t)
+      const dist = map.space.acoustics(p, car),
         bearing = pan(car)
       const closing = car.warning ? 0 : ((p.x - car.x) * a.dx + (p.z - car.z) * a.dz) / Math.max(0.01, dist)
       const gate = clear(map, p, car) ? 1 : 0.32

@@ -1,4 +1,3 @@
-import { CELL } from './levels.js'
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js'
 import * as T from './vendor/three.module.min.js'
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js'
@@ -222,6 +221,7 @@ export function stranded(world) {
   const { scene, map } = world,
     parking = map.garage,
     root = new T.Group()
+  root.name = 'garage-fleet'
   scene.add(root)
   const groups = new Map(),
     block = new T.BoxGeometry(),
@@ -263,6 +263,9 @@ export function stranded(world) {
       ? new T.MeshBasicMaterial({ vertexColors: true })
       : new T.MeshStandardMaterial({
           vertexColors: true,
+          roughnessMap: world.tex['rusty_metal_04-arm'],
+          normalMap: world.tex['rusty_metal_04-n'],
+          normalScale: new T.Vector2().setScalar(window ? 0.012 : body ? 0.058 : 0.19),
           metalness: body ? 0.42 : window ? 0.31 : 0.19,
           roughness: body ? 0.34 : window ? 0.122 : 0.69,
           envMapIntensity: window ? 0.976 : 0.593,
@@ -297,26 +300,23 @@ export function stranded(world) {
   matchOutput(root)
   receiveRoomLight(root, world.u)
   root.visible = false
-  let lastX = -1,
-    lastZ = -1,
-    lastTime = -100
-  return (player, state, t, dt, options) => {
+  let lastTime = -Infinity, lastFleet = null
+  return (_player, state, t) => {
     const fleet = state.fleet
-    const visible = fleet && map.district(Math.floor(player.x / CELL), Math.floor(player.z / CELL))?.no >= 6
-    root.visible = !!visible
-    if (!visible) {
-      lastX = -1
+    root.visible = !!fleet
+    if (!fleet) {
+      lastFleet = null
       return
     }
     const elapsed = t - fleet.at
-    if (t - lastTime < 0.083 && Math.abs(lastX - player.x) + Math.abs(lastZ - player.z) < 1.26) return
-    lastX = player.x
-    lastZ = player.z
+    // 除刚通电的一轮渐亮，整组车位不随玩家位置变化。
+    if (lastFleet === fleet.at && (lastTime - fleet.at > 5.84 || t - lastTime < 0.083)) return
+    lastFleet = fleet.at
     lastTime = t
     for (const { inst } of parts) inst.count = 0
     floor.count = 0
     for (const spot of parking.spots) {
-      if (!spot.on || Math.hypot(spot.x - player.x, spot.z - player.z) > 37) continue
+      if (!spot.on) continue
       const k = spot.id
       q.setFromAxisAngle(axes, (spot.sign > 0 ? 0 : Math.PI) + Math.sin(k * 79.2) * 0.036)
       rt.compose(p.set(spot.x, 0, spot.z), q, one)

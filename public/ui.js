@@ -143,7 +143,9 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
               : '打开配重箱'
             : shortcut(map, s, thing)
               ? '应急撤离　／　Shift + F 原设备'
-              : thing?.label || (thing ? '交互' : '')
+              : o?.kind === 'motor' && o.slot === 3 && s.repair === 3
+                ? '上车撤离'
+                : thing?.label || (thing ? '交互' : '')
   const camera =
     thing === o && o?.kind === 'field' && o.sector === s.stage && map.zones[s.stage].task.type === 'negative'
   const focused = p.action?.kind === 'negative' ? Math.min(1, (state.t - p.action.at) / 1.65) : 0

@@ -7,7 +7,8 @@ export function focusUse(map, p, s) {
   if (p.down || p.out) return
   const o = near(map, p)
   if (o) {
-    const mode = p.hidden != null ? 'leave' : shortcut(map, s, o) ? 'exit' : 'use'
+    const boarding = o.kind === 'motor' && o.slot === 3 && s.repair === 3
+    const mode = p.hidden != null ? 'leave' : boarding || shortcut(map, s, o) ? 'exit' : 'use'
     return { o, target: mode + '/' + o.id }
   }
   const feature = map.features.interact(p)

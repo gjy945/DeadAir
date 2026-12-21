@@ -18,6 +18,7 @@ import { resetNight, nightTick, nightPlayer } from './night.mjs'
 import { calls } from '../public/dialogue.js'
 import { crew, pulse, strength, readStation } from './team.mjs'
 import { environment, lose, setUp, signals, useFeature } from './phenomena.mjs'
+import { useMotor } from './motor.mjs'
 import { advance, checkpoint, remote, ride, restore, safePoint, crossGate } from './operations.mjs'
 import { fieldState, rng } from '../public/districts.js'
 import {
@@ -435,6 +436,7 @@ export class Game {
       n = o.n,
       done = s.done,
       l = this.map.l
+    if (o.kind === 'motor') return value === undefined && useMotor(this, p, o)
     if (o.kind === 'hide') {
       if (this.players.some((q) => q.hidden === o.id)) {
         this.say('铁柜里已经有人了', 'click', p.id)

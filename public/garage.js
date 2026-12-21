@@ -1,5 +1,5 @@
-// 六层停车楼的回转道在平面图上展开。车位只落在最后一段，保留疏散通道。
-const decks = ['B2', '1F', 'RF']
+// 地下二层的平面车库分三个区，西侧接立体车道。
+const decks = ['B2 甲', 'B2 乙', 'B2 丙']
 export function garageDeck(map, i, j) {
   return decks[map.district(i, j)?.no] || 'B2'
 }

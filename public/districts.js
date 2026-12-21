@@ -306,6 +306,7 @@ export function record(state, id = state.host) {
   const { used } = field
   return {
     rev: 4,
+    ...(level === 3 && s.repair ? { repair: s.repair } : {}),
     ...(state.continuous ? { continuous: true } : {}),
     ...(state.continuous && (level === 10 || level === 11 || level === 12 || level === 13)
       ? {

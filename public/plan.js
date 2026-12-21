@@ -1,3 +1,4 @@
+import { deckNames } from './motor-ramp.js'
 import { floorNumber, deckY, landings, stationNames, turns } from './spiral.js'
 import { roadAt } from './villas.js'
 import { escapeHint, shortcut } from './escape.js'
@@ -156,7 +157,69 @@ function stairChart(el, map, p, state) {
     '</aside>'
   )
 }
+function motorChart(el, map, p, state) {
+  const floor = (q) => Math.round((q.baseY || 0) / 4)
+  const f = floor(p)
+  const x = (v) => 55 + (v - 119.6) * 15,
+    z = (v) => 50 + (v - 171.6) * 15
+  el.width = 856
+  el.height = 764
+  const g = el.getContext('2d')
+  g.fillStyle = palette.ink
+  g.fillRect(0, 0, el.width, el.height)
+  g.fillStyle = palette.paper
+  for (const a of map.space.slabs) {
+    if (a.y0 !== f * 4 && a.y1 !== f * 4) continue
+    g.fillRect(x(a.x0), z(a.z0), (a.x1 - a.x0) * 15, (a.z1 - a.z0) * 15)
+  }
+  if (!f) g.fillRect(x(163.7), z(192.4), 105, 78)
+  g.font = 'bold 72px monospace'
+  g.textAlign = 'center'
+  g.fillText(deckNames[f], x(141.7), z(193.7))
+  g.font = '24px sans-serif'
+  g.fillText('西侧回转道', x(141.7), z(197))
+  g.fillStyle = palette.ink
+  g.fillText(f === 5 ? '下行 →' : '← 上行', x(141.7), z(176.5))
+  if (!f) g.fillText('车库', x(166.4), z(195.4))
+  for (const o of map.ramp.stations)
+    if (floor(o) === f) symbol(g, x(o.x), z(o.z), 17, o.slot ? '车' : '电', palette.cyan)
+  for (const q of [...(state.s.remains || []), ...(state.s.pings || [])])
+    if (floor(q) === f && map.ramp.contains(q.x, q.z))
+      symbol(g, x(q.x), z(q.z), 14, q.danger ? '!' : '×', palette.amber, palette.ink)
+  for (const q of [...state.players.filter((q) => q.id !== p.id), p]) {
+    if (q.out || floor(q) !== f || !map.ramp.contains(q.x, q.z)) continue
+    g.save()
+    g.translate(x(q.x), z(q.z))
+    g.rotate(-q.yaw)
+    symbol(g, 0, 0, 18, '↑', q === p ? palette.red : palette.cyan)
+    g.restore()
+  }
+  const list = ['B1　维修推车', '2F　拆车区', 'RF　屋顶停车场']
+    .map((name, i) => '<li>' + name + (state.s.repair > i ? '　✓' : '') + '</li>')
+    .join('')
+  const team = state.players
+    .filter((q) => q.id !== p.id)
+    .map(
+      (q) =>
+        '<div>' +
+        esc(q.name) +
+        '<em>' +
+        (q.out ? '已离开' : map.ramp.contains(q.x, q.z) ? deckNames[floor(q)] : '地下车库') +
+        '</em></div>',
+    )
+    .join('')
+  return (
+    '<div class="filemark">停车楼　／　35</div><h2>' +
+    deckNames[f] +
+    ' 回转道</h2><ol>' +
+    list +
+    '</ol><aside>' +
+    team +
+    '</aside>'
+  )
+}
 export function showMap(el, map, p, state, full, pad, tapes, left) {
+  if (map.ramp?.contains(p.x, p.z)) return motorChart(el, map, p, state)
   if (map.shaft) return stairChart(el, map, p, state)
   const current = loc(map, p)
   let bg = planCache.get(map)
@@ -229,6 +292,7 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
       }
       symbol(g, x(o.i), y(o.j), o.s === 'H' ? r * 0.81 : r, done ? '✓' : char, done ? '#657261' : c)
     }
+  if (map.ramp && (full || current === 2)) symbol(g, x(65), y(74), r, '坡', palette.cyan)
   if (!full && map.garage && s.fleet) {
     g.save()
     g.fillStyle = '#823824'

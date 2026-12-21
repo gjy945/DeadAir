@@ -1,3 +1,4 @@
+import { makeRamp } from './motor-view.js'
 import { ShaftView } from './shaft-view.js'
 import { separation } from './strata.js'
 import { horizon } from './horizon.js'
@@ -368,6 +369,7 @@ export class World {
     this.theatre = idx === 8 ? theatre(this) : null
     this.traffic = idx === 3 ? traffic(this) : null
     this.parking = idx === 3 ? stranded(this) : null
+    this.rampView = map.ramp ? makeRamp(this) : null
     this.pack = []
     this.pool = idx === 2 ? new PoolPass(this) : null
     this.rig = new LightingRig(this)
@@ -493,6 +495,7 @@ export class World {
     this.theatre?.(p, state.s, t)
     this.traffic?.(p, state.s, t)
     this.parking?.(p, state.s, t, dt, options)
+    this.rampView?.(p, state.s, t)
     for (const effect of this.effects || []) effect(p, state.s, t, dt, options)
     const qEvent = incidentAt(state.s, t),
       amount = wave(qEvent, t),

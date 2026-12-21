@@ -229,6 +229,7 @@ export function dress(b, env, scene) {
       b.surface(2, x, h, z, 0, -1, 0, CELL, CELL, burn ? ceilRgb.map((v) => v * 0.81) : ceilRgb, 2.6, loss)
     for (const [a, c] of dirs) {
       if (map.at(i + a, j + c) !== '#') continue
+      if (idx === 3 && i === 65 && (j === 74 || j === 75) && a === -1) continue
       const px = x + a * half,
         pz = z + c * half,
         rot = Math.atan2(-a, -c)

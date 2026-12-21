@@ -7,6 +7,7 @@ export const horizon = (map) =>
 // 在四个方向扫过连续的实墙，计算整格内任意相机都看不见的角度。
 // 在斜率空间中只扣掉整段墙能完全盖住的光线。开关门、柱子、矮桌均不能剔除后方分块。
 export function sightChunks(map, p) {
+  if (map.ramp?.contains(p.x, p.z)) p = map.ramp.mouth
   const x = tile(p.x),
     z = tile(p.z),
     s = map.stride

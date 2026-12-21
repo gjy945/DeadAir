@@ -8,6 +8,7 @@ import { passage, bodyFits, bodyRadius } from './pursuit-space.js'
 import { buildRoute } from './campaign.js'
 import { nightshift, floorPlan } from './nightshift.js'
 import { furnitureTop, launchSpeed, elevation, ledge, roomHeight } from './landing.js'
+import { motorRamp } from './motor-ramp.js'
 import { parking } from './garage.js'
 import { fixture, limits } from './placement.js'
 import { layers } from './layers.js'
@@ -395,6 +396,7 @@ export function layout(episode) {
         const o = itemAt.get(v * w + u)
         if (o) res.push(o)
       }
+    if (garage?.ramp.contains(x, z)) res.push(...garage.ramp.stations)
     return res
   }
   // 寻路使用整格，碰撞则贴合柱子、桌子和车体边缘。
@@ -409,6 +411,7 @@ export function layout(episode) {
   }
   let estate
   const collision = (x, z, feet = 0) => {
+    if (garage?.ramp.contains(x, z)) return garage.ramp.hits(x, z, feet)
     if (estate?.(x, z, feet)) return true
     const i = tile(x),
       j = tile(z),
@@ -444,6 +447,7 @@ export function layout(episode) {
   }
   // 落脚函数用 Infinity 标志靠背与桌上杂物不可踩踏，视线只被这些物件的实际高度遮住。
   const occludes = (x, z, y) => {
+    if (garage?.ramp.contains(x, z)) return garage.ramp.hits(x, z, y, true)
     if (estate) {
       if (estate(x, z, y, 0.01)) return true
       const marker = at(tile(x), tile(z))
@@ -631,7 +635,11 @@ export function layout(episode) {
   }
   if (l.spiral) createShaft(map, CELL)
   if (space) map.space = space
-  if (idx === 3) map.garage = garage = parking(map, CELL)
+  if (idx === 3) {
+    map.garage = garage = parking(map, CELL)
+    map.ramp = garage.ramp = motorRamp(map)
+    map.space = map.ramp.space
+  }
   map.features = features(map, CELL)
   for (const chunk of chunks.values()) chunk.features = []
   for (const f of map.features.list)
@@ -644,7 +652,7 @@ export function clear(map, a, b) {
   for (let i = 1; i < count; i++) {
     const x = a.x + ((b.x - a.x) * i) / count,
       z = a.z + ((b.z - a.z) * i) / count
-    if (map.l?.outdoor) {
+    if (map.l?.outdoor || map.ramp?.contains(x, z)) {
       const y = 1.1 + elevation(a) * (1 - i / count) + (elevation(b) * i) / count
       if (map.occludes(x, z, y)) return false
     } else if (map.collision(x, z, Math.max(a.baseY || 0, b.baseY || 0))) return false
@@ -853,7 +861,21 @@ export function navigationPoint(map, pos, actor = false) {
   return best
 }
 export function path(map, from, to, actor = false) {
-  if (map.space) return layeredPath(map, from, to, actor ? bodyRadius[map.idx] : 0.24, passage, bodyFits)
+  const ramp = map.ramp
+  if (map.space) {
+    const climb = (a, b) => layeredPath(map, a, b, actor ? bodyRadius[map.idx] : 0.24, passage, bodyFits)
+    if (!ramp) return climb(from, to)
+    const a = ramp.contains(from.x, from.z), b = ramp.contains(to.x, to.z)
+    if (a && b) return climb(from, to)
+    if (a || b) {
+      const first = a ? climb(from, ramp.mouth) : flatPath(map, from, ramp.mouth, actor)
+      const end = b ? climb(ramp.mouth, to) : flatPath(map, ramp.mouth, to, actor)
+      return first && end ? first.concat(end) : null
+    }
+  }
+  return flatPath(map, from, to, actor)
+}
+function flatPath(map, from, to, actor) {
   const startAt = map.wall(tile(from.x), tile(from.z)) ? navigationPoint(map, from, actor) : from
   const endAt = map.wall(tile(to.x), tile(to.z)) ? navigationPoint(map, to, actor) : to
   if (!startAt || !endAt) return null

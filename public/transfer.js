@@ -31,7 +31,7 @@ const cues = [
 export function crossingSound(map, p, state) {
   const id = destination(map.episode, state.continuous)
   if (!cues[id] || !approaching(map, state.s)) return
-  const gate = map.hatch || map.exit
+  const gate = map.ramp && state.s.repair === 3 && map.ramp.contains(p.x, p.z) ? map.ramp.stations[3] : map.hatch || map.exit
   const distance = Math.hypot(len(p, gate), (p.baseY || 0) - (gate.baseY || 0))
   if (distance > 12 || Math.abs((p.baseY || 0) - (gate.baseY || 0)) > 2.5) return
   const [sample, gain, rate] = cues[id]

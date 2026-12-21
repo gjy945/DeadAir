@@ -4,6 +4,12 @@
 
 第一人称 3D 恐怖游戏，支持单人及最多四人合作。当前源码串联十四个 Level，其中四关支持独立试玩。保留原有三十个剧情地点和两种主线结局。包含追逐、突然近身、黑暗和间歇闪光，可在设置中关闭闪光及镜头晃动。
 
+## 2.22.4 开发中　Level 35 西侧回转道
+
+[监控室出口](docs/garage/mouth.jpg)　·　[回转坡道](docs/garage/slope.jpg)　·　[维修推车](docs/garage/cart.jpg)　·　[二楼车灯](docs/garage/donor.jpg)　·　[南侧直道](docs/garage/lane.jpg)　·　[屋顶](docs/garage/roof.jpg)
+
+道闸通电后可穿过车阵走北门，也可以从配电箱西侧的监控分机房上楼。B2 到 RF 有五段坡道，楼顶比地下车库高 20 米。队友可分头找零件，在楼顶修车后逐人撤离。开图查看当前楼层和队友所在位置。
+
 ## 2.22.4 开发中　切关处的光影
 
 [六处同机位对比](docs/threshold/index.html)　·　[正看墙缝](docs/threshold/after/tear.jpg)　·　[向右探头](docs/threshold/lean.jpg)　·　[从办公室看泳池](docs/threshold/after/pool.jpg)

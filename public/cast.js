@@ -30,11 +30,12 @@ const loader = new GLTFLoader()
 
 export async function loadCast(map) {
   const id = map.l?.actor ?? map.episode ?? map.idx
-  const names = ['suit', 'arms', roles[id]]
+  const props = id === 3 ? ['tool_cart', 'metal_toolbox', 'old_tyre', 'rusted_wheel_rim_01'] : []
+  const names = ['suit', 'arms', roles[id], ...props]
   if (id === 8) names.push('mask')
   const entries = await Promise.all(
     names.map(async (name) => {
-      const gl = await loader.loadAsync('/cast/' + name + '.glb')
+      const gl = await loader.loadAsync((props.includes(name) ? '/models/' : '/cast/') + name + '.glb')
       gl.scene.updateMatrixWorld(true)
       gl.bounds = box(gl.scene)
       // 泳池角色的动画含厘米单位的位移与缩放轨。保留骨骼转动，位移交给服务器碰撞体。

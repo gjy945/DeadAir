@@ -44,6 +44,7 @@
     "check:trim": "node tests/trim.mjs",
     "check:material-light": "node tests/material-light.mjs",
     "check:interior": "node tests/interior.mjs",
+    "check:motor": "node tests/motor-render.mjs",
     "check:catwalk": "node tests/catwalk.mjs"
   },
   "engines": {

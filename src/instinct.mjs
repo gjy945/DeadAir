@@ -122,7 +122,7 @@ export function strategy(g, others, seen, dt) {
         return play('rush', 1.53)
       }
       if (seen && canReach && d < 12 && t > (b.next || 0)) {
-        b.lane = { x: seen.x, z: seen.z }
+        b.lane = { x: seen.x, z: seen.z, baseY: seen.baseY || 0 }
         b.charge = t + 1.55
         b.brake = t + 2.5
         b.next = t + 4

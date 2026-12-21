@@ -1,3 +1,4 @@
+import { rampTraffic } from './motor.mjs'
 import { casualty } from './casualties.mjs'
 import { point, tile, len, clear } from '../public/levels.js'
 import { lanePosition, carAt, phaseAt, immersion } from '../public/features.js'
@@ -8,6 +9,7 @@ export function setUp(g) {
   g.map.features.setDoors(g.state.doors)
   g.eventTime = 22 + Math.random() * 15
   g.fadeTime = 0
+  g.nextRush = 0
   g.fleetAt = 12
   g.usedLanes = new Set()
 }
@@ -116,7 +118,7 @@ export function lose(g, p, text, sfx = 'alarm') {
 }
 function vehicle(g) {
   const { state: s, time: t, map } = g
-  const people = g.players.filter((p) => p.ready && !p.out && !p.down && p.hidden == null)
+  const people = g.players.filter((p) => p.ready && !p.out && !p.down && p.hidden == null && !map.ramp.contains(p.x,p.z))
   if (!s.car && s.stage >= 0 && t >= g.fleetAt) {
     g.fleetAt = t + 1.3
     let best = Infinity
@@ -167,7 +169,10 @@ function vehicle(g) {
 }
 export function signals(g) {
   if (g.state.beacon?.end <= g.time) delete g.state.beacon
-  if (g.idx === 3) vehicle(g)
+  if (g.idx === 3) {
+    vehicle(g)
+    rampTraffic(g, lose)
+  }
   if (g.state.recordPlayer?.until < g.time) g.state.recordPlayer = null
   // Keep the basin quiet while following the ripple route. Opening the old
   // pressure locks wakes the submerged pursuit on the long route.
