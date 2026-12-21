@@ -28,3 +28,22 @@ DA_GRAPHICS=egl QUALITY=1.5 npm run check:suburb
 DA_GRAPHICS=egl npm run check:campaign
 DA_GRAPHICS=egl COOP=1 SUBURB=1 npm run check:nightshift
 ```
+
+### 夜街阴影回归
+
+同一帧的镜像与主视图共用本帧更新的阴影。路灯熄灭后跳过对应的阴影更新，复电当帧恢复。局部灯只跳过整个包围盒都在光程外的实例批次。主画面视距、植被数量、反射和阴影贴图尺寸保持原值。
+
+Linux Chrome，ANGLE EGL，AMD Radeon Graphics 核显，1120 × 650，倍率 1.0。每种场景预热 10 帧，采样 16 帧。四人场景为一台机器上绘制四名角色和四只猎犬，没有网络开销。短测用于定位重复绘制，不能外推到 Windows 独显。
+
+| 场景 | FPS 前 → 后 | 样本末帧提交三角形数，含多次绘制 |
+|---|---|---|
+| 单人 | 4.7 → 6.6 | 117,914,155 → 76,708,542 |
+| 四人同屏 | 3.5 → 5.1 | 236,150,412 → 131,288,308 |
+
+两组场景合并采样，每 0.5 秒读取一次 Linux amdgpu 的 mem_info_vram_used。整卡起始值和峰值分别为改动前 897 → 3224 MiB，改动后 900 → 3211 MiB。包含桌面与其他进程，不能视为游戏独占显存，也不足以证明显存占用下降。核显上仍有明显卡顿。
+
+同机位比对 1.0 和 1.5 倍率各 14 张 JPEG，逐张平均每个 RGB 通道的绝对差均小于 0.20（0 至 255）。测试同时记录每次绘制的月光阴影更新次数，检查停电和复电。
+
+```sh
+DA_GRAPHICS=egl WIDTH=1120 HEIGHT=650 FRAMES=16 MODES=solo-1,crowd-1 node tests/profile.mjs 12
+```

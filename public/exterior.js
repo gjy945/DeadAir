@@ -146,6 +146,18 @@ function wetRoad(m, u) {
         .replace('#include <colorspace_fragment>', 'gl_FragColor=sRGBTransferOETF(gl_FragColor);')
   }
 }
+// 聚光灯的阴影视锥是方锥，远角能超出实际光程数倍。只略过整个包围盒都在光程外的批次。
+// 在回调内恢复实例数，月光、积水倒影和主画面仍绘制完整批次。
+const shadowBounds = new T.Box3()
+function beforeShadow(renderer, mesh, camera, lightCamera) {
+  const range = lightCamera.userData.reach
+  if (!range) return
+  shadowBounds.copy(mesh.boundingBox).applyMatrix4(mesh.matrixWorld)
+  if (shadowBounds.distanceToPoint(lightCamera.position) > range + 0.1) mesh.count = 0
+}
+function afterShadow(renderer, mesh) {
+  mesh.count = mesh.instanceMatrix.count
+}
 function batch(scene, mat, placements, lights) {
   const matrix = new T.Object3D()
   for (const { geometry, material } of mat.batches) {
@@ -189,6 +201,11 @@ function batch(scene, mat, placements, lights) {
     }
     mesh.receiveShadow = true
     mesh.castShadow = !material.transparent
+    if (mesh.castShadow) {
+      mesh.computeBoundingBox()
+      mesh.onBeforeShadow = beforeShadow
+      mesh.onAfterShadow = afterShadow
+    }
     scene.add(mesh)
   }
 }
@@ -266,8 +283,10 @@ export class Exterior {
     haze.townSize.value.set(map.w * CELL, map.h * CELL)
     scene.backgroundRotation.y = scene.environmentRotation.y = 1.57
     scene.fog.color.setRGB(0.137, 0.182, 0.225)
-    w.renderer.shadowMap.enabled = true
-    w.renderer.shadowMap.type = T.PCFShadowMap
+    const shadows = w.renderer.shadowMap
+    const { enabled, type, autoUpdate, needsUpdate } = shadows
+    this.previousShadows = { enabled, type, autoUpdate, needsUpdate }
+    Object.assign(shadows, { enabled: true, type: T.PCFShadowMap, autoUpdate: false, needsUpdate: false })
     w.env.localLights = () => []
     w.key.castShadow = true
     scene.add(w.key.target)
@@ -388,6 +407,8 @@ export class Exterior {
       if (name === asphalt || name === grass) this.floors.push(mesh)
     }
     this.houses = new HouseLight(this.root, w)
+    this.localShadows = [...this.pool, this.houses.window, w.torch]
+    for (const light of this.localShadows) light.shadow.camera.userData.reach = light.distance
     for (const { name, placements } of slots.values()) {
       if (name !== 'tree_small_02') {
         batch(this.root, assets[name], placements, this.lights)
@@ -421,6 +442,7 @@ export class Exterior {
     distantLights(mats[pavement], this.field, 'estatePos', CELL)
     distantLights(mats[asphalt], this.field, 'roadPos', CELL)
     this.frame(map.spawn, {}, 0)
+    shadows.needsUpdate = false
   }
   frame(p, s, t) {
     const { fill, rim, key, scene } = this.w
@@ -462,11 +484,16 @@ export class Exterior {
       this.w.optics.u.hazeLights.value[i].set(q.x, 4.12, q.z, q.strength * q.gain)
       this.w.optics.u.hazeTints.value[i].copy(l.color)
     }
+    // 光源和角色都已就位。倒影与主视图共享这一次更新，手电深度预绘不再生成上帧的阴影。
+    for (const light of this.localShadows) {
+      light.shadow.autoUpdate = light.intensity > 0 || !light.shadow.map
+    }
+    this.w.renderer.shadowMap.needsUpdate = true
   }
   dispose() {
     this.disposed = true
     if (this.w.stream === this) {
-      this.w.renderer.shadowMap.enabled = false
+      if (this.previousShadows) Object.assign(this.w.renderer.shadowMap, this.previousShadows)
       this.w.optics.u.hazeMap.value = this.w.optics.u.hazeNoise.value = null
       this.w.key?.shadow.dispose()
       this.w.torch?.shadow.dispose()

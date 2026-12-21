@@ -22,7 +22,20 @@ await shoot({ width: 1120, height: 650 }, async (page) => {
   ]) {
     const result = await page.evaluate(
       async ({ pos, time, off, hunt }) => {
-        if (!window.m) await sceneData(12)
+        if (!window.m) {
+          await sceneData(12)
+          window.passes = { moon: 0, street: 0 }
+          function track(shadow, name) {
+            const update = shadow.updateMatrices.bind(shadow)
+            shadow.updateMatrices = (...args) => {
+              window.passes[name]++
+              return update(...args)
+            }
+          }
+          track(w.key.shadow, 'moon')
+          for (const light of w.stream.pool) track(light.shadow, 'street')
+        }
+        window.passes.moon = window.passes.street = 0
         s.open = off
         if (hunt) {
           const { sentries } = await import('/suburb.js')
@@ -48,6 +61,7 @@ await shoot({ width: 1120, height: 650 }, async (page) => {
           draw(time + j / 60)
         }
         return {
+          passes: window.passes,
           jpg: expose(),
           sky: w.scene.environment.image.width,
           reflect: w.u.mirrorTex.value?.image.width,
@@ -63,7 +77,12 @@ await shoot({ width: 1120, height: 650 }, async (page) => {
     await writeFile(dir + '/' + name + '.jpg', Buffer.from(result.jpg, 'base64'))
     console.log(name, result.sky, result.reflect, result.lamps, result.shadows)
     if (name === 'hunt') assert.equal(result.dogs, 9)
-    if (off) assert.equal(result.power, 0)
+    assert.equal(result.passes.moon, 3)
+    if (off) {
+      assert.equal(result.power, 0)
+      assert.equal(result.passes.street, 0)
+    }
+    if (name === 'hunt') assert.ok(result.passes.street > 0)
     if (name === 'lane') assert.ok(result.power > 0)
     assert.equal(result.error, 0)
     assert.equal(result.shadows, 5)
