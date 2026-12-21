@@ -22,7 +22,17 @@ export const finishes = [
   // wall, floor, wall tint, floor tint, lamp, mist, height, base bounce, fixtures
   ['Wallpaper6', 'Carpet016', 0xf1db8c, 0xbda573, 0xfff7dd, 0x857959, roomHeight[0], 0.361, 0.57],
   ['brown_brick_02', 'floor_tiles_09', 0xc4a786, 0xaba993, 0xf0f6db, 0x797b69, roomHeight[1], 0.39, 0.53],
-  ['blue_floor_tiles_01', 'floor_tiles_08', 0xf8fffd, 0xc1e4da, 0xf4fffa, 0x88aba4, roomHeight[2], 0.34, 0.39],
+  [
+    'rounded_square_tiled_wall',
+    'square_tiles',
+    0xf8fffd,
+    0xc1e4da,
+    0xf4fffa,
+    0x88aba4,
+    roomHeight[2],
+    0.34,
+    0.39,
+  ],
   ['concrete', 'concrete_floor_worn_02', 0xc9c3a9, 0xa8a58f, 0xedf0d4, 0x747967, roomHeight[3], 0.43, 0.42],
   [
     'painted_plaster_wall',
@@ -59,6 +69,7 @@ const ceilingType = (idx) =>
     0: 'OfficeCeiling001',
     4: 'OfficeCeiling001',
     1: 'metal_plate_02',
+    2: 'long_white_tiles',
     3: 'concrete',
     5: 'grey_plaster_02',
     6: 'rusty_metal_sheet',
@@ -66,6 +77,7 @@ const ceilingType = (idx) =>
     8: 'dark_wood',
     9: 'grey_plaster',
   })[idx] || 'ceiling_interior'
+const poolScans = new Set(['rounded_square_tiled_wall', 'square_tiles', 'long_white_tiles'])
 const averages = {
   brown_brick_02: 0.591,
   floor_tiles_09: 0.43,
@@ -137,7 +149,9 @@ export async function surfaces(idx, ultra = false, shared = {}, episode = idx) {
       trimAssets.includes(name)
         ? [trimMaps(loader, name, tex, shared, T.RepeatWrapping)]
         : ['', '-n', '-arm', ...(ultra ? ['-height'] : [])].map(async (suff) => {
-            const t = await loader.loadAsync((ultra ? '/tex/hd/' : '/tex/') + name + suff + '.jpg')
+            const t = await loader.loadAsync(
+              (ultra || poolScans.has(name) ? '/tex/hd/' : '/tex/') + name + suff + '.jpg',
+            )
             t.wrapS = t.wrapT = T.RepeatWrapping
             t.anisotropy = ultra ? (suff === '-height' ? 4 : 16) : 4
             tex[name + suff] = t
@@ -612,28 +626,39 @@ vec3 sideLight(vec3 p, vec3 normal){
   float indirect=exp(-reach*.64)*smoothstep(-1.76,.21,edge)*(1.-smoothstep(.91,1.3,abs(win.x)));
   return vec3(light,light*diff,indirect);
 }
-vec3 ceramic(vec2 plane,vec3 face,out vec2 bevel){
-  vec2 uv=plane/.216667;
-  vec2 tile=fract(uv)-.5;
-  vec2 ed=.5-abs(tile);
-  float seam=min(ed.x,ed.y);
-  float aa=min(.17,max(.001,fwidth(seam)*.62));
-  float mortar=1.-smoothstep(.006-aa,.013+aa,seam);
-  float border=1.-smoothstep(.012,.034+aa,seam);
-  float value=.91+.121*hash(floor(uv));
-  float flake=texture2D(oxideTex,plane*vec2(.32,.17)).g;
-  float missing=smoothstep(.83,.96,hash(floor(uv)+17.))*smoothstep(.45,.68,flake);
-  value*=1.-.48*missing-.27*border*smoothstep(.29,.71,flake);
-  mortar=max(mortar,missing);
-  bevel=sign(tile)*(1.-smoothstep(vec2(.013),vec2(.037+aa),ed))*.19;
-  if(ultra>.5){
-    vec2 detail=plane*.485;
-    vec3 arm=texture2D(armTex,detail).rgb;
-    vec2 relief=texture2D(normTex,detail).rg*2.-1.;
-    bevel+=relief*.093;
-    value*=.93+.063*arm.r+.074*(texture2D(heightTex,detail).r-.33);
+// 墙面圆角马赛克、池底方砖、顶棚条砖的扫描都自带砖缝。法线与釉色用同一组坐标。
+vec2 poolUV(vec2 p){
+  return p*(kind==1?.262:kind==2?.384:.328);
+}
+vec3 ceramic(vec2 plane,out vec2 bevel,out float glaze){
+  vec2 st=poolUV(plane);
+  vec2 dx=dFdx(st),dy=dFdy(st);
+  vec3 pigment=textureGrad(colorTex,st,dx,dy).rgb;
+  vec3 arm=textureGrad(armTex,st,dx,dy).rgb;
+  float relief=ultra>.5?textureGrad(heightTex,st,dx,dy).r:arm.r;
+  float recessed=1.-smoothstep(.52,.94,arm.r);
+  vec2 normal=textureGrad(normTex,st,dx,dy).rg*2.-1.;
+  bevel=normal*(kind==2?.53:.68);
+  vec3 white=kind==1?vec3(.41,.372,.334):kind==2?vec3(.805,.778,.714):vec3(.522,.465,.396);
+  vec3 clay=pigment/white;
+  vec3 neutral=vec3(dot(clay,vec3(.26,.6,.14)));
+  vec3 porcelain=mix(neutral,clay,.58);
+  // 水下的白灰沿凹缝积存，抑制原扫描上的棋盘反差，近看仍保留细粒和缺口。
+  if(kind==1){
+    float silt=texture2D(oxideTex,plane*vec2(.17,.12)+.31).g;
+    porcelain=mix(porcelain,vec3(.78,.84,.79),.29+.23*silt);
+    recessed*=.68;
   }
-  return vec3(.969,.984,.963)*value*(1.-mortar*.38+border*.038);
+  float wear=texture2D(oxideTex,plane*vec2(.18,.073)).r;
+  glaze=clamp(.125+.41*arm.g+.27*recessed+.072*(wear-.42),.108,.83);
+  float enamel=clamp(.84+relief*.22-.33*recessed,.51,1.1);
+  return mix(vec3(.92,.946,.924),porcelain,kind==2?.88:.82)*enamel;
+}
+float roofPane(vec2 st,float blur){
+  vec2 bar=abs(fract(st*vec2(4.,2.)+.5)-.5)*vec2(.65,1.3);
+  float open=smoothstep(.012,.043+blur,min(bar.x,bar.y));
+  float tint=textureLod(oxideTex,st*vec2(.63,.97),2.4+blur*21.).r;
+  return (.035+.965*open)*clamp(.63+.54*tint+.26*hash(floor(st*vec2(4.,2.))),.52,1.12);
 }
 void main(){
   vec3 dir=pos-cameraPosition;
@@ -652,6 +677,7 @@ void main(){
     bool xMajor=absN.x>absN.z;
     vec2 plane=absN.y>.7?pos.xz:(xMajor?pos.zy:pos.xy);
     vec2 bevel=vec2(0.);
+    float glaze=.3;
     if(kind==1){
       poolHeight=poolDepth(pos.xz);
       float a=wave(pos.xz,clock);
@@ -692,9 +718,9 @@ void main(){
       vec2 bottom=pos.xz+rd.xz*(poolHeight/max(.36,-rd.y));
       float depth=poolHeight/max(.42,-rd.y);
       bedPoint=bottom;
-      vec3 tiles=ceramic(bottom,vec3(0.,1.,0.),bevel);
-      vec3 attenuation=exp(-vec3(2.95,.51,.4)*depth);
-      albedo=tiles*vec3(.56,.788,.813)*attenuation+vec3(.008,.25,.265)*(1.-attenuation);
+      vec3 tiles=ceramic(bottom,bevel,glaze);
+      vec3 attenuation=exp(-vec3(1.46,.54,.44)*depth);
+      albedo=tiles*vec3(.607,.737,.756)*attenuation+vec3(.046,.161,.177)*(1.-attenuation);
       albedo*=1.+caustic(bottom+grad*.27,clock)*.56;
       if(omen.w>0.){
         vec2 q=bottom-omen.xy-drift*min(7.,omen.z*.79);
@@ -703,12 +729,12 @@ void main(){
       }
       rough=.089+.065*min(1.,length(grad)*4.);gloss=.45;contact=.94;
     }else{
-      albedo=ceramic(plane,n,bevel);
+      albedo=ceramic(plane,bevel,glaze);
       vec3 dnx=absN.y>.7?vec3(bevel.x,0.,bevel.y):(xMajor?vec3(0.,bevel.y,bevel.x):vec3(bevel.x,bevel.y,0.));
-      if(kind==0 || kind==2){
+      if(kind==0 || kind==2 || kind==5){
         vec3 tu=absN.y>.7||!xMajor?vec3(1.,0.,0.):vec3(0.,0.,1.);
         vec3 tv=absN.y>.7?vec3(0.,0.,1.):vec3(0.,1.,0.);
-        vec2 tileUV=plane*.485;
+        vec2 tileUV=poolUV(plane);
         reliefVis=scanLight(tileUV,dFdx(tileUV),dFdy(tileUV),tu,tv,n,.0039,d);
       }
       n=normalize(n+dnx);
@@ -726,7 +752,8 @@ void main(){
       float skirt=1.-smoothstep(1.295,1.307,pos.y);
       albedo*=mix(vec3(1.),vec3(.48,.749,.702),skirt*.83);
       albedo*=mix(vec3(1.),vec3(.51,.404,.307),scum*(.24+.61*skirt));
-      rough=clamp(.213+.14*lime+.36*salt-.072*nearWater,.14,.71);gloss=.185;
+      rough=clamp(glaze+.078*lime+.34*salt-.124*nearWater,.11,.79);
+      gloss=.11+.28*(1.-rough)+.08*nearWater;
     }
   }else if((level==0 && kind<3)||(level==7 && kind<2)||(level==4 && kind==2)){
     ${interiorFinish}
@@ -1104,20 +1131,32 @@ void main(){
     float sun=texture2D(skylights,sunlightUV/floorSize).r;
     float softSun=texture2D(skylights,cell/floorSize).r;
     float weight=clamp(dot(n,normalize(vec3(.61,1.,-.27))),0.,1.);
-    vec2 pane=abs(fract(cell*vec2(4.,2.)+.5)-.5)*vec2(.65,1.3);
+    float roofExit=texture2D(skylights,(cell+vec2(.38,-.168))/floorSize).r;
+    sun*=.31+.69*roofExit;
     float penumbra=.014+max(0.,roomHeight-pos.y)*.006+min(.08,length(fwidth(projected)));
-    float glass=smoothstep(.009,.032+penumbra,min(pane.x,pane.y));
-    vec3 radiance=vec3(1.,.839,.614)*(sun*(.26+.79*glass)+softSun*.16)*weight;
+    float glass=roofPane(cell,penumbra);
+    vec3 radiance=vec3(1.18,.925,.659)*(sun*(.108+1.16*glass)+softSun*.121)*weight;
     float breadth=clamp(1.-abs(.47-pos.y)*.45,0.,1.);
     lamps=lamps*vec3(1.075,1.026,1.)+sceneLight*(radiance+vec3(.023,.051,.048)*breadth);
     if(kind==1)lamps=lamps*.87+vec3(.025,.035,.032);
-    // 斜穿天窗的雾光只在开有天窗的格子内取样。
-    vec3 mid=cameraPosition+ray*min(d*.56,6.);
-    vec2 shaft=(mid.xz+(roomHeight-mid.y)*vec2(.61,-.27))/2.6;
-    vec2 stepUV=(ray.xz-ray.y*vec2(.61,-.27))*min(d*.25,2.6)/2.6;
-    float haze=texture2D(skylights,shaft/floorSize).r*.42+
-       .29*(texture2D(skylights,(shaft-stepUV)/floorSize).r+texture2D(skylights,(shaft+stepUV)/floorSize).r);
-    tint+=vec3(.148,.138,.108)*haze*min(1.,d*.16);
+    // 逐步投向屋顶。顶上有 1.62 米深的采光井，光线还必须穿过上口。
+    float pathLength=min(24.,d);
+    float count=cinema>.5?26.:ultra>.5?15.:8.;
+    float stepLength=pathLength/count;
+    float integral=0.;
+    float jitter=.23+.54*hash(gl_FragCoord.xy);
+    for(int k=0;k<26;k++){
+      if(float(k)>=count)break;
+      vec3 q=cameraPosition+ray*stepLength*(float(k)+jitter);
+      vec2 at=(q.xz+(roomHeight-q.y)*vec2(.61,-.27))/2.6;
+      float gap=textureLod(skylights,at/floorSize,0.).r;
+      if(gap>.02){
+        float exitPane=textureLod(skylights,(at+vec2(.38,-.168))/floorSize,0.).r;
+        float drift=textureLod(oxideTex,q.xz*.08+q.y*.06+vec2(clock*.003,0.),3.).g;
+        integral+=gap*(.14+.86*exitPane)*roofPane(at,.018)*(.54+.81*drift);
+      }
+    }
+    shaftLight+=vec3(1.,.849,.643)*integral*stepLength*.037*sceneLight;
   }else if(level==0){
     vec2 bay=pos.xz/2.6;
     vec2 corner=floor(bay*.5), f=smoothstep(vec2(.0),vec2(1.),fract(bay*.5));
@@ -1409,6 +1448,15 @@ void main(){
     }
   }
   if(kind==4)color=base*(1.-.22*flicker)*mix(vec3(1.),vec3(.14,.11,.09),emergency);
+  if(level==2 && kind==4 && pos.y>roomHeight+1.5 && norm.y<-.9){
+    vec2 skyUV=vec2(.52,.91)+ray.xz*.146;
+    vec3 sky=textureLod(outsideTex,skyUV,1.73).rgb;
+    float film=texture2D(oxideTex,pos.xz*vec2(.56,.19)).r;
+    float salt=texture2D(oxideTex,pos.zx*.92).g;
+    float cloud=smoothstep(.22,.68,film*.61+salt*.64);
+    vec3 pane=mix(sky*vec3(1.34,1.16,1.06),vec3(1.,.97,.83),.68);
+    color=pane*(.94+.34*cloud)*(.91+.12*hash(floor(pos.xz*vec2(1.53846,.76923))));
+  }
   if(kind==4&&vUv.y>11.5){
     // 三管乳白扩散罩。端头发黑，光栅沿灯具局部轴布置，远处逐渐滤掉窄条。
     vec2 sheet=abs(vUv-vec2(.5,12.5));

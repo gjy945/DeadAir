@@ -1,3 +1,4 @@
+import { supplies } from './supplies.js'
 import { facingSign } from './landing.js'
 import { Grounding, receiveRoomLight } from './grounding.js'
 import * as T from './vendor/three.module.min.js'
@@ -169,6 +170,11 @@ export function objectLocations(env) {
     // 入口两侧的空椅正对长廊。
     const p = map.obstacles.find((v) => v.i === 7 && v.j === 13)
     if (p) at('vintage_video_camera', p.x, 0.56, p.z - 0.064, 0.32, 1.325)
+  }
+  if (idx === 2) {
+    // 检修箱底部没入水中。盖板和拾取道具共享 55 厘米的标高。
+    for (const item of supplies(map))
+      at('utility_box_01', item.x, 0.55, item.z, 0.47 * item.id + 0.35, 1, 'top', 0.95)
   }
   if (map.episode === 10) {
     const deck = map.space.slabs[1]

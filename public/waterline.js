@@ -61,7 +61,7 @@ void main(){
   vec3 actual=(modelMatrix*vec4(transformed,1.)).xyz;
   submerged=actual;
   facing=normalize(mat3(modelMatrix)*objectNormal);
-  fabric=color;
+  fabric=color.rgb;
   float radius=length(cameraPosition.xz-actual.xz);
   float depth=max(.0,-actual.y);
   float virtualDepth=depth*.7502;

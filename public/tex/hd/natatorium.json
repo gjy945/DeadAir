@@ -1,0 +1,75 @@
+[
+  {
+    "source": "https://polyhaven.com/a/rounded_square_tiled_wall",
+    "authors": {
+      "Charlotte Baglioni": "All"
+    },
+    "maps": {
+      "rounded_square_tiled_wall.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rounded_square_tiled_wall/rounded_square_tiled_wall_diff_2k.jpg",
+        "sha256": "12b1f69125a526e95de030d40d760b993e4f257787cd18cd692fc34ed78c4d53"
+      },
+      "rounded_square_tiled_wall-n.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rounded_square_tiled_wall/rounded_square_tiled_wall_nor_gl_2k.jpg",
+        "sha256": "df0534adb686a57fb480cb7779642dc618057b368f8f4a247329786332b2350d"
+      },
+      "rounded_square_tiled_wall-arm.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rounded_square_tiled_wall/rounded_square_tiled_wall_arm_2k.jpg",
+        "sha256": "46d0975b2120c7f2f429e7ded2b1d5b9f5a85008ee2a28a2edfed2f448cf9767"
+      },
+      "rounded_square_tiled_wall-height.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rounded_square_tiled_wall/rounded_square_tiled_wall_disp_2k.jpg",
+        "sha256": "8edb015a750a49bb0626081e760bc6a0a8d07fba31270fb69977b89bc14ede38"
+      }
+    }
+  },
+  {
+    "source": "https://polyhaven.com/a/square_tiles",
+    "authors": {
+      "Charlotte Baglioni": "All"
+    },
+    "maps": {
+      "square_tiles.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/square_tiles/square_tiles_diff_2k.jpg",
+        "sha256": "ca4364e7eedca3935df11d967b0920fad4099c580ba0bda3a388175c7618a1ae"
+      },
+      "square_tiles-n.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/square_tiles/square_tiles_nor_gl_2k.jpg",
+        "sha256": "cf4cd2bd56ab7b41e16b8db29d15fcf5aa6903598a25f33d679863e51db255be"
+      },
+      "square_tiles-arm.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/square_tiles/square_tiles_arm_2k.jpg",
+        "sha256": "62c9707abc2425cb2a581386e0e8ccb0df3722f3fa7fff6c04d864c827275c7c"
+      },
+      "square_tiles-height.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/square_tiles/square_tiles_disp_2k.jpg",
+        "sha256": "8a52d56565cd1487f07ef517c5ba340ca16113349c4c673a1ea2f9837f348d0f"
+      }
+    }
+  },
+  {
+    "source": "https://polyhaven.com/a/long_white_tiles",
+    "authors": {
+      "Jenelle van Heerden": "processing",
+      "Sergej Majboroda": "photography"
+    },
+    "maps": {
+      "long_white_tiles.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/long_white_tiles/long_white_tiles_diff_2k.jpg",
+        "sha256": "476ccb9f93aa78dbf3be31a4de66a7b2a180c199c6ee18381498e3159d40655a"
+      },
+      "long_white_tiles-n.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/long_white_tiles/long_white_tiles_nor_gl_2k.jpg",
+        "sha256": "df34d8a821182acff16a8c76e6149ab2d90fa23687893c2230273de2f8413d39"
+      },
+      "long_white_tiles-arm.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/long_white_tiles/long_white_tiles_arm_2k.jpg",
+        "sha256": "2e0b91fe06ea2bb4ec3611d2c725d678698f3cd55a25988701b35032e339c6e8"
+      },
+      "long_white_tiles-height.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/long_white_tiles/long_white_tiles_disp_2k.jpg",
+        "sha256": "57a3c297de9493c05b8b785c596c08bd29aa266cd0370a89474920b506bc539f"
+      }
+    }
+  }
+]

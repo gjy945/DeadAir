@@ -106,8 +106,10 @@ export function furnish(scene, map, hand = false, lantern) {
     const tube = (m, r, b, h, y) => part(new T.CylinderGeometry(r, b, h, hand ? 64 : 24), m, 0, y, 0)
     // 旧中继箱作临时搁架。所有补给点都是非阻挡小物。
     if (!hand && map.shaft) {
-      root.position.y -= .55
-      contactShade(root, 0, .553, 0, .33, .23, .52, 0, true)
+      root.position.y -= 0.55
+      contactShade(root, 0, 0.553, 0, 0.33, 0.23, 0.52, 0, true)
+    } else if (!hand && map.idx === 2) {
+      contactShade(root, 0, 0.552, 0, 0.31, 0.21, 0.59, 0, true)
     } else if (!hand) {
       contactShade(root, 0, 0.005, 0, 0.76, 0.57, 0.49, 0, true)
       contactShade(root, 0, 0.552, 0, o.kind === 'bar' ? 0.31 : 0.21, 0.19, 0.5, 0, true)

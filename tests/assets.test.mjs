@@ -82,11 +82,11 @@ test('音乐、电话、值班录音和交互音效均已离线打包', () => {
   assert.equal(new Set(spoken.map((f) => hash(file('audio/' + f)))).size, 16)
   for (const name of ['long-note-two', 'the-hive']) assert.ok(file('audio/' + name + '.mp3').length > 8000000)
 })
-test('极高画质的 34 套原生 2K 材质都有颜色、法线、ARM 和高度图', () => {
+test('极高画质的 37 套原生 2K 材质都有颜色、法线、ARM 和高度图', () => {
   const names = list('tex/hd').filter((n) => n.endsWith('.jpg'))
-  assert.equal(names.length, 136)
+  assert.equal(names.length, 148)
   const keys = names.filter((n) => !/-arm\.jpg|-n\.jpg|-height\.jpg/.test(n))
-  assert.equal(keys.length, 34)
+  assert.equal(keys.length, 37)
   for (const key of keys) {
     const name = key.slice(0, -4)
     assert.ok(credits.includes('https://polyhaven.com/a/' + name + ')'))
@@ -181,9 +181,9 @@ test('郊区的 24 款模型、树木远景、两幅实拍天空与地表贴图�
       /-Y 1024 \+X 2048/,
     )
 })
-test('Level 54 的三套原始扫描和海窗 HDR 与授权下载一致', () => {
-  const scans = JSON.parse(file('tex/hd/spiral.json'))
-  assert.equal(scans.length, 3)
+test('Level 54、37 的六套扫描和海窗 HDR 与授权下载一致', () => {
+  const scans = ['spiral', 'natatorium'].flatMap((name) => JSON.parse(file('tex/hd/' + name + '.json')))
+  assert.equal(scans.length, 6)
   for (const scan of scans) {
     assert.ok(credits.includes(scan.source))
     assert.equal(Object.keys(scan.maps).length, 4)

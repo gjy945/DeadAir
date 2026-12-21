@@ -294,3 +294,7 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 配乐 [Lost in a Bad Place](https://opengameart.org/content/lost-in-a-bad-place-horror-ambience-loop) 来自 OpenGameArt，作者 congusbongus，CC0。使用完整循环原曲，将 lost_2.ogg 转为 MP3，来源及前后校验值见 public/audio/bonus-sources.txt。
 
 临海窗及环境反射取自 [Secluded Beach](https://polyhaven.com/a/secluded_beach)，Greg Zaal 摄制，CC0。使用原版 2K HDR 全景，MD5 为 `3ecac05563374d2939e9585e678de834`。
+
+## Level 37 · 崇高（泳池）
+
+墙体与券拱使用 [Rounded Square Tiled Wall](https://polyhaven.com/a/rounded_square_tiled_wall)，池底使用 [Square Tiles](https://polyhaven.com/a/square_tiles)，两者均由 Charlotte Baglioni 制作。顶棚使用 [Long White Tiles](https://polyhaven.com/a/long_white_tiles)，由 Sergej Majboroda 摄影，Jenelle van Heerden 处理。三套均来自 Poly Haven，采用 [CC0](https://polyhaven.com/license) 授权。保留 2K 原始漫反射、法线、ARM 和高度图，运行时按水深和表面湿度调整釉色。下载地址与 SHA-256 见 public/tex/hd/natatorium.json。
