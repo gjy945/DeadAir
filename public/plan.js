@@ -218,7 +218,44 @@ function motorChart(el, map, p, state) {
     '</aside>'
   )
 }
+function roadChart(el, state, p) {
+  const r = state.s.road
+  if (el.width !== 770) el.width = 770
+  if (el.height !== 450) el.height = 450
+  const g = el.getContext('2d')
+  g.fillStyle = '#d5cdb3'
+  g.fillRect(0, 0, 770, 450)
+  g.font = '21px monospace'
+  g.textAlign = 'center'
+  g.fillStyle = '#3b423b'
+  g.fillText('外 环 公 路　 /　里 程 桩', 385, 70)
+  for (let i = 0; i <= 30; ++i) {
+    g.fillStyle = '#504e43'
+    g.fillRect(55 + i * 22, 208, 2, i % 5 ? 13 : 24)
+    if (!(i % 5)) g.fillText(i + ' km', 55 + i * 22, 264)
+  }
+  g.fillRect(55, 183, 660, 22)
+  g.fillStyle = '#cfc8ac'
+  for (let i = 0; i < 60; i++) g.fillRect(55 + i * 11, 193, 7, 2)
+  const x = 55 + Math.min(r.distance / 1000, 30) * 22
+  g.fillStyle = '#943623'
+  g.fillRect(x - 3, 148, 6, 68)
+  g.fillText('▼', x, 150)
+  g.fillText(r.turn ? '隧道　' + Math.floor(r.tunnel) + ' m' : (r.distance / 1000).toFixed(2) + ' km', 385, 353)
+  const role =
+    !r.driver || p.id === r.driver
+      ? 'W 加速　S 刹车　A / D 转向<br>F 点火或切换车灯　G 除雾'
+      : 'Z 报路　F 除雾<br>停车后按 F 换人驾驶'
+  return (
+    '<div class="filemark">外环　／　69</div><h2>行车记录</h2><small>车损　' +
+    r.damage +
+    ' / 3</small><div class="clues">' +
+    role +
+    '</div>'
+  )
+}
 export function showMap(el, map, p, state, full, pad, tapes, left) {
+  if (state.s.road && !state.s.road.parked) return roadChart(el, state, p)
   if (map.ramp?.contains(p.x, p.z)) return motorChart(el, map, p, state)
   if (map.shaft) return stairChart(el, map, p, state)
   const current = loc(map, p)
@@ -434,7 +471,7 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
         .join('')
   return (
     '<div class="filemark">市话局　／　' +
-    pad(map.l.outdoor ? map.l.layer.number : map.idx + 1) +
+    pad(map.l.layer.number) +
     '-' +
     pad(current + 2) +
     '</div>' +

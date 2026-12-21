@@ -6,7 +6,7 @@ export function destination(id, continuous) {
 }
 
 export function approaching(map, s) {
-  if (s.open) return true
+  if (s.open || s.road?.turn) return true
   if (map.zones.length) return s.stage === map.zones.length - 1
   return (s.done?.length || 0) >= ({ 10: 3, 11: 2, 12: 7, 13: 6 }[map.episode] ?? Infinity)
 }
@@ -27,11 +27,15 @@ const cues = [
   ['switch', 0.44, 0.91],
   ['dog', 0.53, 0.94],
   ['woodFoot', 0.6, 0.83],
+  ['engine', 0.47, 0.95],
 ]
 export function crossingSound(map, p, state) {
   const id = destination(map.episode, state.continuous)
   if (!cues[id] || !approaching(map, state.s)) return
-  const gate = map.ramp && state.s.repair === 3 && map.ramp.contains(p.x, p.z) ? map.ramp.stations[3] : map.hatch || map.exit
+  const gate =
+    map.ramp && state.s.repair === 3 && map.ramp.contains(p.x, p.z)
+      ? map.ramp.stations[3]
+      : map.hatch || map.exit
   const distance = Math.hypot(len(p, gate), (p.baseY || 0) - (gate.baseY || 0))
   if (distance > 12 || Math.abs((p.baseY || 0) - (gate.baseY || 0)) > 2.5) return
   const [sample, gain, rate] = cues[id]

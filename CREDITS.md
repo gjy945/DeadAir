@@ -305,3 +305,10 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 ### Level 35 · 回转道
 
 轮胎、旧轮毂使用上表所列 Poly Haven CC0 扫描模型，保留原始 1K 贴图并将 glTF 封装为离线 GLB。车身沿用 Leandro Andrade 的 Abandoned Car，调整朝向、离地高度和轮距，加装滚动轮组及车灯。维修处使用 Tool Cart 和 Metal Toolbox。湿地坪、模板混凝土、施工缝与锈蚀层使用上表已有的混凝土和金属贴图。引擎、点火和碰撞沿用已列出的授权录音。
+
+## Level 69 公路
+
+- [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)，Eric Chadwick，© 2024 Darmstadt Graphics Group GmbH，基于 Unity Fan 的 CC0 原作。[源 GLB](https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb) 更名为 `public/vehicles/night-car.glb`，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 分发。游戏运行时调整尺寸、漆色和玻璃，隐藏车牌及方向盘徽标，驱动转向与仪表。内含 Khronos logo © 2015、3D Commerce logo © 2017，Khronos Group，标志按[原许可的商标条款](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/LICENSES/LicenseRef-LegalMark-Khronos.txt) 保留原权利。
+- [The Dread](https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Dread.mp3)，Kevin MacLeod (incompetech.com)，[许可说明](https://incompetech.com/music/royalty-free/licenses/)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。完整 MP3 仅更名，游戏控制音量与循环。发动机、玻璃、拨键、敲击和涉水沿用上列已署名的采样。
+- 扫描材质使用 Poly Haven 的 [Asphalt 02](https://polyhaven.com/a/asphalt_02)、[Concrete](https://polyhaven.com/a/concrete)、[Cracked Concrete 02](https://polyhaven.com/a/cracked_concrete_02) 和 [Rusty Metal 04](https://polyhaven.com/a/rusty_metal_04)，CC0。按里程平铺，在着色器中加入车道标线、潮湿区域、车灯、雾和反射。笑魇沿用本作已署名的 grin 模型。
+- [Level 69 原文、作者、译者及改编范围](docs/层级考据.md#level-69--苦难之路)。

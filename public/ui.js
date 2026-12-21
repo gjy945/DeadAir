@@ -1,3 +1,4 @@
+import { report, roadClock, station } from './highway.js'
 import { crewCues } from './crew-cues.js'
 import { focusAction } from './interaction.js'
 import { products } from './supplies.js'
@@ -126,6 +127,7 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   const thing = item || o || feature
   const dead = p.down > 0
   const normal = !chart && !dead && !p.out
+  const passengerCue = s.road && s.road.driver !== p.id ? report(s) : ''
   const prompt =
     p.hidden != null
       ? '离开铁柜'
@@ -155,30 +157,40 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
       : '<kbd>F</kbd> ' + esc(camera ? (s.field.exposed ? '查看底片' : '曝光') : prompt)
   html('verb', normal && prompt ? use : '')
   $('lens').className = dead && !capture ? 'caught' : p.splice > 0 ? 'splice' : ''
-  $('hud').className = p.hidden != null ? 'cabinet' : ''
+  $('hud').className = p.hidden != null ? 'cabinet' : p.seated ? 'cockpit' : ''
   show('shutter', p.hidden != null)
   // 取景器只显示录像、物理状态与短暂无线电标记。交班条、床号、密码顺序都留在场景中。
-  show('reticle', p.hidden == null && !p.out && !dead && !chart && (indicators || !!thing))
+  show('reticle', !p.seated && p.hidden == null && !p.out && !dead && !chart && (indicators || !!thing))
   $('reticle').className = thing ? 'contact' : ''
   $('reticle').dataset.target = thing?.s || thing?.kind || ''
   html('party', chart ? '' : crewCues(map, p, state))
   html(
     'counter',
-    !chart && normal && p.inspection
-      ? '验收 ' + Math.floor(p.inspection.progress * 100) + '%'
-      : !chart && normal && escapeCue(map, s, state.t)
-        ? esc(escapeCue(map, s, state.t))
-        : map.episode === 10 && !s.open && !chart
-          ? '电芯 ' +
-            s.cells +
-            '　' +
-            (s.blackout
-              ? '复电 ' + Math.ceil(s.blackout)
-              : '断电 ' + Math.max(0, Math.ceil(s.nextCut - state.t))) +
-            ' s'
-          : s.deadline && !chart
-            ? left(Math.max(0, Math.ceil(s.deadline - state.t)))
-            : '',
+    !chart && normal && s.road && !s.road.parked
+      ? (!s.road.driver ? '待点火' : s.road.driver === p.id ? '驾驶' : '同车') +
+          '　' +
+          (s.road.turn
+            ? roadClock(s.road)
+            : (s.road.distance / 1000).toFixed(1) +
+              ' km　' +
+              (s.road.distance >= 22800 ? 'AM ' + station(s) : s.road.high ? '远光' : '近光')) +
+          (s.road.wet > 0.28 ? '　G 除雾' : '') +
+          (passengerCue ? '　Z 报路　' + passengerCue : '')
+      : !chart && normal && p.inspection
+        ? '验收 ' + Math.floor(p.inspection.progress * 100) + '%'
+        : !chart && normal && escapeCue(map, s, state.t)
+          ? esc(escapeCue(map, s, state.t))
+          : map.episode === 10 && !s.open && !chart
+            ? '电芯 ' +
+              s.cells +
+              '　' +
+              (s.blackout
+                ? '复电 ' + Math.ceil(s.blackout)
+                : '断电 ' + Math.max(0, Math.ceil(s.nextCut - state.t))) +
+              ' s'
+            : s.deadline && !chart
+              ? left(Math.max(0, Math.ceil(s.deadline - state.t)))
+              : '',
   )
   html(
     'status',
@@ -225,5 +237,5 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   if (chart && !dead) renderMap(map, p, state, overview)
 }
 export function credits() {
-  return '<p>十二关配乐　Juhani Junkala、lisboa、Eric Matyas（soundimage.org）、Bart、congusbongus 等<br>OpenGameArt　·　CC0 / CC BY 3.0<br>菜单与片尾音乐　Kevin MacLeod<br><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100420" target="_blank" rel="noopener">Long Note Two</a>　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100711" target="_blank" rel="noopener">The Hive</a>　·　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>环境与实体采样　rubberduck、Kenney、InspectorJ 等<br>角色与追兵　Sketchfab 作者授权，CC BY 4.0，改编材质、骨骼和动作<br><a href="/cast/credits.txt" target="_blank" rel="noopener">查看模型署名与原始链接</a>　·　完整署名见发行包 CREDITS.md<br>场景模型与材质　Poly Haven、ambientCG、ShareTextures　·　CC0<br>电话与录音　Kokoro 拟真中文合成<br>实时渲染　Three.js</p>'
+  return '<p>关卡配乐　Juhani Junkala、lisboa、Eric Matyas（soundimage.org）、Bart、congusbongus 等<br>OpenGameArt　·　CC0 / CC BY 3.0<br>Level 69、菜单与片尾音乐　Kevin MacLeod<br>The Dread　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100420" target="_blank" rel="noopener">Long Note Two</a>　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100711" target="_blank" rel="noopener">The Hive</a>　·　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>环境与实体采样　rubberduck、Kenney、InspectorJ 等<br>角色与追兵　Sketchfab 作者授权，CC BY 4.0，改编材质、骨骼和动作<br><a href="/cast/credits.txt" target="_blank" rel="noopener">查看模型署名与原始链接</a>　·　完整署名见发行包 CREDITS.md<br>车辆　Car Concept · Eric Chadwick / Darmstadt Graphics Group GmbH · CC BY 4.0<br>场景模型与材质　Poly Haven、ambientCG、ShareTextures　·　CC0<br>电话与录音　Kokoro 拟真中文合成<br>实时渲染　Three.js</p>'
 }

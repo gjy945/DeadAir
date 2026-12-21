@@ -298,6 +298,7 @@ export function restore(game, v) {
   game.sleep = 10
 }
 export function safePoint(game) {
+  if (game.state.road?.parked) return { x: game.map.spawn.x, z: game.map.spawn.z - 5 }
   if (game.map.ramp && game.state.repair) {
     const step = game.state.repair
     return step === 3 ? { x: 155.7, z: 192, baseY: 20 } : { x: 126, z: 190, baseY: step === 1 ? 4 : 12 }

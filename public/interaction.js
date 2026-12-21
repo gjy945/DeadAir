@@ -1,3 +1,4 @@
+import { roadFocus } from './highway.js'
 import { near, clear } from './levels.js'
 import { focusItem } from './supplies.js'
 import { shortcut } from './escape.js'
@@ -5,6 +6,7 @@ import { shortcut } from './escape.js'
 // 显示提示、按键取样和房主校验使用同一套优先级。网络上只传对象标识，不传位置。
 export function focusUse(map, p, s) {
   if (p.down || p.out) return
+  if (map.l.highway && !s.road?.parked) return roadFocus(s, p)
   const o = near(map, p)
   if (o) {
     const boarding = o.kind === 'motor' && o.slot === 3 && s.repair === 3
@@ -22,6 +24,7 @@ export function focusUse(map, p, s) {
   return { feature, target: mode + '/' + feature.id }
 }
 export function focusAction(map, p, s) {
+  if (map.l.highway && !s.road?.parked) return focusUse(map, p, s)
   const item = focusItem(map, p, s)
   return item ? { item, target: 'pick/' + item.id } : focusUse(map, p, s)
 }

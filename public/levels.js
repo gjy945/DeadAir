@@ -1,3 +1,4 @@
+import { highway } from './highway.js'
 import { estateCollision } from './estate-plan.js'
 import { villaSpace, upper, floorY } from './villas.js'
 import { createShaft, spiral } from './spiral.js'
@@ -352,7 +353,7 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export const episodes = [...levels, ...nightshift, suburb, spiral]
+export const episodes = [...levels, ...nightshift, suburb, spiral, highway]
 export const campaign = buildRoute(episodes)
 export function layout(episode) {
   const l = episodes[episode],
@@ -411,6 +412,13 @@ export function layout(episode) {
   }
   let estate
   const collision = (x, z, feet = 0) => {
+    if (
+      l.highway &&
+      (Math.abs(x - spawn.x) > 3.74 ||
+        (Math.abs(z - spawn.z) < 2.48 && Math.abs(x - spawn.x) < 1.29) ||
+        (z < 3 && Math.abs(x - spawn.x) > 2.3))
+    )
+      return true
     if (garage?.ramp.contains(x, z)) return garage.ramp.hits(x, z, feet)
     if (estate?.(x, z, feet)) return true
     const i = tile(x),
@@ -633,6 +641,10 @@ export function layout(episode) {
     setStage,
     getStage: () => stage,
   }
+  if (l.highway) {
+    map.exit.label = '走出隧道'
+    map.supplyList = []
+  }
   if (l.spiral) createShaft(map, CELL)
   if (space) map.space = space
   if (idx === 3) {
@@ -690,6 +702,7 @@ export function walkable(map, x, z, r = 0.24, crawl = true, feet = 0) {
 // 离地约 0.47 秒，最高点约 0.53 米。客户端和服务器共用起跳约束和弹道。
 const gravity = 19.2
 export function jump(map, p, k) {
+  if (p.seated) return false
   if (
     p.hidden != null ||
     p.down ||
@@ -712,6 +725,7 @@ export function jump(map, p, k) {
 }
 // 行走、滑墙、体力都使用同一套规则，浏览器据此预测本地移动。
 export function move(map, p, k, dt) {
+  if (p.seated) return
   if (p.hidden != null || p.down > 0 || p.out) return
   if (dt > 1 / 30 + 0.000001) {
     const steps = Math.ceil(dt * 30)
@@ -865,7 +879,8 @@ export function path(map, from, to, actor = false) {
   if (map.space) {
     const climb = (a, b) => layeredPath(map, a, b, actor ? bodyRadius[map.idx] : 0.24, passage, bodyFits)
     if (!ramp) return climb(from, to)
-    const a = ramp.contains(from.x, from.z), b = ramp.contains(to.x, to.z)
+    const a = ramp.contains(from.x, from.z),
+      b = ramp.contains(to.x, to.z)
     if (a && b) return climb(from, to)
     if (a || b) {
       const first = a ? climb(from, ramp.mouth) : flatPath(map, from, ramp.mouth, actor)

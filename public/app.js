@@ -115,6 +115,8 @@ function remember(m, force = false) {
     v.kit,
     v.escape,
     v.redial,
+    v.road,
+    v.repair,
     v.field,
     v.power,
     v.clocks,
@@ -1060,11 +1062,15 @@ function ending() {
       'END OF TAPE',
       c.title,
       '<p>' +
-        (state.level === 13 ? '推门时有人接过了担架。我抬起头，走廊尽头亮着急诊的灯。' : state.level === 12
-          ? '篱笆外的麦子还没熟。远处有台收割机，正朝你开来。'
-          : state.level === 10
-            ? '门外停着那辆末班货车。驾驶室里，签收单还没干。'
-            : '窗帘全都落下了。楼下的玻璃里，你看见自己还在四楼。') +
+        (state.level === 14
+          ? '最后一盏隧道灯灭了，篱笆后面传来狗叫。'
+          : state.level === 13
+            ? '推门时有人接过了担架。我抬起头，走廊尽头亮着急诊的灯。'
+            : state.level === 12
+              ? '篱笆外的麦子还没熟。远处有台收割机，正朝你开来。'
+              : state.level === 10
+                ? '门外停着那辆末班货车。驾驶室里，签收单还没干。'
+                : '窗帘全都落下了。楼下的玻璃里，你看见自己还在四楼。') +
         '</p>' +
         acts(action('home', '收起录像')),
       () => home(),
@@ -1400,7 +1406,7 @@ document.addEventListener('keydown', (e) => {
     if (key === 'KeyT' && map.idx === 9) send('light')
     if (key === 'KeyG') {
       sendKeys()
-      if (player.capacitor <= 0) send('pulse')
+      if (player.seated || player.capacitor <= 0) send('pulse')
     }
     if (key === 'KeyF') {
       sendKeys()

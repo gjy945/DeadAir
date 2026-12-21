@@ -121,6 +121,7 @@ export async function surfaces(idx, ultra = false, shared = {}, episode = idx) {
       ...(idx === 0 ? ['decrepit_wallpaper', 'dirty_carpet'] : []),
       ...(idx === 7 ? ['peeling_painted_wall'] : []),
       ...(episode === 10 ? ['metal_grate_rusty'] : []),
+      ...(episode === 14 ? ['asphalt_02', 'concrete'] : []),
       'denim_fabric_05',
       'brown_leather',
       'rust_coarse_01',
@@ -150,7 +151,10 @@ export async function surfaces(idx, ultra = false, shared = {}, episode = idx) {
         ? [trimMaps(loader, name, tex, shared, T.RepeatWrapping)]
         : ['', '-n', '-arm', ...(ultra ? ['-height'] : [])].map(async (suff) => {
             const t = await loader.loadAsync(
-              (ultra || poolScans.has(name) ? '/tex/hd/' : '/tex/') + name + suff + '.jpg',
+              (ultra || name === 'asphalt_02' || poolScans.has(name) ? '/tex/hd/' : '/tex/') +
+                name +
+                suff +
+                '.jpg',
             )
             t.wrapS = t.wrapT = T.RepeatWrapping
             t.anisotropy = ultra ? (suff === '-height' ? 4 : 16) : 4
@@ -188,7 +192,7 @@ export async function surfaces(idx, ultra = false, shared = {}, episode = idx) {
   return tex
 }
 export function lighting(map) {
-  if (map.l.outdoor || map.shaft)
+  if (map.l.outdoor || map.shaft || map.l.highway)
     return {
       map,
       idx: map.idx,

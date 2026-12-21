@@ -243,7 +243,18 @@ export class FieldSound {
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
     }
-    if (idx === 3 && (state.s.car || (state.s.rush && map.ramp.contains(p.x, p.z)))) {
+    if (state.s.road) {
+      const r = state.s.road
+      if (r.started && !r.parked) {
+        motor = 0.14 + r.speed * 0.012
+        rpm = 99 + r.speed * 8
+        spray = r.speed * 0.0045
+        hz = 1200 + 60 * r.speed
+        if (r.pressure > 0.28 && due('windowKnock', 2.9 - r.pressure * 1.9))
+          bus.play('wood', r.pressure * 0.64, 0.69, -0.55)
+        if (r.pressure > 0.6 && due('roadWhisper', 5.4)) bus.play('voice', 0.24, 0.78, 0.84)
+      }
+    } else if (idx === 3 && (state.s.car || (state.s.rush && map.ramp.contains(p.x, p.z)))) {
       const rush = state.s.rush && map.ramp.contains(p.x, p.z) ? state.s.rush : null
       const a = rush ? { dx: rush.sign, dz: 0 } : map.features.lanes[state.s.car?.id]
       const car = rush ? rushAt(rush, t) : carAt(a, state.s.car, t)

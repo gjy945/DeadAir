@@ -93,5 +93,19 @@
     "file": "level-54.mp3",
     "renderedSha256": "058feb45f004b64a485ad9a603ac07afb59efe7fdad2c20d6c7eec61ae635a62",
     "title": "Lost in a Bad Place"
+  },
+  "level-69": {
+    "author": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "page": "https://incompetech.com/music/royalty-free/licenses/",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Dread.mp3",
+    "sha256": "b4d7678fabb4fab9c0ff867b84556fb0b26d035960cc971bc0ef9728e8194b4c",
+    "member": "The Dread.mp3",
+    "seconds": 197.69,
+    "offset": 0,
+    "gainDb": 0,
+    "file": "level-69.mp3",
+    "renderedSha256": "b4d7678fabb4fab9c0ff867b84556fb0b26d035960cc971bc0ef9728e8194b4c",
+    "title": "The Dread"
   }
 }

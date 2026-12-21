@@ -1,3 +1,4 @@
+import { roadHint } from './highway.js'
 import { tideHint } from './spiral.js'
 import { streetHint } from './suburb.js'
 // 夜班库和办公室沿用原存档编号，可随主线进入，也可在独立录像里试玩。
@@ -113,6 +114,7 @@ export function floorPlan(l) {
   }
 }
 export function sideHint(map, s) {
+  if (map.l.highway) return roadHint(s)
   if (map.l.spiral) return tideHint(s)
   if (map.episode === 12) return streetHint(s)
   if (map.episode === 11)

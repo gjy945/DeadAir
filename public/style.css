@@ -1465,3 +1465,22 @@ kbd {
 @media (max-width: 1080px), (max-aspect-ratio: 4/3) {
   #pocketsHUD { bottom: 8.6vh; }
 }
+
+/* 驾驶时给风挡和仪表留出视线。 */
+#hud.cockpit #counter {
+  width: 80vw;
+  text-align: center;
+  top: 4.8vh;
+  font-size: clamp(12px, 1.06vw, 20px);
+}
+#hud.cockpit #verb {
+  top: auto;
+  bottom: 5vh;
+  left: auto;
+  right: 4vw;
+  transform: none;
+}
+#hud.cockpit #subtitles {
+  top: 13vh;
+  transform: translateX(-50%);
+}
