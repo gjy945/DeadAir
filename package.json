@@ -40,6 +40,8 @@
     "package:offline": "bash scripts/package.sh",
     "verify:offline": "bash scripts/verify.sh",
     "check:thresholds": "node tests/threshold-render.mjs",
+    "check:town": "node tests/town-render.mjs",
+    "check:town-pair": "node tests/town-pair.mjs",
     "check:harvest": "node tests/harvest-render.mjs",
     "check:harvest-pair": "node tests/harvest-pair.mjs",
     "check:highway-pair": "node tests/highway-pair.mjs",

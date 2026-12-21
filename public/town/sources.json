@@ -1,0 +1,388 @@
+{
+  "armchair.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/armchair/v1/lod0.glb",
+    "originalHash": "2a3f1919dcd10f0aa512d5b531d9655da3c17a2e8951ff28f20a8a14f1331ab6",
+    "sha256": "9ebf4efc262146a2b56b91866dc260d06174f9fde7ff1699f057d52ba3f27f6e",
+    "source": "https://tevy.dev/models/armchair",
+    "triangles": 6352
+  },
+  "bakers-awning-stall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bakers-awning-stall/v1/lod0.glb",
+    "originalHash": "1dbdcbc776118681e4d2ba5df0413b7228817d5fbeb0bd409996ec737fdefbad",
+    "sha256": "6790d7d382e59f817c13597e8bfa95792131d45dde82f6ff21d1014b488cf2ac",
+    "source": "https://tevy.dev/models/bakers-awning-stall",
+    "triangles": 4546
+  },
+  "brass-candelabra.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/brass-candelabra/v1/lod0.glb",
+    "originalHash": "5374cf7580a692d7b957eab11b1b5ed137d907a8d01c2d5daded8a9de292c081",
+    "sha256": "acbf81ef3096441b4e9f1fcd77e8d341cf473f8a48ac9e9be939346893403fb3",
+    "source": "https://tevy.dev/models/brass-candelabra",
+    "triangles": 2320
+  },
+  "brass-wall-sconce.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/brass-wall-sconce/v1/lod0.glb",
+    "originalHash": "426f615c5861ce7cf8e9c505d7aec7e064a6649770b34afa62dab5a6fd8e8c3e",
+    "sha256": "8a8d09b064895a2ceb98045a37a5c4aaaa641123d18d004d6c4710efdbc62406",
+    "source": "https://tevy.dev/models/brass-wall-sconce",
+    "triangles": 816
+  },
+  "camera-tripod.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/camera-tripod/v1/lod0.glb",
+    "originalHash": "dc1843df7be5a95e19d9dc768c00f6c37d800a0d103fb66ba9287aefaa8d404b",
+    "sha256": "222c7249090f06a486d712ac6ebcd4e0490bf54b49439fe7bde8c81ea50e1e69",
+    "source": "https://tevy.dev/models/camera-tripod",
+    "triangles": 5436
+  },
+  "carousel.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/carousel/v2/lod0.glb",
+    "originalHash": "7f994df1c5050176e162699f3122b36df61aa725eead55e24e1b6d7682cdb7af",
+    "sha256": "619bed8ca0e6189f6f539feff6355c64d85b3be2b62b5c7c305aaf5033cc9396",
+    "source": "https://tevy.dev/models/carousel",
+    "triangles": 30180
+  },
+  "castle-curtain-wall-straight.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/castle-curtain-wall-straight/v1/lod0.glb",
+    "originalHash": "a3d16830f98cfa7f8c6e4006bea9a49cd343fb0a55134003855245e67b184ccc",
+    "sha256": "7c2b7e9abf08ac6e1fc13e7322e7cc00b7a20d29b2d38b75863b9c1da5c880d0",
+    "source": "https://tevy.dev/models/castle-curtain-wall-straight",
+    "triangles": 1344
+  },
+  "cloth-merchants-stall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/cloth-merchants-stall/v1/lod0.glb",
+    "originalHash": "952a0f1ae75feacad7e5b33bb7caf4e9f07f3a41871749f309970a11e5a59fc2",
+    "sha256": "00e1523a0485bb93da99e7dcdaa3c2022e7e3ee13bc3efc3eb35e44684ef61b2",
+    "source": "https://tevy.dev/models/cloth-merchants-stall",
+    "triangles": 4584
+  },
+  "cracked-marble-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/cracked-marble-bench/v1/lod0.glb",
+    "originalHash": "0a8acfa761efec1b91cf82b0f31f9c18dfb9ce1c58e827f7e5fa1dc409bdbcf6",
+    "sha256": "5391a2c0d9ca270f3f8129bcd99bc3d73eb73a4863299581e3f18758c836b560",
+    "source": "https://tevy.dev/models/cracked-marble-bench",
+    "triangles": 3270
+  },
+  "crimson-hanging-banner.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/crimson-hanging-banner/v1/lod0.glb",
+    "originalHash": "6bfdab88fb9a169b1008b9831bc251e0fafec18ba4d8ac374966b186ff73b3c8",
+    "sha256": "7911df7f7203be2ef4a5dd6ee25eb49048be45b714660e5c4328bff980837884",
+    "source": "https://tevy.dev/models/crimson-hanging-banner",
+    "triangles": 3452
+  },
+  "day.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/farm_field_puresky_2k.hdr",
+    "sha256": "51c732607a26aec353a418c4e2a2772257234a055be99b3716aff34a189c88d2",
+    "source": "https://polyhaven.com/a/farm_field_puresky"
+  },
+  "double-bed.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/double-bed/v1/lod0.glb",
+    "originalHash": "68e643ea01fbc63b002769a4aeb63607e69f60ee27ec3070b352be7ae55586a8",
+    "sha256": "741295be4dbc0892a1f989a7519364c5c675680decd9205fe611fe651e305ac3",
+    "source": "https://tevy.dev/models/double-bed",
+    "triangles": 18768
+  },
+  "dungeon-stone-pillar.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/dungeon-stone-pillar/v1/lod0.glb",
+    "originalHash": "19e413edb98d1f243580073e8f2f52f6949c462c1563e1fdd77938315f975756",
+    "sha256": "9aa139a5350bc4020436d45562264858d20761cd8541de7e5e8bd90ba6ae6dc5",
+    "source": "https://tevy.dev/models/dungeon-stone-pillar",
+    "triangles": 2782
+  },
+  "empty-statue-plinth.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/empty-statue-plinth/v1/lod0.glb",
+    "originalHash": "77144d6e666d6ec1f9731cdbf8098eff71e9ceff791819867cbdb9bb878cdff7",
+    "sha256": "2295b80112d3e3f751f2ecf7350fb0cae22911d234ca582c54e343a53106c8e0",
+    "source": "https://tevy.dev/models/empty-statue-plinth",
+    "triangles": 386
+  },
+  "ferris-wheel.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/ferris-wheel/v2/lod0.glb",
+    "originalHash": "b1353fb1db47c37e2d131a9cf1884d7454efbeb1788b073944c4722934fc074e",
+    "sha256": "dd5432d3d9e15fef7e2737364bfb6aeec85fc37ee020f3f0aea59867b0e2c9d1",
+    "source": "https://tevy.dev/models/ferris-wheel",
+    "triangles": 46790
+  },
+  "framed-mountain-photo.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/framed-mountain-photo/v1/lod0.glb",
+    "originalHash": "30e8c805aacab22def2ba5ed9f0363f131a1edd6d07a1b2a2b21f699ee131208",
+    "sha256": "cd4aec324b26ccbe82300dfdc78fdda2038253e351ec1604992272dbbbf0b7d4",
+    "source": "https://tevy.dev/models/framed-mountain-photo",
+    "triangles": 38
+  },
+  "gatehouse.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/gatehouse/v2/lod0.glb",
+    "originalHash": "7a66b6cd6791c20143d0375bd95be2961ea65f056d77638337bc2d29e135413f",
+    "sha256": "d73aa0403d25bc6546d608b3fb49ddb1103f8ab931aa57d32a722c3c5405f9f3",
+    "source": "https://tevy.dev/models/gatehouse",
+    "triangles": 35620
+  },
+  "gold-funerary-mask.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/gold-funerary-mask/v1/lod0.glb",
+    "originalHash": "7d40515e59dca85d2f35cfa3d4d17ad3f29daaa2139d18e62be8b41fb9670481",
+    "sha256": "e7faf456769374c2f69b30987b34acd96907426cc09245a9f18995e2e998df83",
+    "source": "https://tevy.dev/models/gold-funerary-mask",
+    "triangles": 7074
+  },
+  "grand-piano.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/grand-piano/v1/lod0.glb",
+    "originalHash": "14479cdfa6cfddb5c8e8e97e81c84d52728e207c43dc6323e83aa5643909bf91",
+    "sha256": "23ecb12242ece8661bfdbc07ef73f0b4bda3f82506fe5364a2578c96748a3cf1",
+    "source": "https://tevy.dev/models/grand-piano",
+    "triangles": 30172
+  },
+  "grass-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_arm_2k.jpg",
+    "sha256": "79554d3cb2c1cbf4351960e16bc6bba004fa3112d256ff1b500ac994694b5673",
+    "source": "https://polyhaven.com/a/grass_ground"
+  },
+  "grass-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_nor_gl_2k.jpg",
+    "sha256": "effa95c06af273c974476d9a74a234668a1c9292f60fffb4fa40348d638ee7f3",
+    "source": "https://polyhaven.com/a/grass_ground"
+  },
+  "grass.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_diff_2k.jpg",
+    "sha256": "4272bddc71a7fa659d1deeb13a9df8c42e68a5ac8cde7523187e4a081e028258",
+    "source": "https://polyhaven.com/a/grass_ground"
+  },
+  "great-hall-oak-roof-bay.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/great-hall-oak-roof-bay/v1/lod0.glb",
+    "originalHash": "40d227cba446e58fc05ddb3f8a890dd01ca0d59d5e6072a09dec0b13d957d57f",
+    "sha256": "4bfcddacd4d5a480ff9853f3aa4ad68b13d3b5b94c6ab1fa9864bffe27d81468",
+    "source": "https://tevy.dev/models/great-hall-oak-roof-bay",
+    "triangles": 1026
+  },
+  "knightly-longsword.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/knightly-longsword/v1/lod0.glb",
+    "originalHash": "35d12be330c15783433f4418d8e34e162e30edfa395d2970200c05ee391fe954",
+    "sha256": "76ce6768b93a34e06e080627a6db283bd19e25915e718e6ec906ac8825da6a8a",
+    "source": "https://tevy.dev/models/knightly-longsword",
+    "triangles": 20900
+  },
+  "marble-altar.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/marble-altar/v1/lod0.glb",
+    "originalHash": "9bc28dacb6e03371c52d5096cf34deb11158fcbda44b8db79183d87d8e6b136b",
+    "sha256": "3fbf1a362d0b891e6c5b11d5870634f543560e65de991859eff77c4e8ada0814",
+    "source": "https://tevy.dev/models/marble-altar",
+    "triangles": 9636
+  },
+  "night.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/dikhololo_night_2k.hdr",
+    "sha256": "35b5ef6d664b9d32db5ef852f52f97b4227a0dca1830e9c8bdb3af5dc2f169cf",
+    "source": "https://polyhaven.com/a/dikhololo_night"
+  },
+  "nordic-house-wall-door.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/nordic-house-wall-door/v1/lod0.glb",
+    "originalHash": "760cee8a12089a4688a31504a52f03bc02c2f3f20dc8b03c4cb59a60fc431067",
+    "sha256": "b814a2bdaec0ceaa55fdb4b4c9959964658a168329c3be71efb3e29e75a3f15a",
+    "source": "https://tevy.dev/models/nordic-house-wall-door",
+    "triangles": 390
+  },
+  "nordic-house-wall-window.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/nordic-house-wall-window/v1/lod0.glb",
+    "originalHash": "49ef771dcc1b98e811f8e28325d86fb980a7f2df1969e58a43bd5dbd2161e15f",
+    "sha256": "b6f62f42073126a9f8cabc631cda54d03340f0b1c6304f134810da6201959efb",
+    "source": "https://tevy.dev/models/nordic-house-wall-window",
+    "triangles": 486
+  },
+  "nordic-house-wall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/nordic-house-wall/v1/lod0.glb",
+    "originalHash": "a06ee8c7cf8278036cd01e847aa782f926a0a9af134eb47a5633da18640de4dc",
+    "sha256": "42e8c957f4668e933af260051964b02833c938b178d6c8a1a485fb297b89a51b",
+    "source": "https://tevy.dev/models/nordic-house-wall",
+    "triangles": 134
+  },
+  "nutcracker-soldier.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/nutcracker-soldier/v1/lod0.glb",
+    "originalHash": "473b2c1d3b0dad188c64cb7d6153bd53f53a3feaed173878c43100f63993de13",
+    "sha256": "3d4e85584a5c1d5f15031328a265359ab022f53b9534b46aa89db928b5499477",
+    "source": "https://tevy.dev/models/nutcracker-soldier",
+    "triangles": 104374
+  },
+  "oak-throne.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/oak-throne/v1/lod0.glb",
+    "originalHash": "b02d5db79f2a8f74f672897ae270f000db18686c64ccbb730ed937aea00ada29",
+    "sha256": "bf4a02d7e5db70f447afe36864a295e89ef5ae390b7941c0121b119fb28af1fd",
+    "source": "https://tevy.dev/models/oak-throne",
+    "triangles": 4094
+  },
+  "oak-trestle-table.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/oak-trestle-table/v1/lod0.glb",
+    "originalHash": "292fc754b7ebc4d1326eb261c083031293a38eb6cb5c7a77ba40592f39985ac0",
+    "sha256": "d1e0b421edced00c9dd0de00fd4140bff8f5b0184b94f0430367759009817654",
+    "source": "https://tevy.dev/models/oak-trestle-table",
+    "triangles": 286
+  },
+  "park-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/park-bench/v1/lod0.glb",
+    "originalHash": "9525b92636291def968243fb78f9d13ae18597b4835006c6d0b7056591e49787",
+    "sha256": "81742f3015450d9c0fc51ce657c54b7e655eca5371e419b0e45be8abea49dce7",
+    "source": "https://tevy.dev/models/park-bench",
+    "triangles": 3512
+  },
+  "paving-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grassy_cobblestone/grassy_cobblestone_arm_2k.jpg",
+    "sha256": "109dfccf27a2f2d42a304ea0a5971bc28d33732b39ee224c1f7057dca4dd7a6f",
+    "source": "https://polyhaven.com/a/grassy_cobblestone"
+  },
+  "paving-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grassy_cobblestone/grassy_cobblestone_nor_gl_2k.jpg",
+    "sha256": "02b3dbb258f993380bab554e2f7ea7913d45f4659945a449e138dfef021f07f9",
+    "source": "https://polyhaven.com/a/grassy_cobblestone"
+  },
+  "paving.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grassy_cobblestone/grassy_cobblestone_diff_2k.jpg",
+    "sha256": "dace14cfb2726a96df34606ca7c20fb7e4f5a267f1da43e8865baeb8a135693c",
+    "source": "https://polyhaven.com/a/grassy_cobblestone"
+  },
+  "quadruped-robot.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/quadruped-robot/v1/lod0.glb",
+    "originalHash": "67c7bd3e1e70dac66d9be47e01ddc07777aff9085fe7b9529601b5359d6b4571",
+    "sha256": "6a22d63af68b6cbcd57cef736c5abaad04ad295f737ab4e084d4fc960519b6f7",
+    "source": "https://tevy.dev/models/quadruped-robot",
+    "triangles": 16368
+  },
+  "red-wooden-house-chimney.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-chimney/v1/lod0.glb",
+    "originalHash": "5e8f287ab749dfb1270bf402e3f5fc35c1aaa60623811099ed9102019070c170",
+    "sha256": "290b281801262f0c7c62ade5d19a98eb1290489e1d034e0d23adb81acf5a8aa3",
+    "source": "https://tevy.dev/models/red-wooden-house-chimney",
+    "triangles": 92
+  },
+  "red-wooden-house-gable-wall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-gable-wall/v1/lod0.glb",
+    "originalHash": "22fce2cacc3558104ce728fe6bca1906714ac2f2144ba099de251092bd0055d9",
+    "sha256": "b8a0ded18938b149f4873e63c38c9f4c8757878512ad86276281056d1967b997",
+    "source": "https://tevy.dev/models/red-wooden-house-gable-wall",
+    "triangles": 444
+  },
+  "red-wooden-house-roof-section.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-roof-section/v1/lod0.glb",
+    "originalHash": "ae673ec932a20131e18cf6a93dd4eca24752b56fd2bdca9a7e4e24f1103067c6",
+    "sha256": "9be9f712b6041055bceeb249580daa4b57a079cb9863cb7a78bc3fd5ef82f314",
+    "source": "https://tevy.dev/models/red-wooden-house-roof-section",
+    "triangles": 136
+  },
+  "rock-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_grass_rock/aerial_grass_rock_arm_2k.jpg",
+    "sha256": "a7daabd9aa877f861ced2830b792709f31a399324db47df2bdac256c0414fc14",
+    "source": "https://polyhaven.com/a/aerial_grass_rock"
+  },
+  "rock-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_grass_rock/aerial_grass_rock_nor_gl_2k.jpg",
+    "sha256": "c6aa14b042ce243f93a6ca807f46a085711c23ad316b104578e92df7770ee285",
+    "source": "https://polyhaven.com/a/aerial_grass_rock"
+  },
+  "rock.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_grass_rock/aerial_grass_rock_diff_2k.jpg",
+    "sha256": "1a2ddfa4652adbe00447b940c40019d46f4b88245bc1b341cdf622c2110b7bc5",
+    "source": "https://polyhaven.com/a/aerial_grass_rock"
+  },
+  "round-brass-mirror.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/round-brass-mirror/v1/lod0.glb",
+    "originalHash": "17bf65af6fdb0958079ae117cfba3356a4fdc1b6a59ed0324ea78019296d200d",
+    "sha256": "311d7d80dba91ae30c51abfd41a39a6700091c25cc10c6845fe9a09e6b921d00",
+    "source": "https://tevy.dev/models/round-brass-mirror",
+    "triangles": 764
+  },
+  "round-tower.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/round-tower/v2/lod0.glb",
+    "originalHash": "b4be06fde4e3eb458cf7008ab9bb7bd81314f8405cdf9fe6a99a74cfdb1e6ea3",
+    "sha256": "0bde15c08663b7afaed9f06e802df20edee5fb460154c72a0a1d29fbc2b9ea72",
+    "source": "https://tevy.dev/models/round-tower",
+    "triangles": 10030
+  },
+  "stone-water-basin-bamboo-spout.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/stone-water-basin-bamboo-spout/v1/lod0.glb",
+    "originalHash": "8997cb398ccaa039872bb19bff3f51391f9d86cbc6d89e1c0a4cecea927124bb",
+    "sha256": "32ca17ce5e0b6868501217e070b45bd2af88c57713f703d82af7e472eccbbf76",
+    "source": "https://tevy.dev/models/stone-water-basin-bamboo-spout",
+    "triangles": 1500
+  },
+  "street-lamp.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/street-lamp/v1/lod0.glb",
+    "originalHash": "c553860767f55febe6f077214be636d251fade5c62f69051ee0e7fe50b73ad46",
+    "sha256": "217fd5af87b36d3ea494d120ee0dbdd0594a44c0b74d67f5128f19eafc6b87d3",
+    "source": "https://tevy.dev/models/street-lamp",
+    "triangles": 2515
+  },
+  "wall-clock.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wall-clock/v1/lod0.glb",
+    "originalHash": "1e1bde1896d42d1653f8912726db7030cc4b11f12edd68d01e5ecba56ed26cfa",
+    "sha256": "fd3457b2c0f2104e99f59a05e51713f2393924f6407728bfa00055f69262d469",
+    "source": "https://tevy.dev/models/wall-clock",
+    "triangles": 3106
+  },
+  "wardrobe.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wardrobe/v2/lod0.glb",
+    "originalHash": "3176b687bf0afd1ced9dc76dd9f19f89d9786fda8650aeb56273854108340447",
+    "sha256": "443c75d5ce1f4930501d6552e6f391a904bfd88ac31b7354aa505e60cc40fd0b",
+    "source": "https://tevy.dev/models/wardrobe",
+    "triangles": 812
+  },
+  "water-tower.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/water-tower/v2/lod0.glb",
+    "originalHash": "2b8e4eb5bbf67168c0ceebe665007b867f06a86b279a11ccf2d05e56c2978dec",
+    "sha256": "a55e567427c8c9ff06d59fbd202afcd7e8214d8d00de478278ba75a838e7328d",
+    "source": "https://tevy.dev/models/water-tower",
+    "triangles": 24048
+  },
+  "wildflower-patch.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wildflower-patch/v1/lod0.glb",
+    "originalHash": "8fd2262da4a62e4d16c97f4bfd24c0aff1498f08fa34c3245cee13a40aefc096",
+    "sha256": "b8411bab9e7754eb9da62834a3c840b21b09571a3b0b6a57356e50d8320f09d3",
+    "source": "https://tevy.dev/models/wildflower-patch",
+    "triangles": 3860
+  }
+}

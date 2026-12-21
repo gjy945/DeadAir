@@ -149,7 +149,12 @@ export class FieldSound {
       )
     } else if (q.kind === 'reverse') {
       if (step % 4 === 0) b.play('creak', 0.31 * volume, 0.51 + step * 0.018, -dir)
-    } else if (q.kind === 'understudy' || q.kind === 'rounds' || q.kind === 'visitor' || q.kind === 'double') {
+    } else if (
+      q.kind === 'understudy' ||
+      q.kind === 'rounds' ||
+      q.kind === 'visitor' ||
+      q.kind === 'double'
+    ) {
       if (step % 4 === 1) b.play(map.idx === 4 ? 'metal' : 'tape', 0.29 * volume, 0.54, dir, 0, 0.78)
     }
   }
@@ -194,7 +199,11 @@ export class FieldSound {
     const level =
       music *
       (danger ? 1.57 : gram ? 0.48 : 0.72 + 0.27 * Math.sin(0.033 * t + idx) + 0.18 * Math.sin(0.079 * t))
-    bus.musicGain.gain.setTargetAtTime((level * bus.options.music) / 100, now, 0.82)
+    bus.musicGain.gain.setTargetAtTime(
+      ((state.s.town?.night ? 0 : level) * bus.options.music) / 100,
+      now,
+      0.82,
+    )
     bus.hum.gain.setTargetAtTime(
       (state.s.incident?.kind === 'double'
         ? t - state.s.incident.at > 2.8
@@ -243,6 +252,22 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.town) {
+      const f = state.s.town
+      for (const [i, a] of f.actors.entries()) {
+        const run = a.mode === 'chase'
+        if (
+          len(p, a) < 32 &&
+          ['walk', 'search', 'chase'].includes(a.mode) &&
+          due('toy' + i, run ? 0.235 : 0.52)
+        )
+          playAt(a.guard ? 'metal' : 'woodFoot', a, run ? 0.91 : 0.53, run ? 1.22 : 0.84)
+      }
+      if (len(p, map.items[1]) < 8 && f.beat === 4 && due('lastBeat', 2.9))
+        playAt('gear', map.items[1], 0.7, 1.1)
+      if (len(p, map.items[6]) < 23 && state.s.done.length >= 7 && due('ride', 1.6))
+        playAt('motor', map.items[6], 0.72, 0.86)
     }
     if (state.s.farm) {
       const f = state.s.farm

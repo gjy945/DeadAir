@@ -1,3 +1,4 @@
+import { town, townLayout } from './town.js'
 import { harvest, fieldLayout } from './harvest.js'
 import { highway } from './highway.js'
 import { estateCollision } from './estate-plan.js'
@@ -354,9 +355,14 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest]
+export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town]
 export const campaign = buildRoute(episodes)
 export function layout(episode) {
+  if (episodes[episode]?.town) {
+    const map = townLayout(CELL)
+    map.features = features(map, CELL)
+    return map
+  }
   if (episodes[episode]?.farmland) {
     const farm = fieldLayout(CELL)
     farm.features = features(farm, CELL)

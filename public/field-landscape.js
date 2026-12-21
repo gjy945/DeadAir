@@ -151,7 +151,7 @@ function lake(view) {
   view.w.u.surfaceY.value = 0.022
 }
 // 原始 GLB 保留了量化节点变换。实例矩阵必须乘回该变换，包括树冠和树干的偏移。
-function batch(view, name, capacity, shadow, crop = false) {
+export function batch(view, name, capacity, shadow, crop = false) {
   const members = []
   const asset = view.assets[name]
   asset.updateMatrixWorld(true)
@@ -206,9 +206,13 @@ function batch(view, name, capacity, shadow, crop = false) {
       base.setPosition(x, y, z)
       for (const [m, local] of members) m.setMatrixAt(m.count++, matrix.multiplyMatrices(base, local))
     },
-    flush() {
+    flush(cull = false) {
       for (const [m] of members) {
         m.visible = m.count > 0
+        if (cull && m.visible) {
+          m.computeBoundingSphere()
+          m.frustumCulled = true
+        }
         m.instanceMatrix.needsUpdate = true
       }
     },

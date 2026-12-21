@@ -1,3 +1,4 @@
+import { townTick, useTown } from './town.mjs'
 import { farmTick, useFarm } from './harvest.mjs'
 import { report } from '../public/highway.js'
 import { driveUse, demist, roadTick } from './highway.mjs'
@@ -374,6 +375,10 @@ export class Game {
       if (m.type === 'use' && focus?.o?.kind === 'drive') return driveUse(this, p)
       return
     }
+    if (this.map.l.town && (m.type === 'use' || m.type === 'solve')) {
+      if (m.type === 'use' && focus?.o) return useTown(this, p, focus.o)
+      return
+    }
     if (this.map.l.farmland && (m.type === 'use' || m.type === 'solve')) {
       if (m.type === 'use' && focus?.o) return useFarm(this, p, focus.o)
       return
@@ -671,7 +676,8 @@ export class Game {
     const s = this.state
     if (!this.solo && this.players.every((q) => q.out)) return this.finishFloor()
     this.wipeAt = 0
-    if (this.map.l.farmland) farmTick(this)
+    if (this.map.l.town) townTick(this, dt)
+    else if (this.map.l.farmland) farmTick(this)
     else if (this.map.l.highway) roadTick(this, dt)
     else if (!this.map.shaft) nightTick(this)
     this.sleep -= dt
@@ -680,7 +686,8 @@ export class Game {
     if (this.idx === 2) pump(this.map, s, this.time)
     s.signal = Math.max(0, s.signal - dt)
     s.blackout = Math.max(0, s.blackout - dt)
-    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland) tickShift(this, dt)
+    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland && !this.map.l.town)
+      tickShift(this, dt)
     else if ((this.idx === 1 || this.idx === 7) && this.time > 20 && this.time % 137 < dt) {
       s.blackout = 6
       this.say('备用电源切换中，选中手电后按右键', 'slam')
@@ -712,7 +719,7 @@ export class Game {
       if (p.out) continue
       p.credit = Math.min(0.22, p.credit + dt)
       if (!p.frameMove || this.time - p.last > 0.45) move(this.map, p, p.keys, dt)
-      if (this.map.l.highway || this.map.l.farmland) continue
+      if (this.map.l.highway || this.map.l.farmland || this.map.l.town) continue
       crossGate(this, p)
       readStation(this, p)
       nightPlayer(this, p, dt)
@@ -723,7 +730,7 @@ export class Game {
       }
       environment(this, p, dt)
     }
-    if (this.map.l.highway || this.map.l.farmland) return
+    if (this.map.l.highway || this.map.l.farmland || this.map.l.town) return
     escapeTick(this, dt)
     if (s.waiting) advance(this)
     if (!signals(this)) return

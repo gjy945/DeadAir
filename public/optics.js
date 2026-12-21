@@ -317,6 +317,7 @@ export class Optics {
     const u = (this.u = {
       valley: { value: false },
       meadow: { value: false },
+      puppetSky: { value: -1 },
       stairwell: { value: false },
       seaWindow: { value: new T.Vector3() },
       lensToWorld: { value: new T.Matrix4() },
@@ -376,6 +377,7 @@ export class Optics {
     u.clipFar.value = cam.far
     u.valley.value = !!scene.userData.valley
     u.meadow.value = !!scene.userData.meadow
+    u.puppetSky.value = scene.userData.puppetSky?.value ?? -1
     u.stairwell.value = !!scene.userData.stairwell
     u.clock.value = t
     u.lobby.value = !!scene.userData.lobby

@@ -306,6 +306,7 @@ export function record(state, id = state.host) {
   const { used } = field
   return {
     rev: 4,
+    ...(state.continuous && s.town ? { town: { doors: [...s.town.doors], track: s.town.track } } : {}),
     ...(state.continuous && s.farm ? { farm: { shed: s.farm.shed, vane: s.farm.vane } } : {}),
     ...(state.continuous && s.road
       ? { road: Math.min(27000, Math.floor(s.road.distance / 1500) * 1500) }

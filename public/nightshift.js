@@ -1,3 +1,4 @@
+import { townHint } from './town.js'
 import { fieldHint } from './harvest.js'
 import { roadHint } from './highway.js'
 import { tideHint } from './spiral.js'
@@ -115,6 +116,7 @@ export function floorPlan(l) {
   }
 }
 export function sideHint(map, s) {
+  if (map.l.town) return townHint(s)
   if (map.l.farmland) return fieldHint(s)
   if (map.l.highway) return roadHint(s)
   if (map.l.spiral) return tideHint(s)

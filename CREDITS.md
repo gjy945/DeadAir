@@ -319,3 +319,9 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [Tevy](https://tevy.dev/) 的 20 套农场和植被模型，含网站提供的远景网格，共 27 个 GLB，CC0 1.0。离线解码 Meshopt、KTX2，展开为内嵌 PNG，在运行时分离谷仓门扇、移除遮挡盒。逐件来源、原始文件、三角形数和校验值见 [素材目录](public/field/sources.json)。
 - Poly Haven 的 [Brown Mud 02](https://polyhaven.com/a/brown_mud_02)、[Grass Path 2](https://polyhaven.com/a/grass_path_2)、[Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky)，CC0 1.0，使用 2K 原图。实物道具沿用上列 Poly Haven 模型。
 - [Level 10](https://backrooms-wiki.wikidot.com/level-10) 现行版本由 scutoid studios、egglord 编写，前版署名 u/Hertz3241、Stretchsterz。[中文译文](https://backrooms-wiki-cn.wikidot.com/level-10) 署名东方时雨。层级设定及其改编按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享，农场放映队、风泵排水与胶片配声为游戏新增情节。
+
+## Level 94 · 动画
+
+- Olde Timey — Kevin MacLeod (incompetech.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [原始录音](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Olde%20Timey.mp3)，未剪辑。
+- 建筑模块、木偶、机械犬、石像、游乐设施、家具与花丛来自 Tevy，地表及昼夜 HDR 来自 Poly Haven。均为 CC0，模型解压重封装。原始网址、哈希与离线文件见 [素材表](public/town/sources.json)。树木和拍摄器材沿用麦田章节的授权资产。
+- [Level 94](https://backrooms-wiki-cn.wikidot.com/level-94) 由 Stretchsterz、Dr Bierre、ShadowOfTheProphet 创作，XD42 中译。[Entity 32](https://backrooms-wiki-cn.wikidot.com/entity-32) 与 [Entity 33](https://backrooms-wiki-cn.wikidot.com/entity-33) 由 Stretchsterz 创作，前者由 1000dumplings 重写。设定与玩法改编说明见[层级考据](docs/层级考据.md)，遵循 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。
