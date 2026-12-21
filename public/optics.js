@@ -62,8 +62,34 @@ float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715)))
 ${valleyFog}
 ${wellFog}
 ${fieldMist}
-uniform bool sunlitDust, sandAir;
+uniform bool sunlitDust, sandAir, alpine;
+uniform float snowFront, snowBed;
 uniform vec3 climateMix;
+// Depth-bounded wind ribbons. The avalanche shares the authoritative front in world metres.
+vec3 spindrift(vec3 pos,vec3 scene){
+  vec3 ray=mat3(lensToWorld)*normalize(pos);
+  vec3 eye=lensToWorld[3].xyz;
+  float storm=climateMix.x;
+  float stepSize=min(length(pos),96.)/18.;
+  float seed=jitter(gl_FragCoord.xy);
+  float fog=0.;
+  for(int k=0;k<18;k++){
+    vec3 q=ray*stepSize*(float(k)+seed);
+    vec3 w=eye+q;
+    float x=w.x-clock*(3.6+4.*storm);
+    float curl=sin(x*.32+w.z*.12+sin(w.z*.53)+w.y*.72)+.56*cos(w.z*.42+x*.19-w.y*1.34);
+    float veil=exp(-abs(q.y+1.6+.41*curl)*.55)*smoothstep(.12,1.46,curl);
+    fog+=stepSize*(veil*(.002+storm*.035)+storm*storm*.004*(1.+.5*curl));
+    if(snowFront>0.){
+      float edge=w.z-snowFront-.86*curl-2.*sin(w.x*.31);
+      float roll=5.+3.*cos(w.x*.26+curl)+2.*curl;
+      float surge=(1.-smoothstep(44.,54.,abs(w.x-440.)))*(1.-smoothstep(3.,10.,abs(edge+2.)));
+      fog+=stepSize*.65*surge*(1.-smoothstep(roll,roll+3.,w.y-snowBed));
+    }
+  }
+  vec3 light=mix(vec3(.83,.89,.95),vec3(.59,.68,.77),storm)+climateMix.z;
+  return mix(scene,light,1.-exp(-fog));
+}
 vec3 blowingSand(vec3 pos,vec3 scene){
   float depth=min(length(pos),134.);
   vec3 ray=mat3(lensToWorld)*normalize(pos);
@@ -248,7 +274,8 @@ void main(){
     value+=clamp(detail,-.084,.084)*(lobby?.17:.21);
   }
   value=contact(uv,value);
-  if(sandAir)value=blowingSand(reconstruct(uv),value);
+  if(alpine)value=spindrift(reconstruct(uv),value);
+  else if(sandAir)value=blowingSand(reconstruct(uv),value);
   else if(sunlitDust)value=terminalLight(reconstruct(uv),value);
   else if(meadow)value=lowBank(reconstruct(uv),value);
   if(valley)value=marchFog(reconstruct(uv),value);
@@ -371,6 +398,9 @@ export class Optics {
       valley: { value: false },
       meadow: { value: false },
       sunlitDust: { value: false },
+      alpine: { value: false },
+      snowFront: { value: -1 },
+      snowBed: { value: 0 },
       sandAir: { value: false },
       climateMix: { value: new T.Vector3() },
       sunDepth: { value: null },
@@ -481,7 +511,13 @@ export class Optics {
     if (sun) u.sunUV.value.copy(sun.matrix)
     u.sandAir.value = !!scene.userData.desertAir
     if (u.sandAir.value) u.climateMix.value.copy(scene.userData.desertAir.value)
-    if (u.sandAir.value || u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
+    u.alpine.value = !!scene.userData.alpine
+    if (u.alpine.value) {
+      u.climateMix.value.copy(scene.userData.alpine.value)
+      u.snowFront.value = scene.userData.snowFront
+      u.snowBed.value = scene.userData.snowBed
+    }
+    if (u.alpine.value || u.sandAir.value || u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
     if (u.tape.value && !motion.dark) {
       const dt = t - this.lastMeter
       u.elapsed.value = dt >= 0 && dt < 0.5 && opt.flicker !== false ? dt : 8

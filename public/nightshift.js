@@ -1,3 +1,4 @@
+import { summitHint } from './summit.js'
 import { desertHint } from './desert.js'
 import { airportHint } from './airport.js'
 import { cityHint } from './city.js'
@@ -119,6 +120,7 @@ export function floorPlan(l) {
   }
 }
 export function sideHint(map, s) {
+  if (map.l.summit) return summitHint(s)
   if (map.l.desert) return desertHint(s)
   if (map.l.airport) return airportHint(s)
   if (map.l.city) return cityHint(s)

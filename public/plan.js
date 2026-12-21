@@ -1,3 +1,4 @@
+import { summitChart } from './summit-chart.js'
 import { desertChart } from './desert-chart.js'
 import { airportChart } from './airport-chart.js'
 import { cityChart } from './city-chart.js'
@@ -260,6 +261,7 @@ function roadChart(el, state, p) {
   )
 }
 export function showMap(el, map, p, state, full, pad, tapes, left) {
+  if (state.s.summit) return summitChart(el, state, p)
   if (state.s.desert) return desertChart(el, state, p)
   if (state.s.airport) return airportChart(el, state, p)
   if (state.s.city) return cityChart(el, state, p)

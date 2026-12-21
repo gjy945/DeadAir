@@ -1,6 +1,5 @@
 import * as T from './vendor/three.module.min.js'
-import { GLTFLoader } from './vendor/GLTFLoader.js'
-import { HDRLoader } from './vendor/HDRLoader.js'
+import { TerrainView } from './terrain-view.js'
 import { matchOutput } from './optics.js'
 import { contactShade } from './grounding.js'
 
@@ -8,110 +7,25 @@ import { importedEnemy } from './cast.js'
 import { weatherSky, dunes, decorate } from './desert-landscape.js'
 import { beacon, climate, sites, ground, range, oasis, signs, shadowIndex, sunMarks } from './desert.js'
 
-export class DesertView {
-  constructor(w) {
-    Object.assign(w, { notes: [], tracked: [], effects: [], glows: [] })
-    this.w = w
-    this.scene = w.scene
-    this.root = new T.Group()
-    w.scene.add(this.root)
-    this.assets = {}
-    this.maps = {}
-    this.textures = new Set()
-    this.air = { value: new T.Vector3() }
-    this.haze = new T.Color()
-    this.clock = { value: 0 }
-    this.ready = this.build()
-  }
-  warm() {
-    return this.ready
-  }
-  update() {}
+export class DesertView extends TerrainView {
   async build() {
-    const loader = new GLTFLoader(),
-      tex = new T.TextureLoader()
     const catalog =
       'broken-amphora lying-amphora standing-amphora red-sandstone-arch red-sandstone-fallen-slabs red-sandstone-hoodoo red-sandstone-mesa ruined-colonnade sandstone-river-stone small-sandstone-pebble broken-doric-column fallen-doric-column fluted-doric-column-drum baseplate-compass campfire-ring camping-tent canvas-backpack-bedroll coiled-rope dead-thornbush jerry-can pump-water-filter savanna-thornbush spreading-thornbush ancient-coin-tray painted-terracotta-amphora wooden-amphora-rack broken-statue-plinth military-utility-vehicle radio-mast-camp sandbag-wall-curved steel-canteen pine-supply-crate-broken camera-tripod bronze-tripod-brazier clay-oil-lamp roof-prism-binoculars rolled-sleeping-bag'.split(
         ' ',
       )
-    const model = async (name, folder = 'desert') => {
-      const raw = (await loader.loadAsync('/' + folder + '/' + name + '.glb')).scene
-
-      center(raw, name)
-    }
-    const center = (raw, name) => {
-      const box = new T.Box3().setFromObject(raw, true),
-        c = box.getCenter(new T.Vector3())
-      raw.position.sub(new T.Vector3(c.x, box.min.y, c.z))
-      const group = (this.assets[name] = new T.Group())
-      group.add(raw)
-      raw.traverse((o) => {
-        if (!o.isMesh) return
-        const m = o.material
-        o.castShadow = o.receiveShadow = true
-
-        if (m.isMeshStandardMaterial) {
-          m.envMapIntensity = 0.73
-          m.emissiveIntensity = 0.21
-          if (/glass/i.test(m.name)) {
-            Object.assign(m, {
-              transparent: true,
-              opacity: 0.26,
-              depthWrite: false,
-              roughness: 0.1,
-              side: T.DoubleSide,
-            })
-            o.castShadow = false
-          }
-        }
-        for (const t of Object.values(m))
-          if (t?.isTexture) {
-            t.anisotropy = 12
-            this.textures.add(t)
-          }
-      })
-    }
-    const texture = async (file) => {
-      const t = await tex.loadAsync('/desert/' + file)
-      t.wrapS = t.wrapT = T.RepeatWrapping
-      t.anisotropy = 16
-      if (!file.includes('-')) t.colorSpace = T.SRGBColorSpace
-      this.textures.add(t)
-      this.maps[file.slice(0, -4)] = t
-    }
-
-    const skies = await Promise.all(
-      ['dawn', 'day', 'moon'].map((id) => new HDRLoader().loadAsync('/desert/' + id + '.hdr')),
+    const skies = await this.loadAssets(
+      'desert',
+      catalog,
+      ['dawn', 'day', 'moon'],
+      ['sand', 'red', 'grit', 'rock'],
     )
-    for (const sky of skies) {
-      this.textures.add(sky)
-      sky.mapping = T.EquirectangularReflectionMapping
-    }
-    await Promise.all([
-      ...catalog.map((name) => model(name)),
-      ...['sand', 'red', 'grit', 'rock'].flatMap((id) =>
-        ['', '-arm', '-n'].map((s) => texture(id + s + '.jpg')),
-      ),
-    ])
-    if (this.closed) {
-      this.dispose()
-      return
-    }
+    if (!skies) return
     weatherSky(this, skies)
     dunes(this)
     decorate(this)
     this.rig()
     matchOutput(this.root)
-    const { key } = this.w
-    key.castShadow = true
-    this.scene.add(key.target)
-    const shadow = (this.shadow = key.shadow)
-    shadow.mapSize.set(4096, 4096)
-    Object.assign(shadow.camera, { left: -68, right: 68, bottom: -68, top: 68, near: 2, far: 460 })
-    shadow.camera.updateProjectionMatrix()
-    shadow.normalBias = 0.038
-    shadow.bias = -0.0001
-    shadow.radius = 2.45
+    this.daylight()
     this.dawn = new T.Color(0xe2b488)
     this.day = new T.Color(0xc9cbcb)
     this.night = new T.Color(0x526782)
@@ -119,26 +33,6 @@ export class DesertView {
     this.keyDir = new T.Vector3()
     this.actors = []
   }
-  surface(name) {
-    const arm = this.maps[name + '-arm']
-    return new T.MeshStandardMaterial({
-      map: this.maps[name],
-      normalMap: this.maps[name + '-n'],
-      roughnessMap: arm,
-      aoMap: arm,
-      aoMapIntensity: 0.6,
-      roughness: 1,
-    })
-  }
-  put(id, x, y, z, yaw = 0, sx = 1, sy = sx, sz = sx) {
-    const o = this.assets[id].clone()
-    o.position.set(x, y, z)
-    o.rotation.y = yaw
-    o.scale.set(sx, sy, sz)
-    this.root.add(o)
-    return o
-  }
-
   print(width, height) {
     const c = document.createElement('canvas')
     c.width = width
@@ -459,16 +353,8 @@ export class DesertView {
     for (let i = count; i < this.actors.length; i++)
       this.actors[i].actor.root.visible = this.actors[i].shadow.visible = false
   }
-  restoreShadows() {
-    if (this.previous) Object.assign(this.w.renderer.shadowMap, this.previous)
-    this.previous = null
-  }
   dispose() {
-    this.closed = true
-    this.restoreShadows()
-    this.shadow?.dispose()
     delete this.scene.userData.desertAir
-    for (const t of this.textures) t.dispose()
-    this.textures.clear()
+    super.dispose()
   }
 }

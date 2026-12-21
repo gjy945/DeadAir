@@ -1,3 +1,4 @@
+import { summitFocus } from './summit.js'
 import { desertFocus } from './desert.js'
 import { airportFocus } from './airport.js'
 import { cityFocus } from './city.js'
@@ -12,6 +13,7 @@ import { shortcut } from './escape.js'
 export function focusUse(map, p, s) {
   if (p.down || p.out) return
   if (map.l.highway && !s.road?.parked) return roadFocus(s, p)
+  if (map.l.summit) return summitFocus(map, p, s, sight)
   if (map.l.desert) return desertFocus(map, p, s, sight)
   if (map.l.airport) return airportFocus(map, p, s, sight)
   if (map.l.city) return cityFocus(map, p, s, sight)

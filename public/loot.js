@@ -105,7 +105,7 @@ export function furnish(scene, map, hand = false, lantern) {
     const box = (m, w, h, d, x, y, z) => part(new T.BoxGeometry(w, h, d), m, x, y, z)
     const tube = (m, r, b, h, y) => part(new T.CylinderGeometry(r, b, h, hand ? 64 : 24), m, 0, y, 0)
     // 箱体由场景实例绘制。拾取后只移走道具和它投在箱盖上的阴影。
-    if (!hand && (map.shaft || map.l.desert || map.l.airport)) {
+    if (!hand && (map.shaft || map.l.summit || map.l.desert || map.l.airport)) {
       root.position.y -= 0.55
       contactShade(root, 0, 0.553, 0, 0.33, 0.23, 0.52, 0, true)
     } else if (!hand) {

@@ -177,5 +177,19 @@
     "file": "level-46.mp3",
     "renderedSha256": "62d9f8a01262f351a7f02c32fae217a9cb32dd5aa1fc85c0bcb8c325a2663970",
     "title": "Gathering Darkness"
+  },
+  "level-93": {
+    "author": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "page": "https://incompetech.com/music/royalty-free/licenses/",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ice%20Demon.mp3",
+    "sha256": "26f1f02543fe70d1897b27c48a4251aede0966d25d3c34e76103efaf36ca7001",
+    "member": "Ice Demon.mp3",
+    "seconds": 264.52,
+    "offset": 0,
+    "gainDb": 0,
+    "file": "level-93.mp3",
+    "renderedSha256": "26f1f02543fe70d1897b27c48a4251aede0966d25d3c34e76103efaf36ca7001",
+    "title": "Ice Demon"
   }
 }

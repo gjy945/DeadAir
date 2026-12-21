@@ -1,3 +1,4 @@
+import { onBridge } from './summit.js'
 import { fieldSamples } from './field-samples.js'
 import { trackName, previewStart } from './score.js'
 import { Footing, impact } from './footing.js'
@@ -496,7 +497,7 @@ export class Sound {
       const vol = [0, 0.12, 0.33, 0.56][p.gait]
       this.stopShoes()
       this.shoe = this.play(
-        map.shaft
+        (map.l.summit || map.l.desert) && !map.shaft && !(map.l.summit && onBridge(p)) ? 'grit' : (map.shaft || map.l.summit)
           ? 'woodFoot'
           : map.episode === 10 && p.baseY > 0
             ? 'clank'

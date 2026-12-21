@@ -1,3 +1,4 @@
+import { weatherAt, pocket, onBridge } from './summit.js'
 import { climate,refuge } from './desert.js'
 import { windSpeed, fieldSite, trackIndex, windDirection } from './harvest.js'
 import { stops } from './city.js'
@@ -254,6 +255,16 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.summit) {
+      const q = state.s.summit, c = weatherAt(q.time), source = map.items.find(o=>o.n===2 && o.index===pocket(state.s.nonce))
+      if (due('spindrift', 3.7 - c.gust)) bus.play('air', .14 + c.wind * .027, .76 + c.gust * .34, Math.sin(t*.34))
+      if (state.s.done.length === 1 && len(p, source) < 37 && due('buried', .23 + len(p,source) * .065))
+        playAt('switch', source, .68, .71)
+      if (onBridge(p) && p.gait && due('boards', .58)) bus.play('wood', .31, .59)
+      if (q.slide >= 0 && len(p,{x:440,z:2120})<110 && due('snowfall',.67)) bus.play('grit',.64,.5,Math.sin(q.slide*.46))
+      if (q.dog && !q.dog.frozen && due('snowhound',q.dog.mode==='hunt'?.48:1.4)) playAt('dog',q.dog,.54,.88)
+      if (p.hypoxia > .52 && due('thinAir',2.7)) bus.play('breath',p.hypoxia*.55,.94)
     }
     if (state.s.desert) {
       const {storm,moon}=climate(state.s.desert.time)

@@ -1,0 +1,238 @@
+{
+  "bowed-snow-marker-pole.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bowed-snow-marker-pole/v1/lod0.glb",
+    "originalHash": "ad763f8e99f89eb4c911e34f4607253102ed8ed3b1eee3ec22b72ac3a40c00f9",
+    "sha256": "c96abd035424834f818c4c76ff0594bdff24bdff0a6046c9cf7991122fb649e7",
+    "source": "https://tevy.dev/models/bowed-snow-marker-pole",
+    "triangles": 260
+  },
+  "dead-spruce.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/dead-spruce/v1/lod0.glb",
+    "originalHash": "6a9011d7046b0a8475aaf7c0a651b223c20f80514d5813f181a45165579b017b",
+    "sha256": "db94b3a916a5bd666e1cd8e4acd22e621eb88dfbe9056909f2249cc4fd9f6588",
+    "source": "https://tevy.dev/models/dead-spruce",
+    "triangles": 6374
+  },
+  "drift-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_02/snow_02_arm_2k.jpg",
+    "sha256": "b17b8e2f1be87aa72e024993b4353a897af041fb76e6a9b31887fb0c09eac2d2",
+    "source": "https://polyhaven.com/a/snow_02"
+  },
+  "drift-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_02/snow_02_nor_gl_2k.jpg",
+    "sha256": "288539ee33387e91035be4dc8d10da574bf6a95c8374d33b6b1dc465c6949e8f",
+    "source": "https://polyhaven.com/a/snow_02"
+  },
+  "drift.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_02/snow_02_diff_2k.jpg",
+    "sha256": "d185c2853c7e674161789db4eed1c5708d85e4f6e3dcb5698209568adf02aa98",
+    "source": "https://polyhaven.com/a/snow_02"
+  },
+  "first-aid-kit.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/first-aid-kit/v1/lod0.glb",
+    "originalHash": "6ab3bca60737f897f6e671154341c72e3c806e661e6407a47833927645be59e8",
+    "sha256": "4389d5dbaf91cd2843a7745d6f982c2c164204267e02e534e73adb45541f274d",
+    "source": "https://tevy.dev/models/first-aid-kit",
+    "triangles": 10570
+  },
+  "hiking-backpack.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hiking-backpack/v1/lod0.glb",
+    "originalHash": "9e3f047f0992a6a4ab481623b566ebae44ef3becb6a0a992794b0788cf5f842b",
+    "sha256": "7a0b369d5afc17657aebfc24196be514fe4b2ebbc036b3d51f759558b19246f7",
+    "source": "https://tevy.dev/models/hiking-backpack",
+    "triangles": 18530
+  },
+  "morning.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/snow_field_puresky_2k.hdr",
+    "sha256": "7c87cf63b70efba193d6b3d64a79076a1d6f329011bb8553bf36812438dd56d8",
+    "source": "https://polyhaven.com/a/snow_field_puresky"
+  },
+  "mountain-peak.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/mountain-peak/v1/lod0.glb",
+    "originalHash": "a4ba0ab3174fc9dde1bfdbc4f7453a1c0413c3184d16eb761ef642a3f9fc0eba",
+    "sha256": "580cbbb47aa23f856aa2c0433648e5816467434e60290114b48e5c74dd0c019a",
+    "source": "https://tevy.dev/models/mountain-peak",
+    "triangles": 39999
+  },
+  "mountain-ridge.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/mountain-ridge/v1/lod0.glb",
+    "originalHash": "3f0fdc6e6a08c7e8fa72b90b8cbf15f28460dc2901c55d5b84a931a76e33c418",
+    "sha256": "c195c74781d975e66e47b0424016a148ff99c5372773bb89ac1c4665cd19775f",
+    "source": "https://tevy.dev/models/mountain-ridge",
+    "triangles": 39999
+  },
+  "print-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_01/snow_01_arm_2k.jpg",
+    "sha256": "9c139d7fb53aea9f595326f2bbf7b0b88974fe629bffb799eeaa49f2b0894f7d",
+    "source": "https://polyhaven.com/a/snow_01"
+  },
+  "print-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_01/snow_01_nor_gl_2k.jpg",
+    "sha256": "fdc0a004eafbad2f91a7843a06219df39913df7451b1085aa1b9c7c42a8832ef",
+    "source": "https://polyhaven.com/a/snow_01"
+  },
+  "print.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_01/snow_01_diff_2k.jpg",
+    "sha256": "57bd6eb1f35fe9184dc6f2034c65921126e406986f5e6d853bf8628568dd86d5",
+    "source": "https://polyhaven.com/a/snow_01"
+  },
+  "propane-cylinder.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/propane-cylinder/v1/lod0.glb",
+    "originalHash": "a2b843e8f86db8dee87e6055c26d975adb9ac9c7cc22bf3c7fba0cfb00905a2f",
+    "sha256": "42245b37293dca91a2e8307fa57f0d268eeef9a9cd9a246988c3ef0a139dda95",
+    "source": "https://tevy.dev/models/propane-cylinder",
+    "triangles": 7944
+  },
+  "rock-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock_02/dark_rock_02_arm_2k.jpg",
+    "sha256": "e34aa572f0c578eadbf9d812ad514a22775880c7b19a6b98e979d99474fccbb5",
+    "source": "https://polyhaven.com/a/dark_rock_02"
+  },
+  "rock-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock_02/dark_rock_02_nor_gl_2k.jpg",
+    "sha256": "37710c782598f158e07310dcbd3a8a89247d31255e6f21136707f66c3653bdec",
+    "source": "https://polyhaven.com/a/dark_rock_02"
+  },
+  "rock.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock_02/dark_rock_02_diff_2k.jpg",
+    "sha256": "da78fb6dd90414ada98f6e1627aca6bc1acb480c8bce7aabfbde8e3beb666a71",
+    "source": "https://polyhaven.com/a/dark_rock_02"
+  },
+  "rooftop-satellite-dish-small.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rooftop-satellite-dish-small/v1/lod0.glb",
+    "originalHash": "22ae98a4d84ace9bb0f66c1a4b0b13889ba030cbee3483ec1c82db64728b14fe",
+    "sha256": "9ae5f31fbc392d7d7bea321cbc55900e013ea2ae535d617d6617b5539564db2f",
+    "source": "https://tevy.dev/models/rooftop-satellite-dish-small",
+    "triangles": 752
+  },
+  "rope-bridge.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rope-bridge/v1/lod0.glb",
+    "originalHash": "dc5546dd72f495304db20fbcefb7aacf499b14e202ace36ef325c5f09cea760d",
+    "sha256": "493e67dd100b945c47cffc73200d5c213b54b1b697c3ad7474c747878ad8ccc5",
+    "source": "https://tevy.dev/models/rope-bridge",
+    "triangles": 15502
+  },
+  "ski-poles.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/ski-poles/v1/lod0.glb",
+    "originalHash": "3afbbe11fa13e36fb2954b469faedd888c3316e8e9bc1a72df77f67a32e3f94e",
+    "sha256": "5be4d6762ec9b0070d0f76d0386b275b2b995bfd6dcc46d426e02c58f66a8d7f",
+    "source": "https://tevy.dev/models/ski-poles",
+    "triangles": 760
+  },
+  "skis-in-snow.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/skis-in-snow/v1/lod0.glb",
+    "originalHash": "8e166a69cb50e88249270afa5402a2242825e96134adaf934b2593cef586aa03",
+    "sha256": "55789d3167424d3704ed4cd632bbfb3a9fa4b31fbb992e3605a0a95eb0fca805",
+    "source": "https://tevy.dev/models/skis-in-snow",
+    "triangles": 2824
+  },
+  "snow-marker-pole.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/snow-marker-pole/v1/lod0.glb",
+    "originalHash": "c017cd5260ce60595907f540f3b2bb1fc25f0ec3d1185d86eeb9acf1f3ab3f5a",
+    "sha256": "77e3a12adaac78346d837733613289758be39533e70be5d3e9445534ab7b76d9",
+    "source": "https://tevy.dev/models/snow-marker-pole",
+    "triangles": 260
+  },
+  "snow-poles.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/snow-poles/v1/lod0.glb",
+    "originalHash": "2ec9f5a8a335ddca6b6638b6c9ab7b0619b46d14cc67b16988e807d124fb53b8",
+    "sha256": "0c43d84b4c369d28ce31bdddd307a4ed6b58686c87ddf8b2bb68a7ba85dae447",
+    "source": "https://tevy.dev/models/snow-poles",
+    "triangles": 520
+  },
+  "snow-shovel.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/snow-shovel/v1/lod0.glb",
+    "originalHash": "83cf5f76c8b634b5232191b08af9b30d2d85d7210a9eb8528cf951d12a6e9b7a",
+    "sha256": "d68672cf9022359e0b83f90000363a8316bf169468dcf15f8a70ea0d2885e2d6",
+    "source": "https://tevy.dev/models/snow-shovel",
+    "triangles": 4432
+  },
+  "snowbank.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/snowbank/v2/lod0.glb",
+    "originalHash": "a9afaa067cd389d52d74a85aecd1e68d5803df38642d7bcaff29aac1bf38c8e5",
+    "sha256": "65863e62f20f7dd9a818228a6b64fb761a9877dcbcf3f07a619284faa5d6a277",
+    "source": "https://tevy.dev/models/snowbank",
+    "triangles": 16000
+  },
+  "snowy-boulder.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/snowy-boulder/v1/lod0.glb",
+    "originalHash": "208d9b92afe0059b3c9ec939a2dfa694299aa38fd4ad5241634c7d04d9d05037",
+    "sha256": "52308fad141f5f65122de33203c5e57f28f2c588c8e17f2bbc0cb35c4caae862",
+    "source": "https://tevy.dev/models/snowy-boulder",
+    "triangles": 8500
+  },
+  "snowy-pine.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/snowy-pine/v1/lod0.glb",
+    "originalHash": "2203f09ee2979f907f12f6f9d7bd4679b3cd56ec5f2506732f532bf55b2319c3",
+    "sha256": "b663fa40cfd291c5a32c00da885cd6fcb4072d5c02b09c522246728e0aefe366",
+    "source": "https://tevy.dev/models/snowy-pine",
+    "triangles": 31706
+  },
+  "snowy-spruce.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/snowy-spruce/v1/lod0.glb",
+    "originalHash": "924cb402e0efa5b0bb4cde841ee86b650e31a68a68c71464a153f2b15d7e4be7",
+    "sha256": "f1b38cc74828136eb87e2bddc7c0f908daff92e6afd7a5cc0fd80bd4f57e90d9",
+    "source": "https://tevy.dev/models/snowy-spruce",
+    "triangles": 36902
+  },
+  "squall.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_overcast_puresky_2k.hdr",
+    "sha256": "312b1b04b7f10057a4f1418abc59d1166c8933cc93fc72051502edaf8d6b2fcd",
+    "source": "https://polyhaven.com/a/kloofendal_overcast_puresky"
+  },
+  "storm-lantern.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/storm-lantern/v1/lod0.glb",
+    "originalHash": "eb0f1a76844ef31581f09fa4b17f0ee122a0fa384784f683e4f6c76a254d7bf3",
+    "sha256": "a0d4d1bb880bbfb4170b0f37545fe1b35d9f4a0f1cad7123c8c317f2fb4b37a2",
+    "source": "https://tevy.dev/models/storm-lantern",
+    "triangles": 4932
+  },
+  "wind-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_field_aerial/snow_field_aerial_arm_2k.jpg",
+    "sha256": "014703207aeae3c43065f4e38c73e6bf8897953e9a54795d0deee5dedf53492c",
+    "source": "https://polyhaven.com/a/snow_field_aerial"
+  },
+  "wind-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_field_aerial/snow_field_aerial_nor_gl_2k.jpg",
+    "sha256": "1b5807059f13b46adfef3aa8fbbaea61495f3ff97659145a2430f2e1e0f684b3",
+    "source": "https://polyhaven.com/a/snow_field_aerial"
+  },
+  "wind.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_field_aerial/snow_field_aerial_col_2k.jpg",
+    "sha256": "aa52efea36819ea5bdbefad370cbcd587952f622eb526218bcfa0c72c3fd047a",
+    "source": "https://polyhaven.com/a/snow_field_aerial"
+  }
+}

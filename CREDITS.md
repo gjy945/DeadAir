@@ -344,3 +344,10 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [Tevy](https://tevy.dev/) 的砂岩、断柱、陶罐、帐篷、越野车、测绘仪器和灌木共 37 件，采用 LOD0 网格，解压贴图后随游戏离线分发。[Poly Haven](https://polyhaven.com/) 的 Sand 03、Red Sand、Sandy Gravel 02、Sandstone Cracks 和 Qwantani Sunrise、Noon、Moonrise 三张 Pure Sky HDR。以上均为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，见[原件、许可和校验值](public/desert/sources.json)。
 - 沙灵沿用 CatBYTE Studio 的 [Zombie: The Burnt](https://sketchfab.com/3d-models/263514e15f3c4ef792796399876ca8a8)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留原始网格和骨架，运行时改变表面材质、显隐和动画。
 - [Level 46](https://backrooms-wiki-cn.wikidot.com/level-46) 概念来自匿名 Fandom 用户，VivamusLudio 重写，INSide_497 中译。层级设定及相关改编按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。任务、地图和跨关连接见[层级考据](docs/层级考据.md)。
+
+## Level 93 · 顶峰
+
+- [顶峰](https://backrooms-wiki-cn.wikidot.com/level-93)由 TheAntarctic 创作，OWQzd3Rn_Neow 翻译。层级改编依照 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。搜寻队路线和脱离方式为本作设计。
+- [Tevy](https://tevy.dev/) 的 19 个 CC0 模型包含针叶树、雪峰、岩石、雪杆、索桥和搜救设备。帐篷、木箱、绳圈、三脚架、望远镜、天线复用沙漠章节的原始模型。另复用已有的收发机及猎犬，署名见模型目录。
+- [Poly Haven](https://polyhaven.com/) 的 Snow 01、Snow 02、Snow Field Aerial、Dark Rock 02 采用 2K 底色、OpenGL 法线与 ARM 贴图，配合 Snow Field Pure Sky、Kloofendal Overcast Pure Sky 两套 HDR 天空。上述新增模型和纹理均为 CC0，文件链接及校验值见[素材清单](public/summit/sources.json)。
+- [Ice Demon](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ice%20Demon.mp3) by Kevin MacLeod (incompetech.com)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，原版录音。风声、木板、脚步、呼吸和猎犬等复用音频目录已署名的采样。
