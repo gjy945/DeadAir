@@ -1,0 +1,158 @@
+[
+  {
+    "level": 0,
+    "title": "Level 0 · 教学关卡",
+    "before": 6,
+    "after": 4,
+    "gray": [
+      53,
+      88,
+      114
+    ],
+    "textures": 263,
+    "geometries": 315
+  },
+  {
+    "level": 3,
+    "title": "Level 3 · 发电站",
+    "before": 5,
+    "after": 4,
+    "gray": [
+      38,
+      100,
+      151
+    ],
+    "textures": 276,
+    "geometries": 312
+  },
+  {
+    "level": 37,
+    "title": "Level 37 · 崇高",
+    "before": 6,
+    "after": 6,
+    "gray": [
+      44,
+      130,
+      181
+    ],
+    "textures": 215,
+    "geometries": 310
+  },
+  {
+    "level": 35,
+    "title": "Level 35 · 一座空荡荡的停车场",
+    "before": 4,
+    "after": 3,
+    "gray": [
+      33,
+      64,
+      89
+    ],
+    "textures": 248,
+    "geometries": 325
+  },
+  {
+    "level": 109,
+    "title": "Level 109 · 霓虹医院",
+    "before": 4,
+    "after": 3,
+    "gray": [
+      32,
+      89,
+      159
+    ],
+    "textures": 268,
+    "geometries": 359
+  },
+  {
+    "level": 115,
+    "title": "Level 115 · 衰败档案库",
+    "before": 4,
+    "after": 3,
+    "gray": [
+      42,
+      79,
+      120
+    ],
+    "textures": 251,
+    "geometries": 340
+  },
+  {
+    "level": 2,
+    "title": "Level 2 · 废弃公共带",
+    "before": 4,
+    "after": 4,
+    "gray": [
+      36,
+      92,
+      144
+    ],
+    "textures": 225,
+    "geometries": 179
+  },
+  {
+    "level": 5,
+    "title": "Level 5 · 恐怖旅馆",
+    "before": 6,
+    "after": 5,
+    "gray": [
+      19,
+      63,
+      134
+    ],
+    "textures": 252,
+    "geometries": 344
+  },
+  {
+    "level": 74,
+    "title": "Level 74 · 舞台惊魂",
+    "before": 12,
+    "after": 11,
+    "gray": [
+      22,
+      43,
+      85
+    ],
+    "textures": 355,
+    "geometries": 383
+  },
+  {
+    "level": 6,
+    "title": "Level 6 · 熄灯之时",
+    "before": 4,
+    "after": 2,
+    "gray": [
+      5,
+      25,
+      73
+    ],
+    "textures": 274,
+    "geometries": 327
+  },
+  {
+    "level": 1,
+    "title": "Level 1 · 宜居地带",
+    "before": 4,
+    "after": 3,
+    "gray": [
+      32,
+      78,
+      120
+    ],
+    "textures": 133,
+    "geometries": 242
+  },
+  {
+    "level": 4,
+    "title": "Level 4 · 废弃办公室",
+    "before": 4,
+    "after": 3,
+    "gray": [
+      44,
+      85,
+      127
+    ],
+    "textures": 155,
+    "geometries": 230
+  }
+]

@@ -12,19 +12,14 @@ export function crewCues(map, p, state) {
   const line = (kind, text) => lines.push('<span class="transmission ' + kind + '">' + text + '</span>')
   const name = (q) => esc(q?.name || '')
   const direction = (q) => bearing(p, q) + ' ' + Math.round(len(p, q)) + ' m'
-  const fallen = mates.filter((q) => q.down).sort((a, b) => a.down - b.down)
-  if (fallen.length) {
+  const fallen = (state.s?.remains || [])
+    .filter((q) => state.t - q.at < 10 || (len(p, q) < 12 && state.s.drops.some((a) => a.owner === q.id)))
+    .sort((a, b) => len(p, a) - len(p, b))
+  if (fallen.length && !p.out) {
     const q = fallen[0]
     line(
       'urgent',
-      '救援 ' +
-        name(q) +
-        '　' +
-        direction(q) +
-        '　' +
-        Math.ceil(q.down) +
-        's' +
-        (fallen.length > 1 ? '　+' + (fallen.length - 1) : ''),
+      name(q) + ' 遇难　' + direction(q) + (state.s.drops.some((a) => a.owner === q.id) ? '　有遗物' : ''),
     )
   }
   const actors = [state.enemy, ...(state.echoes || [])].filter((e) => e?.active)

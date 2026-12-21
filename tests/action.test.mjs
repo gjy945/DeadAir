@@ -84,13 +84,13 @@ test('空中保留冲刺速度，跳跃不能叠加，交替冲刺回体，追�
   move(g.map, p, run, 0.1)
   assert.ok(p.stamina < 1)
 })
-test('救援窗口结束后死亡观战，不能操作，幸存者离开时全队换层', () => {
+test('遇袭立即死亡观战，不能操作，幸存者离开时全队换层', () => {
   const { g, p, q, tick, doIt } = room(2)
   p.immune = 0
   g.sleep = 1000
   g.nextAlarm = 1000
   lose(g, p, '测试')
-  assert.equal(p.down, 14)
+  assert.ok(!p.down && p.out && p.spectator)
   tick(425)
   assert.ok(p.spectator && p.out && !q.out)
   doIt('jump')
@@ -115,6 +115,7 @@ test('全员倒下从安全点重新出发，最后一位幸存者掉线也能�
   tick(425)
   assert.ok(p.spectator)
   g.drop(q.id)
+  tick(101)
   assert.ok(!p.spectator && !p.out)
 })
 test('查线谜题顺序跨局变化，错接引来追兵，正确接完进入证件快照室', () => {

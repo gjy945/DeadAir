@@ -145,3 +145,40 @@ test('外部演员逐件验证许可、来源、GLB 包头、关键材质和校�
     assert.ok(gl.images?.every((img) => img.bufferView != null) ?? true)
   }
 })
+
+test('断电时两人分别守灯可合闸，已死亡的值班员不能占位', () => {
+  const g = start(10, 2)
+  g.crossroads = true
+  g.state.done = [1, 2, 4, 5]
+  g.state.blackout = 6
+  const [a, b] = g.players
+  aim(g, a, 4)
+  aim(g, b, 5)
+  b.out = b.spectator = true
+  tick(g, 2)
+  assert.equal(g.state.open, false)
+  b.out = b.spectator = false
+  tick(g, 2)
+  assert.equal(g.state.open, true)
+})
+
+test('手电在过道中照黑窗可以查章，短照中断和多名队友同照不重复计数', () => {
+  const g = start(11, 2)
+  g.crossroads = true
+  const n = g.state.opaque[0]
+  for (const p of g.players) {
+    aim(g, p, n)
+    p.x += Math.sin(p.yaw) * 1.4
+    p.z += Math.cos(p.yaw) * 1.4
+    p.bag[0] = 'lamp'
+    p.light = true
+  }
+  tick(g, 26)
+  for (const p of g.players) p.light = false
+  tick(g, 2)
+  for (const p of g.players) p.light = true
+  tick(g, 24)
+  assert.deepEqual(g.state.done, [])
+  tick(g, 22)
+  assert.deepEqual(g.state.done, [n])
+})

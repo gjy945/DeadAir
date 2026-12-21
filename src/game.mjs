@@ -1,3 +1,6 @@
+import { reclaim } from './casualties.mjs'
+import { startEscape, escapeTick } from './escape.mjs'
+import { escapeHint, shortcut } from '../public/escape.js'
 import { initShift, tickShift, useShift } from './nightshift.mjs'
 import { acquire, intercept, knock, spot } from './cover.mjs'
 import { slideBody } from '../public/pursuit-space.js'
@@ -24,7 +27,6 @@ import {
   len,
   move,
   jump,
-  rescueCandidate,
   walkable,
 } from '../public/levels.js'
 export const emptyKeys = () => ({ side: 0, fwd: 0, run: false, low: false })
@@ -36,10 +38,32 @@ const seq = [
 ]
 const pick = (a) => a[Math.floor(Math.random() * a.length)]
 
+export const pursuitPace = Object.freeze({
+  wire: 4.22,
+  gallop: 5.36,
+  wake: 3.12,
+  axle: 3.68,
+  tumble: 4.56,
+  ash: 4.1,
+  chase: 4.95,
+  flock: 4.28,
+  mask: 5.18,
+  charge: 4.67,
+  stalk: 4.35,
+})
 const soundNames = ['低', '中', '高']
 
 export class Game {
-  constructor({ level = 0, tapes = 0, solo = false, code = '', save, emit = () => {} } = {}) {
+  constructor({
+    crossroads = false,
+    level = 0,
+    tapes = 0,
+    solo = false,
+    code = '',
+    save,
+    emit = () => {},
+  } = {}) {
+    this.crossroads = crossroads
     this.solo = solo
     this.code = code
     this.emit = emit
@@ -53,6 +77,7 @@ export class Game {
     this.elapsed = 0
     this.begin(Math.trunc(clamp(level, 0, episodes.length - 1)))
     if (this.map.l.type !== 'shift') restore(this, save)
+    if (save) startEscape(this, save)
     if (this.state.nonce === save?.nonce) this.resumeKit = save.kit
   }
   begin(idx) {
@@ -85,10 +110,13 @@ export class Game {
       warning: 0,
       signal: 0,
       pings: [],
+      drops: [],
+      remains: [],
       blackout: 0,
     }
     setUp(this)
     this.reseed(Math.floor(Math.random() * 4294967296))
+    startEscape(this)
     const far = this.map.paths.filter(
       (p) => p.i < this.map.core.w - 1 && p.j < this.map.core.h && len(p, this.map.spawn) > 17,
     )
@@ -123,6 +151,9 @@ export class Game {
   reset(p, ready) {
     delete p.action
     delete p.fixation
+    delete p.inspection
+    delete p.originalAt
+    delete p.echoAt
     delete p.pending
     p.launch = false
     delete p.gesture
@@ -192,7 +223,13 @@ export class Game {
     })
   }
   add(name) {
-    if (this.players.length >= (this.solo ? 1 : 4) || this.phase === 'end') return null
+    if (
+      this.wipeAt ||
+      (this.phase === 'play' && this.players.length && this.players.every((q) => q.out)) ||
+      this.players.length >= (this.solo ? 1 : 4) ||
+      this.phase === 'end'
+    )
+      return null
     const id = this.nextId++
     const p = { id, name: (typeof name === 'string' && name.trim().slice(0, 12)) || '值班员 ' + id }
     setupBag(p, id === 1 ? this.resumeKit : null)
@@ -216,7 +253,31 @@ export class Game {
   finishFloor() {
     if (this.phase !== 'play' || !this.players.length || this.players.some((p) => !p.out)) return
     if (this.players.every((q) => q.spectator)) {
-      for (const p of this.players) this.reset(p, true)
+      if (!this.wipeAt) {
+        this.wipeAt = this.time + 3.2
+        this.say('全员遇难，返回最近的存档点。', 'noise')
+      }
+      if (this.time < this.wipeAt) return
+      reclaim(this)
+      if (this.state.escape) {
+        this.state.escape.hold = 0
+        delete this.state.escape.actor
+      }
+      const at = safePoint(this)
+      for (const p of this.players) {
+        p.safe = at
+        p.backstage = false
+        this.reset(p, true)
+        p.immune = 9
+      }
+      for (const actor of [this, ...this.echoes]) {
+        actor.sleep = 12
+        actor.huntTime = actor.alert = actor.gasp = 0
+        actor.enemy.active = false
+        actor.enemy.mode = 'gone'
+        actor.route = []
+        resetInstinct(actor)
+      }
       this.wipeAt = 0
       return
     }
@@ -239,6 +300,8 @@ export class Game {
     }
     if (this.phase !== 'play' || m.level !== this.map.episode) return
     if (m.type === 'ready') {
+      if (!p.ready && this.state.escape)
+        this.say('应急路线　' + escapeHint(this.map, this.state), 'click', p.id)
       p.ready = true
       return
     }
@@ -294,8 +357,10 @@ export class Game {
     }
     if (['pick', 'slot', 'swap', 'item'].includes(m.type)) return inventory(this, p, m)
     if (m.type === 'light' && p.hidden == null) {
-      if (this.idx === 9) p.sonar = !p.sonar
-      else if (p.bag[p.slot] === 'lamp') inventory(this, p, { type: 'item' })
+      if (this.idx === 9) {
+        p.sonar = !p.sonar
+        p.echoAt = this.time
+      } else if (p.bag[p.slot] === 'lamp') inventory(this, p, { type: 'item' })
     }
     if (m.type === 'jump') jump(this.map, p, p.keys)
     if (m.type === 'knock') return knock(this, p)
@@ -319,22 +384,11 @@ export class Game {
       const clock = m.type === 'solve' && this.map.items[m.id]?.kind === 'field' ? 'solveAt' : 'actionAt'
       if (p[clock] != null && this.time < p[clock] + 0.14) return
       p[clock] = this.time
-      if (m.rescue != null && (m.type !== 'use' || p.hidden != null)) return
+      if (m.rescue != null) return
       if (p.hidden != null) {
         p.hidden = null
         p.immune = 1
         this.say('已离开铁柜', 'door', p.id)
-        return
-      }
-      // 两位队友同时施救时，落后的请求不能再顺手按动身边开关、进入铁柜或唤醒唱机。
-      const friend = m.type === 'use' && rescueCandidate(this.map, this.players, p, m.rescue)
-      if (m.rescue != null && !friend) return
-      if (friend) {
-        friend.down = 0
-        friend.immune = 5.5
-        this.alert = Math.max(1.35, this.alert)
-        this.repath = 0
-        this.say(p.name + ' 拉起了 ' + friend.name, 'ok')
         return
       }
       const o = near(this.map, p)
@@ -344,7 +398,7 @@ export class Game {
         return
       }
       if (m.type === 'solve' && m.id !== o.id) return
-      this.interact(p, o, m.type === 'solve' ? m.value : undefined)
+      this.interact(p, o, m.type === 'solve' ? m.value : undefined, m.classic === true)
     }
   }
   panel(p, o, kind) {
@@ -356,7 +410,7 @@ export class Game {
     this.repath = 0
     this.say(text, 'alarm')
   }
-  interact(p, o, value) {
+  interact(p, o, value, classic = false) {
     const s = this.state,
       n = o.n,
       done = s.done,
@@ -373,7 +427,9 @@ export class Game {
       return
     }
     if (l.type === 'shift' && useShift(this, p, o)) return
+    if (!classic && value === undefined && shortcut(this.map, s, o)) return this.evacuate(p)
     if (o.kind === 'tape') {
+      p.originalAt = this.time
       this.tapes |= 1 << this.idx
       this.say(l.note, 'tape', undefined, { log: this.idx })
       return
@@ -413,12 +469,7 @@ export class Game {
         })
         return this.say('', 'door', p.id)
       }
-      p.out = true
-      p.light = false
-      p.gait = 0
-      if (this.players.some((q) => !q.out)) this.say(p.name + ' 已到出口，等待其他队员', 'door')
-      this.finishFloor()
-      return
+      return this.evacuate(p)
     }
     if (s.stage >= 0) {
       this.say('外线已通电，可前往东侧卷闸', 'click', p.id)
@@ -518,6 +569,13 @@ export class Game {
     }
     if (s.done.length === 3) this.unlock()
   }
+  evacuate(p) {
+    p.out = true
+    p.light = p.chased = false
+    p.gait = 0
+    if (this.players.some((q) => !q.out)) this.say(p.name + ' 已撤离，等待其他队员', 'door')
+    this.finishFloor()
+  }
   alarm(p, urgent = false) {
     if (
       !p ||
@@ -562,46 +620,19 @@ export class Game {
     this.time += dt
     this.elapsed += dt
     const s = this.state
+    if (!this.solo && this.players.every((q) => q.out)) return this.finishFloor()
+    this.wipeAt = 0
     nightTick(this)
     this.sleep -= dt
     this.alert -= dt
     s.warning = Math.max(0, s.warning - dt)
     s.signal = Math.max(0, s.signal - dt)
     s.blackout = Math.max(0, s.blackout - dt)
-    if (this.map.l.type === 'shift') tickShift(this)
+    if (this.map.l.type === 'shift') tickShift(this, dt)
     else if ((this.idx === 1 || this.idx === 7) && this.time > 20 && this.time % 137 < dt) {
       s.blackout = 6
       this.say('备用电源切换中，选中手电后按右键', 'slam')
     }
-    if (!this.solo && this.players.every((q) => q.down || q.out) && this.players.some((q) => q.down)) {
-      if (this.players.some((q) => q.out && !q.spectator)) {
-        for (const p of this.players)
-          if (p.down) {
-            p.down = 0
-            p.out = p.spectator = true
-          }
-        return this.finishFloor()
-      }
-      if (!this.wipeAt) {
-        this.wipeAt = this.time + 3.2
-        this.say('全员信号中断，返回最近的检查点。', 'noise')
-      }
-      if (this.time >= this.wipeAt) {
-        for (const p of this.players) {
-          this.reset(p, true)
-          p.immune = 9
-        }
-        for (const actor of [this, ...this.echoes]) {
-          actor.sleep = 12
-          actor.huntTime = 0
-          actor.enemy.active = false
-          resetInstinct(actor)
-        }
-        this.wipeAt = 0
-      }
-      return
-    }
-    this.wipeAt = 0
     s.pings = s.pings.filter((x) => x.until > this.time)
     if (s.deadline && this.time >= s.deadline) {
       s.deadline = 0
@@ -619,13 +650,6 @@ export class Game {
       if (p.down > 0) {
         p.down = Math.max(0, p.down - dt)
         if (!p.down) {
-          if (!this.solo && this.players.some((q) => q !== p && q.ready && !q.out && !q.down)) {
-            p.out = p.spectator = true
-            p.chased = false
-            p.keys = emptyKeys()
-            this.say('救援超时　／　已切换队友视角。Q、E 切换观战。', 'noise', p.id)
-            continue
-          }
           this.reset(p, true)
           this.say('信号已恢复，已回到最近的安全点', 'ok', p.id)
         }
@@ -646,6 +670,7 @@ export class Game {
       }
       environment(this, p, dt)
     }
+    escapeTick(this, dt)
     if (s.waiting) advance(this)
     if (!signals(this)) return
     if (
@@ -683,9 +708,9 @@ export class Game {
     e.active = true
     const n = strength(this),
       owner = this.owner || this
-    // 捕获后按原有巡逻路线走出人群。即使另一名队员在脚边施救，也不能马上转身再扑。
+    // 捕获后按原有巡逻路线走出人群。即使另一名队员在脚边拾取遗物，也不能马上转身再扑。
     const b0 = this.brain
-    if (b0.withdraw && (!n || this.time >= b0.withdraw.until)) b0.withdraw = null
+    if (b0.withdraw && this.time >= b0.withdraw.until) b0.withdraw = null
     const others = b0.withdraw
       ? []
       : this.players.filter((p) => live(p) && !p.immune).sort((a, b) => len(e, a) - len(e, b))
@@ -822,18 +847,17 @@ export class Game {
       e.yaw += Math.sin(this.time * 2.3) * dt
       return
     }
+    // Speeds in m/s for ordinary pursuit. Keep wind-ups, charges and distractions separate.
+    const baseSpeed = chase ? (this.idx === 9 && this.state.open ? 3.62 : l.speed * 0.92 + 0.11) : 1.44
+    let speed = (chase && !plan.tracking && pursuitPace[e.intent]) || plan.speed * baseSpeed
     if (map.episode === 10 && this.state.blackout > 0) {
       const underLamp = map.items.some(
         (o) => o.n >= 4 && this.state.done.includes(o.n) && len(o, e) < 5 && clear(map, e, o),
       )
-      plan.speed *= underLamp ? 0.34 : 1.22
+      speed *= underLamp ? 0.34 : 1.22
     }
-    if (map.episode === 11 && chase && seen) plan.speed *= sight(seen, e) < -0.18 ? 1.26 : 0.87
-    const step =
-      dt *
-      plan.speed *
-      (1 + n * 0.042) *
-      (chase ? (this.idx === 9 && this.state.open ? 3.62 : l.speed * 0.92 + 0.11) : 1.44)
+    if (map.episode === 11 && chase && seen) speed *= sight(seen, e) < -0.18 ? 1.26 : 0.87
+    const step = dt * speed * (1 + n * 0.042)
     const scale = Math.min(1, step / Math.max(0.001, len(e, b)))
     const dx = (b.x - e.x) * scale,
       dz = (b.z - e.z) * scale
@@ -868,6 +892,7 @@ export class Game {
       t: this.time,
       elapsed: this.elapsed,
       tapes: this.tapes,
+      wipeAt: this.wipeAt,
       deaths: this.deaths,
     }
   }

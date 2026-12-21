@@ -62,6 +62,8 @@ export class Sound {
     this.shoe = null
   }
   stopMovement() {
+    this.pant?.stop()
+    this.pant = null
     this.stopShoes()
     this.footing.tracks.clear()
     this.roars.forEach((_, i) => stopRoar(this, i))
@@ -165,7 +167,7 @@ export class Sound {
     this.field?.reset()
     this.volume()
     this.jumps = this.landings = 0
-    this.air = 0
+    this.listenerId = null
     this.glare = []
     this.clueUntil = 0
     this.index = idx
@@ -338,22 +340,28 @@ export class Sound {
       this.duck = duck
       this.bed.gain.setTargetAtTime(duck, this.ctx.currentTime, duck < 1 ? 0.09 : 0.55)
     }
+    if (this.listenerId !== p.id) {
+      this.listenerId = p.id
+      this.jumps = p.jumps || 0
+      this.landings = p.landings || 0
+      this.pant?.stop()
+      this.pant = null
+    }
     if (this.jumps !== (p.jumps || 0)) {
       this.jumps = p.jumps || 0
       this.stopShoes()
       this.play('step', 0.43, 1.42, 0, 0, 0.086, true, true)
-      this.play('ghost', 0.29, 1.13, 0, 0, 0.38, true, true)
     }
     if (this.landings !== (p.landings || 0)) {
       this.landings = p.landings || 0
       this.play(map.idx === 2 ? 'water' : 'step', 0.76, 0.71, 0, 0, 0.154, true, true)
-      this.play('smack', 0.3, 0.96, 0, 0, 0.2, true, true)
     }
-    const dt = Math.min(0.14, Math.max(0, t - (this.previous ?? t)))
-    this.previous = t
-    this.air = Math.min(1, Math.max(0, this.air + dt * (p.gait === 3 && travel !== 0 ? 0.28 : -0.14)))
-    if (this.air > 0.21 && due('pant', 1.78 - this.air * 0.87)) {
-      this.play('breath', 0.66 * this.air, 1, 0, 0, 0.87, false, true)
+    // Only the stamina lockout after an empty bar warrants audible recovery.
+    if (!p.tired || p.stamina <= 0 || p.chased || p.lift > 0 || p.gait === 3) {
+      this.pant?.stop()
+      this.pant = null
+    } else if (!this.pant) {
+      this.pant = this.play('breath', 0.52, 0.94, 0, 0, 2.12, true, true)
     }
   }
   frame(map, p, state, t, travel) {
@@ -389,6 +397,14 @@ export class Sound {
       }
     }
     this.actionSound(map, p, t, due, state.s, travel)
+    const route = state.s.escape
+    if (route && map.episode === 2 && route.step < 3 && due('ripple', 2.6)) {
+      const source = map.items.find((o) => o.n === [2, 3, 1][route.step])
+      if (source) playAt('water', source, 0.74, 0.85)
+    }
+    if (route && map.episode === 6 && route.step === 1 && t % 9 >= 5 && due('pipePressure', 2))
+      this.play('hiss', 0.28, 0.8, 0, 0, 1.9)
+
     const reply = state.s.field.reply
     if (map.idx === 7 && reply) {
       const beat = knockAt(reply, t)

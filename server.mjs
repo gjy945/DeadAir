@@ -201,7 +201,15 @@ export function serve(port = 1717, host = '0.0.0.0') {
         room = {
           clients,
           emit,
-          game: new Game({ level: m.level, tapes: m.tapes, save: m.save, code, solo: !!m.solo, emit }),
+          game: new Game({
+            crossroads: m.crossroads === true,
+            level: m.level,
+            tapes: m.tapes,
+            save: m.save,
+            code,
+            solo: !!m.solo,
+            emit,
+          }),
         }
         rooms.set(code, room)
       } else if (m.type === 'join') {

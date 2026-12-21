@@ -103,3 +103,46 @@ test('桌面版以本机窗口来源加入网卡地址上的房间，拒绝外�
   const [reason] = await once(other, 'close')
   assert.equal(reason, 1008)
 })
+
+test('四客户端同步遗物、死亡、禁止救援、团灭和重生', async (t) => {
+  const { lose } = await import('../src/phenomena.mjs')
+  const { connect, rooms } = await fixture(t)
+  const a = await connect({ type: 'create', crossroads: true })
+  const { code } = await a.wait((m) => m.type === 'state')
+  const clients = [a]
+  for (let j = 0; j < 3; j++) clients.push(await connect({ type: 'join', code }))
+  a.tx('start')
+  for (const c of clients) {
+    await c.wait((m) => m.phase === 'play')
+    c.tx('ready')
+  }
+  await a.wait((m) => m.players?.every((p) => p.ready))
+  const g = rooms.get(code).game
+  const victim = g.players[0]
+  victim.bag[8] = 'flare'
+  victim.immune = 0
+  lose(g, victim, '遇难')
+  for (const c of clients) {
+    const snap = await c.wait((m) => m.s?.drops?.length === 1)
+    assert.ok(snap.players[0].spectator && snap.s.escape)
+    assert.equal(snap.s.drops[0].kind, 'flare')
+    assert.equal(snap.s.remains.length, 1)
+  }
+  clients[1].tx('use', { rescue: victim.id })
+  await clients[1].wait((m) => m.t > 0.4)
+  assert.ok(victim.spectator)
+  for (const p of g.players.slice(1)) {
+    p.immune = 0
+    lose(g, p, '遇难')
+  }
+  await Promise.all(
+    clients.map(async (c) => {
+      const dead = await c.wait((m) => m.wipeAt > 0)
+      assert.ok(dead.players.every((p) => p.spectator))
+      const live = await c.wait((m) => m.t >= dead.wipeAt && !m.wipeAt)
+      assert.ok(live.players.every((p) => !p.spectator && !p.out))
+      assert.equal(live.players[0].bag[8], 'flare')
+      assert.equal(live.s.drops.length + live.s.remains.length, 0)
+    }),
+  )
+})

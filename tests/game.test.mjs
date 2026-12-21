@@ -92,7 +92,7 @@ test('倒计时到期和错序会复位，解锁前允许重试', () => {
   assert.equal(g.state.done.length, 0)
   assert.ok(g.state.warning > 0)
 })
-test('飞蛾追光、肢团伸臂、靠近捕获、队友救援和自动恢复', () => {
+test('飞蛾追光、肢团伸臂、靠近捕获、不可救援和团灭恢复', () => {
   const g = start(7, 2),
     [p, q] = g.players
   g.sleep = 0
@@ -115,19 +115,13 @@ test('飞蛾追光、肢团伸臂、靠近捕获、队友救援和自动恢复',
   input(g, p, 'keys', { yaw: Math.PI })
   input(g, q, 'keys', { yaw: Math.PI })
   step(g, 15)
-  assert.ok(p.down > 0)
+  assert.ok(p.out && p.spectator)
   assert.equal(g.deaths, 1)
-  input(g, q, 'use')
-  assert.equal(p.down, 0)
-  assert.ok(p.immune)
+  input(g, q, 'use', { rescue: p.id })
+  assert.ok(p.out && !p.immune)
   g.drop(q.id)
-  g.sleep = 0
-  p.immune = 0
-  Object.assign(g.enemy, { x: p.x, z: p.z - 0.3 })
-  step(g, 15)
-  assert.ok(p.down > 0)
   step(g, 130)
-  assert.equal(p.down, 0)
+  assert.ok(!p.out && !p.spectator && p.immune)
   assert.ok(len(g.map.spawn, p) < 1)
 })
 test('房主移交、满员、掉线不阻塞出口和重新集结', () => {

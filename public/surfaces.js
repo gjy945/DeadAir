@@ -463,6 +463,8 @@ uniform vec4 practicals[5];
 uniform float keyPower,throwShadow,scoutPower,autoLamp;
 uniform vec3 autoSource,autoDir;
 uniform vec3 fog, aim;
+uniform float mistDensity;
+uniform vec4 crossing;
 uniform vec3 peers[3],rays[3];
 uniform int beamCount;
 uniform float clock, flash, sceneLight, exposure, mean, alarm, wet, flicker, grain, emergency, roomHeight;
@@ -1429,6 +1431,20 @@ void main(){
     }
     color*=(.89+.27*dirt)*mix(vec3(1.),vec3(.461,.414,.33),smearMask*.82);
   }
+  if(crossing.z>.5&&level==2&&kind==1){
+    float rho=length(pos.xz-crossing.xy);
+    float crest=fract(rho*.74-clock*.64);
+    color+=vec3(.047,.11,.12)*smoothstep(.83,.98,crest)*(1.-smoothstep(.7,6.,rho));
+  }
+  if(crossing.w>.5){
+    if(level==4)color=color*vec3(.91,.62,.61)+vec3(.12,.02,.012);
+    if(level==6)color+=vec3(.085,.042,.015)*(1.-smoothstep(.2,2.8,pos.y));
+    if(level==8){
+      float offset=pos.x-29.9-21.*sin(clock*3.14159/3.);
+      float cone=1.-smoothstep(.1,2.8,abs(offset+pos.y*.45));
+      color+=vec3(.63,.52,.38)*cone;
+    }
+  }
   color+=shaftLight;
   color*=exposure;
   if(level!=2 && kind!=4){
@@ -1449,7 +1465,7 @@ void main(){
   }
   color=clamp(color,0.,1.28);
   color=mix(color,1.-.21*exp(-max(color-.79,vec3(0.))*4.76),step(.79,color));
-  float distanceFog=1.-exp(-d*d*(level==2?.00052:level==8?.00054:.00089));
+  float distanceFog=1.-exp(-d*d*mistDensity*mistDensity);
   // 展厅长视线保留远处轮廓。末层回声的可见距离继续独立控制。
   bool hall=level==2||level==8;
   float reach=level==9?0.:cinema*(hall?23.:8.);

@@ -11,7 +11,8 @@ import { inspect } from './afterimage.js'
 import { recording, sequence } from './story.js'
 import { kitMarkup, bindKit } from './kit.js'
 import { focusItem } from './supplies.js'
-import { episodes, levels, layout, rescueCandidate } from './levels.js'
+import { escapeHint } from './escape.js'
+import { episodes, levels, layout } from './levels.js'
 import { installBench, keymap } from './bench-view.js'
 import { safety, warnings } from './night.js'
 import { record, fieldState } from './districts.js'
@@ -109,6 +110,7 @@ function remember(m, force = false) {
     v.done,
     v.anchor,
     v.kit,
+    v.escape,
     v.redial,
     v.field,
     v.power,
@@ -771,6 +773,7 @@ function connect(type, solo, level, continuing = false) {
       send(type, {
         name: log.name,
         sync: 1,
+        crossroads: !preview && (!continuing || log.save?.escape != null),
         radio: true,
         solo,
         level,
@@ -949,6 +952,7 @@ async function loadFloor(idx, q) {
       (preview
         ? map.zones[preview.stage].task.why + '<br>' + (safety[idx] || '')
         : l.subtitle + '<br>' + (safety[idx] ?? l.intro + '<br>' + l.mission)) +
+      (state.s.escape ? '<br>应急路线　' + esc(escapeHint(map, state.s)) + '　按住 Tab 查图。' : '') +
       '</p><button id="enter" disabled>读带中</button></article>',
     null,
     home,
@@ -1381,11 +1385,9 @@ document.addEventListener('keydown', (e) => {
     }
     if (key === 'KeyF') {
       sendKeys()
-      const friend = rescueCandidate(map, state.players, player)
       const item = focusItem(map, player, state.s)
-      if (friend) send('use', { rescue: friend.id })
-      else if (item) send('pick', { pick: item.id })
-      else send('use')
+      if (item) send('pick', { pick: item.id })
+      else send('use', { classic: e.shiftKey })
     }
     if (key === 'KeyJ' && state.s.redial != null) send('redial', { id: state.s.redial })
     if (key === 'KeyZ') send('ping')

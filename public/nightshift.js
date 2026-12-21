@@ -116,10 +116,11 @@ export function sideHint(map, s) {
       ? '遮光完成，沿中间过道去北门。'
       : s.done.length === 2
         ? '两份验收单齐了。回南侧总闸落帘。'
-        : '找两扇不透光的黑窗，按 F 查验。已验 ' + s.done.length + ' / 2'
+        : '黑窗前按 F，或站远些用手电照住验收章。已验 ' + s.done.length + ' / 2'
   if (s.open) return '门已解锁，去北侧装卸口。'
   const n = s.done.filter((i) => i >= 4).length
-  if (n === 2) return s.blackout > 0 ? '停电了！在北门按 F 拉闸。' : '两路已接通。去北门，断电时拉闸。'
+  if (n === 2)
+    return s.blackout > 0 ? '停电了！去北门按 F，或分头守住两盏灯。' : '两路已接通。去北门，断电时拉闸。'
   return (
     '应急灯 ' +
     n +

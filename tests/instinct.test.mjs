@@ -248,16 +248,16 @@ test('旧警报不会把远处实体移到近处，十层均服从每步最大�
   }
 })
 
-test('多人捕获后先走开，救援者靠近不会立刻受到同一只追兵的第二次扑击', () => {
+test('多人捕获后先走开，拾取遗物时不会立刻受到同一只追兵的第二次扑击', () => {
   const { g, e, p } = room(0, 2)
   const q = g.players[1]
   Object.assign(e, { x: p.x, z: p.z - 0.45, yaw: 0 })
   Object.assign(q, { x: p.x + 0.64, z: p.z })
   tick(g)
-  assert.ok(p.down && g.brain.withdraw)
+  assert.ok(p.spectator && g.brain.withdraw)
   const at = { ...e }
   g.input(q, { type: 'use', rescue: p.id, level: 0 })
-  assert.equal(p.down, 0)
+  assert.ok(p.spectator)
   for (let i = 0; i < 160; i++) {
     const prev = { ...e }
     tick(g)
@@ -266,7 +266,7 @@ test('多人捕获后先走开，救援者靠近不会立刻受到同一只追�
   }
   assert.ok(len(e, at) > 3)
   tick(g, 155)
-  assert.equal(g.brain.withdraw, null)
+  assert.ok(!g.brain.withdraw)
 })
 
 test('线影和猎犬看到正面目标的首个模拟步就开口并直追，不等旧路或叫声结束', () => {

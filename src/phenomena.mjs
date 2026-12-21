@@ -1,3 +1,4 @@
+import { casualty } from './casualties.mjs'
 import { point, tile, len, clear } from '../public/levels.js'
 import { lanePosition, carAt, phaseAt, waterDepth } from '../public/features.js'
 import { threatPresent, areaAlert, vanishStage } from '../public/layers.js'
@@ -105,7 +106,8 @@ export function useFeature(g, p) {
 export function lose(g, p, text, sfx = 'alarm') {
   if (p.down || p.out || p.immune > 0 || p.hidden != null) return false
   delete p.action
-  p.down = g.players.some((q) => q !== p && q.ready && !q.out && !q.down) ? 14 : 4
+  if (g.solo) p.down = 4
+  else casualty(g, p)
   p.light = false
   p.gait = 0
   p.strain = 0
@@ -168,7 +170,13 @@ export function signals(g) {
   if (g.state.beacon?.end <= g.time) delete g.state.beacon
   if (g.idx === 3) vehicle(g)
   if (g.state.recordPlayer?.until < g.time) g.state.recordPlayer = null
-  const active = threatPresent(g.idx, g.state.stage)
+  // Keep the basin quiet while following the ripple route. Opening the old
+  // pressure locks wakes the submerged pursuit on the long route.
+  const quiet =
+    g.state.escape &&
+    g.state.stage < 0 &&
+    ((g.idx === 2 && !g.state.done.length) || (g.idx === 0 && g.time < 32))
+  const active = !quiet && threatPresent(g.idx, g.state.stage)
   if (!active) {
     g.enemy.active = false
     g.enemy.mode = 'gone'

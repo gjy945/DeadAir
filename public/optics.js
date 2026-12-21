@@ -51,7 +51,8 @@ const fragmentShader = `
 varying vec2 st;
 uniform sampler2D frame,zBuffer,bloom,metered;
 uniform vec2 pixel,frustum;
-uniform float clipNear,clipFar,clock,tape,panic,roll,pressure;
+uniform float clipNear,clipFar,clock,tape,panic,roll,pressure,emulsion;
+uniform vec4 stock;
 uniform vec2 smear;
 uniform float blackout,echoGhost,sonar,focus,reveal,strain,seam,rewind;
 uniform int taps;
@@ -199,7 +200,7 @@ void main(){
     halo+=texture2D(bloom,uv+dir*pixel*dist).rgb*.072;
     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
   }
-  value+=halo*(lobby?vec3(.135)*(1.-value):(.158+.033*tape)*(1.-value));
+  value+=stock.z*halo*(lobby?vec3(.135)*(1.-value):(.158+.033*tape)*(1.-value));
   // 高光在感光面溢出，沿读出方向拖色。低亮度区域保留原来的黑位。
   if(tape>.5 && !lobby){
     vec3 bleed=texture2D(bloom,uv-vec2(pixel.x*16.,0.)).rgb*.62+
@@ -232,8 +233,9 @@ void main(){
     vec3 drag=(texture2D(frame,uv-offset).rgb+texture2D(frame,uv+offset).rgb)*.5;
     value=mix(value,drag,.27*edgeStress);
   }
-  value*=1.-(lobby?.055:.073+.026*tape)*r-.093*smoothstep(.6,2.,r)-.235*edgeStress;
-  value+=noise*(.011+tape*(.017+dark*.036))+tape*clump*.022;
+  value=(value-.34)*stock.x+.34+stock.y*(1.-smoothstep(.0,.34,value));
+  value*=1.-stock.w*(lobby?.055:.073+.026*tape)*r-.093*smoothstep(.6,2.,r)-.235*edgeStress;
+  value+=emulsion*(noise*(.011+tape*(.017+dark*.036))+tape*clump*.022);
   value+=tape*vec3(dye,-dye*.4,dye*.87)*(.009+.024*dark);
   value+=tape*((rowNoise-.5)*.012+tear*clump*.096);
   value*=1.-tape*(lobby?.006:.009)*mod(scan,2.);
@@ -327,6 +329,8 @@ export class Optics {
       seam: { value: 0 },
       rewind: { value: 0 },
       tape: { value: 1 },
+      stock: { value: new T.Vector4(1, 0, 1, 1) },
+      emulsion: { value: 1 },
       panic: { value: 0 },
       pressure: { value: 0 },
       roll: { value: 0 },
@@ -357,6 +361,11 @@ export class Optics {
     u.lobby.value = !!scene.userData.lobby
     u.echoGhost.value = motion.echo || 0
     u.blackout.value = +!!motion.dark
+    const stock = scene.userData.stock
+    if (stock) {
+      u.stock.value.fromArray(stock, 2)
+      u.emulsion.value = stock[6]
+    }
     u.sonar.value = +!!motion.sonar
     u.focus.value = +!!opt.focus
     u.strain.value = motion.intensity || 0

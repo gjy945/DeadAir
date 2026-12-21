@@ -110,14 +110,6 @@ export class Expedition {
         const yaw = face(q)
         send(p, 'keys', { yaw: aim, fwd: Math.cos(yaw - aim), side: -Math.sin(yaw - aim), low, run })
       }
-      const save = players.find((q) => q.down && len(p, q) < 2.2 && clear(map, p, q))
-      if (save && t >= a.act) {
-        still(face(save))
-        send(p, 'use', { rescue: save.id })
-        this.mends++
-        a.act = t + 0.28
-        continue
-      }
       let o = s.open && map.hatch && p.backstage ? map.hatch : this.choice
       if (z && !p.visitor && !frame.solo) {
         const missing = f.used.find((k) => unmask(p, k))

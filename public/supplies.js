@@ -56,13 +56,15 @@ export function focusItem(map, p, s) {
   const score = (o) =>
     sight(p, o) + 0.88 * Math.cos((p.pitch || 0) + Math.atan2(p.low ? 0.48 : 0.89, len(p, o)))
   return supplies(map)
+    .concat(s.drops || [])
     .filter(
       (a) =>
-        available(p, a, s.stage) &&
+        (a.owner != null || available(p, a, s.stage)) &&
         len(a, p) < (a.id === 0 ? 2.65 : 2.15) &&
         sight(p, a) > 0.63 &&
         clear(map, p, a) &&
-        (a.zone < 0 ||
+        (a.owner != null ||
+          a.zone < 0 ||
           p.pitch < -0.32 ||
           (a.kind === 'lamp' && map.idx === 4 && s.stage === 0 && !p.bag.includes('lamp'))),
     )

@@ -1,4 +1,5 @@
 // 四个独立浏览器上下文使用同一个局域网服务。只预置选关解锁标记，进房后一律走真人输入通路。
+import { lose } from '../src/phenomena.mjs'
 import { chromium } from 'playwright-core'
 import { once } from 'node:events'
 import { mkdir } from 'node:fs/promises'
@@ -7,7 +8,7 @@ import assert from 'node:assert/strict'
 import { serve } from '../server.mjs'
 import { chrome, card, rendererFlags } from './graphics.mjs'
 import { layers } from '../public/layers.js'
-import {episodes} from '../public/levels.js'
+import { episodes } from '../public/levels.js'
 const { server, wss, rooms } = serve(0, '127.0.0.1')
 await once(server, 'listening')
 const origin = 'http://127.0.0.1:' + server.address().port + '/'
@@ -115,7 +116,7 @@ try {
   const links = await a.locator('.sourceList a').evaluateAll((tags) => tags.map((e) => e.href))
   assert.deepEqual(
     links,
-    episodes.flatMap(({layer:v}) => [v.source, v.publicForum, v.forum]),
+    episodes.flatMap(({ layer: v }) => [v.source, v.publicForum, v.forum]),
   )
   await pause(310)
   await take(a, 'forum')
@@ -134,14 +135,14 @@ try {
   await wait(() => game.players.length === 4, '组队')
   await a.getByText('夜班员', { exact: true }).waitFor()
   await take(a, 'roster')
-  game.sleep=120
-  game.nextOmen=120
+  game.sleep = 120
+  game.nextOmen = 120
   await click(a, 'go')
   await Promise.all([a, ...others].map(enter))
   await wait(() => game.players.every((p) => p.ready), '读带')
   assert.equal(game.idx, 4)
-  for(const q of game.players)q.immune=90
-  for(const actor of [game,...game.echoes])actor.sleep=120
+  for (const q of game.players) q.immune = 90
+  for (const actor of [game, ...game.echoes]) actor.sleep = 120
   console.log('四浏览器已同时读入', layers[game.idx].label, await a.evaluate(card))
   await a.keyboard.press('f')
   await wait(() => game.players[0].bag[0] === 'lamp', '拾取手电')
@@ -180,7 +181,7 @@ try {
     others.map((p) => p.waitForFunction(() => document.querySelector('#party').innerText.includes('目击'))),
   )
   foe.z -= 1
-  foe.yaw=0
+  foe.yaw = 0
   assert.ok(Math.abs(last.z - foe.z) > 0.9)
   // 让它先锁住房主，另两名测试队员暂时处于复活保护，避免在按键前已经贴脸出手。
   for (const q of game.players) q.immune = q === host ? 0 : 30
@@ -194,22 +195,17 @@ try {
   await a.waitForFunction(() => document.querySelector('#party').innerText.includes('老魏引开'))
   await take(a, 'cover')
   for (const q of game.players) q.immune = 30
-  Object.assign(patient, { x: host.x + 0.5, z: host.z, down: 12 })
-  await a.waitForFunction(
-    () =>
-      document.querySelector('#party').innerText.includes('救援') &&
-      document.querySelector('#verb').innerText.includes('救援'),
-  )
-  assert.ok(!(await a.locator('body').innerText()).includes('标记了当前位置'))
-  await take(a, 'rescue')
-  await a.keyboard.press('f')
-  await wait(() => !patient.down && patient.immune > 0 && patient.immune < 6, '拉起队友')
-  console.log('四端同步目击位置、敲击转移、倒地提示、按键救援通过')
-  // 用缩短的倒地倒计时隔离观战逻辑，切换镜头仍然使用键盘。
+  Object.assign(patient, { x: host.x + 0.5, z: host.z, immune: 0 })
+  patient.bag[2] = 'bar'
+  lose(game, patient, '遇难')
+  await a.waitForFunction(() => document.querySelector('#party').innerText.includes('有遗物'))
+  assert.ok(patient.spectator && !patient.bag[2])
+  assert.ok(!(await a.locator('body').innerText()).includes('救援'))
+  await take(a, 'remains')
   const fallen = game.players[0]
-  for (const q of game.players) Object.assign(q, { immune: 30, down: 0 })
-  fallen.down = 0.18
-  await wait(() => fallen.spectator, '救援超时')
+  fallen.immune = 0
+  lose(game, fallen, '遇难')
+  assert.ok(fallen.spectator)
   const target = () => a.locator('#status').innerText()
   await a.waitForFunction(() => document.querySelector('#status').innerText.includes('观战'))
   const original = await target()

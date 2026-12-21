@@ -36,7 +36,7 @@ export function firstPerson(scene, tex, shadow, lantern, cast) {
     const g = p.gesture,
       progress = g ? Math.min(1, Math.max(0, (t - g.at) / g.duration)) : 0
     const arc = g ? Math.sin(Math.PI * progress) : 0
-    const use = g && ['use', 'phone', 'rescue', 'pick'].includes(g.kind)
+    const use = g && ['use', 'phone', 'pick'].includes(g.kind)
     const eat = g && ['water', 'bar'].includes(g.kind)
     const toss = g && ['clicker', 'flare'].includes(g.kind)
     const kind = eat ? g.held : p.bag?.[p.slot]

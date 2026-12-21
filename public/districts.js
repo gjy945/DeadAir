@@ -306,10 +306,15 @@ export function record(state, id = state.host) {
   const { used } = field
   return {
     rev: 4,
+    ...(s.escape ? { escape: s.escape.step } : {}),
     ...(s.redial != null ? { redial: s.redial } : {}),
     kit: state.players
       ?.filter((p) => p.id === id)
-      .map(({ bag, slot, taken }) => ({ bag: bag?.slice(), slot, taken }))[0],
+      .map(({ bag, slot, taken, spectator }) => {
+        const copy = bag?.slice()
+        if (spectator && copy) for (const o of s.drops || []) if (o.owner === id) copy[o.slot] = o.kind
+        return { bag: copy, slot, taken }
+      })[0],
     waiting: s.waiting,
     charge: Math.max(0, (s.charge || 0) - t),
     doors: s.doors,

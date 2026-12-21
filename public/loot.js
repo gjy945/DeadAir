@@ -1,3 +1,4 @@
+import { floorAt } from './aftermath.js'
 import { contactShade } from './grounding.js'
 import * as T from './vendor/three.module.min.js'
 import { supplies, available } from './supplies.js'
@@ -113,6 +114,7 @@ export function furnish(scene, map, hand = false, lantern) {
       box(brass, 0.26, 0.071, 0.012, 0, 0.175, 0.15)
       box(glow, 0.065, 0.014, 0.013, 0, 0.49, 0.158)
     }
+    const pedestal = root.children.length
     if (o.kind === 'lamp') {
       // 同一盏旧巡检灯。玻璃朝局部 +Z，提梁中心距底座 10.4 厘米。
       const model = lantern.clone()
@@ -263,7 +265,11 @@ export function furnish(scene, map, hand = false, lantern) {
       part(new T.TorusGeometry(0.026, 0.005, 10, 24), metal, 0, 0.696, -0.081)
       tube(brass, 0.013, 0.015, 0.02, 0.688)
     }
-    if (o.kind !== 'lamp') packParts(root)
+    const product = new T.Group()
+    product.add(...root.children.slice(pedestal))
+    if (o.kind !== 'lamp') packParts(product)
+    if (hand) root.add(...product.children.slice())
+    else root.add(product)
     if (hand) {
       root.visible = false
       root.rotation.y = 0
@@ -282,14 +288,32 @@ export function furnish(scene, map, hand = false, lantern) {
         root.position.set(-0.015, 0.017, -0.022)
       }
     }
-    return { root, o }
+    return { root, o, product }
   })
   if (hand)
     return (kind, light) => {
       glow.emissiveIntensity = light ? 1.1 : 0.04
       for (const { o, root } of props) root.visible = o.kind === kind
     }
+  const lost = new Map()
   return (p, s, t) => {
+    const items = s.drops || []
+    for (const [id, obj] of lost)
+      if (!items.some((item) => item.id === id)) {
+        obj.removeFromParent()
+        lost.delete(id)
+      }
+    for (const o of items) {
+      if (!lost.has(o.id)) {
+        const obj = props.find((p) => p.o.kind === o.kind).product.clone()
+        obj.name = 'salvage'
+        obj.position.set(o.x, floorAt(map, o) - 0.545, o.z)
+        obj.rotation.y = o.slot * 2.4
+        scene.add(obj)
+        lost.set(o.id, obj)
+      }
+      lost.get(o.id).visible = len(p, o) < 30
+    }
     glow.emissiveIntensity = 0.59 + 0.25 * Math.sin(t * 3)
     for (const { root, o } of props) root.visible = available(p, o, s.stage) && len(p, o) < 22
   }

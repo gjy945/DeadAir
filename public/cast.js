@@ -141,16 +141,16 @@ export function importedEnemy(map, variant = 0) {
   root.userData.species = role
   const { find, bend, restore } = articulation(bones)
   const head = find(/^(head_|mixamorig_?Head_|CATRigHub002|Bone005)/i) || model
-  const legs = [
-    find(/^(CATRigLLeg1_|ThighL_|mixamorigLeftUpLeg|L_leg_0)/),
-    find(/^(CATRigRLeg1_|ThighR_|mixamorigRightUpLeg|R_leg_0)/),
-  ]
-  const arms = [
-    find(/^(Upper_?ArmL_|mixamorigLeftArm_|L_arm_)/),
-    find(/^(Upper_?ArmR_|mixamorigRightArm_|R_arm_)/),
-  ]
+  // Some source rigs keep Blender's .L suffix, others use CAT or Mixamo names.
+  const pair = (pattern) =>
+    ['L', 'R'].map((side) =>
+      find(new RegExp(pattern.replaceAll('@', side).replaceAll('~', side === 'L' ? 'Left' : 'Right'), 'i')),
+    )
+  const legs = pair('^(CATRig@Leg1_|Thigh[.]?@_|mixamorig[:_]?~UpLeg|@_leg_0)')
+  const knees = pair('^(CATRig@Leg2_|Shin[.]?@_|mixamorig[:_]?~Leg_|@_knee_)')
+  const arms = pair('^(CATRig@Arm1_|Upper[ _]?Arm[.]?@_|mixamorig[:_]?~Arm_|@_arm_)')
   const feet = bones.filter((b) =>
-    /^(CATRig[LR]LegAnkle|Foot[LR]_|[LR]_foot_|mixamorig_?(Left|Right)Foot_|Hand[LR]_)/.test(b.name),
+    /^(CATRig[LR]LegAnkle|Foot[.]?[LR]_|[LR]_foot_|mixamorig[:_]?(Left|Right)Foot_|Hand[.]?[LR]_)/.test(b.name),
   )
   const wings = []
   if (id === 7) {
@@ -189,17 +189,26 @@ export function importedEnemy(map, variant = 0) {
   let phase = variant * 1.73,
     lastX,
     lastZ,
-    pace = 0
-  function update(p, t, dt, side = 0) {
+    pace = 0,
+    side = 0,
+    speedMps = 0,
+    running = 0
+  function update(p, t, dt, cover = 0, position = p) {
     const hunt = p.mode === 'hunt',
       still = p.intent === 'curtain'
-    const d = lastX == null ? 0 : Math.hypot(p.x - lastX, p.z - lastZ)
-    lastX = p.x
-    lastZ = p.z
-    const speed = d > 1 ? 0 : Math.min(1, d / Math.max(0.001, dt * 1.65))
-    pace += (speed - pace) * (1 - Math.exp(-dt * 14))
+    const d = lastX == null ? 0 : Math.hypot(position.x - lastX, position.z - lastZ)
+    lastX = position.x
+    lastZ = position.z
+    const blend = 1 - Math.exp(-dt * 11)
+    side += (cover - side) * blend
+    speedMps += ((d > 1 ? 0 : Math.min(8, d / Math.max(0.001, dt))) - speedMps) * blend
+    pace += (Math.min(1, speedMps / 1.18) - pace) * blend
+    running += (T.MathUtils.smoothstep(speedMps, 2.25, 4.8) - running) * blend
     if (still && (!mask || mask.position.y > 0)) return
-    phase += Math.min(0.26, d) * (id === 1 ? 5.25 : 4.2)
+    // The displayed body moves every render frame, while network coordinates arrive in packets.
+    // Smooth the stride frequency and carry phase through walk/run transitions.
+    phase +=
+      Math.min(dt, 0.1) * Math.min(18, (speedMps * Math.PI) / ((id === 1 ? 0.56 : 0.71) + running * 0.27))
     const stride = Math.sin(phase) * pace,
       breath = Math.sin(t * 2.8 + variant)
     restore()
@@ -209,9 +218,9 @@ export function importedEnemy(map, variant = 0) {
       mixer.update(dt * (hunt ? 1.33 : 1) * (id === 5 ? Math.max(0.08, pace) : 1))
       model.position.copy(origin)
     }
-    pivot.position.y = 0.009 * breath + Math.abs(stride) * 0.033
-    pivot.rotation.z = side * 0.064 + stride * 0.028
-    pivot.rotation.x = p.impact ? 0.24 : hunt ? 0.045 : 0
+    pivot.position.y = 0.006 * breath + stride * stride * 0.019
+    pivot.rotation.z = side * 0.044 + stride * 0.019
+    pivot.rotation.x = p.impact ? 0.24 : running * 0.065
     if (head.isBone) {
       bend(head, 0.047 * breath + (p.intent === 'flinch' ? -0.44 : 0))
       bend(head, 0.08 * Math.sin(t * 1.7) + side * 0.21, 1)
@@ -219,7 +228,10 @@ export function importedEnemy(map, variant = 0) {
     if ([0, 1, 4, 6, 10, 11].includes(id)) {
       for (let i = 0; i < 2; i++) {
         const sign = i ? -1 : 1
-        bend(legs[i], sign * stride * (hunt ? 0.6 : 0.39))
+        const swing = Math.max(0, Math.cos(phase) * sign) * pace
+        const flex = swing * swing * (0.42 + 0.48 * running)
+        bend(legs[i], sign * stride * (0.38 + 0.21 * running) - flex * 0.44)
+        bend(knees[i], flex)
         if (id === 6 || id === 11) bend(arms[i], -sign * 1.25, 2)
         bend(arms[i], -sign * stride * (id === 1 ? 0.65 : 0.34) - (p.reach || 0) * 0.96)
       }

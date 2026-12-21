@@ -1,3 +1,4 @@
+import { escapeHint, shortcut } from './escape.js'
 import { guide, clue } from './guidance.js'
 import { lineCaption } from './relay.js'
 import { reason, recording, waveform } from './story.js'
@@ -141,6 +142,10 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
                 : o.s === 'D'
                   ? ['带', '#295468']
                   : [o.kind === 'field' ? o.site + 1 : o.n, palette.red]
+      if (shortcut(map, s, o)) {
+        symbol(g, x(o.i), y(o.j), r, '出', palette.cyan)
+        continue
+      }
       if (o.id === s.redial || (o.id === s.ringback?.id && s.ringback.end > state.t)) {
         symbol(g, x(o.i), y(o.j), r, '☎', o.id === s.redial ? palette.cyan : palette.red)
         continue
@@ -178,6 +183,11 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
   if (full && s.open) {
     symbol(g, x(map.exit.i), y(map.exit.j), 21, map.hatch ? '梯' : '出', palette.cyan)
     if (map.hatch) symbol(g, x(map.hatch.i), y(map.hatch.j), 18, '闩', palette.cyan)
+  }
+  for (const body of s.remains || []) {
+    if (!full && loc(map, body) !== current) continue
+    const left = s.drops.filter((item) => item.owner === body.id).length
+    symbol(g, x(body.x / CELL - 0.5), y(body.z / CELL - 0.5), r, left ? '物' : '×', palette.red)
   }
   for (const q of state.s.pings) {
     if (q.danger) {
@@ -253,6 +263,7 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
   const tones = recording(map, s)
   guide.sync(map, s)
   readings.unshift(reason(map, s))
+  if (s.escape && !area) readings.unshift('应急路线　' + escapeHint(map, s))
   if (!s.open && (guide.shown || guide.manual)) readings.push(clue(map, s, guide.manual))
   const heading = map.l.type === 'shift' ? map.l.place : full ? '总平面图' : !area ? '进线厅' : area.task.name
   const team = state.solo
@@ -267,15 +278,17 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
             '<div>' +
             esc(q.name) +
             '<em>' +
-            (q.out
-              ? 'OUT'
-              : q.down
-                ? '× ' + Math.ceil(q.down) + 's'
-                : q.chased
-                  ? '被追击'
-                  : q.visitor
-                    ? '—'
-                    : scan || Math.round(len(q, p)) + ' m') +
+            (q.spectator
+              ? '遇难'
+              : q.out
+                ? '已撤离'
+                : q.down
+                  ? '× ' + Math.ceil(q.down) + 's'
+                  : q.chased
+                    ? '被追击'
+                    : q.visitor
+                      ? '—'
+                      : scan || Math.round(len(q, p)) + ' m') +
             '</em></div>'
           )
         })

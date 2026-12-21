@@ -277,15 +277,15 @@ test('Level 35 躲车退到柱子侧面后仍能重算通路和追击目标', ()
   assert.equal(path(map, p, point(90, 70)), null)
 })
 
-test('两人同时在柜子旁施救，后到的请求不能把施救者关进柜子', () => {
+test('柜子旁的旧救援包不能复活队友或误开柜门', () => {
   const g = session(6, 3),
     [a, b, friend] = g.players
   const o = g.map.items.find((o) => o.kind === 'hide' && o.i < g.map.core.w - 1)
   for (const p of g.players) setup(g, o, p)
-  friend.down = 6
+  friend.out = friend.spectator = true
   const use = { level: 6, type: 'use', rescue: friend.id }
   g.input(a, use)
-  assert.equal(friend.down, 0)
+  assert.ok(friend.spectator && friend.out && a.hidden == null)
   g.input(b, use)
   assert.equal(b.hidden, null)
   g.time += 0.3

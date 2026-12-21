@@ -19,7 +19,8 @@ export function inventory(g, p, m) {
     const idx = p.bag.indexOf(null)
     if (idx === -1) return notify('背包已满，按 B 整理。', 'lock')
     p.bag[idx] = o.kind
-    p.taken |= 1 << o.id
+    if (o.owner != null) g.state.drops.splice(g.state.drops.indexOf(o), 1)
+    else p.taken |= 1 << o.id
     return notify(
       products[o.kind][0] +
         '　／　' +

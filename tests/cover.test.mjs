@@ -182,9 +182,9 @@ test('危险标记要瞄准、无遮挡且只保留快照，倒地和追击提�
   g.map.occludes = () => true
   assert.equal(spot(g, p), undefined)
   q.name = '<b>乙'
-  q.down = 12
+  g.state.remains.push({ ...q, at: g.time })
   const lines = crewCues(g.map, p, g.snapshot())
-  assert.match(lines, /救援 &lt;b&gt;乙/)
+  assert.match(lines, /&lt;b&gt;乙 遇难/)
   assert.match(lines, /目击/)
   assert.equal(bearing({ x: 0, z: 0, yaw: 0 }, { x: 2, z: 0 }), '→')
   assert.equal(bearing({ x: 0, z: 0, yaw: Math.PI / 2 }, { x: -2, z: 0 }), '↑')

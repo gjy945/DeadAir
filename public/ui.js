@@ -1,7 +1,8 @@
 import { crewCues } from './crew-cues.js'
 import { focusItem, products } from './supplies.js'
 import { showMap } from './plan.js'
-import { rescueCandidate, len, near } from './levels.js'
+import { shortcut, escapeCue } from './escape.js'
+import { len, near } from './levels.js'
 export const $ = (id) => document.getElementById(id)
 export const pad = (i) => String(i).padStart(2, '0')
 export const left = (i) =>
@@ -62,7 +63,7 @@ export function keys() {
       ['R', '按住对焦阅读'],
       ['Shift', '奔跑'],
       ['Ctrl', '按住蹲行'],
-      ['F', '交互、拾取或救援'],
+      ['F', '交互、拾取物品'],
       ['Q / E', '向左或向右探头'],
       ['B', '背包'],
       ['1 / 2 / 3', '切换快捷栏'],
@@ -122,17 +123,15 @@ function showPockets(p, mode, now) {
 export function hud(map, p, state, chart, capture = false, overview = false, indicators = true, pockets = 1) {
   const o = near(map, p),
     s = state.s
-  const friend = rescueCandidate(map, state.players, p)
   const item = focusItem(map, p, s)
   const thing = item || o || map.features.interact(p)
   const dead = p.down > 0
   const normal = !chart && !dead && !p.out
-  const prompt = friend
-    ? '救援 ' + friend.name
-    : p.hidden != null
+  const prompt =
+    p.hidden != null
       ? '离开铁柜'
       : item
-        ? '拾取 ' + products[item.kind][0]
+        ? (item.owner != null ? '拾取遗物　' : '拾取 ') + products[item.kind][0]
         : o &&
             thing === o &&
             o.kind === 'field' &&
@@ -141,13 +140,11 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
           ? s.field.developed
             ? '查看胸片'
             : '打开配重箱'
-          : thing?.label || (thing ? '交互' : '')
+          : shortcut(map, s, thing)
+            ? '应急撤离　／　Shift + F 原设备'
+            : thing?.label || (thing ? '交互' : '')
   const camera =
-    thing === o &&
-    o?.kind === 'field' &&
-    o.sector === s.stage &&
-    map.zones[s.stage].task.type === 'negative' &&
-    !friend
+    thing === o && o?.kind === 'field' && o.sector === s.stage && map.zones[s.stage].task.type === 'negative'
   const focused = p.action?.kind === 'negative' ? Math.min(1, (state.t - p.action.at) / 1.65) : 0
   const use =
     camera && !s.field.exposed && focused < 1
@@ -158,27 +155,39 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   $('hud').className = p.hidden != null ? 'cabinet' : ''
   show('shutter', p.hidden != null)
   // 取景器只显示录像、物理状态与短暂无线电标记。交班条、床号、密码顺序都留在场景中。
-  show('reticle', p.hidden == null && !p.out && !dead && !chart && (indicators || !!thing || !!friend))
-  $('reticle').className = friend ? 'assist' : thing ? 'contact' : ''
+  show('reticle', p.hidden == null && !p.out && !dead && !chart && (indicators || !!thing))
+  $('reticle').className = thing ? 'contact' : ''
   $('reticle').dataset.target = thing?.s || thing?.kind || ''
   html('party', chart ? '' : crewCues(map, p, state))
   html(
     'counter',
-    map.episode === 10 && !s.open && !chart
-      ? '电芯 ' +
-          s.cells +
-          '　' +
-          (s.blackout
-            ? '复电 ' + Math.ceil(s.blackout)
-            : '断电 ' + Math.max(0, Math.ceil(s.nextCut - state.t))) +
-          ' s'
-      : s.deadline && !chart
-        ? left(Math.max(0, Math.ceil(s.deadline - state.t)))
-        : '',
+    !chart && normal && p.inspection
+      ? '验收 ' + Math.floor(p.inspection.progress * 100) + '%'
+      : !chart && normal && escapeCue(map, s, state.t)
+        ? esc(escapeCue(map, s, state.t))
+        : map.episode === 10 && !s.open && !chart
+          ? '电芯 ' +
+            s.cells +
+            '　' +
+            (s.blackout
+              ? '复电 ' + Math.ceil(s.blackout)
+              : '断电 ' + Math.max(0, Math.ceil(s.nextCut - state.t))) +
+            ' s'
+          : s.deadline && !chart
+            ? left(Math.max(0, Math.ceil(s.deadline - state.t)))
+            : '',
   )
   html(
     'status',
-    dead ? (state.solo ? '信号中断　' : '等待救援　') + pad(Math.ceil(p.down)) : p.out ? 'STANDBY' : '',
+    dead
+      ? '信号中断　' + pad(Math.ceil(p.down))
+      : state.wipeAt
+        ? '全员遇难　／　返回存档点　' + Math.max(0, Math.ceil(state.wipeAt - state.t))
+        : p.spectator
+          ? '已遇难　／　等待队友'
+          : p.out
+            ? '已撤离'
+            : '',
   )
   $('stamina').style.width = 100 * p.stamina + '%'
   $('stamina').style.background = p.chased ? '#ffc474' : p.tired ? '#ec7956' : ''

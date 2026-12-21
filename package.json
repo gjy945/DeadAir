@@ -2,7 +2,7 @@
   "name": "dead-air-exchange",
   "private": true,
   "type": "module",
-  "version": "2.20.0",
+  "version": "2.21.0",
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
@@ -19,6 +19,8 @@
     "check:benches": "node tests/benches.mjs",
     "check:reels": "node tests/reels.mjs",
     "check:comms": "node tests/comms.mjs",
+    "check:casualties": "node tests/aftermath.mjs && node tests/spectate.mjs",
+    "check:stock": "node tests/film-stock.mjs",
     "check:party": "node tests/party.mjs",
     "check:ultra": "node tests/ultra.mjs",
     "check:graphics": "node tests/profile.mjs",

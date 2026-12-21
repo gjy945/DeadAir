@@ -1,3 +1,4 @@
+import { len, sight, clear } from '../public/levels.js'
 import { sideHint } from '../public/nightshift.js'
 import { rememberTarget } from './search.mjs'
 
@@ -14,7 +15,55 @@ export function initShift(g) {
   if (g.map.episode === 10) Object.assign(s, { cells: 0, empty: 1 + (s.nonce % 3), nextCut: 43 })
   if (g.map.episode === 11) s.opaque = pairs[s.nonce % 6]
 }
-export function tickShift(g) {
+// A second way to handle each shift without forcing the group to split up.
+function assistShift(g, dt) {
+  const { state: s, map } = g
+  if (s.open || !g.crossroads) return
+  const players = g.players.filter((p) => p.ready && !p.out && !p.down && p.hidden == null)
+  for (const p of g.players) if (!players.includes(p)) delete p.inspection
+  if (map.episode === 10) {
+    if (!s.blackout || !s.done.includes(4) || !s.done.includes(5)) return
+    const covered = [4, 5].every((n) => {
+      const lamp = map.items.find((o) => o.n === n)
+      return players.some((p) => len(p, lamp) < 3 && clear(map, p, lamp))
+    })
+    if (covered) {
+      s.open = true
+      g.say('两盏应急灯同时接地，北门已解锁。', 'unlock')
+    }
+    return
+  }
+  if (map.episode !== 11) return
+  // Aim a real flashlight at a dark window from across the aisle to read its seal.
+  for (const p of players) {
+    const glass =
+      p.light &&
+      !p.gait &&
+      map.items.find(
+        (o) =>
+          s.opaque.includes(o.n) &&
+          !s.done.includes(o.n) &&
+          len(p, o) > 2.3 &&
+          len(p, o) < 9 &&
+          sight(p, o) > 0.982 &&
+          Math.abs(p.pitch) < 0.3 &&
+          clear(map, p, o),
+      )
+    if (!glass) {
+      delete p.inspection
+      continue
+    }
+    if (p.inspection?.id !== glass.id) p.inspection = { id: glass.id, progress: 0 }
+    p.inspection.progress += dt / 1.4
+    if (p.inspection.progress >= 1) {
+      delete p.inspection
+      s.done.push(glass.n)
+      g.say(p.name + ' 照出了' + glass.label + '的验收章。' + sideHint(map, s), 'tape')
+    }
+  }
+}
+export function tickShift(g, dt) {
+  assistShift(g, dt)
   const s = g.state,
     t = g.time
   if (g.map.episode !== 10 || s.open) return

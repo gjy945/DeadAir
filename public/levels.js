@@ -693,19 +693,6 @@ export function move(map, p, k, dt) {
 }
 export const sight = (p, o) =>
   (-(o.x - p.x) * Math.sin(p.yaw) - (o.z - p.z) * Math.cos(p.yaw)) / Math.max(0.01, len(p, o))
-export function rescueCandidate(map, players, p, id = null) {
-  if (p.hidden != null || p.down || p.out) return
-  return players.find(
-    (q) =>
-      q.id !== p.id &&
-      q.ready &&
-      q.down > 0 &&
-      !q.out &&
-      (id == null || q.id === id) &&
-      len(p, q) < 2.3 &&
-      clear(map, p, q),
-  )
-}
 export function near(map, p) {
   if (p.hidden != null) return map.items[p.hidden]
   return map

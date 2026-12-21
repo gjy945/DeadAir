@@ -1,12 +1,15 @@
-import { near, rescueCandidate } from '../public/levels.js'
+import { shortcut } from '../public/escape.js'
+import { near } from '../public/levels.js'
 import { focusItem } from '../public/supplies.js'
 
 // 网络操作先安排动作，在手接触目标的那一帧再次检查位置、物品和队友状态。
 export function request(g, p, m) {
   if (!['use', 'pick', 'item', 'slot', 'redial', 'knock'].includes(m.type)) return g.input(p, m)
+  if (m.rescue != null) return
   if (g.phase !== 'play' || g.paused || !p.ready || p.down || p.out || m.level !== g.map.episode || p.pending)
     return
   const id = near(g.map, p)?.id
+  if (m.type === 'use' && !shortcut(g.map, g.state, g.map.items[id])) m = { ...m, classic: true }
   let kind = m.type,
     duration = 0.46,
     contact = 0.54
@@ -27,10 +30,6 @@ export function request(g, p, m) {
     if (!kind) return g.input(p, m)
     duration = { lamp: 0.24, water: 1.24, bar: 0.92, clicker: 0.68, flare: 0.68 }[kind]
     contact = kind === 'water' || kind === 'bar' ? 0.72 : 0.54
-  } else if (m.rescue != null) {
-    if (!rescueCandidate(g.map, g.players, p, m.rescue)) return
-    kind = 'rescue'
-    duration = 0.85
   } else {
     const obj = g.map.items[id]
     const type = g.map.zones[obj?.sector]?.task.type
@@ -66,7 +65,6 @@ export function actionTick(g, p) {
   delete p.pending
   if (
     a.m.type === 'use' &&
-    a.m.rescue == null &&
     (a.stage !== g.state.stage ||
       near(g.map, p)?.id !== a.id ||
       (a.id == null && g.map.features.interact(p)?.id !== a.feature))
@@ -76,7 +74,6 @@ export function actionTick(g, p) {
   if (
     a.m.type === 'use' &&
     a.id == null &&
-    a.m.rescue == null &&
     a.wasOpen != null &&
     a.wasOpen !== g.state.doors.includes(g.map.features.list[a.feature].number)
   )

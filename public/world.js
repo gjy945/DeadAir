@@ -1,9 +1,12 @@
+import { stocks } from './film-stock.js'
+import { cycle, shortcut } from './escape.js'
 import { importedEnemy, loadCast, releaseCast, technician } from './cast.js'
 import { fabricGrid } from './patina.js'
 import { slideBody } from './pursuit-space.js'
 import { elevation } from './landing.js'
 import { NearField } from './near-field.js'
 import { firstPerson } from './first-person.js'
+import { aftermath } from './aftermath.js'
 import { furnish } from './loot.js'
 import { statusLight } from './instruments.js'
 import { echoFoot, incidentAt, wave, encounters } from './night.js'
@@ -113,7 +116,7 @@ function model(scene, tex, u, map, variant = 0) {
           clear(map, cam.position, { x: root.position.x + sign * acrossX, z: root.position.z + sign * acrossZ })
         side = Number(ray(1)) - Number(ray(-1))
       }
-      update(p, t, dt, side)
+      update(p, t, dt, side, root.position)
       for (const { foot, patch } of contacts) {
         foot.getWorldPosition(patch.position)
         root.worldToLocal(patch.position)
@@ -282,7 +285,8 @@ export class World {
     const fog = new T.Color(...env.fog).convertSRGBToLinear()
     scene.background = fog
     scene.userData.occlusion = idx === 7
-    scene.fog = new T.FogExp2(fog, idx === 0 ? 0.032 : 0.036)
+    const stock = (scene.userData.stock = stocks[map.episode ?? idx])
+    scene.fog = new T.FogExp2(fog, stock[1])
     this.rt = null
     this.sunGrid = new T.DataTexture(fabricGrid(env), map.w, map.h, T.RGBAFormat, T.UnsignedByteType)
     this.sunGrid.magFilter = this.sunGrid.minFilter = T.LinearFilter
@@ -318,6 +322,8 @@ export class World {
       aim: new T.Vector3(),
       fog: env.fog,
       exposure: 1,
+      mistDensity: stock[1],
+      crossing: new T.Vector4(),
       alarm: 0,
       peers: Array.from({ length: 3 }, () => new T.Vector3()),
       rays: Array.from({ length: 3 }, () => new T.Vector3()),
@@ -341,6 +347,7 @@ export class World {
     const furniture = (this.furniture = new Furniture(this))
     this.stream = new Stream(this)
     this.stream.update(from, 0, map.getStage(), true)
+    this.aftermath = aftermath(scene, map, u)
     this.stock = furnish(scene, map, false, lantern.scene)
     this.localBody = new T.Group()
     scene.add(this.localBody)
@@ -366,7 +373,7 @@ export class World {
     this.rim = new T.DirectionalLight(0xaae1ff, 0.94)
     this.rim.position.set(-4, 3, -6)
     scene.add(this.rim)
-    this.torch = new T.SpotLight(0xffe4c4, 39, 16, 0.47, 0.63)
+    this.torch = new T.SpotLight(0xffe4c4, 39, 16, 0.49, 0.78)
     scene.add(this.torch, this.torch.target)
     // 光束中的浮尘使用同一个点云，细小颗粒在低照度和手电照射下更明显。
     const dust = new T.BufferGeometry(),
@@ -424,6 +431,7 @@ export class World {
     this.stream.update(p, dt, state.s.stage ?? map.getStage())
     this.furniture?.update(p)
     this.stock(p, state.s, t)
+    this.aftermath(state.s, t)
     const k = 1 - Math.exp(-12 * dt),
       lunge = options.motion && t < this.caughtUntil
     this.theatre?.(p, state.s, t)
@@ -603,7 +611,15 @@ export class World {
     u.flash.value =
       map.idx === 9 ? 0 : (p.light ? 1 : 0) + (p.flash > 0 && options.flicker ? (2.3 * p.flash) / 0.26 : 0)
     u.flicker.value = flick ? 1 : 0
-    u.exposure.value = options.bright
+    u.exposure.value = options.bright * scene.userData.stock[0]
+    const r = state.s.escape
+    const mark = r && map.idx === 2 && r.step < 3 ? map.items.find((o) => o.n === [2, 3, 1][r.step]) : null
+    u.crossing.value.set(
+      mark?.x || 0,
+      mark?.z || 0,
+      mark ? 1 : 0,
+      r && r.step < 2 && cycle(map.idx, state.t) && (map.idx === 4 || r.step > 0) ? 1 : 0,
+    )
     const dark = Math.min(1, (state.s.blackout || 0) * 1.5)
     u.emergency.value = dark
 
@@ -622,8 +638,9 @@ export class World {
       g.visible = cam.position.distanceToSquared(g.position) < 460 && (!g.userData.fixture || dark < 0.5)
     for (const r of this.tracked) {
       const { o } = r,
-        ok =
-          o.kind === 'exit'
+        ok = shortcut(map, state.s, o)
+          ? true
+          : o.kind === 'exit'
             ? state.s.open
             : o.kind === 'hub'
               ? state.s.stage >= 0

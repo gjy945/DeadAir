@@ -14,7 +14,7 @@ test('分头探索和共享进度，单人和多人均从第一关走到第十�
     assert.ok(r.levels.every((x) => x.meters.length === n && x.meters.some((m) => m > 145)))
     assert.ok(r.pulses >= 1 && r.levels.every((l) => l.wait === 0))
     assert.ok(r.hours > 0.4 && r.hours < 4)
-    if (n > 1) assert.ok(r.revives > 0)
+    if (n > 1) assert.ok(r.caught > 0 && r.revives === 0)
     const minutes = Math.round(r.seconds / 60)
     t.diagnostic(n + ' 人用时 ' + minutes + ' 分钟，倒地 ' + r.caught + ' 次，救援 ' + r.revives + ' 次')
     return r
