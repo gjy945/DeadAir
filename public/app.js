@@ -586,7 +586,7 @@ function settings(back) {
   )
   const audition = $('audition')
   audition.value = String(Math.max(-1, audio.index))
-  audition.onchange = () => audio.track(Number(audition.value))
+  audition.onchange = () => audio.track(Number(audition.value), true)
   document.querySelectorAll('[data-setting]').forEach(
     (el) =>
       (el.oninput = () => {

@@ -67,8 +67,17 @@ if (!linux || !existsSync(join(root, 'electron'))) {
 }
 rmSync(dest, { recursive: true, force: true })
 mkdirSync(dest, { recursive: true })
-for (const f of ['public', 'src', 'server.mjs', 'node_modules/ws', 'CREDITS.md', 'README.md', 'docs'])
+for (const f of ['public', 'src', 'server.mjs', 'node_modules/ws', 'CREDITS.md'])
   cpSync(f, join(dest, f), { recursive: true })
+// 历代回归截图与离线预览页只用于开发，合入安装程序会耗尽 NSIS 数据段。
+// 公共资源完整打包，署名、攻略和测试说明仍可离线查阅。
+const reference = (text) =>
+  text.replace(/\]\((docs\/[^)]+?\.jpg)\)/gi, '](https://github.com/gjy945/DeadAir/blob/main/$1)')
+writeFileSync(join(dest, 'README.md'), reference(readFileSync('README.md', 'utf8')))
+cpSync('docs', join(dest, 'docs'), {
+  recursive: true,
+  filter: (path) => !/\.(jpg|html)$/i.test(path),
+})
 for (const script of ['main.cjs', 'benchmark.cjs', 'preload.cjs', 'icon.png', 'icon.ico'])
   cpSync(join('desktop', script), join(dest, script))
 writeFileSync(
@@ -115,7 +124,11 @@ try {
     env,
   )
 } catch (e) {
-  console.error('请安装 NSIS 3 或设置 MAKENSIS 为 makensis 可执行文件路径。可直接启动目录版 ' + root)
+  const reason =
+    e.code === 'ENOENT'
+      ? '找不到 NSIS 3，请安装或设置 MAKENSIS。'
+      : 'NSIS 打包失败（' + (e.signal || e.status) + '），请查看上方编译日志。'
+  console.error(reason + '可直接启动目录版 ' + root)
   throw e
 }
 const { verifyWindowsIcon } = await import('./windows-resources.mjs')

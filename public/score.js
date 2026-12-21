@@ -14,9 +14,11 @@ export const score = [
   [4, 'Overture'],
   [9, 'Last House on the Left'],
   [54, 'Lost in a Bad Place'],
-  [69, 'The Dread'],
-  [10, 'Long Note Three'],
+  [69, 'The Dread', 10],
+  [10, 'Long Note Three', 12],
   [94, 'Olde Timey'],
 ]
 export const trackName = (idx) =>
   idx === -2 ? 'the-hive' : idx < 0 ? 'long-note-two' : 'level-' + score[idx][0]
+// 第三列只供设置页跳过安静的引子。游戏一律从完整录音开头播放。
+export const previewStart = (idx) => score[idx]?.[2] ?? 0

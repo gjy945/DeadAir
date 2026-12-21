@@ -206,3 +206,17 @@ test('Level 54、37 的六套扫描和海窗 HDR 与授权下载一致', () => {
     '3ecac05563374d2939e9585e678de834',
   )
 })
+test('慢起的录音只在设置页提前试听，进关仍从头播放', async () => {
+  const { Sound } = await import('../public/audio.js')
+  const bus = new Sound({})
+  bus.ctx = {}
+  bus.music = { src: '', currentTime: 0, play: async () => {} }
+  for (const [i, [level]] of score.entries()) {
+    bus.track(i, true)
+    const start = level === 69 ? 10 : level === 10 ? 12 : 0
+    assert.equal(bus.music.currentTime, start)
+    bus.track(i)
+    assert.equal(bus.music.currentTime, 0)
+    assert.equal(bus.music.src, '/audio/level-' + level + '.mp3')
+  }
+})

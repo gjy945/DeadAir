@@ -1,5 +1,5 @@
 import { fieldSamples } from './field-samples.js'
-import { trackName } from './score.js'
+import { trackName, previewStart } from './score.js'
 import { Footing, impact } from './footing.js'
 import { hearCry, pursue, stopRoar } from './cries.js'
 import { echoFoot, knockAt } from './night.js'
@@ -183,10 +183,14 @@ export class Sound {
     this.reverb.gain.value = [2, 3, 8].includes(idx) ? 0.39 : 0.18
     this.hum.gain.setTargetAtTime(idx < 0 ? 0.004 : idx === 1 ? 0.019 : 0.01, this.ctx.currentTime, 0.35)
   }
-  track(idx) {
+  track(idx, audition = false) {
     if (!this.ctx) return
     const file = '/audio/' + trackName(idx) + '.mp3'
-    if (!this.music.src.endsWith(file)) this.music.src = file
+    const changed = !this.music.src.endsWith(file)
+    if (changed) this.music.src = file
+    if (audition && previewStart(idx)) this.music.currentTime = previewStart(idx)
+    if (!audition && this.previewing && !changed) this.music.currentTime = 0
+    this.previewing = audition
     this.music.play().catch(() => {})
   }
   play(key, gain = 0.6, speed = 1, pan = 0, delay = 0, span = 0, fixed = false, dry = false) {
