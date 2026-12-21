@@ -1,4 +1,5 @@
 import { windSpeed, fieldSite, trackIndex, windDirection } from './harvest.js'
+import { stops } from './city.js'
 import { rushAt } from './motor-ramp.js'
 import { crossingSound } from './transfer.js'
 import { incidentAt, wave } from './night.js'
@@ -252,6 +253,14 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.city) {
+      const f = state.s.city
+      if (len(p, f.dog) < 32 && due('waitingDog', 8)) playAt('dog', f.dog, 0.38, 1.04)
+      const grate = { x: map.items[8 + f.drain].x, z: stops[f.line] + 7 }
+      if (state.s.done.length === 7 && len(p,grate)<26 && due('rainDrain', 1.9))
+        playAt('water', grate, 0.98, 0.8)
+      if (p.transit && f.moving) motor = 0.1 + f.speed * 0.008
     }
     if (state.s.town) {
       const f = state.s.town

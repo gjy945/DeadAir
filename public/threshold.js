@@ -45,7 +45,7 @@ function aperture(w) {
     outset = 0.039
     shape = 0
   }
-  if (m.l.outdoor || m.l.highway || m.l.farmland || m.l.town) {
+  if (m.l.outdoor || m.l.highway || m.l.farmland || m.l.town || m.l.city) {
     w2 = 4.8
     h = 3.6
     eye = 1.7

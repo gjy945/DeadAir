@@ -23,6 +23,8 @@ export class Prediction {
     const next = { ...q, yaw: old.yaw, pitch: old.pitch }
     if (
       !playing ||
+      q.transit ||
+      old.transit ||
       q.down ||
       q.out ||
       old.down ||

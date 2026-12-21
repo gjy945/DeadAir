@@ -1,3 +1,4 @@
+import { initCity, restoreCity } from './city.mjs'
 import { initTown, restoreTown } from './town.mjs'
 import { initFarm, restoreFarm } from './harvest.mjs'
 import { restoreRoad } from './highway.mjs'
@@ -18,6 +19,7 @@ const pairs = [
   [3, 4],
 ]
 export function initShift(g) {
+  if (g.map.l.city) return initCity(g)
   if (g.map.l.town) return initTown(g)
   if (g.map.l.farmland) return initFarm(g)
   if (g.map.l.highway) g.state.road = startRoad()
@@ -170,6 +172,7 @@ export function useShift(g, p, o) {
 
 // 只有连续旅程会在仓库、办公室落盘。电芯和窗口状态从已完成设备重算。
 export function restoreShift(g, save) {
+  if (g.map.l.city) return restoreCity(g, save)
   if (g.map.l.town) return restoreTown(g, save)
   if (g.map.l.farmland) return restoreFarm(g, save)
   if (g.map.l.highway) return restoreRoad(g, save)

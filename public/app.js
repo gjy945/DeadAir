@@ -924,6 +924,7 @@ function receive(m) {
 }
 function syncFloor(m) {
   if (map.idx === 2) map.surfaceY = poolSurface(m.s, m.t)
+  if (m.s.city) map.cityState = m.s.city
   if (m.s.town) map.townState = m.s.town
   if (m.s.farm) map.fieldState = m.s.farm
   map.setStage(m.s.stage)
@@ -1066,7 +1067,7 @@ function ending() {
       'END OF TAPE',
       c.title,
       '<p>' +
-        (state.level === 16
+        (state.level === 17 ? '下了最后一级台阶，头顶的车流忽然有了声音。' : state.level === 16
           ? '幕布后面全是空座。掌声却一直没停。'
           : state.level === 15
             ? '布幕背后吹来一阵风。散场的人一个也没回来。'
@@ -1537,7 +1538,18 @@ function frame(ms) {
     Math.abs(serverTime - visualTime) > 0.35
       ? serverTime
       : visualTime + dt + Math.min(dt * 0.15, Math.max(-dt * 0.15, (serverTime - visualTime - dt) * dt * 5))
-  world.draw(spectator || player, rendered, visualTime, dt, opt)
+  let cameraPlayer = spectator || player
+  let shot = rendered
+  const bus = rendered.s.city
+  if (bus?.moving && !state.paused) {
+    // Apply one render-time displacement to the cabin, passengers and camera.
+    // Authoritative seats and F targets stay at snapshot time.
+    const dz = -bus.speed * Math.max(-0.08, Math.min(0.1, visualTime - state.t))
+    const ride = q => q.transit ? { ...q, z:q.z + dz, interpolated:true } : q
+    cameraPlayer = ride(cameraPlayer)
+    shot = {...rendered, players:rendered.players.map(ride), s:{...rendered.s, city:{...bus,z:bus.z+dz}}}
+  }
+  world.draw(cameraPlayer, shot, visualTime, dt, opt)
   hud(
     map,
     player,

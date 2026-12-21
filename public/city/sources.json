@@ -1,0 +1,334 @@
+{
+  "ac-unit-on-wall-bracket.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/ac-unit-on-wall-bracket/v1/lod0.glb",
+    "originalHash": "ba94a3206fa06e4f4eba280f4b391164443e13eec037d65b1b01cadf22e0448d",
+    "sha256": "11ad13a6ac5d46eb5816e3332b87f1cf2d99849dbf0b921249d1bea218103cb6",
+    "source": "https://tevy.dev/models/ac-unit-on-wall-bracket",
+    "triangles": 2922
+  },
+  "anti-slip-manhole-cover.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/anti-slip-manhole-cover/v1/lod0.glb",
+    "originalHash": "23ea549342095cef0e67a93af21f8dcfc476fb5e440feeecbc28fb3944f6cda5",
+    "sha256": "5c2bcaa26133ed36bbebf3c0210fcb1a898e812c6a15facf2e04612aee077333",
+    "source": "https://tevy.dev/models/anti-slip-manhole-cover",
+    "triangles": 574
+  },
+  "apartment-block.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/apartment-block/v2/lod0.glb",
+    "originalHash": "cff5187f528375175410f81a3ca0a24c66f7aba1a03dff066c75fdb554f5f2b1",
+    "sha256": "660f67331422e2981041e4b0675f9428315f71b74eb534187cae02b7809b4f64",
+    "source": "https://tevy.dev/models/apartment-block",
+    "triangles": 53690
+  },
+  "apartment-room.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/apartment-room/v2/lod0.glb",
+    "originalHash": "e1e2d25701acf123dc38fb77757d6cf80a552053b4e4d8dd74a05a48254fafd1",
+    "sha256": "96ec8d066b1fb7d8204c3646277e429f8a7224f165beb8d4a16c7604b830cd56",
+    "source": "https://tevy.dev/models/apartment-room",
+    "triangles": 17484
+  },
+  "asphalt-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_arm_2k.jpg",
+    "sha256": "ed70e88640e4ed51cf1c3e57cb20db26983599b20b867c2526439e3a2c849fea",
+    "source": "https://polyhaven.com/a/asphalt_02"
+  },
+  "asphalt-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_nor_gl_2k.jpg",
+    "sha256": "ffe49db71a0fd34c1e259625df66a302a237597d6ef655307987ec4e45bc6f21",
+    "source": "https://polyhaven.com/a/asphalt_02"
+  },
+  "asphalt.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_diff_2k.jpg",
+    "sha256": "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c",
+    "source": "https://polyhaven.com/a/asphalt_02"
+  },
+  "bicycle-parking-set.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bicycle-parking-set/v1/lod0.glb",
+    "originalHash": "2683b6a0bbcaba5c43d1b2754507a3eda0e8d097457a70c7a8ae92c1a3cfbf71",
+    "sha256": "23ddf3d8b0b276e8307a1614d37fecd090d44fecf747a3ef9ef4c9d370c9a8d1",
+    "source": "https://tevy.dev/models/bicycle-parking-set",
+    "triangles": 24292
+  },
+  "black-steel-street-bollard.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/black-steel-street-bollard/v1/lod0.glb",
+    "originalHash": "bb076dbf3595bcf5c34639b688121b2dd8515839b3832d13b1e88942199ea29e",
+    "sha256": "22a8d50cb6fbada849803ccfdcdb591bf0c54b046c542603789eea970c0eb917",
+    "source": "https://tevy.dev/models/black-steel-street-bollard",
+    "triangles": 408
+  },
+  "bus-stop.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bus-stop/v1/lod0.glb",
+    "originalHash": "cc925ba18cfd7b3c2f70ea2f1c138ffcd9c449d13ec740af35c60377ef67a06d",
+    "sha256": "4129c75cb8a21a07b82290174fbd60a84e16d0ebab5b69c62bd69401e9e2ffe1",
+    "source": "https://tevy.dev/models/bus-stop",
+    "triangles": 2792
+  },
+  "city-bicycle.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/city-bicycle/v1/lod0.glb",
+    "originalHash": "12c5a9caca320da7032fc7a76c3fec44cb116a1be3cccd116ee7bb8b4367530f",
+    "sha256": "77fccc9b4b1ec7ac59350eb5ab481a185a75f898804fe27de6cff89e6e93b389",
+    "source": "https://tevy.dev/models/city-bicycle",
+    "triangles": 45924
+  },
+  "city-litter-bin.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/city-litter-bin/v1/lod0.glb",
+    "originalHash": "1bda11f3f60995c0c2be2de940dd7714366ffbbd6346ff509d2e706502a3f46b",
+    "sha256": "003d1fbf5e94b9f98cff38391e24d5a5c08f0d7c7c5a11aebe50a6be60e6e8d0",
+    "source": "https://tevy.dev/models/city-litter-bin",
+    "triangles": 56790
+  },
+  "city-street-lamp.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/city-street-lamp/v1/lod0.glb",
+    "originalHash": "3c205fc5110ceb25cd6cc55ae80d99c1840ddbb5de68b452f5e605e93b80b075",
+    "sha256": "0035ea4f69e53559c5570afd1c5a1d071eff3d6ef80c3a5c1e6e6a3c2fb1bc1e",
+    "source": "https://tevy.dev/models/city-street-lamp",
+    "triangles": 3600
+  },
+  "city-taxi.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/city-taxi/v1/lod0.glb",
+    "originalHash": "26f1e267a4e622b10751e32a453d9e88def4a320851db6738d5f851d15613c20",
+    "sha256": "39a7f1858dfbddb7f93acaa44a4f236a52f02673cf2ba5537d08c8f1c0e2ce5c",
+    "source": "https://tevy.dev/models/city-taxi",
+    "triangles": 41250
+  },
+  "concrete-planter.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/concrete-planter/v1/lod0.glb",
+    "originalHash": "5328fabe6f8184e60975938f50e8e416024fc5e9fabe9993855fd6b531c6a356",
+    "sha256": "5385671628494b4059babc02826ead3c48b53bc88fd824f3db29edbf993c1805",
+    "source": "https://tevy.dev/models/concrete-planter",
+    "triangles": 7454
+  },
+  "concrete-utility-pole.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/concrete-utility-pole/v1/lod0.glb",
+    "originalHash": "e26859ebf5a0ffac234ae57474f399bda12706e7b07baf62dced7ec600bacbf6",
+    "sha256": "8e26881865d2112b9865e1332a444b115bb90318b087940786a89d06fc04fe4b",
+    "source": "https://tevy.dev/models/concrete-utility-pole",
+    "triangles": 28988
+  },
+  "delivery-van.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/delivery-van/v1/lod0.glb",
+    "originalHash": "1d76ab54664f2762964e80972229297078a1a3756e3d202e6b7cc020af08afab",
+    "sha256": "2e53fdefbde41c9d2a30785c06b213e1f997718f6cb102624fdb18a06e3d08d2",
+    "source": "https://tevy.dev/models/delivery-van",
+    "triangles": 38486
+  },
+  "drink-vending-machine-red.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/drink-vending-machine-red/v1/lod0.glb",
+    "originalHash": "8315273450eee23425fbaa9dbd982dd9772616fcde584d42814fd0bfc29ad2c7",
+    "sha256": "7d4cef1eb76d1b52ccfa234eec54cfaa0279a7cd9d0a16ccef35819f9fadf43d",
+    "source": "https://tevy.dev/models/drink-vending-machine-red",
+    "triangles": 4250
+  },
+  "elevated-expressway-straight.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/elevated-expressway-straight/v1/lod0.glb",
+    "originalHash": "fef0daab9e2251a579b57ad2a3c6fd958a0db64ea4e35379ce21747fc6afa0d7",
+    "sha256": "8c415d1c6388bd473b372ea8b5fe8bbd1a80718f6359893b9ca2c255b1d5c6df",
+    "source": "https://tevy.dev/models/elevated-expressway-straight",
+    "triangles": 3056
+  },
+  "fire-hydrant.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/fire-hydrant/v1/lod0.glb",
+    "originalHash": "309cc0a5402955621c8a3a98f341e00383bf962b4470c91fc553c672fcb90c02",
+    "sha256": "38fc027178765aafbc9a0c43d54bb80b319d4efcaa43f676525738a1a31aa78a",
+    "source": "https://tevy.dev/models/fire-hydrant",
+    "triangles": 4425
+  },
+  "ginkgo-tree.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/ginkgo-tree/v1/lod0.glb",
+    "originalHash": "90e12309f917844ca7b1ee3bdf9866527396650b5dd5baf963c8f88daa6114cd",
+    "sha256": "592d2456ef0afeac7a7c7d8202a68251cf37ff0a1890750c76059434210fbce5",
+    "source": "https://tevy.dev/models/ginkgo-tree",
+    "triangles": 25802
+  },
+  "glass-bus-shelter.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/glass-bus-shelter/v1/lod0.glb",
+    "originalHash": "f418ddd3ac79f943fa701999a0f1673904abcba1e84a9a5e77e462a1f9062906",
+    "sha256": "f5693e9e9819a341332217d52ce8b47b57d879f1ad2306bb76c1a6dc50dc87d6",
+    "source": "https://tevy.dev/models/glass-bus-shelter",
+    "triangles": 30452
+  },
+  "housing-facade-window.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/housing-facade-window/v1/lod0.glb",
+    "originalHash": "3fc43ea87ddca8b5f62c15e61e44e0ee3235314a71c9e6b22d9ff93fe33952d7",
+    "sha256": "0fdabd1ce2391856584a72eb598f1e97e20eeed15d45a6926c5992e42320bc10",
+    "source": "https://tevy.dev/models/housing-facade-window",
+    "triangles": 1808
+  },
+  "korean-apartment-tower.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/korean-apartment-tower/v1/lod0.glb",
+    "originalHash": "34d3349f42b7f38dba31de58ff65a139bb7ed1ab9180783bff1b825b74a565e2",
+    "sha256": "0d9dc246b2ecb91fe6d16c54af8b85fb46d1a103c4c3ce424760369256fb25da",
+    "source": "https://tevy.dev/models/korean-apartment-tower",
+    "triangles": 62948
+  },
+  "louvred-wall-vent.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/louvred-wall-vent/v1/lod0.glb",
+    "originalHash": "48cdd9209c69d2cb9e3f0993eb64bb97ec80d0ab4604f866b63092847dd2a659",
+    "sha256": "22ed68208813a9e6cb7b065c92640e45efbc410a0564528228f0112f8d47bcd4",
+    "source": "https://tevy.dev/models/louvred-wall-vent",
+    "triangles": 876
+  },
+  "mailbox-row.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/mailbox-row/v1/lod0.glb",
+    "originalHash": "13c58792088fd9c736368978266b90aa5c7ae208cd3ee57bd7b5caef20941fd4",
+    "sha256": "06a02ad4b2ec686d7cfef3585a0f9481fdb23ec29c4f3ece2b1f5c0cfaf3002a",
+    "source": "https://tevy.dev/models/mailbox-row",
+    "triangles": 170
+  },
+  "motor-scooter.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/motor-scooter/v1/lod0.glb",
+    "originalHash": "577141deb588dec63d0440582cfdc130ace5f834ad24a7d39576e916ffc1450f",
+    "sha256": "2cd5046be0441aa3e24c67cb55e99ab1e7388149db61af25914091f9ed678bb8",
+    "source": "https://tevy.dev/models/motor-scooter",
+    "triangles": 31464
+  },
+  "newsstand-kiosk.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/newsstand-kiosk/v1/lod0.glb",
+    "originalHash": "3e5a4ccb252bb822666237833a75007827db0a07c0850cde541bed5ebac059c2",
+    "sha256": "3c3c51f0306d105649b1f35191a1ff8cdcd1a8b1b03c54989f5fd1fe24108637",
+    "source": "https://tevy.dev/models/newsstand-kiosk",
+    "triangles": 2876
+  },
+  "non-step-city-bus.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/non-step-city-bus/v1/lod0.glb",
+    "originalHash": "7d18b7f8a87c3e451456ba117fd8bd84ad2d702fc5f76c4ef9def7b898978fad",
+    "sha256": "8c0414127a231b007bb5b0dc5dc654d0b5c3992ff1d654f16a657f7b62bc0a54",
+    "source": "https://tevy.dev/models/non-step-city-bus",
+    "triangles": 36395
+  },
+  "noodle-kiosk.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/noodle-kiosk/v1/lod0.glb",
+    "originalHash": "21b8909ed12af29d232eccfc035f0101381d01bf5b3e5f53ceca9fc4be860e26",
+    "sha256": "50a0d6005487106be49c2109b0b6116c855f1fcb3fa22ade82e5d89dfaddbe52",
+    "source": "https://tevy.dev/models/noodle-kiosk",
+    "triangles": 6704
+  },
+  "office-tower.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/office-tower/v2/lod0.glb",
+    "originalHash": "d097adfb71480ac1d730a8eb02afe7368643e6453c056004b7aaa29ec723a33e",
+    "sha256": "42efa8ca00c98c38a07ac6b8102b13b2e25c0ba6448848bfb655413bde041f38",
+    "source": "https://tevy.dev/models/office-tower",
+    "triangles": 55936
+  },
+  "paving-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_arm_2k.jpg",
+    "sha256": "31db270fb5f33732bd2099086c292f30d891485cb18505a0780f93812e608f24",
+    "source": "https://polyhaven.com/a/concrete_pavement_02"
+  },
+  "paving-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_nor_gl_2k.jpg",
+    "sha256": "5bd05a222f82cceb6001847dcdf3b75b623ddb38b9cd00acbf4663299553c366",
+    "source": "https://polyhaven.com/a/concrete_pavement_02"
+  },
+  "paving.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_diff_2k.jpg",
+    "sha256": "a634f169ef1bb928585340f7feac69375b2bbbdfc0448e316dbaebe03bd5bf89",
+    "source": "https://polyhaven.com/a/concrete_pavement_02"
+  },
+  "pedestrian-guardrail-straight.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/pedestrian-guardrail-straight/v1/lod0.glb",
+    "originalHash": "ced7ac33db5b84893e099a68f45320175f51a9c57f22a29016b4e0e4252f5ef2",
+    "sha256": "cda96f69d115820402cd0bdecb6383a29d05b7230d49b9c8e2b1428e90c38cf4",
+    "source": "https://tevy.dev/models/pedestrian-guardrail-straight",
+    "triangles": 2340
+  },
+  "pencil-building.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/pencil-building/v1/lod0.glb",
+    "originalHash": "183f94c3530e33a6856454687de626abf687de2a1cb839ef5294e04d7cf62357",
+    "sha256": "8ed0f8fb811f2ef89d253a4ca2af1a6e9c41bc7b6d5db04f05c9cca3f2c4ae11",
+    "source": "https://tevy.dev/models/pencil-building",
+    "triangles": 25028
+  },
+  "pier-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_slab_wall_02/concrete_slab_wall_02_arm_2k.jpg",
+    "sha256": "f983fd0268412f94ba9366b8660b3d525ca5f3cf5e22ac256ef36dca289eaa57",
+    "source": "https://polyhaven.com/a/concrete_slab_wall_02"
+  },
+  "pier-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_slab_wall_02/concrete_slab_wall_02_nor_gl_2k.jpg",
+    "sha256": "4d9d1a69acea36c79e90be6eda32abb962a1ccbb947afd54d72a0dd7c36d08d2",
+    "source": "https://polyhaven.com/a/concrete_slab_wall_02"
+  },
+  "pier.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_slab_wall_02/concrete_slab_wall_02_diff_2k.jpg",
+    "sha256": "2ee81d2e6e08888a7790ee7dc32460e26b68542c95b762aaf4a7f16030178268",
+    "source": "https://polyhaven.com/a/concrete_slab_wall_02"
+  },
+  "sky.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/rooftop_day_2k.hdr",
+    "sha256": "a75b20d6dbdc9b683fd0be0cceef3eff7f04ae9737dcc451826dbbc4780f2951",
+    "source": "https://polyhaven.com/a/rooftop_day"
+  },
+  "street-gully-grate.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/street-gully-grate/v1/lod0.glb",
+    "originalHash": "2af46fd4cd911cff75a60c71671d8ff950796d86dc12fec7db6cc99a7e0a4f49",
+    "sha256": "75a0255c1291aff497bccf70065c791db3a58e265a30ad49c2ffb50b74e33450",
+    "source": "https://tevy.dev/models/street-gully-grate",
+    "triangles": 260
+  },
+  "traffic-cone.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/traffic-cone/v1/lod0.glb",
+    "originalHash": "5f391207e5544da3ddd82bb820b24b13f6eda979a579011769b34792475ab6bb",
+    "sha256": "3893bdde73aa1a5bf22ee79cc72dd63ff1a67e609d27ce8abab32790f52f6725",
+    "source": "https://tevy.dev/models/traffic-cone",
+    "triangles": 1679
+  },
+  "traffic-light.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/traffic-light/v1/lod0.glb",
+    "originalHash": "55137e75d784fb2cbc1b24832da86472a5f3f9b117de7ee2b9cf2926fc762397",
+    "sha256": "9f5c4e49c9a6f62fedfbdcff386655dbc859d9223682887c968874fabcdbb1f8",
+    "source": "https://tevy.dev/models/traffic-light",
+    "triangles": 3488
+  },
+  "traffic-signal-mast.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/traffic-signal-mast/v1/lod0.glb",
+    "originalHash": "a0f9044c609c07cd8076eedb38974e973db9039939edacbe115f2f34402db384",
+    "sha256": "334837a1abf787ff18deb5c67059bf2fe7c2ff035b3712efeef7630aca39523a",
+    "source": "https://tevy.dev/models/traffic-signal-mast",
+    "triangles": 5533
+  }
+}

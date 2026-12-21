@@ -1,3 +1,4 @@
+import { cityPoint } from './city.mjs'
 import { townPoint } from './town.mjs'
 import { wired, places } from '../public/relay.js'
 import { mechanism } from './search.mjs'
@@ -299,6 +300,7 @@ export function restore(game, v) {
   game.sleep = 10
 }
 export function safePoint(game) {
+  if (game.state.city) return cityPoint(game)
   if (game.state.town) return townPoint(game)
   if (game.state.farm && game.state.anchor >= 0) {
     const o = game.map.items[game.state.anchor]

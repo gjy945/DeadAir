@@ -1,3 +1,4 @@
+import { cityChart } from './city-chart.js'
 import { townChart } from './town-chart.js'
 import { farmChart } from './field-chart.js'
 import { deckNames } from './motor-ramp.js'
@@ -257,6 +258,7 @@ function roadChart(el, state, p) {
   )
 }
 export function showMap(el, map, p, state, full, pad, tapes, left) {
+  if (state.s.city) return cityChart(el, state, p)
   if (state.s.town) return townChart(el, state, p)
   if (state.s.farm) return farmChart(el, state, p)
   if (state.s.road && !state.s.road.parked) return roadChart(el, state, p)

@@ -1,3 +1,4 @@
+import { city, cityLayout } from './city.js'
 import { town, townLayout } from './town.js'
 import { harvest, fieldLayout } from './harvest.js'
 import { highway } from './highway.js'
@@ -355,11 +356,11 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town]
+export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town, city]
 export const campaign = buildRoute(episodes)
 export function layout(episode) {
-  if (episodes[episode]?.town) {
-    const map = townLayout(CELL)
+  if (episodes[episode]?.town || episodes[episode]?.city) {
+    const map = episodes[episode].city ? cityLayout(CELL) : townLayout(CELL)
     map.features = features(map, CELL)
     return map
   }
@@ -715,7 +716,7 @@ export function walkable(map, x, z, r = 0.24, crawl = true, feet = 0) {
 // 离地约 0.47 秒，最高点约 0.53 米。客户端和服务器共用起跳约束和弹道。
 const gravity = 19.2
 export function jump(map, p, k) {
-  if (p.seated) return false
+  if (p.seated || p.transit) return false
   if (
     p.hidden != null ||
     p.down ||
@@ -738,7 +739,7 @@ export function jump(map, p, k) {
 }
 // 行走、滑墙、体力都使用同一套规则，浏览器据此预测本地移动。
 export function move(map, p, k, dt) {
-  if (p.seated) return
+  if (p.seated || p.transit) return
   if (p.hidden != null || p.down > 0 || p.out) return
   if (dt > 1 / 30 + 0.000001) {
     const steps = Math.ceil(dt * 30)

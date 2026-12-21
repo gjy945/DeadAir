@@ -84,7 +84,7 @@ export class RemoteMotion {
       b = this.frames[i].state
     const k = (this.cursor - a.t) / Math.max(0.00001, b.t - a.t)
     const players = state.players.map((q) => {
-      if (q.id === id || !q.ready || q.down || q.out || q.hidden != null) return q
+      if (q.id === id || q.transit || !q.ready || q.down || q.out || q.hidden != null) return q
       const left = a.players.find((p) => p.id === q.id),
         right = b.players.find((p) => p.id === q.id)
       if (

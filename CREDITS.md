@@ -325,3 +325,9 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - Olde Timey — Kevin MacLeod (incompetech.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [原始录音](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Olde%20Timey.mp3)，未剪辑。
 - 建筑模块、木偶、机械犬、石像、游乐设施、家具与花丛来自 Tevy，地表及昼夜 HDR 来自 Poly Haven。均为 CC0，模型解压重封装。原始网址、哈希与离线文件见 [素材表](public/town/sources.json)。树木和拍摄器材沿用麦田章节的授权资产。
 - [Level 94](https://backrooms-wiki-cn.wikidot.com/level-94) 由 Stretchsterz、Dr Bierre、ShadowOfTheProphet 创作，XD42 中译。[Entity 32](https://backrooms-wiki-cn.wikidot.com/entity-32) 与 [Entity 33](https://backrooms-wiki-cn.wikidot.com/entity-33) 由 Stretchsterz 创作，前者由 1000dumplings 重写。设定与玩法改编说明见[层级考据](docs/层级考据.md)，遵循 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。
+
+## Level 11 · 无垠城市
+
+- Lost Time — Kevin MacLeod (incompetech.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，[原始录音](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lost%20Time.mp3)，ISRC USUAN1500032，保留完整 MP3。音效沿用已有授权现场采样。
+- [Tevy](https://tevy.dev/) 城市建筑、车辆、街具和植被共 34 件，CC0 1.0。解码网格和 KTX2 贴图，保留节点、座椅和门轴。路面、人行道、桥墩和环境光使用 Poly Haven 的 [Asphalt 02](https://polyhaven.com/a/asphalt_02)、[Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02)、[Concrete Slab Wall 02](https://polyhaven.com/a/concrete_slab_wall_02)、[Rooftop Day](https://polyhaven.com/a/rooftop_day)，CC0 1.0。来源、原件链接和哈希见 [城市素材清单](public/city/sources.json)。天空、水塔、树木与猎犬沿用动画镇、麦田和演员表列出的素材及许可。
+- [Level 11](https://backrooms-wiki-cn.wikidot.com/level-11) 原作者 u/Nerdykiddo4884，Stretchsterz 重写，Kelf 中译。相关改编按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。公交改线与过街谜题为本作设计。
