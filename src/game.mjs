@@ -1,3 +1,4 @@
+import { destination } from '../public/transfer.js'
 import { pump } from '../public/features.js'
 import { stairHunt, shaftPack } from './spiral.mjs'
 import { reclaim } from './casualties.mjs'
@@ -24,7 +25,6 @@ import {
   point as pointAt,
   layout,
   episodes,
-  campaign,
   clear,
   tile,
   near,
@@ -299,11 +299,7 @@ export class Game {
       this.wipeAt = 0
       return
     }
-    const next = this.continuous
-      ? campaign.next(this.map.episode)
-      : this.map.episode < 9
-        ? this.map.episode + 1
-        : undefined
+    const next = destination(this.map.episode, this.continuous)
     if (next === undefined) {
       this.phase = 'end'
       this.emit({ type: 'ended' })

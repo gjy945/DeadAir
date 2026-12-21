@@ -104,20 +104,19 @@ export function furnish(scene, map, hand = false, lantern) {
     }
     const box = (m, w, h, d, x, y, z) => part(new T.BoxGeometry(w, h, d), m, x, y, z)
     const tube = (m, r, b, h, y) => part(new T.CylinderGeometry(r, b, h, hand ? 64 : 24), m, 0, y, 0)
-    // 旧中继箱作临时搁架。所有补给点都是非阻挡小物。
+    // 箱体由场景实例绘制。拾取后只移走道具和它投在箱盖上的阴影。
     if (!hand && map.shaft) {
       root.position.y -= 0.55
       contactShade(root, 0, 0.553, 0, 0.33, 0.23, 0.52, 0, true)
-    } else if (!hand && map.idx === 2) {
-      contactShade(root, 0, 0.552, 0, 0.31, 0.21, 0.59, 0, true)
     } else if (!hand) {
-      contactShade(root, 0, 0.005, 0, 0.76, 0.57, 0.49, 0, true)
-      contactShade(root, 0, 0.552, 0, o.kind === 'bar' ? 0.31 : 0.21, 0.19, 0.5, 0, true)
-      box(metal, 0.39, 0.51, 0.29, 0, 0.26, 0)
-      box(rubber, 0.415, 0.052, 0.312, 0, 0.525, 0)
-      for (let j = 0; j < 4; j++) box(rubber, 0.22, 0.009, 0.012, 0, 0.28 + j * 0.034, 0.149)
-      box(brass, 0.26, 0.071, 0.012, 0, 0.175, 0.15)
-      box(glow, 0.065, 0.014, 0.013, 0, 0.49, 0.158)
+      contactShade(root, 0, 0.552, 0, o.kind === 'bar' || o.kind === 'lamp' ? 0.31 : 0.21, 0.19, 0.52, 0, true)
+      if (map.idx !== 2) {
+        const floorShadow = new T.Group()
+        floorShadow.position.copy(root.position)
+        floorShadow.rotation.y = root.rotation.y
+        contactShade(floorShadow, 0, 0.005, 0, 0.843, 0.68, 0.64, 0, true)
+        scene.add(floorShadow)
+      }
     }
     const pedestal = root.children.length
     if (o.kind === 'lamp') {

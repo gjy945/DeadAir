@@ -1,3 +1,4 @@
+import { crossingSound } from './transfer.js'
 import { incidentAt, wave } from './night.js'
 import { applause } from './theatre.js'
 import { len, clear } from './levels.js'
@@ -45,6 +46,9 @@ export class FieldSound {
     this.cueID = null
     this.rotary = null
     this.crackle = 0
+    this.leak?.stop()
+    this.leak = null
+    this.nearGate = false
     this.record?.stop()
     this.record = null
     this.alarm = 0
@@ -164,6 +168,14 @@ export class FieldSound {
       return
     }
     this.muffled = false
+    const leak = crossingSound(map, p, state)
+    const near = leak && leak.distance < (this.nearGate ? 7 : 5)
+    if (leak && ((!this.nearGate && near) || now >= this.nextLeak || !this.leak)) {
+      this.leak?.stop()
+      this.leak = bus.play(leak.sample, leak.gain, leak.rate, pan(leak.gate), 0, 3.3)
+      this.nextLeak = now + 3.9 + Math.random() * 2.7
+    }
+    this.nearGate = near
     this.incident(map, p, state.s, t, pan)
     let air = [0.092, 0.142, 0.027, 0.15, 0.081, 0.06, 0.19, 0.046, 0.052, 0.008][idx]
     const danger = e.active && e.mode === 'hunt' && len(e, p) < 18

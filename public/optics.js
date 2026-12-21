@@ -428,6 +428,15 @@ export class Optics {
     renderer.setRenderTarget(null)
     renderer.render(this.composite, this.camera)
   }
+  // World 被下一关接替时，释放不再复用的后处理几何体和程序。
+  dispose() {
+    for (const pass of [this.meter, this.lights, this.composite]) {
+      const mesh = pass.children[0]
+      mesh.material.dispose()
+      mesh.geometry.dispose()
+    }
+    this.blockDepth.dispose()
+  }
   reset() {
     this.target.dispose()
     this.reduced.dispose()

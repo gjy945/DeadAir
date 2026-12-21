@@ -136,13 +136,15 @@ function model(scene, tex, u, map, variant = 0) {
 }
 
 export class World {
-  constructor(canvas) {
-    this.renderer = new T.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: false,
-      powerPreference: 'high-performance',
-    })
+  constructor(canvas, previous) {
+    this.renderer =
+      previous?.renderer ??
+      new T.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: false,
+        powerPreference: 'high-performance',
+      })
     this.renderer.autoClear = true
     this.camera = new T.PerspectiveCamera(71, 1, 0.045, 1000)
     this.camera.rotation.order = 'YXZ'
@@ -150,7 +152,12 @@ export class World {
     this.actors = new Map()
     this.optics = new Optics()
     this.glow = glowTexture()
-    this.resize()
+    if (previous) {
+      this.ultra = previous.ultra
+      this.cinema = previous.cinema
+      this.camera.aspect = previous.camera.aspect
+      this.camera.updateProjectionMatrix()
+    } else this.resize()
   }
   resize(scale = 1) {
     const w = innerWidth,
@@ -225,6 +232,9 @@ export class World {
     this.u.ultra.value = Number(ultra)
   }
   dispose() {
+    this.threshold?.dispose()
+    this.threshold = null
+    this.tear = null
     releaseCast(this.map?.cast)
     this.circuit?.dispose()
     this.circuit = null
@@ -253,6 +263,11 @@ export class World {
     this.sideGrid?.dispose()
     this.rt?.dispose()
     this.rt = null
+  }
+  retire() {
+    this.dispose()
+    this.optics.dispose()
+    this.glow.dispose()
   }
   async load(map, from = map.spawn) {
     this.dispose()
@@ -314,6 +329,8 @@ export class World {
       omen: new T.Vector4(),
       beacon: new T.Vector4(),
       blackoutCenter: new T.Vector4(),
+      entryPlane: new T.Matrix4(),
+      entryLight: new T.Vector4(0, 0, 0, 0),
       workLamp: new T.Vector4(0, 0, 0, 0),
       afterStep: new T.Vector4(),
       undertow: new T.Vector4(0, 0, 0, 0),
@@ -435,6 +452,31 @@ export class World {
       this.renderer.compile(scene, this.camera)
       this.circuit?.prime(from)
       this.torch.visible = false
+    }
+  }
+  // 只提交入口相机视锥内的实体，不绘制第二套手臂、HUD、摄像机后处理或追兵。
+  renderEntrance(lens, target, t, visitor) {
+    const { renderer, scene, map, u, localBody } = this
+    const previous = renderer.getRenderTarget()
+    const actor = localBody.visible,
+      torch = this.torch.visible,
+      dust = this.motes.visible
+    const state = (this.entranceState ??= { done: [], nonce: 0, stage: -1, open: false, doors: [], opaque: [] })
+    try {
+      localBody.visible = false
+      this.torch.visible = false
+      this.motes.visible = false
+      u.clock.value = t
+      u.aim.value.set(0, 0, -1)
+      this.stock({ ...map.spawn, bag: visitor?.bag }, state, t)
+      this.stream.frame?.(map.spawn, state, t)
+      renderer.setRenderTarget(target)
+      renderer.render(scene, lens)
+    } finally {
+      this.motes.visible = dust
+      this.torch.visible = torch
+      localBody.visible = actor
+      renderer.setRenderTarget(previous)
     }
   }
   draw(p, state, t, dt, options) {
@@ -763,6 +805,7 @@ export class World {
     u.scoutPower.value = 0
     if (amount > 0)
       u.sceneLight.value *= 1 - amount * [0.36, 0.49, 0.17, 0.36, 0.49, 0.44, 0.31, 0.41, 0.52, 0.1][map.idx]
+    this.threshold?.frame(state.s, t, p)
     this.rig.update(p, lead, t, dt, options)
     this.stream.frame?.(p, state.s, t)
     this.circuit?.update(p, t, dt, options)

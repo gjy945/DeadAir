@@ -106,6 +106,21 @@ if(kind==3 && vUv.y<1.5){
       metal=steel?.79:.014;
       relief=steel?.26:.42;
       gloss=steel?.41:.19;
+      // 大片烤漆钢板的掉漆聚集在折边和溅水带。保留扫描件的锈斑、法线与粗糙度关联。
+      if(steel && span.y>.32 && span.x>.14){
+        vec2 sheet=metres*vec2(.58,.39)+vUv.x;
+        vec3 coat=texture2D(oxideTex,sheet).rgb;
+        vec2 scale=texture2D(oxideN,sheet).rg*2.-1.;
+        float damp=1.-smoothstep(.14,.92,pos.y+.23*salts);
+        float exposed=smoothstep(.42,.73,(coat.r-coat.g)*2.2+.31*dirt+.41*rim+.24*damp);
+        float patina=clamp(exposed*.98+.068*damp,0.,1.);
+        albedo=mix(albedo*(.78+.57*coat.g),coat*vec3(.85,.71,.55),patina);
+        micro.xy+=scale*(.76+patina);
+        relief=.47;
+        rough=mix(.29+.36*response.g,.81,patina);
+        metal=mix(.245,.11,patina);
+        gloss=.24-.143*patina;
+      }
     }
     n=normalize(N+relief*fade*(T*micro.x+B*micro.y));
   }else if(panel){

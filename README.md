@@ -4,6 +4,16 @@
 
 第一人称 3D 恐怖游戏，支持单人及最多四人合作。当前源码串联十四个 Level，其中四关支持独立试玩。保留原有三十个剧情地点和两种主线结局。包含追逐、突然近身、黑暗和间歇闪光，可在设置中关闭闪光及镜头晃动。
 
+## 2.22.4 开发中　切关处的光影
+
+[六处同机位对比](docs/threshold/index.html)　·　[正看墙缝](docs/threshold/after/tear.jpg)　·　[向右探头](docs/threshold/lean.jpg)　·　[从办公室看泳池](docs/threshold/after/pool.jpg)
+
+目前连续路线有 14 关，13 处主出口接入下一关的实际入口。黄厅从撕开的墙纸看出去，剧院从舞台活板门向下看，郊区篱笆外能隐约看见剧院的红幕。其余主出口透过观察窗看下一关，玻璃也会映出当前房间。接近出口能听到下一关的声音，墙体和距离会削弱音量。旧档仍沿十关原路线运行。
+
+门板、压条和玻璃使用 [已有授权的扫描素材](CREDITS.md)，包括 Poly Haven 的 Rusty Metal 04 和 Wood Table 001、ambientCG 的 Metal032。手电放在检修箱上，急诊用药箱。纸箱、药箱与检修箱使用 Poly Haven 的 Cardboard Box 01、Medical Box 和 Utility Box 01。[拿手电前](docs/threshold/kit.jpg)和[拿走手电后](docs/threshold/empty.jpg)，箱子都留在原处。
+
+预读只保留相邻一关，切关仍由房主确认。最后一段路上两关资源会同时占用内存和显存。预读失败时切关重新载入。对比图为 Linux 上电影档实拍，左右画面同机位，墙纸和灯光的动画时刻略有区别。运行 `DA_GRAPHICS=egl QUALITY=1.5 npm run check:thresholds` 检查各出口的正视、侧移与背身。运行 `DA_GRAPHICS=egl QUALITY=1.5 node tests/supply-render.mjs` 检查拾取前后。运行 `DA_GRAPHICS=egl npm run check:campaign` 检查从黄厅按 F 进入仓库、读档和后续切换，测试会跳过中间谜题。
+
 ## 2.22.3 开发版　Level 37 · 崇高
 
 [拖动对比六个机位](docs/level37/index.html)　·　[入口](docs/level37/after/entry.jpg)　·　[拱廊](docs/level37/after/hall.jpg)　·　[水面](docs/level37/after/water.jpg)

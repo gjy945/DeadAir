@@ -262,6 +262,21 @@ async function echoTextures(parts) {
     }),
   )
 }
+// 仅道具托架走实时光影。泳池已将整座检修箱烘进池底，楼梯间的物品直接落在平台上。
+export function supplyStands(map, place) {
+  if (map.idx === 2 || map.shaft) return
+  for (const item of supplies(map)) {
+    const angle = 0.47 * item.id + 0.35
+    const add = (name, y, turn, scale, height) =>
+      place({ name, x: item.x, z: item.z, y, angle: angle + turn, scale, height, axis: 'base', shade: 0.91 })
+    if (item.kind === 'water' || item.kind === 'bar' || (map.idx === 4 && item.kind === 'lamp')) {
+      // 药箱横放在软纸箱上，底面轻微陷入压皱的箱盖。
+      add('cardboard_box_01', 0, Math.PI / 2 + 0.065, 1.08, 0.481)
+      add('medical_box', 0.452, 0, 1, 0.098)
+    } else add('utility_box_01', 0, 0, 0.84, 0.55)
+  }
+}
+
 export class Furniture {
   constructor(world) {
     this.world = world
@@ -275,6 +290,10 @@ export class Furniture {
     const locations = objectLocations(w.env),
       group = new T.Group()
     w.scene.add(group)
+    supplyStands(w.map, (p) => {
+      if (!locations.has(p.name)) locations.set(p.name, [])
+      locations.get(p.name).push(p)
+    })
     const available = [...locations]
     const order = async () => {
       while (!this.closed && available.length) {
@@ -395,11 +414,11 @@ export class Furniture {
 // 离线光照与运行时实例共用同一组轴向、中心和比例。
 export function placeObject(p, size) {
   const flat = p.axis === 'flat'
-  const height = (flat ? size.z : size.y) * p.scale
+  const height = p.height ?? (flat ? size.z : size.y) * p.scale
   const y = p.y + height * (p.axis === 'base' || flat ? 0.5 : p.axis === 'top' ? -0.5 : 0)
   current.position.set(p.x, y, p.z)
   current.rotation.set(flat ? -pi / 2 : 0, p.angle, 0, 'YXZ')
-  current.scale.setScalar(p.scale)
+  current.scale.set(p.scale, p.height ? p.height / size.y : p.scale, p.scale)
   current.updateMatrix()
   p.mat = current.matrix.clone()
   return y

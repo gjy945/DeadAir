@@ -663,33 +663,51 @@ export function dress(b, env, scene) {
     let t = { o }
     tracked.push(t)
     if (o.kind === 'exit' || o.kind === 'hub') {
-      box(0, 1.18, 0, 1.67, 2.36, 0.25, 0x302f2b)
+      const guest = idx === 7 || idx === 8
+      const hardware = guest ? brass : steel
+      const enamel = [
+        0x83785e, 0x60776e, 0x648584, 0x645f55, 0x92a9a1, 0x727065, 0x675a4b, 0x754939, 0x664539, 0x494c48,
+      ][idx]
+      const finish = guest ? 'timber' : 'machined'
+      box(0, 1.18, 0, 1.67, 2.36, 0.25, iron)
       for (const u of [-0.362, 0.362]) {
-        box(u, 1.117, 0.137, 0.712, 2.22, 0.079, idx === 0 ? 0x95886c : 0x6f7366)
-        box(u, 1.13, 0.18, 0.63, 2.11, 0.02, idx === 0 ? 0x83785e : 0x5e645a)
-        box(u, 1.64, 0.203, 0.344, 0.47, 0.057, iron)
-        box(u, 1.64, 0.234, 0.29, 0.417, 0.016, 0x1a211e)
-        box(u, 1.02, 0.24, 0.625, 0.086, 0.12, steel)
+        const side = Math.sign(u)
+        box(u, 1.117, 0.137, 0.712, 2.22, 0.079, enamel, 0, 0, 0, finish)
+        box(u, 1.13, 0.18, 0.63, 2.11, 0.02, enamel, 0, 0, 0, finish)
+        box(u, 1.64, 0.203, 0.344, 0.47, 0.057, hardware)
+        box(u, 1.64, 0.234, 0.305, 0.433, 0.016, rubber)
+        // 嵌条的四条内边压住玻璃，玻璃与密封圈相差两毫米。
+        for (const sign of [-1, 1]) {
+          box(u + sign * 0.161, 1.64, 0.238, 0.014, 0.457, 0.018, hardware)
+          box(u, 1.64 + sign * 0.225, 0.238, 0.314, 0.012, 0.018, hardware)
+          for (const y of [1.435, 1.64, 1.845])
+            cyl(u + sign * 0.161, y, 0.248, 0.008, 0.003, 0.008, iron, 0, 0, Math.PI / 2)
+          round(u + sign * 0.259, 1.015, 0.221, 0.076, 0.115, 0.084, iron)
+        }
+        round(u, 1.02, 0.273, 0.598, 0.061, 0.051, hardware)
+        for (const y of [0.33, 1.09, 1.98]) {
+          box(side * 0.708, y, 0.184, 0.061, 0.122, 0.018, hardware)
+          cyl(side * 0.723, y, 0.205, 0.029, 0.137, 0.029, hardware)
+        }
+        box(u, 0.197, 0.194, 0.615, 0.218, 0.009, hardware)
+        for (const sign of [-1, 1])
+          for (const y of [0.105, 0.29])
+            cyl(u + sign * 0.29, y, 0.201, 0.011, 0.004, 0.011, iron, 0, 0, Math.PI / 2)
       }
-      box(0, 2.52, 0.044, 1.23, 0.32, 0.16, iron)
-      tag(
-        o.kind === 'hub'
-          ? idx === 3
-            ? '门 禁  /  电 梯'
-            : '值 班 电 梯'
-          : idx === 8
-            ? '返 回 舞 台'
-            : '安 全 出 口   ↗',
-        2.52,
-        0.135,
-        1.15,
-        0.27,
-        0xceffda,
-        0x106049,
-      )
-      box(0.938, 1.32, 0.009, 0.25, 0.42, 0.16, iron)
+      if (o.kind === 'hub') {
+        box(0, 2.52, 0.044, 1.23, 0.32, 0.16, iron)
+        tag(idx === 3 ? '门 禁  /  电 梯' : '值 班 电 梯', 2.52, 0.135, 1.15, 0.27, 0xceffda, 0x106049)
+      }
+      round(0.938, 1.32, 0.009, 0.25, 0.42, 0.16, iron)
+      box(0.938, 1.32, 0.094, 0.217, 0.386, 0.014, steel)
+      box(0.938, 1.45, 0.105, 0.166, 0.079, 0.017, rubber)
       for (let j = 0; j < 4; j++)
-        for (let i = 0; i < 3; i++) box(0.88 + i * 0.059, 1.185 + j * 0.061, 0.098, 0.045, 0.04, 0.016, ivory)
+        for (let i = 0; i < 3; i++) {
+          const x = 0.88 + i * 0.059,
+            y = 1.185 + j * 0.061
+          round(x, y, 0.108, 0.051, 0.047, 0.016, rubber)
+          round(x, y, 0.119, 0.042, 0.036, 0.016, ivory)
+        }
       t.led = coords(0.94, 0.127)
       t.y = 1.45
       continue

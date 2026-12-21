@@ -1,3 +1,4 @@
+import { Threshold } from './threshold.js'
 import { poolSurface } from './features.js'
 import { relay } from './relay-view.js'
 import { lineCaption } from './relay.js'
@@ -889,10 +890,7 @@ function receive(m) {
     return
   }
   if (!player) return
-  if (map.idx === 2) map.surfaceY = poolSurface(m.s, m.t)
-  map.setStage(m.s.stage)
-  map.features.setDoors(m.s.doors)
-  map.garage?.setFleet(m.s.fleet)
+  syncFloor(m)
   remember(m)
   const old = player
   player = motion.receive(map, old, q, lastMsg, inGame && ui === 'play' && !m.paused)
@@ -920,17 +918,22 @@ function receive(m) {
   }
   if (panel && panel.kind === 'switch') updateSwitches()
 }
+function syncFloor(m) {
+  if (map.idx === 2) map.surfaceY = poolSurface(m.s, m.t)
+  map.setStage(m.s.stage)
+  map.features.setDoors(m.s.doors)
+  map.garage?.setFleet(m.s.fleet)
+}
 async function loadFloor(idx, q) {
   const current = ++serial
   inGame = false
   panel = null
   low = false
   overview = false
-  map = layout(idx)
-  if (map.idx === 2) map.surfaceY = poolSurface(state.s, state.t)
-  map.setStage(state.s.stage)
-  map.features.setDoors(state.s.doors)
-  map.garage?.setFleet(state.s.fleet)
+  const transfer = world?.threshold
+  const reuse = transfer?.id === idx && transfer.ready && !transfer.closed
+  map = reuse ? transfer.layout() : layout(idx)
+  syncFloor(state)
   motion = new Prediction()
   visualTime = state.t
   player = { ...q }
@@ -969,10 +972,24 @@ async function loadFloor(idx, q) {
     'story',
   )
   if (!world) world = new World($('view'))
-  world.resize(opt.quality)
   audio.score(idx)
-  await world.load(map, q)
+  const staged = reuse && (await transfer.take(idx))
+  if (current !== serial || !state || ui !== 'intro') {
+    staged?.retire()
+    return
+  }
+  if (staged) {
+    world.retire()
+    world = staged
+    syncFloor(state)
+    world.resize(opt.quality)
+    await world.qualityReady
+  } else {
+    world.resize(opt.quality)
+    await world.load(map, q)
+  }
   if (current !== serial || !state || ui !== 'intro') return
+  if (!preview) world.threshold = new Threshold(world, state.continuous, id)
   world.draw(player, state, 0, 0.02, opt)
   show('cover', false)
   show('view')

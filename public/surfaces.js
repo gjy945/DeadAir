@@ -525,6 +525,8 @@ uniform vec3 peers[3],rays[3];
 uniform int beamCount;
 uniform float clock, flash, sceneLight, exposure, mean, alarm, wet, flicker, grain, emergency, roomHeight;
 uniform int level, kind, stock, episode;
+uniform mat4 entryPlane;
+uniform vec4 entryLight;
 uniform vec4 omen,undertow,wake[12],afterStep,beacon,blackoutCenter,workLamp;
 uniform float alternate;
 uniform vec2 drift;
@@ -1477,6 +1479,21 @@ void main(){
   if(kind==4&&omen.w>0.){
     color*=1.-.76*omen.w;
     if(level==4)color+=vec3(.65,.018,.008)*omen.w;
+  }
+  if(entryLight.w>0. && kind!=4){
+    // 门框内沿收到较窄的一束光，地面和两侧的墙只有低亮度的漫射。
+    vec3 q=(entryPlane*vec4(pos,1.)).xyz;
+    if(q.z>-.22 && q.z<3.6 && abs(q.x)<2.2){
+      bool torn=episode==0;
+      vec2 halfWindow=torn?vec2(.26,1.27):vec2(.145,.209);
+      vec2 edge=abs(vec2(abs(q.x)-(torn?0.:.362),q.y))-halfWindow;
+      float radius=length(max(edge,vec2(0.)));
+      float rim=(1.-smoothstep(.0,.145,radius))*(1.-smoothstep(.0,.148,abs(q.z)));
+      float bounce=(1.-smoothstep(.23,3.44,length(q)))*smoothstep(-.13,.27,q.z);
+      float pool=exp(-radius*radius/(.08+.61*q.z*q.z));
+      float roughEdge=texture2D(oxideTex,q.xy*2.).g;
+      color+=entryLight.rgb*entryLight.w*(.093*rim*(.63+roughEdge)+albedo*bounce*(.049+.19*pool));
+    }
   }
   if(episode==10 && workLamp.w>.0 && (kind==0 || kind==2)){
     // 同一盏检修灯照到电箱和墙上。灯罩护圈压暗局部，箱体背面留一圈接触阴影。

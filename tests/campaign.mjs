@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { serve } from '../server.mjs'
 import { chrome, rendererFlags, card } from './graphics.mjs'
 import { campaign, episodes } from '../public/levels.js'
+import { advance } from '../src/operations.mjs'
 import { useShift } from '../src/nightshift.mjs'
 const { server, rooms, wss } = serve(0, '127.0.0.1')
 await once(server, 'listening')
@@ -17,7 +18,10 @@ try {
     errors.push(e.message)
   })
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text().slice(0, 350))
+    if (m.type() === 'error') {
+      console.error(m.text().slice(0, 350))
+      errors.push(m.text().slice(0, 350))
+    }
   })
   page.setDefaultTimeout(90000)
   const click = (k) =>
@@ -58,6 +62,16 @@ try {
   }
   await page.setViewportSize({ width: 960, height: 540 })
   await click('back')
+  await page.evaluate(async () => {
+    const { World } = await import('/world.js')
+    window.decoded = []
+    const load = World.prototype.load
+    World.prototype.load = async function (map, from) {
+      const result = await load.call(this, map, from)
+      window.decoded.push(map.episode)
+      return result
+    }
+  })
   await click('new')
   await enter(0)
   console.log(await page.evaluate(card))
@@ -67,8 +81,17 @@ try {
   await page.waitForFunction(() => document.querySelector('#reticle').dataset.target === 'lamp')
   await page.keyboard.press('f')
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('da.record')).save.kit.bag[0] === 'lamp')
-  g.evacuate(p)
+  g.state.stage = g.map.zones.length - 1
+  advance(g)
+  g.sleep = 1e4
+  const gate = g.map.exit
+  Object.assign(p, { x: gate.x, z: gate.z + 1.5, relocated: (p.relocated || 0) + 1, immune: 120 })
+  await page.waitForFunction(() => window.decoded.includes(10))
+  await page.waitForFunction(() => document.querySelector('#reticle').dataset.target === 'X')
+  await page.keyboard.press('f')
   await enter(10)
+  assert.deepEqual(await page.evaluate(() => window.decoded), [0, 10])
+  console.log('穿过黄厅墙缝，仓库只加载一次')
   const n = g.state.empty === 1 ? 2 : 1
   useShift(
     g,

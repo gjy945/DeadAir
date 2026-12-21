@@ -81,6 +81,7 @@ export function peelingWall(world, parent, a, isExit) {
   back.setUsage(T.DynamicDrawUsage)
   const depth = new T.Mesh(tear, new T.MeshBasicMaterial({ color: 0x090805, side: T.DoubleSide }))
   parent.add(depth)
+  if (isExit) world.tear = depth
   const filaments = []
   for (let k = 0; k < 13; k++) {
     const z = 0.07 + random(k, seed, 27) * 0.06
@@ -159,7 +160,13 @@ export function peelingWall(world, parent, a, isExit) {
       cord.position.x = p.track + sign * (0.03 + p.tooth + gap) * p.am
       cord.rotation.x = Math.sin(t * 2.46 + k) * 0.075
     }
-    leak.material.opacity = isExit ? (open ? 0.48 + 0.29 * cycle : 0.03) : 0.17 + 0.17 * cycle
+    leak.material.opacity = isExit
+      ? open
+        ? world.threshold?.loaded
+          ? 0.065 + 0.074 * cycle
+          : 0.48 + 0.29 * cycle
+        : 0.03
+      : 0.17 + 0.17 * cycle
     leak.scale.x = open ? 0.92 : 0.24
     pool.visible = !!open
     pool.material.opacity = 0.31 + 0.19 * cycle

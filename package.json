@@ -39,6 +39,7 @@
     "check:experience": "node tests/experience.mjs",
     "package:offline": "bash scripts/package.sh",
     "verify:offline": "bash scripts/verify.sh",
+    "check:thresholds": "node tests/threshold-render.mjs",
     "check:campaign": "node tests/campaign.mjs",
     "check:trim": "node tests/trim.mjs",
     "check:material-light": "node tests/material-light.mjs",

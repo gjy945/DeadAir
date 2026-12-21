@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.min.js'
 import { HDRLoader } from './vendor/HDRLoader.js'
 import { GLTFLoader } from './vendor/GLTFLoader.js'
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js'
-import { prepare } from './objects.js'
+import { prepare, supplyStands } from './objects.js'
 import { center, CELL, len } from './levels.js'
 import { matchOutput } from './optics.js'
 import { lampSignal } from './suburb.js'
@@ -58,6 +58,8 @@ const props = [
   'vintage_radio_transceiver',
   'chinese_armchair',
   'cardboard_box_01',
+  'medical_box',
+  'utility_box_01',
 ]
 const paint = new T.TextureLoader()
 export async function surface(name) {
@@ -174,10 +176,10 @@ function batch(scene, mat, placements, lights) {
     }
     if (material.name.includes('bulb') || material.name.endsWith('_light')) material.emissiveIntensity = 0
     const mesh = new T.InstancedMesh(geometry, material, placements.length)
-    placements.forEach(([x, y, z, angle, scale], i) => {
-      matrix.position.set(x, y + mat.size.y * scale * 0.5, z)
+    placements.forEach(([x, y, z, angle, scale, height], i) => {
+      matrix.position.set(x, y + (height ?? mat.size.y * scale) * 0.5, z)
       matrix.rotation.y = angle
-      matrix.scale.setScalar(scale)
+      matrix.scale.set(scale, height ? height / mat.size.y : scale, scale)
       matrix.updateMatrix()
       mesh.setMatrixAt(i, matrix.matrix)
     })
@@ -303,11 +305,12 @@ export class Exterior {
     w.torch.shadow.camera.near = 0.16
     const groups = new Map(),
       slots = new Map()
-    const place = (name, x, y, z, yaw = 0, scale = 1) => {
+    const place = (name, x, y, z, yaw = 0, scale = 1, height) => {
       const key = name + '_' + Math.floor(z / 45) + '_' + Math.floor(x / 45)
       if (!slots.has(key)) slots.set(key, { name, placements: [] })
-      slots.get(key).placements.push([x, y, z, yaw, scale])
+      slots.get(key).placements.push([x, y, z, yaw, scale, height])
     }
+    supplyStands(map, (p) => place(p.name, p.x, p.y, p.z, p.angle, p.scale, p.height))
     mats.glass = new T.MeshStandardMaterial({
       color: 0x283541,
       metalness: 0.36,
