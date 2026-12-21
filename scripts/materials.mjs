@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, renameSync, readFileSync, existsSync } from 'node:fs'
 const names =
-  'denim_fabric_05 brown_leather rust_coarse_01 leather_white rusty_metal_04 dirty_carpet decrepit_wallpaper ceiling_interior painted_worn_brick concrete_floor_worn_02 blue_floor_tiles_01 dirty_tiles metal_plate_02 rusty_metal_sheet old_wooden_floor_02 wood_table_001 grey_plaster grey_plaster_02 peeling_painted_wall concrete painted_plaster_wall floor_tiles_08 old_linoleum_flooring_01 brown_brick_02 floor_tiles_09 dark_wood diagonal_parquet'.split(
+  'denim_fabric_05 brown_leather rust_coarse_01 leather_white rusty_metal_04 dirty_carpet decrepit_wallpaper ceiling_interior painted_worn_brick concrete_floor_worn_02 blue_floor_tiles_01 dirty_tiles metal_grate_rusty metal_plate_02 rusty_metal_sheet old_wooden_floor_02 wood_table_001 grey_plaster grey_plaster_02 peeling_painted_wall concrete painted_plaster_wall floor_tiles_08 old_linoleum_flooring_01 brown_brick_02 floor_tiles_09 dark_wood diagonal_parquet'.split(
     ' ',
   )
 import { promisify } from 'node:util'
@@ -15,7 +15,11 @@ const get = async (url, ...args) =>
 const hd = process.argv.includes('--ultra')
 const folder = hd ? 'public/tex/hd' : 'public/tex'
 mkdirSync(folder, { recursive: true })
-const q = names.filter((n) => !hd || !['old_wooden_floor_02', 'painted_worn_brick'].includes(n))
+const requested = process.argv.slice(2).filter((arg) => !arg.startsWith('--'))
+for (const n of requested) if (!names.includes(n)) throw Error('未知材质 ' + n)
+const q = (requested.length ? requested : names).filter(
+  (n) => !hd || !['old_wooden_floor_02', 'painted_worn_brick'].includes(n),
+)
 let failed = 0
 async function fetchSet() {
   while (q.length) {

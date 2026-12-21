@@ -34,9 +34,9 @@ test('30 个本地 GLB 均有实际网格、嵌入材质和出处，不会请求
   }
   assert.equal(hashes.size, names.length)
 })
-test('27 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，封面和瓷面可用', () => {
+test('28 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，封面和瓷面可用', () => {
   const mats = list('tex').filter((a) => a.endsWith('.jpg') && !/-arm\.jpg|-n\.jpg/.test(a))
-  assert.equal(mats.length, 27)
+  assert.equal(mats.length, 28)
   for (const name of mats) {
     const id = name.slice(0, -4)
     assert.ok(credits.includes('https://polyhaven.com/a/' + id + ')'), name)
@@ -81,11 +81,11 @@ test('音乐、电话、值班录音和交互音效均已离线打包', () => {
   assert.equal(new Set(spoken.map((f) => hash(file('audio/' + f)))).size, 16)
   for (const name of ['long-note-two', 'the-hive']) assert.ok(file('audio/' + name + '.mp3').length > 8000000)
 })
-test('极高画质的 25 套原生 2K 材质都有颜色、法线、ARM 和高度图', () => {
+test('极高画质的 26 套原生 2K 材质都有颜色、法线、ARM 和高度图', () => {
   const names = list('tex/hd').filter((n) => n.endsWith('.jpg'))
-  assert.equal(names.length, 100)
+  assert.equal(names.length, 104)
   const keys = names.filter((n) => !/-arm\.jpg|-n\.jpg|-height\.jpg/.test(n))
-  assert.equal(keys.length, 25)
+  assert.equal(keys.length, 26)
   for (const key of keys) {
     const name = key.slice(0, -4)
     assert.ok(credits.includes('https://polyhaven.com/a/' + name + ')'))
@@ -127,4 +127,34 @@ test('授权采样与曲目逐文件核验，十二种发现声各不相同', ()
   assert.equal(new Set(score.map((_, i) => sources['cry' + i].renderedSha256)).size, 12)
   for (const name of ['audio', 'soundscape', 'cries', 'afterimage', 'bench-view', 'footing'])
     assert.doesNotMatch(file(name + '.js').toString(), /createOscillator|createPeriodicWave/)
+})
+test('两套压花墙纸、吸音板、地毯和五金的全部 26 张原始 JPEG 符合来源校验值', () => {
+  const sources = JSON.parse(file('tex/trim/sources.json'))
+  const all = new Set()
+  for (const key of [
+    'Plastic018B',
+    'Metal032',
+    'Carpet015',
+    'Carpet016',
+    'OfficeCeiling001',
+    'Wallpaper6',
+    'Wallpaper10',
+  ]) {
+    const a = sources[key]
+    assert.ok(credits.includes(a.source))
+    assert.equal(a.license, 'CC0-1.0')
+    const resolution = key === 'OfficeCeiling001' ? '4K' : '2K'
+    const channels = key.startsWith('Wallpaper')
+      ? ['diffuse', 'specular', 'normal', 'displacement']
+      : ['Color', 'Roughness', 'NormalGL', ...(/^(Carpet|Office)/.test(key) ? ['Displacement'] : [])]
+    for (const channel of channels) {
+      const name = key + '_' + resolution + '-JPG_' + channel + '.jpg'
+      const image = file('tex/trim/' + name)
+      assert.equal(image.readUInt16BE(0), 0xffd8)
+      assert.equal(hash(image), a.files[name])
+      all.add(name)
+    }
+  }
+  assert.equal(all.size, 26)
+  assert.deepEqual(all, new Set(list('tex/trim').filter((n) => n.endsWith('.jpg'))))
 })

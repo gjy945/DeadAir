@@ -50,7 +50,8 @@ test('十层入口与现场均有有限的烘焙照度，各段卷闸关闭时�
       for (const site of z.sites) assert.ok(path(m, m.spawn, site), '通路 ' + i + '/' + site.id)
     }
   }
-  assert.equal(finishes[0][1], finishes[7][1])
+  assert.deepEqual(finishes[0].slice(0, 2), ['Wallpaper6', 'Carpet016'])
+  assert.deepEqual(finishes[7].slice(0, 2), ['Wallpaper10', 'Carpet015'])
 })
 
 test('手电深度绘制被中断时，仍还原画面和持灯者原本的显隐状态', async () => {

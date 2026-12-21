@@ -78,7 +78,7 @@ if(kind==3 && vUv.y>5.5 && vUv.y<9.5){
     if(margin.x<.409&&margin.y<.376)albedo*=1.-.49*band-.38*ink;
     float seal=abs(length((sheet-vec2(.73,.23))*vec2(1.,1.4))-.09);
     albedo*=1.-vec3(.14,.56,.58)*(1.-smoothstep(.004,.008+fwidth(seal),seal));
-  }else if(level==0)albedo*=damask(vec2(q.x,q.y*.91));
+  }else if(level==0)albedo*=.74+.59*texture2D(colorTex,q/.99).r;
   rough=.823;metal=0.;gloss=.026;
 }
 `

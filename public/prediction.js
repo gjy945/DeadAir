@@ -119,10 +119,11 @@ export class Prediction {
       dz = this.dz * a
     if (
       walkable(map, p.x + dx, p.z + dz, 0.24, p.low && !p.lift, elevation(p)) &&
-      (!p.baseY || ledge(map, p.x + dx, p.z + dz) === p.baseY)
+      (map.space || !p.baseY || ledge(map, p.x + dx, p.z + dz) === p.baseY)
     ) {
       p.x += dx
       p.z += dz
+      map.space?.settle(p)
       this.dx -= dx
       this.dz -= dz
     }

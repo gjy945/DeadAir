@@ -7,6 +7,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import { serve } from '../server.mjs'
 import { chrome, card, rendererFlags } from './graphics.mjs'
+import { campaign } from '../public/levels.js'
 import { layers } from '../public/layers.js'
 import { episodes } from '../public/levels.js'
 const { server, wss, rooms } = serve(0, '127.0.0.1')
@@ -103,7 +104,7 @@ try {
       }
     })
     console.log('选关窗口', width, height, dims.visible, '项，纵向多出', dims.scroll, '横向多出', dims.overflow)
-    assert.equal(dims.visible, 10)
+    assert.equal(dims.visible, campaign.order.length)
     assert.equal(dims.overflow, 0)
     assert.ok(dims.inside)
     assert.ok(dims.last.includes(layers[9].label))
@@ -125,7 +126,7 @@ try {
   await click(a, 'back')
   await click(a, 'online')
   await a.fill('#name', '林秋')
-  await a.selectOption('#start', '4')
+  await a.selectOption('#start', 'route-4')
   await click(a, 'host')
   const code = await a.locator('.roomno').textContent()
   const game = rooms.get(code).game

@@ -227,10 +227,16 @@ export function features(map, cell) {
     doors.push(f)
   }
   const closed = new Uint8Array(w * h)
-  let opened = []
+  let opened = [],
+    doorRevision = 0
   const setDoors = (values) => {
     opened = values || []
-    for (const gate of doors) closed[gate.j * w + gate.i] = opened.includes(gate.number) ? 0 : 1
+    for (const gate of doors) {
+      const i = gate.j * w + gate.i
+      const state = opened.includes(gate.number) ? 0 : 1
+      if (closed[i] !== state) doorRevision++
+      closed[i] = state
+    }
   }
   const initialDoors = doors
     .filter((d) => d.room && (d.room.index === 1 || (idx === 3 && d.room.index === 2)))
@@ -298,6 +304,9 @@ export function features(map, cell) {
     touched,
     cellAt,
     closed,
+    get doorRevision() {
+      return doorRevision
+    },
     setDoors,
     hits,
     interact,

@@ -77,7 +77,7 @@ try {
     const main = p
     const use = async (s, p = main, me = g.players[p === guest ? 1 : 0]) => {
       const o = g.map.items.find((o) => o.s === String(s))
-      Object.assign(me, point(o.i, o.j), { relocated: me.relocated + 1, baseY: 0, lift: 0, vy: 0 })
+      Object.assign(me, point(o.i, o.j), { relocated: me.relocated + 1, baseY: o.baseY || 0, lift: 0, vy: 0 })
       const yaw = Math.atan2(me.x - o.x, me.z - o.z)
       if (!(await p.evaluate(() => !!document.pointerLockElement))) await p.locator('#view').click()
       await p.evaluate(
@@ -101,8 +101,11 @@ try {
       assert.equal(g.state.cells, 2)
       await use(4, guest)
       await use(5)
-      g.state.nextCut = g.time + 0.1
-      await delay(400)
+      // 先让一人离开灯位去桥上拉闸，避免双人守灯已解锁时再次操作北门。
+      assert.equal(g.state.open, false)
+      await use('I', guest)
+      assert.ok(g.state.blackout > 0)
+      assert.equal(g.state.open, false)
       await use('X')
     } else {
       await use(g.state.opaque[0])

@@ -14,7 +14,7 @@ import { once } from 'node:events'
 import { chrome, rendererFlags, card } from './graphics.mjs'
 import { mkdirSync } from 'node:fs'
 import { layers } from '../public/layers.js'
-import { point, len } from '../public/levels.js'
+import { point, len, campaign, episodes } from '../public/levels.js'
 import assert from 'node:assert/strict'
 const { server, rooms, wss } = serve(0, '127.0.0.1')
 await once(server, 'listening')
@@ -74,7 +74,15 @@ try {
   await click(a, 'settings')
   await a.locator('[data-setting=quality]').selectOption('0.8')
   await click(a, 'back')
-  await click(a, 'new')
+  // 这条测试专门走 2.21 的十卷路线，验证旧档能读到结局。
+  await a.evaluate(() =>
+    localStorage.setItem(
+      'da.record',
+      JSON.stringify({ level: 0, unlock: 0, playing: true, save: { level: 0, rev: 4, stage: -1 } }),
+    ),
+  )
+  await a.reload()
+  await click(a, 'resume')
   await a.locator('#enter:enabled').waitFor()
   assert.equal(await a.locator('.leader h2').innerText(), layers[0].label)
   console.log('WebGL 2', await a.evaluate(card))
@@ -329,15 +337,15 @@ try {
   const names = await a.locator('.chapterList button span:nth-child(2)').allTextContents()
   assert.deepEqual(
     names,
-    layers.map((x) => x.label),
+    campaign.order.map((i) => episodes[i].title),
   )
   console.log('选关使用十个官方 Level 编号和中文名称')
   await click(a, 'back')
   const b = await page()
   await click(a, 'online')
   await a.fill('#name', '甲')
-  await a.selectOption('#start', '4')
-  assert.equal(await a.locator('#start option').count(), 12)
+  await a.selectOption('#start', 'route-4')
+  assert.equal(await a.locator('#start option').count(), episodes.length + 2)
   await click(a, 'host')
   await a.locator('.roomno').waitFor()
   const code = await a.locator('.roomno').textContent()

@@ -44,8 +44,8 @@ export function strategy(g, others, seen, dt) {
   }
   const p = others[0],
     d = len(e, p),
-    canReach = clear(map, e, p),
-    contact = p.baseY ? 1.46 : 0
+    canReach = (!map.space || Math.abs((e.baseY || 0) - (p.baseY || 0)) < 1.15) && clear(map, e, p),
+    contact = p.baseY && !map.space ? 1.46 : 0
   const meet = () => others.some((a) => len(a, e) < 15 && looks(a, e) && visible(map, e, a, true))
   const face = (a) => {
     const da = toward(e, a) - e.yaw

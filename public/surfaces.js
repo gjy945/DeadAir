@@ -1,3 +1,4 @@
+import { interiorFinish } from './interior-finish.js'
 import { floorField, patina } from './patina.js'
 import { roomHeight } from './landing.js'
 import { press, printShader } from './imprints.js'
@@ -10,7 +11,7 @@ import { baseLayer, weathering } from './weathering.js'
 import { charts, columns } from './charts.js'
 import { wells } from './daylight.js'
 import { indirectMap } from './radiosity.js'
-import { broadloom } from './broadloom.js'
+import { trimMaps, trimAssets } from './trim.js'
 import { noteSites, wallSlot } from './notices.js'
 import * as T from './vendor/three.module.min.js'
 import { CELL, tile, center, clear, len, keyOf } from './levels.js'
@@ -18,7 +19,7 @@ import { CELL, tile, center, clear, len, keyOf } from './levels.js'
 // 墙面、地坪、顶棚和灯色按区域配对。色值按 sRGB 编写，与相机输出一致。
 export const finishes = [
   // wall, floor, wall tint, floor tint, lamp, mist, height, base bounce, fixtures
-  ['decrepit_wallpaper', 'broadloom', 0xf2db8c, 0xc5af7b, 0xfff6d9, 0x8f815a, roomHeight[0], 0.395, 0.57],
+  ['Wallpaper6', 'Carpet016', 0xf1db8c, 0xbda573, 0xfff7dd, 0x857959, roomHeight[0], 0.361, 0.57],
   ['brown_brick_02', 'floor_tiles_09', 0xc4a786, 0xaba993, 0xf0f6db, 0x797b69, roomHeight[1], 0.39, 0.53],
   ['blue_floor_tiles_01', 'floor_tiles_08', 0xf8fffd, 0xc1e4da, 0xf4fffa, 0x88aba4, roomHeight[2], 0.34, 0.39],
   ['concrete', 'concrete_floor_worn_02', 0xc9c3a9, 0xa8a58f, 0xedf0d4, 0x747967, roomHeight[3], 0.43, 0.42],
@@ -35,12 +36,27 @@ export const finishes = [
   ],
   ['grey_plaster', 'concrete_floor_worn_02', 0xd2c4a6, 0xafa18b, 0xfff6d8, 0x928467, roomHeight[5], 0.42, 0.42],
   ['grey_plaster_02', 'metal_plate_02', 0xd5be94, 0xafa28a, 0xffe8be, 0x8e7a59, roomHeight[6], 0.39, 0.51],
-  ['peeling_painted_wall', 'broadloom', 0xdfbf8e, 0xb5906a, 0xffebc7, 0x957659, roomHeight[7], 0.44, 0.53],
+  ['Wallpaper10', 'Carpet015', 0xdfbf8e, 0x9b5845, 0xffebc7, 0x957659, roomHeight[7], 0.44, 0.53],
   ['wood_table_001', 'diagonal_parquet', 0xcba883, 0xb89774, 0xffebc9, 0x847364, roomHeight[8], 0.41, 0.61],
   ['grey_plaster_02', 'dirty_tiles', 0xb7b4a2, 0x928a70, 0xd4ebc6, 0x526356, roomHeight[9], 0.23, 0.53],
 ]
+// 仓库与发电站复用部分设备，但仓库的潮湿水泥墙、磨损地坪和灯色单独取样。
+const warehouse = [
+  'concrete',
+  'concrete_floor_worn_02',
+  0xb1afa4,
+  0x96938a,
+  0xe2eddf,
+  0x65726b,
+  roomHeight[1],
+  0.33,
+  0.53,
+]
+export const materialSet = (idx, episode) => (episode === 10 ? warehouse : finishes[idx])
 const ceilingType = (idx) =>
   ({
+    0: 'OfficeCeiling001',
+    4: 'OfficeCeiling001',
     1: 'metal_plate_02',
     3: 'concrete',
     5: 'grey_plaster_02',
@@ -54,7 +70,9 @@ const averages = {
   floor_tiles_09: 0.43,
   dark_wood: 0.214,
   diagonal_parquet: 0.45,
-  broadloom: 0.75,
+  dirty_carpet: 0.184,
+  Carpet015: 0.428,
+  Carpet016: 0.692,
   ceiling_interior: 0.45,
   blue_floor_tiles_01: 0.61,
   decrepit_wallpaper: 0.47,
@@ -78,15 +96,18 @@ export const random = (i, j, k = 0) => {
   const r = Math.sin(i * 127.1 + j * 311.7 + k * 37.41) * 43758.5453123
   return r - Math.floor(r)
 }
-export async function surfaces(idx, ultra = false, shared = {}) {
+export async function surfaces(idx, ultra = false, shared = {}, episode = idx) {
   const loader = new T.TextureLoader()
   const tex = {}
   tex.imprints = press(ultra)
   const names = [
     ...new Set([
-      ...finishes[idx].slice(0, 2),
+      ...materialSet(idx, episode).slice(0, 2),
       ceilingType(idx),
       ...substrates,
+      ...(idx === 0 ? ['decrepit_wallpaper', 'dirty_carpet'] : []),
+      ...(idx === 7 ? ['peeling_painted_wall'] : []),
+      ...(episode === 10 ? ['metal_grate_rusty'] : []),
       'denim_fabric_05',
       'brown_leather',
       'rust_coarse_01',
@@ -94,11 +115,6 @@ export async function surfaces(idx, ultra = false, shared = {}) {
       'rusty_metal_04',
     ]),
   ]
-  if (names.includes('broadloom')) {
-    names.splice(names.indexOf('broadloom'), 1)
-    const pile = broadloom(ultra)
-    for (const suffix of ['', '-n', '-arm', '-height']) tex['broadloom' + suffix] = pile
-  }
   const substrate = async (name) => {
     const tex = await loader.loadAsync('/tex/age/' + name + '.jpg')
     tex.wrapS = tex.wrapT = T.RepeatWrapping
@@ -115,12 +131,14 @@ export async function surfaces(idx, ultra = false, shared = {}) {
     idx === 7 ? null : loader.loadAsync((ultra ? '/tex/hd/' : '/tex/') + 'peeling_painted_wall.jpg')
   await Promise.all(
     names.flatMap((name) =>
-      ['', '-n', '-arm', ...(ultra ? ['-height'] : [])].map(async (suff) => {
-        const t = await loader.loadAsync((ultra ? '/tex/hd/' : '/tex/') + name + suff + '.jpg')
-        t.wrapS = t.wrapT = T.RepeatWrapping
-        t.anisotropy = ultra ? (suff === '-height' ? 4 : 16) : 4
-        tex[name + suff] = t
-      }),
+      trimAssets.includes(name)
+        ? [trimMaps(loader, name, tex, shared, T.RepeatWrapping)]
+        : ['', '-n', '-arm', ...(ultra ? ['-height'] : [])].map(async (suff) => {
+            const t = await loader.loadAsync((ultra ? '/tex/hd/' : '/tex/') + name + suff + '.jpg')
+            t.wrapS = t.wrapT = T.RepeatWrapping
+            t.anisotropy = ultra ? (suff === '-height' ? 4 : 16) : 4
+            tex[name + suff] = t
+          }),
     ),
   )
   if (outside) {
@@ -146,13 +164,14 @@ export async function surfaces(idx, ultra = false, shared = {}) {
   tex.mask.anisotropy = ultra ? 16 : 4
   if (!ultra)
     for (const name of names) {
+      if (trimAssets.includes(name)) continue
       // 与 ARM 共用同一个源，极高档加载后可单独替换高度场。
       tex[name + '-height'] = tex[name + '-arm'].clone()
     }
   return tex
 }
 export function lighting(map) {
-  const [, , , , light, mist, h, ambient, density] = finishes[map.idx]
+  const [, , , , light, mist, h, ambient, density] = materialSet(map.idx, map.episode)
   const hue = rgb(light),
     fog = rgb(mist),
     lamps = []
@@ -171,6 +190,7 @@ export function lighting(map) {
     const entrance =
       lobby && [408, 510, 605, 612, 708, 812, 906, 910, 1108, 1111, 1209, 1306].includes(100 * j + i)
     if (lobby && !entrance) continue
+    if (map.episode === 10 && j === 13 && i >= 9 && i <= 15) continue
     const main = p.j === spawn.j && ax === 0
     const room = map.roomAt(i, j)
     if (room && room.i === i && room.j === j) continue
@@ -244,7 +264,12 @@ export function lighting(map) {
     if (!off) cells[j * map.w + i] = l
     map.chunks.get(keyOf(Math.floor(i / map.stride), Math.floor(j / map.stride))).lamps.push(l)
   }
-  const indirect = indirectMap(map, cells, rgb(finishes[idx][2]), rgb(finishes[idx][3]))
+  const indirect = indirectMap(
+    map,
+    cells,
+    rgb(materialSet(idx, map.episode)[2]),
+    rgb(materialSet(idx, map.episode)[3]),
+  )
   const cache = new Map()
   function localLights(i, j) {
     const key = keyOf(i, j)
@@ -468,8 +493,8 @@ uniform vec4 crossing;
 uniform vec3 peers[3],rays[3];
 uniform int beamCount;
 uniform float clock, flash, sceneLight, exposure, mean, alarm, wet, flicker, grain, emergency, roomHeight;
-uniform int level, kind, stock;
-uniform vec4 omen,undertow,wake[12],afterStep,beacon,blackoutCenter;
+uniform int level, kind, stock, episode;
+uniform vec4 omen,undertow,wake[12],afterStep,beacon,blackoutCenter,workLamp;
 uniform float alternate;
 uniform vec2 drift;
 ${floorField}
@@ -527,15 +552,6 @@ vec3 lightInAir(vec3 ray,float dist){
   vec3 hue=level==2||level==4||level==3?vec3(.61,.87,1.):level==6||level==7||level==8?vec3(1.,.61,.32):vec3(1.,.94,.63);
   float density=level==6?1.63:level==3?1.37:level==2?.69:1.;
   return (span/steps)*density*(hue*ceiling*keyPower*.078+vec3(.93,.96,1.)*beam*cone*.017);
-}
-float damask(vec2 p){
-  p*=vec2(3.72,3.15);
-  vec2 q=abs(fract(p)-.5);
-  float diamonds=q.x+q.y;
-  float vine=abs(diamonds-.47-.036*cos(q.y*43.));
-  float seed=length(q*vec2(1.45,.9))- .139-.034*cos(atan(q.y,q.x)*10.);
-  float petal=length((q-vec2(.16,.18))*vec2(1.8,.93));
-  return 1.-.105*(1.-smoothstep(.012,.034,vine))-.11*(1.-smoothstep(.0,.014,seed))-.09*(1.-smoothstep(.06,.09,petal));
 }
 // 水下折射与池砖。方向波叠加缓慢的长浪；波面法线同时扰动光带与倒影。
 float poolDepth(vec2 p) {
@@ -690,61 +706,8 @@ void main(){
       albedo*=mix(vec3(1.),vec3(.51,.404,.307),scum*(.24+.61*skirt));
       rough=clamp(.213+.14*lime+.36*salt-.072*nearWater,.14,.71);gloss=.185;
     }
-  }else if((level==0 && kind<3)||(level==7 && kind==1)){
-    vec3 tu=abs(n.x)>.5?vec3(0.,0.,-n.x):vec3(abs(n.z)>.5?n.z:1.,0.,0.);
-    vec3 tv=cross(n,tu);
-    if(kind==1){
-      vec4 pile=texture2D(colorTex,uv);
-      float wear=texture2D(oxideTex,pos.xz*.081).g;
-      float tuft=texture2D(colorTex,uv*.48).a-.75;
-      float nap=texture2D(oxideTex,pos.xz*.32).g-.44;
-      albedo*=1.+(pile.a-.75)*1.04+tuft*.68+(wear-.48)*.077+nap*.042;
-      // 绒毛顺向、接缝和走动压出的色阶分别使用三个尺度。
-      vec2 cut=pos.xz/vec2(3.66,6.4);
-      vec2 fiber=texture2D(oxideTex,pos.xz*vec2(.17,.039)+.81).rg;
-      float napDir=hash(vec2(floor(cut.x+.5),1.))-.5;
-      float lay=dot(normalize(ray.xz+vec2(.0001)),vec2(.18,.98));
-      float join=abs(fract(cut.x+.0011*fiber.r)-.5);
-      float sweep=sin(pos.z*3.83+.8*fiber.x+.07*pos.x);
-      float lane=smoothstep(.22,.71,fiber.x*.61+wear*.53);
-      albedo*=1.+.048*napDir*lay+.06*(lane-.5)+.014*sweep+.125*(fiber.y-.46);
-      albedo*=1.-.061*(1.-smoothstep(.0006,.0017+fwidth(join),join));
-      rough=clamp(pile.b-.056*lane+.021*sweep,.72,.96);
-      gloss=.041+.024*lane;
-      nm.xy=pile.rg*2.-1.;
-      n=normalize(n+.42*(nm.r*tu+nm.g*tv));
-    }else{
-      vec3 stock=texture2D(colorTex,uv).rgb;
-      float value=dot(stock,vec3(.3,.58,.12));
-      float paper=clamp(value/mean-.99,-.42,.36);
-      nm=texture2D(normTex,uv).xyz*2.-1.;
-      n=normalize(n+(kind==0?.14:.085)*(nm.r*tu+nm.g*tv));
-      rough=.83+.09*(texture2D(armTex,uv).g-.5);
-      albedo*=1.+paper*(kind==0?.22:.20);
-      if(kind==0){
-        float u=abs(norm.x)>.5?pos.z:pos.x;
-        float wave=texture2D(oxideTex,vec2(u*.185,pos.y*.34)).g-.45;
-        float ribbon=u+.006*wave+.0015*sin(pos.y*5.+u*1.6);
-        float paperRoll=hash(vec2(floor(ribbon/1.3+.647),floor((pos.x+pos.z-u)*.7)));
-        albedo*=mix(1.,damask(vec2(ribbon,pos.y*.91)),.96*(1.-smoothstep(5.,17.,d)));
-        albedo*=1.+wave*.083+.052*(paperRoll-.5);
-        float wetLine=(1.-smoothstep(.0,.43+wave*.4,pos.y))*(.14+.25*abs(wave));
-        albedo*=1.-vec3(.68,.8,1.)*wetLine;
-        albedo*=.955+.045*smoothstep(.0,.31,pos.y);
-        float seam=abs(fract(ribbon/1.3+.147)-.5);
-        albedo*=1.-.114*(1.-smoothstep(.001,.003+fwidth(seam),seam));
-        n=normalize(n+tu*.08*(1.-smoothstep(.0,.011+fwidth(seam),seam)));
-      }else{
-        vec2 grid=abs(fract(pos.xz/.65)-.5)*.65;
-        float seam=min(grid.x,grid.y);
-        float aa=clamp(fwidth(seam),.001,.055);
-        vec2 hole=pos.xz/.014;
-        float micro=1.-smoothstep(.21,.62,max(fwidth(hole.x),fwidth(hole.y)));
-        albedo*=1.-.14*micro*(1.-smoothstep(.075,.244,length(fract(hole)-.5)));
-        albedo*=1.-.24*(1.-smoothstep(.006-aa,.012+aa,seam))*(1.-smoothstep(9.,21.,d));
-        albedo*=.975+.045*hash(floor(pos.xz/.65+.5));
-      }
-    }
+  }else if((level==0 && kind<3)||(level==7 && kind<2)||(level==4 && kind==2)){
+    ${interiorFinish}
   }else if(kind<3){
     vec3 tu=abs(n.x)>.5?vec3(0.,0.,-n.x):vec3(abs(n.z)>.5?n.z:1.,0.,0.);
     vec3 tv=cross(n,tu);
@@ -814,24 +777,20 @@ void main(){
         albedo*=mix(vec3(1.),vec3(.43,.35,.22),wet*.79);
         contact*=1.-.39*(1.-smoothstep(.11,.49,pipe))*abs(norm.x);
         rough=mix(rough,.262,wet);
-        if(level==1) {
+        if(episode==10){
+          float waterline=.97+.042*run+.018*fine;
+          float stain=1.-smoothstep(waterline-.028,waterline+.021,pos.y);
+          float oldPaint=stain*(1.-smoothstep(.39,.78,.58*pores+.42*fine+.17*run));
+          albedo*=mix(vec3(1.),vec3(.39,.55,.55),oldPaint);
+          albedo*=1.-.31*stain*(1.-smoothstep(.01,.19,abs(pos.y-waterline)));
+          albedo*=1.-.26*smoothstep(.43,.72,run*.68+pores*.48)*smoothstep(1.1,3.6,pos.y);
+          rough=mix(rough,.49,.48*oldPaint);
+        }else if(level==1) {
           float mortar=abs(fract(pos.y/.093)-.5);
           float joint=abs(fract(u/.247+.5*mod(floor(pos.y/.093+.5),2.))-.5);
           float brick=smoothstep(.024,.078,min(mortar,joint*2.5));
           albedo*=mix(.76+.14*pores,1.,mix(1.,brick,1.-smoothstep(2.,7.,d)));
         }
-      }
-      if(level==7){
-        float ink=damask(vec2(u,pos.y));
-        albedo*=ink;
-        albedo=mix(albedo,base,.57);
-        albedo=mix(albedo,vec3(.89,.674,.381),clamp((1.-ink)*4.,0.,.91));
-        if(pos.y<.91){
-          vec3 wood=texture2D(oxideTex,vec2(u*.96,pos.y*.043)).rgb;
-          albedo=vec3(.356,.201,.132)*(.77+wood*.51);
-          rough=.329;
-        }
-        albedo*=.93+.07*smoothstep(0.,.018,fract(u/.65));
       }
       if(level==4||level==3||level==9){
         float line=level==3?1.23:1.05;
@@ -857,7 +816,19 @@ void main(){
       // 低处积水、养护蜡和混凝土磨面。法线和反射清晰度同时受湿膜影响。
       float film=smoothstep(level==3?.34:.31,level==3?.56:.72,.58*dampMask+.28*rubbed+.29*pores);
       gloss=.12;
-      if(level==4||level==1){
+      if(episode==10){
+        float tread=abs(mod(pos.x+.21,5.2)-2.6);
+        float rubber=1.-smoothstep(.042,.141,abs(tread-.68)+.052*pores);
+        float soak=smoothstep(.29,.73,.61*dampMask+.31*pores+.24*stains);
+        albedo*=1.-.24*soak-.18*rubber;
+        float span=1.-smoothstep(12.7,13.7,abs(pos.x-32.5));
+        float shadow=span*(1.-smoothstep(.58,1.61,abs(pos.z-35.1)));
+        contact*=1.-shadow*.6;
+        albedo*=1.-shadow*.27;
+        rough=mix(.79,.224,soak)*(1.-.19*rubber);
+        gloss=.094+.236*soak;
+        n=normalize(mix(n,vec3(0.,1.,0.),.42*soak));
+      }else if(level==4||level==1){
         vec2 tc=pos.xz/(level==4?.48125:.55);
         vec2 tile=fract(tc)-.5, edge=.5-abs(tile);
         float joint=min(edge.x,edge.y);
@@ -920,12 +891,11 @@ void main(){
       vec2 f=abs(fract(pos.xz/.65)-.5)*.65;
       float seam=min(f.x,f.y);
       float aa=min(.014,max(.0008,fwidth(seam)));
-      if(level==4)
-        albedo*=.61+.39*smoothstep(.006-aa,.011+aa,seam)+.19*(1.-smoothstep(.0,.005+aa,seam));
+
       if(level==7||level==8)albedo*=.77+.23*smoothstep(.002,.045,seam);
       float leak=smoothstep(.45,.81,texture2D(oxideTex,pos.xz*.159).g+.24*fine);
       albedo*=mix(vec3(1.),vec3(.63,.52,.36),leak*.18);
-      if(level==4)albedo*=.92+.095*hash(floor(pos.xz/.65+.5));
+
     }
   }else if(kind==3){
     vec3 weights=abs(n);
@@ -1118,7 +1088,12 @@ void main(){
     vec2 corner=floor(bay*.5), f=smoothstep(vec2(.0),vec2(1.),fract(bay*.5));
     float bank=mix(mix(hash(corner),hash(corner+vec2(1.,0.)),f.x),
                    mix(hash(corner+vec2(0.,1.)),hash(corner+vec2(1.,1.)),f.x),f.y);
-    lamps*=.823+.241*bank;
+    lamps*=.754+.431*bank;
+    if(kind<3){
+      float source=dot(lamps,vec3(.3,.59,.11));
+      float cone=smoothstep(.179,.731,source);
+      lamps*=mix(vec3(.881,.91,.94),vec3(1.226,1.201,1.168),cone);
+    }
     if(kind==1)lamps*=.92+.087*clamp(dot(light,vec3(.37,.47,.16)),.0,1.);
     if(omen.w>0.)lamps*=1.-omen.w*(.18+.72*smoothstep(-1.,.55,cos(length(pos.xz-omen.xy)*.91-omen.z*1.8+bank*.3)));
   }else if(level==4){
@@ -1259,7 +1234,7 @@ void main(){
   float spec=pow(max(0.,dot(n,halfV)),shininess);
   float fresnel=.035+.965*pow(1.-min(1.,incidence),5.);
   float kSpec=(1.-rough*.75)*(.05+gloss+.28*metal+fresnel*.23);
-  if(level==0){sheen*=kind==1?.18:.36;scatter*=.26;kSpec*=kind==1?.14:.4;}
+  if(level==0){sheen*=kind==1?.22:.48;scatter*=.75;kSpec*=kind==1?.23:.63;}
   vec3 color=albedo*(lamps*(1.+slope*.63)+tint)*contact;
   color+=kSpec*contact*(spec*lamps+(.08+.86*pow(incidence,shininess))*torch);
   color+=(sheen*contact+scatter)*sceneLight;
@@ -1273,6 +1248,7 @@ void main(){
     if(level==0){
       float down=abs(pos.y-roomHeight);
       float cushion=0.;
+      vec3 localLux=vec3(.0);
       // 根据固定灯位采样，玩家转身或最近的五盏灯换位时，地面的亮斑不会跳变。
       vec2 center=floor(pos.xz/2.6)+.5;
       for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
@@ -1280,10 +1256,21 @@ void main(){
         vec2 offset=cell*2.6-pos.xz;
         float energy=texture2D(skylights,cell/floorSize).r*1.275;
         cushion+=energy*exp(-dot(offset,offset)*.379)*(.57+.43*abs(n.y));
+        // 矩形灯盘的近场照度。天花板被灯罩外沿照亮，靠墙的一面留有软衰减。
+        if(energy>.001 && kind<3){
+          vec2 delta=offset-clamp(offset,vec2(-.59,-.256),vec2(.59,.256));
+          vec3 incoming=vec3(delta.x,roomHeight-.102-pos.y,delta.y);
+          float r2=dot(incoming,incoming);
+          float lambert=max(.0,dot(n,normalize(incoming)));
+          float spill=kind==2?.42:kind==1?1.78:1.21;
+          float link=(1.-smoothstep(2.2,3.81,length(offset)))*energy*lambert/(.62+r2);
+          vec3 temperature=mix(vec3(.987,1.,.887),vec3(1.,.843,.61),hash(cell));
+          localLux+=temperature*spill*link;
+        }
       }
       float direct=dot(diffuseLight,vec3(.29,.58,.13));
       color*=.871+.094*smoothstep(.41,.77,direct);
-      color+=albedo*vec3(.199,.176,.115)*cushion*sceneLight*contact*(.83+.18*exp(-down));
+      color+=albedo*(vec3(.153,.134,.082)*cushion*(.83+.18*exp(-down))+localLux)*sceneLight*contact;
     }
   }
   if(level==7&&scoutPower>.05){
@@ -1385,6 +1372,19 @@ void main(){
   if(kind==4&&omen.w>0.){
     color*=1.-.76*omen.w;
     if(level==4)color+=vec3(.65,.018,.008)*omen.w;
+  }
+  if(episode==10 && workLamp.w>.0 && (kind==0 || kind==2)){
+    // 同一盏检修灯照到电箱和墙上。灯罩护圈压暗局部，箱体背面留一圈接触阴影。
+    vec3 lamp=workLamp.xyz-pos;
+    float r=length(lamp);
+    float incidence=max(0.,dot(n,lamp/max(r,.001)));
+    float bands=1.-.125*pow(.5+.5*cos(38.*lamp.y/max(.15,r)),8.);
+    float power=(1.-smoothstep(.25,1.72,r))*incidence/(.17+r*r);
+    color+=albedo*vec3(.33,.215,.106)*bands*power*workLamp.w;
+  }
+  if(episode==10 && kind==0 && norm.z>.9){
+    vec2 shadow=abs(pos.xy-workLamp.xy-vec2(.58,-.34))-vec2(.145,.217);
+    color*=1.-.51*(1.-smoothstep(.0,.095,length(max(shadow,vec2(.0)))))*(1.-smoothstep(.33,.48,abs(pos.z-workLamp.z)));
   }
   if(level==6&&blackoutCenter.w>.002){
     float r=distance(pos.xz,blackoutCenter.xz);
@@ -1498,7 +1498,7 @@ export function batches(env, tex, uniforms, scene) {
     illumination: [],
     idx: [],
   }))
-  const kinds = [...finishes[env.idx].slice(0, 2), ceilingType(env.idx)]
+  const kinds = [...materialSet(env.idx, env.map?.episode).slice(0, 2), ceilingType(env.idx)]
   function vertex(kind, x, y, z, nx, ny, nz, u, v, col, illum) {
     const a = data[kind]
     a.position.push(x, y, z)
@@ -1643,11 +1643,12 @@ export function batches(env, tex, uniforms, scene) {
         uniforms: {
           ...uniforms,
           kind: { value: kind },
+          episode: { value: env.map?.episode ?? env.idx },
           stock: { value: k >= 6 ? k - 5 : 0 },
           mean: { value: averages[name] ?? 0.5 },
           roomHeight: { value: env.h },
-          heightTex: { value: tex[name + '-height'] },
-          armTex: { value: k === 3 ? tex.imprints : tex[name + '-arm'] },
+          heightTex: { value: tex[name + '-height'] ?? tex[name + '-arm'] },
+          armTex: { value: k === 3 ? tex.imprints : (tex[name + '-spec'] ?? tex[name + '-arm']) },
           irradianceTex: { value: tex.irradiance },
           outsideTex: { value: tex.outside || tex.rusty_metal_04 },
           spallTex: { value: tex.spall || tex.peeling_painted_wall },
@@ -1655,7 +1656,16 @@ export function batches(env, tex, uniforms, scene) {
             env.idx === 2 && k === 1 ? uniforms.submerged : { value: k === 1 ? tex.floorAge : tex.wallAge },
           oxideTex: { value: tex.rusty_metal_04 },
           oxideN: { value: tex['rusty_metal_04-n'] },
-          oxideArm: { value: tex['rusty_metal_04-arm'] },
+          oxideArm: {
+            value:
+              env.idx === 0 && k === 0
+                ? tex.decrepit_wallpaper
+                : env.idx === 0 && k === 1
+                  ? tex.dirty_carpet
+                  : env.idx === 7 && k === 0
+                    ? tex.wood_table_001
+                    : tex['rusty_metal_04-arm'],
+          },
           colorTex: { value: k === 3 && tex.carp ? tex.carp : tex[name] },
           normTex: { value: tex[name + '-n'] },
         },

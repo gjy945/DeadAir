@@ -15,7 +15,7 @@ import { bathe, poolWall } from './baths.js'
 import * as T from './vendor/three.module.min.js'
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js'
 import { CELL, center, dirs } from './levels.js'
-import { finishes, random, rgb } from './surfaces.js'
+import { materialSet, random, rgb } from './surfaces.js'
 
 const steel = 0x706e65,
   brass = 0x9f7846,
@@ -25,6 +25,12 @@ const steel = 0x706e65,
   red = 0xbb2416,
   darkred = 0x6e1914,
   brown = 0x694535
+const hardwareMetals = new Set([steel, brass, iron, 0xad8050, 0x747570, 0x858578])
+function hardwareFinish(color, w, h, d) {
+  if (hardwareMetals.has(color)) return 'machined'
+  if (Math.max(w, h, d) <= 0.21 || [0x1b1c1e, rubber, red, darkred, 0x90543a].includes(color)) return 'bakelite'
+  return false
+}
 const half = CELL / 2
 const num = (i) => String(i).padStart(2, '0')
 function local(b, x, z, a = 0) {
@@ -168,12 +174,12 @@ export function label(
 }
 export function dress(b, env, scene) {
   const { h, map, idx } = env,
-    [wall, floor, wc, fc] = finishes[idx]
+    [wall, floor, wc, fc] = materialSet(idx, map.episode)
   const wallRgb = rgb(wc),
     floorRgb = rgb(fc),
     ceilRgb = rgb(
       idx === 0
-        ? 0xf5df8b
+        ? 0xe3cc8b
         : idx === 7 || idx === 8
           ? 0xcab693
           : [1, 3, 6, 9].includes(idx)
@@ -271,6 +277,11 @@ export function dress(b, env, scene) {
         factory ? iron : idx === 4 ? 0x435956 : idx === 0 ? 0x877754 : 0x524130,
       )
       box(0, 0.147, 0.028, CELL, 0.015, 0.054, idx === 0 ? 0x9a865a : steel)
+      if (idx === 0 || idx === 7) {
+        box(0, 0.094, 0.049, CELL, 0.079, 0.012, idx === 0 ? 0x786344 : 0x624531, 0, 0, 0, 'timber')
+        box(0, 0.025, 0.052, CELL, 0.041, 0.023, 0x443927, 0, 0, 0, 'timber')
+        box(0, h - 0.074, 0.021, CELL, 0.012, 0.048, 0x786849, 0, 0, 0, 'timber')
+      }
       if (!factory) box(0, h - 0.035, 0.018, CELL, 0.07, 0.036, 0x8b7e68)
       if (idx === 4 || idx === 7 || idx === 8) {
         box(0, 0.9, 0.033, CELL, 0.105, 0.066, idx === 4 ? 0x60807a : 0x533528)
@@ -317,9 +328,17 @@ export function dress(b, env, scene) {
       }
     }
     if (idx === 2) continue
+    // T 型龙骨的下沿比板面低，斜看时能看到真实侧壁。破口使用独立的残框。
+    if ((idx === 0 || idx === 4) && !loss) {
+      for (let rib = 0; rib < 4; rib++) {
+        const offset = rib * 0.65 - 1.3
+        b.box(x + offset, h - 0.006, z, 0.019, 0.013, CELL, 0xa69c77, 0, 0, 0, 'machined')
+        b.box(x, h - 0.005, z + offset + 0.325, CELL, 0.011, 0.018, 0xafa584, 0, 0, 0, 'machined')
+      }
+    }
     overhead(b, env, i, j, x, z)
     if (loss) ceilingLoss(b, idx, x, z, h, loss, random(i, j, 238))
-    if (factory && i % 3 === 0) {
+    if (factory && i % 3 === 0 && !(map.space && j === 13 && i >= 7 && i <= 17)) {
       for (let k = -1; k <= 1; k++)
         b.cyl(x + 0.88 + k * 0.22, h - 0.31, z, 0.17, CELL, 0.17, k === 1 ? 0x90311a : steel, 0, 0, Math.PI / 2)
       b.box(x + 0.88, h - 0.425, z, 0.87, 0.042, 0.083, iron)
@@ -412,7 +431,7 @@ export function dress(b, env, scene) {
       if (!off) glows.push([x, h - 0.28, z, 0xffbd74, 1.63, mid ? 0.165 : 0.282])
       continue
     }
-    const y = h - (factory ? 0.27 : 0.052)
+    const y = h - (factory && !(map.space && l.j === 13 && l.i >= 7 && l.i <= 17) ? 0.27 : 0.052)
     const { box } = local(b, x, z, 0)
     if (idx === 0) {
       // 薄边嵌入式灯盘，三条乳白扩散罩和两道细隔片。
@@ -611,8 +630,17 @@ export function dress(b, env, scene) {
     }
   }
   for (const o of map.items) {
-    if (o.kind === 'hatch' || (o.kind === 'exit' && map.episode === 0)) continue
-    const { box, cyl, coords, round } = local(b, o.x, o.z, o.rot)
+    if (o.kind === 'isolator' || o.kind === 'hatch' || (o.kind === 'exit' && map.episode === 0)) continue
+    const fixture = local(b, o.x, o.z, o.rot)
+    const { coords } = fixture
+    // 仪表、电话和播放器按零件分配底材，显示屏、灯泡和手工指定的材质优先。
+    const component =
+      (fn) =>
+      (u, y, v, w, h, d, color, turn = 0, rz = 0, rx = 0, finish, shade) =>
+        fn(u, y, v, w, h, d, color, turn, rz, rx, finish || hardwareFinish(color, w, h, d), shade)
+    const box = component(fixture.box),
+      cyl = component(fixture.cyl),
+      round = component(fixture.round)
     const tag = (txt, y, v, w, d, fg, bg, sub = '') => {
       const [x, z] = coords(0, v)
       if (bg !== null && w > 0.4) {
@@ -788,8 +816,20 @@ export function dress(b, env, scene) {
       cable(ring, 0.037, red)
       for (let i = 0; i < 3; i++) box(0, 1.31, 0.322, 0.65, 0.04, 0.04, red, 0, (i * Math.PI) / 3)
     } else if (o.kind === 'clock') {
-      cyl(0, 1.39, 0.02, 0.76, 0.16, 0.76, brown, 0, 0, Math.PI / 2)
-      cyl(0, 1.39, 0.106, 0.668, 0.021, 0.668, ivory, 0, 0, Math.PI / 2)
+      const dial = local(b, o.x, o.z, o.rot)
+      const rim = new T.CylinderGeometry(0.5, 0.5, 1, 96)
+      dial.mesh(rim, 0, 1.39, 0.02, 0.76, 0.16, 0.76, brown, 0, 0, Math.PI / 2, 'timber')
+      dial.mesh(rim, 0, 1.39, 0.106, 0.668, 0.021, 0.668, ivory, 0, 0, Math.PI / 2, 'card')
+      dial.mesh(rim, 0, 1.39, 0.164, 0.036, 0.026, 0.036, brass, 0, 0, Math.PI / 2, 'machined')
+      rim.dispose()
+      const bezel = new T.TorusGeometry(0.341, 0.009, 10, 96)
+      dial.mesh(bezel, 0, 1.39, 0.111, 1, 1, 1, brass, 0, 0, 0, 'machined')
+      bezel.dispose()
+      for (let k = 0; k < 60; k++) {
+        if (k % 5 === 0) continue
+        const angle = (k * Math.PI) / 30
+        box(Math.cos(angle) * 0.31, 1.39 + Math.sin(angle) * 0.31, 0.123, 0.013, 0.004, 0.003, rubber, 0, angle)
+      }
       for (let k = 0; k < 12; k++)
         box(
           Math.cos((k * Math.PI) / 6) * 0.295,
@@ -826,12 +866,33 @@ export function dress(b, env, scene) {
       for (let k = 0; k < 6; k++)
         box(-0.188 + k * 0.075, 1.253, 0.14, 0.064, 0.061, 0.06, k === 0 ? red : ivory)
     } else {
-      box(0, 1.364, -0.021, 0.695, 0.799, 0.203, iron)
+      round(0, 1.364, -0.021, 0.695, 0.799, 0.203, iron)
+      for (const side of [-1, 1])
+        for (const y of [1.037, 1.697]) {
+          cyl(side * 0.279, y, 0.128, 0.026, 0.012, 0.026, steel, 0, 0, Math.PI / 2)
+          box(side * 0.279, y, 0.134, 0.017, 0.003, 0.002, rubber, 0, y * side * 3.6)
+        }
       box(0, 1.364, 0.095, 0.629, 0.745, 0.05, o.kind === 'nurse' ? ivory : steel)
       box(0, 1.55, 0.13, 0.457, 0.162, 0.035, rubber)
       for (let k = 0; k < 4; k++) {
         box(-0.18 + k * 0.12, 1.24, 0.158, 0.089, 0.186, 0.06, iron)
-        box(-0.18 + k * 0.12, 1.24, 0.202, 0.061, 0.119, 0.053, k === 0 ? red : ivory, 0, 0, -0.34)
+        const x = -0.18 + k * 0.12
+        round(x, 1.24, 0.202, 0.061, 0.119, 0.053, k === 0 ? red : ivory, 0, 0, -0.34)
+        for (let f = -2; f <= 2; f++)
+          box(
+            x,
+            1.217 + f * 0.009,
+            0.238 - f * 0.0032,
+            0.049,
+            0.0022,
+            0.004,
+            k === 0 ? darkred : 0x85775c,
+            0,
+            0,
+            -0.34,
+          )
+        box(x, 1.311, 0.19, 0.028, 0.002, 0.003, 0xae9e82)
+        box(x, 1.169, 0.19, 0.006, 0.006, 0.003, 0x998870)
       }
       cyl(0, 2.21, -0.044, 0.056, 1.4, 0.056, steel)
       if (idx === 5 || idx === 1 || idx === 6)

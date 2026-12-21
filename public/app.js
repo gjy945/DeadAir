@@ -10,7 +10,7 @@ import { inspect } from './afterimage.js'
 import { recording, sequence } from './story.js'
 import { kitMarkup, bindKit } from './kit.js'
 import { focusAction, reachGesture } from './interaction.js'
-import { episodes, levels, layout } from './levels.js'
+import { episodes, levels, campaign, layout } from './levels.js'
 import { installBench, keymap } from './bench-view.js'
 import { safety, warnings } from './night.js'
 import { record, fieldState } from './districts.js'
@@ -100,11 +100,14 @@ let panel = null,
 
 const setRecord = () => save('record', log)
 function remember(m, force = false) {
-  if (preview || !valid(m.level)) return
+  if (preview || !valid(m.level) || (!m.continuous && m.level >= levels.length)) return
   const v = record(m, id)
   const signature = JSON.stringify([
     m.level,
     v.stage,
+    v.continuous,
+    v.shift?.open,
+    v.shift?.empty,
     v.done,
     v.anchor,
     v.kit,
@@ -134,12 +137,13 @@ const setSettings = (resize = true) => {
   save('settings', { ...opt, focus: false })
   $('audioBtn').innerHTML = icon(opt.volume ? 'volume' : 'mute')
 }
-const valid = (idx) => Number.isInteger(idx) && idx >= 0 && idx < 10
-if (!valid(log.level) || !valid(log.unlock)) {
+const valid = campaign.includes
+if (!valid(log.level) || !valid(log.unlock) || log.unlock >= levels.length) {
   log.level = 0
   log.unlock = 0
   log.playing = false
 }
+const visited = campaign.available(log)
 const send = (type, data = {}) => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type, level: state?.level, ...data }))
 }
@@ -229,7 +233,7 @@ function home(error) {
     menu.push([
       'resume',
       '继续游戏 <small>Level ' +
-        levels[log.level].layer.number +
+        episodes[log.level].layer.number +
         (log.save?.stage >= 0
           ? ' · ' +
             (log.save.stage === (log.save.rev === 4 ? 3 : 8) ? '出口' : '现场 ' + pad(log.save.stage + 1))
@@ -336,18 +340,18 @@ function chapters() {
   let s = ''
   s +=
     '<div class="chapterList">' +
-    levels
-      .map((l, i) =>
+    campaign.order
+      .map((i, pos) =>
         action(
           i,
           '<span>' +
-            pad(i + 1) +
+            pad(pos + 1) +
             '</span><span>' +
-            l.title +
+            episodes[i].title +
             '</span>' +
-            (i <= log.unlock ? (log.tapes & (1 << i) ? icon('tape') : '▶') : '—'),
+            (visited.has(i) ? (i < levels.length && log.tapes & (1 << i) ? icon('tape') : '▶') : '—'),
           'choose',
-          i > log.unlock,
+          !visited.has(i),
         ),
       )
       .join('') +
@@ -381,7 +385,7 @@ function sideTapes() {
     '支线录像',
     '<div class="chapterList">' +
       episodes
-        .slice(10)
+        .slice(10, 12)
         .map((l, i) =>
           action(
             10 + i,
@@ -391,7 +395,7 @@ function sideTapes() {
         )
         .join('') +
       '</div><p>独立录像，可在联机大厅选择。不会覆盖主线存档。</p>',
-    (k) => connect('create', true, +k),
+    (k) => connect('create', true, +k, false, true),
     chapters,
   )
 }
@@ -629,21 +633,26 @@ function help(back) {
   )
 }
 function online() {
-  const opts = episodes
-    .map((l, i) =>
-      i > log.unlock && i < 10
-        ? ''
-        : '<option value="' +
-          i +
-          '" ' +
-          (startLevel === i ? 'selected' : '') +
-          '>' +
-          pad(i + 1) +
-          '　' +
-          l.title +
-          '</option>',
-    )
-    .join('')
+  const opts =
+    campaign.order
+      .map((i, pos) =>
+        !visited.has(i)
+          ? ''
+          : '<option value="' +
+            ('route-' + i) +
+            '" ' +
+            (startLevel === i ? 'selected' : '') +
+            '>' +
+            pad(pos + 1) +
+            '　' +
+            episodes[i].title +
+            '</option>',
+      )
+      .join('') +
+    episodes
+      .slice(10, 12)
+      .map((l, i) => '<option value="' + (10 + i) + '">独立录像　' + l.title + '</option>')
+      .join('')
   sheet(
     'online',
     'LOCAL NETWORK　/　1 – 4',
@@ -669,7 +678,8 @@ function online() {
       log.name = $('name').value.trim().slice(0, 12)
       setRecord()
       code = $('code').value.trim()
-      startLevel = +$('start').value
+      const choice = $('start').value
+      startLevel = Number(choice.replace(/^route-/, ''))
       if (k === 'join' && !/^\d{6}$/.test(code)) {
         notice('请输入游戏大厅的六位房间号，蒲公英密码只在蒲公英里使用')
         return
@@ -696,6 +706,7 @@ function online() {
         false,
         k === 'restore' ? log.level : startLevel,
         k === 'restore',
+        k === 'host' && !choice.startsWith('route-'),
       )
     },
     home,
@@ -709,7 +720,7 @@ function updateLobby() {
   if (ui !== 'lobby' || !$('members') || $('members').dataset.host !== String(isHost)) {
     sheet(
       'lobby',
-      'CO-OP　/　' + pad(state.level + 1) + ' ' + episodes[state.level].title,
+      'CO-OP　/　' + pad(campaign.position(state.level) + 1) + ' ' + episodes[state.level].title,
       '等待接入',
       '<div class="row">房间号<b class="roomno">' +
         state.code +
@@ -755,7 +766,7 @@ function renderAddresses() {
     )
 }
 let targetHost = ''
-function connect(type, solo, level, continuing = false) {
+function connect(type, solo, level, continuing = false, standalone = false) {
   audio.start()
   sheet('link', 'CONNECTING', '正在拨号', '<p>等待总机应答…</p>', null, home)
   const ws = (socket = new WebSocket(
@@ -771,7 +782,8 @@ function connect(type, solo, level, continuing = false) {
       send(type, {
         name: log.name,
         sync: 1,
-        crossroads: !preview && (!continuing || log.save?.escape != null),
+        continuous: !preview && !standalone && (!continuing || log.save?.continuous === true),
+        crossroads: !preview && (!continuing || log.save?.continuous === true || log.save?.escape != null),
         radio: true,
         solo,
         level,
@@ -923,10 +935,12 @@ async function loadFloor(idx, q) {
     const target = map.items[preview.anchor]
     player.yaw = Math.atan2(player.x - target.x, player.z - target.z)
     player.pitch = -0.113
-  } else if (valid(idx)) {
+  } else if (valid(idx) && (state.continuous || idx < levels.length)) {
     log.playing = true
     log.level = idx
-    log.unlock = Math.max(log.unlock, idx)
+    visited.add(idx)
+    log.visited = [...visited]
+    if (!state.continuous) log.unlock = Math.max(log.unlock, idx)
   }
   remember(state, true)
   silenceKeys()
@@ -939,7 +953,7 @@ async function loadFloor(idx, q) {
   overlay(
     'intro',
     '<article class="intro leader"><div class="kicker">TAPE ' +
-      pad(idx + 1) +
+      pad(campaign.position(idx) + 1) +
       '　　1998.10.17</div><h2>' +
       l.title +
       '</h2><p>' +
@@ -1017,7 +1031,7 @@ function ending() {
   show('cover')
   show('view', false)
   $('lens').className = ''
-  if (state.level >= 10) {
+  if (!state.continuous && state.level >= 10) {
     audio.score(-1)
     audio.cue('tape')
     const c = episodes[state.level]
@@ -1038,6 +1052,8 @@ function ending() {
   log.finished = true
   log.playing = false
   log.unlock = 9
+  for (const id of campaign.order) visited.add(id)
+  log.visited = [...visited]
   log.tapes |= state.tapes
   setRecord()
   audio.score(-2)
@@ -1054,7 +1070,7 @@ function ending() {
         ? '十段录音连成一句完整的话。你睁开眼，妹妹握着你的手。病房外，窗帘被清晨的风轻轻吹开。墙上的电话终于安静了。'
         : '你从市话局走了出来。街对面的公用电话忽然响起。听筒里是你自己的声音，又在问八年前的那个问题。找齐十段录音，也许就能挂断这通电话。') +
       '</p>' +
-      '<p class="hint">已撤离 10 层　·　录音 ' +
+      '<p class="hint">已撤离　·　录音 ' +
       tapes(state.tapes) +
       ' / 10　·　耗时 ' +
       left(state.elapsed) +

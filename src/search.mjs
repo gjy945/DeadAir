@@ -1,3 +1,4 @@
+import { separation } from '../public/strata.js'
 import { bodyFits, passage } from '../public/pursuit-space.js'
 import { CELL, center, tile, clear, flood, len, point, path } from '../public/levels.js'
 import { towards } from './perception.mjs'
@@ -13,6 +14,7 @@ export function patrol(g, retreat = false) {
   for (let k = 1; k < count; k++) {
     const cell = map.search.queue[k]
     const q = point(cell % map.w, Math.floor(cell / map.w))
+    if (map.space && !bodyFits(map, q.x, q.z)) continue
     if (len(q, e) > len(far, e)) far = q
     if (len(q, e) > (retreat ? 16 : 9) && (!b.avoid || g.time > b.avoid.until || len(q, b.avoid) > 14))
       choices.push(q)
@@ -90,7 +92,11 @@ export function listen(g, others) {
               : 0
     if (!range || len(e, p) > range || (idx === 2 && !clear(g.map, e, p))) continue
     const route = path(g.map, e, p, true)
-    if (!route || route.length * CELL > range + CELL) continue
+    if (!route) continue
+    const travelled = g.map.space
+      ? route.reduce((d, q, i) => d + separation(i ? route[i - 1] : e, q), 0)
+      : route.length * CELL
+    if (travelled > range + CELL) continue
     if (g.huntTime && e.pursuing !== p.id && t - b.lastSeen < 1.2) continue
     rememberTarget(g, p, true)
     if (idx === 6 && loud) b.rage = t + 4.8
@@ -231,14 +237,18 @@ export function waypoint(g, dest, dt) {
   const { enemy: e, map, brain: b } = g
   // 诱饵贴在柱脚、玩家站在桌面时，身体中心无法覆盖目标。
   // 找到同侧可站立的接触点，仍按全半径寻路，不允许隔墙攻击。
-  if (!bodyFits(map, dest.x, dest.z)) {
+  if (!bodyFits(map, dest.x, dest.z, undefined, dest.baseY)) {
     const yaw = Math.atan2(e.z - dest.z, e.x - dest.x)
     let approach = null
     for (let radius = 0.12; radius < 1.96 && !approach; radius += 0.105) {
       for (let k = 0; k < 16; k++) {
         const angle = yaw + (Math.ceil(k / 2) * (k % 2 ? 1 : -1) * Math.PI) / 8
-        const q = { x: dest.x + radius * Math.cos(angle), z: dest.z + radius * Math.sin(angle) }
-        if (bodyFits(map, q.x, q.z) && clear(map, q, dest)) {
+        const q = {
+          x: dest.x + radius * Math.cos(angle),
+          z: dest.z + radius * Math.sin(angle),
+          baseY: dest.baseY,
+        }
+        if (bodyFits(map, q.x, q.z, undefined, q.baseY) && clear(map, q, dest)) {
           approach = q
           break
         }
@@ -252,7 +262,8 @@ export function waypoint(g, dest, dt) {
     return dest
   }
   g.repath -= dt
-  const cell = tile(dest.z) * map.w + tile(dest.x)
+  const cell =
+    tile(dest.z) * map.w + tile(dest.x) + (map.space ? Math.round((dest.baseY || 0) * 2) * map.w * map.h : 0)
   if (
     g.repath <= 0 ||
     b.routeEnd !== cell ||
@@ -266,7 +277,7 @@ export function waypoint(g, dest, dt) {
     b.routeStage = map.getStage()
     g.repath = g.huntTime > 0 ? 0.22 : 1.32
   }
-  while (g.route.length && len(e, g.route[0]) < 0.12) g.route.shift()
+  while (g.route.length && separation(e, g.route[0]) < 0.12) g.route.shift()
   for (let i = Math.min(12, g.route.length - 1); i > 0; i--) {
     if (straight(map, e, g.route[i])) {
       g.route.splice(0, i)

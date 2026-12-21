@@ -6,14 +6,18 @@ function scatter(map, origin, n, radius, occupied) {
     const angle = origin.yaw + (n + k) * 2.399963
     const r = radius * (1 - Math.floor(k / 8) * 0.22)
     const a = { x: origin.x + Math.sin(angle) * r, z: origin.z + Math.cos(angle) * r }
+    if (map.space) {
+      a.baseY = map.space.floor(a.x, a.z, (origin.baseY || 0) + 0.25)
+      if (Math.abs(a.baseY - (origin.baseY || 0)) > 0.45) continue
+    }
     if (
-      walkable(map, a.x, a.z, 0.16, false) &&
+      walkable(map, a.x, a.z, 0.16, false, a.baseY) &&
       clear(map, origin, a) &&
       occupied.every((o) => len(a, o) > 0.23)
     )
       return a
   }
-  return { x: origin.x, z: origin.z }
+  return { x: origin.x, z: origin.z, baseY: origin.baseY }
 }
 
 export function casualty(g, p) {
@@ -24,9 +28,9 @@ export function casualty(g, p) {
   delete p.gesture
   delete p.pending
   p.knock = null
-  const parts = [{ x: p.x, z: p.z }]
+  const parts = [{ x: p.x, z: p.z, baseY: p.baseY }]
   for (let i = 1; i < 6; i++) parts.push(scatter(g.map, p, i, i === 1 ? 0.54 : 0.79, parts))
-  remains.push({ id: p.id, name: p.name, x: p.x, z: p.z, yaw: p.yaw, at: g.time, parts })
+  remains.push({ id: p.id, name: p.name, x: p.x, z: p.z, baseY: p.baseY, yaw: p.yaw, at: g.time, parts })
   for (const [slot, kind] of p.bag.entries()) {
     if (!kind) continue
     const at = scatter(g.map, p, slot, 1.09 + (slot % 3) * 0.21, drops)

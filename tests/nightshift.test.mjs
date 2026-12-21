@@ -20,7 +20,7 @@ function start(level, count = 4) {
 function aim(g, p, key) {
   const o = g.map.items.find((o) => o.s === String(key))
   const q = point(o.i, o.j)
-  Object.assign(p, q, { yaw: Math.atan2(q.x - o.x, q.z - o.z) })
+  Object.assign(p, q, { baseY: o.baseY || 0, yaw: Math.atan2(q.x - o.x, q.z - o.z) })
   assert.equal(near(g.map, p), o)
 }
 function tick(g, n = 18) {
@@ -40,8 +40,8 @@ test('支线设备、北门和躲藏柜均可达，四人开局使用独立录�
     assert.equal(g.snapshot().level, level)
     assert.equal(g.map.l.layer.number, level === 10 ? 1 : 4)
     for (const o of g.map.items) {
-      const target = point(o.i, o.j)
-      assert.ok(walkable(g.map, target.x, target.z))
+      const target = { ...point(o.i, o.j), baseY: o.baseY || 0 }
+      assert.ok(walkable(g.map, target.x, target.z, 0.24, false, target.baseY))
       assert.ok(path(g.map, g.map.spawn, target, true)?.length)
       aim(g, g.players[0], o.s)
     }

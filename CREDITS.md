@@ -39,7 +39,7 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 
 ## 场景与角色材质
 
-以下 27 套 [Poly Haven](https://polyhaven.com/license) 材质按 CC0 提供。使用 1K 颜色、OpenGL 法线、环境遮蔽与粗糙度和金属度贴图，运行时调整缩放、混色、法线和光照。下载列表见 [scripts/materials.mjs](scripts/materials.mjs)。极高画质另有 25 套同源 2K 贴图，每套含颜色、OpenGL 法线、ARM 和高度。使用下载脚本的 `--ultra` 参数可从原站校验并获取，发行版已内置。
+以下 28 套 [Poly Haven](https://polyhaven.com/license) 材质按 CC0 提供。使用 1K 颜色、OpenGL 法线、环境遮蔽与粗糙度和金属度贴图，运行时调整缩放、混色、法线和光照。下载列表见 [scripts/materials.mjs](scripts/materials.mjs)。极高画质另有 26 套同源 2K 贴图，每套含颜色、OpenGL 法线、ARM 和高度。使用下载脚本的 `--ultra` 参数可从原站校验并获取，发行版已内置。
 
 | 素材原页 | 作者 |
 | --- | --- |
@@ -60,6 +60,7 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 | [Grey Plaster](https://polyhaven.com/a/grey_plaster) | Rob Tuytel |
 | [Grey Plaster 02](https://polyhaven.com/a/grey_plaster_02) | Rob Tuytel |
 | [Leather White](https://polyhaven.com/a/leather_white) | Rob Tuytel |
+| [Metal Grate Rusty](https://polyhaven.com/a/metal_grate_rusty) | Dimitrios Savva（摄影）、Rob Tuytel（处理） |
 | [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) | Rob Tuytel |
 | [Old Linoleum Flooring 01](https://polyhaven.com/a/old_linoleum_flooring_01) | Charlotte Baglioni |
 | [Old Wooden Floor 02](https://polyhaven.com/a/old_wooden_floor_02) | Charlotte Baglioni、Jenelle van Heerden |
@@ -121,7 +122,7 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 
 ## 2.8 营业厅与背包
 
-手电筒、杏仁水、能量棒、发条鸟、诱光棒和脑部教具由 OpenAI 图像生成工具创作。背包污渍沿用已列出的混凝土纹理。短绒地毯由本项目的 broadloom.js 程序生成。追击声和实体落地声使用下表中的授权采样。
+手电筒、杏仁水、能量棒、发条鸟、诱光棒和脑部教具由 OpenAI 图像生成工具创作。背包污渍沿用已列出的混凝土纹理。黄厅用 Carpet016 做底毯，并叠加上表的 Dirty Carpet 磨损细节，旅馆使用下列 Carpet015。追击声和实体落地声使用下表中的授权采样。
 
 ## 2.10 房间与灯光
 
@@ -228,3 +229,18 @@ Level 37 窗外树冠使用 Sergej Majboroda 的 [Autumn Park](https://polyhaven
 - 新增发现声与追击声取自 rubberduck 的 [80 CC0 Creature SFX 2](https://opengameart.org/content/80-cc0-creture-sfx-2)，分别选用 roar_06、weird_09、monster_14。
 
 以上音频按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 使用。转码、音量调整、采样截取和校验值详见[支线音源清单](public/audio/bonus-sources.txt)。层级设定的署名及许可见[夜班录像](docs/夜班录像.md)。
+
+## 2.22 建筑表面与设备
+
+[ambientCG / Lennart Demes](https://docs.ambientcg.com/license/) 按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供以下 2K 和 4K 素材。分发使用原包的 JPEG 文件，游戏中根据基材调整颜色、反射、磨损与法线强度。原始链接和文件校验值见 [sources.json](public/tex/trim/sources.json)。
+
+- [OfficeCeiling001](https://ambientcg.com/a/OfficeCeiling001) 为 4K 矿棉吊顶，应用于黄厅、办公室和急诊，龙骨与灯框按现场净宽另行安装。
+- [Carpet016](https://ambientcg.com/a/Carpet016) 为摄影测量的 1.7 米米色羊毛地毯，用于 Level 0。
+- [Carpet015](https://ambientcg.com/a/Carpet015) 为摄影测量采集的红色地毯，用于 Level 5 客房及过道。
+- [Plastic018B](https://ambientcg.com/a/Plastic018B) 为带划痕的塑料材质，用于电话、电气设备的按键和外壳。
+- [Metal032](https://ambientcg.com/a/Metal032) 为细磨金属，用于门锁、手柄、仪表旋钮和检修桥护栏。
+- Level 1 检修桥的跨度与梯段按本关尺寸搭建，踏板使用上表的 Metal Grate Rusty，五金、工具箱和配电箱沿用授权素材。
+
+### 压花墙纸
+
+ShareTextures 的 M.Tolga Arslan 按 CC0 提供 [Wallpaper 6](https://www.sharetextures.com/textures/wall/wallpaper-6) 和 [Wallpaper 10](https://www.sharetextures.com/textures/wall/wallpaper-10)。分别用于黄厅与旅馆。保留原 2K 漫反射、镜面反射、法线和位移 JPEG，运行时分离花纹和底纸，按灯光与受潮程度着色。素材清单和下载地址见 [sources.json](public/tex/trim/sources.json)。

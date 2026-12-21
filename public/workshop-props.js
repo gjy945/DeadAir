@@ -41,7 +41,7 @@ export function switchboard(t, random, i, j) {
       for (const y of [0.36, 1.264, 2.01]) {
         cyl(x + s * 0.339, y, 0.725, 0.021, 0.013, 0.021, alloy, 0, 0, pi / 2)
       }
-      cyl(x + s * 0.235, 1.608, 0.741, 0.078, 0.049, 0.078, black, 0, 0, pi / 2)
+      cyl(x + s * 0.235, 1.608, 0.741, 0.078, 0.049, 0.078, black, 0, 0, pi / 2, 'machined')
       const on = v > 0.67 && s === -1
       cyl(
         x + s * 0.235,
@@ -54,7 +54,7 @@ export function switchboard(t, random, i, j) {
         0,
         0,
         pi / 2,
-        on,
+        on || 'bakelite',
       )
     }
     print(t, 2, x, 2.201, 0.722, 0.291, 0.136)
@@ -65,7 +65,7 @@ export function switchboard(t, random, i, j) {
     }
     for (let j = 0; j < 3; j++) {
       const dx = x + (j - 1) * 0.166
-      cyl(dx, 1.235, 0.735, 0.119, 0.042, 0.119, black, 0, 0, pi / 2)
+      cyl(dx, 1.235, 0.735, 0.119, 0.042, 0.119, black, 0, 0, pi / 2, 'bakelite')
       box(
         dx,
         1.235,
@@ -76,6 +76,8 @@ export function switchboard(t, random, i, j) {
         j === 2 ? 0x913e2e : 0x292a27,
         0,
         v > 0.61 && j === 2 ? 1.06 : -0.54,
+        0,
+        'bakelite',
       )
       box(dx, 1.332, 0.732, 0.117, 0.04, 0.011, 0xaba284)
     }

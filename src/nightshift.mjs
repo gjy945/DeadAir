@@ -68,10 +68,7 @@ export function tickShift(g, dt) {
     t = g.time
   if (g.map.episode !== 10 || s.open) return
   if (t >= s.nextCut) {
-    s.blackout = 12
-    s.nextCut = t + 46
-    s.empty = (s.empty % 3) + 1
-    g.say('断电！未取的货箱会换位。', 'slam')
+    cutPower(g)
   } else if (t >= s.nextCut - 5 && s.warned !== s.nextCut) {
     s.warned = s.nextCut
     s.warning = 2
@@ -79,6 +76,15 @@ export function tickShift(g, dt) {
   }
 }
 
+function cutPower(g, operator) {
+  const s = g.state
+  s.blackout = 12
+  s.nextCut = g.time + 46
+  s.empty = (s.empty % 3) + 1
+  const ready = s.done.includes(4) && s.done.includes(5)
+  const source = operator ? operator.name + ' 拉掉了总闸。' : '停电了。'
+  g.say(source + (ready ? '北门能拉开了！' : '货箱换位了。'), 'slam')
+}
 function disturb(g, p) {
   for (const a of [g, ...g.echoes]) {
     if (a.enemy.active && a.enemy.mode !== 'hunt') {
@@ -91,6 +97,12 @@ export function useShift(g, p, o) {
   const { map, state: s } = g,
     n = o.n
   const hint = () => g.say(sideHint(map, s), 'click', p.id)
+  if (o.kind === 'isolator') {
+    if (s.open || s.blackout > 0) return true
+    cutPower(g, p)
+    disturb(g, p)
+    return true
+  }
   if (o.kind === 'exit') {
     if (s.open) return false
     if (map.episode === 10 && s.done.includes(4) && s.done.includes(5) && s.blackout > 0) {
@@ -139,4 +151,46 @@ export function useShift(g, p, o) {
     g.say('玻璃外传来了敲击声。它听到你了！', 'glass')
   }
   return true
+}
+
+// 只有连续旅程会在仓库、办公室落盘。电芯和窗口状态从已完成设备重算。
+export function restoreShift(g, save) {
+  if (!save?.continuous || save.level !== g.map.episode || save.rev !== 4 || !save.shift) return
+  const { nonce, done, shift } = save
+  if (
+    !Number.isInteger(nonce) ||
+    nonce < 0 ||
+    nonce > 0xffffffff ||
+    !Array.isArray(done) ||
+    done.length > 5 ||
+    done.some((n) => !Number.isInteger(n) || n < 1 || n > 5) ||
+    new Set(done).size !== done.length
+  )
+    return
+  const s = g.state
+  if (save.level === 10) {
+    let cells = 0,
+      crates = 0
+    for (const n of done) {
+      if (n <= 3) {
+        cells++
+        crates++
+      } else if (--cells < 0) return
+    }
+    if (crates > 2 || ![1, 2, 3].includes(shift.empty)) return
+    g.reseed(nonce)
+    s.empty = shift.empty
+    s.cells = cells
+    s.open = shift.open === true && done.includes(4) && done.includes(5)
+    if (Number.isFinite(shift.cut)) s.nextCut = Math.max(0.1, Math.min(46, shift.cut))
+    if (Number.isFinite(shift.blackout)) s.blackout = Math.max(0, Math.min(12, shift.blackout))
+  } else {
+    const opaque = pairs[nonce % pairs.length]
+    if (done.some((n, i) => (n === 5 ? i !== 2 : !opaque.includes(n)))) return
+    g.reseed(nonce)
+    s.open = done.includes(5)
+  }
+  s.done = [...done]
+  if (Number.isFinite(save.elapsed)) g.elapsed = Math.max(0, Math.min(1e8, save.elapsed))
+  if (Number.isInteger(save.deaths)) g.deaths = Math.max(0, Math.min(99999, save.deaths))
 }

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>失频 · Level 0 同机位对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#11120f;color:#ebe5d3;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1640px;margin:auto;padding:clamp(12px,3vw,48px)}
+header,nav,footer{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+h1{font-size:clamp(21px,2vw,32px);font-weight:550;letter-spacing:.025em;margin:0}
+small,footer{color:#a6a594;font-size:14px}
+nav{justify-content:start;gap:4px;margin:20px 0 12px}
+button{color:#c4c1b7;padding:6px 12px;background:none;border:0;cursor:pointer;font:inherit}
+button:hover{color:white}
+button[aria-pressed=true]{box-shadow:inset 0 -2px #dabc7a;color:#f7d491}
+figure{--split:38%;margin:0;background:#070807;position:relative;aspect-ratio:16/9;overflow:hidden}
+img,input{width:100%;height:100%;position:absolute;inset:0;display:block;margin:0}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider{position:absolute;left:var(--split);height:100%;width:1px;background:white;box-shadow:0 0 3px black}
+#divider::before{content:'‹　›';background:#14140eed;color:#fff6d3;border:1px solid #fffaeaac;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:100%;height:44px;width:44px;line-height:39px;text-align:center}
+input{cursor:ew-resize;opacity:0}
+figure:focus-within{outline:2px solid #dabc7a}
+b{position:absolute;top:12px;padding:3px 10px;font:14px/1.5 monospace;background:#111c;color:#fff}
+.left{left:12px}.right{right:12px}
+footer{margin-top:14px}a{color:#e0ca96;text-underline-offset:4px;margin-left:9px}
+p{margin:8px 0;font-size:15px;color:#d4cfba}
+</style>
+<main>
+<header><h1>失频　/　Level 0　教学关卡</h1><small>电影档　·　2160 × 1215　·　手电关闭</small></header>
+<nav aria-label="机位"></nav>
+<figure>
+<img id="update" alt="新版游戏画面"><img id="old" alt="旧版游戏画面">
+<b class="left">2.22.1</b><b class="right">2.22.2</b><div id="divider"></div>
+<input type="range" value="38" min="0" max="100" aria-label="旧版画面占比">
+</figure>
+<p aria-live="polite"></p>
+<footer><span>左右拖动分界线，或选中画面后按方向键。</span><span>查看原图<a id="before">旧版</a><a id="after">新版</a></span></footer>
+</main>
+<script>
+const scenes=[
+ ['entrance','入口','看灯下的亮区怎样过渡到柱子背面，以及远处走廊的层次。'],
+ ['paper','墙纸','看电话图旁的花纹、纸幅搭接处和墙脚的返潮。'],
+ ['carpet','地毯','看斜光下的羊毛纹理、接缝和被鞋底压平的部分。'],
+ ['ceiling','吊顶','看吸音板上的孔隙、灯框边缘和龙骨的侧面。'],
+ ['hall','转角','看同一面墙从灯下延伸到背光处时，花纹与底色如何变化。']
+]
+const $=query=>document.querySelector(query)
+for(const [id,label,note] of scenes){
+ const button=document.createElement('button')
+ button.textContent=label
+ button.onclick=()=>{
+  for(const el of document.querySelectorAll('button'))el.setAttribute('aria-pressed',String(el===button))
+  $('#update').src=$('#after').href='after/'+id+'.jpg'
+  $('#old').src=$('#before').href='before/'+id+'.jpg'
+  $('p').textContent=note
+ }
+ $('nav').append(button)
+}
+$('input').oninput=e=>$('figure').style.setProperty('--split',e.target.value+'%')
+$('button').click()
+</script>
+</html>

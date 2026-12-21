@@ -1,3 +1,4 @@
+import { catwalk } from './catwalk.js'
 import { stocks } from './film-stock.js'
 import { cycle, shortcut } from './escape.js'
 import { importedEnemy, loadCast, releaseCast, technician } from './cast.js'
@@ -101,8 +102,10 @@ function model(scene, tex, u, map, variant = 0) {
       const cold = !root.visible || Math.hypot(p.x - root.position.x, p.z - root.position.z) > 3
       root.visible = true
       const k = cold ? 1 : 1 - Math.exp(-dt * 19)
-      if (cold) root.position.set(p.x, root.position.y, p.z)
-      else slideBody(map, root.position, (p.x - root.position.x) * k, (p.z - root.position.z) * k)
+      if (cold) {
+        root.position.set(p.x, root.position.y, p.z)
+        if (map.space) root.position.baseY = p.baseY || 0
+      } else slideBody(map, root.position, (p.x - root.position.x) * k, (p.z - root.position.z) * k)
       const yaw = p.intent === 'reach' ? p.bearing : p.yaw
       const diff = yaw - root.rotation.y
       root.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * k
@@ -198,7 +201,7 @@ export class World {
       tex = this.tex,
       seq = (this.swapSeq = (this.swapSeq || 0) + 1)
     if (this.hdLoaded === ultra) return
-    const next = await surfaces(map.idx, ultra, tex)
+    const next = await surfaces(map.idx, ultra, tex, map.episode)
     if (seq !== this.swapSeq || tex !== this.tex || !this.scene || ultra !== this.ultra) {
       for (const [key, t] of Object.entries(next)) if (t !== tex[key]) t.dispose()
       return
@@ -252,7 +255,7 @@ export class World {
     const ticket = (this.ticket = (this.ticket || 0) + 1)
     const loadedHD = this.ultra
     const [tex, roll, bills, lantern, cast] = await Promise.all([
-      surfaces(map.idx, this.ultra),
+      surfaces(map.idx, this.ultra, {}, map.episode),
       preloadRoll(map.idx),
       map.idx === 8 ? billPhotos() : [],
       new GLTFLoader().loadAsync('/models/vintage_flashlight.glb'),
@@ -305,6 +308,7 @@ export class World {
       omen: new T.Vector4(),
       beacon: new T.Vector4(),
       blackoutCenter: new T.Vector4(),
+      workLamp: new T.Vector4(0, 0, 0, 0),
       afterStep: new T.Vector4(),
       undertow: new T.Vector4(0, 0, 0, 0),
       waterPass: 0,
@@ -345,6 +349,7 @@ export class World {
     this.rig = new LightingRig(this)
     this.configureReflections()
     const furniture = (this.furniture = new Furniture(this))
+    this.bridge = map.episode === 10 ? catwalk(this) : null
     this.stream = new Stream(this)
     this.stream.update(from, 0, map.getStage(), true)
     this.aftermath = aftermath(scene, map, u)
@@ -430,6 +435,7 @@ export class World {
     const { u, camera: cam, scene, env, renderer, map } = this
     this.stream.update(p, dt, state.s.stage ?? map.getStage())
     this.furniture?.update(p)
+    this.bridge?.(state.s, dt)
     this.stock(p, state.s, t)
     this.aftermath(state.s, t)
     const k = 1 - Math.exp(-12 * dt),
@@ -528,14 +534,22 @@ export class World {
       for (let k = 1; k <= 33; k++) {
         const x = p.x + Math.sin(yaw) * k * 0.08,
           z = p.z + Math.cos(yaw) * k * 0.08
-        if (!walkable(map, x, z, 0.18, false) || !clear(map, p, { x, z })) break
+        if (!walkable(map, x, z, 0.18, false, elevation(p)) || !clear(map, p, { x, z, baseY: p.baseY })) break
         d = k * 0.08
       }
       this.orbit = p.id !== this.watchId ? d : Math.min(d, (this.orbit || 0) + dt * 4)
       this.watchId = p.id
       cam.position.x = p.x + Math.sin(yaw) * this.orbit
       cam.position.z = p.z + Math.cos(yaw) * this.orbit
-      cam.position.y = Math.min(2.33, cam.position.y + 0.4 + 0.11 * this.orbit)
+      cam.position.y = Math.min(
+        map.space
+          ? Math.min(
+              elevation(p) + 2.33,
+              map.space.headroom(cam.position.x, cam.position.z, elevation(p)) - 0.12,
+            )
+          : 2.33,
+        cam.position.y + 0.4 + 0.11 * this.orbit,
+      )
       cam.rotation.set(-0.245, yaw, 0, 'YXZ')
     } else this.watchId = null
     filming.pressure = this.suspense
@@ -577,7 +591,7 @@ export class World {
         continue
       }
       m.update(lunge && m === this.lead ? { ...q, impact: true } : q, cam, t, dt)
-      m.root.position.y = map.idx === 8 ? deck(q.x, q.z) : 0
+      m.root.position.y = map.space ? m.root.position.baseY || 0 : map.idx === 8 ? deck(q.x, q.z) : 0
     }
     const goalFov = lunge
       ? Math.max(67, options.fov)

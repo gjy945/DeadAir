@@ -2,7 +2,7 @@
   "name": "dead-air-exchange",
   "private": true,
   "type": "module",
-  "version": "2.22.1",
+  "version": "2.22.2",
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
@@ -37,7 +37,11 @@
     "package:exe": "node scripts/desktop.mjs",
     "check:experience": "node tests/experience.mjs",
     "package:offline": "bash scripts/package.sh",
-    "verify:offline": "bash scripts/verify.sh"
+    "verify:offline": "bash scripts/verify.sh",
+    "check:campaign": "node tests/campaign.mjs",
+    "check:trim": "node tests/trim.mjs",
+    "check:interior": "node tests/interior.mjs",
+    "check:catwalk": "node tests/catwalk.mjs"
   },
   "engines": {
     "node": ">=22"

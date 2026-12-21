@@ -60,6 +60,7 @@ export function focusItem(map, p, s) {
     .filter(
       (a) =>
         (a.owner != null || available(p, a, s.stage)) &&
+        (!map.space || Math.abs((p.baseY || 0) - (a.baseY || 0)) < 1.1) &&
         len(a, p) < (a.id === 0 ? 2.65 : 2.15) &&
         sight(p, a) > 0.63 &&
         clear(map, p, a) &&

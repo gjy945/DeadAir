@@ -9,10 +9,11 @@ export const towards = (e, p) => Math.atan2(p.x - e.x, p.z - e.z)
 export function visible(map, e, p, headOnly = false) {
   if (map.features?.intersectsDoor?.(e, p)) return false
   const n = Math.ceil(len(e, p) / 0.14)
-  const start = map.episode === 10 ? 1.58 : map.episode === 11 ? 1.76 : (eyes[map.idx] ?? 1.5)
+  const start = elevation(e) + (map.episode === 10 ? 1.58 : map.episode === 11 ? 1.76 : (eyes[map.idx] ?? 1.5))
   const end = elevation(p) + (p.low ? 0.99 : 1.64)
-  let head = true,
-    chest = !headOnly
+  let head = !map.space?.blocks(e, p, start, end),
+    chest = !headOnly && !map.space?.blocks(e, p, start, end - (p.low ? 0.28 : 0.43))
+  if (!head && !chest) return false
   for (let j = 1; j < n; j++) {
     const k = j / n,
       x = e.x + (p.x - e.x) * k,
@@ -50,7 +51,7 @@ export function dazzle(g, players) {
     if (!p.light) return false
     const d = len(p, e)
     if (d > 12 || d < 0.1 || sight(p, e) < 0.95) return false
-    const dy = eyes[1] - elevation(p) - (p.low ? 1 : 1.62)
+    const dy = elevation(e) + eyes[1] - elevation(p) - (p.low ? 1 : 1.62)
     return Math.abs(Math.atan2(dy, d) - (p.pitch || 0)) < 0.32 && visible(g.map, e, p, true)
   })
   // 多人交替点亮时允许光束短暂重叠。只有新照到的灯计数，同一帧只取一个。

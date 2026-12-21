@@ -306,6 +306,12 @@ export function record(state, id = state.host) {
   const { used } = field
   return {
     rev: 4,
+    ...(state.continuous ? { continuous: true } : {}),
+    ...(state.continuous && (level === 10 || level === 11)
+      ? {
+          shift: { empty: s.empty, open: s.open, blackout: s.blackout, cut: s.nextCut - t },
+        }
+      : {}),
     ...(s.escape ? { escape: s.escape.step } : {}),
     ...(s.redial != null ? { redial: s.redial } : {}),
     kit: state.players

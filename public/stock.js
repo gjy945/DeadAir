@@ -1,11 +1,20 @@
 // 3 是通用设备和漆面，4、5 仍为发光和池砖。其余批次复用建筑的三张材质槽。
 // 纹理绑定由批次决定，同一分块内几百张档案纸也只增加一次绘制。
-export const substrates = ['wood_table_001', 'denim_fabric_05', 'leather_white', 'brown_leather']
+export const substrates = [
+  'wood_table_001',
+  'denim_fabric_05',
+  'leather_white',
+  'brown_leather',
+  'Plastic018B',
+  'Metal032',
+]
 export const stockIndex = new Map([
   ['timber', 6],
   ['weave', 7],
   ['card', 8],
   ['hide', 9],
+  ['bakelite', 10],
+  ['machined', 11],
 ])
 export const finishPart =
   (fn, name) =>
@@ -42,7 +51,7 @@ if(kind==3 && vUv.y<1.5){
   float rim=(1.-smoothstep(.001,.008+.016*ageing,edge))*fade;
   if(stock!=0){
     vec2 stretch=stock==1?vec2(.59,1.06):stock==2?vec2(2.43,2.31):stock==3?vec2(1.52,1.29):vec2(1.37);
-    vec2 coord=sampleAt*stretch;
+    vec2 coord=sampleAt*(stock>=5?vec2(3.32,3.14):stretch);
     vec3 scan=texture2D(colorTex,coord).rgb;
     vec3 micro=texture2D(normTex,coord).xyz*2.-1.;
     vec3 response=texture2D(armTex,coord).rgb;
@@ -83,11 +92,20 @@ if(kind==3 && vUv.y<1.5){
       albedo*=1.-vec3(.09,.142,.21)*(ageing+rim*.61);
       rough=.79+.17*response.g;
       gloss=.015; relief=.123;
-    }else{
+    }else if(stock==4){
       albedo=base*(.532+1.02*stain+.19*response.r);
       rough=.248+.397*response.g+.1*ageing;
       gloss=.263;
       relief=.329;
+    }else{
+      // 贴近时看得到细小刮痕。电木和钢制旋钮共用按米展开的坐标，不套铁锈蒙版。
+      bool steel=stock==6;
+      contact=.94+.06*stain;
+      albedo=base*clamp(.54+.91*stain,.58,1.23);
+      rough=clamp((steel?.13:.22)+.61*response.g-.079*rim,.19,.86);
+      metal=steel?.79:.014;
+      relief=steel?.26:.42;
+      gloss=steel?.41:.19;
     }
     n=normalize(N+relief*fade*(T*micro.x+B*micro.y));
   }else if(panel){

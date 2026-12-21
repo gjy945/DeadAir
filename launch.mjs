@@ -19,7 +19,7 @@ function open() {
 }
 const { server } = serve(port, host)
 server.on('listening', () => {
-  console.log('\n  失频   /   DEAD AIR     v2.22.1\n\n  本机    ' + address)
+  console.log('\n  失频   /   DEAD AIR     v2.22.2\n\n  本机    ' + address)
   if (host === '0.0.0.0')
     for (const iface of Object.values(networkInterfaces()).flat()) {
       if (!iface.internal && iface.family === 'IPv4')

@@ -350,11 +350,20 @@ export class Sound {
     if (this.jumps !== (p.jumps || 0)) {
       this.jumps = p.jumps || 0
       this.stopShoes()
-      this.play('step', 0.43, 1.42, 0, 0, 0.086, true, true)
+      this.play(map.space && p.baseY > 0 ? 'clank' : 'step', 0.43, 1.42, 0, 0, 0.086, true, true)
     }
     if (this.landings !== (p.landings || 0)) {
       this.landings = p.landings || 0
-      this.play(map.idx === 2 ? 'water' : 'step', 0.76, 0.71, 0, 0, 0.154, true, true)
+      this.play(
+        map.space && p.baseY > 0 ? 'clank' : map.idx === 2 ? 'water' : 'step',
+        0.76,
+        0.71,
+        0,
+        0,
+        0.154,
+        true,
+        true,
+      )
     }
     // Only the stamina lockout after an empty bar warrants audible recovery.
     if (!p.tired || p.stamina <= 0 || p.chased || p.lift > 0 || p.gait === 3) {
@@ -373,8 +382,9 @@ export class Sound {
     }
     const pan = (q) =>
       ((q.x - p.x) * Math.cos(p.yaw) - (q.z - p.z) * Math.sin(p.yaw)) / Math.max(0.1, len(p, q))
+    const distance = (q) => map.space?.acoustics(p, q) ?? len(p, q)
     const playAt = (key, q, gain, rate = 1, offset = 0) =>
-      this.play(key, (gain * (clear(map, p, q) ? 1 : 0.44)) / (1 + len(p, q) * 0.2), rate, pan(q), offset)
+      this.play(key, (gain * (clear(map, p, q) ? 1 : 0.44)) / (1 + distance(q) * 0.2), rate, pan(q), offset)
     const e =
       [state.enemy, ...(state.echoes || [])].filter((q) => q.active).sort((a, b) => len(p, a) - len(p, b))[0] ||
       state.enemy
@@ -433,7 +443,15 @@ export class Sound {
       const vol = [0, 0.12, 0.33, 0.56][p.gait]
       this.stopShoes()
       this.shoe = this.play(
-        map.idx === 2 ? 'waterFoot' : [5, 8].includes(map.idx) ? 'woodFoot' : map.idx === 4 ? 'tile' : 'boots',
+        map.space && p.baseY > 0
+          ? 'clank'
+          : map.idx === 2
+            ? 'waterFoot'
+            : [5, 8].includes(map.idx)
+              ? 'woodFoot'
+              : map.idx === 4
+                ? 'tile'
+                : 'boots',
         vol,
         0.88 + Math.random() * 0.19,
         0,
@@ -445,7 +463,12 @@ export class Sound {
     }
     for (const q of state.players)
       if (q.id !== p.id && this.footing.sample(q, t))
-        playAt(map.idx === 2 ? 'waterFoot' : 'boots', q, [0, 0.075, 0.24, 0.39][q.gait], 0.87)
+        playAt(
+          map.space && q.baseY > 0 ? 'clank' : map.idx === 2 ? 'waterFoot' : 'boots',
+          q,
+          [0, 0.075, 0.24, 0.39][q.gait],
+          0.87,
+        )
     if ([0, 9].includes(map.episode) && due('phone', 6.8)) {
       const dst = map.items
         .filter((o) => o.n && !state.s.done.includes(o.n))
@@ -484,7 +507,7 @@ export class Sound {
       if (!actors[i]?.active) stopRoar(this, i)
     })
     for (const [i, actor] of actors.entries()) {
-      const dist = len(actor, p)
+      const dist = distance(actor)
       if (!actor.active) continue
       if (actor.cryAt != null && actor.cryAt !== this.cries[i])
         hearCry(this, map, p, actor, i, t, pan(actor), dist, clear(map, p, actor))
@@ -494,7 +517,16 @@ export class Sound {
       if (actor.foot !== this.feet[i]) {
         this.feet[i] = actor.foot
         if (actor.foot > 0 && dist < 30 && actor.mode !== 'still')
-          impact(this, map.idx, actor.foot, contact, dist, pan(actor), clear(map, p, actor))
+          impact(
+            this,
+            map.idx,
+            actor.foot,
+            contact,
+            dist,
+            pan(actor),
+            clear(map, p, actor),
+            map.space && actor.baseY > 0,
+          )
       }
       if (dist > 21) continue
       const tag = actor.intent

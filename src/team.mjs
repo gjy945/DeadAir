@@ -1,3 +1,4 @@
+import { bodyFits } from '../public/pursuit-space.js'
 import { len, clear, tile, point } from '../public/levels.js'
 
 // 图纸记录队员去过的位置，只用于展示与安全点。机关结果在房间内共享。
@@ -28,7 +29,11 @@ import { resetInstinct } from './instinct.mjs'
 function ghost(g, k) {
   const actor = Object.create(g)
   const far = g.map.paths.filter(
-    (a) => a.i < g.map.core.w - 1 && a.j < g.map.core.h && len(a, g.map.spawn) > 17,
+    (a) =>
+      a.i < g.map.core.w - 1 &&
+      a.j < g.map.core.h &&
+      len(a, g.map.spawn) > 17 &&
+      (!g.map.space || bodyFits(g.map, a.x, a.z)),
   )
   const start = far[(31 * k + 17) % far.length] || g.map.spawn
   Object.assign(actor, {

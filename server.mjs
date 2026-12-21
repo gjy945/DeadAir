@@ -205,6 +205,7 @@ export function serve(port = 1717, host = '0.0.0.0') {
           emit,
           game: new Game({
             crossroads: m.crossroads === true,
+            continuous: m.continuous === true,
             level: m.level,
             tapes: m.tapes,
             save: m.save,

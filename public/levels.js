@@ -1,3 +1,7 @@
+import { warehouseBridge } from './strata.js'
+import { layeredPath } from './strata-path.js'
+import { passage, bodyFits, bodyRadius } from './pursuit-space.js'
+import { buildRoute } from './campaign.js'
 import { nightshift, floorPlan } from './nightshift.js'
 import { furnitureTop, launchSpeed, elevation, ledge, roomHeight } from './landing.js'
 import { parking } from './garage.js'
@@ -344,6 +348,7 @@ export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
 export const episodes = [...levels, ...nightshift]
+export const campaign = buildRoute(episodes)
 export function layout(episode) {
   const l = episodes[episode],
     idx = l.profile ?? episode,
@@ -508,6 +513,26 @@ export function layout(episode) {
       if (s === 'G') hub = obj
       if (s === 'X') exit = obj
     }
+  let space
+  if (episode === 10) {
+    space = warehouseBridge(center, roomHeight[idx])
+    const deck = space.slabs[1]
+    const isolator = {
+      i: 12,
+      j: 13,
+      x: center(12),
+      z: deck.z0 - 0.18,
+      baseY: deck.y0,
+      kind: 'isolator',
+      s: 'I',
+      rot: 0,
+      n: 0,
+      id: items.length,
+      label: '拉下检修闸',
+    }
+    items.push(isolator)
+    itemAt.set(isolator.j * w + isolator.i, isolator)
+  }
   let hatch = null
   if (idx === 8) {
     hatch = {
@@ -573,6 +598,7 @@ export function layout(episode) {
     setStage,
     getStage: () => stage,
   }
+  if (space) map.space = space
   if (idx === 3) map.garage = garage = parking(map, CELL)
   map.features = features(map, CELL)
   for (const chunk of chunks.values()) chunk.features = []
@@ -581,7 +607,7 @@ export function layout(episode) {
   return map
 }
 export function clear(map, a, b) {
-  if (map.features?.intersectsDoor(a, b)) return false
+  if (map.features?.intersectsDoor(a, b) || map.space?.blocks(a, b)) return false
   const count = Math.ceil(len(a, b) / 0.3)
   for (let i = 1; i < count; i++) {
     const x = a.x + ((b.x - a.x) * i) / count,
@@ -591,6 +617,7 @@ export function clear(map, a, b) {
   return true
 }
 export function walkable(map, x, z, r = 0.24, crawl = true, feet = 0) {
+  if (map.space && !map.space.fits(x, z, feet, r, crawl ? 1.17 : 1.81)) return false
   const door = map.features?.cellAt?.(x, z)
   if (door?.kind === 'ward') {
     const u = Math.abs((door.x - x) * door.dz - (door.z - z) * door.dx)
@@ -602,7 +629,12 @@ export function walkable(map, x, z, r = 0.24, crawl = true, feet = 0) {
     for (const dz of [-r, r])
       if (map.collision(x + dx, z + dz, feet) || map.features?.hits(x + dx, z + dz, crawl)) return false
   for (const o of map.nearby(x, z))
-    if (o.kind !== 'hatch' && Math.abs(x - o.x) < 0.8 && Math.abs(z - o.z) < 0.8) {
+    if (
+      o.kind !== 'hatch' &&
+      Math.abs(feet - (o.baseY || 0)) < 1.5 &&
+      Math.abs(x - o.x) < 0.8 &&
+      Math.abs(z - o.z) < 0.8
+    ) {
       const [a, b] = Math.abs(Math.sin(o.rot)) > 0.5 ? [z - o.z, x - o.x] : [x - o.x, z - o.z]
       if (
         Math.abs(a) < (o.kind === 'exit' || o.kind === 'hub' ? 0.65 : 0.35) + r &&
@@ -627,8 +659,10 @@ export function jump(map, p, k) {
   )
     return false
   p.vy = launchSpeed(map, p, k)
-  p.lift = p.baseY || 0
-  p.baseY = 0
+  if (!map.space) {
+    p.lift = p.baseY || 0
+    p.baseY = 0
+  }
   p.launch = p.gait === 3 || !!(k.run && !p.tired && (k.side || k.fwd))
   p.jumps = (p.jumps || 0) + 1
   return true
@@ -644,6 +678,10 @@ export function move(map, p, k, dt) {
   const d = Math.hypot(k.side, k.fwd) || 1
   const crawl =
     (k.low && !p.lift) ||
+    (!!map.space &&
+      !p.lift &&
+      !p.vy &&
+      map.space.headroom(p.x, p.z, elevation(p), 0.24) < elevation(p) + 1.81) ||
     (map.idx === 1 &&
       map.features
         .touched(p.x, p.z)
@@ -656,7 +694,8 @@ export function move(map, p, k, dt) {
   const airborne = p.lift > 0 || !!p.vy
   p.lean = (p.lean || 0) + ((k.lean || 0) - (p.lean || 0)) * (1 - Math.exp(-dt * 13))
   p.boost = Math.max(0, (p.boost || 0) - dt)
-  if (airborne) {
+  if (airborne && map.space) map.space.fly(p, dt, gravity)
+  else if (airborne) {
     const cap = (roomHeight[map.idx] || 3) - 1.84
     const top = ledge(map, p.x, p.z)
     p.lift = Math.min(cap, (p.lift || 0) + (p.vy || 0) * dt - gravity * 0.5 * dt * dt)
@@ -684,7 +723,8 @@ export function move(map, p, k, dt) {
   const feet = elevation(p)
   if (walkable(map, p.x + dx, p.z, 0.24, crawl && !airborne, feet)) p.x += dx
   if (walkable(map, p.x, p.z + dz, 0.24, crawl && !airborne, feet)) p.z += dz
-  if (p.baseY && ledge(map, p.x, p.z) < p.baseY - 0.001) {
+  if (map.space) map.space.settle(p)
+  else if (p.baseY && ledge(map, p.x, p.z) < p.baseY - 0.001) {
     p.lift = p.baseY
     p.baseY = 0
     p.vy = 0
@@ -697,6 +737,7 @@ export function near(map, p) {
   if (p.hidden != null) return map.items[p.hidden]
   return map
     .nearby(p.x, p.z)
+    .filter((o) => !map.space || Math.abs((o.baseY || 0) - elevation(p)) < 1.2)
     .filter((o) =>
       o.kind === 'hatch'
         ? len(o, p) < 1.86 && (sight(p, o) > 0.32 || len(o, p) < 0.68 || p.pitch < -0.52) && clear(map, p, o)
@@ -777,6 +818,7 @@ export function navigationPoint(map, pos, actor = false) {
   return best
 }
 export function path(map, from, to, actor = false) {
+  if (map.space) return layeredPath(map, from, to, actor ? bodyRadius[map.idx] : 0.24, passage, bodyFits)
   const startAt = map.wall(tile(from.x), tile(from.z)) ? navigationPoint(map, from, actor) : from
   const endAt = map.wall(tile(to.x), tile(to.z)) ? navigationPoint(map, to, actor) : to
   if (!startAt || !endAt) return null

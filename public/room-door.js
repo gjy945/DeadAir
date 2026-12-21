@@ -23,7 +23,11 @@ export function roomDoor(world, a, node, box, label) {
     handles = []
   const cast = new T.MeshStandardMaterial({
     color: wood ? 0xb0915d : 0x9ca399,
-    roughness: 0.39,
+    map: world.tex.Metal032,
+    roughnessMap: world.tex['Metal032-arm'],
+    normalMap: world.tex['Metal032-n'],
+    normalScale: new T.Vector2(0.3, 0.3),
+    roughness: 0.77,
     metalness: 0.69,
     envMapIntensity: 1.28,
   })

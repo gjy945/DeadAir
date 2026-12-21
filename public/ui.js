@@ -129,19 +129,21 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   const prompt =
     p.hidden != null
       ? '离开铁柜'
-      : item
-        ? (item.owner != null ? '拾取遗物　' : '拾取 ') + products[item.kind][0]
-        : o &&
-            thing === o &&
-            o.kind === 'field' &&
-            o.sector === s.stage &&
-            (s.field.latched || s.field.developed)
-          ? s.field.developed
-            ? '查看胸片'
-            : '打开配重箱'
-          : shortcut(map, s, thing)
-            ? '应急撤离　／　Shift + F 原设备'
-            : thing?.label || (thing ? '交互' : '')
+      : o?.kind === 'isolator' && (s.open || s.blackout > 0)
+        ? ''
+        : item
+          ? (item.owner != null ? '拾取遗物　' : '拾取 ') + products[item.kind][0]
+          : o &&
+              thing === o &&
+              o.kind === 'field' &&
+              o.sector === s.stage &&
+              (s.field.latched || s.field.developed)
+            ? s.field.developed
+              ? '查看胸片'
+              : '打开配重箱'
+            : shortcut(map, s, thing)
+              ? '应急撤离　／　Shift + F 原设备'
+              : thing?.label || (thing ? '交互' : '')
   const camera =
     thing === o && o?.kind === 'field' && o.sector === s.stage && map.zones[s.stage].task.type === 'negative'
   const focused = p.action?.kind === 'negative' ? Math.min(1, (state.t - p.action.at) / 1.65) : 0
@@ -221,5 +223,5 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   if (chart && !dead) renderMap(map, p, state, overview)
 }
 export function credits() {
-  return '<p>十二关配乐　Juhani Junkala、lisboa、Eric Matyas（soundimage.org）、Bart、congusbongus 等<br>OpenGameArt　·　CC0 / CC BY 3.0<br>菜单与片尾音乐　Kevin MacLeod<br><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100420" target="_blank" rel="noopener">Long Note Two</a>　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100711" target="_blank" rel="noopener">The Hive</a>　·　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>环境与实体采样　rubberduck、Kenney、InspectorJ 等<br>角色与追兵　Sketchfab 作者授权，CC BY 4.0，改编材质、骨骼和动作<br><a href="/cast/credits.txt" target="_blank" rel="noopener">查看模型署名与原始链接</a>　·　完整署名见发行包 CREDITS.md<br>场景模型与材质　Poly Haven　·　CC0<br>电话与录音　Kokoro 拟真中文合成<br>实时渲染　Three.js</p>'
+  return '<p>十二关配乐　Juhani Junkala、lisboa、Eric Matyas（soundimage.org）、Bart、congusbongus 等<br>OpenGameArt　·　CC0 / CC BY 3.0<br>菜单与片尾音乐　Kevin MacLeod<br><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100420" target="_blank" rel="noopener">Long Note Two</a>　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100711" target="_blank" rel="noopener">The Hive</a>　·　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>环境与实体采样　rubberduck、Kenney、InspectorJ 等<br>角色与追兵　Sketchfab 作者授权，CC BY 4.0，改编材质、骨骼和动作<br><a href="/cast/credits.txt" target="_blank" rel="noopener">查看模型署名与原始链接</a>　·　完整署名见发行包 CREDITS.md<br>场景模型与材质　Poly Haven、ambientCG、ShareTextures　·　CC0<br>电话与录音　Kokoro 拟真中文合成<br>实时渲染　Three.js</p>'
 }

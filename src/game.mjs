@@ -1,9 +1,9 @@
 import { reclaim } from './casualties.mjs'
 import { startEscape, escapeTick } from './escape.mjs'
 import { shortcut } from '../public/escape.js'
-import { initShift, tickShift, useShift } from './nightshift.mjs'
+import { initShift, tickShift, useShift, restoreShift } from './nightshift.mjs'
 import { acquire, intercept, knock, spot } from './cover.mjs'
-import { slideBody } from '../public/pursuit-space.js'
+import { bodyFits, slideBody } from '../public/pursuit-space.js'
 import { dazzle, visible } from './perception.mjs'
 import { flee, patrol, rememberTarget, investigate, listen, depart, waypoint } from './search.mjs'
 import { actionTick } from './actions.mjs'
@@ -21,6 +21,7 @@ import {
   point as pointAt,
   layout,
   episodes,
+  campaign,
   clear,
   tile,
   near,
@@ -56,6 +57,7 @@ const soundNames = ['低', '中', '高']
 export class Game {
   constructor({
     crossroads = false,
+    continuous = false,
     level = 0,
     tapes = 0,
     solo = false,
@@ -63,6 +65,7 @@ export class Game {
     save,
     emit = () => {},
   } = {}) {
+    this.continuous = continuous === true
     this.crossroads = crossroads
     this.solo = solo
     this.code = code
@@ -77,6 +80,7 @@ export class Game {
     this.elapsed = 0
     this.begin(Math.trunc(clamp(level, 0, episodes.length - 1)))
     if (this.map.l.type !== 'shift') restore(this, save)
+    else if (this.continuous) restoreShift(this, save)
     if (save) startEscape(this, save)
     if (this.state.nonce === save?.nonce) this.resumeKit = save.kit
   }
@@ -118,7 +122,11 @@ export class Game {
     this.reseed(Math.floor(Math.random() * 4294967296))
     startEscape(this)
     const far = this.map.paths.filter(
-      (p) => p.i < this.map.core.w - 1 && p.j < this.map.core.h && len(p, this.map.spawn) > 17,
+      (p) =>
+        p.i < this.map.core.w - 1 &&
+        p.j < this.map.core.h &&
+        len(p, this.map.spawn) > 17 &&
+        (!this.map.space || bodyFits(this.map, p.x, p.z)),
     )
     this.enemy = { ...pick(far), yaw: 0, mode: 'gone', active: false }
     resetInstinct(this)
@@ -282,12 +290,17 @@ export class Game {
       this.wipeAt = 0
       return
     }
-    if (this.idx === 9 || this.map.l.type === 'shift') {
+    const next = this.continuous
+      ? campaign.next(this.map.episode)
+      : this.map.episode < 9
+        ? this.map.episode + 1
+        : undefined
+    if (next === undefined) {
       this.phase = 'end'
       this.emit({ type: 'ended' })
       return
     }
-    this.begin(this.idx + 1)
+    this.begin(next)
     this.emit({ type: 'next', level: this.map.episode })
   }
   say(text, sfx = 'ok', to, extra = {}) {
@@ -884,6 +897,7 @@ export class Game {
       code: this.code,
       host: this.host,
       solo: this.solo,
+      continuous: this.continuous,
       level: this.map.episode,
       paused: this.paused,
       players,

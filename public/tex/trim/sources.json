@@ -1,0 +1,84 @@
+{
+  "Metal032": {
+    "source": "https://ambientcg.com/a/Metal032",
+    "creator": "ambientCG / Lennart Demes",
+    "license": "CC0-1.0",
+    "archive": "https://ambientcg.com/get?file=Metal032_2K-JPG.zip",
+    "files": {
+      "Metal032_2K-JPG_Color.jpg": "f444c07a08de291049d0dda880d6fca9faae4b172f293f604c87e5e96ad30370",
+      "Metal032_2K-JPG_NormalGL.jpg": "b84a0bfe4639b7e3fac36d04adf1844e0e2654f987a36ece5c966ad77921cd27",
+      "Metal032_2K-JPG_Roughness.jpg": "8a0570593c028cf0eca32a0107d7bc936817f0de7076f1b8b8f48ea7745aee27"
+    }
+  },
+  "Plastic018B": {
+    "source": "https://ambientcg.com/a/Plastic018B",
+    "creator": "ambientCG / Lennart Demes",
+    "license": "CC0-1.0",
+    "archive": "https://ambientcg.com/get?file=Plastic018B_2K-JPG.zip",
+    "files": {
+      "Plastic018B_2K-JPG_Color.jpg": "e1b895686c1bed0e406616b851c1c888e5c41107f34c0096f8cef9fe69f110fc",
+      "Plastic018B_2K-JPG_NormalGL.jpg": "5c3a71c7e0e8d60b0cc0590d65c06cc7e87b10f01d60becdc148eb9ba9302af4",
+      "Plastic018B_2K-JPG_Roughness.jpg": "d634e0266841ddde35c4f06db51b92ff44f418634f999a09c80c0e18b651e135"
+    }
+  },
+  "Carpet015": {
+    "source": "https://ambientcg.com/a/Carpet015",
+    "creator": "ambientCG / Lennart Demes",
+    "license": "CC0-1.0",
+    "archive": "https://ambientcg.com/get?file=Carpet015_2K-JPG.zip",
+    "files": {
+      "Carpet015_2K-JPG_Color.jpg": "80660f04ab614e357dbd12cd23741e3c104c0d2232d4394a84096ef5077d9860",
+      "Carpet015_2K-JPG_NormalGL.jpg": "54eb424c7a965630a373de83ce06541ad562b08fcfd9ce0b779be4bb37513500",
+      "Carpet015_2K-JPG_Roughness.jpg": "572b15e20469f95caf6ccd9909d1e7f3d5f41900408236da3b1d1294c9dc30b9",
+      "Carpet015_2K-JPG_Displacement.jpg": "08ea97a7044ff98b86c77d3b189da1179247f07c13ec97576e833df76d5ee98b"
+    }
+  },
+  "OfficeCeiling001": {
+    "source": "https://ambientcg.com/a/OfficeCeiling001",
+    "creator": "ambientCG / Lennart Demes",
+    "license": "CC0-1.0",
+    "archive": "https://ambientcg.com/get?file=OfficeCeiling001_4K-JPG.zip",
+    "files": {
+      "OfficeCeiling001_4K-JPG_Color.jpg": "498db357799082adc78ba116a02602fe72b40fa7e5854d417c1f2becd19667bc",
+      "OfficeCeiling001_4K-JPG_NormalGL.jpg": "66246074baa0c6fc833b3a175f2f687401eea6f3d9254a810eafa5c0eaf1cc3c",
+      "OfficeCeiling001_4K-JPG_Roughness.jpg": "0a78154b2d1eebe67c2719f3a366b88c041397c0d267318921ad0e34fde48bd3",
+      "OfficeCeiling001_4K-JPG_Displacement.jpg": "9e56fd400ae37644fe3a43b6f16e62aa41ce4b6099f36ec0b437e52ff0629b2c"
+    }
+  },
+  "Carpet016": {
+    "source": "https://ambientcg.com/a/Carpet016",
+    "creator": "ambientCG / Lennart Demes",
+    "license": "CC0-1.0",
+    "archive": "https://ambientcg.com/get?file=Carpet016_2K-JPG.zip",
+    "files": {
+      "Carpet016_2K-JPG_Color.jpg": "3b22ad51cc1d4a081959e71f50b53f1a353a48252cbd6e3a7461b7a30fec001e",
+      "Carpet016_2K-JPG_NormalGL.jpg": "03d722fdddeec83dfd53c9d5df5a6ba83a11d406dec38c6bcbd856e840e86b8c",
+      "Carpet016_2K-JPG_Roughness.jpg": "90e161ca5512cff21caea08e891f242feb926ec82a0e38f3f176aa49d63ed31a",
+      "Carpet016_2K-JPG_Displacement.jpg": "0977dece0f4e837749a980be378cdc2ff8878f1710acd35db399cf4aea99921c"
+    }
+  },
+  "Wallpaper6": {
+    "source": "https://www.sharetextures.com/textures/wall/wallpaper-6",
+    "creator": "ShareTextures / M.Tolga Arslan",
+    "license": "CC0-1.0",
+    "archive": "https://files.sharetextures.com/file/Share-Textures/wallpaper_6-2K.zip",
+    "files": {
+      "Wallpaper6_2K-JPG_diffuse.jpg": "1e224d7ec3f1f848ff4290e110a0ed5324c1f5e8ccec9630e2e9aa568b6b01ac",
+      "Wallpaper6_2K-JPG_normal.jpg": "1e28453bb9b20d7fe44bf934166dd6a1ad55f574516e127d9b363822dfd9bf2a",
+      "Wallpaper6_2K-JPG_displacement.jpg": "2a2a61c50c6d5d06dcb8e572d8d7cd036c46450a55b56d939c3a0e8329bdc24c",
+      "Wallpaper6_2K-JPG_specular.jpg": "ecb9c35ee063c36c49eed0b1a540d4140514b4a8af6999edcdcd802d369f5e3a"
+    }
+  },
+  "Wallpaper10": {
+    "source": "https://www.sharetextures.com/textures/wall/wallpaper-10",
+    "creator": "ShareTextures / M.Tolga Arslan",
+    "license": "CC0-1.0",
+    "archive": "https://files.sharetextures.com/file/Share-Textures/wallpaper_10-2K.zip",
+    "files": {
+      "Wallpaper10_2K-JPG_diffuse.jpg": "ad373c71c119ba6c2cf58e4f6b5304ef404c0b902d963d86086f2ea698a6f23a",
+      "Wallpaper10_2K-JPG_normal.jpg": "c2ae9be0c1452088bb0183a9b526a67cda38f7f72a998c41064d3b8ad8eba5a9",
+      "Wallpaper10_2K-JPG_displacement.jpg": "198e828a44db9e6e4d4fa97eba7e97aab046c4b7301cbf96106f2898518e02e9",
+      "Wallpaper10_2K-JPG_specular.jpg": "6b0ded3a1f4a2d797aea6c6320aeaa5225293db7cde13f689d13c8308a714365"
+    }
+  }
+}

@@ -177,6 +177,13 @@ export function objectLocations(env) {
     const p = map.obstacles.find((v) => v.i === 7 && v.j === 13)
     if (p) at('vintage_video_camera', p.x, 0.56, p.z - 0.064, 0.32, 1.325)
   }
+  if (map.episode === 10) {
+    const deck = map.space.slabs[1]
+    at('metal_toolbox', deck.x0 + 6.38, deck.y0, deck.z0 + 0.19, 0.11, 0.81)
+    const trip = map.items.find((o) => o.kind === 'isolator')
+    at('power_box_01', trip.x - 0.05, deck.y0 + 1.23, trip.z - 0.055, 0, 0.87, 'center')
+    at('industrial_caged_sconce', trip.x - 0.6, deck.y0 + 1.55, trip.z - 0.119, 0, 0.9, 'center')
+  }
   return slots
 }
 

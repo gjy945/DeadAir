@@ -4,7 +4,8 @@ import { receiveRoomLight } from './grounding.js'
 import { deck } from './theatre.js'
 import { waterDepth } from './features.js'
 
-export const floorAt = (map, p) => (map.idx === 8 ? deck(p.x, p.z) : map.idx === 2 ? -waterDepth(p.x, p.z) : 0)
+export const floorAt = (map, p) =>
+  map.space ? p.baseY || 0 : map.idx === 8 ? deck(p.x, p.z) : map.idx === 2 ? -waterDepth(p.x, p.z) : 0
 
 // Use the actual technician's bind pose, UVs and cloth. Assign whole triangles by
 // majority bone region so small accessories stay with their parent limb.
