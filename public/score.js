@@ -18,6 +18,7 @@ export const score = [
   [10, 'Long Note Three', 12],
   [94, 'Olde Timey'],
   [11, 'Lost Time'],
+  [36, 'Echoes of Time'],
 ]
 export const trackName = (idx) =>
   idx === -2 ? 'the-hive' : idx < 0 ? 'long-note-two' : 'level-' + score[idx][0]

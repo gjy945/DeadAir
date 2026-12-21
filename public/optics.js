@@ -62,6 +62,28 @@ float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715)))
 ${valleyFog}
 ${wellFog}
 ${fieldMist}
+uniform bool sunlitDust;
+uniform sampler2D sunDepth;
+uniform mat4 sunUV;
+// Ray march through the directional shadow map. Sampling terminates on the
+// nearest surface, so roofs, luggage and passengers interrupt the light.
+vec3 terminalLight(vec3 viewPos,vec3 scene){
+  float d=min(48.,length(viewPos));
+  vec3 ray=mat3(lensToWorld)*normalize(viewPos);
+  float stepSize=d/24.;
+  vec3 delta=(sunUV*vec4(ray*stepSize,0.)).xyz;
+  vec3 sampleUV=(sunUV*lensToWorld[3]).xyz+jitter(gl_FragCoord.xy)*delta;
+  float lit=0.;
+  for(int k=0;k<24;k++){
+    vec4 packedSun=texture2D(sunDepth,sampleUV.xy);
+    float blocker=dot(packedSun,vec4(.99609375,.00389099,.000015199,.0000000596));
+    lit+=step(sampleUV.z-.00013,blocker);
+    sampleUV+=delta;
+  }
+  float facing=max(0.,dot(ray,normalize(vec3(58.,34.,-120.))));
+  float fill=stepSize*lit*(.0017+.0053*pow(facing,5.));
+  return scene*exp(-d*.0016)+vec3(1.,.779,.519)*(1.-exp(-fill));
+}
 vec3 reconstruct(vec2 coord){
   float z=texture2D(zBuffer,coord).x;
   float distance=clipNear*clipFar/(clipFar-z*(clipFar-clipNear));
@@ -197,7 +219,8 @@ void main(){
     value+=clamp(detail,-.084,.084)*(lobby?.17:.21);
   }
   value=contact(uv,value);
-  if(meadow)value=lowBank(reconstruct(uv),value);
+  if(sunlitDust)value=terminalLight(reconstruct(uv),value);
+  else if(meadow)value=lowBank(reconstruct(uv),value);
   if(valley)value=marchFog(reconstruct(uv),value);
   if(stairwell)value=wellMist(reconstruct(uv),value);
   vec3 halo=texture2D(bloom,uv).rgb*.14;
@@ -317,6 +340,9 @@ export class Optics {
     const u = (this.u = {
       valley: { value: false },
       meadow: { value: false },
+      sunlitDust: { value: false },
+      sunDepth: { value: null },
+      sunUV: { value: new T.Matrix4() },
       puppetSky: { value: -1 },
       stairwell: { value: false },
       seaWindow: { value: new T.Vector3() },
@@ -417,6 +443,10 @@ export class Optics {
       renderer.autoClear = auto
       scene.background = background
     } else renderer.render(scene, cam)
+    const sun = scene.userData.terminalSun
+    u.sunlitDust.value = !!sun?.map
+    u.sunDepth.value = sun?.map?.texture ?? null
+    if (sun) u.sunUV.value.copy(sun.matrix)
     if (u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
     if (u.tape.value && !motion.dark) {
       const dt = t - this.lastMeter

@@ -1,3 +1,4 @@
+import { airport, airportLayout } from './airport.js'
 import { city, cityLayout } from './city.js'
 import { town, townLayout } from './town.js'
 import { harvest, fieldLayout } from './harvest.js'
@@ -356,11 +357,11 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town, city]
+export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town, city, airport]
 export const campaign = buildRoute(episodes)
 export function layout(episode) {
-  if (episodes[episode]?.town || episodes[episode]?.city) {
-    const map = episodes[episode].city ? cityLayout(CELL) : townLayout(CELL)
+  if (episodes[episode]?.airport || episodes[episode]?.town || episodes[episode]?.city) {
+    const map = episodes[episode].airport ? airportLayout(CELL) : episodes[episode].city ? cityLayout(CELL) : townLayout(CELL)
     map.features = features(map, CELL)
     return map
   }
@@ -789,8 +790,9 @@ export function move(map, p, k, dt) {
   const speed = (crawl ? 1.17 : running ? 4.95 : 2.12) * (map.idx === 2 ? 1 - immersion(map, p) * 0.39 : 1)
   p.gait = k.side || k.fwd ? (crawl ? 1 : running ? 3 : 2) : 0
   p.low = crawl
-  const dx = ((k.side * Math.cos(p.yaw) - k.fwd * Math.sin(p.yaw)) * speed * dt) / d
-  const dz = ((-k.fwd * Math.cos(p.yaw) - k.side * Math.sin(p.yaw)) * speed * dt) / d
+  const belt = map.convey?.(p, dt)
+  const dx = (belt?.[0] || 0) + ((k.side * Math.cos(p.yaw) - k.fwd * Math.sin(p.yaw)) * speed * dt) / d
+  const dz = (belt?.[1] || 0) + ((-k.fwd * Math.cos(p.yaw) - k.side * Math.sin(p.yaw)) * speed * dt) / d
   const feet = elevation(p)
   if (walkable(map, p.x + dx, p.z, 0.24, crawl && !airborne, feet)) p.x += dx
   if (walkable(map, p.x, p.z + dz, 0.24, crawl && !airborne, feet)) p.z += dz

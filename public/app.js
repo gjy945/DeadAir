@@ -115,6 +115,8 @@ function remember(m, force = false) {
     v.kit,
     v.escape,
     v.redial,
+    v.airport?.lost,
+    v.airport ? Math.floor(v.airport.count/100) : null,
     v.farm,
     v.town,
     v.road,
@@ -924,6 +926,7 @@ function receive(m) {
 }
 function syncFloor(m) {
   if (map.idx === 2) map.surfaceY = poolSurface(m.s, m.t)
+  if (m.s.airport) map.boarding = m.s.open
   if (m.s.city) map.cityState = m.s.city
   if (m.s.town) map.townState = m.s.town
   if (m.s.farm) map.fieldState = m.s.farm
@@ -1067,7 +1070,7 @@ function ending() {
       'END OF TAPE',
       c.title,
       '<p>' +
-        (state.level === 17 ? '下了最后一级台阶，头顶的车流忽然有了声音。' : state.level === 16
+        (state.level === 18 ? '所有的表都开始走了。登机联上只剩一行字，欢迎回来。' : state.level === 17 ? '下了最后一级台阶，头顶的车流忽然有了声音。' : state.level === 16
           ? '幕布后面全是空座。掌声却一直没停。'
           : state.level === 15
             ? '布幕背后吹来一阵风。散场的人一个也没回来。'

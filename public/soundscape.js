@@ -254,6 +254,12 @@ export class FieldSound {
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
     }
+    if (state.s.airport) {
+      const belt = { x: 200, z: 1500 }
+      if (len(p, belt) < 32 && due('carousel', 1.95)) playAt('mech', belt, 0.86, 0.78)
+      if (map.convey(p, 1)) motor = 0.16
+      if (p.z < 285 && due('apron', 17)) bus.play('engine', 0.12, 0.68, Math.sin(t * 0.1))
+    }
     if (state.s.city) {
       const f = state.s.city
       if (len(p, f.dog) < 32 && due('waitingDog', 8)) playAt('dog', f.dog, 0.38, 1.04)

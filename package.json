@@ -40,6 +40,8 @@
     "package:offline": "bash scripts/package.sh",
     "verify:offline": "bash scripts/verify.sh",
     "check:thresholds": "node tests/threshold-render.mjs",
+    "check:airport": "node tests/airport-render.mjs",
+    "check:airport-pair": "node tests/airport-pair.mjs",
     "check:city": "node tests/city-render.mjs",
     "check:city-pair": "node tests/city-pair.mjs",
     "check:town": "node tests/town-render.mjs",

@@ -1,3 +1,4 @@
+import { airportFocus } from './airport.js'
 import { cityFocus } from './city.js'
 import { townFocus } from './town.js'
 import { fieldFocus } from './harvest.js'
@@ -10,6 +11,7 @@ import { shortcut } from './escape.js'
 export function focusUse(map, p, s) {
   if (p.down || p.out) return
   if (map.l.highway && !s.road?.parked) return roadFocus(s, p)
+  if (map.l.airport) return airportFocus(map, p, s, sight)
   if (map.l.city) return cityFocus(map, p, s, sight)
   if (map.l.town) return townFocus(map, p, s, sight)
   if (map.l.farmland) return fieldFocus(map, p, s, near, clear, sight)

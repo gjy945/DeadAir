@@ -1,0 +1,280 @@
+{
+  "aircraft-hangar.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/aircraft-hangar/v2/lod0.glb",
+    "originalHash": "6d3f1e75ddaf448ff35dc1031f47016e2f878d0cb87a8ec0e5699970b370297d",
+    "sha256": "068540601f09c0155ff3fb9669ddcab828d5d7f69838b5a0549e34233d06776e",
+    "source": "https://tevy.dev/models/aircraft-hangar",
+    "triangles": 43770
+  },
+  "atm-kiosk.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/atm-kiosk/v1/lod0.glb",
+    "originalHash": "70bf440aa1748520769d65af5a604d23c54756e5141c25c8037a1c139cf5d0a2",
+    "sha256": "5bfd329268d44fbf0567579e0c55cc9cfc633634825dbfe587a549930a5b8852",
+    "source": "https://tevy.dev/models/atm-kiosk",
+    "triangles": 5752
+  },
+  "baggage-tractor.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/baggage-tractor/v1/lod0.glb",
+    "originalHash": "15f59f862360e5e78dbc42f328df1a519fb54453ea1238bc414f65fd3d6d607a",
+    "sha256": "a66e42f301432da1dc6a8768d28da20381f85293c17486b175210e1111031923",
+    "source": "https://tevy.dev/models/baggage-tractor",
+    "triangles": 66584
+  },
+  "blue-hand-trolley.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/blue-hand-trolley/v1/lod0.glb",
+    "originalHash": "bd13342aa2cb7101b31ed2fa2daf01b3053ad55f89b817f5e54406e3a0c53fcf",
+    "sha256": "10cc8c09c1a4afb5d7461695d1fc6f57e4052398f78e435c4f0f1d1a9a041698",
+    "source": "https://tevy.dev/models/blue-hand-trolley",
+    "triangles": 1508
+  },
+  "business-jet.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/business-jet/v1/lod0.glb",
+    "originalHash": "ef1e559b1c729e8ee0e0e3e94731ce83b6c57f377390da393ca2587fac7802f9",
+    "sha256": "be5e8ffb9c25eefce140dc71ca86032afa20d3cdd3abe76c654f948bc49621ef",
+    "source": "https://tevy.dev/models/business-jet",
+    "triangles": 60706
+  },
+  "ceiling-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceiling_interior/ceiling_interior_arm_2k.jpg",
+    "sha256": "8943f49f7921826bb002ba70d4d77b77608aa3bb64a9db3bd5b14fd9eb246035",
+    "source": "https://polyhaven.com/a/ceiling_interior"
+  },
+  "ceiling-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceiling_interior/ceiling_interior_nor_gl_2k.jpg",
+    "sha256": "aec934e59a610500744a05f26a711eb388e5f0f22373cc66aa7595a27e495ee9",
+    "source": "https://polyhaven.com/a/ceiling_interior"
+  },
+  "ceiling.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceiling_interior/ceiling_interior_diff_2k.jpg",
+    "sha256": "347527dd40af77f9b00ac05a0e2c52ea0d4e216650ca366f02f017ecc34ece97",
+    "source": "https://polyhaven.com/a/ceiling_interior"
+  },
+  "checkout-counter.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/checkout-counter/v2/lod0.glb",
+    "originalHash": "ff14ef70d30827703197525d0917a03e88b2cff07de6559e04b99f77cb21bd92",
+    "sha256": "c296422728de1212deba9f19b1d62ada583d12f8eea49ab79c9cb9512c541a35",
+    "source": "https://tevy.dev/models/checkout-counter",
+    "triangles": 2378
+  },
+  "coffee-bar-counter.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/coffee-bar-counter/v1/lod0.glb",
+    "originalHash": "dc945cde3958e1c33fb920fcc61a260d6c755c31a8197a5666db0f8f42275f39",
+    "sha256": "0a73a8041a7717524ef932242a8f264a7a2bbc32754752fec6a25f09e591b750",
+    "source": "https://tevy.dev/models/coffee-bar-counter",
+    "triangles": 1972
+  },
+  "conveyor-belt-transfer.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/conveyor-belt-transfer/v1/lod0.glb",
+    "originalHash": "f0adec5772bfdb4076c9fd2299c51527e390ab667f0dcf438d8c8b75ef367ae8",
+    "sha256": "767933174cc0fdadb05d2ecc66605911a6d93a26f6dbde3cbe5d6fd0c53de926",
+    "source": "https://tevy.dev/models/conveyor-belt-transfer",
+    "triangles": 6680
+  },
+  "conveyor-roller-curve.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/conveyor-roller-curve/v1/lod0.glb",
+    "originalHash": "058c44ac485dffb66531d37c7504cfae73016cb5aaeca45a590a13bb9c90373a",
+    "sha256": "8261d0a5643a8f942faf3481ec71b1e319cca23973bf6269a3b1180217039fc4",
+    "source": "https://tevy.dev/models/conveyor-roller-curve",
+    "triangles": 12544
+  },
+  "conveyor-roller-straight.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/conveyor-roller-straight/v1/lod0.glb",
+    "originalHash": "7d4ce103eae8ff8a83247fd3bba2fb3d24792665fd00294f41a1ba7fcf3ab51e",
+    "sha256": "252860c0588857148ca40a1ec40b996411711b83825a4c6b90a5c0ac92d38152",
+    "source": "https://tevy.dev/models/conveyor-roller-straight",
+    "triangles": 16212
+  },
+  "data-terminal.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/data-terminal/v1/lod0.glb",
+    "originalHash": "e1c08dcbc93f91c1efbbe469bfccfe108332a2d640e17946e9da40199bb95f54",
+    "sha256": "d52a9625f4ebd2400c2c06dcaa0f0882d499c588867a099718e731d80d9f608d",
+    "source": "https://tevy.dev/models/data-terminal",
+    "triangles": 1442
+  },
+  "empty-mall-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/empty-mall-bench/v1/lod0.glb",
+    "originalHash": "33a911f42143ce4feb6b46935b21e4f86bf26b9e1d98eddf222845481f1b68bd",
+    "sha256": "cf900e855b205127ed2fd774fef675e7f1da805d503ac8e988ef0cd190b98372",
+    "source": "https://tevy.dev/models/empty-mall-bench",
+    "triangles": 1244
+  },
+  "empty-mall-planter.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/empty-mall-planter/v1/lod0.glb",
+    "originalHash": "3d93df8c591e446dd7e347168a5dff9d09631f0a06c144280cc5f3f27e9b53b0",
+    "sha256": "40878d84551ea2f2d4ecc8258e73f8ee11d142b0076aa6a6d3f9eadc1004e13b",
+    "source": "https://tevy.dev/models/empty-mall-planter",
+    "triangles": 7182
+  },
+  "empty-mall-skylight-ceiling.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/empty-mall-skylight-ceiling/v1/lod0.glb",
+    "originalHash": "445fe45a6f4f8b1d58b355900f409565994bc531b7b1679541098ac46a701c8e",
+    "sha256": "617fbe6db5a7ec337353cabb9e6543aa6f4ba420270d2d697559b3cfbcda2d00",
+    "source": "https://tevy.dev/models/empty-mall-skylight-ceiling",
+    "triangles": 1134
+  },
+  "escalator.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/escalator/v1/lod0.glb",
+    "originalHash": "8232c91384b980f4aed0682345a743b6bb91713130d4a23a6a8c1a72f407fcaf",
+    "sha256": "92634fa4914e8b599defcd47f37bdbf59ad7d505e81ccc612e4332c0ca3aa51c",
+    "source": "https://tevy.dev/models/escalator",
+    "triangles": 21560
+  },
+  "floodlight-mast.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/floodlight-mast/v1/lod0.glb",
+    "originalHash": "b5fd35fffa44ad117bcdc5d8c3158f180718a6691c4061d29d340da58f7533eb",
+    "sha256": "81e6890f2e7d4132bf50a12f50edf17779a8894aedb35857c3d2b6d6311b0cbc",
+    "source": "https://tevy.dev/models/floodlight-mast",
+    "triangles": 7100
+  },
+  "glass-table-display-case.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/glass-table-display-case/v1/lod0.glb",
+    "originalHash": "ff1448608831d342ab1353aac5ffd1dbcc696972203e9272865beca38863ccc6",
+    "sha256": "e230c6018bbd9f894eb670104fb91a16abfed8053706f97d26f3462b7899d19f",
+    "source": "https://tevy.dev/models/glass-table-display-case",
+    "triangles": 702
+  },
+  "jet-bridge.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/jet-bridge/v2/lod0.glb",
+    "originalHash": "83b816880f83d7aa1a094f442f867a4bc625cef40044fb7dd28387ece95c3af8",
+    "sha256": "ed438377e771b60803408a232669acd1ae1d93f6ca75d461d495e076a4af6e1e",
+    "source": "https://tevy.dev/models/jet-bridge",
+    "triangles": 14110
+  },
+  "leather-banquette-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/leather-banquette-bench/v1/lod0.glb",
+    "originalHash": "2642b03dcfe19911cfc83839d48d3e6d5f293a57d3e72dcf2a7e18f04f547a83",
+    "sha256": "d62671df337f3edab1c4ee18191761ae286b9462256f98d6c0c157d49cc4ee32",
+    "source": "https://tevy.dev/models/leather-banquette-bench",
+    "triangles": 6360
+  },
+  "metal-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_arm_2k.jpg",
+    "sha256": "7224eb8f7563ba0822fc882dff8d287049929a5cb17299f08004b1a3c3fe9e55",
+    "source": "https://polyhaven.com/a/metal_plate_02"
+  },
+  "metal-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_nor_gl_2k.jpg",
+    "sha256": "1da6ddb0f455d53636754b3b629942e6aec2f77fafaf6a53cee102ec107854c1",
+    "source": "https://polyhaven.com/a/metal_plate_02"
+  },
+  "metal.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_diff_2k.jpg",
+    "sha256": "2bf77bbcf18c862bf1e1501d1953ce9d511e80df6305b46e2f38b788bd37b581",
+    "source": "https://polyhaven.com/a/metal_plate_02"
+  },
+  "metro-platform-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/metro-platform-bench/v1/lod0.glb",
+    "originalHash": "045f17b00d4670dcabc17b0e1129b9ce05be5f23c507b3393efaa16db4ae1edd",
+    "sha256": "7832f00dc9dfd8639dadb07bae1eebf15db617e882c778163647b12103e07949",
+    "source": "https://tevy.dev/models/metro-platform-bench",
+    "triangles": 300
+  },
+  "metro-platform-column.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/metro-platform-column/v1/lod0.glb",
+    "originalHash": "e90a70b9cfe25ed5f0a17f3396ab8ce7d04f74c6ba76dece7fdf32601abd01aa",
+    "sha256": "0723cdf8b4a197cd4a5165301b751a5baa9245bf635e46190245d5e4626602e3",
+    "source": "https://tevy.dev/models/metro-platform-column",
+    "triangles": 352
+  },
+  "narrowbody-airliner.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/narrowbody-airliner/v1/lod0.glb",
+    "originalHash": "77022c6c7b9f72633af2e0b9e28a010ee856ebbaaa4e1ffa5d5559756e520e54",
+    "sha256": "a44d18b10e6652b268766ea59479bc207eb22a5011b7f72acd9ac5a4565dd6de",
+    "source": "https://tevy.dev/models/narrowbody-airliner",
+    "triangles": 82286
+  },
+  "reception-desk.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/reception-desk/v2/lod0.glb",
+    "originalHash": "6acac0516475b7ce5dc1b87f28fe62ea7e999b65978946c427663493ccb9abaa",
+    "sha256": "f5573376662401f4baa88947a57ced66fc02d350460903a20c8134c1e445123c",
+    "source": "https://tevy.dev/models/reception-desk",
+    "triangles": 32932
+  },
+  "runway-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brushed_concrete_03/brushed_concrete_03_arm_2k.jpg",
+    "sha256": "0b623b3cb7da5afe58f2a7a3b0913e3afe2b3a228fd522da944f38b16d506d0f",
+    "source": "https://polyhaven.com/a/brushed_concrete_03"
+  },
+  "runway-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brushed_concrete_03/brushed_concrete_03_nor_gl_2k.jpg",
+    "sha256": "8d83b9bbc002f5f4e5f7568fb708fe83cd295a96f0390eb87d279535e1a1335d",
+    "source": "https://polyhaven.com/a/brushed_concrete_03"
+  },
+  "runway.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brushed_concrete_03/brushed_concrete_03_diff_2k.jpg",
+    "sha256": "da9b80809dd1e85b17ee58b0f19b130a441308128d0c3e66038317f18926d219",
+    "source": "https://polyhaven.com/a/brushed_concrete_03"
+  },
+  "sky.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_late_afternoon_puresky_2k.hdr",
+    "sha256": "d1c4d610811b7b94328d67fa48fc107078af21318197e5b937310c825d72074d",
+    "source": "https://polyhaven.com/a/qwantani_late_afternoon_puresky"
+  },
+  "steel-crowd-control-barrier.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/steel-crowd-control-barrier/v1/lod0.glb",
+    "originalHash": "08e7ee86e384f73842c118f8610633543e76554f95935f79035026f56a37d430",
+    "sha256": "d1511dfbd1d2d0fa08e1f52e230cf607fb179e48dc15b7d7b2f223987fd6023b",
+    "source": "https://tevy.dev/models/steel-crowd-control-barrier",
+    "triangles": 1452
+  },
+  "stone-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/granite_tile_02/granite_tile_02_arm_2k.jpg",
+    "sha256": "2ace6e0583a186b281d8417cced49f79996893ddfcc25d7b8c40dad76d232967",
+    "source": "https://polyhaven.com/a/granite_tile_02"
+  },
+  "stone-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/granite_tile_02/granite_tile_02_nor_gl_2k.jpg",
+    "sha256": "aa74f4f4af2df55e80c26bf4fab6f9bd206340ee27b74a48bb977bc2a3e49fd2",
+    "source": "https://polyhaven.com/a/granite_tile_02"
+  },
+  "stone.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/granite_tile_02/granite_tile_02_diff_2k.jpg",
+    "sha256": "1b6df2e9995d93efa5f415079ebdde6adbcfaf6f381405b2fbe408ff3b114055",
+    "source": "https://polyhaven.com/a/granite_tile_02"
+  },
+  "ticket-gate-row.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/ticket-gate-row/v1/lod0.glb",
+    "originalHash": "d5946a2c8ba70182bcb87fd91210451d2c1c7aec40188fe5e2d75a9c52360dc7",
+    "sha256": "b8b6218e157207033c1f0327e30a7db0c7cdfca93713c9d95fb06802e190bc6b",
+    "source": "https://tevy.dev/models/ticket-gate-row",
+    "triangles": 15760
+  }
+}

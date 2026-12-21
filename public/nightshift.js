@@ -1,3 +1,4 @@
+import { airportHint } from './airport.js'
 import { cityHint } from './city.js'
 import { townHint } from './town.js'
 import { fieldHint } from './harvest.js'
@@ -117,6 +118,7 @@ export function floorPlan(l) {
   }
 }
 export function sideHint(map, s) {
+  if (map.l.airport) return airportHint(s)
   if (map.l.city) return cityHint(s)
   if (map.l.town) return townHint(s)
   if (map.l.farmland) return fieldHint(s)

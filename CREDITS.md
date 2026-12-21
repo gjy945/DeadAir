@@ -331,3 +331,9 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - Lost Time — Kevin MacLeod (incompetech.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，[原始录音](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lost%20Time.mp3)，ISRC USUAN1500032，保留完整 MP3。音效沿用已有授权现场采样。
 - [Tevy](https://tevy.dev/) 城市建筑、车辆、街具和植被共 34 件，CC0 1.0。解码网格和 KTX2 贴图，保留节点、座椅和门轴。路面、人行道、桥墩和环境光使用 Poly Haven 的 [Asphalt 02](https://polyhaven.com/a/asphalt_02)、[Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02)、[Concrete Slab Wall 02](https://polyhaven.com/a/concrete_slab_wall_02)、[Rooftop Day](https://polyhaven.com/a/rooftop_day)，CC0 1.0。来源、原件链接和哈希见 [城市素材清单](public/city/sources.json)。天空、水塔、树木与猎犬沿用动画镇、麦田和演员表列出的素材及许可。
 - [Level 11](https://backrooms-wiki-cn.wikidot.com/level-11) 原作者 u/Nerdykiddo4884，Stretchsterz 重写，Kelf 中译。相关改编按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。公交改线与过街谜题为本作设计。
+
+## Level 36 · 永恒机场
+
+- Echoes of Time — Kevin MacLeod (incompetech.com)，[原始录音](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Echoes%20of%20Time.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留完整 MP3，机械、引擎及磁带音效沿用已有授权录音。
+- [Tevy](https://tevy.dev/) 飞机、廊桥、地勤、行李设备、闸机和候机家具共 25 件，CC0 1.0。解压网格和 KTX2 贴图后离线封装。[Poly Haven](https://polyhaven.com/) 的 Granite Tile 02、Brushed Concrete 03、Ceiling Interior、Metal Plate 02 和 Qwantani Late Afternoon (Pure Sky) 均为 CC0。详见[逐件来源、许可与哈希](public/airport/sources.json)。旅客行李沿用 Maximilian Schuster 的 [Vintage Suitcase](https://polyhaven.com/a/vintage_suitcase)，拆为两件并加装捆带及号码。
+- [Level 36](https://backrooms-wiki-cn.wikidot.com/level-36) 由 Endrew1 创作，jiaoyanerlan2 与 KkKkK_1234 中译。层级设定与相关改编按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。航班、柜台任务及改签路线为本作设计。
