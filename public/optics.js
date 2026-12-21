@@ -62,7 +62,30 @@ float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715)))
 ${valleyFog}
 ${wellFog}
 ${fieldMist}
-uniform bool sunlitDust;
+uniform bool sunlitDust, sandAir;
+uniform vec3 climateMix;
+vec3 blowingSand(vec3 pos,vec3 scene){
+  float depth=min(length(pos),134.);
+  vec3 ray=mat3(lensToWorld)*normalize(pos);
+  vec3 eye=lensToWorld[3].xyz;
+  float storm=climateMix.z;
+  float sun=climateMix.x;
+  float night=climateMix.y;
+  float ds=depth/14.;
+  float j=jitter(gl_FragCoord.xy);
+  float plume=0.;
+  for(int k=0;k<14;k++){
+    float d=ds*(float(k)+j);
+    vec3 q=ray*d;
+    vec2 p=eye.xz+q.xz+vec2(-clock*6.5,clock*1.36);
+    float curl=sin(p.x*.31+sin(p.y*.24)+q.y*.85)+.48*cos(p.y*.53+p.x*.09+q.y*.33);
+    float strand=smoothstep(.08,1.43,curl)*exp(-abs(q.y+1.2)*.67);
+    plume+=ds*((.002+storm*.07)*strand+storm*storm*.010*(1.+.36*curl));
+  }
+  vec3 dust=mix(vec3(.86,.65,.42),vec3(.44,.35,.29),night);
+  return mix(scene,dust,1.-exp(-plume));
+}
+
 uniform sampler2D sunDepth;
 uniform mat4 sunUV;
 // Ray march through the directional shadow map. Sampling terminates on the
@@ -174,6 +197,12 @@ void main(){
   // 磁头切换扫过画面下沿，平常只保留很小的通道误差。
   float tear=smoothstep(.969,.999,1.-st.y)*(.25+.75*panic);
   vec2 uv=.5+(st-.5)*(1.-tape*.039*(1.6-r*.76));
+  if(sandAir&&climateMix.x>.01){
+    vec3 ray=reconstruct(uv);
+    float shimmer=smoothstep(48.,167.,length(ray))*(1.-smoothstep(.09,.28,abs((mat3(lensToWorld)*normalize(ray)).y)));
+    float ripple=sin(uv.y*396.+clock*5.7+2.2*sin(uv.x*46.-clock*1.9));
+    uv.y+=pixel.y*.76*shimmer*ripple*climateMix.x*(1.-climateMix.z);
+  }
   uv.x+=tape*(weave+.0024*tear*rowNoise)+roll*(st.y-.5);
   vec3 value=texture2D(frame,uv).rgb;
   float noise=jitter(gl_FragCoord.xy+tick*vec2(5.13,13.28))-.5;
@@ -219,7 +248,8 @@ void main(){
     value+=clamp(detail,-.084,.084)*(lobby?.17:.21);
   }
   value=contact(uv,value);
-  if(sunlitDust)value=terminalLight(reconstruct(uv),value);
+  if(sandAir)value=blowingSand(reconstruct(uv),value);
+  else if(sunlitDust)value=terminalLight(reconstruct(uv),value);
   else if(meadow)value=lowBank(reconstruct(uv),value);
   if(valley)value=marchFog(reconstruct(uv),value);
   if(stairwell)value=wellMist(reconstruct(uv),value);
@@ -341,6 +371,8 @@ export class Optics {
       valley: { value: false },
       meadow: { value: false },
       sunlitDust: { value: false },
+      sandAir: { value: false },
+      climateMix: { value: new T.Vector3() },
       sunDepth: { value: null },
       sunUV: { value: new T.Matrix4() },
       puppetSky: { value: -1 },
@@ -447,7 +479,9 @@ export class Optics {
     u.sunlitDust.value = !!sun?.map
     u.sunDepth.value = sun?.map?.texture ?? null
     if (sun) u.sunUV.value.copy(sun.matrix)
-    if (u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
+    u.sandAir.value = !!scene.userData.desertAir
+    if (u.sandAir.value) u.climateMix.value.copy(scene.userData.desertAir.value)
+    if (u.sandAir.value || u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
     if (u.tape.value && !motion.dark) {
       const dt = t - this.lastMeter
       u.elapsed.value = dt >= 0 && dt < 0.5 && opt.flicker !== false ? dt : 8

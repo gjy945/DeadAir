@@ -1,0 +1,388 @@
+{
+  "ancient-coin-tray.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/ancient-coin-tray/v1/lod0.glb",
+    "originalHash": "d063dc681b97984672b50283ec08914c842c10da89ce490a3160b9eb9de2adc1",
+    "sha256": "8b1ede12cef02040ab788dfc8f151c3e67acfa92cd48aef557eb78fb33dfecd8",
+    "source": "https://tevy.dev/models/ancient-coin-tray",
+    "triangles": 2882
+  },
+  "baseplate-compass.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/baseplate-compass/v1/lod0.glb",
+    "originalHash": "35e9077ed823ec09ec12d3fbc809b1e19a62584501b540eebc2a0bb156a1b3b7",
+    "sha256": "f1113f5c982d52b9f59c90488af56d5985a89c700a01d264440c676a5c5702c4",
+    "source": "https://tevy.dev/models/baseplate-compass",
+    "triangles": 880
+  },
+  "broken-amphora.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/broken-amphora/v1/lod0.glb",
+    "originalHash": "bfc15631513d3f5683c109cdc8bfa2ed04756b78f7010710cbb9274c5e2b94b0",
+    "sha256": "3ab85a443a8eb0d6ed24401d43715fe16e4a1bf5028c693fce36d0da33d0e6b6",
+    "source": "https://tevy.dev/models/broken-amphora",
+    "triangles": 6670
+  },
+  "broken-doric-column.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/broken-doric-column/v1/lod0.glb",
+    "originalHash": "914c67319e8bcc246a8514cecc0f61d98d0e81a39dc3087060196bd8dfb92a09",
+    "sha256": "c2822aec6cc2d11e65b3e8cbec9024a4f98904bb97071b240c29d5e383053c65",
+    "source": "https://tevy.dev/models/broken-doric-column",
+    "triangles": 3870
+  },
+  "broken-statue-plinth.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/broken-statue-plinth/v1/lod0.glb",
+    "originalHash": "716ad95e241c4612e38e9116a2dfa86cb5180d3fbf8abb0c874f407d051906a9",
+    "sha256": "b72eeb5f3b69eb61a5e2226bb5398b434aaaa6196cbc6b4aeb8f91d6a731ca1c",
+    "source": "https://tevy.dev/models/broken-statue-plinth",
+    "triangles": 4588
+  },
+  "bronze-tripod-brazier.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bronze-tripod-brazier/v1/lod0.glb",
+    "originalHash": "bbfdf2296c267d51e6b331830dcec5b2ed5a22192f21c8854ac661e6961eb208",
+    "sha256": "06d0e3efe611ace501a9ed68d3ab3eacd5f5628d86c3a094d1546ea4cc1ae842",
+    "source": "https://tevy.dev/models/bronze-tripod-brazier",
+    "triangles": 8878
+  },
+  "camera-tripod.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/camera-tripod/v1/lod0.glb",
+    "originalHash": "dc1843df7be5a95e19d9dc768c00f6c37d800a0d103fb66ba9287aefaa8d404b",
+    "sha256": "222c7249090f06a486d712ac6ebcd4e0490bf54b49439fe7bde8c81ea50e1e69",
+    "source": "https://tevy.dev/models/camera-tripod",
+    "triangles": 5436
+  },
+  "campfire-ring.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/campfire-ring/v1/lod0.glb",
+    "originalHash": "bc7bc82d9132620fdf2d1ba864ba95008ac64ef2d4bc763d15a6cfb8417028c7",
+    "sha256": "f93266ac6ce5e8026a4b0cc895e8a646efd9448f83ac4a27485bbe001b6da738",
+    "source": "https://tevy.dev/models/campfire-ring",
+    "triangles": 8288
+  },
+  "camping-tent.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/camping-tent/v1/lod0.glb",
+    "originalHash": "36328d52c372cc33e17c19674ff2d873a6f342c8e9f758e667a2897eac71099c",
+    "sha256": "ec27459dfe8cd0caf2364b7c88b6de808c2d8569603835266054f613f1bc6805",
+    "source": "https://tevy.dev/models/camping-tent",
+    "triangles": 7696
+  },
+  "canvas-backpack-bedroll.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/canvas-backpack-bedroll/v1/lod0.glb",
+    "originalHash": "ac46a1770c11b514852b9c24cb2ece1f3836dc3f9f6bf152c61cdd0b5bcaeedf",
+    "sha256": "55353986383620a88bd6a1f287eb2ea8180bb1f1093ed874df24b049b6e5920f",
+    "source": "https://tevy.dev/models/canvas-backpack-bedroll",
+    "triangles": 7160
+  },
+  "clay-oil-lamp.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/clay-oil-lamp/v1/lod0.glb",
+    "originalHash": "8851747848df9968046d262157290dffdfcec68d08b9637d094db924d1cd5873",
+    "sha256": "1354e7fd220dfec7a96b43cacfb47668d82674a73b230b0f7bff7c3ea6b4cc8f",
+    "source": "https://tevy.dev/models/clay-oil-lamp",
+    "triangles": 1378
+  },
+  "coiled-rope.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/coiled-rope/v1/lod0.glb",
+    "originalHash": "83d67279f517bcd0c407b7bbe03038da9de05c583e6b679f20f80740bb9519f8",
+    "sha256": "6a68bd3f8b91fc1540ad82be921a8103bdedff68280f70bd2fc3b80c49b73c75",
+    "source": "https://tevy.dev/models/coiled-rope",
+    "triangles": 10528
+  },
+  "dawn.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_sunrise_puresky_2k.hdr",
+    "sha256": "25dd4ac46b584706a6777b9fe69325eecdb9edb541a0ad2dcc18486349474c93",
+    "source": "https://polyhaven.com/a/qwantani_sunrise_puresky"
+  },
+  "day.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_noon_puresky_2k.hdr",
+    "sha256": "d070d48c8e802c92027b0f7b1965b5bd820b0d25afca225503abfec67e00ad07",
+    "source": "https://polyhaven.com/a/qwantani_noon_puresky"
+  },
+  "dead-thornbush.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/dead-thornbush/v1/lod0.glb",
+    "originalHash": "7974d7cfb536dd8fc491c33201dd249f7313567c480a13fdb96daa37c5a1c790",
+    "sha256": "f1f395e2f8c16e22bbebf4533c94345176f28790cf50d10b06ae4e9e8007151b",
+    "source": "https://tevy.dev/models/dead-thornbush",
+    "triangles": 12286
+  },
+  "fallen-doric-column.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/fallen-doric-column/v1/lod0.glb",
+    "originalHash": "6bb229f7e541799d700e8e76fdb550e7c3f44b8beaa712f05c3826ad49366b88",
+    "sha256": "985490a19be068b38542c9cf0c7ff0849f16b228c4a6ee3f19bcb61447e337e9",
+    "source": "https://tevy.dev/models/fallen-doric-column",
+    "triangles": 8136
+  },
+  "fluted-doric-column-drum.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/fluted-doric-column-drum/v1/lod0.glb",
+    "originalHash": "80b888172f5e2424f9637a62d76ad3ab4ebfdebab25615cd6c371935c9d88a37",
+    "sha256": "a30f7f13534b581dcfa6b778686e2485450c24ac5ffaee6763a742431a8120da",
+    "source": "https://tevy.dev/models/fluted-doric-column-drum",
+    "triangles": 1448
+  },
+  "grit-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandy_gravel_02/sandy_gravel_02_arm_2k.jpg",
+    "sha256": "0279eea78d3f9dc3edce3631a082d662d144fb2810ad0e8a36d20028f236c3c5",
+    "source": "https://polyhaven.com/a/sandy_gravel_02"
+  },
+  "grit-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandy_gravel_02/sandy_gravel_02_nor_gl_2k.jpg",
+    "sha256": "ad1e336887cb37b7d3dd1ce4719ab393425fa715dffaffe01381d97d207d2248",
+    "source": "https://polyhaven.com/a/sandy_gravel_02"
+  },
+  "grit.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandy_gravel_02/sandy_gravel_02_diff_2k.jpg",
+    "sha256": "db0d563089e4a4e2f6da0172297168718c9bd4413ff7912f0180bfda33b8c2b3",
+    "source": "https://polyhaven.com/a/sandy_gravel_02"
+  },
+  "jerry-can.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/jerry-can/v1/lod0.glb",
+    "originalHash": "19d50a65fc04ad3a981ee22f0091b93dbe1d2b44f039c66a5a2149e850914ca2",
+    "sha256": "445ad5833f51702b0ebe4380c32e0455dbadc11eea9addf1513c5a94322c6a52",
+    "source": "https://tevy.dev/models/jerry-can",
+    "triangles": 5270
+  },
+  "lying-amphora.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/lying-amphora/v1/lod0.glb",
+    "originalHash": "19965bb380927b6f5eaf9aa8357de3f86b33cd315aa484bed55de197b3db2b26",
+    "sha256": "21b8a1cc30dd342c6559c067d5c4a9f2be12f4171c0bbdb48f605dfb4a3d1d03",
+    "source": "https://tevy.dev/models/lying-amphora",
+    "triangles": 2842
+  },
+  "military-utility-vehicle.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb",
+    "originalHash": "309cefda2f13d48ca08ecbde71d9e1a0ab4f9aaed7516fbcdfaf1c7d684751d4",
+    "sha256": "f8330446aaf57e3923546ee158134f4195b5c8aee7415257ce76df77582deee0",
+    "source": "https://tevy.dev/models/military-utility-vehicle",
+    "triangles": 47458
+  },
+  "moon.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_moonrise_puresky_2k.hdr",
+    "sha256": "810443e6c76c60505e389ce52f29096d6d574251e29c1ae95de1b1972f2998d8",
+    "source": "https://polyhaven.com/a/qwantani_moonrise_puresky"
+  },
+  "painted-terracotta-amphora.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/painted-terracotta-amphora/v1/lod0.glb",
+    "originalHash": "b297b05e21a21011908963933938da316bca0f026924f13267f42a041f1eab6e",
+    "sha256": "962577a91ea7b43de34cf7efe5e8be2d33c87ba54c9e414942ed9b3393663211",
+    "source": "https://tevy.dev/models/painted-terracotta-amphora",
+    "triangles": 2548
+  },
+  "pine-supply-crate-broken.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/pine-supply-crate-broken/v1/lod0.glb",
+    "originalHash": "702ae76a53673a096d6c3e317734a9050d54587cc3d9477d4faede38e0e15bce",
+    "sha256": "cf60a18475e627c6c669c20e79ed36ea4535505e0900408ec0c759adcbcaede3",
+    "source": "https://tevy.dev/models/pine-supply-crate-broken",
+    "triangles": 7388
+  },
+  "pump-water-filter.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/pump-water-filter/v1/lod0.glb",
+    "originalHash": "95d492626089164b10045f98e8359e9a6df287027bfc1f5c5f99bcf15484a0e1",
+    "sha256": "c562465e55feae046cbc5174d9247058461115ffec0bf5b478f982141c0b17d5",
+    "source": "https://tevy.dev/models/pump-water-filter",
+    "triangles": 2056
+  },
+  "radio-mast-camp.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/radio-mast-camp/v1/lod0.glb",
+    "originalHash": "ee24d0c2f9508832dd3e02a54cedc862a31b5e7672358035294fb5045e2ab462",
+    "sha256": "b50c6c1ef8264c2e6062d29337b09c0bfae33fb06ddb983dc21be379931fd2c0",
+    "source": "https://tevy.dev/models/radio-mast-camp",
+    "triangles": 15086
+  },
+  "red-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_sand/red_sand_arm_2k.jpg",
+    "sha256": "b156ee8243a855426a97a3e13959b3bdc47857c91e75020259076c0621aa1982",
+    "source": "https://polyhaven.com/a/red_sand"
+  },
+  "red-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_sand/red_sand_nor_gl_2k.jpg",
+    "sha256": "45ce515b4f96833d4182b349ab1114a9f50b6a273ebae021fd1eb7a0fa5c5311",
+    "source": "https://polyhaven.com/a/red_sand"
+  },
+  "red-sandstone-arch.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-sandstone-arch/v1/lod0.glb",
+    "originalHash": "e667f73b92b62d640fc5cd0006663f4cc9652108d48c782b8e0a7fd15517952f",
+    "sha256": "fda05cdf4477ace3447c9583b92afc871418306f1a905dddbb6314a2e096e979",
+    "source": "https://tevy.dev/models/red-sandstone-arch",
+    "triangles": 7999
+  },
+  "red-sandstone-fallen-slabs.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-sandstone-fallen-slabs/v1/lod0.glb",
+    "originalHash": "20c1eb1077e0d27755572770148c258e4e5be85384798ccc730396838eb4c257",
+    "sha256": "55b6de2c06ab646234e551681383e99512afb5ed542203190fbe7d5f1815e4b6",
+    "source": "https://tevy.dev/models/red-sandstone-fallen-slabs",
+    "triangles": 3000
+  },
+  "red-sandstone-hoodoo.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-sandstone-hoodoo/v1/lod0.glb",
+    "originalHash": "bc0855920ac6381b92deabc78f177462e58ff91ba477a10379e6a570d39ea607",
+    "sha256": "5fe75b17795744a671889a8a9c3f30842dcf3feaa3ab2fdf1e5868e1e946bac7",
+    "source": "https://tevy.dev/models/red-sandstone-hoodoo",
+    "triangles": 5000
+  },
+  "red-sandstone-mesa.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-sandstone-mesa/v1/lod0.glb",
+    "originalHash": "3f267bb7a92ad81efc9172e50a630a35f27d7957b45a1fe145e4d066a27b1953",
+    "sha256": "94893d64c394f56d6d612b81fea979569b53ba1848c98cf819d12c444a6c7f1d",
+    "source": "https://tevy.dev/models/red-sandstone-mesa",
+    "triangles": 13999
+  },
+  "red.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_sand/red_sand_diff_2k.jpg",
+    "sha256": "edc4db33e3edbb7b2d1dfad6c9f6337046fe11b75e8943c0fec38b86d14280a4",
+    "source": "https://polyhaven.com/a/red_sand"
+  },
+  "rock-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_cracks/sandstone_cracks_arm_2k.jpg",
+    "sha256": "dceb90e9b1f1c8dfcdb33f953bcd5b585a6ddd25de066255e52ea43b82ade5df",
+    "source": "https://polyhaven.com/a/sandstone_cracks"
+  },
+  "rock-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_cracks/sandstone_cracks_nor_gl_2k.jpg",
+    "sha256": "904e852268e1fb1bd5c0d035382f6a0e64c98dceea784fe957b1983d98b0231a",
+    "source": "https://polyhaven.com/a/sandstone_cracks"
+  },
+  "rock.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_cracks/sandstone_cracks_diff_2k.jpg",
+    "sha256": "6d3f99604c85a818277150db784ac66e67a4d91ddc255dabf61b3e956564090d",
+    "source": "https://polyhaven.com/a/sandstone_cracks"
+  },
+  "rolled-sleeping-bag.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rolled-sleeping-bag/v1/lod0.glb",
+    "originalHash": "18e07041cbc4456d2795e2022693edbe4406669544d8d2f049e2bad4c4ffd7a2",
+    "sha256": "4cde8c54a6c468d981d769c48a0abd69e71ee8c261fdf159e6160692f212b8a9",
+    "source": "https://tevy.dev/models/rolled-sleeping-bag",
+    "triangles": 2784
+  },
+  "roof-prism-binoculars.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/roof-prism-binoculars/v1/lod0.glb",
+    "originalHash": "831c2304ca3149e0528dd8f9e8c87377d000154f870cd7c15924ec9d4659f09c",
+    "sha256": "1851c3c9adaa2e889479bf30501a0f62ca70a1f0ea042734a4b652c12116946b",
+    "source": "https://tevy.dev/models/roof-prism-binoculars",
+    "triangles": 3396
+  },
+  "ruined-colonnade.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/ruined-colonnade/v1/lod0.glb",
+    "originalHash": "bcd320f14a52091228cd83ade074d12cb5b419e24d0d3ae439e003144932d030",
+    "sha256": "2eec44101b443e19c1ad85cddcb006f6941105e4db4af0b9497b8b3404384569",
+    "source": "https://tevy.dev/models/ruined-colonnade",
+    "triangles": 55450
+  },
+  "sand-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_03/sand_03_arm_2k.jpg",
+    "sha256": "ceb075a91634f980a3956ebe4edfc3d748e3211ed19bf843612021662b32ee2f",
+    "source": "https://polyhaven.com/a/sand_03"
+  },
+  "sand-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_03/sand_03_nor_gl_2k.jpg",
+    "sha256": "ce870ef363010e0b96faa47f3fac47982cdbb40e3a59c0fe23fa64f587f54c7f",
+    "source": "https://polyhaven.com/a/sand_03"
+  },
+  "sand.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_03/sand_03_diff_2k.jpg",
+    "sha256": "538453033d28a64c671b89389a6ee904184af18d365adb5a15d5ea9e1eb5705b",
+    "source": "https://polyhaven.com/a/sand_03"
+  },
+  "sandbag-wall-curved.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/sandbag-wall-curved/v1/lod0.glb",
+    "originalHash": "ad210d2d6996ada4c8a3ba4617575f0673bdafbbe010e0a1efe543a62dccb3d1",
+    "sha256": "099c78ad06312c6951e85fbbccaa725a36f117ab386de5d7fba210f88144906d",
+    "source": "https://tevy.dev/models/sandbag-wall-curved",
+    "triangles": 14320
+  },
+  "sandstone-river-stone.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/sandstone-river-stone/v1/lod0.glb",
+    "originalHash": "4d29efa5fa7e5fdf8bef4164866b3a7027846d48a4b9607786cd5b0450cbf620",
+    "sha256": "93105572452043f8950087cf175f1d38bf5da2f558f0a7f2ff18479863948bf2",
+    "source": "https://tevy.dev/models/sandstone-river-stone",
+    "triangles": 1484
+  },
+  "savanna-thornbush.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/savanna-thornbush/v1/lod0.glb",
+    "originalHash": "72bcaaadbbbf2a4d050d8cb476a3b67f3e7998ea1e51bf6cacc0b8f8aa71d08b",
+    "sha256": "d83bd1b06b353fba855e4fcd693c099359315a3244c1e0b3780acb8599a5ad40",
+    "source": "https://tevy.dev/models/savanna-thornbush",
+    "triangles": 20688
+  },
+  "small-sandstone-pebble.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/small-sandstone-pebble/v1/lod0.glb",
+    "originalHash": "8214523302e7195076aef4ad48c040931c38403ffacadb43093ee32c38b123fb",
+    "sha256": "45b303a1a21938c1ccddb66cc963c7f2e0f9a02f1c40fd02078675c63f177c6c",
+    "source": "https://tevy.dev/models/small-sandstone-pebble",
+    "triangles": 118
+  },
+  "spreading-thornbush.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/spreading-thornbush/v1/lod0.glb",
+    "originalHash": "4652afa8c2aaa3ae8e03020759e618b01f2c6d9399599abd2dc025306b2e8d4e",
+    "sha256": "73b7583b36034f3bc5b5d91ea9735e7cd72bfc1ae2a1b11c082f3703d32867a6",
+    "source": "https://tevy.dev/models/spreading-thornbush",
+    "triangles": 10228
+  },
+  "standing-amphora.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/standing-amphora/v1/lod0.glb",
+    "originalHash": "5e6589b96e64c2156dde33bf36045a2c0ff16d6d0284a3675602ccdefa2d0073",
+    "sha256": "e2fa22e438c98937ded30f57cad9fb2ab96edb324553899e7a41286a15b2adcb",
+    "source": "https://tevy.dev/models/standing-amphora",
+    "triangles": 3014
+  },
+  "steel-canteen.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/steel-canteen/v1/lod0.glb",
+    "originalHash": "870c1f303999be3965b7bece85f08172b4473c887b169e0c67723ab0f4dc7e8a",
+    "sha256": "2f347c0d714bc60bea3642c4530a9ef5201850002233a2964a5b553efd81e43e",
+    "source": "https://tevy.dev/models/steel-canteen",
+    "triangles": 1218
+  },
+  "wooden-amphora-rack.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-amphora-rack/v1/lod0.glb",
+    "originalHash": "9f864600151473ed45627d325880dfc3d28e8d2bdb4d096336fa540e02d92aef",
+    "sha256": "62a63acb2ac4f0dbdf47ff2c49465eb91f03248eb0aadc82cb09ded269eb68c9",
+    "source": "https://tevy.dev/models/wooden-amphora-rack",
+    "triangles": 6666
+  }
+}

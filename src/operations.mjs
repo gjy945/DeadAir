@@ -1,3 +1,4 @@
+import { desertPoint } from './desert.mjs'
 import { airportPoint } from './airport.mjs'
 import { cityPoint } from './city.mjs'
 import { townPoint } from './town.mjs'
@@ -301,6 +302,7 @@ export function restore(game, v) {
   game.sleep = 10
 }
 export function safePoint(game) {
+  if (game.state.desert) return desertPoint(game)
   if (game.state.airport) return airportPoint(game)
   if (game.state.city) return cityPoint(game)
   if (game.state.town) return townPoint(game)

@@ -306,6 +306,7 @@ export function record(state, id = state.host) {
   const { used } = field
   return {
     rev: 4,
+    ...(state.continuous && s.desert ? { desert: { time: Math.floor(s.desert.time), water:s.desert.water, big:s.desert.big,small:s.desert.small,stamp:s.desert.stamp,stars:s.desert.stars } } : {}),
     ...(state.continuous && s.airport ? { airport: { lost: s.airport.time >= 280, count: Math.ceil(s.airport.count) } } : {}),
     ...(state.continuous && s.town ? { town: { doors: [...s.town.doors], track: s.town.track } } : {}),
     ...(state.continuous && s.farm ? { farm: { shed: s.farm.shed, vane: s.farm.vane } } : {}),

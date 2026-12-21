@@ -14,6 +14,7 @@ await shoot({ width: 1152, height: 648 }, async (page) => {
       const { Threshold } = await import('/threshold.js')
       await sceneData(id, layout(id).zones.length)
       Object.assign(s, { nonce: 12, done: [], opaque: [], signal: 0, doors: [], flow: 0, open: true })
+      if (m.l.desert) s.done = [1,2,3,4,5,6,7,8]
       state.continuous = true
       const door = m.hatch || m.exit
       const theta = m.hatch ? 0 : door.rot

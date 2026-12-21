@@ -163,5 +163,19 @@
     "file": "level-36.mp3",
     "renderedSha256": "be9740a15e0395d4e763d8ea5f8691ee2422924f44a03b12c329ecc4a59cc2a8",
     "title": "Echoes of Time"
+  },
+  "level-46": {
+    "author": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "page": "https://incompetech.com/music/royalty-free/licenses/",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Gathering%20Darkness.mp3",
+    "sha256": "62d9f8a01262f351a7f02c32fae217a9cb32dd5aa1fc85c0bcb8c325a2663970",
+    "member": "Gathering Darkness.mp3",
+    "seconds": 264.89,
+    "offset": 0,
+    "gainDb": 0,
+    "file": "level-46.mp3",
+    "renderedSha256": "62d9f8a01262f351a7f02c32fae217a9cb32dd5aa1fc85c0bcb8c325a2663970",
+    "title": "Gathering Darkness"
   }
 }

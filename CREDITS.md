@@ -337,3 +337,10 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - Echoes of Time — Kevin MacLeod (incompetech.com)，[原始录音](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Echoes%20of%20Time.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留完整 MP3，机械、引擎及磁带音效沿用已有授权录音。
 - [Tevy](https://tevy.dev/) 飞机、廊桥、地勤、行李设备、闸机和候机家具共 25 件，CC0 1.0。解压网格和 KTX2 贴图后离线封装。[Poly Haven](https://polyhaven.com/) 的 Granite Tile 02、Brushed Concrete 03、Ceiling Interior、Metal Plate 02 和 Qwantani Late Afternoon (Pure Sky) 均为 CC0。详见[逐件来源、许可与哈希](public/airport/sources.json)。旅客行李沿用 Maximilian Schuster 的 [Vintage Suitcase](https://polyhaven.com/a/vintage_suitcase)，拆为两件并加装捆带及号码。
 - [Level 36](https://backrooms-wiki-cn.wikidot.com/level-36) 由 Endrew1 创作，jiaoyanerlan2 与 KkKkK_1234 中译。层级设定与相关改编按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。航班、柜台任务及改签路线为本作设计。
+
+## Level 46 · 阿拉伯沙漠
+
+- Gathering Darkness — Kevin MacLeod (incompetech.com)，[原始录音](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Gathering%20Darkness.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。MP3 仅改文件名。风声、沙砾、流水和沙灵出现时的音效沿用已有授权采样。
+- [Tevy](https://tevy.dev/) 的砂岩、断柱、陶罐、帐篷、越野车、测绘仪器和灌木共 37 件，采用 LOD0 网格，解压贴图后随游戏离线分发。[Poly Haven](https://polyhaven.com/) 的 Sand 03、Red Sand、Sandy Gravel 02、Sandstone Cracks 和 Qwantani Sunrise、Noon、Moonrise 三张 Pure Sky HDR。以上均为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，见[原件、许可和校验值](public/desert/sources.json)。
+- 沙灵沿用 CatBYTE Studio 的 [Zombie: The Burnt](https://sketchfab.com/3d-models/263514e15f3c4ef792796399876ca8a8)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留原始网格和骨架，运行时改变表面材质、显隐和动画。
+- [Level 46](https://backrooms-wiki-cn.wikidot.com/level-46) 概念来自匿名 Fandom 用户，VivamusLudio 重写，INSide_497 中译。层级设定及相关改编按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。任务、地图和跨关连接见[层级考据](docs/层级考据.md)。

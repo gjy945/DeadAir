@@ -1,3 +1,4 @@
+import { desertTick, useDesert } from './desert.mjs'
 import { airportTick, useAirport } from './airport.mjs'
 import { cityTick, useCity } from './city.mjs'
 import { townTick, useTown } from './town.mjs'
@@ -173,6 +174,7 @@ export class Game {
   }
   reset(p, ready) {
     delete p.action
+    delete p.exposure
     delete p.fixation
     delete p.inspection
     delete p.originalAt
@@ -376,6 +378,10 @@ export class Game {
       }
       if (m.type === 'pulse') return demist(this, p)
       if (m.type === 'use' && focus?.o?.kind === 'drive') return driveUse(this, p)
+      return
+    }
+    if (this.map.l.desert && (m.type === 'use' || m.type === 'solve')) {
+      if (m.type === 'use' && focus?.o) return useDesert(this, p, focus.o)
       return
     }
     if (this.map.l.airport && (m.type === 'use' || m.type === 'solve')) {
@@ -687,7 +693,8 @@ export class Game {
     const s = this.state
     if (!this.solo && this.players.every((q) => q.out)) return this.finishFloor()
     this.wipeAt = 0
-    if (this.map.l.airport) airportTick(this, dt)
+    if (this.map.l.desert) desertTick(this, dt)
+    else if (this.map.l.airport) airportTick(this, dt)
     else if (this.map.l.city) cityTick(this, dt)
     else if (this.map.l.town) townTick(this, dt)
     else if (this.map.l.farmland) farmTick(this)
@@ -699,7 +706,7 @@ export class Game {
     if (this.idx === 2) pump(this.map, s, this.time)
     s.signal = Math.max(0, s.signal - dt)
     s.blackout = Math.max(0, s.blackout - dt)
-    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland && !this.map.l.town && !this.map.l.city && !this.map.l.airport)
+    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland && !this.map.l.town && !this.map.l.city && !this.map.l.airport && !this.map.l.desert)
       tickShift(this, dt)
     else if ((this.idx === 1 || this.idx === 7) && this.time > 20 && this.time % 137 < dt) {
       s.blackout = 6
@@ -732,7 +739,7 @@ export class Game {
       if (p.out) continue
       p.credit = Math.min(0.22, p.credit + dt)
       if (!p.frameMove || this.time - p.last > 0.45) move(this.map, p, p.keys, dt)
-      if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport) continue
+      if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert) continue
       crossGate(this, p)
       readStation(this, p)
       nightPlayer(this, p, dt)
@@ -743,7 +750,7 @@ export class Game {
       }
       environment(this, p, dt)
     }
-    if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport) return
+    if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert) return
     escapeTick(this, dt)
     if (s.waiting) advance(this)
     if (!signals(this)) return
@@ -952,6 +959,12 @@ export class Game {
     const players = this.players.map(
       ({ keys, credit, pending, lastPress, actionAt, solveAt, last, pingTime, safe, lastGate, ...p }) => p,
     )
+    // One shared snapshot for the party. Include an advance margin beyond the 110 m render radius.
+    let s = this.state
+    if (s.desert?.spirits.length) {
+      const spirits = s.desert.spirits.filter(a => a.live && players.some(p => Math.hypot(a.x - p.x, a.z - p.z) < 145))
+      s = { ...s, desert: { ...s.desert, spirits } }
+    }
     return {
       type: 'state',
       phase: this.phase,
@@ -962,7 +975,7 @@ export class Game {
       level: this.map.episode,
       paused: this.paused,
       players,
-      s: this.state,
+      s,
       enemy: this.enemy,
       echoes: this.echoes.map((v) => v.enemy),
       t: this.time,

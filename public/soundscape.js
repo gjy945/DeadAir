@@ -1,3 +1,4 @@
+import { climate,refuge } from './desert.js'
 import { windSpeed, fieldSite, trackIndex, windDirection } from './harvest.js'
 import { stops } from './city.js'
 import { rushAt } from './motor-ramp.js'
@@ -253,6 +254,13 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.desert) {
+      const {storm,moon}=climate(state.s.desert.time)
+      if (due('sirocco',storm>.25?1.9:6.5)) bus.play('air',(refuge(p)?.08:.17)+storm*.37,.78+storm*.24,Math.sin(t*.18))
+      if (storm>.35&&due('sand-scour',2.5)) bus.play('grit',.18+storm*.14,.71,Math.cos(t*.8))
+      if (moon>.6&&due('cold',17)) bus.play('whine',.11,.84,-.65)
+      if (p.chased&&due('sand-cry',3)) bus.play('ghost',.33,.8,0)
     }
     if (state.s.airport) {
       const belt = { x: 200, z: 1500 }
