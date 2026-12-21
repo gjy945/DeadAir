@@ -1,3 +1,5 @@
+import { ShaftView } from './shaft-view.js'
+import { separation } from './strata.js'
 import { horizon } from './horizon.js'
 import { Exterior } from './exterior.js'
 import { catwalk } from './catwalk.js'
@@ -185,7 +187,7 @@ export class World {
     this.rig.weight = 0
     this.pool?.configure(ultra, cinema)
     const mirror = this.map.l.outdoor || [2, 3, 4].includes(idx) || (cinema && [1, 5, 6, 8].includes(idx))
-    if (!mirror) {
+    if (!mirror || this.map.shaft) {
       this.rt?.dispose()
       this.rt = null
       this.u.wet.value = 0
@@ -344,7 +346,7 @@ export class World {
       flicker: 0,
     }))
       u[k] = { value: v }
-    this.circuit = !map.l.outdoor && [1, 4, 5].includes(idx) ? new Security(this, from.id) : null
+    this.circuit = !map.l.outdoor && !map.shaft && [1, 4, 5].includes(idx) ? new Security(this, from.id) : null
     this.theatre = idx === 8 ? theatre(this) : null
     this.traffic = idx === 3 ? traffic(this) : null
     this.parking = idx === 3 ? stranded(this) : null
@@ -352,9 +354,9 @@ export class World {
     this.pool = idx === 2 ? new PoolPass(this) : null
     this.rig = new LightingRig(this)
     this.configureReflections()
-    const furniture = (this.furniture = map.l.outdoor ? null : new Furniture(this))
+    const furniture = (this.furniture = map.l.outdoor || map.shaft ? null : new Furniture(this))
     this.bridge = map.episode === 10 ? catwalk(this) : null
-    this.stream = map.l.outdoor ? new Exterior(this) : new Stream(this)
+    this.stream = map.shaft ? new ShaftView(this) : map.l.outdoor ? new Exterior(this) : new Stream(this)
     this.stream.update(from, 0, map.getStage(), true)
     this.aftermath = aftermath(scene, map, u)
     this.stock = furnish(scene, map, false, lantern.scene)
@@ -403,14 +405,14 @@ export class World {
     this.motes.frustumCulled = false
     scene.add(this.motes)
     this.handheld = new CameraRig()
-    this.camera.position.set(from.x, 1.61, from.z)
+    this.camera.position.set(from.x, 1.61 + (from.baseY || 0), from.z)
     this.camera.rotation.set(0, 0, 0, 'YXZ')
     matchOutput(scene)
     if (idx !== 9) this.near = new NearField(this, this.localBody.getObjectByName('local-equipment'))
     await Promise.all([this.stream.warm(from), furniture?.ready, this.near?.quality(loadedHD)])
     if (ticket !== this.ticket || scene !== this.scene) return
     furniture?.update(from)
-    if (!map.l.outdoor) {
+    if (!map.l.outdoor && !map.shaft) {
       // 每层只采样一次实景，柜门、护目镜与搪瓷等按粗糙度取预过滤反射。
       const probe = (this.probe = new T.WebGLCubeRenderTarget(this.cinema ? 256 : 64, {
         generateMipmaps: true,
@@ -462,8 +464,8 @@ export class World {
     const lure = state.s.beacon
     this.beacon.visible = !!lure && lure.end > t
     if (this.beacon.visible) {
-      this.beacon.position.set(lure.x, 0.12, lure.z)
-      u.beacon.value.set(lure.x, 0.12, lure.z, Math.min(1, (lure.end - t) * 3))
+      this.beacon.position.set(lure.x, (lure.baseY || 0) + 0.12, lure.z)
+      u.beacon.value.set(lure.x, (lure.baseY || 0) + 0.12, lure.z, Math.min(1, (lure.end - t) * 3))
     } else u.beacon.value.w = 0
     const entities = [state.enemy, ...(state.echoes || [])]
     let nearest = 0,
@@ -471,7 +473,7 @@ export class World {
       danger = false
     for (const [i, e] of entities.entries()) {
       if (!e.active) continue
-      const d = len(p, e)
+      const d = map.space ? separation(p, e) : len(p, e)
       if (d < distToEnemy) {
         nearest = i
         distToEnemy = d
@@ -501,8 +503,8 @@ export class World {
     penumbra.w += ((dim ? 1 : 0) - penumbra.w) * (1 - Math.exp(-dt * 3))
     let pressure = 0
     for (const e of entities) {
-      if (!e.active || e.mode !== 'hunt' || len(e, p) > 16) continue
-      const close = 1 - Math.min(1, Math.max(0, (len(e, p) - 1.1) / 14.9))
+      if (!e.active || e.mode !== 'hunt' || separation(e, p) > 16) continue
+      const close = 1 - Math.min(1, Math.max(0, (separation(e, p) - 1.1) / 14.9))
       pressure = Math.max(pressure, close * (clear(map, p, e) ? 1 : 0.46))
     }
     this.suspense ??= 0
@@ -646,7 +648,7 @@ export class World {
         ? 0.46 + (options.flicker ? Math.sin(t * 4) * 0.29 : 0)
         : 0
     u.sceneLight.value = (flick ? 0.86 : 1 + 0.01 * Math.sin(10 * t)) * (1 - dark * 0.84)
-    this.motes.position.set(p.x + Math.sin(t * 0.18), 1.73 + Math.sin(t * 0.29) * 0.42, p.z)
+    this.motes.position.set(p.x + Math.sin(t * 0.18), (p.baseY || 0) + 1.73 + Math.sin(t * 0.29) * 0.42, p.z)
     this.motes.rotation.y = t * 0.013
     this.motes.material.opacity = p.light ? 0.28 : dark ? 0.022 : 0.075
     this.torch.position.copy(cam.position).addScaledVector(aim, p.spectating ? 0 : 0.34)

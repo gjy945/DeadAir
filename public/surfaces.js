@@ -174,7 +174,7 @@ export async function surfaces(idx, ultra = false, shared = {}, episode = idx) {
   return tex
 }
 export function lighting(map) {
-  if (map.l.outdoor)
+  if (map.l.outdoor || map.shaft)
     return {
       map,
       idx: map.idx,

@@ -13,7 +13,7 @@ const browser = await chromium.launch({ executablePath: chrome, args: rendererFl
 const dir = process.env.SHOT_DIR || '.work/shift'
 await mkdir(dir, { recursive: true })
 try {
-  for (const level of process.env.SUBURB ? [12] : [10, 11]) {
+  for (const level of process.env.SPIRAL ? [13] : process.env.SUBURB ? [12] : [10, 11]) {
     const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
     const errors = []
     p.on('pageerror', (e) => {
@@ -76,8 +76,16 @@ try {
     await p.keyboard.up('Tab')
     const main = p
     const use = async (s, p = main, me = g.players[p === guest ? 1 : 0]) => {
-      const o = g.map.items.find((o) => o.s === String(s))
-      Object.assign(me, point(o.i, o.j), { relocated: me.relocated + 1, baseY: o.baseY || 0, lift: 0, vy: 0 })
+      const o =
+        level === 13
+          ? g.map.items.find((o) => o.n === 1 && o.channel === (g.state.nonce & 1))
+          : g.map.items.find((o) => o.s === String(s))
+      Object.assign(me, level === 13 ? { x: o.x, z: o.z + 1.47 } : point(o.i, o.j), {
+        relocated: me.relocated + 1,
+        baseY: o.baseY || 0,
+        lift: 0,
+        vy: 0,
+      })
       const yaw = Math.atan2(me.x - o.x, me.z - o.z)
       if (!(await p.evaluate(() => !!document.pointerLockElement))) await p.locator('#view').click()
       await p.evaluate(
@@ -95,6 +103,17 @@ try {
       await p.screenshot({ path: dir + '/' + level + '-' + o.s + '.jpg', quality: 93 })
       await p.keyboard.press('f')
       await delay(690)
+    }
+    if (level === 13) {
+      await use('I', guest)
+      assert.deepEqual(g.state.done, [1])
+      assert.equal(g.map.l.layer.number, 54)
+      assert.equal((await p.evaluate(() => JSON.parse(localStorage.getItem('da.record')))).save.level, 4)
+      assert.deepEqual(errors, [])
+      await guest?.close()
+      await p.close()
+      console.log('楼梯间进场、开图、临海窗交互、存档隔离通过')
+      continue
     }
     if (level === 12) {
       await use(1)

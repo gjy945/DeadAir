@@ -1,0 +1,74 @@
+[
+  {
+    "source": "https://polyhaven.com/a/stair_planks",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "maps": {
+      "stair_planks.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stair_planks/stair_planks_diff_2k.jpg",
+        "sha256": "d32d319fb8ea6d049dcea62b5d72294245abd2da5232516d53931d5a51656095"
+      },
+      "stair_planks-n.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stair_planks/stair_planks_nor_gl_2k.jpg",
+        "sha256": "19faf48fe9547ed4f624d4fe1732354c82786c92b04d243094e3865642ca06d8"
+      },
+      "stair_planks-arm.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stair_planks/stair_planks_arm_2k.jpg",
+        "sha256": "49cc46943a1c64b21b966b185a6527b284859032fdc243c6bbef8df87b63d1f8"
+      },
+      "stair_planks-height.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stair_planks/stair_planks_disp_2k.jpg",
+        "sha256": "0f8b4f6673c502ef5df39909e861962d4a312852bd805f3ddf8480ac5994be6c"
+      }
+    }
+  },
+  {
+    "source": "https://polyhaven.com/a/weathered_peeling_timber",
+    "authors": {
+      "Dimitrios Savva": "All"
+    },
+    "maps": {
+      "weathered_peeling_timber.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_peeling_timber/weathered_peeling_timber_diff_2k.jpg",
+        "sha256": "8791ac1ac9c960ba130aa0a64443fa2a62525889ab4e2b1bff0cf150664e9715"
+      },
+      "weathered_peeling_timber-n.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_peeling_timber/weathered_peeling_timber_nor_gl_2k.jpg",
+        "sha256": "7b725665b0c7700409bc01d6221deea0d47c44c504d89aeb3abf91dd124b0ae3"
+      },
+      "weathered_peeling_timber-arm.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_peeling_timber/weathered_peeling_timber_arm_2k.jpg",
+        "sha256": "cf4b85a9d051e10b6c3f29a0d366b418fd7b9b5d52b3f8082a3e16f76d127bc9"
+      },
+      "weathered_peeling_timber-height.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_peeling_timber/weathered_peeling_timber_disp_2k.jpg",
+        "sha256": "8c7e40c91acf0e04d566d08b223b93def5ffcc1f1ea7cb6a5eaafcd5eab408e9"
+      }
+    }
+  },
+  {
+    "source": "https://polyhaven.com/a/old_planks_02",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "maps": {
+      "old_planks_02.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_planks_02/old_planks_02_diff_2k.jpg",
+        "sha256": "04191d71093db79b378b6b16d0f7c51560294cfd8b7c15d20456d154eb5811d7"
+      },
+      "old_planks_02-n.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_planks_02/old_planks_02_nor_gl_2k.jpg",
+        "sha256": "4a18fab38628fa7a800f3d3f6aa29bdaea4c01711738718ec6286fb392a1aa1f"
+      },
+      "old_planks_02-arm.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_planks_02/old_planks_02_arm_2k.jpg",
+        "sha256": "5317488c3aad25c3439ceb5a39c9626e33116fe6648bad53db11d871b7499efc"
+      },
+      "old_planks_02-height.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_planks_02/old_planks_02_disp_2k.jpg",
+        "sha256": "d9e03b179ef44bcecb22eef9f8cebfcdf01177cc67b0b7b6d48ebecefad7225e"
+      }
+    }
+  }
+]

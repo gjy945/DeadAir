@@ -20,6 +20,19 @@ export function supplies(map) {
     }
     list.push({ kind, x, z, id: list.length, zone })
   }
+  if (map.shaft) {
+    for (const [kind, x, z, baseY = map.spawn.baseY] of [
+      ['lamp', 25.25, 37.4],
+      ['water', 24.75, 38.84],
+      ['bar', 25.34, 38.14],
+      ['clicker', 27.22, 36.4],
+      ['flare', 24.66, 35.1],
+      ...map.shaft.wings.map((w) => ['lamp', 22.4, 37.52, w.y]),
+    ]) {
+      list.push({ kind, x, z, baseY, id: list.length, zone: -1 })
+    }
+    return (map.supplyList = list)
+  }
   add(map.spawn, 'lamp', -0.14, -1.36)
   if (map.episode === 12) {
     const o = map.items.find((o) => o.n === 6)

@@ -1,3 +1,4 @@
+import { spiralUse, spiralTick, prepareTide } from './spiral.mjs'
 import { tune, streetTick } from './suburb.mjs'
 import { relayOrder } from '../public/suburb.js'
 import { len, sight, clear } from '../public/levels.js'
@@ -15,6 +16,7 @@ const pairs = [
 export function initShift(g) {
   const s = g.state
   if (g.map.episode === 10) Object.assign(s, { cells: 0, empty: 1 + (s.nonce % 3), nextCut: 43 })
+  if (g.map.shaft) prepareTide(g)
   if (g.map.episode === 11) s.opaque = pairs[s.nonce % 6]
 }
 // A second way to handle each shift without forcing the group to split up.
@@ -65,6 +67,7 @@ function assistShift(g, dt) {
   }
 }
 export function tickShift(g, dt) {
+  if (g.map.shaft) return spiralTick(g, dt)
   if (g.map.episode === 12) return streetTick(g)
   assistShift(g, dt)
   const s = g.state,
@@ -97,6 +100,7 @@ function disturb(g, p) {
   }
 }
 export function useShift(g, p, o) {
+  if (g.map.shaft) return spiralUse(g, p, o)
   if (g.map.episode === 12) return tune(g, p, o)
   const { map, state: s } = g,
     n = o.n
@@ -166,13 +170,18 @@ export function restoreShift(g, save) {
     nonce < 0 ||
     nonce > 0xffffffff ||
     !Array.isArray(done) ||
-    done.length > (save.level === 12 ? 8 : 5) ||
-    done.some((n) => !Number.isInteger(n) || n < 1 || n > (save.level === 12 ? 11 : 5)) ||
+    done.length > (g.map.shaft ? 7 : save.level === 12 ? 8 : 5) ||
+    done.some((n) => !Number.isInteger(n) || n < 1 || n > (g.map.shaft ? 7 : save.level === 12 ? 11 : 5)) ||
     new Set(done).size !== done.length
   )
     return
   const s = g.state
-  if (save.level === 12) {
+  if (g.map.shaft) {
+    g.reseed(nonce)
+    s.open = done.length === 7
+    if (done.includes(3)) s.flow = 7
+    if (done.length) s.anchor = g.map.items.find((o) => o.n === done.at(-1)).id
+  } else if (save.level === 12) {
     const order = relayOrder(nonce)
     if (done.some((n, i) => n !== order[i])) return
     g.reseed(nonce)

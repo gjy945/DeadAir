@@ -53,3 +53,37 @@ vec3 marchFog(vec3 viewPos,vec3 source){
   return source*(1.-alpha)+light*alpha/max(.00001,1.-transmittance);
 }
 `
+
+// 从镜头积分到第一个不透明表面，窗框投影和可见薄雾使用同一个窗洞。
+export const wellFog = `
+uniform bool stairwell;
+uniform vec3 seaWindow;
+vec3 wellMist(vec3 viewPos,vec3 source){
+  float reach=min(length(viewPos),21.);
+  vec3 eye=lensToWorld[3].xyz;
+  vec3 path=mat3(lensToWorld)*normalize(viewPos);
+  float stride=reach/24.;
+  float first=jitter(gl_FragCoord.xy);
+  vec3 cloud=vec3(0.);
+  for(int i=0;i<24;i++){
+    vec3 at=eye+path*(float(i)+first)*stride;
+    vec3 q=at-seaWindow;
+    float wet=textureLod(hazeNoise,(at.xz+at.y*.223+clock*vec2(.026,-.051))*.117,4.).r;
+    vec3 scatter=vec3(.034,.054,.069);
+    if(abs(q.x)<3.87 && q.z>0. && q.z<7.75 && abs(q.y)<1.68){
+      vec2 pane=q.xy+vec2(-.34,.43)*q.z;
+      float edge=min(1.71-abs(pane.x),1.09-abs(pane.y));
+      float frame=min(abs(pane.y+.11),abs(mod(pane.x+.435,.87)-.435));
+      scatter+=vec3(.69,.81,.93)*smoothstep(.0,.13,edge)*smoothstep(.02,.11,frame)*exp(-.2*q.z);
+    }
+    for(int j=0;j<5;j++){
+      vec3 d=hazeLights[j].xyz-at;
+      float r=dot(d,d);
+      float glow=max(0.,1./(.24+r)-.065);
+      scatter+=hazeTints[j]*hazeLights[j].w*glow*(.52+.35*smoothstep(-.3,1.,d.y));
+    }
+    cloud+=scatter*max(.14,1.+2.9*(wet-.52))*stride;
+  }
+  return source+(1.-source)*cloud*.035;
+}
+`

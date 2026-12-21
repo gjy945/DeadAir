@@ -1,7 +1,8 @@
 import { CELL, keyOf, tile } from './levels.js'
 
 // 以地图对角线而非画质决定远裁面。外围树冠、屋檐和镜像相机也留出余量。
-export const horizon = (map) => Math.ceil(Math.hypot(map.w * CELL, map.h * CELL, 32)) + 64
+export const horizon = (map) =>
+  Math.ceil(Math.hypot(map.w * CELL, map.h * CELL, map.shaft ? map.space.ceiling : 32)) + 64
 
 // 在四个方向扫过连续的实墙，计算整格内任意相机都看不见的角度。
 // 在斜率空间中只扣掉整段墙能完全盖住的光线。开关门、柱子、矮桌均不能剔除后方分块。

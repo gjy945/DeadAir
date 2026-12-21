@@ -292,6 +292,7 @@ export function restore(game, v) {
 export function safePoint(game) {
   const a = game.state.anchor
   const obj = game.map.items[a]
+  if (game.map.shaft && obj) return { x: 26, z: 39, baseY: obj.baseY }
   if (a <= -2) return game.map.zones[-2 - a].gate.entry
   return obj ? { ...point(obj.i, obj.j), ...(obj.baseY ? { baseY: obj.baseY } : {}) } : game.map.spawn
 }

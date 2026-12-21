@@ -1,4 +1,4 @@
-import { valleyFog } from './valley-fog.js'
+import { valleyFog, wellFog } from './valley-fog.js'
 import * as T from './vendor/three.module.min.js'
 
 // 三维场景先输出一张带深度的影像。按反投影后的米制深度采样附近遮挡，
@@ -60,6 +60,7 @@ uniform int taps;
 uniform bool lobby;
 float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 ${valleyFog}
+${wellFog}
 vec3 reconstruct(vec2 coord){
   float z=texture2D(zBuffer,coord).x;
   float distance=clipNear*clipFar/(clipFar-z*(clipFar-clipNear));
@@ -196,6 +197,7 @@ void main(){
   }
   value=contact(uv,value);
   if(valley)value=marchFog(reconstruct(uv),value);
+  if(stairwell)value=wellMist(reconstruct(uv),value);
   vec3 halo=texture2D(bloom,uv).rgb*.14;
   vec2 dir=vec2(1.,0.);
   for(int i=0;i<12;i++){
@@ -312,6 +314,8 @@ export class Optics {
     })
     const u = (this.u = {
       valley: { value: false },
+      stairwell: { value: false },
+      seaWindow: { value: new T.Vector3() },
       lensToWorld: { value: new T.Matrix4() },
       hazeLights: { value: Array.from({ length: 5 }, () => new T.Vector4()) },
       hazeTints: { value: Array.from({ length: 5 }, () => new T.Color()) },
@@ -368,6 +372,7 @@ export class Optics {
     u.clipNear.value = cam.near
     u.clipFar.value = cam.far
     u.valley.value = !!scene.userData.valley
+    u.stairwell.value = !!scene.userData.stairwell
     u.clock.value = t
     u.lobby.value = !!scene.userData.lobby
     u.echoGhost.value = motion.echo || 0
@@ -406,7 +411,7 @@ export class Optics {
       renderer.autoClear = auto
       scene.background = background
     } else renderer.render(scene, cam)
-    if (u.valley.value) u.lensToWorld.value.copy(cam.matrixWorld)
+    if (u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
     if (u.tape.value && !motion.dark) {
       const dt = t - this.lastMeter
       u.elapsed.value = dt >= 0 && dt < 0.5 && opt.flicker !== false ? dt : 8

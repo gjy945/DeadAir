@@ -79,5 +79,19 @@
     "file": "level-9.mp3",
     "renderedSha256": "b97c3b3dd4b5847573a10dbcd2eca04ef0c1f1218b55a11831cea29858cd2138",
     "title": "Last House on the Left"
+  },
+  "level-54": {
+    "author": "congusbongus",
+    "license": "CC0",
+    "page": "https://opengameart.org/content/lost-in-a-bad-place-horror-ambience-loop",
+    "download": "https://opengameart.org/sites/default/files/lost_2.ogg",
+    "sha256": "ad9a9f39240ef5862d3a6dc5220893926c6873aa0e08a641dadf3f1c0acc2cd4",
+    "member": "lost_2.ogg",
+    "seconds": 134.74,
+    "offset": 0,
+    "gainDb": 0,
+    "file": "level-54.mp3",
+    "renderedSha256": "058feb45f004b64a485ad9a603ac07afb59efe7fdad2c20d6c7eec61ae635a62",
+    "title": "Lost in a Bad Place"
   }
 }

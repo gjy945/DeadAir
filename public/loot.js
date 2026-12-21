@@ -94,7 +94,7 @@ export function furnish(scene, map, hand = false, lantern) {
   ).map((o) => {
     const root = new T.Group()
     scene.add(root)
-    root.position.set(o.x, 0, o.z)
+    root.position.set(o.x, o.baseY || 0, o.z)
     root.rotation.y = 0.47 * o.id + 0.35
     function part(geo, m, x, y, z, parent = root) {
       const n = new T.Mesh(geo, m)
@@ -105,7 +105,10 @@ export function furnish(scene, map, hand = false, lantern) {
     const box = (m, w, h, d, x, y, z) => part(new T.BoxGeometry(w, h, d), m, x, y, z)
     const tube = (m, r, b, h, y) => part(new T.CylinderGeometry(r, b, h, hand ? 64 : 24), m, 0, y, 0)
     // 旧中继箱作临时搁架。所有补给点都是非阻挡小物。
-    if (!hand) {
+    if (!hand && map.shaft) {
+      root.position.y -= .55
+      contactShade(root, 0, .553, 0, .33, .23, .52, 0, true)
+    } else if (!hand) {
       contactShade(root, 0, 0.005, 0, 0.76, 0.57, 0.49, 0, true)
       contactShade(root, 0, 0.552, 0, o.kind === 'bar' ? 0.31 : 0.21, 0.19, 0.5, 0, true)
       box(metal, 0.39, 0.51, 0.29, 0, 0.26, 0)

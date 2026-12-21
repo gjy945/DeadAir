@@ -60,7 +60,7 @@ const props = [
   'cardboard_box_01',
 ]
 const paint = new T.TextureLoader()
-async function surface(name) {
+export async function surface(name) {
   const [map, normalMap, arm, height] = await Promise.all(
     ['', '-n', '-arm', '-height'].map(async (suffix) => {
       const m = await paint.loadAsync('/tex/hd/' + name + suffix + '.jpg')

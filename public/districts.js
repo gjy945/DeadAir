@@ -307,7 +307,7 @@ export function record(state, id = state.host) {
   return {
     rev: 4,
     ...(state.continuous ? { continuous: true } : {}),
-    ...(state.continuous && (level === 10 || level === 11 || level === 12)
+    ...(state.continuous && (level === 10 || level === 11 || level === 12 || level === 13)
       ? {
           shift: { empty: s.empty, open: s.open, blackout: s.blackout, cut: s.nextCut - t },
         }

@@ -46,7 +46,7 @@ export function stopRoar(bus, i) {
   delete bus.roars[i]
 }
 export function pursue(bus, i, actor, t, dist, pan, open) {
-  const buffer = bus.buffers['growl' + (bus.index === 12 ? 1 : bus.index)]
+  const buffer = bus.buffers['growl' + ([12, 13].includes(bus.index) ? 1 : bus.index)]
   if (
     !buffer ||
     !actor?.active ||

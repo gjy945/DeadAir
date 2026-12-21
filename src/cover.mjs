@@ -66,7 +66,12 @@ export function knock(g, p) {
   if (p.hidden != null || p.knockUntil > g.time || p.immune > 0) return
   p.knockUntil = g.time + 12
   // 把一次敲击附在发声点上。队友播放同一事件，不能由客户端指定坐标或目标。
-  p.knock = { x: p.x, z: p.z, at: g.time }
+  p.knock = { x: p.x, z: p.z, at: g.time, baseY: p.baseY || 0 }
+  if (g.map.shaft) {
+    // 上下层的平面坐标可能相同，先排除隔板，再交给楼梯的追踪记忆。
+    g.state.rattle = { ...p.knock, caller: p.id, end: g.time + 1.65 }
+    return
+  }
   if ([5, 7, 8].includes(g.idx)) return
   let choice,
     best = Infinity

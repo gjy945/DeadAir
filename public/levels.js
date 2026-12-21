@@ -1,5 +1,6 @@
 import { estateCollision } from './estate-plan.js'
 import { villaSpace, upper, floorY } from './villas.js'
+import { createShaft, spiral } from './spiral.js'
 import { suburb } from './suburb.js'
 import { warehouseBridge } from './strata.js'
 import { layeredPath } from './strata-path.js'
@@ -350,7 +351,7 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export const episodes = [...levels, ...nightshift, suburb]
+export const episodes = [...levels, ...nightshift, suburb, spiral]
 export const campaign = buildRoute(episodes)
 export function layout(episode) {
   const l = episodes[episode],
@@ -628,6 +629,7 @@ export function layout(episode) {
     setStage,
     getStage: () => stage,
   }
+  if (l.spiral) createShaft(map, CELL)
   if (space) map.space = space
   if (idx === 3) map.garage = garage = parking(map, CELL)
   map.features = features(map, CELL)

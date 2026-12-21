@@ -351,12 +351,21 @@ export class Sound {
     if (this.jumps !== (p.jumps || 0)) {
       this.jumps = p.jumps || 0
       this.stopShoes()
-      this.play(map.space && p.baseY > 0 ? 'clank' : 'step', 0.43, 1.42, 0, 0, 0.086, true, true)
+      this.play(
+        map.shaft ? 'woodFoot' : map.space && p.baseY > 0 ? 'clank' : 'step',
+        0.43,
+        1.42,
+        0,
+        0,
+        0.086,
+        true,
+        true,
+      )
     }
     if (this.landings !== (p.landings || 0)) {
       this.landings = p.landings || 0
       this.play(
-        map.space && p.baseY > 0 ? 'clank' : map.idx === 2 ? 'water' : 'step',
+        map.shaft ? 'woodFoot' : map.space && p.baseY > 0 ? 'clank' : map.idx === 2 ? 'water' : 'step',
         0.76,
         0.71,
         0,
@@ -387,9 +396,26 @@ export class Sound {
     const playAt = (key, q, gain, rate = 1, offset = 0) =>
       this.play(key, (gain * (clear(map, p, q) ? 1 : 0.44)) / (1 + distance(q) * 0.2), rate, pan(q), offset)
     const e =
-      [state.enemy, ...(state.echoes || [])].filter((q) => q.active).sort((a, b) => len(p, a) - len(p, b))[0] ||
-      state.enemy
+      [state.enemy, ...(state.echoes || [])]
+        .filter((q) => q.active)
+        .sort((a, b) => distance(a) - distance(b))[0] || state.enemy
     this.field?.frame(map, p, state, t, e, pan, due, playAt)
+    if (map.shaft && !state.paused && !p.down && !p.out) {
+      const c = state.s.cable
+      if (c && this.tapped !== c.at) {
+        this.tapped = c.at
+        const radio = map.items.find((o) => o.n === 6)
+        for (let i = 1; i <= c.count; i++) {
+          const wait = c.at + i * 0.56 - t
+          if (wait >= -0.08) playAt('wood', radio, 1.52, 0.73, Math.max(0, wait))
+        }
+      }
+      if (due('undertow54', 3.8)) {
+        const orb = map.items.find((o) => o.n === 7)
+        if (!state.s.done.includes(7) && distance(orb) < 15) playAt('water', orb, 1.08, 0.72)
+        if (p.gait > 1) this.play('creak', 0.16, 0.72, -0.34)
+      }
+    }
     if (map.episode === 12 && !state.paused && !p.down && !p.out) {
       const key = state.s.replyKey
       if (key && this.tapped !== key.at) {
@@ -455,21 +481,28 @@ export class Sound {
       playAt('clank', noise, 0.75, 0.94, 0.185)
     }
     if (state.s.rattle?.end > t && due('rattle', 0.44))
-      playAt(state.s.rattle.tv ? 'cry1' : 'bell', state.s.rattle, 0.7, state.s.rattle.tv ? 0.93 : 1.75)
+      playAt(
+        map.shaft ? 'wood' : state.s.rattle.tv ? 'cry1' : 'bell',
+        state.s.rattle,
+        0.7,
+        state.s.rattle.tv ? 0.93 : 1.75,
+      )
     if (travel === 0 || !p.gait || p.lift || p.hidden != null) this.stopShoes()
     if (this.footing.sample(p, t, travel)) {
       const vol = [0, 0.12, 0.33, 0.56][p.gait]
       this.stopShoes()
       this.shoe = this.play(
-        map.space && p.baseY > 0
-          ? 'clank'
-          : map.idx === 2
-            ? 'waterFoot'
-            : [5, 8].includes(map.idx)
-              ? 'woodFoot'
-              : map.idx === 4
-                ? 'tile'
-                : 'boots',
+        map.shaft
+          ? 'woodFoot'
+          : map.space && p.baseY > 0
+            ? 'clank'
+            : map.idx === 2
+              ? 'waterFoot'
+              : [5, 8].includes(map.idx)
+                ? 'woodFoot'
+                : map.idx === 4
+                  ? 'tile'
+                  : 'boots',
         vol,
         0.88 + Math.random() * 0.19,
         0,
@@ -482,7 +515,7 @@ export class Sound {
     for (const q of state.players)
       if (q.id !== p.id && this.footing.sample(q, t))
         playAt(
-          map.space && q.baseY > 0 ? 'clank' : map.idx === 2 ? 'waterFoot' : 'boots',
+          map.shaft ? 'woodFoot' : map.space && q.baseY > 0 ? 'clank' : map.idx === 2 ? 'waterFoot' : 'boots',
           q,
           [0, 0.075, 0.24, 0.39][q.gait],
           0.87,
@@ -543,7 +576,7 @@ export class Sound {
             dist,
             pan(actor),
             clear(map, p, actor),
-            map.space && actor.baseY > 0,
+            map.space && !map.shaft && actor.baseY > 0,
           )
       }
       if (dist > 21) continue

@@ -1,3 +1,4 @@
+import { floorNumber, deckY, landings, stationNames, turns } from './spiral.js'
 import { roadAt } from './villas.js'
 import { escapeHint, shortcut } from './escape.js'
 import { lineCaption } from './relay.js'
@@ -81,7 +82,82 @@ function symbol(g, x, y, size, name, bg, fore = palette.pale, square = false) {
   g.restore()
 }
 const planCache = new WeakMap()
+function stairChart(el, map, p, state) {
+  const floor = floorNumber(p),
+    wing = map.shaft.wings.find((w) => w.floor === floor)
+  const title = (n) => 'B' + fmt(n)
+  el.width = 1152
+  el.height = 752
+  const g = el.getContext('2d')
+  const x = (v) => v * 20,
+    y = (v) => (v - 7.25) * 20
+  g.fillStyle = palette.ink
+  g.fillRect(0, 0, el.width, el.height)
+  g.fillStyle = palette.paper
+  for (const s of [...map.shaft.panels, ...map.shaft.treads]) {
+    if (s.x0 < 24 ? s.y0 !== wing?.y : Math.abs(s.y0 - deckY(floor)) > 6.25) continue
+    g.fillRect(x(s.x0), y(s.z0), (s.x1 - s.x0) * 20, (s.z1 - s.z0) * 20)
+  }
+  if (wing) {
+    g.fillStyle = palette.ink
+    for (const { c } of wing.rooms)
+      for (const side of [-1, 1]) g.fillRect(x(c + side * 2.6) - 26, y(36.9), 52, 5)
+  }
+  g.fillStyle = palette.paper
+  g.textAlign = 'center'
+  g.font = 'bold 68px monospace'
+  g.fillText(title(floor), x(39), y(26))
+  g.font = '24px sans-serif'
+  g.fillText('顺时针下楼', x(39), y(28.5))
+  g.fillStyle = palette.ink
+  for (const [cx, cz, arrow] of [
+    [26, 26, '↑'],
+    [39, 13, '→'],
+    [52, 26, '↓'],
+    [39, 39, '←'],
+  ])
+    g.fillText(arrow, x(cx), y(cz) + 8)
+  for (const o of map.items)
+    if (o.baseY === wing?.y)
+      symbol(g, x(o.x), y(o.z), 12, o.n === 8 ? '出' : state.s.done.includes(o.n) ? '✓' : '•', palette.red)
+  for (const q of [...(state.s.remains || []), ...(state.s.pings || [])])
+    if (floorNumber(q) === floor)
+      symbol(g, x(q.x), y(q.z), 14, q.danger ? '!' : '×', palette.amber, palette.ink)
+  for (const q of [...state.players.filter((q) => q.id !== p.id), p]) {
+    if (q.out || floorNumber(q) !== floor) continue
+    g.save()
+    g.translate(x(q.x), y(q.z))
+    g.rotate(-q.yaw)
+    symbol(g, 0, 0, 18, '↑', q === p ? palette.red : palette.cyan)
+    g.restore()
+  }
+  const list = [...landings, turns]
+    .map(
+      (f, i) =>
+        '<li><b>' +
+        title(f) +
+        '</b>' +
+        stationNames[i] +
+        (state.s.done.includes(i + 1) ? '　✓' : f === floor ? '　◀' : '') +
+        '</li>',
+    )
+    .join('')
+  const team = state.players
+    .filter((q) => q.id !== p.id)
+    .map((q) => '<div>' + esc(q.name) + '<em>' + (q.out ? '已离开' : title(floorNumber(q))) + '</em></div>')
+    .join('')
+  return (
+    '<div class="filemark">防汛值班室　／　54</div><h2>' +
+    title(floor) +
+    ' 楼梯间</h2><ol>' +
+    list +
+    '</ol><aside>' +
+    team +
+    '</aside>'
+  )
+}
 export function showMap(el, map, p, state, full, pad, tapes, left) {
+  if (map.shaft) return stairChart(el, map, p, state)
   const current = loc(map, p)
   let bg = planCache.get(map)
   if (!bg || bg.full !== full || (!full && bg.current !== current)) {

@@ -1,3 +1,4 @@
+import { stairHunt, shaftPack } from './spiral.mjs'
 import { reclaim } from './casualties.mjs'
 import { startEscape, escapeTick } from './escape.mjs'
 import { shortcut } from '../public/escape.js'
@@ -133,6 +134,7 @@ export class Game {
         )
     this.enemy = { ...pick(far), yaw: 0, mode: 'gone', active: false }
     resetInstinct(this)
+    if (this.map.shaft) shaftPack(this)
     this.huntTime = 0
     this.route = []
     this.patrol = null
@@ -258,7 +260,7 @@ export class Game {
     this.players = this.players.filter((p) => p.id !== id)
     if (this.host === id) this.host = this.players[0]?.id || 0
     this.state.pings = this.state.pings.filter((x) => x.id !== id)
-    if (!this.map.l.outdoor)
+    if (!this.map.l.outdoor && !this.map.shaft)
       this.echoes.length = Math.min(this.echoes.length, Math.max(0, this.players.length - 1))
     if (this.players.length && this.state.waiting) advance(this)
     this.finishFloor()
@@ -388,6 +390,7 @@ export class Game {
       this.state.pings.push({
         x: o.x,
         z: o.z,
+        ...(this.map.space ? { baseY: o.baseY || 0 } : {}),
         id: p.id,
         danger: !!threat,
         label: threat ? '目击追兵' : o.label || '',
@@ -640,7 +643,7 @@ export class Game {
     const s = this.state
     if (!this.solo && this.players.every((q) => q.out)) return this.finishFloor()
     this.wipeAt = 0
-    nightTick(this)
+    if (!this.map.shaft) nightTick(this)
     this.sleep -= dt
     this.alert -= dt
     s.warning = Math.max(0, s.warning - dt)
@@ -711,7 +714,8 @@ export class Game {
         this.alert = 3.6
       }
     }
-    crew(this, dt)
+    if (this.map.shaft) stairHunt(this, dt)
+    else crew(this, dt)
     for (const p of this.players) {
       p.chased =
         live(p) &&

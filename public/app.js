@@ -1040,7 +1040,7 @@ function ending() {
       'END OF TAPE',
       c.title,
       '<p>' +
-        (state.level === 12
+        (state.level === 13 ? '推门时有人接过了担架。我抬起头，走廊尽头亮着急诊的灯。' : state.level === 12
           ? '篱笆外的麦子还没熟。远处有台收割机，正朝你开来。'
           : state.level === 10
             ? '门外停着那辆末班货车。驾驶室里，签收单还没干。'

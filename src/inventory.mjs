@@ -58,10 +58,14 @@ export function inventory(g, p, m, item) {
     p.tired = false
   }
   if (k === 'clicker' || k === 'flare') {
-    let at = { x: p.x, z: p.z }
+    let at = { x: p.x, z: p.z, baseY: p.baseY || 0 }
     for (let n = 1; n <= 34; n++) {
       const q = { x: p.x - Math.sin(p.yaw) * n * 0.25, z: p.z - Math.cos(p.yaw) * n * 0.25 }
-      if (!walkable(g.map, q.x, q.z, 0.17, false) || !clear(g.map, p, q)) break
+      if (g.map.space) {
+        q.baseY = g.map.space.floor(q.x, q.z, at.baseY + 0.215)
+        if (Math.abs(q.baseY - at.baseY) > 0.215) break
+      }
+      if (!walkable(g.map, q.x, q.z, 0.17, false, q.baseY) || !clear(g.map, p, q)) break
       at = q
     }
     g.state[k === 'flare' ? 'beacon' : 'rattle'] = { ...at, end: g.time + 7 }

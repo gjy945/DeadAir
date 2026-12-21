@@ -64,7 +64,7 @@ test('28 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，
   for (const name of ['tex/porcelain.png', 'exchange.png']) assert.equal(file(name).readUInt32BE(0), 0x89504e47)
 })
 test('音乐、电话、值班录音和交互音效均已离线打包', () => {
-  assert.equal(score.length, 13)
+  assert.equal(score.length, 14)
   const songs = score.map((_, i) => file('audio/' + trackName(i) + '.mp3'))
   const sources = { ...JSON.parse(file('audio/sources.txt')), ...JSON.parse(file('audio/bonus-sources.txt')) }
   for (const [i, [, title]] of score.entries()) {
@@ -73,7 +73,7 @@ test('音乐、电话、值班录音和交互音效均已离线打包', () => {
     assert.ok(track.seconds >= 30 && track.offset === 0)
     assert.equal(hash(songs[i]), track.renderedSha256)
   }
-  assert.equal(new Set(songs.map(hash)).size, 13)
+  assert.equal(new Set(songs.map(hash)).size, 14)
   const files = list('audio').filter((f) => f.endsWith('.ogg'))
   assert.equal(files.length, 36)
   for (const f of files) assert.equal(file('audio/' + f).toString('latin1', 0, 4), 'OggS')
@@ -82,11 +82,11 @@ test('音乐、电话、值班录音和交互音效均已离线打包', () => {
   assert.equal(new Set(spoken.map((f) => hash(file('audio/' + f)))).size, 16)
   for (const name of ['long-note-two', 'the-hive']) assert.ok(file('audio/' + name + '.mp3').length > 8000000)
 })
-test('极高画质的 31 套原生 2K 材质都有颜色、法线、ARM 和高度图', () => {
+test('极高画质的 34 套原生 2K 材质都有颜色、法线、ARM 和高度图', () => {
   const names = list('tex/hd').filter((n) => n.endsWith('.jpg'))
-  assert.equal(names.length, 124)
+  assert.equal(names.length, 136)
   const keys = names.filter((n) => !/-arm\.jpg|-n\.jpg|-height\.jpg/.test(n))
-  assert.equal(keys.length, 31)
+  assert.equal(keys.length, 34)
   for (const key of keys) {
     const name = key.slice(0, -4)
     assert.ok(credits.includes('https://polyhaven.com/a/' + name + ')'))
@@ -108,7 +108,7 @@ test('极高画质的 31 套原生 2K 材质都有颜色、法线、ARM 和高�
 
 test('授权采样与曲目逐文件核验，十二种发现声各不相同', () => {
   const sources = { ...JSON.parse(file('audio/sources.txt')), ...JSON.parse(file('audio/bonus-sources.txt')) }
-  assert.equal(Object.keys(sources).length, 80)
+  assert.equal(Object.keys(sources).length, 81)
   const field = list('audio/field')
   assert.equal(field.length, 50)
   assert.deepEqual(
@@ -180,4 +180,20 @@ test('郊区的 24 款模型、树木远景、两幅实拍天空与地表贴图�
         .toString('ascii'),
       /-Y 1024 \+X 2048/,
     )
+})
+test('Level 54 的三套原始扫描和海窗 HDR 与授权下载一致', () => {
+  const scans = JSON.parse(file('tex/hd/spiral.json'))
+  assert.equal(scans.length, 3)
+  for (const scan of scans) {
+    assert.ok(credits.includes(scan.source))
+    assert.equal(Object.keys(scan.maps).length, 4)
+    for (const [name, map] of Object.entries(scan.maps)) {
+      assert.ok(map.url.startsWith('https://dl.polyhaven.org/'))
+      assert.equal(hash(file('tex/hd/' + name)), map.sha256)
+    }
+  }
+  assert.equal(
+    createHash('md5').update(file('tex/hd/secluded_beach.hdr')).digest('hex'),
+    '3ecac05563374d2939e9585e678de834',
+  )
 })

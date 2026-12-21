@@ -1,3 +1,4 @@
+import { floorNumber } from './spiral.js'
 import { len } from './levels.js'
 import { esc } from './text.js'
 
@@ -11,7 +12,10 @@ export function crewCues(map, p, state) {
   const lines = []
   const line = (kind, text) => lines.push('<span class="transmission ' + kind + '">' + text + '</span>')
   const name = (q) => esc(q?.name || '')
-  const direction = (q) => bearing(p, q) + ' ' + Math.round(len(p, q)) + ' m'
+  const direction = (q) =>
+    map.shaft && floorNumber(q) !== floorNumber(p)
+      ? 'B' + String(floorNumber(q)).padStart(2, '0')
+      : bearing(p, q) + ' ' + Math.round(len(p, q)) + ' m'
   if (map.episode === 12 && !state.s.open && state.s.bearer && mates.length) {
     const operator = state.players.find((q) => q.id === state.s.bearer)
     if (operator)

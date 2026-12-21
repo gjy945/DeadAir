@@ -284,3 +284,13 @@ ShareTextures 的 M.Tolga Arslan 按 CC0 提供 [Wallpaper 6](https://www.sharet
 - [grey_roof_tiles_02](https://polyhaven.com/a/grey_roof_tiles_02) — Rob Tuytel
 - [qwantani_moonrise_puresky](https://polyhaven.com/a/qwantani_moonrise_puresky) — Greg Zaal、Jarod Guest
 - [white_plaster_rough_01](https://polyhaven.com/a/white_plaster_rough_01) — Rob Tuytel
+
+## Level 54 · 螺旋楼梯间
+
+[Level 54](https://backrooms-wiki-cn.wikidot.com/level-54) 的原作者是 Stretchsterz，中文译者是 Echonic。[原文](https://backrooms-wiki.wikidot.com/level-54)与本作对应设定的改编遵循 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。本作保留腐木楼梯、浅蓝墙、潮气、海窗与蓝球。楼层号、防汛值班、七处机关、猎犬的听觉规则及旅馆至急诊的连接是本作编排。
+
+Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Planks 02](https://polyhaven.com/a/old_planks_02) 由 Rob Tuytel 制作，[Weathered Peeling Timber](https://polyhaven.com/a/weathered_peeling_timber) 由 Dimitrios Savva 制作。均为 [CC0](https://polyhaven.com/license)。原始 2K 漫反射、法线、ARM、高度图的来源及哈希见 public/tex/hd/spiral.json。室内家具、座钟、金属壁灯和猎犬复用前述授权资产。
+
+配乐 [Lost in a Bad Place](https://opengameart.org/content/lost-in-a-bad-place-horror-ambience-loop) 来自 OpenGameArt，作者 congusbongus，CC0。使用完整循环原曲，将 lost_2.ogg 转为 MP3，来源及前后校验值见 public/audio/bonus-sources.txt。
+
+临海窗及环境反射取自 [Secluded Beach](https://polyhaven.com/a/secluded_beach)，Greg Zaal 摄制，CC0。使用原版 2K HDR 全景，MD5 为 `3ecac05563374d2939e9585e678de834`。
