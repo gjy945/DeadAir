@@ -1,6 +1,5 @@
 import { len, clear } from './levels.js'
 import { renderInstrument, tones, photoFor } from './bench-art.js'
-import { fieldTip } from './field-tips.js'
 
 export const controlsByFamily = {
   grid: ['left', 'up', 'down', 'right'],
@@ -65,7 +64,7 @@ export function installBench(panel, task, station, overlay, close, audio, send) 
     <div class="glass"><canvas width="1152" height="576" id="instrument"></canvas></div>
     <em class="issue">${station.label}</em>
     <footer>${switches.map(button).join('')}${button('reset')}</footer>
-    <header><small aria-live="polite"></small><p>${operating}</p><button data-a="hint" aria-pressed="false">H　提示</button><button data-a="back">Esc　松手</button></header>
+    <header><small aria-live="polite"></small><p>${operating}</p><button data-a="hint" aria-pressed="false">H　说明</button><button data-a="back">Esc　松手</button></header>
     </section>`
   const press = (k) => {
     if (k === 'back') return close()
@@ -73,8 +72,8 @@ export function installBench(panel, task, station, overlay, close, audio, send) 
       const b = document.querySelector('.case [data-a="hint"]')
       const reveal = b.getAttribute('aria-pressed') !== 'true'
       b.setAttribute('aria-pressed', String(reveal))
-      b.textContent = reveal ? 'H　操作' : 'H　提示'
-      document.querySelector('.case p').textContent = reveal ? fieldTip(task) : operating
+      b.textContent = reveal ? 'H　操作' : 'H　说明'
+      document.querySelector('.case p').textContent = reveal ? task.instructions[0] : operating
       return
     }
     if (keys.includes(k) || k === 'reset') {

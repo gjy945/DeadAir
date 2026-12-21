@@ -16,9 +16,9 @@ export const rituals = {
     instructions: ['打开手电照着看片箱，按 F 曝光。', '黄灯亮起后五秒内关掉手电，再按 F 显影。'],
   },
   knock: {
-    title: '只回门内的声音',
+    title: '听传物窗里的敲击声',
     labels: ['客房 206', '客房 314', '客房 407'],
-    instructions: ['按 F 叫门。走廊里也有人敲，留意铜环。', '等门灯变黄，按 F 敲回相同次数。停一秒听门锁。'],
+    instructions: ['按 F 敲一下铜环。走廊里也有人敲，留意铜环。', '等灯变黄，按 F 敲回相同次数。停一秒听回音。'],
   },
 }
 export const nightType = { 0: 'negative', 2: 'tide', 4: 'bleach', 7: 'knock' }

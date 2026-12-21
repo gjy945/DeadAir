@@ -1,5 +1,4 @@
 import { escapeHint, shortcut } from './escape.js'
-import { guide, clue } from './guidance.js'
 import { lineCaption } from './relay.js'
 import { reason, recording, waveform } from './story.js'
 import { esc } from './text.js'
@@ -261,10 +260,8 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
       ? [task.title]
       : []
   const tones = recording(map, s)
-  guide.sync(map, s)
   readings.unshift(reason(map, s))
-  if (s.escape && !area) readings.unshift('应急路线　' + escapeHint(map, s))
-  if (!s.open && (guide.shown || guide.manual)) readings.push(clue(map, s, guide.manual))
+  if (s.escape && !area) readings.unshift(escapeHint(map, s))
   const heading = map.l.type === 'shift' ? map.l.place : full ? '总平面图' : !area ? '进线厅' : area.task.name
   const team = state.solo
     ? ''
@@ -315,7 +312,7 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
         '</div>'
       : '') +
     (team ? '<aside>' + team + '</aside>' : '') +
-    '<div class="filefoot">N　查看思路　／　带 ' +
+    '<div class="filefoot">录音带 ' +
     pad(tapes(state.tapes)) +
     ' / 10</div>'
   )

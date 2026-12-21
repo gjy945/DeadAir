@@ -303,53 +303,54 @@ export function instruments(role, t, scene, { box, cyl, round, cable, coords, ta
     )
   } else if (role === 'knock') {
     const oak = 0x562c19
-    box(0, 1.151, -0.094, 1.15, 2.302, 0.088, oak)
-    for (const sign of [-1, 1]) {
-      box(sign * 0.567, 1.19, -0.035, 0.093, 2.38, 0.155, 0x321e16)
-      box(sign * 0.519, 1.19, 0.046, 0.011, 2.38, 0.008, bronze)
-      for (const [y, h] of [
-        [0.445, 0.66],
-        [1.31, 0.768],
-      ]) {
-        round(sign * 0.245, y, -0.031, 0.427, h, 0.04, 0x361e17)
-        round(sign * 0.245, y, -0.014, 0.374, h - 0.062, 0.037, oak)
+    // 客房的传物窗嵌在墙里，窗台和投递槽都在腰间，地面没有假门槛。
+    box(0, 1.284, -0.072, 1.22, 0.898, 0.113, oak)
+    round(0, 1.306, -0.01, 1.046, 0.715, 0.057, 0x39211a)
+    round(0, 1.308, 0.011, 0.979, 0.65, 0.042, oak)
+    for (const side of [-1, 1]) {
+      box(side * 0.576, 1.29, 0.003, 0.082, 0.904, 0.134, 0x321e16)
+      box(side * 0.537, 1.29, 0.072, 0.009, 0.904, 0.011, bronze)
+      box(0, 1.29 + side * 0.415, 0.011, 1.247, 0.083, 0.147, oak)
+      for (const y of [1.116, 1.536]) {
+        round(side * 0.487, y, 0.061, 0.14, 0.081, 0.026, bronze)
+        cyl(side * 0.52, y, 0.083, 0.021, 0.097, 0.021, bronze)
       }
     }
-    box(0, 2.32, -0.004, 1.24, 0.145, 0.186, oak)
-    round(-0.433, 1.003, 0.041, 0.082, 0.273, 0.071, bronze)
-    cyl(-0.34, 1.058, 0.113, 0.018, 0.184, 0.018, bronze, 0, Math.PI / 2)
+    box(0, 0.853, 0.154, 1.326, 0.066, 0.443, 0x44291b)
+    box(0, 0.879, 0.367, 1.34, 0.038, 0.024, bronze)
+    box(0, 1.03, 0.044, 0.899, 0.134, 0.025, bronze)
+    box(0, 1.026, 0.061, 0.842, 0.083, 0.014, black)
     round(0, 1.39, 0.049, 0.133, 0.286, 0.062, bronze)
     cyl(0, 1.442, 0.101, 0.038, 0.179, 0.038, bronze, 0, Math.PI / 2)
     const ring = new T.TorusGeometry(0.093, 0.014, 12, 32)
     ring.translate(0, -0.088, 0)
     t.knocker = mount(ring, enamel(0x87603e), 0, 1.437, 0.116)
-    tag('S E R V I C E', 0.879, 0.016, 0.357, 0.085, bronze, black)
     t.slit = mount(
-      new T.PlaneGeometry(0.96, 0.028),
+      new T.PlaneGeometry(0.825, 0.032),
       new T.MeshBasicMaterial({ color: 0xffbf61 }),
       0,
-      0.026,
-      0.044,
+      1.026,
+      0.071,
     )
     t.slit.visible = false
     t.keyhole = mount(
       new T.CircleGeometry(0.018, 16),
       new T.MeshBasicMaterial({ color: 0x150c07 }),
-      -0.43,
-      0.963,
-      0.085,
+      -0.292,
+      1.285,
+      0.051,
     )
     t.shade = mount(
       new T.PlaneGeometry(0.17, 0.032),
       new T.MeshBasicMaterial({ color: 0x241107 }),
       0,
-      0.026,
-      0.047,
+      1.026,
+      0.076,
     )
     t.shade.visible = false
     t.slideShade = (f) => {
-      const [x, z] = coords(f, 0.047)
-      t.shade.position.set(x, 0.026, z)
+      const [x, z] = coords(f, 0.076)
+      t.shade.position.set(x, 1.026, z)
     }
   } else return false
   t.role = role
@@ -383,7 +384,7 @@ export function statusLight(r, p, s, t, ultra = false) {
     r.slit.visible = unlocked || leak || !!(reply && t < reply.at + 3.3)
     r.keyhole.material.color.setHex(leak || unlocked ? 0xffd791 : 0x150c07)
     r.shade.visible = r.slit.visible
-    if (r.shade.visible) r.slideShade(0.39 * Math.sin((t - (reply?.at ?? s.keyTurn)) * 2.34))
+    if (r.shade.visible) r.slideShade(0.32 * Math.sin((t - (reply?.at ?? s.keyTurn)) * 2.34))
     return genuine && hit < 0.22 ? 0xffedb9 : a && t >= a.ready ? yellow : 0xb12e15
   }
   return 0xff4425

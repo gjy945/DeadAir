@@ -160,8 +160,6 @@ export function fitting(world, a, group) {
     }
     box(0, 2.71, 0, 2.61, 0.594, 0.33, frame)
     const mark = box(0, 2.44, 0, 0.55, 0.06, 0.358, 0xf8694a, node, true)
-    for (const f of [-1, 1])
-      label('随 手 关 门', 0, 2.698, f * 0.187, 0.96, 0.229, f === 1 ? 0 : Math.PI, 0xdff5cf, 0x104c44, node)
     let val
     animate = (p, s, t, dt) => {
       const target = +(s.doors || []).includes(a.number)
@@ -172,10 +170,6 @@ export function fitting(world, a, group) {
   }
   if (a.kind === 'fold' || a.kind === 'breach') {
     const breach = a.kind === 'breach'
-    if (breach) {
-      label('从 这 里 切 出', -0.791, 1.928, 0.126, 0.704, 0.196, -0.016, 0x4a2719, 0xc3ad7c, node)
-      label('Level 0   →', -0.797, 1.745, 0.125, 0.623, 0.139, 0, 0x482617, 0xc9b181, node)
-    }
     animate = peelingWall(world, node, a, breach)
   }
   if (a.kind === 'gramophone') {

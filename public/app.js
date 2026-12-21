@@ -1,4 +1,3 @@
-import { guide } from './guidance.js'
 import { relay } from './relay-view.js'
 import { lineCaption } from './relay.js'
 import { score } from './score.js'
@@ -10,8 +9,7 @@ import { sluice } from './sluice.js'
 import { inspect } from './afterimage.js'
 import { recording, sequence } from './story.js'
 import { kitMarkup, bindKit } from './kit.js'
-import { focusItem } from './supplies.js'
-import { escapeHint } from './escape.js'
+import { focusAction, reachGesture } from './interaction.js'
 import { episodes, levels, layout } from './levels.js'
 import { installBench, keymap } from './bench-view.js'
 import { safety, warnings } from './night.js'
@@ -805,10 +803,6 @@ function receive(m) {
     return
   }
   if (m.type === 'line') {
-    if (inGame && map && state && m.sfx === 'alarm' && m.text) {
-      guide.sync(map, state.s)
-      guide.errors++
-    }
     if (m.caught === id && world && state) world.caughtUntil = state.t + 0.72
     if (m.caught && m.caught !== id) audio.cue('slam')
     else audio.cue(m.sfx, m)
@@ -952,7 +946,6 @@ async function loadFloor(idx, q) {
       (preview
         ? map.zones[preview.stage].task.why + '<br>' + (safety[idx] || '')
         : l.subtitle + '<br>' + (safety[idx] ?? l.intro + '<br>' + l.mission)) +
-      (state.s.escape ? '<br>应急路线　' + esc(escapeHint(map, state.s)) + '　按住 Tab 查图。' : '') +
       '</p><button id="enter" disabled>读带中</button></article>',
     null,
     home,
@@ -1318,18 +1311,6 @@ document.addEventListener('keydown', (e) => {
     $('enter')?.click()
     return
   }
-  if (
-    key === 'KeyN' &&
-    inGame &&
-    ['play', 'puzzle'].includes(ui) &&
-    player &&
-    !player.down &&
-    !player.out &&
-    !player.spectator
-  ) {
-    if (!e.repeat) notice(guide.request(map, state.s), 8500)
-    return
-  }
   if (ui === 'puzzle' && ['relay', 'reader', 'sluice', 'xray', 'bench'].includes(panel?.kind)) {
     if (panel.kind === 'relay' && /^Key[A-E]$/.test(key)) {
       if (!e.repeat) panel.press('ear' + (key.charCodeAt(3) - 65))
@@ -1385,9 +1366,13 @@ document.addEventListener('keydown', (e) => {
     }
     if (key === 'KeyF') {
       sendKeys()
-      const item = focusItem(map, player, state.s)
-      if (item) send('pick', { pick: item.id })
-      else send('use', { classic: e.shiftKey })
+      const focus = focusAction(map, player, state.s)
+      if (focus) {
+        const { item, target } = focus
+        player.gesture = { ...reachGesture(map, player, focus, visualTime), inputId: motion.sequence }
+        if (item) send('pick', { pick: item.id, target })
+        else send('use', { classic: e.shiftKey, target })
+      }
     }
     if (key === 'KeyJ' && state.s.redial != null) send('redial', { id: state.s.redial })
     if (key === 'KeyZ') send('ping')
@@ -1489,10 +1474,6 @@ function frame(ms) {
         motion.input({ ...k, focus: !!opt.focus, yaw: player.yaw, pitch: player.pitch, step: dt }, ms),
       )
     travel = motion.advance(map, player, k, dt)
-  }
-  if (!state.paused && (ui === 'play' || ui === 'puzzle')) {
-    const advice = guide.update(map, state.s, player, dt)
-    if (advice) logLine(advice + '　[N] 再想想', 7500)
   }
   if (ui === 'bag') renderBag()
   if (state.paused && ui !== 'play') return audio.stopMovement()

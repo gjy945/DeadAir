@@ -10,11 +10,11 @@ export function setupBag(p, v) {
   p.slot = valid && validSlot(v.slot) && v.slot < 3 ? v.slot : 0
   p.taken = valid && Number.isInteger(v.taken) ? v.taken & 0x1fffff : 0
 }
-export function inventory(g, p, m) {
+export function inventory(g, p, m, item) {
   if (p.hidden != null) return
   const notify = (text, sound = 'gear') => g.say(text, sound, p.id)
   if (m.type === 'pick') {
-    const o = focusItem(g.map, p, g.state)
+    const o = item ?? focusItem(g.map, p, g.state)
     if (!o || o.id !== m.pick) return
     const idx = p.bag.indexOf(null)
     if (idx === -1) return notify('背包已满，按 B 整理。', 'lock')

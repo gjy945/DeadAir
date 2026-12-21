@@ -28,7 +28,7 @@ export function advance(game) {
   const gate = s.open ? game.map.exit : game.map.zones[s.stage]?.gate.entry
   if (source && gate) mechanism(game, source, gate)
 
-  const message = reason(game.map, s)
+  const message = s.open ? reason(game.map, s) : game.map.zones[s.stage].task.name + '的卷帘门开了。'
   game.emit({ type: 'unlock', text: message })
 }
 export function checkpoint(game, player, obj) {
@@ -307,7 +307,6 @@ export function crossGate(game, p) {
   if (g === s.stage) {
     s.anchor = -2 - g
     p.safe = gate.entry
-    game.say(reason(map, s), 'ping', p.id)
     if ([1, 4, 6].includes(g)) {
       s.blackout = 3.8
       game.say('', 'creak')

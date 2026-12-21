@@ -54,8 +54,10 @@ test('两人同时拾取只有一人拿到，团灭归还剩余遗物，全员�
   for (const who of [q, r]) {
     Object.assign(who, { x: p.x, z: p.z, yaw: Math.atan2(p.x - a.x, p.z - a.z), pitch: -0.72, taken: 31 })
     assert.equal(focusItem(g.map, who, g.state).id, a.id)
-    request(g, who, { type: 'pick', pick: a.id, level: 0 })
   }
+  // 两台机器先瞄准同一件遗物，再依次送达拾取请求。
+  for (const who of [q, r]) request(g, who, { type: 'pick', pick: a.id, level: 0 })
+  assert.equal(g.state.drops.length, 1)
   for (let i = 0; i < 22; i++) g.tick(1 / 30)
   assert.equal(g.state.drops.length, 1)
   assert.equal(q.bag[0], 'lamp')

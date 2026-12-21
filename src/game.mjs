@@ -1,6 +1,6 @@
 import { reclaim } from './casualties.mjs'
 import { startEscape, escapeTick } from './escape.mjs'
-import { escapeHint, shortcut } from '../public/escape.js'
+import { shortcut } from '../public/escape.js'
 import { initShift, tickShift, useShift } from './nightshift.mjs'
 import { acquire, intercept, knock, spot } from './cover.mjs'
 import { slideBody } from '../public/pursuit-space.js'
@@ -155,6 +155,7 @@ export class Game {
     delete p.originalAt
     delete p.echoAt
     delete p.pending
+    delete p.lastPress
     p.launch = false
     delete p.gesture
     const pos = (ready && p.safe) || safePoint(this)
@@ -292,7 +293,7 @@ export class Game {
   say(text, sfx = 'ok', to, extra = {}) {
     this.emit({ type: 'line', text, sfx, ...extra }, to)
   }
-  input(p, m) {
+  input(p, m, focus) {
     if (!p) return
     if (m.type === 'start' && p.id === this.host && this.phase === 'lobby') {
       this.phase = 'play'
@@ -300,8 +301,6 @@ export class Game {
     }
     if (this.phase !== 'play' || m.level !== this.map.episode) return
     if (m.type === 'ready') {
-      if (!p.ready && this.state.escape)
-        this.say('应急路线　' + escapeHint(this.map, this.state), 'click', p.id)
       p.ready = true
       return
     }
@@ -355,7 +354,7 @@ export class Game {
     if (m.type === 'pulse' && p.hidden == null && !p.capacitor && this.time >= this.state.charge) {
       pulse(this, p)
     }
-    if (['pick', 'slot', 'swap', 'item'].includes(m.type)) return inventory(this, p, m)
+    if (['pick', 'slot', 'swap', 'item'].includes(m.type)) return inventory(this, p, m, focus?.item)
     if (m.type === 'light' && p.hidden == null) {
       if (this.idx === 9) {
         p.sonar = !p.sonar
@@ -380,10 +379,12 @@ export class Game {
       this.say('', 'ping')
     }
     if (m.type === 'use' || m.type === 'solve') {
-      // 开台动作和面板提交分别防抖，快速翻帧后的第一次冲印不能被开台吞掉。
-      const clock = m.type === 'solve' && this.map.items[m.id]?.kind === 'field' ? 'solveAt' : 'actionAt'
-      if (p[clock] != null && this.time < p[clock] + 0.14) return
-      p[clock] = this.time
+      // 面板提交独立防抖。F 在按下时按目标去重，连着操作两台设备互不影响。
+      if (!focus) {
+        const clock = m.type === 'solve' ? 'solveAt' : 'actionAt'
+        if (p[clock] != null && this.time < p[clock] + 0.14) return
+        p[clock] = this.time
+      }
       if (m.rescue != null) return
       if (p.hidden != null) {
         p.hidden = null
@@ -391,9 +392,9 @@ export class Game {
         this.say('已离开铁柜', 'door', p.id)
         return
       }
-      const o = near(this.map, p)
+      const o = focus ? focus.o : near(this.map, p)
       if (!o) {
-        if (m.type === 'use' && useFeature(this, p)) return
+        if (m.type === 'use' && useFeature(this, p, focus?.feature)) return
         this.say('靠近并面向设备，再按 F', 'click', p.id)
         return
       }
@@ -665,7 +666,7 @@ export class Game {
       nightPlayer(this, p, dt)
       if (p.action?.settle <= this.time) {
         const door = this.map.items[p.action.id]
-        if (near(this.map, p)?.id === door.id) remote(this, p, door)
+        if (door?.sector === s.stage) remote(this, p, door)
         delete p.action
       }
       environment(this, p, dt)
@@ -875,7 +876,7 @@ export class Game {
   }
   snapshot() {
     const players = this.players.map(
-      ({ keys, credit, pending, actionAt, solveAt, last, pingTime, safe, lastGate, ...p }) => p,
+      ({ keys, credit, pending, lastPress, actionAt, solveAt, last, pingTime, safe, lastGate, ...p }) => p,
     )
     return {
       type: 'state',

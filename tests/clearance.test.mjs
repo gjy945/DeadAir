@@ -8,7 +8,7 @@ import { fixture } from '../public/placement.js'
 import { roomHeight, facingSign, elevation } from '../public/landing.js'
 import { finishes } from '../public/surfaces.js'
 import { bodyFits, slideBody, passage } from '../public/pursuit-space.js'
-import { clue, Guidance } from '../public/guidance.js'
+import { escapeHint, escapes } from '../public/escape.js'
 import { Sound } from '../public/audio.js'
 const walk = { side: 0, fwd: 1, run: false, low: false }
 const stop = { ...walk, fwd: 0 }
@@ -135,27 +135,15 @@ test('单人不同帧率下回放延迟快照，启停、转向及重复输入�
     }
   }
 })
-test('全部入口、30 个区域与出口可查思路，追逐、躲藏和换区不误触发', () => {
-  for (let i = 0; i < 10; i++) {
-    const g = new Guidance(),
-      m = layout(i)
-    for (let stage = -1; stage <= 3; stage++) {
-      const s = { stage, done: [], open: stage === 3, field: { used: [] } }
-      for (const p of [{ chased: true }, { down: 4 }, { hidden: 0 }, { out: true }, { spectator: true }])
-        assert.equal(g.update(m, s, p, 200), undefined)
-      assert.equal(g.update(m, s, {}, 104), undefined)
-      assert.ok(g.update(m, s, {}, 1).length > 7)
-      assert.equal(g.update(m, s, {}, 150), undefined)
-      assert.ok(g.request(m, s).length > 7)
-      if (stage < 3) assert.notEqual(clue(m, s), clue(m, s, true))
+test('十条应急路线只记录现场变化，完成前不列操作步骤，成功后说明撤离点', () => {
+  for (const [i, route] of escapes.entries()) {
+    const m = layout(i)
+    for (let step = 0; step < route.steps.length; step++) {
+      const text = escapeHint(m, { escape: { step } })
+      assert.ok(text && !/按|撤离|[A-Z]键|查看思路/.test(text))
     }
-    const s = { stage: 0, done: [], field: { used: [] } }
-    g.sync(m, s)
-    g.errors = 2
-    assert.ok(g.update(m, s, {}, 0.01))
-    s.field.used.push(0)
-    assert.equal(g.update(m, s, {}, 0.01), undefined)
-    assert.equal(g.errors, 0)
+    const text = escapeHint(m, { escape: { step: route.steps.length } })
+    assert.ok(text.includes(m.items.find((o) => o.s === route.exit).label) && text.includes('撤离'))
   }
 })
 test('停止自己的跑步声不切断怪物声道', () => {

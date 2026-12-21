@@ -1,8 +1,9 @@
 import { crewCues } from './crew-cues.js'
-import { focusItem, products } from './supplies.js'
+import { focusAction } from './interaction.js'
+import { products } from './supplies.js'
 import { showMap } from './plan.js'
 import { shortcut, escapeCue } from './escape.js'
-import { len, near } from './levels.js'
+import { len } from './levels.js'
 export const $ = (id) => document.getElementById(id)
 export const pad = (i) => String(i).padStart(2, '0')
 export const left = (i) =>
@@ -69,10 +70,9 @@ export function keys() {
       ['1 / 2 / 3', '切换快捷栏'],
       ['右键', '使用物品或开关手电'],
       ['T', '回声测距'],
-      ['H', '重听磁带或查看仪器提示'],
+      ['H', '重听磁带或查看仪器说明'],
       ['J', '回拨上一部分机诱敌（Level 0）'],
       ['Tab', '按住展开图纸'],
-      ['N', '查看当前谜题的思路'],
       ['M', '切换整层与本区图'],
       ['空格', '跳跃，滞空恢复体力'],
       ['G', '闪光或诱光灯'],
@@ -121,10 +121,9 @@ function showPockets(p, mode, now) {
   el.classList.toggle('on', visible)
 }
 export function hud(map, p, state, chart, capture = false, overview = false, indicators = true, pockets = 1) {
-  const o = near(map, p),
-    s = state.s
-  const item = focusItem(map, p, s)
-  const thing = item || o || map.features.interact(p)
+  const s = state.s
+  const { item, o, feature } = focusAction(map, p, s) || {}
+  const thing = item || o || feature
   const dead = p.down > 0
   const normal = !chart && !dead && !p.out
   const prompt =

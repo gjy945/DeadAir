@@ -42,8 +42,7 @@ export function opened(g) {
     s.blackout = 5.8
   }
 }
-export function useFeature(g, p) {
-  const a = g.map.features.interact(p)
+export function useFeature(g, p, a = g.map.features.interact(p)) {
   if (!a) return false
   const s = g.state
   if (a.kind === 'ward') {

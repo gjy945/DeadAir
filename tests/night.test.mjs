@@ -114,7 +114,7 @@ test('Level 109 曝光不能跨人、跨存档或超时显影', () => {
   send('solve', { id: g.map.zones[0].sites[0].id, value: wire(s.nonce) })
   assert.equal(s.stage, g.map.zones.findIndex((z) => z.task.type === nightType[g.idx]) + 1)
 })
-test('Level 5 门后回声由房间种子确定，多敲一声会招来追踪，准确回应须等停顿', () => {
+test('Level 5 门后回声由房间种子确定，多敲一声会招来追踪，最后一敲后转身跑开仍会结算', () => {
   const { g, p, s, send, events, wait } = session(7)
   g.spareUntil = 1000
   const n = rapCount(s.nonce, 0)
@@ -131,7 +131,10 @@ test('Level 5 门后回声由房间种子确定，多敲一声会招来追踪，
       wait(0.24)
     }
     assert.deepEqual(s.field.used, [])
+    const at = { x: p.x, z: p.z, yaw: p.yaw }
+    Object.assign(p, g.map.spawn, { yaw: p.yaw + Math.PI })
     wait(0.84)
+    Object.assign(p, at)
   }
   answer(n + 1)
   assert.deepEqual(s.field.used, [])

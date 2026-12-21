@@ -180,8 +180,7 @@ export function dress(b, env, scene) {
             ? 0xbebca9
             : 0xddd9bd,
     )
-  const signs = [],
-    tracked = [],
+  const tracked = [],
     glows = []
   const factory = [1, 3, 6, 9].includes(idx)
   if (idx === 2) bathe(b, env, glows)
@@ -312,25 +311,6 @@ export function dress(b, env, scene) {
       }
       const roll = random(i, j, a * 37 + c * 14)
       if (broken || wallDetail(tools, map, i, j, a, c, h, roll)) continue
-      if (idx !== 0 && roll > 0.987 && map.blank(i, j)) {
-        const [sx, sz] = coords(0, 0.039)
-        const txt = [
-          '',
-          '配  线  室',
-          '水 深 1.8 m',
-          idx === 3 ? garageDeck(map, i, j) + '  /  P' : '',
-          '请 保 持 安 静',
-          '严禁烟火',
-          '高 温',
-          '长 住 部',
-          '请勿入座',
-          '总  机',
-        ][idx]
-        signs.push(
-          label(txt, sx, 1.69, sz, 1.07, 0.33, rot, 0xc4bc9d, idx === 6 ? 0x772715 : 0x353a31, scene, '', 0.83),
-        )
-        box(0, 1.69, 0.017, 1.085, 0.35, 0.034, iron)
-      }
       if (idx === 3 && roll < 0.16 && map.blank(i, j)) {
         const [xx, zz] = coords(0, 0.07)
         label(garageDeck(map, i, j), xx, 1.82, zz, 1.8, 0.8, rot, 0x8a877d, null, scene, '', 0.75)
@@ -679,7 +659,6 @@ export function dress(b, env, scene) {
         0xceffda,
         0x106049,
       )
-      tag('Level ' + map.l.layer.number, 0.59, 0.219, 0.84, 0.23, 0xddd5ad, 0x403e36)
       box(0.938, 1.32, 0.009, 0.25, 0.42, 0.16, iron)
       for (let j = 0; j < 4; j++)
         for (let i = 0; i < 3; i++) box(0.88 + i * 0.059, 1.185 + j * 0.061, 0.098, 0.045, 0.04, 0.016, ivory)
@@ -869,16 +848,18 @@ export function dress(b, env, scene) {
           rubber,
         )
     }
-    box(0, 1.955, -0.085, 0.838, 0.246, 0.072, iron)
-    tag(
-      zone ? String(o.site + 1) + '  ' + o.label : o.label,
-      1.955,
-      -0.045,
-      0.82,
-      0.231,
-      idx === 0 ? 0xd8c79e : 0xf6e6ba,
-      idx === 0 ? 0x624936 : o.kind === 'tape' ? 0x62381c : darkred,
-    )
+    if (role !== 'knock') {
+      box(0, 1.955, -0.085, 0.838, 0.246, 0.072, iron)
+      tag(
+        o.label,
+        1.955,
+        -0.045,
+        0.82,
+        0.231,
+        idx === 0 ? 0xd8c79e : 0xf6e6ba,
+        idx === 0 ? 0x624936 : o.kind === 'tape' ? 0x62381c : darkred,
+      )
+    }
     cyl(0, 1.799, -0.059, 0.086, 0.125, 0.086, iron, 0, 0, Math.PI / 2)
     cyl(0, 1.799, 0.005, 0.069, 0.02, 0.069, steel, 0, 0, Math.PI / 2)
     t.led = coords(0, 0.022)

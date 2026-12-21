@@ -75,7 +75,9 @@ export function nightPlayer(g, p, dt) {
     } else delete p.action
   } else if (
     p.action &&
-    (p.action.until < t || p.action.stage !== s.stage || len(p, map.items[p.action.id]) > 3.2)
+    (p.action.until < t ||
+      p.action.stage !== s.stage ||
+      (!p.action.settle && len(p, map.items[p.action.id]) > 3.2))
   ) {
     delete p.action
   }
@@ -167,18 +169,19 @@ export function attempt(g, p, o, task) {
         sound('wood')
         a.n++
         a.settle = t + 0.95
+        a.until = Math.max(a.until, a.settle + 0.2)
         return false
       }
       if (a.n !== rapCount(s.nonce, k)) {
         delete p.action
         g.alert = Math.max(g.alert, 2.7)
         s.field.leak = t + 6
-        g.say('钥匙孔漏光了。走廊里全是翅膀声。', 'slam', p.id)
+        g.say('传物窗漏光了。走廊里全是翅膀声。', 'slam', p.id)
         g.alarm(p, true)
         return false
       }
       s.keyTurn = t
-      g.say('门闩松开，舞厅钥匙从门缝滑了出来。', 'gear')
+      g.say('舞厅钥匙从传物窗滑了出来。', 'gear')
       break
     default:
       return false

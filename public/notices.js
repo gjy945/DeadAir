@@ -231,7 +231,8 @@ export function noteSites(map) {
   for (const o of map.items) {
     if (o.kind === 'hatch' || o.kind === 'tape' || o.kind === 'hide' || o.kind === 'exit' || o.free) continue
     const sign = (o.i + o.j) % 2 ? -1 : 1
-    const side = o.kind === 'hub' ? -0.975 : sign * 0.803
+    const hatch = map.zones[o.sector]?.task.type === 'knock'
+    const side = o.kind === 'hub' ? -0.975 : sign * (hatch ? 0.97 : 0.803)
     const x = o.x + Math.cos(o.rot) * side - Math.sin(o.rot) * 0.098
     const z = o.z - Math.sin(o.rot) * side - Math.cos(o.rot) * 0.098
     wallSlots.push({

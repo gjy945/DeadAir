@@ -143,19 +143,6 @@ export class Stream {
     for (const side of [-1, 1]) {
       add(node, side * 1.21, 1.23, 0, 0.18, 2.46, 0.48, dark)
       for (let k = 0; k < 6; k++) add(node, side * 1.21, 0.15 + 0.36 * k, 0, 0.182, 0.143, 0.49, yellow)
-      label(
-        String(g.no + 1).padStart(2, '0') + '   ' + g.name,
-        0,
-        2.68,
-        side * 0.265,
-        1.85,
-        0.39,
-        side === 1 ? 0 : Math.PI,
-        0xede7cd,
-        0x253f39,
-        node,
-        'LEVEL ' + this.map.l.layer.number + '  /  EXT. ' + String(g.no + 1).padStart(2, '0'),
-      )
     }
     add(node, 0, (env.h + 2.4) / 2, 0, CELL, env.h - 2.4, 0.51, dark)
     add(shutter, 0, 1.19, 0, 2.42, 2.4, 0.11, steel)

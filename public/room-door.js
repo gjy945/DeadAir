@@ -98,20 +98,9 @@ export function roomDoor(world, a, node, box, label) {
   box(0, 2.313, 0, 2.6, 0.093, 0.246, trim)
   box(0, 0.008, 0, 1.46, 0.015, 0.233, steel)
   box(0, 0.026, 0, 1.38, 0.014, 0.046, 0xfce4a5, node, true)
-  box(0, 2.56, -0.104, 1.26, 0.266, 0.042, trim)
-  label(
-    sign + '   ' + r.name,
-    0,
-    2.56,
-    -0.132,
-    1.22,
-    0.238,
-    Math.PI,
-    0xe0d6b4,
-    wood ? 0x4e3b2b : 0x354a42,
-    node,
-  )
-  label(r.memo, 0, 2.55, 0.114, 1.13, 0.202, 0, 0x53493a, 0xc8bb99, node)
+  // 房号只挂在门侧的固定墙板上，随门移动的部分和把手不变。
+  box(-0.994, 1.524, -0.105, 0.33, 0.161, 0.038, trim)
+  label(sign, -0.994, 1.524, -0.129, 0.31, 0.139, Math.PI, 0xe0d6b4, wood ? 0x4e3b2b : 0x354a42, node)
   bindRigid(node)
   // 蒙皮绑定时的顶点位于门框局部空间。沿木板真实尺寸展开，开门时污渍跟随门扇。
   matchOutput(node)

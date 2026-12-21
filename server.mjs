@@ -161,7 +161,9 @@ export function serve(port = 1717, host = '0.0.0.0') {
           if (controlAllowed()) ws.needFull = true
           return
         }
-        playAction(room.game, p, m)
+        // 有效交互立刻同步门态、拾取和动画，无须再等下一次周期快照。
+        if (playAction(room.game, p, m) === true && (m.type === 'use' || m.type === 'pick'))
+          room.emit(room.game.snapshot())
         return
       }
       if (m.type === 'radio') {

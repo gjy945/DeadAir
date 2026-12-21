@@ -38,6 +38,10 @@ export class Prediction {
       this.history.length = 0
       return next
     }
+    // 本地伸手从按键帧开始。旧快照不打断它，房主确认后也不从第一帧重播。
+    const reach = old.gesture
+    if (reach?.inputId != null && (q.inputId < reach.inputId || q.gesture?.inputId === reach.inputId))
+      next.gesture = reach
     const i = this.history.findIndex((h) => h.entry.inputId === q.inputId)
     // 跳跃不等下一个网络包。落地较早时避免被同一次跳跃的旧高度托回空中。
     const pending = this.afterJump != null && (q.inputId || 0) < this.afterJump

@@ -21,7 +21,7 @@ function room(n = 1, level = 0) {
   }
   return { g, p, q, r, doIt, tick }
 }
-test('空手开局，伸手后重新校验，优先前三格，换位、切换、消费与读档一致', () => {
+test('空手开局，按下即拾取，优先前三格，换位、切换、消费与读档一致', () => {
   const { g, p, tick, doIt } = room()
   const pick = (o) => {
     p.yaw = Math.atan2(p.x - o.x, p.z - o.z)
@@ -34,12 +34,13 @@ test('空手开局，伸手后重新校验，优先前三格，换位、切换�
   assert.equal(p.light, false)
   const list = supplies(g.map)
   doIt('pick', { pick: 0 })
-  tick(4)
-  assert.equal(p.bag[0], null)
+  assert.equal(p.bag[0], 'lamp')
+  assert.equal(p.gesture.kind, 'pick')
+  assert.equal(p.gesture.duration, 0.62)
   p.yaw = Math.PI
-  tick(16)
-  assert.equal(p.bag[0], null)
-  for (const o of list.slice(0, 4)) pick(o)
+  tick(20)
+  assert.equal(p.bag[0], 'lamp')
+  for (const o of list.slice(1, 4)) pick(o)
   assert.deepEqual(p.bag.slice(0, 4), ['lamp', 'water', 'bar', 'clicker'])
   doIt('item')
   tick(10)

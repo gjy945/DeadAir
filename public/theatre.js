@@ -70,21 +70,7 @@ export function theatreStructure(b, h, scene, glows, label) {
         b.box(xx, 0.94, z + s * 1.02, 1.31, 0.08, 0.089, brass)
         b.box(xx + 1.324 * s, 2.43, z, 0.096, 0.087, 2.68, gilt)
         for (const v of [-1, 1]) b.box(xx + 1.319 * s, 1.24, z + v * 1.246, 0.089, 2.48, 0.075, brass)
-        const n = index * 2 + (sign === 1 ? 2 : 1)
         const tx = xx + s * 1.381
-        b.box(tx, 2.83, z, 0.09, 0.47, 0.99, iron)
-        label(
-          String(n).padStart(2, '0') + '   門',
-          tx + s * 0.05,
-          2.83,
-          z,
-          0.924,
-          0.392,
-          Math.PI * 0.5 * s,
-          0xead399,
-          0x532415,
-          scene,
-        )
         b.box(tx, 2.59, z, 0.12, 0.036, 0.97, 0xffdb98, 0, 0, 0, true)
         glows.push([tx + s * 0.12, 2.58, z, 0xff9345, 1.2, 0.19])
       }
