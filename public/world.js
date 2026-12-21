@@ -1,3 +1,4 @@
+import { horizon } from './horizon.js'
 import { catwalk } from './catwalk.js'
 import { stocks } from './film-stock.js'
 import { cycle, shortcut } from './escape.js'
@@ -140,7 +141,7 @@ export class World {
       powerPreference: 'high-performance',
     })
     this.renderer.autoClear = true
-    this.camera = new T.PerspectiveCamera(71, 1, 0.045, 72)
+    this.camera = new T.PerspectiveCamera(71, 1, 0.045, 1000)
     this.camera.rotation.order = 'YXZ'
     this.mirror = new T.PerspectiveCamera()
     this.actors = new Map()
@@ -279,6 +280,8 @@ export class World {
     this.bills = bills
     this.paperStock = new Map()
     this.map = map
+    this.camera.far = horizon(map)
+    this.camera.updateProjectionMatrix()
     map.cast = cast
     cast.lantern = lantern
     const scene = (this.scene = new T.Scene()),
@@ -289,7 +292,7 @@ export class World {
     scene.background = fog
     scene.userData.occlusion = idx === 7
     const stock = (scene.userData.stock = stocks[map.episode ?? idx])
-    scene.fog = new T.FogExp2(fog, stock[1])
+    scene.fog = new T.FogExp2(fog, stock[1] * 0.42)
     this.rt = null
     this.sunGrid = new T.DataTexture(fabricGrid(env), map.w, map.h, T.RGBAFormat, T.UnsignedByteType)
     this.sunGrid.magFilter = this.sunGrid.minFilter = T.LinearFilter
@@ -576,7 +579,7 @@ export class World {
     })
     this.pack[0] = this.enemy
     for (let i = 1; i < entities.length; i++) {
-      if (entities[i].active && len(p, entities[i]) < 34 && !this.pack[i]) {
+      if (entities[i].active && !this.pack[i]) {
         this.pack[i] = model(scene, this.tex, u, map, i)
         this.pool?.include(this.pack[i])
       }
@@ -586,7 +589,7 @@ export class World {
       const m = this.pack[i],
         q = entities[i]
       if (!m) continue
-      if (!q?.active || len(p, q) > 35) {
+      if (!q?.active) {
         m.root.visible = false
         continue
       }
@@ -602,7 +605,7 @@ export class World {
       (this.smoothFov ?? goalFov) + (goalFov - (this.smoothFov ?? goalFov)) * (1 - Math.exp(-dt * 10)))
     for (const sheet of this.notes || []) {
       const dist = cam.position.distanceTo(sheet.pos)
-      sheet.node.visible = dist < 24
+      sheet.node.visible = true
       sheet.painted.emissiveIntensity =
         (options.focus && dist < 8 ? 0.47 : 0.146) * (state.s.blackout > 0 && !p.light ? 0.12 : 1)
       if (sheet.print) sheet.print.lift.emissiveIntensity = sheet.painted.emissiveIntensity * 1.09
@@ -648,8 +651,7 @@ export class World {
     this.torch.position.copy(cam.position).addScaledVector(aim, p.spectating ? 0 : 0.34)
     this.torch.target.position.copy(cam.position).addScaledVector(aim, 4)
     this.torch.visible = map.idx !== 9 && (!!p.light || !!(p.flash && options.flicker))
-    for (const g of this.glows)
-      g.visible = cam.position.distanceToSquared(g.position) < 460 && (!g.userData.fixture || dark < 0.5)
+    for (const g of this.glows) g.visible = !g.userData.fixture || dark < 0.5
     for (const r of this.tracked) {
       const { o } = r,
         ok = shortcut(map, state.s, o)

@@ -1,6 +1,5 @@
 import * as T from './vendor/three.module.min.js'
 import { fixture, footprint } from './placement.js'
-import { tile } from './levels.js'
 
 const liftCamera = `
 varying vec3 roomPoint;
@@ -168,7 +167,7 @@ export class Grounding {
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       }),
-      128,
+      Math.max(1, world.map.obstacles.length),
     )
     this.draw.instanceMatrix.setUsage(T.DynamicDrawUsage)
     this.draw.count = 0
@@ -194,32 +193,9 @@ export class Grounding {
     const m = this.draw
     m.count = 0
     for (const a of this.sites) {
-      if ((a.x - p.x) ** 2 + (a.z - p.z) ** 2 > 29 ** 2) continue
       m.setMatrixAt(m.count++, a.mat)
-      if (m.count === 128) break
     }
     m.visible = !!m.count
     m.instanceMatrix.needsUpdate = true
   }
-}
-
-// 只去掉被连续实墙隔开的模型。近景始终保留，门片及小型杂物不参与这项剔除。
-export function throughOpening(map, p, site, d2) {
-  if (d2 < 60) return true
-  const x = site.x - p.x,
-    z = site.z - p.z,
-    d = Math.sqrt(d2)
-  const count = Math.ceil((d - 1.75) / 1.3)
-  const sx = (z * 1.37) / d,
-    sz = (-x * 1.37) / d
-  let lanes = 7
-  for (let k = 1; k < count && lanes; k++) {
-    const u = k / count,
-      ax = p.x + x * u,
-      az = p.z + z * u
-    if (lanes & 1 && map.at(tile(ax), tile(az)) === '#') lanes &= ~1
-    if (lanes & 2 && map.at(tile(ax + sx), tile(az + sz)) === '#') lanes &= ~2
-    if (lanes & 4 && map.at(tile(ax - sx), tile(az - sz)) === '#') lanes &= ~4
-  }
-  return !!lanes
 }

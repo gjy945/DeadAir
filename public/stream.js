@@ -1,3 +1,4 @@
+import { sightChunks } from './horizon.js'
 import { fitting } from './fittings.js'
 import { mountNote } from './notices.js'
 import * as T from './vendor/three.module.min.js'
@@ -7,7 +8,7 @@ import { terrain } from './terrain.js'
 import { CELL, tile, keyOf } from './levels.js'
 import { matchOutput } from './optics.js'
 
-// A chunk occupies 20.8 × 20.8 m. The fog reaches full density before the unload boundary.
+// 当前关卡的分块常驻到切关。只有整组被实墙遮挡才不提交绘制。
 export class Stream {
   constructor(world) {
     this.world = world
@@ -41,7 +42,8 @@ export class Stream {
         worker.onerror = () => {
           worker.terminate()
           this.workers = this.workers.filter((w) => w !== job)
-          this.inflight.delete(job.key)
+          if (this.inflight.delete(job.key)) this.queue.unshift(job.key)
+          this.dispatch()
           this.lastI = -1
         }
         worker.postMessage({ init: this.map.episode })
@@ -60,18 +62,13 @@ export class Stream {
   }
   async warm(p) {
     const { world: w } = this
-    const t = performance.now()
-    // 等待视锥内的近景分块。菜单后的第一帧不应出现未建设的墙洞。
-    while (
-      w.stream === this &&
-      (this.inflight.size || this.queue.length || this.replies.length) &&
-      performance.now() - t < 2450
-    ) {
+    // 等齐全部地形。工作线程出错时，主线程接替未完成的分块。
+    while (w.stream === this && (this.inflight.size || this.queue.length || this.replies.length)) {
       await new Promise((resolve) => setTimeout(resolve, 12))
       if (w.stream !== this) return
       do {
         this.update(p, 0.016, this.map.getStage())
-      } while (this.replies.length)
+      } while (this.replies.length || (!this.workers.length && this.queue.length))
     }
   }
   mountGlow(group, args, fixture) {
@@ -222,6 +219,8 @@ export class Stream {
       unit.notes = []
       unit.effects = []
     }
+    group.visible = this.view.has(payload.key)
+    if (fixed) fixed.group.visible = group.visible
     matchOutput(group)
     w.scene.add(group)
     this.units.set(chunk.key, unit)
@@ -261,50 +260,19 @@ export class Stream {
     const { world: w, map } = this
     const pi = tile(p.x),
       pj = tile(p.z)
-    if (pi !== this.lastI || pj !== this.lastJ || this.highRange !== w.cinema) {
-      this.highRange = w.cinema
-      const jump = initial || this.lastI === -1 || Math.hypot(this.lastI - pi, this.lastJ - pj) > 6
+    if (initial || pi !== this.lastI || pj !== this.lastJ) {
       this.lastI = pi
       this.lastJ = pj
-      const width = map.stride * CELL
-      const house = map.idx === 8 && pi < map.core.w && pj < map.core.h
-      const hall = map.idx === 2 || map.idx === 8
-      const visible = house ? 64 : w.cinema && map.idx !== 9 ? (hall ? 62 : 47) : 37
-      const radius = visible + 6
-      const span = Math.ceil(radius / width)
-      const x = Math.floor(p.x / width),
-        y = Math.floor(p.z / width)
-      const distance = (cx, cy) =>
-        Math.hypot(
-          Math.max(0, Math.abs((cx + 0.5) * width - p.x) - width * 0.5),
-          Math.max(0, Math.abs((cy + 0.5) * width - p.z) - width * 0.5),
-        )
-      const list = []
-      for (let j = Math.max(0, y - span); j <= y + span; j++)
-        for (let i = Math.max(0, x - span); i <= x + span; i++) {
-          const key = keyOf(i, j),
-            d = distance(i, j)
-          if (d > radius || !map.chunks.has(key)) continue
-          list.push({ key, d })
-        }
-      list.sort((a, b) => a.d - b.d)
-      this.wanted = new Set(list.map((a) => a.key))
-      this.core.visible = pi < map.core.w + 16 && pj < map.core.h + 16
-      for (const u of this.units.values()) {
-        const d = distance(u.chunk.x, u.chunk.y)
-        if (d > radius + 6) this.evict(u)
-        else {
-          u.group.visible = d < visible
-          const fixed = this.fixtures.get(u.chunk.key)
-          if (fixed) fixed.group.visible = u.group.visible
-        }
+      this.view = sightChunks(map, p)
+      for (const { chunk, group } of this.units.values()) {
+        group.visible = this.view.has(chunk.key)
+        const fixed = this.fixtures.get(chunk.key)
+        if (fixed) fixed.group.visible = group.visible
       }
-      this.queue = []
-      for (const a of list) {
-        if (this.units.has(a.key)) continue
-        if (jump ? a.d < 23 : a.d < 6 && !this.inflight.has(a.key))
-          this.install(terrain(map, w.env, map.chunks.get(a.key)))
-        else this.queue.push(a.key)
+      if (!this.wanted) {
+        this.wanted = new Set(map.chunks.keys())
+        const rank = (c) => Math.hypot(c.x - pi / map.stride, c.y - pj / map.stride)
+        this.queue = [...map.chunks.values()].sort((a, b) => rank(a) - rank(b)).map((c) => c.key)
       }
       this.dispatch()
     }

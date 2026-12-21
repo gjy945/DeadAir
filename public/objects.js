@@ -1,23 +1,16 @@
 import { facingSign } from './landing.js'
-import { Grounding, receiveRoomLight, throughOpening } from './grounding.js'
+import { Grounding, receiveRoomLight } from './grounding.js'
 import * as T from './vendor/three.module.min.js'
 import { GLTFLoader } from './vendor/GLTFLoader.js'
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js'
 import { matchOutput } from './optics.js'
-import { CELL, tile, dirs } from './levels.js'
+import { CELL, tile, dirs, keyOf } from './levels.js'
 import { random } from './surfaces.js'
 import { fixture, deskKind } from './placement.js'
 
 const pi = Math.PI
 const loader = new GLTFLoader()
 const current = new T.Object3D()
-const rangeOf = (name) =>
-  /sconce|camera|cassette|medical|flashlight|toolbox|mask|microscope/.test(name)
-    ? 14
-    : /ward|wheel|compressor|generator|suitcase/.test(name)
-      ? 19
-      : 30
-
 export function objectLocations(env) {
   const { map, idx, h } = env,
     slots = new Map()
@@ -287,8 +280,9 @@ export class Furniture {
           release(batches)
           return
         }
-        const radius = rangeOf(name)
+        const span = w.map.stride * CELL
         for (const p of places) {
+          p.chunk = keyOf(Math.floor(p.x / span), Math.floor(p.z / span))
           const y = placeObject(p, size)
           const l = w.env.bake(p.x, y, p.z, 0, 1, 0)
           const a = p.shade * (name.includes('chandelier') ? 1.227 : 0.951)
@@ -297,7 +291,7 @@ export class Furniture {
         for (const b of batches) {
           // 贴图随 GLB 解码分批上传，避免靠近时临时上传整组法线、颜色和粗糙度贴图。
           for (const t of Object.values(b.material)) if (t?.isTexture) w.renderer.initTexture(t)
-          const mesh = new T.InstancedMesh(b.geometry, b.material, Math.min(128, places.length))
+          const mesh = new T.InstancedMesh(b.geometry, b.material, places.length)
           mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
           // 第一帧就声明实例颜色。远处分区首次出现的模型也能在读关时编译带颜色的程序。
           mesh.setColorAt(0, mixer.setRGB(1, 1, 1))
@@ -309,7 +303,7 @@ export class Furniture {
           group.add(mesh)
           b.obj = mesh
         }
-        this.stock.push({ name, places, radius, batches })
+        this.stock.push({ name, places, batches })
         this.oldI = -1
       }
     }
@@ -365,20 +359,16 @@ export class Furniture {
     this.oldI = i
     this.oldJ = j
     this.contacts.update(p)
-    for (const { places, radius, batches } of this.stock) {
+    for (const { places, batches } of this.stock) {
       let count = 0
       for (const site of places) {
-        const dx = site.x - p.x,
-          dz = site.z - p.z
-        const d2 = dx * dx + dz * dz
-        if (d2 > radius * radius || !throughOpening(this.world.map, p, site, d2)) continue
-        const fade = Math.max(0.08, Math.min(1, (radius - Math.sqrt(d2)) * 0.48))
-        mixer.fromArray(site.rgb).multiplyScalar(fade)
+        if (this.world.stream?.view && !this.world.stream.view.has(site.chunk)) continue
+        mixer.fromArray(site.rgb)
         for (const b of batches) {
           b.obj.setMatrixAt(count, site.mat)
           b.obj.setColorAt(count, mixer)
         }
-        if (++count === 128) break
+        count++
       }
       for (const { obj } of batches) {
         obj.visible = !!count

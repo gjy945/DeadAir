@@ -1465,11 +1465,9 @@ void main(){
   }
   color=clamp(color,0.,1.28);
   color=mix(color,1.-.21*exp(-max(color-.79,vec3(0.))*4.76),step(.79,color));
-  float distanceFog=1.-exp(-d*d*mistDensity*mistDensity);
-  // 展厅长视线保留远处轮廓。末层回声的可见距离继续独立控制。
-  bool hall=level==2||level==8;
-  float reach=level==9?0.:cinema*(hall?23.:8.);
-  float veil=max(distanceFog,smoothstep(26.+reach*.57,36.+reach,d));
+  // 保留雾后的纵深差异。末层可见范围仍由声呐控制。
+  float opticalDepth=d*mistDensity;
+  float veil=level==9?smoothstep(26.,36.,d):.81*(1.-exp(-opticalDepth*.46));
   color=mix(color,fog*(.62+.21*sceneLight),veil);
   color+=(hash(gl_FragCoord.xy+floor(clock*21.))-.5)*grain;
   // 离屏主画面的 alpha 为镜面遮罩。哑光、地毯、灯管与已做平面反射的地面不参与屏幕空间追踪。
