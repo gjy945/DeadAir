@@ -293,7 +293,7 @@ export function safePoint(game) {
   const a = game.state.anchor
   const obj = game.map.items[a]
   if (a <= -2) return game.map.zones[-2 - a].gate.entry
-  return obj ? point(obj.i, obj.j) : game.map.spawn
+  return obj ? { ...point(obj.i, obj.j), ...(obj.baseY ? { baseY: obj.baseY } : {}) } : game.map.spawn
 }
 export function crossGate(game, p) {
   const { map, state: s } = game

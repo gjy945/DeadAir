@@ -74,6 +74,7 @@ export class Sound {
     this.index = -1
     this.next = {}
     this.cries = []
+    this.tapped = null
     this.cues = []
     this.feet = []
     this.lastFoot = null
@@ -389,6 +390,22 @@ export class Sound {
       [state.enemy, ...(state.echoes || [])].filter((q) => q.active).sort((a, b) => len(p, a) - len(p, b))[0] ||
       state.enemy
     this.field?.frame(map, p, state, t, e, pan, due, playAt)
+    if (map.episode === 12 && !state.paused && !p.down && !p.out) {
+      const key = state.s.replyKey
+      if (key && this.tapped !== key.at) {
+        this.tapped = key.at
+        const post = map.items.find((o) => o.n === 10 + ((state.s.nonce >>> 4) & 1))
+        for (let i = 1; i <= key.count; i++) {
+          const wait = key.at + i * 0.49 - t
+          if (wait >= -0.08) playAt('wood', post, 1.36, 0.83, Math.max(0, wait))
+        }
+      }
+      if (due('street', 6.4)) {
+        const radio = map.items.find((o) => o.n === 1)
+        if (!state.s.done.length && len(p, radio) < 30) playAt('tape', radio, 0.94, 0.75)
+        if (!state.s.open) this.play('water', 0.054, 0.72, Math.cos(t * 0.12), 0, 0.43)
+      }
+    }
     if (state.paused || p.down || p.out) return this.stopMovement()
     if (map.features?.doors && due('roomTone', 0.75)) {
       const gate = map.features.doors.find(
@@ -437,7 +454,8 @@ export class Sound {
       playAt('metal', noise, 0.93, 1.1)
       playAt('clank', noise, 0.75, 0.94, 0.185)
     }
-    if (state.s.rattle?.end > t && due('rattle', 0.44)) playAt('bell', state.s.rattle, 0.7, 1.75)
+    if (state.s.rattle?.end > t && due('rattle', 0.44))
+      playAt(state.s.rattle.tv ? 'cry1' : 'bell', state.s.rattle, 0.7, state.s.rattle.tv ? 0.93 : 1.75)
     if (travel === 0 || !p.gait || p.lift || p.hidden != null) this.stopShoes()
     if (this.footing.sample(p, t, travel)) {
       const vol = [0, 0.12, 0.33, 0.56][p.gait]
@@ -559,7 +577,8 @@ export class Sound {
       this.play('beat', 0.15 + 0.42 * pressure, 0.95 + 0.31 * pressure, 0, 0, 0.49, true, true)
       if (map.idx !== 7 && pressure > 0.57 && due('breathe', 2.4)) playAt('ghost', e, 0.36, 0.9)
     }
-    if (due('machine', 15 + Math.random() * 18) && [1, 6].includes(map.idx)) this.play('motor', 0.13, 0.7)
+    if (!map.l?.outdoor && due('machine', 15 + Math.random() * 18) && [1, 6].includes(map.idx))
+      this.play('motor', 0.13, 0.7)
     if (![2, 9].includes(map.idx) && due('strange', 27 + Math.random() * 37) && t > 9) {
       const key = ['creak', 'wail', 'metal', 'voice', 'slam'][Math.floor(Math.random() * 5)]
       this.play(key, 0.09, 0.56 + Math.random() * 0.45, Math.random() * 2 - 1)

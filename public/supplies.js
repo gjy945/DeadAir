@@ -21,6 +21,10 @@ export function supplies(map) {
     list.push({ kind, x, z, id: list.length, zone })
   }
   add(map.spawn, 'lamp', -0.14, -1.36)
+  if (map.episode === 12) {
+    const o = map.items.find((o) => o.n === 6)
+    add({ x: o.x - 4.8, z: o.z + 3.78 }, 'lamp', 0, 0)
+  }
   add(map.spawn, 'water', 1.52, -0.59)
   add(map.spawn, 'bar', -1.84, 0.08)
   add(map.spawn, 'clicker', 0.92, 0.66)

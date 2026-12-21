@@ -12,6 +12,11 @@ export function crewCues(map, p, state) {
   const line = (kind, text) => lines.push('<span class="transmission ' + kind + '">' + text + '</span>')
   const name = (q) => esc(q?.name || '')
   const direction = (q) => bearing(p, q) + ' ' + Math.round(len(p, q)) + ' m'
+  if (map.episode === 12 && !state.s.open && state.s.bearer && mates.length) {
+    const operator = state.players.find((q) => q.id === state.s.bearer)
+    if (operator)
+      line('radio', operator.id === p.id ? '你带着电台' : '电台　' + name(operator) + ' ' + direction(operator))
+  }
   const fallen = (state.s?.remains || [])
     .filter((q) => state.t - q.at < 10 || (len(p, q) < 12 && state.s.drops.some((a) => a.owner === q.id)))
     .sort((a, b) => len(p, a) - len(p, b))

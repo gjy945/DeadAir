@@ -7,6 +7,7 @@
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
     "check:cast": "node tests/cast.mjs",
+    "check:suburb": "node tests/suburb-route.mjs && node tests/suburb.mjs",
     "check:nightshift": "node tests/nightshift.mjs",
     "check:browser": "node tests/browser.mjs",
     "check:panels": "node tests/panels.mjs 12",

@@ -1,6 +1,7 @@
 import { reclaim } from './casualties.mjs'
 import { startEscape, escapeTick } from './escape.mjs'
 import { shortcut } from '../public/escape.js'
+import { sentries } from '../public/suburb.js'
 import { initShift, tickShift, useShift, restoreShift } from './nightshift.mjs'
 import { acquire, intercept, knock, spot } from './cover.mjs'
 import { bodyFits, slideBody } from '../public/pursuit-space.js'
@@ -121,13 +122,15 @@ export class Game {
     setUp(this)
     this.reseed(Math.floor(Math.random() * 4294967296))
     startEscape(this)
-    const far = this.map.paths.filter(
-      (p) =>
-        p.i < this.map.core.w - 1 &&
-        p.j < this.map.core.h &&
-        len(p, this.map.spawn) > 17 &&
-        (!this.map.space || bodyFits(this.map, p.x, p.z)),
-    )
+    const far = this.map.l.outdoor
+      ? [pointAt(...sentries[0])]
+      : this.map.paths.filter(
+          (p) =>
+            p.i < this.map.core.w - 1 &&
+            p.j < this.map.core.h &&
+            len(p, this.map.spawn) > 17 &&
+            (!this.map.space || bodyFits(this.map, p.x, p.z)),
+        )
     this.enemy = { ...pick(far), yaw: 0, mode: 'gone', active: false }
     resetInstinct(this)
     this.huntTime = 0
@@ -179,7 +182,7 @@ export class Game {
       [0, 0],
     ]
     const startAt = [positions[slot], ...positions].map(([x, z]) => ({ x: pos.x + x, z: pos.z + z }))
-    const clearSpots = startAt.filter((p) => walkable(this.map, p.x, p.z, 0.263, false))
+    const clearSpots = startAt.filter((p) => walkable(this.map, p.x, p.z, 0.263, false, pos.baseY || 0))
     const berth =
       clearSpots.find(
         (at) => !this.players.some((q) => q !== p && !q.out && q.hidden == null && len(at, q) < 0.832),
@@ -198,7 +201,7 @@ export class Game {
       relocated: (p.relocated || 0) + 1,
       frameMove: false,
       credit: 0.15,
-      baseY: 0,
+      baseY: pos.baseY || 0,
       lift: 0,
       vy: 0,
       boost: 0,
@@ -255,7 +258,8 @@ export class Game {
     this.players = this.players.filter((p) => p.id !== id)
     if (this.host === id) this.host = this.players[0]?.id || 0
     this.state.pings = this.state.pings.filter((x) => x.id !== id)
-    this.echoes.length = Math.min(this.echoes.length, Math.max(0, this.players.length - 1))
+    if (!this.map.l.outdoor)
+      this.echoes.length = Math.min(this.echoes.length, Math.max(0, this.players.length - 1))
     if (this.players.length && this.state.waiting) advance(this)
     this.finishFloor()
   }
@@ -729,7 +733,7 @@ export class Game {
       ? []
       : this.players.filter((p) => live(p) && !p.immune).sort((a, b) => len(e, a) - len(e, b))
     // 复活保护、首次安全读题仍有效。警报冷却只拦截远处声源，不遮挡眼前的目标。
-    if (this.map.episode === 1 && dazzle(this, others)) {
+    if ((this.map.l.actor ?? this.map.episode) === 1 && dazzle(this, others)) {
       depart(this)
       flee(this)
     }

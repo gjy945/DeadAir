@@ -1,3 +1,4 @@
+import { roadAt } from './villas.js'
 import { escapeHint, shortcut } from './escape.js'
 import { lineCaption } from './relay.js'
 import { reason, recording, waveform } from './story.js'
@@ -35,6 +36,7 @@ function background(map, z, full) {
   g.fillStyle = palette.paper
   for (const a of map.paths) {
     if (a.i < x0 || a.i >= x0 + w || a.j < y0 || a.j >= y0 + h || !belongs(a.i, a.j)) continue
+    if (map.l.outdoor) g.fillStyle = roadAt(a, CELL) ? '#a69882' : '#d8d8bc'
     g.fillRect((a.i - x0) * u, (a.j - y0) * u, u, u)
   }
   for (const a of map.obstacles) {
@@ -98,7 +100,7 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
   const area = map.zones[current],
     way = area?.next || (!area && map.gates[0])
   const r = full ? 13 : Math.max(14, Math.min(25, u * 0.64))
-  if (full) {
+  if (full && !map.l.outdoor) {
     for (const z of map.zones) {
       const k = z.no
       g.fillStyle = k > stage ? '#475044da' : k === stage ? '#db983e63' : '#375b536a'
@@ -292,7 +294,7 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
         .join('')
   return (
     '<div class="filemark">市话局　／　' +
-    pad(map.idx + 1) +
+    pad(map.l.outdoor ? map.l.layer.number : map.idx + 1) +
     '-' +
     pad(current + 2) +
     '</div>' +

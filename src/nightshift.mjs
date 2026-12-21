@@ -1,3 +1,5 @@
+import { tune, streetTick } from './suburb.mjs'
+import { relayOrder } from '../public/suburb.js'
 import { len, sight, clear } from '../public/levels.js'
 import { sideHint } from '../public/nightshift.js'
 import { rememberTarget } from './search.mjs'
@@ -63,6 +65,7 @@ function assistShift(g, dt) {
   }
 }
 export function tickShift(g, dt) {
+  if (g.map.episode === 12) return streetTick(g)
   assistShift(g, dt)
   const s = g.state,
     t = g.time
@@ -94,6 +97,7 @@ function disturb(g, p) {
   }
 }
 export function useShift(g, p, o) {
+  if (g.map.episode === 12) return tune(g, p, o)
   const { map, state: s } = g,
     n = o.n
   const hint = () => g.say(sideHint(map, s), 'click', p.id)
@@ -162,13 +166,19 @@ export function restoreShift(g, save) {
     nonce < 0 ||
     nonce > 0xffffffff ||
     !Array.isArray(done) ||
-    done.length > 5 ||
-    done.some((n) => !Number.isInteger(n) || n < 1 || n > 5) ||
+    done.length > (save.level === 12 ? 8 : 5) ||
+    done.some((n) => !Number.isInteger(n) || n < 1 || n > (save.level === 12 ? 11 : 5)) ||
     new Set(done).size !== done.length
   )
     return
   const s = g.state
-  if (save.level === 10) {
+  if (save.level === 12) {
+    const order = relayOrder(nonce)
+    if (done.some((n, i) => n !== order[i])) return
+    g.reseed(nonce)
+    s.open = done.length === order.length
+    if (done.length) s.anchor = g.map.items.find((o) => o.n === done.at(-1)).id
+  } else if (save.level === 10) {
     let cells = 0,
       crates = 0
     for (const n of done) {

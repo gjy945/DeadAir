@@ -1,3 +1,6 @@
+import { estateCollision } from './estate-plan.js'
+import { villaSpace, upper, floorY } from './villas.js'
+import { suburb } from './suburb.js'
 import { warehouseBridge } from './strata.js'
 import { layeredPath } from './strata-path.js'
 import { passage, bodyFits, bodyRadius } from './pursuit-space.js'
@@ -347,7 +350,7 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export const episodes = [...levels, ...nightshift]
+export const episodes = [...levels, ...nightshift, suburb]
 export const campaign = buildRoute(episodes)
 export function layout(episode) {
   const l = episodes[episode],
@@ -403,7 +406,9 @@ export function layout(episode) {
     const top = tops.get(j * w + i)
     return top ? top(x - center(i), z - center(j)) : 0
   }
+  let estate
   const collision = (x, z, feet = 0) => {
+    if (estate?.(x, z, feet)) return true
     const i = tile(x),
       j = tile(z),
       s = at(i, j)
@@ -415,12 +420,14 @@ export function layout(episode) {
         return Math.abs(car.x - x) < 2.404 && Math.abs(car.z - z) < 1.017
       }
     }
+    if (l.outdoor && feet >= floorY - 0.18 && s !== '#') return false
     if (!solid(s)) return false
     const dx = Math.abs(x - center(i)),
       dz = Math.abs(z - center(j))
     const item = furnishing[j * w + i]
     if (feet > 0 && tops.has(j * w + i)) return support(x, z) > feet + 1e-5
     if (item) return limits(item, dx, dz)
+    if (s === 'P' && l.outdoor) return Math.hypot(dx, dz) < 0.19
     if (s === 'P') return Math.max(dx, dz) < (idx === 3 ? 0.525 : 0.635)
     if (s === 'T') return dx < 1.12 && dz < 0.63
     if (s === 'O') return idx === 2 && i < core.w - 1 ? dx < 1.23 && dz < 1.24 : Math.hypot(dx, dz) < 1.16
@@ -436,6 +443,12 @@ export function layout(episode) {
   }
   // 落脚函数用 Infinity 标志靠背与桌上杂物不可踩踏，视线只被这些物件的实际高度遮住。
   const occludes = (x, z, y) => {
+    if (estate) {
+      if (estate(x, z, y, 0.01)) return true
+      const marker = at(tile(x), tile(z))
+      if (marker === '#') return true
+      if (!solid(marker) || (y > floorY && marker !== 'P')) return false
+    }
     if (!collision(x, z)) return false
     const cell = tile(z) * w + tile(x)
     if (!tops.has(cell)) return true
@@ -458,7 +471,9 @@ export function layout(episode) {
       if (solid(s)) {
         blocked[j * w + i] = 1
         if (s !== '#') {
-          furnishing[j * w + i] = fixture(episode === 11 ? 0 : idx, s, i, j)
+          furnishing[j * w + i] = l.outdoor
+            ? { T: 'sofa', R: 'library', O: 'clock' }[s]
+            : fixture(episode === 11 ? 0 : idx, s, i, j)
           const top = furnitureTop(furnishing[j * w + i], s, at, i, j, idx, core, () => stage)
           if (top) tops.set(j * w + i, top)
           obstacles.push({ ...p, s })
@@ -469,7 +484,8 @@ export function layout(episode) {
       const zone = district(i, j)
       if (zone) zone.paths.push(p)
       if (s === 'S') spawn = p
-      if (!'12345DXHGJ'.includes(s)) continue
+      if (!(l.outdoor ? '123456789abX' : '12345DXHGJ').includes(s)) continue
+      const n = l.outdoor ? parseInt(s, 16) || 0 : Number(s) || 0
       const dir = dirs.find(([a, b]) => at(i + a, j + b) === '#')
       const [a, b] = dir || [0, -1],
         id = items.length
@@ -489,16 +505,25 @@ export function layout(episode) {
         {
           D: '遗失录音',
           G: '值班电梯',
-          X: l.type === 'shift' ? '北门' : idx === 8 ? '返回舞台' : idx === 0 ? '切出点' : '安全出口',
+          X: l.outdoor
+            ? '穿过篱笆'
+            : l.type === 'shift'
+              ? '北门'
+              : idx === 8
+                ? '返回舞台'
+                : idx === 0
+                  ? '切出点'
+                  : '安全出口',
           H: '铁柜',
-        }[s] || l.labels[Number(s) - 1]
+        }[s] || l.labels[n - 1]
       const obj = {
         ...p,
         id,
         kind,
         label,
         s,
-        n: Number(s) || 0,
+        n,
+        ...(l.outdoor && upper(n) ? { baseY: floorY } : {}),
         free: !dir,
         rot: Math.atan2(-a, -b),
         x: p.x + a * (dir ? 1.18 : 0.85),
@@ -513,7 +538,12 @@ export function layout(episode) {
       if (s === 'G') hub = obj
       if (s === 'X') exit = obj
     }
-  let space
+  let space = l.outdoor ? villaSpace(center) : null
+  if (l.outdoor) {
+    estate = estateCollision({ w, h, obstacles, items, at }, center, CELL)
+    const fits = space.fits
+    space.fits = (x, z, y, r, height = 1.81) => !estate(x, z, y, height, r) && fits(x, z, y, r, height)
+  }
   if (episode === 10) {
     space = warehouseBridge(center, roomHeight[idx])
     const deck = space.slabs[1]
@@ -612,7 +642,10 @@ export function clear(map, a, b) {
   for (let i = 1; i < count; i++) {
     const x = a.x + ((b.x - a.x) * i) / count,
       z = a.z + ((b.z - a.z) * i) / count
-    if (map.collision(x, z, Math.max(a.baseY || 0, b.baseY || 0))) return false
+    if (map.l?.outdoor) {
+      const y = 1.1 + elevation(a) * (1 - i / count) + (elevation(b) * i) / count
+      if (map.occludes(x, z, y)) return false
+    } else if (map.collision(x, z, Math.max(a.baseY || 0, b.baseY || 0))) return false
   }
   return true
 }

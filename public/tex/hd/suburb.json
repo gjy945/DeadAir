@@ -1,0 +1,332 @@
+{
+  "chinese_cabinet": {
+    "authors": [
+      "Kirill Sannikov"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/chinese_cabinet",
+    "files": {
+      "models/chinese_cabinet.glb": "366faf8bdd075673ba3b6b6b4bccef855787dffad877fb29f6382af4bfe33244"
+    }
+  },
+  "chinese_console_table": {
+    "authors": [
+      "Kirill Sannikov"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/chinese_console_table",
+    "files": {
+      "models/chinese_console_table.glb": "2247d5b7aae9ec2cafb8e2ece81a0c3e00d8c09e1d18989667948a4feac89b8e"
+    }
+  },
+  "chinese_tea_table": {
+    "authors": [
+      "Kirill Sannikov"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/chinese_tea_table",
+    "files": {
+      "models/chinese_tea_table.glb": "19651d870e9c4b7ea1efc7c0e1bd62968af4891f94babf127d08f52f90a5490c"
+    }
+  },
+  "desk_lamp_arm_01": {
+    "authors": [
+      "Yann Kervran",
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+    "files": {
+      "models/desk_lamp_arm_01.glb": "9d51133499821724a6a65c7ff7c5ec4e933dc0d148ba0473ddb7578d23fcc549"
+    }
+  },
+  "dry_branches_medium_01": {
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/dry_branches_medium_01",
+    "files": {
+      "models/dry_branches_medium_01.glb": "9ad8c2ff044f46d0bef01cbcc87509350167fd2ddd908cc12e81d0af0544dc09"
+    }
+  },
+  "fire_hydrant": {
+    "authors": [
+      "Gonçalo Felício"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/fire_hydrant",
+    "files": {
+      "models/fire_hydrant.glb": "472059e330098f2be3f86fdf3eff7be1bd6e0b974a43e0080579b2879f7125fc"
+    }
+  },
+  "garden_hose_wall_mounted_01": {
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/garden_hose_wall_mounted_01",
+    "files": {
+      "models/garden_hose_wall_mounted_01.glb": "72ff8c80f7bc9752b807fb2064f317bd32f0b4c545b8e3f6346318c9cf7b0aa3"
+    }
+  },
+  "grass_medium_01": {
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/grass_medium_01",
+    "files": {
+      "models/grass_medium_01.glb": "28302c0658c9eb0a45566863b0c558890bf375720c9c4ff77e8094f15c2517cf"
+    }
+  },
+  "hanging_picture_frame_01": {
+    "authors": [
+      "James Ray Cock"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/hanging_picture_frame_01",
+    "files": {
+      "models/hanging_picture_frame_01.glb": "907315a1984a0b029310803c0aa024461f7f7e68e8e6538cbe435de3170b4662"
+    }
+  },
+  "tree_small_02": {
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/tree_small_02",
+    "files": {
+      "models/lod/tree_small_02.glb": "3bb6c0e2566e2dffc9b58805a6f85d755f1fe7fd7b6f87811def5755260caddb",
+      "models/tree_small_02.glb": "25625a85808421eceba8433fd554c44d88f049526d9d0a7a9d64f82d22add9e7"
+    }
+  },
+  "metal_trash_can": {
+    "authors": [
+      "GurJas Studios"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/metal_trash_can",
+    "files": {
+      "models/metal_trash_can.glb": "a8e1fa4f2daf1f6cccffbd5b376f1fe03e7e1fd78b5fe470d4da8379dd1d341b"
+    }
+  },
+  "modular_metal_gutter": {
+    "authors": [
+      "Maxim Domnin"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/modular_metal_gutter",
+    "files": {
+      "models/modular_metal_gutter.glb": "f0faf0a2cdef1260db7fcbe105b9d565c215da82c0bc9af59151d6edc26e3ad2"
+    }
+  },
+  "old_bed_frame": {
+    "authors": [
+      "Luca B"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/old_bed_frame",
+    "files": {
+      "models/old_bed_frame.glb": "82042f0e907a4ce4dbdb77b2875cae2be0fbf16f2f0f20e91d0f064f90fd66af"
+    }
+  },
+  "painted_wooden_bench": {
+    "authors": [
+      "Kirill Sannikov"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/painted_wooden_bench",
+    "files": {
+      "models/painted_wooden_bench.glb": "687e6a81ad7898602bf9ce33aaa53ed406d2f01b686a6de550e83936c379d7a0"
+    }
+  },
+  "planter_pot_clay": {
+    "authors": [
+      "Amal Kumar"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/planter_pot_clay",
+    "files": {
+      "models/planter_pot_clay.glb": "cb153d874d7b78b17b31300f88a8190c6ab9ea8336df536ca6a4e5175074c616"
+    }
+  },
+  "plastic_thermos": {
+    "authors": [
+      "PierreB3D"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/plastic_thermos",
+    "files": {
+      "models/plastic_thermos.glb": "bd1feef04667020ae1d46fa7faec22c523aaf9f1682fc206feb9c8408d579741"
+    }
+  },
+  "shrub_02": {
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/shrub_02",
+    "files": {
+      "models/shrub_02.glb": "0feccb835e305ca7839764dff7d187a45284d24329267e70f96ac7a52d831c78"
+    }
+  },
+  "standing_picture_frame_02": {
+    "authors": [
+      "James Ray Cock"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/standing_picture_frame_02",
+    "files": {
+      "models/standing_picture_frame_02.glb": "a6aa3044c8605bac2027a3505ba1ed63c44d0bfeb1673fbfd3f31febbc873fb3"
+    }
+  },
+  "street_lamp_01": {
+    "authors": [
+      "Josh Dean"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/street_lamp_01",
+    "files": {
+      "models/street_lamp_01.glb": "2822b4d1d7177df87ff9ee8f3b0fb1b991a493131b8146c7bad4e0fe6ee4766e"
+    }
+  },
+  "street_lamp_02": {
+    "authors": [
+      "Josh Dean"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/street_lamp_02",
+    "files": {
+      "models/street_lamp_02.glb": "7c60cf0e5782aab377318fda41455ad874fcf96ccffb7bbbb30ee488bfb3f782"
+    }
+  },
+  "television_02": {
+    "authors": [
+      "Benny Weimer"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/television_02",
+    "files": {
+      "models/television_02.glb": "44bdd27067ac87d5546723fa6946a37444f7b6602d0a770d1475cb08c8e8aa28"
+    }
+  },
+  "trashbag": {
+    "authors": [
+      "Benny Weimer"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/trashbag",
+    "files": {
+      "models/trashbag.glb": "20267d632c34ba0e1005630cdf0683d34497570f65e0325fcee94df7ce42708c"
+    }
+  },
+  "vintage_cabinet_01": {
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/vintage_cabinet_01",
+    "files": {
+      "models/vintage_cabinet_01.glb": "4487248d8205d46752b4143eae1d044d56eb9a265461db85018c7b65f1f39c22"
+    }
+  },
+  "wooden_picnic_table": {
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/wooden_picnic_table",
+    "files": {
+      "models/wooden_picnic_table.glb": "4da03663146b243e385683eb05916de546f7a996aa9b46e87e1860fbdb278af2"
+    }
+  },
+  "asphalt_02": {
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/asphalt_02",
+    "files": {
+      "tex/hd/asphalt_02-arm.jpg": "ed70e88640e4ed51cf1c3e57cb20db26983599b20b867c2526439e3a2c849fea",
+      "tex/hd/asphalt_02-height.jpg": "943f254ed5e1504131547b35afe3798771cdda33842b7fdc6c0288b8312a44b0",
+      "tex/hd/asphalt_02-n.jpg": "ffe49db71a0fd34c1e259625df66a302a237597d6ef655307987ec4e45bc6f21",
+      "tex/hd/asphalt_02.jpg": "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c"
+    }
+  },
+  "wasteland_clouds_puresky": {
+    "authors": [
+      "Jarod Guest",
+      "Sergej Majboroda"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/wasteland_clouds_puresky",
+    "files": {
+      "tex/hd/clouds.hdr": "c9be5b722797528f2deae5969d6af061e75fca912675bcb11d467de5eea427c6"
+    }
+  },
+  "concrete_pavement_02": {
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/concrete_pavement_02",
+    "files": {
+      "tex/hd/concrete_pavement_02-arm.jpg": "31db270fb5f33732bd2099086c292f30d891485cb18505a0780f93812e608f24",
+      "tex/hd/concrete_pavement_02-height.jpg": "1cd3a62c7301db8b679ccc166572ece298b8d4685642bdffc45ddfb516e066e7",
+      "tex/hd/concrete_pavement_02-n.jpg": "5bd05a222f82cceb6001847dcdf3b75b623ddb38b9cd00acbf4663299553c366",
+      "tex/hd/concrete_pavement_02.jpg": "a634f169ef1bb928585340f7feac69375b2bbbdfc0448e316dbaebe03bd5bf89"
+    }
+  },
+  "grass_ground": {
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/grass_ground",
+    "files": {
+      "tex/hd/grass_ground-arm.jpg": "79554d3cb2c1cbf4351960e16bc6bba004fa3112d256ff1b500ac994694b5673",
+      "tex/hd/grass_ground-height.jpg": "7871dd774df740647f16341196f60b6680c69f8073046ae9129f4a319685f2db",
+      "tex/hd/grass_ground-n.jpg": "effa95c06af273c974476d9a74a234668a1c9292f60fffb4fa40348d638ee7f3",
+      "tex/hd/grass_ground.jpg": "4272bddc71a7fa659d1deeb13a9df8c42e68a5ac8cde7523187e4a081e028258"
+    }
+  },
+  "grey_roof_tiles_02": {
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/grey_roof_tiles_02",
+    "files": {
+      "tex/hd/grey_roof_tiles_02-arm.jpg": "cdafc65c4cee9ca999090f2a433ed28846cf3ca625bdc26435fe807b9c15b966",
+      "tex/hd/grey_roof_tiles_02-height.jpg": "04d25367f9af5e0e5a86e8dd845533fc28b862dd2768d255408c421884d9f152",
+      "tex/hd/grey_roof_tiles_02-n.jpg": "95136d3c44c314838f3b62961986b64cdacfb54b6646302b1dab671eaefa5cca",
+      "tex/hd/grey_roof_tiles_02.jpg": "6a95a3d95a8d8b96f02caf9639f5ceaa814d0faae96f351d1e594b4d4feeb6d7"
+    }
+  },
+  "qwantani_moonrise_puresky": {
+    "authors": [
+      "Greg Zaal",
+      "Jarod Guest"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/qwantani_moonrise_puresky",
+    "files": {
+      "tex/hd/moon.hdr": "810443e6c76c60505e389ce52f29096d6d574251e29c1ae95de1b1972f2998d8"
+    }
+  },
+  "white_plaster_rough_01": {
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/white_plaster_rough_01",
+    "files": {
+      "tex/hd/white_plaster_rough_01-arm.jpg": "6e1cf382b9793cb7b9479a7f6271671dee3dfd1e49063e10cf2ca5840bd02284",
+      "tex/hd/white_plaster_rough_01-height.jpg": "7215253c870d494123e4b8e5bfcf3283a035888fa80f22925416848412cbda61",
+      "tex/hd/white_plaster_rough_01-n.jpg": "af92612ba58e9d18cd222fc7d13f84b53851444c2e18c671c16016cd9e4a265a",
+      "tex/hd/white_plaster_rough_01.jpg": "194545715b5c03e8715cbedf2f3ae9de164789ad7eb6c7a74a640f6483b0a89d"
+    }
+  }
+}

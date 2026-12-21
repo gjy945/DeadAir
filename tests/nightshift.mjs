@@ -13,7 +13,7 @@ const browser = await chromium.launch({ executablePath: chrome, args: rendererFl
 const dir = process.env.SHOT_DIR || '.work/shift'
 await mkdir(dir, { recursive: true })
 try {
-  for (const level of [10, 11]) {
+  for (const level of process.env.SUBURB ? [12] : [10, 11]) {
     const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
     const errors = []
     p.on('pageerror', (e) => {
@@ -95,6 +95,24 @@ try {
       await p.screenshot({ path: dir + '/' + level + '-' + o.s + '.jpg', quality: 93 })
       await p.keyboard.press('f')
       await delay(690)
+    }
+    if (level === 12) {
+      await use(1)
+      assert.deepEqual(g.state.done, [1])
+      if (guest) {
+        await use(2 + (g.state.nonce & 1), guest)
+        assert.deepEqual(g.state.done, [1])
+        await use(2 + (g.state.nonce & 1))
+        assert.equal(g.state.done.length, 2)
+        await guest.close()
+      }
+      assert.equal(g.map.l.layer.number, 9)
+      const record = await p.evaluate(() => JSON.parse(localStorage.getItem('da.record')))
+      assert.equal(record.save.level, 4)
+      assert.deepEqual(errors, [])
+      await p.close()
+      console.log('郊区独立进场、开图、电台交互与存档隔离通过')
+      continue
     }
     if (level === 10) {
       for (const n of [1, 2, 3].filter((n) => n !== g.state.empty)) await use(n)

@@ -385,7 +385,7 @@ function sideTapes() {
     '支线录像',
     '<div class="chapterList">' +
       episodes
-        .slice(10, 12)
+        .slice(10)
         .map((l, i) =>
           action(
             10 + i,
@@ -650,7 +650,7 @@ function online() {
       )
       .join('') +
     episodes
-      .slice(10, 12)
+      .slice(10)
       .map((l, i) => '<option value="' + (10 + i) + '">独立录像　' + l.title + '</option>')
       .join('')
   sheet(
@@ -1040,9 +1040,11 @@ function ending() {
       'END OF TAPE',
       c.title,
       '<p>' +
-        (state.level === 10
-          ? '门外停着那辆末班货车。驾驶室里，签收单还没干。'
-          : '窗帘全都落下了。楼下的玻璃里，你看见自己还在四楼。') +
+        (state.level === 12
+          ? '篱笆外的麦子还没熟。远处有台收割机，正朝你开来。'
+          : state.level === 10
+            ? '门外停着那辆末班货车。驾驶室里，签收单还没干。'
+            : '窗帘全都落下了。楼下的玻璃里，你看见自己还在四楼。') +
         '</p>' +
         acts(action('home', '收起录像')),
       () => home(),

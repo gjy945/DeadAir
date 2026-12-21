@@ -1,3 +1,4 @@
+import { valleyFog } from './valley-fog.js'
 import * as T from './vendor/three.module.min.js'
 
 // 三维场景先输出一张带深度的影像。按反投影后的米制深度采样附近遮挡，
@@ -58,6 +59,7 @@ uniform float blackout,echoGhost,sonar,focus,reveal,strain,seam,rewind;
 uniform int taps;
 uniform bool lobby;
 float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+${valleyFog}
 vec3 reconstruct(vec2 coord){
   float z=texture2D(zBuffer,coord).x;
   float distance=clipNear*clipFar/(clipFar-z*(clipFar-clipNear));
@@ -193,6 +195,7 @@ void main(){
     value+=clamp(detail,-.084,.084)*(lobby?.17:.21);
   }
   value=contact(uv,value);
+  if(valley)value=marchFog(reconstruct(uv),value);
   vec3 halo=texture2D(bloom,uv).rgb*.14;
   vec2 dir=vec2(1.,0.);
   for(int i=0;i<12;i++){
@@ -308,6 +311,13 @@ export class Optics {
       depthWrite: true,
     })
     const u = (this.u = {
+      valley: { value: false },
+      lensToWorld: { value: new T.Matrix4() },
+      hazeLights: { value: Array.from({ length: 5 }, () => new T.Vector4()) },
+      hazeTints: { value: Array.from({ length: 5 }, () => new T.Color()) },
+      hazeNoise: { value: null },
+      hazeMap: { value: null },
+      townSize: { value: new T.Vector2() },
       frame: { value: this.target.texture },
       zBuffer: { value: this.target.depthTexture },
       metered: { value: this.history[0].texture },
@@ -343,7 +353,7 @@ export class Optics {
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
   }
   render(renderer, scene, cam, quality, t, opt = {}, motion = {}) {
-    if (quality < 0.8 && !motion.dark && !motion.seam && !motion.intensity) {
+    if (!scene.userData.valley && quality < 0.8 && !motion.dark && !motion.seam && !motion.intensity) {
       renderer.render(scene, cam)
       return
     }
@@ -357,6 +367,7 @@ export class Optics {
     u.frustum.value.set(hy * cam.aspect, hy)
     u.clipNear.value = cam.near
     u.clipFar.value = cam.far
+    u.valley.value = !!scene.userData.valley
     u.clock.value = t
     u.lobby.value = !!scene.userData.lobby
     u.echoGhost.value = motion.echo || 0
@@ -395,6 +406,7 @@ export class Optics {
       renderer.autoClear = auto
       scene.background = background
     } else renderer.render(scene, cam)
+    if (u.valley.value) u.lensToWorld.value.copy(cam.matrixWorld)
     if (u.tape.value && !motion.dark) {
       const dt = t - this.lastMeter
       u.elapsed.value = dt >= 0 && dt < 0.5 && opt.flicker !== false ? dt : 8

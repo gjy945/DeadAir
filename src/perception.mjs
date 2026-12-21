@@ -1,4 +1,7 @@
-import { len, sight } from '../public/levels.js'
+import { indoors } from '../public/villas.js'
+import { fogPulse } from '../public/valley-fog.js'
+import { streetLit } from '../public/suburb.js'
+import { CELL, len, sight } from '../public/levels.js'
 import { elevation } from '../public/landing.js'
 
 // 视线从眼睛投至头、胸，不用脚下可走性来判断。门、墙、车体和高柜始终挡光。
@@ -36,6 +39,11 @@ export function senses(g, p) {
   if (Math.cos(towards(e, p) - e.yaw) < cosines[idx]) return false
   const following = e.pursuing === p.id && !g.brain.heard
   const ranges = [16, 20, 20, 23, 16, lit ? 25 : 3.1, lit ? 26 : 7, 3.45, 12, 0]
+  if (g.map.episode === 12) {
+    const range = lit ? 27 : streetLit(p, g.state, g.time, CELL) ? 22 : following ? 14 : p.low ? 3.1 : 7
+    const fog = !indoors(p, CELL) ? fogPulse(p.x, p.z, g.time) : 0
+    return d <= range * (1 - 0.47 * fog) && visible(g.map, e, p)
+  }
   if (d > ranges[idx] + (following ? 2 : 0)) return false
   if (idx === 2 && d > 2.1 && p.gait !== 3 && !p.lift && !following) return false
   if (idx === 8 && d >= 2 && sight(p, e) > 0.927 && !following) return false

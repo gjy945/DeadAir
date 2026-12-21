@@ -29,7 +29,7 @@ const box = (o) => new T.Box3().setFromObject(o, true)
 const loader = new GLTFLoader()
 
 export async function loadCast(map) {
-  const id = map.episode ?? map.idx
+  const id = map.l?.actor ?? map.episode ?? map.idx
   const names = ['suit', 'arms', roles[id]]
   if (id === 8) names.push('mask')
   const entries = await Promise.all(
@@ -118,7 +118,7 @@ function articulation(bones) {
 }
 
 export function importedEnemy(map, variant = 0) {
-  const id = map.episode ?? map.idx,
+  const id = map.l?.actor ?? map.episode ?? map.idx,
     role = roles[id],
     gl = map.cast[role]
   const root = new T.Group(),

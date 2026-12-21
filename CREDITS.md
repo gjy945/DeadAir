@@ -244,3 +244,43 @@ Level 37 窗外树冠使用 Sergej Majboroda 的 [Autumn Park](https://polyhaven
 ### 压花墙纸
 
 ShareTextures 的 M.Tolga Arslan 按 CC0 提供 [Wallpaper 6](https://www.sharetextures.com/textures/wall/wallpaper-6) 和 [Wallpaper 10](https://www.sharetextures.com/textures/wall/wallpaper-10)。分别用于黄厅与旅馆。保留原 2K 漫反射、镜面反射、法线和位移 JPEG，运行时分离花纹和底纸，按灯光与受潮程度着色。素材清单和下载地址见 [sources.json](public/tex/trim/sources.json)。
+
+## Level 9 · 郊区
+
+层级设定取自 Stretchsterz 的 [Level 9](https://backrooms-wiki.wikidot.com/level-9) 和 xuziqi 的[中文译文](https://backrooms-wiki-cn.wikidot.com/level-9)，按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 改编。采用午夜住宅区、无标线湿路、重复住宅、断电室内、浓雾与猎犬的设定。苗圃路网、双屋辨灯、携带电台和母带发报是本作的玩法。未使用条目配图。
+
+配乐 [Last House on the Left](https://opengameart.org/content/last-house-on-the-left) 由 Tsorthan Grove 创作，CC0。完整曲目转码为离线 MP3，校验值见 `public/audio/bonus-sources.txt`。
+
+下列素材由 [Poly Haven](https://polyhaven.com/license) 按 CC0 许可提供。模型嵌入贴图后打包为 GLB，小树另外使用 gltfpack 生成近、远两份网格。路面、草地、混凝土、瓦和灰泥使用 2K 原图。夜空与云层使用两份独立的 2K HDR 全景。HDRLoader 来自 Three.js，沿用 MIT 许可。
+
+- [chinese_cabinet](https://polyhaven.com/a/chinese_cabinet) — Kirill Sannikov
+- [chinese_console_table](https://polyhaven.com/a/chinese_console_table) — Kirill Sannikov
+- [chinese_tea_table](https://polyhaven.com/a/chinese_tea_table) — Kirill Sannikov
+- [desk_lamp_arm_01](https://polyhaven.com/a/desk_lamp_arm_01) — Yann Kervran、Kuutti Siitonen
+- [dry_branches_medium_01](https://polyhaven.com/a/dry_branches_medium_01) — Rico Cilliers
+- [fire_hydrant](https://polyhaven.com/a/fire_hydrant) — Gonçalo Felício
+- [garden_hose_wall_mounted_01](https://polyhaven.com/a/garden_hose_wall_mounted_01) — Kuutti Siitonen
+- [grass_medium_01](https://polyhaven.com/a/grass_medium_01) — Rob Tuytel、Rico Cilliers
+- [hanging_picture_frame_01](https://polyhaven.com/a/hanging_picture_frame_01) — James Ray Cock
+- [tree_small_02](https://polyhaven.com/a/tree_small_02) — Rico Cilliers
+- [metal_trash_can](https://polyhaven.com/a/metal_trash_can) — GurJas Studios
+- [modular_metal_gutter](https://polyhaven.com/a/modular_metal_gutter) — Maxim Domnin
+- [old_bed_frame](https://polyhaven.com/a/old_bed_frame) — Luca B
+- [painted_wooden_bench](https://polyhaven.com/a/painted_wooden_bench) — Kirill Sannikov
+- [planter_pot_clay](https://polyhaven.com/a/planter_pot_clay) — Amal Kumar
+- [plastic_thermos](https://polyhaven.com/a/plastic_thermos) — PierreB3D
+- [shrub_02](https://polyhaven.com/a/shrub_02) — Rico Cilliers
+- [standing_picture_frame_02](https://polyhaven.com/a/standing_picture_frame_02) — James Ray Cock
+- [street_lamp_01](https://polyhaven.com/a/street_lamp_01) — Josh Dean
+- [street_lamp_02](https://polyhaven.com/a/street_lamp_02) — Josh Dean
+- [television_02](https://polyhaven.com/a/television_02) — Benny Weimer
+- [trashbag](https://polyhaven.com/a/trashbag) — Benny Weimer
+- [vintage_cabinet_01](https://polyhaven.com/a/vintage_cabinet_01) — Rico Cilliers
+- [wooden_picnic_table](https://polyhaven.com/a/wooden_picnic_table) — Ulan Cabanilla
+- [asphalt_02](https://polyhaven.com/a/asphalt_02) — Rob Tuytel
+- [wasteland_clouds_puresky](https://polyhaven.com/a/wasteland_clouds_puresky) — Jarod Guest、Sergej Majboroda
+- [concrete_pavement_02](https://polyhaven.com/a/concrete_pavement_02) — Charlotte Baglioni
+- [grass_ground](https://polyhaven.com/a/grass_ground) — Charlotte Baglioni
+- [grey_roof_tiles_02](https://polyhaven.com/a/grey_roof_tiles_02) — Rob Tuytel
+- [qwantani_moonrise_puresky](https://polyhaven.com/a/qwantani_moonrise_puresky) — Greg Zaal、Jarod Guest
+- [white_plaster_rough_01](https://polyhaven.com/a/white_plaster_rough_01) — Rob Tuytel

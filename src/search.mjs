@@ -1,3 +1,4 @@
+import { roadAt } from '../public/villas.js'
 import { separation } from '../public/strata.js'
 import { bodyFits, passage } from '../public/pursuit-space.js'
 import { CELL, center, tile, clear, flood, len, point, path } from '../public/levels.js'
@@ -75,21 +76,33 @@ export function listen(g, others) {
   for (const p of others) {
     const loud = p.gait === 3 || p.lift > 0
     const range =
-      idx === 9
-        ? loud
-          ? 23
-          : p.gait === 2
-            ? 15
-            : 0
-        : idx === 2
+      g.map.episode === 12
+        ? roadAt(p, CELL)
           ? loud
-            ? 20
-            : 0
-          : loud
-            ? [17, 20, 20, 12, 16, 8, 18, 0, 5, 23][idx]
+            ? 26
             : p.gait === 2
-              ? [7, 7, 0, 0, 5, 0, 0, 0, 0, 15][idx]
+              ? 13
               : 0
+          : loud
+            ? 13
+            : p.gait === 2
+              ? 4
+              : 0
+        : idx === 9
+          ? loud
+            ? 23
+            : p.gait === 2
+              ? 15
+              : 0
+          : idx === 2
+            ? loud
+              ? 20
+              : 0
+            : loud
+              ? [17, 20, 20, 12, 16, 8, 18, 0, 5, 23][idx]
+              : p.gait === 2
+                ? [7, 7, 0, 0, 5, 0, 0, 0, 0, 15][idx]
+                : 0
     if (!range || len(e, p) > range || (idx === 2 && !clear(g.map, e, p))) continue
     const route = path(g.map, e, p, true)
     if (!route) continue

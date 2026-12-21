@@ -1,3 +1,4 @@
+import { callsigns } from '../public/cries.js'
 import { score, trackName } from '../public/score.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -8,9 +9,9 @@ const file = (name) => readFileSync(new URL(name, base))
 const list = (name) => readdirSync(new URL(name, base))
 const credits = file('../CREDITS.md').toString()
 const hash = (data) => createHash('sha256').update(data).digest('hex')
-test('30 个本地 GLB 均有实际网格、嵌入材质和出处，不会请求站外缓冲区', () => {
+test('54 个本地 GLB 均有实际网格、嵌入材质和出处，不会请求站外缓冲区', () => {
   const names = list('models').filter((n) => n.endsWith('.glb'))
-  assert.equal(names.length, 30)
+  assert.equal(names.length, 54)
   const hashes = new Set()
   for (const name of names) {
     assert.ok(credits.includes('https://polyhaven.com/a/' + name.slice(0, -4) + ')'), name)
@@ -63,7 +64,7 @@ test('28 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，
   for (const name of ['tex/porcelain.png', 'exchange.png']) assert.equal(file(name).readUInt32BE(0), 0x89504e47)
 })
 test('音乐、电话、值班录音和交互音效均已离线打包', () => {
-  assert.equal(score.length, 12)
+  assert.equal(score.length, 13)
   const songs = score.map((_, i) => file('audio/' + trackName(i) + '.mp3'))
   const sources = { ...JSON.parse(file('audio/sources.txt')), ...JSON.parse(file('audio/bonus-sources.txt')) }
   for (const [i, [, title]] of score.entries()) {
@@ -72,7 +73,7 @@ test('音乐、电话、值班录音和交互音效均已离线打包', () => {
     assert.ok(track.seconds >= 30 && track.offset === 0)
     assert.equal(hash(songs[i]), track.renderedSha256)
   }
-  assert.equal(new Set(songs.map(hash)).size, 12)
+  assert.equal(new Set(songs.map(hash)).size, 13)
   const files = list('audio').filter((f) => f.endsWith('.ogg'))
   assert.equal(files.length, 36)
   for (const f of files) assert.equal(file('audio/' + f).toString('latin1', 0, 4), 'OggS')
@@ -81,11 +82,11 @@ test('音乐、电话、值班录音和交互音效均已离线打包', () => {
   assert.equal(new Set(spoken.map((f) => hash(file('audio/' + f)))).size, 16)
   for (const name of ['long-note-two', 'the-hive']) assert.ok(file('audio/' + name + '.mp3').length > 8000000)
 })
-test('极高画质的 26 套原生 2K 材质都有颜色、法线、ARM 和高度图', () => {
+test('极高画质的 31 套原生 2K 材质都有颜色、法线、ARM 和高度图', () => {
   const names = list('tex/hd').filter((n) => n.endsWith('.jpg'))
-  assert.equal(names.length, 104)
+  assert.equal(names.length, 124)
   const keys = names.filter((n) => !/-arm\.jpg|-n\.jpg|-height\.jpg/.test(n))
-  assert.equal(keys.length, 26)
+  assert.equal(keys.length, 31)
   for (const key of keys) {
     const name = key.slice(0, -4)
     assert.ok(credits.includes('https://polyhaven.com/a/' + name + ')'))
@@ -107,7 +108,7 @@ test('极高画质的 26 套原生 2K 材质都有颜色、法线、ARM 和高�
 
 test('授权采样与曲目逐文件核验，十二种发现声各不相同', () => {
   const sources = { ...JSON.parse(file('audio/sources.txt')), ...JSON.parse(file('audio/bonus-sources.txt')) }
-  assert.equal(Object.keys(sources).length, 79)
+  assert.equal(Object.keys(sources).length, 80)
   const field = list('audio/field')
   assert.equal(field.length, 50)
   assert.deepEqual(
@@ -124,7 +125,7 @@ test('授权采样与曲目逐文件核验，十二种发现声各不相同', ()
     assert.match(s.sha256, /^[a-f0-9]{64}$/)
     assert.equal(hash(file('audio/' + s.file)), s.renderedSha256, s.file)
   }
-  assert.equal(new Set(score.map((_, i) => sources['cry' + i].renderedSha256)).size, 12)
+  assert.equal(new Set(callsigns.map((_, i) => sources['cry' + i].renderedSha256)).size, 12)
   for (const name of ['audio', 'soundscape', 'cries', 'afterimage', 'bench-view', 'footing'])
     assert.doesNotMatch(file(name + '.js').toString(), /createOscillator|createPeriodicWave/)
 })
@@ -157,4 +158,26 @@ test('两套压花墙纸、吸音板、地毯和五金的全部 26 张原始 JPE
   }
   assert.equal(all.size, 26)
   assert.deepEqual(all, new Set(list('tex/trim').filter((n) => n.endsWith('.jpg'))))
+})
+
+test('郊区的 24 款模型、树木远景、两幅实拍天空与地表贴图一致', () => {
+  const entries = Object.values(JSON.parse(file('tex/hd/suburb.json')))
+  assert.equal(entries.length, 31)
+  const names = new Set()
+  for (const entry of entries) {
+    assert.equal(entry.license, 'CC0-1.0')
+    assert.ok(credits.includes(entry.source) && entry.authors.length)
+    for (const [path, digest] of Object.entries(entry.files)) {
+      assert.equal(hash(file(path)), digest, path)
+      names.add(path)
+    }
+  }
+  assert.equal(names.size, 47)
+  for (const name of ['moon', 'clouds'])
+    assert.match(
+      file('tex/hd/' + name + '.hdr')
+        .subarray(0, 500)
+        .toString('ascii'),
+      /-Y 1024 \+X 2048/,
+    )
 })

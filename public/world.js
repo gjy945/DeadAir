@@ -1,4 +1,5 @@
 import { horizon } from './horizon.js'
+import { Exterior } from './exterior.js'
 import { catwalk } from './catwalk.js'
 import { stocks } from './film-stock.js'
 import { cycle, shortcut } from './escape.js'
@@ -183,7 +184,7 @@ export class World {
     this.rig.beam.image.setSize(beam, beam)
     this.rig.weight = 0
     this.pool?.configure(ultra, cinema)
-    const mirror = [2, 3, 4].includes(idx) || (cinema && [1, 5, 6, 8].includes(idx))
+    const mirror = this.map.l.outdoor || [2, 3, 4].includes(idx) || (cinema && [1, 5, 6, 8].includes(idx))
     if (!mirror) {
       this.rt?.dispose()
       this.rt = null
@@ -343,7 +344,7 @@ export class World {
       flicker: 0,
     }))
       u[k] = { value: v }
-    this.circuit = [1, 4, 5].includes(idx) ? new Security(this, from.id) : null
+    this.circuit = !map.l.outdoor && [1, 4, 5].includes(idx) ? new Security(this, from.id) : null
     this.theatre = idx === 8 ? theatre(this) : null
     this.traffic = idx === 3 ? traffic(this) : null
     this.parking = idx === 3 ? stranded(this) : null
@@ -351,9 +352,9 @@ export class World {
     this.pool = idx === 2 ? new PoolPass(this) : null
     this.rig = new LightingRig(this)
     this.configureReflections()
-    const furniture = (this.furniture = new Furniture(this))
+    const furniture = (this.furniture = map.l.outdoor ? null : new Furniture(this))
     this.bridge = map.episode === 10 ? catwalk(this) : null
-    this.stream = new Stream(this)
+    this.stream = map.l.outdoor ? new Exterior(this) : new Stream(this)
     this.stream.update(from, 0, map.getStage(), true)
     this.aftermath = aftermath(scene, map, u)
     this.stock = furnish(scene, map, false, lantern.scene)
@@ -406,10 +407,10 @@ export class World {
     this.camera.rotation.set(0, 0, 0, 'YXZ')
     matchOutput(scene)
     if (idx !== 9) this.near = new NearField(this, this.localBody.getObjectByName('local-equipment'))
-    await Promise.all([this.stream.warm(from), furniture.ready, this.near?.quality(loadedHD)])
+    await Promise.all([this.stream.warm(from), furniture?.ready, this.near?.quality(loadedHD)])
     if (ticket !== this.ticket || scene !== this.scene) return
-    furniture.update(from)
-    {
+    furniture?.update(from)
+    if (!map.l.outdoor) {
       // 每层只采样一次实景，柜门、护目镜与搪瓷等按粗糙度取预过滤反射。
       const probe = (this.probe = new T.WebGLCubeRenderTarget(this.cinema ? 256 : 64, {
         generateMipmaps: true,
@@ -425,7 +426,7 @@ export class World {
     if (loadedHD !== this.ultra)
       await Promise.all([this.replaceSurfaces(this.ultra), this.near?.quality(this.ultra)])
     this.renderer.compile(scene, this.camera)
-    furniture.primeGlass(this.camera, this.torch)
+    furniture?.primeGlass(this.camera, this.torch)
     if (idx !== 9) {
       this.torch.visible = true
       this.renderer.compile(scene, this.camera)
@@ -754,6 +755,7 @@ export class World {
     if (amount > 0)
       u.sceneLight.value *= 1 - amount * [0.36, 0.49, 0.17, 0.36, 0.49, 0.44, 0.31, 0.41, 0.52, 0.1][map.idx]
     this.rig.update(p, lead, t, dt, options)
+    this.stream.frame?.(p, state.s, t)
     this.circuit?.update(p, t, dt, options)
     this.near?.update(p, dt)
     if (this.rt && options.quality >= 0.8) {

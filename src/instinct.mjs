@@ -154,7 +154,7 @@ export function strategy(g, others, seen, dt) {
     }
     return play('lure', len(e, decoy) > 0.68 ? 1.08 : 0, 'walk')
   }
-  if (map.l.type === 'shift') {
+  if (map.l.type === 'shift' && map.l.actor !== 1) {
     plan.catch = d < (contact || 0.86) && canReach
     return play(map.episode === 10 ? 'charge' : 'stalk', chase ? 1.23 : 1)
   }

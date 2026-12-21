@@ -13,6 +13,10 @@ const get = async (url, ...args) =>
     })
   ).stdout
 const hd = process.argv.includes('--ultra')
+if (hd)
+  names.push(
+    ...'asphalt_02 grass_ground concrete_pavement_02 grey_roof_tiles_02 white_plaster_rough_01'.split(' '),
+  )
 const folder = hd ? 'public/tex/hd' : 'public/tex'
 mkdirSync(folder, { recursive: true })
 const requested = process.argv.slice(2).filter((arg) => !arg.startsWith('--'))

@@ -1,3 +1,4 @@
+import { streetHint } from './suburb.js'
 // 夜班库和办公室沿用原存档编号，可随主线进入，也可在独立录像里试玩。
 const warehouse = [
   '###########################',
@@ -111,6 +112,7 @@ export function floorPlan(l) {
   }
 }
 export function sideHint(map, s) {
+  if (map.episode === 12) return streetHint(s)
   if (map.episode === 11)
     return s.open
       ? '遮光完成，沿中间过道去北门。'

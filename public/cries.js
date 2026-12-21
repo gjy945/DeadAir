@@ -25,13 +25,13 @@ export function hearCry(sound, map, p, actor, i, t, pan, distance, visible) {
   const chased = actor.cryTarget === p.id
   if (!chased && distance > 21) return
   const gain = ((chased ? 1 : 0.57) * (visible ? 1 : 0.48)) / (1 + distance * 0.047)
-  cry(sound, map.episode ?? map.idx, pan, gain)
+  cry(sound, map.l?.actor ?? map.episode ?? map.idx, pan, gain)
   if (chased && !sound.speech)
     sound.subtitle?.(
       '［' +
         (pan < -0.38 ? '左侧' : pan > 0.38 ? '右侧' : '近处') +
         '传来' +
-        callsigns[map.episode ?? map.idx][0] +
+        callsigns[map.l?.actor ?? map.episode ?? map.idx][0] +
         '］',
     )
 }
@@ -46,7 +46,7 @@ export function stopRoar(bus, i) {
   delete bus.roars[i]
 }
 export function pursue(bus, i, actor, t, dist, pan, open) {
-  const buffer = bus.buffers['growl' + bus.index]
+  const buffer = bus.buffers['growl' + (bus.index === 12 ? 1 : bus.index)]
   if (
     !buffer ||
     !actor?.active ||

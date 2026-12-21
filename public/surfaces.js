@@ -171,6 +171,16 @@ export async function surfaces(idx, ultra = false, shared = {}, episode = idx) {
   return tex
 }
 export function lighting(map) {
+  if (map.l.outdoor)
+    return {
+      map,
+      idx: map.idx,
+      h: 7,
+      lamps: [],
+      fog: [0.16, 0.21, 0.25],
+      wells: { field: new Uint8Array(map.w * map.h) },
+      localLights: () => [],
+    }
   const [, , , , light, mist, h, ambient, density] = materialSet(map.idx, map.episode)
   const hue = rgb(light),
     fog = rgb(mist),

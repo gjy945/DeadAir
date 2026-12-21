@@ -17,6 +17,7 @@ const mime = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',
+  '.hdr': 'image/vnd.radiance',
   '.glb': 'model/gltf-binary',
   '.txt': 'text/plain;charset=utf-8',
   '.mp3': 'audio/mpeg',
@@ -67,7 +68,7 @@ export function serve(port = 1717, host = '0.0.0.0') {
         'Content-Type': type,
         'Content-Length': last - first + 1,
         'Accept-Ranges': 'bytes',
-        'Cache-Control': /\.(mp3|ogg|png|jpg|glb|woff2)$/.test(f) ? 'public, max-age=86400' : 'no-cache',
+        'Cache-Control': /\.(mp3|ogg|png|jpg|hdr|glb|woff2)$/.test(f) ? 'public, max-age=86400' : 'no-cache',
         'X-Content-Type-Options': 'nosniff',
       })
       if (req.method === 'HEAD') return res.end()

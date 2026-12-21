@@ -40,6 +40,7 @@ function pop(heap) {
 export function layeredPath(map, from, to, r, passage, fit) {
   const space = map.space
   const direct = (a, b) => passage(map, a, b, r)
+  if (map.l?.outdoor && !fit(map, to.x, to.z, r, to.baseY || 0)) return null
   if (direct(from, to)) return [{ x: to.x, z: to.z, baseY: to.baseY || 0 }]
   // 缓存候选顶点和边，门状态变化后必须重新检查通道。
   const revision = map.getStage() + '/' + (map.features.doorRevision ?? 0) + '/' + r
@@ -93,6 +94,8 @@ export function layeredPath(map, from, to, r, passage, fit) {
       return route.reverse()
     }
     if (separation(b, to) < pitch * 1.8 && direct(b, to)) visit(b, to, h)
+    // 郊区街口的单栋建筑宽 13 米。目标若不可达，不向整片苗圃扩散。
+    if (map.l?.outdoor && h + separation(b, to) > separation(from, to) + 36) continue
     for (const n of linked(b)) visit(b, n, h)
   }
   return null

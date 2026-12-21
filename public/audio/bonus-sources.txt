@@ -49,7 +49,7 @@
     "member": "weird_09.ogg",
     "seconds": 0.33,
     "offset": 0,
-    "gainDb": -5.0,
+    "gainDb": -5,
     "file": "field/cry11.ogg",
     "renderedSha256": "9ff8301c5742a040dbc0435d4032c36c630ee08fd15070c5e3b23a89d083007e"
   },
@@ -65,5 +65,19 @@
     "gainDb": -0.5,
     "file": "field/growl10.ogg",
     "renderedSha256": "64794a0b3bcc64022e2b3ca9b53bee79f677da294fbf555b5b5ab47ab6dc3b11"
+  },
+  "level-9": {
+    "author": "Tsorthan Grove",
+    "license": "CC0",
+    "page": "https://opengameart.org/content/last-house-on-the-left",
+    "download": "https://opengameart.org/sites/default/files/last_house_on_the_left.ogg",
+    "sha256": "58124ee3a959c581b72ff26558378ea1be84d7df9d3cd2f31ab8dcb61267f68e",
+    "member": "last_house_on_the_left.ogg",
+    "seconds": 171.4,
+    "offset": 0,
+    "gainDb": 0,
+    "file": "level-9.mp3",
+    "renderedSha256": "b97c3b3dd4b5847573a10dbcd2eca04ef0c1f1218b55a11831cea29858cd2138",
+    "title": "Last House on the Left"
   }
 }
