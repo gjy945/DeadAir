@@ -4,6 +4,7 @@ await shoot({ width: 780, height: 440 }, async (page) => {
   for (let level = 0; level < 12; level++) {
     const trace = await page.evaluate(async (n) => {
       const title = await sceneData(n, layout(n).zones.length)
+      if (n === 11) s.opaque = [1, 3]
       const stream = w.stream
       const gl = w.renderer.getContext()
       for (const at of [m.spawn, m.paths.at(-1), m.exit, m.spawn]) {
