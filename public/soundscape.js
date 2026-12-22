@@ -1,3 +1,4 @@
+import {shore,dist,aerial,bearing,sites} from './coast.js'
 import {phone,near as courtNear,closePane} from './court.js'
 import { forkSide, closeTo, crossing } from './aerie.js'
 import { weatherAt, pocket, onBridge } from './summit.js'
@@ -259,6 +260,16 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.coast) {
+      const d=Math.abs(p.z-shore(p.x))
+      if(d<210&&due('breakers',3.15+Math.random()*.58))playAt('surf',{x:p.x,z:shore(p.x),baseY:0},.58,.88+Math.random()*.2)
+      if(d>175&&due('canopy',7+Math.random()*6))bus.play('air',.15,.82,Math.sin(t*.28))
+      if(state.s.done.length===7 && due('shortwave',2.2)){
+        const a=aerial(bearing(state.s.nonce))
+        if(dist(a,p)<44)playAt('voice',a,.54,.94)
+      }
+      if(state.s.done.length===6&&dist(p,sites[6])<24&&due('relay',6))bus.play('hiss',.13,.84)
     }
     if (state.s.court) {
       const q=state.s.court

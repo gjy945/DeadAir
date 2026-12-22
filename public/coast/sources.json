@@ -1,0 +1,437 @@
+{
+  "banana-plant.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/banana-plant/v1/lod0.glb",
+    "originalHash": "4993127b76cd3b658af9890e531f45bc4718bce386b87a56ef18d48d428ca071",
+    "sha256": "c2c47ccb099f44ecdd795c6d9a4e105f99db7ec760590e7743d21a421939718c",
+    "source": "https://tevy.dev/models/banana-plant",
+    "triangles": 17692
+  },
+  "bank-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_rocks_02/coast_sand_rocks_02_arm_2k.jpg",
+    "sha256": "372caa75602902dea9e8def7f44a5772284eabe9633883dc86c3b8d2731c08bf",
+    "source": "https://polyhaven.com/a/coast_sand_rocks_02"
+  },
+  "bank-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_rocks_02/coast_sand_rocks_02_nor_gl_2k.jpg",
+    "sha256": "e75cd105d218aae5bf669630635e6753a78f6325bc799be3d0ee8b974853a84d",
+    "source": "https://polyhaven.com/a/coast_sand_rocks_02"
+  },
+  "bank.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_rocks_02/coast_sand_rocks_02_diff_2k.jpg",
+    "sha256": "98a8850f24cba18e4c99e46c56f5675f910809ee7f75df3e8587ec9e27088ed6",
+    "source": "https://polyhaven.com/a/coast_sand_rocks_02"
+  },
+  "bark-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/palm_tree_bark/palm_tree_bark_arm_2k.jpg",
+    "sha256": "1d4be44f2c4b4b82f661a90cfd5fc3b7aa2e7cb69c157b2a66afffcdd80ba267",
+    "source": "https://polyhaven.com/a/palm_tree_bark"
+  },
+  "bark-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/palm_tree_bark/palm_tree_bark_nor_gl_2k.jpg",
+    "sha256": "b22e8b4498d7a6db6593a4f93aee33811120f0aaf61313ee3b71897526678d21",
+    "source": "https://polyhaven.com/a/palm_tree_bark"
+  },
+  "bark.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/palm_tree_bark/palm_tree_bark_diff_2k.jpg",
+    "sha256": "808b70b2b1f94d292b689e71ca761b99e2c1593706883495c041b6bf36b6bab4",
+    "source": "https://polyhaven.com/a/palm_tree_bark"
+  },
+  "beach-umbrella.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/beach-umbrella/v1/lod0.glb",
+    "originalHash": "314065b720a62236a269e324b1a2e0fcc2416d9a556e0f7cf183d90c42711a50",
+    "sha256": "20e2bd310c666654b3163a744893ab89b7930c3230e62dd3d82a1bbcaed0b832",
+    "source": "https://tevy.dev/models/beach-umbrella",
+    "triangles": 3214
+  },
+  "bird-of-paradise-plant.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bird-of-paradise-plant/v1/lod0.glb",
+    "originalHash": "ad99d493b947ecb74e672aa1d5b4f62e231c2827b2c893eb6368b561ab92ae81",
+    "sha256": "6000cd19fa22ba9462d65400b2f912f3aed052b85a506468df4f6f42dd3e84c8",
+    "source": "https://tevy.dev/models/bird-of-paradise-plant",
+    "triangles": 4230
+  },
+  "bookshelf-speaker.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bookshelf-speaker/v1/lod0.glb",
+    "originalHash": "0cfc202259e8dd9ca2bf036fa9e484056e5624e3944571a626ee6a46cb6e9148",
+    "sha256": "825954186187d421bd41758ec5890e74db2ae721462eccb48c2a03e9602f5bd3",
+    "source": "https://tevy.dev/models/bookshelf-speaker",
+    "triangles": 9444
+  },
+  "bracken-fern.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bracken-fern/v1/lod0.glb",
+    "originalHash": "d186758b992d591cada89a0ff92bcab9de869127d1c64eb5f3fc7a90c4df5721",
+    "sha256": "e927e82303498136d745774b92b76bd83c14c7a7082c905b7388fd207ddd7c38",
+    "source": "https://tevy.dev/models/bracken-fern",
+    "triangles": 13968
+  },
+  "coast-at-dusk-painting.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/coast-at-dusk-painting/v1/lod0.glb",
+    "originalHash": "aab07c24d7c805878b084867af9575bcd71b212f18e710cfabd978c58f50f3af",
+    "sha256": "180512c7af0f43c05196a3ccc22607a0d595ac0ad72aade9f2a80cd10e0fac0d",
+    "source": "https://tevy.dev/models/coast-at-dusk-painting",
+    "triangles": 150
+  },
+  "coiled-guitar-cable.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/coiled-guitar-cable/v1/lod0.glb",
+    "originalHash": "464d616d594b8bc7ca6b93716a52188b897b66380c8b2bf4f5274727cf39f1c7",
+    "sha256": "7186fdf74a4d78434296e3cdcf3e8bfafb6535ebdcbe043c6d71c63dceeae097",
+    "source": "https://tevy.dev/models/coiled-guitar-cable",
+    "triangles": 3056
+  },
+  "cooler-box.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/cooler-box/v1/lod0.glb",
+    "originalHash": "f39d2caf5504022514f3b9f94faf3d4fd6d6a72a720ed3d4b3f547f0f48c6f45",
+    "sha256": "87eba8b44376de21b06da826e9de332904fc47cd37f5efd1ec1c689e3a4b7414",
+    "source": "https://tevy.dev/models/cooler-box",
+    "triangles": 3111
+  },
+  "corner-sofa.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/corner-sofa/v1/lod0.glb",
+    "originalHash": "ef76b8e33df6a7b960d124120e8bfbca362e51cbc21b8ebcabaf2f925c132c2b",
+    "sha256": "60242164335829ddf04dae5e529a9d27b5d1c436c7d3f4bbe23e7665bdc545ee",
+    "source": "https://tevy.dev/models/corner-sofa",
+    "triangles": 120042
+  },
+  "crate-of-apples.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/crate-of-apples/v1/lod0.glb",
+    "originalHash": "b3ca92f2bd4786bd825fc5e0457c4c5926dec9381f403dd2fd1c29eabba33469",
+    "sha256": "610afa78cc11d8dcba2f3281c280efba5abe1bea237b849b7b995ac9519dd3a7",
+    "source": "https://tevy.dev/models/crate-of-apples",
+    "triangles": 5146
+  },
+  "dry-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_03/coast_sand_03_arm_2k.jpg",
+    "sha256": "10870cd287cdcb13fcc3fbc4060f3fac6b3daf3223c9a2f90ec2626e1043eced",
+    "source": "https://polyhaven.com/a/coast_sand_03"
+  },
+  "dry-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_03/coast_sand_03_nor_gl_2k.jpg",
+    "sha256": "4f3c0865e73288670522f5c426d18e21f53bf122e88b2b61e442af94cf8cb623",
+    "source": "https://polyhaven.com/a/coast_sand_03"
+  },
+  "dry.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_03/coast_sand_03_diff_2k.jpg",
+    "sha256": "b64e5eb08f7d83d05ef2f277e67c78e4619bd1b87a34638458f03868def2fb89",
+    "source": "https://polyhaven.com/a/coast_sand_03"
+  },
+  "elephant-ear-plant.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/elephant-ear-plant/v1/lod0.glb",
+    "originalHash": "e5075d62ff0828eaa74193e4ea19db6fac266a862025fe9e660a9fbc97b5c1e2",
+    "sha256": "405c53bc0c924158713d4b2bf34e4e6f732fe854a8853c8e28c1338e58b3695d",
+    "source": "https://tevy.dev/models/elephant-ear-plant",
+    "triangles": 1428
+  },
+  "fishing-landing-net.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/fishing-landing-net/v1/lod0.glb",
+    "originalHash": "7c88a800c86d4d2a2bc291d5ccfdda1a545ba80b6ed0efe504f959603777ca42",
+    "sha256": "337ecb45c9bfb3804c05f62e81ac53a6832017f8984a86df25b7d2aedd1dc3f5",
+    "source": "https://tevy.dev/models/fishing-landing-net",
+    "triangles": 1956
+  },
+  "fishing-trawler.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/fishing-trawler/v1/lod0.glb",
+    "originalHash": "2faa0962fc7fb6d9c9b8f4b8dd9cb691f3a9531c08475b090a406a0b87ded457",
+    "sha256": "aa7f92efd6a81bfd870593e01bd1dd1a26a902783a26e4482f3cb189e51466a2",
+    "source": "https://tevy.dev/models/fishing-trawler",
+    "triangles": 48514
+  },
+  "flat-bottom-boat.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/flat-bottom-boat/v1/lod0.glb",
+    "originalHash": "03cdbcf3beef64627ba8eb9bc25684199c33d46a64d99f3afba701ef7de8815d",
+    "sha256": "c130c226ffcef21e78fc346f766e72aebb6b1a5d09b227af6e8737d809738847",
+    "source": "https://tevy.dev/models/flat-bottom-boat",
+    "triangles": 650
+  },
+  "flatweave-kilim-rug.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/flatweave-kilim-rug/v1/lod0.glb",
+    "originalHash": "231053c3d1fdb49f6f2792e9906103298d27aba152fa2ce15a587e5872b6eeaf",
+    "sha256": "f99e1170cbf84bc0dfc9d8cda78f841903be456739e9cc465d86e2798267fd6b",
+    "source": "https://tevy.dev/models/flatweave-kilim-rug",
+    "triangles": 54784
+  },
+  "folded-towel-stack.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/folded-towel-stack/v1/lod0.glb",
+    "originalHash": "06e8a9cd5a79b4a143fc5827ac75c745c9a5ff3fff9495e0ff72df40c1343b3a",
+    "sha256": "dd5784c0a284cc8a56ef2d786af7a01807cdcc51747be236f204da8701fb356b",
+    "source": "https://tevy.dev/models/folded-towel-stack",
+    "triangles": 2784
+  },
+  "leaf-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_02/forest_leaves_02_arm_2k.jpg",
+    "sha256": "d8423b522d86285e26036d27fc51f4db7b8c6716b1558deb4575b288e14c28b7",
+    "source": "https://polyhaven.com/a/forest_leaves_02"
+  },
+  "leaf-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_02/forest_leaves_02_nor_gl_2k.jpg",
+    "sha256": "af0346114834c347a8d6a138f6ea16a97b0bec8d6e4db32c24f1c7e482163235",
+    "source": "https://polyhaven.com/a/forest_leaves_02"
+  },
+  "leaf.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_02/forest_leaves_02_diffuse_2k.jpg",
+    "sha256": "9c38b2b151a0415457a6914966422cfca5a546c94674442e5395e0b1e908a196",
+    "source": "https://polyhaven.com/a/forest_leaves_02"
+  },
+  "open-book.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/open-book/v1/lod0.glb",
+    "originalHash": "aaefe16d32181dc970cd451e6ee0a6ad729c159f1e1a852e3f65907d5b67c32e",
+    "sha256": "dec2e6b62b9a8ede764b0e8b9e64065290a4a561c88c0ecd6e5bfdf9d498aa48",
+    "source": "https://tevy.dev/models/open-book",
+    "triangles": 1004
+  },
+  "palm.glb": {
+    "license": "CC0-1.0",
+    "original": "https://mint.gg/free-3d-models/download/palm-tree.glb?direct=1",
+    "sha256": "02ff8775fc742e86dc514d2331525404cd541b4cd3ce8aed443f2046da91c203",
+    "source": "https://mint.gg/free-3d-models/palm-tree",
+    "triangles": 19100
+  },
+  "reef-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_land_rocks_01/coast_land_rocks_01_arm_2k.jpg",
+    "sha256": "b2b88438a586f08dfee0f1cbf959ccfa7b7907c02d4c1568ee42741a4707ec32",
+    "source": "https://polyhaven.com/a/coast_land_rocks_01"
+  },
+  "reef-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_land_rocks_01/coast_land_rocks_01_nor_gl_2k.jpg",
+    "sha256": "5cb2771de4f9cc13dd364ba3a37f7bf75d42fb0cdd5a7426ac3b2338f585d46d",
+    "source": "https://polyhaven.com/a/coast_land_rocks_01"
+  },
+  "reef-rock-large.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/reef-rock-large/v1/lod0.glb",
+    "originalHash": "cc128c96011a29f9ae63ac7f17d07d50e57827e0293eb49f929a5d60375b4d1b",
+    "sha256": "76c327772b536989bc592ff83c9b971aac141b61b2a4b6037169f92354ed4915",
+    "source": "https://tevy.dev/models/reef-rock-large",
+    "triangles": 7000
+  },
+  "reef-rock-medium.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/reef-rock-medium/v1/lod0.glb",
+    "originalHash": "7c15e1dec3ee143fde557f82ff87b43d0b4b15e7068f1ee73e267cb5cd37db9e",
+    "sha256": "55cdaafae1fa48805bd0402158ce5ada5af0232aa509c36aa10ee9ea15498093",
+    "source": "https://tevy.dev/models/reef-rock-medium",
+    "triangles": 3600
+  },
+  "reef-rock-small.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/reef-rock-small/v1/lod0.glb",
+    "originalHash": "924f6cdf648323d9f9e3a835f7108b69b8ee66ed0ca40863cd4e1f9588cf77c9",
+    "sha256": "f16dffee250540f2e4f77885c36c621b9c8b051f17492eca7a1da691e4158eb9",
+    "source": "https://tevy.dev/models/reef-rock-small",
+    "triangles": 1500
+  },
+  "reef.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_land_rocks_01/coast_land_rocks_01_diff_2k.jpg",
+    "sha256": "78eb0b928b50affa50d34176aa38790bc75a6b075e34d9e34a6a9431d91da602",
+    "source": "https://polyhaven.com/a/coast_land_rocks_01"
+  },
+  "rock-outcrop.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rock-outcrop/v1/lod0.glb",
+    "originalHash": "e2391d6867fa95d98fbcea08f9c3141495946b528c3e19f2894332442f96f287",
+    "sha256": "2b3b6cebdeab9ab474bf33009756eaad47701ff731e397179a35ffe09c82583d",
+    "source": "https://tevy.dev/models/rock-outcrop",
+    "triangles": 15999
+  },
+  "rowboat.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rowboat/v1/lod0.glb",
+    "originalHash": "a31e3d867dd98a7b0bebfc88dc08982229ef5280deab003750f6678e0ebc9764",
+    "sha256": "f1b157e967c6e0b93af0687c668d39edce15cbde90045f4c3ec69b0d8a26be97",
+    "source": "https://tevy.dev/models/rowboat",
+    "triangles": 5344
+  },
+  "sailing-yacht.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/sailing-yacht/v1/lod0.glb",
+    "originalHash": "67f96c2fafba81596b38d88f5d93fe7667ea6c0a2170f058b2b42df05f83705f",
+    "sha256": "fed0a6b31ece93f88469bdc70b45dcc175dbe7552bf96d0b000ab330e946a6e1",
+    "source": "https://tevy.dev/models/sailing-yacht",
+    "triangles": 26771
+  },
+  "sand-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_03/sand_03_arm_2k.jpg",
+    "sha256": "ceb075a91634f980a3956ebe4edfc3d748e3211ed19bf843612021662b32ee2f",
+    "source": "https://polyhaven.com/a/sand_03"
+  },
+  "sand-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_03/sand_03_nor_gl_2k.jpg",
+    "sha256": "ce870ef363010e0b96faa47f3fac47982cdbb40e3a59c0fe23fa64f587f54c7f",
+    "source": "https://polyhaven.com/a/sand_03"
+  },
+  "sand.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_03/sand_03_diff_2k.jpg",
+    "sha256": "538453033d28a64c671b89389a6ee904184af18d365adb5a15d5ea9e1eb5705b",
+    "source": "https://polyhaven.com/a/sand_03"
+  },
+  "sea-stack.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/sea-stack/v1/lod0.glb",
+    "originalHash": "428c0d0dede09f175ce657d0009008dcbe399166333be5989443031436b04c34",
+    "sha256": "0b984e0d19005640828c4446b08147637db1093adec59edf343db90d3795afaa",
+    "source": "https://tevy.dev/models/sea-stack",
+    "triangles": 19500
+  },
+  "sea-turtle.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/sea-turtle/v1/lod0.glb",
+    "originalHash": "8932a28e5270bc216185de3dcd5df6ff2cca525bd4ba2e496101bc403dbf6daa",
+    "sha256": "b72d575a87ab7fa2887f6105ef25f307a4dd414f84e91f4a49039904130df28b",
+    "source": "https://tevy.dev/models/sea-turtle",
+    "triangles": 14300
+  },
+  "shore-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damp_beach_sand/damp_beach_sand_arm_2k.jpg",
+    "sha256": "957710f04361d311ac8422bba5bec575738a420d59ed614077c85f26aec8421d",
+    "source": "https://polyhaven.com/a/damp_beach_sand"
+  },
+  "shore-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damp_beach_sand/damp_beach_sand_nor_gl_2k.jpg",
+    "sha256": "ca664b7737f4c75093300407df6f2b0f476f577ac3bce2c7f013760e50269efa",
+    "source": "https://polyhaven.com/a/damp_beach_sand"
+  },
+  "shore.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damp_beach_sand/damp_beach_sand_diff_2k.jpg",
+    "sha256": "d87190deb69254dea4722cb5a017b98f3e022185a9d67ddb53d1576e5416ddf8",
+    "source": "https://polyhaven.com/a/damp_beach_sand"
+  },
+  "sky.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_sunset_puresky_2k.hdr",
+    "sha256": "d66e08231e9c09ca40c6d035214ae8efb638782745c82addbb2a063fa32cabef",
+    "source": "https://polyhaven.com/a/qwantani_sunset_puresky"
+  },
+  "storm-lantern.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/storm-lantern/v1/lod0.glb",
+    "originalHash": "eb0f1a76844ef31581f09fa4b17f0ee122a0fa384784f683e4f6c76a254d7bf3",
+    "sha256": "a0d4d1bb880bbfb4170b0f37545fe1b35d9f4a0f1cad7123c8c317f2fb4b37a2",
+    "source": "https://tevy.dev/models/storm-lantern",
+    "triangles": 4932
+  },
+  "sun-lounger.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/sun-lounger/v1/lod0.glb",
+    "originalHash": "c9ae5ad902c9cb37844139eb835151b043ae435f268a9b790da45aa0e4fe535e",
+    "sha256": "f8ee530291339fc1e2ffb84f38dae89323d603fcc1df7c8737b3bb0bc6955baa",
+    "source": "https://tevy.dev/models/sun-lounger",
+    "triangles": 3432
+  },
+  "sun.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/belfast_sunset_puresky_2k.hdr",
+    "sha256": "273003109ca1cfb798ce6b96e09ac8440f763d0ef0c376bbe77492613540b4a3",
+    "source": "https://polyhaven.com/a/belfast_sunset_puresky"
+  },
+  "surfboard.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/surfboard/v1/lod0.glb",
+    "originalHash": "fc1776c5d44285a8b277046d644ea3c0471301f380e4c2ed5b31fc5c68ee548a",
+    "sha256": "6bf38cbc8053736b0da131c6885ebbbd41cf3f55914cbe7634e5617d4ab5aacf",
+    "source": "https://tevy.dev/models/surfboard",
+    "triangles": 7508
+  },
+  "table-lamp.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/table-lamp/v1/lod0.glb",
+    "originalHash": "f4a6986a4e00b76710bb3c0285e2137904d841efb64c9c64d989a4e63604d53b",
+    "sha256": "3ff70df38d7bf55154187c001ad20957611e81496fff7393d0de38240e452053",
+    "source": "https://tevy.dev/models/table-lamp",
+    "triangles": 4900
+  },
+  "tide-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damp_beach_sand_02/damp_beach_sand_02_arm_2k.jpg",
+    "sha256": "43c608b8bd48e95045c3cab22ba421397a65ac889288fdf3fb95dd72f18a1505",
+    "source": "https://polyhaven.com/a/damp_beach_sand_02"
+  },
+  "tide-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damp_beach_sand_02/damp_beach_sand_02_nor_gl_2k.jpg",
+    "sha256": "5ccb06ef5c6b3695d91c250fb4393aac414f25a428e5445a217240bde5397cfe",
+    "source": "https://polyhaven.com/a/damp_beach_sand_02"
+  },
+  "tide.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damp_beach_sand_02/damp_beach_sand_02_diff_2k.jpg",
+    "sha256": "9c502efd588ac0d89d4b983a3287e88a7d627d85407729a6a08f9e259cef19e7",
+    "source": "https://polyhaven.com/a/damp_beach_sand_02"
+  },
+  "tree-fern.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tree-fern/v1/lod0.glb",
+    "originalHash": "47ceadcb16e0e9937ba5250c9bb134597036f7836bce4ea38f10cb9134f26ff6",
+    "sha256": "50565864671bea087f7d2e928337029d3cdfe1badcc487a0db384b6cdece413c",
+    "source": "https://tevy.dev/models/tree-fern",
+    "triangles": 24236
+  },
+  "wooden-apple-bucket.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-apple-bucket/v1/lod0.glb",
+    "originalHash": "262a7eecde2118a39ee4ba34afdafc67a83130716fa017be4810a16520184fde",
+    "sha256": "b816c71b0c9c8f308826b7532ab639f83f5f86a44b42e422194a9729ffe80df6",
+    "source": "https://tevy.dev/models/wooden-apple-bucket",
+    "triangles": 9742
+  },
+  "wooden-jetty.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-jetty/v1/lod0.glb",
+    "originalHash": "c29f8df1ad7739fdcfb25a380e8f3e935766560d4a19f234ff9889e51e47e5d8",
+    "sha256": "7fc39a8451fad44b4e1f018085320f0bc5eaa1512b6abd283e7350d4e7af423e",
+    "source": "https://tevy.dev/models/wooden-jetty",
+    "triangles": 8294
+  },
+  "palm-middle.bin": {
+    "license": "CC0-1.0",
+    "original": "https://mint.gg/free-3d-models/download/palm-tree.glb?direct=1",
+    "sha256": "e29932983eb3ba31d9b919bb8087ef735314b2a0e9f11f66e767cbbbc3adcafa",
+    "source": "https://mint.gg/free-3d-models/palm-tree",
+    "triangles": 4238,
+    "originalHash": "02ff8775fc742e86dc514d2331525404cd541b4cd3ce8aed443f2046da91c203"
+  },
+  "palm-distant.bin": {
+    "license": "CC0-1.0",
+    "original": "https://mint.gg/free-3d-models/download/palm-tree.glb?direct=1",
+    "sha256": "f101dee0da60c519c812751d29d289039ea9cccf54e3eca05091f8f87a323123",
+    "source": "https://mint.gg/free-3d-models/palm-tree",
+    "triangles": 902,
+    "originalHash": "02ff8775fc742e86dc514d2331525404cd541b4cd3ce8aed443f2046da91c203"
+  }
+}

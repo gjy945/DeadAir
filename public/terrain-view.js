@@ -26,7 +26,8 @@ export class TerrainView {
     const loader = new GLTFLoader(),
       tex = new T.TextureLoader()
     const model = async (name, folder = directory) => {
-      const raw = (await loader.loadAsync('/' + folder + '/' + name + '.glb')).scene
+      const { scene: raw, animations } = await loader.loadAsync('/' + folder + '/' + name + '.glb')
+      raw.animations = animations
 
       center(raw, name)
     }

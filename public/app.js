@@ -115,6 +115,7 @@ function remember(m, force = false) {
     v.kit,
     v.escape,
     v.redial,
+    v.coast && { ...v.coast, time: Math.floor(v.coast.time / 20) },
     v.court && { ...v.court, time: Math.floor(v.court.time / 20) },
     v.aerie && { ...v.aerie, time: Math.floor(v.aerie.time / 20) },
     v.summit && { ...v.summit, time: Math.floor(v.summit.time/20) },
@@ -930,6 +931,7 @@ function receive(m) {
 }
 function syncFloor(m) {
   if (map.idx === 2) map.surfaceY = poolSurface(m.s, m.t)
+  if (m.s.coast) map.openMask = m.s.coast.doors
   if (m.s.court) map.openDoor = m.s.court.open
   if (m.s.aerie) map.joined = m.s.aerie.turn === 1
   if (m.s.summit) map.summitTime = m.s.summit.time

@@ -1,3 +1,4 @@
+import { coastChart } from './coast-chart.js'
 import { courtChart } from './court-chart.js'
 import { aerieChart } from './aerie-chart.js'
 import { summitChart } from './summit-chart.js'
@@ -263,6 +264,7 @@ function roadChart(el, state, p) {
   )
 }
 export function showMap(el, map, p, state, full, pad, tapes, left) {
+  if (state.s.coast) return coastChart(el, state, p, map)
   if (state.s.court) return courtChart(el, state, p, map)
   if (state.s.aerie) return aerieChart(el, state, p, map)
   if (state.s.summit) return summitChart(el, state, p)

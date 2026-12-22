@@ -1,3 +1,4 @@
+import { coastPoint } from './coast.mjs'
 import { courtPoint } from './court.mjs'
 import { aeriePoint } from './aerie.mjs'
 import { summitPoint } from './summit.mjs'
@@ -305,6 +306,7 @@ export function restore(game, v) {
   game.sleep = 10
 }
 export function safePoint(game) {
+  if (game.state.coast) return coastPoint(game)
   if (game.state.court) return courtPoint(game)
   if (game.state.aerie) return aeriePoint(game)
   if (game.state.summit) return summitPoint(game)

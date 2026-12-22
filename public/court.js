@@ -67,7 +67,7 @@ export const tasks = [
   '去六楼的玻璃连廊。背对那扇有人影的窗，让它自己走开。',
   '在七楼的三张照片里，取下和底片一样的那张。',
   '去八楼北翼，从投影机里放出入口的影像。',
-  '沿顶廊往南。对着映出云海的窗按 F。',
+  '沿顶廊往南。找到映着落日的窗，按 F 翻出去。',
 ]
 export const courtHint = (s) => tasks[s.done.length] || tasks.at(-1)
 export const floorNo = (p) => Math.max(0, Math.min(7, Math.round(p.baseY / 4)))

@@ -2,16 +2,56 @@
 
 1998 年 10 月 17 日零点十七分，停用八年的市话局接到了一通找人的电话。你带着摄像机去营业厅接班，门外的灯一排排熄灭了。
 
-第一人称 3D 恐怖游戏，支持单人及最多四人合作。当前源码串联二十三个 Level，其中十三关支持独立试玩。保留原有三十个剧情地点和两种主线结局。包含追逐、突然近身、黑暗和间歇闪光，可在设置中关闭闪光及镜头晃动。
+第一人称 3D 恐怖游戏，支持单人及最多四人合作。当前源码串联二十四个 Level，其中十四关支持独立试玩。保留原有三十个剧情地点和两种主线结局。包含追逐、突然近身、黑暗和间歇闪光，可在设置中关闭闪光及镜头晃动。
+
+## 2.22.6 开发中　Level 48 · 日落沙滩
+
+翻过[百窗庭的窗](docs/coast/in.jpg)，潮水刚刚退下去。小艇旁有只防水箱，按 F 拿海图。两根石柱之间，一条渔船还在等岸上回电。
+
+- 单人选「章节选择 → 支线录像 → Level 48」。联机由房主在起始章节选 Level 48。连续模式从 Level 188 进入，[回水湾](docs/coast/out.jpg)暂接 Level 37。
+- 按住 Tab 查看[海图和队友](docs/coast/chart.jpg)。上图右端接下图左端，南边是海。走到持图人 12 米内，接手下一项操作即可交接。[双人现场](docs/coast/pair.jpg)
+- 岸上的三栋房子都能进。对准门按一次 F 就能转身，门扇会继续摆动。信号台有独立的长讯和短讯开关，两者都是单击。
+- 沿岸去程看[双礁](docs/coast/pillars.jpg)、[退潮湾](docs/coast/bay.jpg)、[晒网场](docs/coast/net.jpg)和[白帆](docs/coast/yacht.jpg)。回程沿电缆进林带。动物不会伤人，海龟脱网后会[爬下沙坡](docs/coast/escape.jpg)，再[游回海里](docs/coast/swim.jpg)。
+
+### 海风、日照和地表
+
+场地宽约 3.05 公里，沿水线和林带往返约 5.6 公里。[素材清单](public/coast/sources.json)列出 33 个外部模型、两组棕榈树远景索引、8 套 2K 材质和两张 HDR。[版权和音乐](CREDITS.md) · [原文和改编](docs/层级考据.md)
+
+| 部位 | 处理 |
+|---|---|
+| 海面和潮线 | 波浪随时间起伏。平面反射叠加法线扰动，屏幕外用另一张日落 HDR 补足。湿沙粗糙度约 0.12 至 0.29，干沙 0.58 至 0.99 |
+| 日照和空气 | 主光强度 3.35，半球光 0.48，4096² 阴影贴图，指数平方雾密度 0.00103。光束沿视线采样 24 次 |
+| 室内 | 按离窗距离削弱天空反光，墙根与顶角增加遮蔽，保留透过木格投进来的直射光 |
+| 植被 | 4,187 株可碰撞棕榈，树下烘入大范围遮蔽，近处保留原网格和叶片摆动 |
+| 镜头 | 对比度 1.086，暗部抬升 0.008，晕光 0.83，暗角 0.93，颗粒 0.58 |
+
+| 同机位 | 调整前 | 调整后 |
+|---|---|---|
+| 别墅外墙和前院 | [前](docs/coast/before-villa.jpg) | [后](docs/coast/villa.jpg) |
+| 收音机和窗影 | [前](docs/coast/before-interior.jpg) | [后](docs/coast/interior.jpg) |
+| 卧室和百叶窗 | [前](docs/coast/before-bed.jpg) | [后](docs/coast/bed.jpg) |
+| 林中电台 | [前](docs/coast/before-forest.jpg) | [后](docs/coast/forest.jpg) |
+| 沿岸视距 | [前](docs/coast/before-shore.jpg) | [后](docs/coast/shore.jpg) |
+
+Linux AMD Renoir 核显，ANGLE EGL，1280 × 720，1.25 倍渲染。用 `DA_GRAPHICS=egl QUALITY=1.25 node tests/coast-bench.mjs` 每处预热 7 帧，记录 24 帧。驱动显存包含桌面与其他进程，两次基线为 905 和 895 MiB。下表测于卧室外最后一排芭蕉挪位前。高密度植被和反射让这台核显机器的帧率明显下降，尚无 Windows 独显数据。
+
+| 机位 | 调整前 → 后 FPS | P95 帧时 ms | 显存 MiB |
+|---|---:|---:|---:|
+| 小艇 | 16.76 → 13.59 | 62.3 → 76.2 | 2682 → 2676 |
+| 海岸长视距 | 5.73 → 3.80 | 181.3 → 276.5 | 3639 → 3663 |
+| 别墅 | 7.04 → 3.41 | 146.5 → 295.4 | 3633 → 3653 |
+| 风倒林 | 11.74 → 6.63 | 86.3 → 155.2 | 3634 → 3653 |
+
+用 `node --test tests/coast.test.mjs` 在 30 Hz 下按已知路线移动和交互。1 至 4 人分别用时 24 分 13 秒、24 分 12 秒、24 分 23 秒、24 分 15 秒。队员采用同一路线，结果只代表模拟，真人首次探索尚未计时。用 `npm run check:coast-pair` 验证同机双浏览器操作。用 `LOSSLESS=1 QUALITY=1.5 npm run check:coast` 可重拍无损画面。
 
 ## 2.22.6 开发中　Level 188 · 百窗庭
 
 从空桥落地，脚下的摄像机还在转。按 F 拿起来，回头看看哪扇窗里还有云。入口只保留 155 秒。窗后出现人影时，离远一点。
 
-- 单人从「章节选择 → 支线录像」进入。联机由房主选 Level 188。连续模式从 Level 63 进入，顶廊出口暂接 Level 37。
+- 单人从「章节选择 → 支线录像」进入。联机由房主选 Level 188。连续模式从 Level 63 进入，顶廊出口进入 Level 48。
 - 按住 Tab 看[本层平面图和队友](docs/court/chart.jpg)。同层靠近持机人、双方之间没有遮挡时，下一位操作的队员会接过摄像机。开门只需按一次 F，转身不影响动作。
 - 走廊里传来脚步声时，回头看看。三条近道能省下一段路，代价是得从窗边经过。
-- [空桥下方](docs/court/in.jpg) · [落点](docs/court/start.jpg) · [木门](docs/court/door.jpg) · [窗内人影](docs/court/lure.jpg) · [计时室](docs/court/clock.jpg) · [转运站](docs/court/cart.jpg) · [六楼](docs/court/upper.jpg) · [双人协作](docs/court/pair.jpg) · [出口](docs/court/out.jpg)
+- [空桥下方](docs/court/in.jpg) · [落点](docs/court/start.jpg) · [木门](docs/court/door.jpg) · [窗内人影](docs/court/lure.jpg) · [计时室](docs/court/clock.jpg) · [转运站](docs/court/cart.jpg) · [六楼](docs/court/upper.jpg) · [双人协作](docs/court/pair.jpg) · [出口](docs/coast/in.jpg)
 
 ### 中庭和病区的材质与光照
 
@@ -303,7 +343,7 @@ Linux 上使用 `DA_GRAPHICS=egl QUALITY=1.25 npm run check:harvest` 实拍，`D
 
 ## 2.20　夜班录像
 
-单人打开「章节选择 → 支线录像」。联机由房主在「联机游戏 → 起始章节」选 Level 1、Level 4、Level 9、Level 10、Level 11、Level 36、Level 46、Level 54、Level 63、Level 69、Level 93、Level 94 或 Level 188，队友照常输入游戏大厅的六位房间号。十三盘录像直接开放，一次游玩独立结算，退出后重新开始，主线存档保留。
+单人打开「章节选择 → 支线录像」。联机由房主在「联机游戏 → 起始章节」选 Level 1、Level 4、Level 9、Level 10、Level 11、Level 36、Level 46、Level 48、Level 54、Level 63、Level 69、Level 93、Level 94 或 Level 188，队友照常输入游戏大厅的六位房间号。十四盘录像直接开放，一次游玩独立结算，退出后重新开始，主线存档保留。
 
 - **Level 1 · 宜居地带**　仓库的备用电芯全队共用。注意倒计时，货箱会在断电期间消失，复电后换位置。应急灯能拖慢灯下的追兵。有人守北门时，另一人可以去接通最后一路电。
 - **Level 4 · 废弃办公室**　四扇玻璃中有两扇被涂黑。靠近前先观察，碰错亮窗会暴露操作位置。钝人在你背对它逃跑时会加速。

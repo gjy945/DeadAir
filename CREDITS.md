@@ -365,3 +365,10 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [Tevy](https://tevy.dev/) 提供 20 个 CC0 道具模型和 Moss Carpet 苔藓材质。解码 LOD0 模型，转换贴图格式。[Poly Haven](https://polyhaven.com/) 提供 White Stucco 02、White Plaster Rough 02、Concrete Moss、Painted Concrete 02、Concrete Pavement 02、White Maple Veneer 和 Terrazzo Tiles，以及 Kloofendal Overcast Pure Sky 与 Overcast Industrial Courtyard 两张 HDR，均为 CC0。[下载地址和校验值](public/court/sources.json)。
 - 窗内人形与走廊剪影复用了[角色清单](public/cast/credits.txt)中 duller 的授权模型并调整材质和姿态。其他道具复用项目中已有授权的摄像机、医疗用品、家具和三脚架等。
 - Kevin MacLeod (incompetech.com) 的 [Long Note Four](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Long%20Note%20Four.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，未裁剪。铃声、唱片、脚步与异响均复用已署名的采样。
+
+## Level 48 · 日落沙滩
+
+- [Level 48](https://backrooms-wiki.wikidot.com/level-48) 由 SolarisExplosive 创作，Other Else [中译](https://backrooms-wiki-cn.wikidot.com/level-48)。层级设定改编遵循 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。
+- [Tevy](https://tevy.dev/) 的 32 个 CC0 模型，包括海龟及两段骨骼动画、渔船、礁石、海滨植物、灯具和家具。沿用原始高精度网格，解码压缩几何和贴图。[Mint 棕榈树](https://mint.gg/free-3d-models/palm-tree) 为 CC0，保留近景原版，另用 meshoptimizer 生成中远景索引。室内电器、木门、天线等沿用前几章的授权素材。
+- [Poly Haven](https://polyhaven.com/) 提供 Damp Beach Sand、Damp Beach Sand 02、Sand 03、Coast Sand 03、Coast Sand Rocks 02、Forest Leaves 02、Palm Tree Bark、Coast Land Rocks 01 和 Belfast Sunset、Qwantani Sunset 两张 Pure Sky HDR，均为 CC0。[逐文件出处和校验值](public/coast/sources.json)。
+- Kevin MacLeod (incompetech.com) 的 [Atlantean Twilight](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Atlantean%20Twilight.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，完整原曲。海浪采样为 qubodup 的 [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves)，CC0。脚步、电台杂音和按键复用已署名的音效。

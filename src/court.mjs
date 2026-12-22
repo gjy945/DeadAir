@@ -186,7 +186,7 @@ export function useCourt(g, p, o) {
       if (o.k !== print(seed)) return tell('底片的轮廓对不上。')
       return mark(g, '照片背后粘着一截胶片。', 'page')
     case 'project':
-      return mark(g, '南面的窗里又有云了。', 'motor')
+      return mark(g, '窗里是海。听见浪声了吗？', 'motor')
     case 'exit':
       if (s.open) g.evacuate(p)
   }

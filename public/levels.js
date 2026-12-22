@@ -1,3 +1,4 @@
+import { coast, coastLayout } from './coast.js'
 import { court, courtLayout } from './court.js'
 import { aerie, aerieLayout } from './aerie.js'
 import { summit, summitLayout } from './summit.js'
@@ -361,11 +362,11 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town, city, airport, desert, summit, aerie, court]
+export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town, city, airport, desert, summit, aerie, court, coast]
 export const campaign = buildRoute(episodes)
 export function layout(episode) {
-  if (episodes[episode]?.court || episodes[episode]?.aerie || episodes[episode]?.summit || episodes[episode]?.desert || episodes[episode]?.airport || episodes[episode]?.town || episodes[episode]?.city) {
-    const map = episodes[episode].court ? courtLayout(CELL) : episodes[episode].aerie ? aerieLayout(CELL) : episodes[episode].summit ? summitLayout(CELL) : episodes[episode].desert ? desertLayout(CELL) : episodes[episode].airport ? airportLayout(CELL) : episodes[episode].city ? cityLayout(CELL) : townLayout(CELL)
+  if (episodes[episode]?.coast || episodes[episode]?.court || episodes[episode]?.aerie || episodes[episode]?.summit || episodes[episode]?.desert || episodes[episode]?.airport || episodes[episode]?.town || episodes[episode]?.city) {
+    const map = episodes[episode].coast ? coastLayout(CELL) : episodes[episode].court ? courtLayout(CELL) : episodes[episode].aerie ? aerieLayout(CELL) : episodes[episode].summit ? summitLayout(CELL) : episodes[episode].desert ? desertLayout(CELL) : episodes[episode].airport ? airportLayout(CELL) : episodes[episode].city ? cityLayout(CELL) : townLayout(CELL)
     map.features = features(map, CELL)
     return map
   }
