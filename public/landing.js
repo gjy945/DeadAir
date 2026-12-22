@@ -42,6 +42,11 @@ export function furnitureTop(kind, s, at, i, j, idx, core, stage) {
       return 0.47
     }
   }
+  if (kind === 'drums')
+    return (x, z) => (Math.hypot(x - Math.round(x / 0.67) * 0.67, z) < 0.32 && Math.abs(x) < 1 ? 0.93 : 0)
+  if (kind === 'consignment')
+    return (x, z) =>
+      Math.abs(x) < 0.76 && Math.abs(z) < 0.635 ? (Math.abs(x) < 0.245 ? 0.34 * 3.6 : 0.34 * 2.4) : 0
   if (kind === 'service') return (x, z) => (Math.abs(x) < 0.7 && Math.abs(z) < 0.49 ? 0.924 : 0)
   if (kind) return null
   if (s === 'B')

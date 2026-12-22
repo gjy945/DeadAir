@@ -1,3 +1,4 @@
+import { overhead } from './freight-view.js'
 import * as T from './vendor/three.module.min.js'
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js'
 import { matchOutput } from './optics.js'
@@ -6,7 +7,8 @@ import { CELL, center } from './levels.js'
 import { top } from './strata.js'
 
 // 视觉和碰撞使用同一份跨度、标高、护栏缺口。按米展开板材，避免在踏步边缘拉长防滑纹。
-export function catwalk({ scene, tex, map, u }) {
+export function catwalk(world) {
+  const { scene, tex, map, u } = world
   const group = new T.Group()
   const sheets = new Map()
   function metal(scan, tint, metalness, roughness, relief) {
@@ -45,7 +47,8 @@ export function catwalk({ scene, tex, map, u }) {
     const direction = new T.Vector3(toX - x, toY - y, toZ - z)
     const geo = new T.CylinderGeometry(r, r, direction.length(), 14)
     const uv = geo.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * r * 6 + x, uv.getY(i) * direction.length() + z)
+    for (let i = 0; i < uv.count; i++)
+      uv.setXY(i, uv.getX(i) * r * 6 + x, uv.getY(i) * direction.length() + z)
     geo.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), direction.normalize()))
     geo.translate((x + toX) * 0.5, (y + toY) * 0.5, (z + toZ) * 0.5)
     sheets.get(m).push(geo)
@@ -156,6 +159,7 @@ export function catwalk({ scene, tex, map, u }) {
     cut.z - 0.1,
     0.046,
   )
+  const dispatch = overhead(world, group, box, frame, warning, raw)
   for (const [m, geos] of sheets) {
     const geometry = mergeGeometries(geos)
     for (const g of geos) g.dispose()
@@ -217,7 +221,8 @@ export function catwalk({ scene, tex, map, u }) {
   matchOutput(group)
   receiveRoomLight(group, u)
   scene.add(group)
-  return (s, dt) => {
+  return (s, dt, t, flicker) => {
+    dispatch(s, dt, t, flicker)
     const off = s.blackout > 0 || s.open
     workLight.intensity = off ? 0 : 0.68
     u.workLamp.value.w = off ? 0 : 1

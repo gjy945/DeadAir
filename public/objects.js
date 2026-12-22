@@ -64,6 +64,15 @@ export function objectLocations(env) {
       }
     }
     switch (k) {
+      case 'drums':
+        for (let n = -1; n <= 1; n++) add('barrel_03', n * 0.67, 0, 0, 2.8 * u + n * 1.45)
+        break
+      case 'consignment':
+        for (let n = -1; n <= 1; n++)
+          for (const side of [-1, 1])
+            for (let k = 0; k < (n === 0 ? 3 : 2); k++)
+              box(n * 0.49, 0.4102 * k, side * 0.32, (u - 0.5) * 0.072 + 0.018 * k, 1.2)
+        break
       case 'service':
         add('tool_cart', 0, 0, 0, (u - 0.5) * 0.134, 1.024)
         if (u < 0.31) add('metal_toolbox', 0.036, 0.923, -0.041, 0.091, 0.812)
@@ -177,6 +186,12 @@ export function objectLocations(env) {
       at('utility_box_01', item.x, 0.55, item.z, 0.47 * item.id + 0.35, 1, 'top', 0.95)
   }
   if (map.episode === 10) {
+    for (const o of map.items)
+      if (o.kind === 'freight') {
+        at('power_box_01', o.x, 1.34, o.z - o.side * 0.035, o.rot, 0.96, 'center')
+        if (o.button === 1)
+          at('industrial_caged_sconce', o.x + 0.71, 2.01, o.z - o.side * 0.142, o.rot, 1.05, 'center')
+      }
     const deck = map.space.slabs[1]
     at('metal_toolbox', deck.x0 + 6.38, deck.y0, deck.z0 + 0.19, 0.11, 0.81)
     const trip = map.items.find((o) => o.kind === 'isolator')

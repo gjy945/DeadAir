@@ -1,3 +1,4 @@
+import {freightStatus} from './freight.js'
 import { sewerStatus } from './sewer.js'
 import { springStatus } from './springs.js'
 import { gardenStatus } from './garden.js'
@@ -205,7 +206,7 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
         : !chart && normal && escapeCue(map, s, state.t)
           ? esc(escapeCue(map, s, state.t))
           : map.episode === 10 && !s.open && !chart
-            ? '电芯 ' +
+            ? freightStatus(s,p) || '电芯 ' +
               s.cells +
               '　' +
               (s.blackout

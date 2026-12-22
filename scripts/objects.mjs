@@ -4,6 +4,7 @@ import { readFile, writeFile, mkdir, access } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 const list = [
+  'barrel_03',
   'wheelchair_01',
   'old_gas_mask',
   'vintage_video_camera',

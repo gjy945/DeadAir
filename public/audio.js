@@ -1,3 +1,4 @@
+import { freightBeat, railPoint, crossingAt, runaway } from './freight.js'
 import {isWet} from './sewer.js'
 import {springFoot} from './springs.js'
 import { shore } from './coast.js'
@@ -441,6 +442,21 @@ export class Sound {
       }
     }
     if (state.paused || p.down || p.out) return this.stopMovement()
+    if (state.s.freight) {
+      const f = state.s.freight
+      const q = railPoint(f.distance)
+      if (distance(q) < 22) {
+        if (f.moving && due('trolley', runaway(f.stop) ? 1.6 : 3.4))
+          playAt('metal', q, 0.26, runaway(f.stop) ? 1.28 : 0.74)
+        if (crossingAt(f)?.leg === 1 && due('coolant', 1.8)) playAt('hiss', q, 0.54, 0.8)
+        const beat = freightBeat(state.s, t)
+        if (beat && this.lastPipe !== beat.id) {
+          this.lastPipe = beat.id
+          const pipe = map.items.find((o) => o.station === 2 && o.button === beat.button)
+          playAt('clank', pipe, 1.36, 0.72 + beat.button * 0.21)
+        }
+      }
+    }
     if (map.features?.doors && due('roomTone', 0.75)) {
       const gate = map.features.doors.find(
         (d) =>

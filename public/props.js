@@ -663,6 +663,12 @@ export function dress(b, env, scene) {
     if (o.free) box(0, 1.2, -0.15, 1.39, 2.4, 0.26, steel)
     let t = { o }
     tracked.push(t)
+    if(o.kind==='freight'){
+      box(0,1.24,.17,.28,.26,.15,steel)
+      for(const x of [-.1,.1])for(const y of [1.145,1.335])round(x,y,.255,.014,.014,.011,iron)
+      tag(o.label,1.88,.08,1.08,.248,ivory,iron)
+      continue
+    }
     if (o.kind === 'exit' || o.kind === 'hub') {
       const guest = idx === 7 || idx === 8
       const hardware = guest ? brass : steel

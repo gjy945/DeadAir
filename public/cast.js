@@ -30,7 +30,12 @@ const loader = new GLTFLoader()
 
 export async function loadCast(map) {
   const id = map.l?.actor ?? map.episode ?? map.idx
-  const props = id === 3 ? ['tool_cart', 'metal_toolbox', 'old_tyre', 'rusted_wheel_rim_01'] : []
+  const props =
+    id === 10
+      ? ['cardboard_box_01']
+      : id === 3
+        ? ['tool_cart', 'metal_toolbox', 'old_tyre', 'rusted_wheel_rim_01']
+        : []
   const names = ['suit', 'arms', roles[id], ...props]
   if (id === 8) names.push('mask')
   if (map.l.sewer) names.push('hound')

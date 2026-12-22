@@ -531,7 +531,7 @@ uniform float clock, flash, sceneLight, exposure, mean, alarm, wet, flicker, gra
 uniform int level, kind, stock, episode;
 uniform mat4 entryPlane;
 uniform vec4 entryLight;
-uniform vec4 omen,undertow,wake[12],afterStep,beacon,blackoutCenter,workLamp;
+uniform vec4 omen,undertow,wake[12],afterStep,beacon,blackoutCenter,workLamp,cargoLamp;
 uniform float alternate;
 uniform vec2 drift;
 ${floorField}
@@ -1512,6 +1512,13 @@ void main(){
       float roughEdge=texture2D(oxideTex,q.xy*2.).g;
       color+=entryLight.rgb*entryLight.w*(.093*rim*(.63+roughEdge)+albedo*bounce*(.049+.19*pool));
     }
+  }
+  if(episode==10 && cargoLamp.w>0.){
+    vec3 delta=cargoLamp.xyz-pos;
+    float r=length(delta);
+    float power=(1.-smoothstep(.7,6.4,r))*max(0.,dot(n,delta/max(.001,r)))/(.7+r*r);
+    vec3 h=normalize(delta/max(.001,r)+normalize(cameraPosition-pos));
+    color+=vec3(1.,.57,.20)*power*cargoLamp.w*(albedo*2.6+.26*pow(max(dot(h,n),0.),31.));
   }
   if(episode==10 && workLamp.w>.0 && (kind==0 || kind==2)){
     // 同一盏检修灯照到电箱和墙上。灯罩护圈压暗局部，箱体背面留一圈接触阴影。

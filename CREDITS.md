@@ -74,10 +74,11 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 
 ## 陈设模型
 
-下列 30 个模型来自 Poly Haven，许可为 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。[scripts/objects.mjs](scripts/objects.mjs) 将原模型和 1K 图像封装为本地 GLB。场景根据距离和遮挡实例化这些陈设。
+下列 31 个模型来自 Poly Haven，许可为 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。[scripts/objects.mjs](scripts/objects.mjs) 将原模型和 1K 图像封装为本地 GLB。场景根据距离和遮挡实例化这些陈设。
 
 | 素材原页 | 作者 |
 | --- | --- |
+| [Barrel 03](https://polyhaven.com/a/barrel_03) | Serhii Khromov |
 | [Cardboard Box 01](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary |
 | [Cassette Player](https://polyhaven.com/a/cassette_player) | Oday Abuzaeed |
 | [Chinese Armchair](https://polyhaven.com/a/chinese_armchair) | Kirill Sannikov |

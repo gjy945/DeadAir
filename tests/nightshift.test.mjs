@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { finishLine, stations } from '../public/freight.js'
 import { Game } from '../src/game.mjs'
 import { request } from '../src/actions.mjs'
 import { point, near, path, walkable, len } from '../public/levels.js'
@@ -75,6 +76,9 @@ test('仓库四人同时拆箱不复制电芯，停电换货、北门联锁和�
     assert.equal(s.open, false)
     s.nextCut = g.time + 0.01
     tick(g)
+    use(g, 'X')
+    assert.equal(s.open, false)
+    Object.assign(s.freight, { distance: finishLine, stop: stations.length })
     use(g, 'X')
     assert.equal(s.open, true)
     use(g, 'X', [1, 2, 3])
@@ -154,6 +158,9 @@ test('断电时两人分别守灯可合闸，已死亡的值班员不能占位',
   const [a, b] = g.players
   aim(g, a, 4)
   aim(g, b, 5)
+  tick(g, 2)
+  assert.equal(g.state.open, false)
+  Object.assign(g.state.freight, { distance: finishLine, stop: stations.length })
   b.out = b.spectator = true
   tick(g, 2)
   assert.equal(g.state.open, false)

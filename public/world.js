@@ -364,6 +364,7 @@ export class World {
       entryPlane: new T.Matrix4(),
       entryLight: new T.Vector4(0, 0, 0, 0),
       workLamp: new T.Vector4(0, 0, 0, 0),
+      cargoLamp: new T.Vector4(0, 0, 0, 0),
       afterStep: new T.Vector4(),
       undertow: new T.Vector4(0, 0, 0, 0),
       waterPass: 0,
@@ -535,7 +536,7 @@ export class World {
     if (this.pool) u.surfaceY.value = poolSurface(state.s, t)
     this.stream.update(p, dt, state.s.stage ?? map.getStage())
     this.furniture?.update(p)
-    this.bridge?.(state.s, dt)
+    this.bridge?.(state.s, dt, state.t, options.flicker)
     this.stock(p, state.s, t)
     this.aftermath(state.s, t)
     const k = 1 - Math.exp(-12 * dt),

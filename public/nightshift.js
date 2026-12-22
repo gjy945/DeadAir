@@ -1,3 +1,4 @@
+import { freightPlan, freightReady, finishLine } from './freight.js'
 import { sewerHint } from './sewer.js'
 import { springHint } from './springs.js'
 import { gardenHint } from './garden.js'
@@ -17,7 +18,7 @@ import { roadHint } from './highway.js'
 import { tideHint } from './spiral.js'
 import { streetHint } from './suburb.js'
 // 夜班库和办公室沿用原存档编号，可随主线进入，也可在独立录像里试玩。
-const warehouse = [
+const warehouse = freightPlan([
   '###########################',
   '#.....#......X......#.....#',
   '#.P...#..P.......P..#..P..#',
@@ -39,7 +40,7 @@ const warehouse = [
   '#...##....#.....#..##.....#',
   '#.........#..S..#.........#',
   '###########################',
-]
+])
 const office = [
   '###########################',
   '#...1....#.......#....2...#',
@@ -100,7 +101,7 @@ export const nightshift = [
     place: '物流站 · 夜班库',
     intro: '每次跳闸，货箱都会换位置。昨晚的交接单上，签收人写的是我的名字。',
     mission: '找到两枚蓄电芯，给东西两侧的应急灯送电。',
-    tip: '有封条的箱子才有货。停电时靠近已点亮的应急灯，能拖慢追兵。两灯全亮后，趁断电拉开北门。',
+    tip: '有封条的箱子才有货。停电时靠近已点亮的应急灯，能拖慢追兵。两灯全亮后，去东边跟着黄灯送车。',
     labels: ['西北货位', '东北货位', '南库货位', '西应急灯', '东应急灯'],
     speed: 2.94,
   }),
@@ -154,6 +155,7 @@ export function sideHint(map, s) {
         ? '两份验收单齐了。回南侧总闸落帘。'
         : '黑窗前按 F，或站远些用手电照住验收章。已验 ' + s.done.length + ' / 2'
   if (s.open) return '门已解锁，去北侧装卸口。'
+  if (freightReady(s) && s.freight?.distance < finishLine) return '跟着东边的吊箱走，留意沿线黄灯。'
   const n = s.done.filter((i) => i >= 4).length
   if (n === 2)
     return s.blackout > 0 ? '停电了！去北门按 F，或分头守住两盏灯。' : '两路已接通。去北门，断电时拉闸。'

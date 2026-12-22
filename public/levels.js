@@ -18,6 +18,7 @@ import { estateCollision } from './estate-plan.js'
 import { villaSpace, upper, floorY } from './villas.js'
 import { createShaft, spiral } from './spiral.js'
 import { suburb } from './suburb.js'
+import { panels } from './freight.js'
 import { warehouseBridge } from './strata.js'
 import { layeredPath } from './strata-path.js'
 import { passage, bodyFits, bodyRadius } from './pursuit-space.js'
@@ -522,6 +523,17 @@ export function layout(episode) {
       const zone = district(i, j)
       if (zone) zone.paths.push(p)
       if (s === 'S') spawn = p
+      if (episode === 10 && s === '@') {
+        const panel = panels.find((a) => a.i === i && a.j === j)
+        const o = {
+          ...p, ...panel, id: items.length, n: 0,
+          s: 'freight' + panel.station + '-' + panel.button, kind: 'freight',
+          rot: panel.side === -1 ? 0 : Math.PI, z: p.z + panel.side * 1.18,
+        }
+        itemAt.set(j * w + i, o)
+        items.push(o)
+        continue
+      }
       if (!(l.outdoor ? '123456789abX' : '12345DXHGJ').includes(s)) continue
       const n = l.outdoor ? parseInt(s, 16) || 0 : Number(s) || 0
       const dir = dirs.find(([a, b]) => at(i + a, j + b) === '#')
@@ -908,6 +920,12 @@ export function navigationPoint(map, pos, actor = false) {
 }
 export function path(map, from, to, actor = false) {
   const ramp = map.ramp
+  // Only the original inspection bridge has overlapping floors. A warehouse
+  // aisle is a regular grid, so don't build half-tile navigation nodes there.
+  if (map.episode === 10 && !from.baseY && !to.baseY && (from.x > 67 || to.x > 67)) {
+    const trail = flatPath(map, from, to, actor)
+    if (trail && trail.every((p) => p.j !== 13 || p.i < 7 || p.i > 17)) return trail
+  }
   if (map.space) {
     const climb = (a, b) => layeredPath(map, a, b, actor ? bodyRadius[map.idx] : 0.24, passage, bodyFits)
     if (!ramp) return climb(from, to)

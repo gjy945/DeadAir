@@ -1,3 +1,4 @@
+import { stopMetres, finishLine, dispatchCode, railPoint } from '../public/freight.js'
 // 独立服务上通过菜单、鼠标和键盘完成两盘支线。省略步行，用服务器的换位序号切到设备前。
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -13,8 +14,16 @@ const browser = await chromium.launch({ executablePath: chrome, args: rendererFl
 const dir = process.env.SHOT_DIR || '.work/shift'
 await mkdir(dir, { recursive: true })
 try {
-  for (const level of process.env.SPIRAL ? [13] : process.env.SUBURB ? [12] : [10, 11]) {
-    const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  for (const level of process.env.FREIGHT
+    ? [10]
+    : process.env.SPIRAL
+      ? [13]
+      : process.env.SUBURB
+        ? [12]
+        : [10, 11]) {
+    const p = await browser.newPage({
+      viewport: process.env.FULLHD ? { width: 1920, height: 1080 } : { width: 1280, height: 720 },
+    })
     const errors = []
     p.on('pageerror', (e) => {
       errors.push(e.message)
@@ -143,6 +152,53 @@ try {
       await use('I', guest)
       assert.ok(g.state.blackout > 0)
       assert.equal(g.state.open, false)
+      await use('X')
+      assert.equal(g.state.open, false)
+      // Browser fixture samples the cab and a real switch. The full walk is in shift-route.
+      const freight = g.state.freight
+      freight.distance = stopMetres[0]
+      const station = railPoint(freight.distance)
+      const face = async (x, z, yaw) => {
+        Object.assign(me, { x, z, relocated: me.relocated + 1, baseY: 0, lift: 0, vy: 0 })
+        await p.evaluate(
+          (dx) => {
+            while (dx) {
+              const n = Math.max(-100, Math.min(100, dx))
+              document.dispatchEvent(new MouseEvent('mousemove', { movementX: n }))
+              dx -= n
+            }
+          },
+          Math.round((me.yaw - yaw) / 0.0022),
+        )
+        await delay(1800)
+      }
+      g.state.blackout = 0
+      g.state.nextCut = g.time + 46
+      await face(station.x - 5, station.z + 5, -0.65)
+      await shot('hoist')
+      await face(station.x, station.z + 1, 0)
+      await shot('weigh')
+      await use('freight0-' + dispatchCode(g.state.nonce).weight)
+      assert.equal(freight.stop, 1)
+      if (process.env.FREIGHT) {
+        freight.distance = stopMetres[1]
+        const cold = railPoint(freight.distance)
+        await face(cold.x + 3, cold.z - 2, 0.32)
+        await shot('cold-store')
+        await use('freight1-1', guest)
+        assert.equal(freight.step, 1)
+        await use('freight1-0')
+        assert.equal(freight.stop, 2)
+        freight.distance = stopMetres[2]
+        const manifold = railPoint(freight.distance)
+        await face(manifold.x, manifold.z, 0)
+        await shot('pipes')
+        for (const lane of dispatchCode(g.state.nonce).taps) await use('freight2-' + lane)
+        assert.equal(freight.stop, 3)
+      }
+      freight.stop = 8
+      freight.distance = finishLine
+      g.state.blackout = 10
       await use('X')
     } else {
       await use(g.state.opaque[0])

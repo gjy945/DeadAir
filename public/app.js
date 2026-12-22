@@ -110,6 +110,7 @@ function remember(m, force = false) {
     v.stage,
     v.continuous,
     v.shift?.open,
+    v.shift?.freight?.stop,
     v.shift?.empty,
     v.done,
     v.anchor,

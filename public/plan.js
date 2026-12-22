@@ -1,3 +1,4 @@
+import { line, railPoint, stopMetres, freightReady } from './freight.js'
 import { sewerChart } from './sewer-chart.js'
 import { springChart } from './springs-chart.js'
 import { gardenChart } from './garden-chart.js'
@@ -306,7 +307,32 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
   const area = map.zones[current],
     way = area?.next || (!area && map.gates[0])
   const r = full ? 13 : Math.max(14, Math.min(25, u * 0.64))
-  if (full && !map.l.outdoor) {
+  if (s.freight) {
+    g.save()
+    g.lineWidth = Math.max(1.5, u * 0.28)
+    g.strokeStyle = '#b5792c'
+    g.setLineDash([u * 1.7, u * 0.43])
+    g.beginPath()
+    for (const pt of line) g.lineTo(x(pt.i), y(pt.j))
+    g.stroke()
+    g.restore()
+    for (const [index, d] of stopMetres.slice(0, -1).entries()) {
+      const q = railPoint(d, 1)
+      symbol(
+        g,
+        x(q.x - 0.5),
+        y(q.z - 0.5),
+        r * 0.83,
+        String(index + 1),
+        s.freight.stop > index ? '#657261' : palette.cyan,
+      )
+    }
+    if (freightReady(s)) {
+      const q = railPoint(s.freight.distance / CELL, 1)
+      symbol(g, x(q.x - 0.5), y(q.z - 0.5), r, '货', palette.red)
+    }
+  }
+  if (full && !map.l.outdoor && !s.freight) {
     for (const z of map.zones) {
       const k = z.no
       g.fillStyle = k > stage ? '#475044da' : k === stage ? '#db983e63' : '#375b536a'
@@ -334,6 +360,7 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
     )
   } else
     for (const o of map.items) {
+      if (o.kind === 'freight') continue
       if (o.i < x0 || o.i >= x0 + w || o.j < y0 || o.j >= y0 + h || loc(map, o) !== current) continue
       let done = s.done.includes(o.n) || (o.s === 'D' && state.tapes & (1 << map.idx))
       if (o.kind === 'field') done = stage > o.sector || (stage === o.sector && f.used.includes(o.site))

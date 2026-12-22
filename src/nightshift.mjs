@@ -19,6 +19,8 @@ import { spiralUse, spiralTick, prepareTide } from './spiral.mjs'
 import { tune, streetTick } from './suburb.mjs'
 import { relayOrder } from '../public/suburb.js'
 import { len, sight, clear } from '../public/levels.js'
+import { freightTick, workPanel, consignment, restoreFreight } from './freight.mjs'
+import { freightReady, finishLine, freightStatus } from '../public/freight.js'
 import { sideHint } from '../public/nightshift.js'
 import { rememberTarget } from './search.mjs'
 
@@ -48,7 +50,8 @@ export function initShift(g) {
   if (g.map.l.farmland) return initFarm(g)
   if (g.map.l.highway) g.state.road = startRoad()
   const s = g.state
-  if (g.map.episode === 10) Object.assign(s, { cells: 0, empty: 1 + (s.nonce % 3), nextCut: 43 })
+  if (g.map.episode === 10)
+    Object.assign(s, { freight: consignment(), cells: 0, empty: 1 + (s.nonce % 3), nextCut: 43 })
   if (g.map.shaft) prepareTide(g)
   if (g.map.episode === 11) s.opaque = pairs[s.nonce % 6]
 }
@@ -59,7 +62,7 @@ function assistShift(g, dt) {
   const players = g.players.filter((p) => p.ready && !p.out && !p.down && p.hidden == null)
   for (const p of g.players) if (!players.includes(p)) delete p.inspection
   if (map.episode === 10) {
-    if (!s.blackout || !s.done.includes(4) || !s.done.includes(5)) return
+    if (s.freight.distance < finishLine || !s.blackout || !s.done.includes(4) || !s.done.includes(5)) return
     const covered = [4, 5].every((n) => {
       const lamp = map.items.find((o) => o.n === n)
       return players.some((p) => len(p, lamp) < 3 && clear(map, p, lamp))
@@ -106,6 +109,7 @@ export function tickShift(g, dt) {
   const s = g.state,
     t = g.time
   if (g.map.episode !== 10 || s.open) return
+  freightTick(g, dt)
   if (t >= s.nextCut) {
     cutPower(g)
   } else if (t >= s.nextCut - 5 && s.warned !== s.nextCut) {
@@ -122,11 +126,15 @@ function cutPower(g, operator) {
   s.empty = (s.empty % 3) + 1
   const ready = s.done.includes(4) && s.done.includes(5)
   const source = operator ? operator.name + ' 拉掉了总闸。' : '停电了。'
-  g.say(source + (ready ? '北门能拉开了！' : '货箱换位了。'), 'slam')
+  g.say(
+    source +
+      (ready ? (s.freight.distance >= finishLine ? '北门能拉开了！' : '吊轨切到备用电。') : '货箱换位了。'),
+    'slam',
+  )
 }
 function disturb(g, p) {
   for (const a of [g, ...g.echoes]) {
-    if (a.enemy.active && a.enemy.mode !== 'hunt') {
+    if (a.enemy.active && a.enemy.mode !== 'hunt' && (g.map.episode !== 10 || len(a.enemy, p) < 42)) {
       rememberTarget(a, p, true)
       a.repath = 0
     }
@@ -137,7 +145,8 @@ export function useShift(g, p, o) {
   if (g.map.episode === 12) return tune(g, p, o)
   const { map, state: s } = g,
     n = o.n
-  const hint = () => g.say(sideHint(map, s), 'click', p.id)
+  const hint = () => g.say((s.freight && freightStatus(s, p)) || sideHint(map, s), 'click', p.id)
+  if (o.kind === 'freight') return workPanel(g, p, o)
   if (o.kind === 'isolator') {
     if (s.open || s.blackout > 0) return true
     cutPower(g, p)
@@ -146,7 +155,13 @@ export function useShift(g, p, o) {
   }
   if (o.kind === 'exit') {
     if (s.open) return false
-    if (map.episode === 10 && s.done.includes(4) && s.done.includes(5) && s.blackout > 0) {
+    if (
+      map.episode === 10 &&
+      s.freight.distance >= finishLine &&
+      s.done.includes(4) &&
+      s.done.includes(5) &&
+      s.blackout > 0
+    ) {
       s.open = true
       g.say('北门已拉开，按 F 离开。', 'unlock')
     } else hint()
@@ -171,7 +186,10 @@ export function useShift(g, p, o) {
       s.cells--
     }
     s.done.push(n)
-    if (s.done.includes(4) && s.done.includes(5) && !s.blackout) s.nextCut = Math.min(s.nextCut, g.time + 17)
+    if (freightReady(s)) {
+      g.say('东侧吊轨通电了。去东灯旁，跟着吊箱的黄灯走。', 'unlock')
+      return true
+    }
     disturb(g, p)
     g.say(p.name + (n <= 3 ? ' 拆出了电芯。' : ' 接通了应急灯。') + sideHint(map, s), 'ok')
   } else if (n === 5) {
@@ -249,7 +267,8 @@ export function restoreShift(g, save) {
     g.reseed(nonce)
     s.empty = shift.empty
     s.cells = cells
-    s.open = shift.open === true && done.includes(4) && done.includes(5)
+    s.done = [...done]
+    restoreFreight(s, shift)
     if (Number.isFinite(shift.cut)) s.nextCut = Math.max(0.1, Math.min(46, shift.cut))
     if (Number.isFinite(shift.blackout)) s.blackout = Math.max(0, Math.min(12, shift.blackout))
   } else {

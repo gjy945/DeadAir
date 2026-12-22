@@ -327,7 +327,13 @@ export function record(state, id = state.host) {
     ...(state.continuous ? { continuous: true } : {}),
     ...(state.continuous && (level === 10 || level === 11 || level === 12 || level === 13)
       ? {
-          shift: { empty: s.empty, open: s.open, blackout: s.blackout, cut: s.nextCut - t },
+          shift: {
+            ...(s.freight ? { freight: { distance: s.freight.distance, stop: s.freight.stop } } : {}),
+            empty: s.empty,
+            open: s.open,
+            blackout: s.blackout,
+            cut: s.nextCut - t,
+          },
         }
       : {}),
     ...(s.escape ? { escape: s.escape.step } : {}),

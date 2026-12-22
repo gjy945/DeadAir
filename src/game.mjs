@@ -1,3 +1,4 @@
+import { railPoint, freightReady } from '../public/freight.js'
 import { sewerTick,tapPipe,useSewer } from './sewer.mjs'
 import { springTick,measure,useSpring } from './springs.mjs'
 import { gardenTick,guide,useGarden } from './garden.mjs'
@@ -203,7 +204,7 @@ export class Game {
     delete p.lastPress
     p.launch = false
     delete p.gesture
-    const pos = (ready && p.safe) || safePoint(this)
+    const pos = (ready && !this.state.freight?.distance && p.safe) || safePoint(this)
     // 同一检查点交错站位，留出摄像机和背包之间的空隙。靠墙或狭窄处逐一检查碰撞。
     if (this.map.l.deep) resetDiver(p,pos)
     const slot = this.players.indexOf(p)
@@ -1010,6 +1011,10 @@ export class Game {
     // Speeds in m/s for ordinary pursuit. Keep wind-ups, charges and distractions separate.
     const baseSpeed = chase ? (this.idx === 9 && this.state.open ? 3.62 : l.speed * 0.92 + 0.11) : 1.44
     let speed = (chase && !plan.tracking && pursuitPace[e.intent]) || plan.speed * baseSpeed
+    if (map.episode === 10 && freightReady(this.state)) {
+      const cab = railPoint(this.state.freight.distance)
+      if (len(e, cab) < 6 && clear(map, e, cab)) speed *= this.state.blackout ? 0.65 : 0.38
+    }
     if (map.episode === 10 && this.state.blackout > 0) {
       const underLamp = map.items.some(
         (o) => o.n >= 4 && this.state.done.includes(o.n) && len(o, e) < 5 && clear(map, e, o),
