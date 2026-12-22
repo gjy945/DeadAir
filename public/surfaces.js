@@ -1149,14 +1149,24 @@ void main(){
     vec3 radiance=vec3(1.18,.925,.659)*(sun*(.108+1.16*glass)+softSun*.121)*weight;
     float breadth=clamp(1.-abs(.47-pos.y)*.45,0.,1.);
     lamps=lamps*vec3(1.075,1.026,1.)+sceneLight*(radiance+vec3(.023,.051,.048)*breadth);
+    if(cinema>.5){
+      // Skylight dirt stays on the pane as its projection crosses the tile
+      // joints. Separate the warmer key from the cooler, shaded arcade.
+      float scale=texture2D(oxideTex,projected*.207+vec2(.17,.3)).g;
+      float salt=texture2D(oxideTex,projected*vec2(.72,.057)).r;
+      float clean=smoothstep(.16,.69,scale*.7+salt*.46);
+      float exposed=smoothstep(.025,.75,glass*sun*weight);
+      lamps*=mix(vec3(.65,.725,.785),vec3(1.14,1.033,.94),exposed);
+      lamps+=sceneLight*radiance*mix(.03,.78,clean);
+    }
     if(kind==1)lamps=lamps*.87+vec3(.025,.035,.032);
     // 逐步投向屋顶。顶上有 1.62 米深的采光井，光线还必须穿过上口。
     float pathLength=min(24.,d);
-    float count=cinema>.5?26.:ultra>.5?15.:8.;
+    float count=cinema>.5?52.:ultra>.5?15.:8.;
     float stepLength=pathLength/count;
     float integral=0.;
     float jitter=.23+.54*hash(gl_FragCoord.xy);
-    for(int k=0;k<26;k++){
+    for(int k=0;k<52;k++){
       if(float(k)>=count)break;
       vec3 q=cameraPosition+ray*stepLength*(float(k)+jitter);
       vec2 at=(q.xz+(roomHeight-q.y)*vec2(.61,-.27))/2.6;
@@ -1167,13 +1177,17 @@ void main(){
         integral+=gap*(.14+.86*exitPane)*roofPane(at,.018)*(.54+.81*drift);
       }
     }
-    shaftLight+=vec3(1.,.849,.643)*integral*stepLength*.037*sceneLight;
+    shaftLight+=vec3(1.,.849,.643)*integral*stepLength*(cinema>.5?.057:.037)*sceneLight;
   }else if(level==0){
     vec2 bay=pos.xz/2.6;
     vec2 corner=floor(bay*.5), f=smoothstep(vec2(.0),vec2(1.),fract(bay*.5));
     float bank=mix(mix(hash(corner),hash(corner+vec2(1.,0.)),f.x),
                    mix(hash(corner+vec2(0.,1.)),hash(corner+vec2(1.,1.)),f.x),f.y);
     lamps*=.754+.431*bank;
+    if(cinema>.5 && kind<3){
+      float tube=smoothstep(.19,.76,bank);
+      lamps*=mix(vec3(.66,.72,.73),vec3(1.08,1.047,.963),tube);
+    }
     if(kind<3){
       float source=dot(lamps,vec3(.3,.59,.11));
       float cone=smoothstep(.179,.731,source);
@@ -1371,8 +1385,8 @@ void main(){
         }
       }
       float direct=dot(diffuseLight,vec3(.29,.58,.13));
-      color*=.871+.094*smoothstep(.41,.77,direct);
-      color+=albedo*(vec3(.153,.134,.082)*cushion*(.83+.18*exp(-down))+localLux)*sceneLight*contact;
+      color*=.756+.265*smoothstep(.26,.83,direct);
+      color+=albedo*(vec3(.21,.19,.13)*cushion*(.83+.18*exp(-down))+localLux)*sceneLight*contact;
     }
   }
   if(level==7&&scoutPower>.05){

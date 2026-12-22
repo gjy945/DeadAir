@@ -57,6 +57,13 @@ export const interiorFinish = `
     float runoff=texture2D(oxideTex,plane*.347+weather*.18).r;
     float tide=smoothstep(.577,.741,.61*weather.r+.54*runoff+.089*panel);
     float rim=4.*tide*(1.-tide);
+    if(cinema>.5){
+      // Water wicks in from the edges of individual acoustic tiles.
+      float wick=(1.-smoothstep(.001,.115,gap))*(.55+.45*runoff);
+      float ring=smoothstep(.45,.78,weather.r+wick*.245)*(.3+.7*panel);
+      albedo*=1.-vec3(.17,.26,.34)*ring;
+      albedo*=1.-.19*wick*(1.-tee);
+    }
     albedo*=(surface.r/.958)*(1.+pores+.135*(panel-.5));
     albedo*=1.-vec3(.15,.24,.32)*(tide+.45*rim);
     albedo=mix(albedo,base*vec3(.79,.768,.702),tee);
@@ -77,6 +84,15 @@ export const interiorFinish = `
       vec3 soil=texture2D(oxideArm,plane*.842+weather*.033).rgb;
       albedo*=clamp(.86+.72*soil.g,.76,1.19);
       albedo*=1.-vec3(.185,.222,.246)*dark;
+      if(cinema>.5){
+        // Overlap a second carpet swatch at a different scale and angle to
+        // break the regular repeat, preserving the short pile at close range.
+        vec2 worn=mat2(.8,.6,-.6,.8)*plane/4.81;
+        vec3 swatch=texture2D(oxideArm,worn+.067*weather).rgb;
+        float traffic=smoothstep(.34,.68,.57*compression+.6*damp+.22*swatch.g);
+        albedo*=clamp(.82+.86*swatch.g,.66,1.25)*mix(1.03,.82,traffic);
+        normalXY*=1.19-.48*traffic;
+      }
     }
     float band=abs(fract(plane.x/3.66+.0009*weather.r)-.5);
     float join=1.-smoothstep(.00036,.0014+fwidth(band),band);

@@ -1,3 +1,4 @@
+import { releaseTextures } from './bitmaps.js'
 import * as T from './vendor/three.module.min.js'
 import { GLTFLoader } from './vendor/GLTFLoader.js'
 import { HDRLoader } from './vendor/HDRLoader.js'
@@ -145,8 +146,7 @@ export class TerrainView {
     this.previous = null
   }
   releaseAssets() {
-    for (const t of this.textures) t.dispose()
-    this.textures.clear()
+    releaseTextures(this.textures)
   }
   dispose() {
     this.closed = true

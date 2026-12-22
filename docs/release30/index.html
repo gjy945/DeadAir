@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>失频 · 四关实景对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#11120f;color:#ebe5d3;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1640px;margin:auto;padding:clamp(12px,3vw,48px)}
+header,nav,footer{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+h1{font-size:clamp(21px,2vw,32px);font-weight:550;letter-spacing:.025em;margin:0}
+small,footer{color:#a6a594;font-size:14px}
+nav{justify-content:start;gap:4px;margin:20px 0 12px}
+button{color:#c4c1b7;padding:6px 12px;background:none;border:0;cursor:pointer;font:inherit}
+button:hover{color:white}
+button[aria-pressed=true]{box-shadow:inset 0 -2px #dabc7a;color:#f7d491}
+figure{--split:38%;margin:0;background:#070807;position:relative;aspect-ratio:16/9;overflow:hidden}
+img,input{width:100%;height:100%;position:absolute;inset:0;display:block;margin:0}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider{position:absolute;left:var(--split);height:100%;width:1px;background:white;box-shadow:0 0 3px black}
+#divider::before{content:'‹　›';background:#14140eed;color:#fff6d3;border:1px solid #fffaeaac;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:100%;height:44px;width:44px;line-height:39px;text-align:center}
+input{cursor:ew-resize;opacity:0}
+figure:focus-within{outline:2px solid #dabc7a}
+b{position:absolute;top:12px;padding:3px 10px;font:14px/1.5 monospace;background:#111c;color:#fff}
+.left{left:12px}.right{right:12px}
+footer{margin-top:14px}a{color:#e0ca96;text-underline-offset:4px;margin-left:9px}
+p{margin:8px 0;font-size:15px;color:#d4cfba}
+</style>
+<main>
+<header><h1>失频　/　四关实景对照</h1><small>电影档　·　1920 × 1080　·　固定机位</small></header>
+<nav aria-label="机位"></nav>
+<figure>
+<img id="update" alt="新版游戏画面"><img id="old" alt="旧版游戏画面">
+<b class="left">2.22.7</b><b class="right">2.22.8</b><div id="divider"></div>
+<input type="range" value="38" min="0" max="100" aria-label="旧版画面占比">
+</figure>
+<p aria-live="polite"></p>
+<footer><span>左右拖动分界线，或选中画面后按方向键。</span><span>查看原图<a id="before">旧版</a><a id="after">新版</a></span></footer>
+</main>
+<script>
+const scenes=[
+ ['27-1','岩体泉 · 石阶','Level 27　手电照向左侧石栏。观察栏面斜纹和石缝，以及栏脚到洞壁之间的过渡。'],
+ ['27-0','岩体泉 · 泉口','Level 27　关掉手电。沿两侧岩沿向下看，通往泉池的石阶保持原有宽度。'],
+ ['0-0','黄厅 · 电话','Level 0　看电话前的地毯磨痕，以及左边柱子背后的阴影。'],
+ ['0-1','黄厅 · 吊顶','Level 0　手电打开。留意灯框和吸音板的接缝、墙脚到地面的过渡。'],
+ ['37-0','泳池 · 天窗','Level 37　看天窗框架在浅水里的投影，以及背光拱廊和日光的色差。'],
+ ['37-1','泳池 · 拱廊','Level 37　手电打开。观察斜射的日光如何穿过水面，落到池底的砖缝上。'],
+ ['34-0','下水道 · 进水渠','Level 34　看远处灯光下的薄雾。近处水面保留独立的平面反射。'],
+ ['34-1','下水道 · 锅炉间','Level 34　手电打开。比较压力表、罐体和格栅附近的反射与阴影。']
+]
+const $=query=>document.querySelector(query)
+for(const [id,label,note] of scenes){
+ const button=document.createElement('button')
+ button.textContent=label
+ button.onclick=()=>{
+  for(const el of document.querySelectorAll('button'))el.setAttribute('aria-pressed',String(el===button))
+  $('#update').src=$('#after').href='after/'+id+'.jpg'
+  $('#old').src=$('#before').href='before/'+id+'.jpg'
+  $('p').textContent=note
+ }
+ $('nav').append(button)
+}
+$('input').oninput=e=>$('figure').style.setProperty('--split',e.target.value+'%')
+$('button').click()
+</script>
+</html>

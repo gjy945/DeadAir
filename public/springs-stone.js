@@ -311,3 +311,40 @@ export function galleries(v) {
     return [x, floor(d) - 0.024, x * 0.31, d * 0.31, 0.92]
   })
 }
+
+// The masonry kit has very little UV space on the sides of the staircase.
+// Project the same 2K limestone scan as the gallery in metres per face.
+// Split only this static mesh so a tread and the riser can use separate UVs.
+export function mineralSteps(v, stair) {
+  const stone = v.surface('calcite')
+  stone.color.setRGB(0.52, 0.57, 0.56)
+  stone.normalScale.setScalar(0.79)
+  stone.roughness = 0.87
+  stone.side = T.DoubleSide
+  const a = new T.Vector3(), b = a.clone(), c = a.clone(), n = a.clone()
+  stair.updateWorldMatrix(true, true)
+  stair.traverse(mesh => {
+    if (!mesh.isMesh) return
+    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()
+    g.deleteAttribute('tangent')
+    const position = g.getAttribute('position')
+    const uv = new T.BufferAttribute(new Float32Array(position.count * 2), 2)
+    for (let j = 0; j < position.count; j += 3) {
+      a.fromBufferAttribute(position, j).applyMatrix4(mesh.matrixWorld)
+      b.fromBufferAttribute(position, j + 1).applyMatrix4(mesh.matrixWorld)
+      c.fromBufferAttribute(position, j + 2).applyMatrix4(mesh.matrixWorld)
+      T.Triangle.getNormal(a, b, c, n)
+      const tread = abs(n.y) > max(abs(n.x), abs(n.z))
+      const side = abs(n.x) > abs(n.z)
+      let k = j
+      for (const p of [a, b, c]) {
+        const u = !tread && side ? origin - p.z : p.x - axis(6)
+        const v = tread ? origin - p.z : p.y
+        uv.setXY(k++, u / 1.76, v / 1.76)
+      }
+    }
+    g.setAttribute('uv', uv)
+    mesh.geometry = g
+    mesh.material = stone
+  })
+}

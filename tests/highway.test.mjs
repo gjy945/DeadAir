@@ -1,3 +1,4 @@
+import { recordPace } from './route-pace.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/game.mjs'
@@ -71,6 +72,7 @@ for (const n of [1, 2, 3, 4])
       g.tick(dt)
     }
     assert.equal(g.map.episode, 12, '步行终点 ' + p.x + ',' + p.z)
+    recordPace(69, g.players.length, g.elapsed)
     assert.ok(g.elapsed >= 1200 && g.elapsed <= 1800, g.elapsed)
     console.log(n + ' 人，' + r.distance.toFixed(0) + ' 米主路，含隧道和步行共 ' + g.elapsed.toFixed(1) + ' 秒')
   })

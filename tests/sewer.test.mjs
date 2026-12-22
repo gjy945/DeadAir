@@ -1,3 +1,4 @@
+import { recordPace } from './route-pace.mjs'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
@@ -190,6 +191,7 @@ for (let count = 1; count <= 4; count++)
     for (const a of crew) assert.ok(use(g, a), here())
     assert.equal(g.map.episode, 6)
     console.log('排水路线', count, g.elapsed)
+    recordPace(34, g.players.length, g.elapsed)
     assert.ok(g.elapsed >= 1200 && g.elapsed <= 1800)
   })
 

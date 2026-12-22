@@ -863,7 +863,7 @@ export class World {
       u.sceneLight.value *= 1 - amount * [0.36, 0.49, 0.17, 0.36, 0.49, 0.44, 0.31, 0.41, 0.52, 0.1][map.idx]
     this.threshold?.frame(state.s, t, p)
     if (!map.l.sewer && !map.l.springs && !map.l.garden && !map.l.karst && !map.l.deep && !map.l.island && !map.l.coast && !map.l.court && !map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland) this.rig.update(p, lead, t, dt, options)
-    this.stream.frame?.(p, state.s, map.l.sewer || map.l.springs || map.l.garden || map.l.karst || map.l.deep || map.l.island || map.l.coast || map.l.court || map.l.aerie || map.l.summit || map.l.desert || map.l.airport || map.l.city || map.l.town || map.l.farmland ? (state.t ?? t) : t, dt, options, map.l.deep || map.l.garden ? state.players : undefined)
+    this.stream.frame?.(p, state.s, t, dt, options, map.l.deep || map.l.garden ? state.players : undefined)
     this.circuit?.update(p, t, dt, options)
     if (map.l.highway) cam.getWorldDirection(aim)
     if (!map.l.highway || state.s.road?.parked) this.near?.update(p, dt)

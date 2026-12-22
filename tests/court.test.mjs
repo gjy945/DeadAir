@@ -1,3 +1,4 @@
+import { recordPace } from './route-pace.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/game.mjs'
@@ -179,6 +180,7 @@ for (const [count, fast] of [
       press('exit', 0, true)
       assert.equal(g.map.episode, campaign.next(22))
       console.log((fast ? '近道 ' : '全程 ') + count + ' 人 ' + g.elapsed.toFixed(1) + ' 秒')
+      recordPace(188, g.players.length, g.elapsed)
       assert.ok(g.elapsed >= 1200 && g.elapsed <= 1800)
     },
   )

@@ -1,3 +1,4 @@
+import { decodeEmbedded } from '../bitmaps.js'
 import {
 	AnimationClip,
 	Bone,
@@ -3385,6 +3386,14 @@ class GLTFParser {
 
 			sourceURI = parser.getDependency( 'bufferView', sourceDef.bufferView ).then( function ( bufferView ) {
 
+				// Decode embedded bitmaps directly. Going through a blob URL
+				// and fetch() also retains a second copy in Chromium.
+				if ( loader.isImageBitmapLoader === true ) {
+
+					return decodeEmbedded( bufferView, sourceDef.mimeType, loader.options );
+
+				}
+
 				isObjectURL = true;
 				const blob = new Blob( [ bufferView ], { type: sourceDef.mimeType } );
 				sourceURI = URL.createObjectURL( blob );
@@ -3417,7 +3426,15 @@ class GLTFParser {
 
 				}
 
-				loader.load( LoaderUtils.resolveURL( sourceURI, options.path ), onLoad, undefined, reject );
+				if ( loader.isImageBitmapLoader === true && sourceDef.bufferView !== undefined ) {
+
+					onLoad( sourceURI );
+
+				} else {
+
+					loader.load( LoaderUtils.resolveURL( sourceURI, options.path ), onLoad, undefined, reject );
+
+				}
 
 			} );
 
@@ -3439,6 +3456,7 @@ class GLTFParser {
 
 		} ).catch( function ( error ) {
 
+			if ( isObjectURL === true ) URL.revokeObjectURL( sourceURI );
 			console.error( 'THREE.GLTFLoader: Couldn\'t load texture', sourceURI );
 			throw error;
 

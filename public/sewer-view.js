@@ -143,6 +143,7 @@ export class SewerView extends TerrainView {
     this.scene.environmentIntensity = 0.125
     this.scene.background = new T.Color(0x060d12)
     this.scene.fog = new T.FogExp2(0x101c21, 0.044)
+    this.scene.userData.karst = true
     this.w.optics.u.hazeNoise.value = this.maps['silt-arm']
     this.sizes = {}
     for (const [id, o] of Object.entries(this.assets))

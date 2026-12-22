@@ -4,7 +4,9 @@ import { once } from 'node:events'
 import { WebSocket } from 'ws'
 import { serve } from '../server.mjs'
 import { Expedition } from './expedition.mjs'
-import { layers } from '../public/layers.js'
+import { episodes } from '../public/levels.js'
+import { applyChanges } from '../public/link.js'
+const layers = episodes.map((episode) => episode.layer)
 import assert from 'node:assert/strict'
 
 const seconds = Number(process.argv[2] || 60),
@@ -92,15 +94,51 @@ const metric = () => {
     maxHeap: Math.round(largest / 1048576),
   }
 }
-const team = new Expedition({
-  fast: !process.argv.includes('--normal'),
-  tapes: true,
-  checkpoint: (f) => {
-    const q = { seconds: Math.round(now() - first), level: layers[f.level].number, stage: f.s.stage }
-    checks.push(q)
-    console.log('checkpoint', JSON.stringify(q))
-  },
-})
+// Real entrance to Level 34. Collect the cable, then have a second
+// client send echoes while everyone walks along the channel.
+function sewerTeam() {
+  let lastSent = -1,
+    lastTap = -10
+  return {
+    fast: false,
+    doors: 0,
+    pulses: 0,
+    rope: false,
+    echo: false,
+    decide(m) {
+      assert.equal(m.level, 29)
+      const acts = []
+      if (m.t - lastSent > 0.09) {
+        lastSent = m.t
+        for (const p of m.players) {
+          acts.push([p.id, { type: 'keys', level: 29, yaw: 0, pitch: 0, side: 0, fwd: p.z > 369 ? 1 : 0 }])
+          if (p.z < 377.4 && p.z > 375.8 && p.id === 1 && !this.rope)
+            acts.push([1, { type: 'use', level: 29, target: 'sewer/0' }])
+        }
+      }
+      if (m.t - lastTap > 5) {
+        lastTap = m.t
+        this.pulses++
+        acts.push([Math.min(3, count), { type: 'pulse', level: 29 }])
+      }
+      if (m.s.sewer.tap) this.echo = true
+      if (m.s.done.length === 1) this.rope = true
+      return acts
+    },
+  }
+}
+const team =
+  start === 29
+    ? sewerTeam()
+    : new Expedition({
+        fast: !process.argv.includes('--normal'),
+        tapes: true,
+        checkpoint: (f) => {
+          const q = { seconds: Math.round(now() - first), level: layers[f.level].number, stage: f.s.stage }
+          checks.push(q)
+          console.log('checkpoint', JSON.stringify(q))
+        },
+      })
 let done
 const complete = new Promise((resolve) => {
   done = resolve
@@ -114,20 +152,34 @@ function transmit(id, body) {
     }
   })
 }
+const wire = new Map()
+let deltaFrames = 0
+function decode(id, data) {
+  let msg = JSON.parse(data)
+  if (msg.type === 'delta') {
+    const last = wire.get(id)
+    assert.equal(msg.seq, last?.seq + 1)
+    msg = { ...applyChanges(last, msg.edits), seq: msg.seq }
+    deltaFrames++
+  }
+  if (msg.type === 'state') wire.set(id, msg)
+  return msg
+}
 function handle(id, data) {
   rx += data.byteLength
-  const msg = JSON.parse(data)
+  const msg = decode(id, data)
   if (msg.type === 'error') throw Error(msg.message)
   if (id === 1 && msg.text?.includes('拉起了')) revives++
   if (msg.type !== 'state' || msg.phase !== 'play') return
-  const key = msg.level + '-' + msg.t
+  const key = msg.seq
+  assert.ok(Number.isSafeInteger(key))
   if (!msg.players.every((p) => p.ready)) {
     if (!msg.players.find((p) => p.id === id).ready) transmit(id, { type: 'ready', level: msg.level })
     return
   }
   // 比对同一逻辑帧的完整快照（不是仅比较位置）。
-  const bin = frames.get(key) || { seen: new Set(), data }
-  assert.ok(bin.data.equals(data), '房间数据分歧 ' + key)
+  const bin = frames.get(key) || { seen: new Set(), msg }
+  assert.deepEqual(bin.msg, msg, '房间数据分歧 ' + key)
   bin.seen.add(id)
   frames.set(key, bin)
   if (bin.seen.size < count) return
@@ -164,7 +216,7 @@ async function join(body) {
           return
         }
         if (!first) {
-          const received = JSON.parse(data)
+          const received = decode(id, data)
           if (received.type === 'state') resolve(received)
           return
         }
@@ -186,7 +238,7 @@ async function join(body) {
         done()
       }
     })
-    c.send(JSON.stringify(body))
+    c.send(JSON.stringify({ ...body, sync: 1 }))
   })
 }
 let endTimer, watch
@@ -205,13 +257,18 @@ try {
   await complete
   if (fault) throw fault
   assert.ok(frame && aligned > seconds * 11, '实际联机同步率过低')
-  if (seconds >= 120) assert.ok(checks.length >= 2, '未完成进线厅')
+  assert.ok(deltaFrames > 0)
+  if (start === 29 && seconds >= 40) assert.ok(team.echo && team.rope)
+  if (start !== 29 && seconds >= 120) assert.ok(checks.length >= 2, '未完成进线厅')
   console.log(
     'complete',
     JSON.stringify({
       time: new Date().toISOString(),
       count,
       start,
+      deltaFrames,
+      rope: team.rope,
+      echo: team.echo,
       style: team.fast ? 'fast' : 'normal',
       ...metric(),
       checks,

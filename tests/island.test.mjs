@@ -1,3 +1,4 @@
+import { recordPace } from './route-pace.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../src/game.mjs'
@@ -119,6 +120,7 @@ for (let count = 1; count <= 4; count++)
     }
     console.log(count + ' 人 ' + g.elapsed.toFixed(1) + ' 秒')
     assert.equal(g.map.episode, campaign.next(24))
+    recordPace(97, g.players.length, g.elapsed)
     assert.ok(g.elapsed >= 1200 && g.elapsed <= 1800)
   })
 import { readFileSync, readdirSync } from 'node:fs'

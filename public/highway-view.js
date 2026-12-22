@@ -1,3 +1,4 @@
+import { releaseTextures } from './bitmaps.js'
 import * as T from './vendor/three.module.min.js'
 import { GLTFLoader } from './vendor/GLTFLoader.js'
 import { matchOutput } from './optics.js'
@@ -522,7 +523,7 @@ export class HighwayView {
   update() {}
   dispose() {
     this.closed = true
-    for (const tex of this.assets || []) tex.dispose()
+    if (this.assets) releaseTextures(this.assets)
   }
   frame(p, s, t, dt = 0, options = {}) {
     const { w, root, u } = this,

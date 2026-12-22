@@ -1,3 +1,4 @@
+import { recordPace } from './route-pace.mjs'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
@@ -114,6 +115,7 @@ for (const count of [1, 2, 3, 4])
     }
     assert.equal(g.map.episode, 2)
     console.log('泉路', count, g.elapsed)
+    recordPace(27, g.players.length, g.elapsed)
     assert.ok(g.elapsed >= 1200 && g.elapsed <= 1800)
   })
 test('接入花园与池室之间，存档锚点可站立，伪造跳段无效', () => {

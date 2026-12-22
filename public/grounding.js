@@ -5,6 +5,7 @@ const liftCamera = `
 varying vec3 roomPoint;
 `
 const depthUniform = `
+#define DA_ROOM
 uniform int waterPass;
 uniform float surfaceY;
 varying vec3 roomPoint;

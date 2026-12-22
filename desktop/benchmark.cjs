@@ -50,8 +50,7 @@ async function memory(pid) {
 
 async function prepare(short) {
   const { World } = await import('/world.js')
-  const { layout } = await import('/levels.js')
-  const { fieldState } = await import('/districts.js')
+  const { layout, campaign } = await import('/levels.js')
   document.body.innerHTML =
     '<canvas style="position:fixed;inset:0;width:100%;height:100%"></canvas><output style="position:fixed;top:20px;left:24px;font:15px monospace;color:#fff2d2;background:#141309cf;padding:11px 14px"></output>'
   const view = document.querySelector('canvas')
@@ -65,43 +64,14 @@ async function prepare(short) {
       short ? setTimeout(() => resolve(performance.now()), 0) : requestAnimationFrame(resolve),
     )
   const pixel = new Uint8Array(4)
-  window.testLevel = async (i, warm, count) => {
+  window.testLevel = async (state, warm, count) => {
+    const i = state.level
     const m = layout(i)
-    m.setStage(-1)
-    const p = {
-      ...m.spawn,
-      id: 1,
-      ready: true,
-      stamina: 0.91,
-      yaw: 0,
-      pitch: -0.04,
-      gait: 0,
-      low: false,
-      sonar: true,
-      light: false,
-      slot: 0,
-      taken: 1,
-      bag: i === 9 ? [] : ['lamp'],
-    }
-    const s = {
-      stage: -1,
-      open: false,
-      field: fieldState(undefined),
-      clocks: [10, 2, 7],
-      done: [],
-      doors: [],
-      power: [0, 1, 1, 0],
-    }
-    const state = {
-      players: [p],
-      enemy: { x: p.x, z: p.z - 7, yaw: 0, active: false, mode: 'walk' },
-      s,
-      echoes: [],
-      tapes: 0,
-      level: i,
-    }
+    m.setStage(state.s.stage)
+    const p = state.players[0]
+    const facing = p.yaw
     const options = { motion: true, recording: true, bright: 0.94, quality: 1.5, flicker: false, fov: 70 }
-    const title = i + 1 + '/10　' + m.l.title
+    const title = campaign.position(i) + 1 + '/' + campaign.order.length + '　' + m.l.title
     output.textContent = title + '　载入中'
     const start = performance.now()
     await w.load(m, p)
@@ -115,7 +85,7 @@ async function prepare(short) {
     const times = []
     let last = await next()
     for (let j = 1; j <= count; j++) {
-      p.yaw = 0.295 * Math.sin((j * 2 * Math.PI) / count)
+      p.yaw = facing + 0.295 * Math.sin((j * 2 * Math.PI) / count)
       w.draw(p, state, 6 + j / 60, 1 / 60, options)
       gl.readPixels(140, 120, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
       const now = await next()
@@ -164,8 +134,20 @@ module.exports = async function benchmark(win, base, short) {
       ' 帧，每帧同步读取一个像素。显存为每关采样结束时的 GPU 进程读数，单位 MiB。',
     '关卡\t内部分辨率\tFPS\tP50 ms\tP95 ms\t最长帧 ms\t载入 ms\t' + label + ' MiB',
   ]
-  for (let i = 0; i < 10; i++) {
-    const row = await contents.executeJavaScript('window.testLevel(' + i + ',' + warm + ',' + samples + ')')
+  // Scene-specific clocks, transit, tide and actors need a real initial state.
+  // The benchmark owns its simulation and never touches a player's save.
+  const { Game } = await import('./src/game.mjs')
+  const { campaign } = await import('./public/levels.js')
+  for (const level of campaign.order) {
+    const game = new Game({ level, continuous: true, solo: true })
+    game.reseed(1717)
+    const player = game.add('测绘')
+    game.input(player, { type: 'start' })
+    game.input(player, { type: 'ready', level })
+    const snapshot = JSON.stringify(game.snapshot())
+    const row = await contents.executeJavaScript(
+      'window.testLevel(' + snapshot + ',' + warm + ',' + samples + ')',
+    )
     const mem = await memory(app.getAppMetrics().find((p) => p.type === 'GPU')?.pid)
     const line = [
       row.title,
@@ -186,7 +168,7 @@ module.exports = async function benchmark(win, base, short) {
     await dialog.showMessageBox(win, {
       type: 'info',
       title: '失频',
-      message: '十关画质测试完成',
+      message: campaign.order.length + ' 关画质测试完成',
       detail: '报告已保存在 ' + file,
       buttons: ['退出'],
     })

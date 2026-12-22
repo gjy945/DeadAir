@@ -1,3 +1,4 @@
+import { recordPace } from './route-pace.mjs'
 import { Game } from '../src/game.mjs'
 import { request } from '../src/actions.mjs'
 import { record } from '../public/districts.js'
@@ -157,6 +158,7 @@ for (const count of [1, 2, 3, 4])
     }
     assert.equal(g.map.episode, campaign.next(21))
     console.log(count + ' 人 ' + g.elapsed.toFixed(1) + ' 秒')
+    recordPace(63, g.players.length, g.elapsed)
     assert.ok(g.elapsed >= 1200 && g.elapsed <= 1800)
   })
 

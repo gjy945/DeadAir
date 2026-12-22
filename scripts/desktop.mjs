@@ -72,7 +72,7 @@ for (const f of ['public', 'src', 'server.mjs', 'node_modules/ws', 'CREDITS.md']
 // 历代回归截图与预览页只用于开发。
 // 公共资源完整打包，署名、攻略和测试说明仍可离线查阅。
 const reference = (text) =>
-  text.replace(/\]\((docs\/[^)]+?\.jpg)\)/gi, '](https://github.com/gjy945/DeadAir/blob/main/$1)')
+  text.replace(/\]\((docs\/[^)]+?\.(?:jpg|html))\)/gi, '](https://github.com/gjy945/DeadAir/blob/main/$1)')
 writeFileSync(join(dest, 'README.md'), reference(readFileSync('README.md', 'utf8')))
 cpSync('docs', join(dest, 'docs'), {
   recursive: true,

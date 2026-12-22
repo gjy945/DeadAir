@@ -2,7 +2,7 @@ import { cataracts } from './springs-mist.js'
 import * as T from './vendor/three.module.min.js'
 import { TerrainView } from './terrain-view.js'
 import { matchOutput } from './optics.js'
-import { galleries } from './springs-stone.js'
+import { galleries, mineralSteps } from './springs-stone.js'
 import {
   along,
   place,
@@ -263,6 +263,27 @@ export class SpringView extends TerrainView {
     const p = (...a) => this.prop(...a)
     const stair = p('dungeon-stone-stairs', 6, 0, 2.91, -1.23, PI)
     stair.scale.x = stair.scale.z = 1
+    mineralSteps(this, stair)
+    // Break the straight parapet with calcite growth along the spring.
+    // Keep the centre clear and leave a recess for the book and lantern.
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 32; j++) {
+        const d = 1.94 + j * 0.266 + 0.065 * sin(19 * j + side)
+        if (side < 0 && Math.abs(d - 6) < 0.69) continue
+        const bank = side * (2.07 + 0.21 * sin(1.84 * d + side) + 0.09 * cos(4.9 * j))
+        const size = 0.75 + 0.39 * (0.5 + 0.5 * sin(1.36 * d + side)) + 0.23 * cos(12 * j)
+        const face = p(j % 3 ? 'limestone-boulder-set' : 'limestone-boulder-medium',
+          d, bank, size, -0.35, 3.7 * j, true)
+        face.scale.y *= 0.86
+        face.rotation.x = 0.23 * sin(j * 7.46)
+        face.rotation.z = 0.25 * side * cos(j * 4.61)
+        for (let k = 0; k < 3; k++) {
+          const scale = 0.07 + 0.25 * cos(6.62 * j + 7 * k + side) ** 2
+          p('limestone-rock-small', d + k * 0.075, side * (1.37 + 0.22 * sin(k * 17 + j)),
+            scale, 0.013 - 0.24 * scale, 1.38 * j + 0.91 * k, true)
+        }
+      }
+    }
     p('canvas-backpack-bedroll', 10.9, 1.4, 0.83, -0.03, 0.2)
     p('painted_wooden_bench', 12, -2.35, 0.82, -0.05, PI / 2)
     p('folded-towel-stack', 12, -2.35, 0.29, 0.42, 0.9)

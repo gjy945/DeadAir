@@ -238,6 +238,10 @@ export function stairHunt(g, dt) {
     if (dazzle(observer, nearby)) {
       const origin = nearby.find((p) => p.light) || nearby[0]
       b.retreatTo = onStair(roadDistance(e) + (roadDistance(origin) < roadDistance(e) ? 21 : -21))
+      // In a narrow flight retreating along the route puts the hound
+      // directly in front of the runner. Give it time to regain its sight
+      // before it can turn and bite, including on the last landing.
+      b.recoverUntil = b.fleeUntil + 3.6
       b.last = null
     }
     if (b.fleeUntil > t || b.leave > t) {
@@ -245,6 +249,11 @@ export function stairHunt(g, dt) {
       delete e.pursuing
       pose(a === g ? g : { enemy: e, time: t }, 'retreat')
       seek(g, a, b.retreatTo, 3.85, dt)
+      continue
+    }
+    if (b.recoverUntil > t) {
+      e.mode = 'still'
+      pose(observer, 'retreat')
       continue
     }
     const decoy = g.state.rattle

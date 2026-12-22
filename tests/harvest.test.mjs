@@ -1,3 +1,4 @@
+import { recordPace } from './route-pace.mjs'
 import { Game } from '../src/game.mjs'
 import { request } from '../src/actions.mjs'
 import { record } from '../public/districts.js'
@@ -112,6 +113,7 @@ for (const n of [1, 2, 3, 4])
     }
     assert.equal(g.map.episode, campaign.next(15))
     console.log(n + ' 人按道路跑走共 ' + g.elapsed.toFixed(1) + ' 秒')
+    recordPace(10, g.players.length, g.elapsed)
     assert.ok(g.elapsed > 1200 && g.elapsed < 1800, g.elapsed)
   })
 test('跨门和伪造交接被拒绝，合法 F 立即生效，断线重取，重进继承工具包', () => {

@@ -1,3 +1,4 @@
+import { releaseTextures } from './bitmaps.js'
 import * as T from './vendor/three.module.min.js'
 import { HDRLoader } from './vendor/HDRLoader.js'
 import { GLTFLoader } from './vendor/GLTFLoader.js'
@@ -589,6 +590,6 @@ export class ShaftView {
       this.w.optics.u.hazeNoise.value = null
     }
     for (const l of this.pool || []) l.shadow.dispose()
-    for (const t of this.textures) t.dispose()
+    releaseTextures(this.textures)
   }
 }

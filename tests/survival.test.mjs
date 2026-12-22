@@ -1,3 +1,4 @@
+import { recordPace } from './route-pace.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { simulateTeam } from './cohort.mjs'
@@ -15,6 +16,7 @@ test('分头探索和共享进度，单人和多人均从第一关走到第十�
     assert.ok(r.pulses >= 1 && r.levels.every((l) => l.wait === 0))
     assert.ok(r.hours > 0.4 && r.hours < 4)
     if (n > 1) assert.ok(r.caught > 0 && r.revives === 0)
+    for (const l of r.levels) recordPace(l.level, n, l.seconds)
     const minutes = Math.round(r.seconds / 60)
     t.diagnostic(n + ' 人用时 ' + minutes + ' 分钟，倒地 ' + r.caught + ' 次，救援 ' + r.revives + ' 次')
     return r

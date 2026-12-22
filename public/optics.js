@@ -70,15 +70,18 @@ uniform bool cave,garden;
 vec3 caveMist(vec3 point,vec3 scene){
   vec3 eye=lensToWorld[3].xyz;
   vec3 dir=mat3(lensToWorld)*normalize(point);
-  float ds=min(length(point),44.)/24.;
+  int count=taps>24?48:24;
+  float ds=min(length(point),44.)/float(count);
   float j=jitter(gl_FragCoord.xy);
   vec3 scatter=vec3(0.);
   float trans=1.;
-  for(int i=0;i<24;i++){
+  for(int i=0;i<48;i++){
+    if(i>=count)break;
     vec3 at=eye+dir*(float(i)+j)*ds;
     vec2 uv=at.xz+vec2(.17,-.24)*clock+at.y*.49;
     float curl=textureLod(hazeNoise,uv*.034,3.).g;
-    float mist=smoothstep(.23,.65,curl)*(.39+.61*(1.-smoothstep(-1.8,.39,at.y-eye.y)));
+    float veil=textureLod(hazeNoise,uv*.112+vec2(.007*clock,at.y*.15),2.).g;
+    float mist=smoothstep(.25,.72,curl*.66+veil*.34)*(.37+.63*(1.-smoothstep(-1.8,.39,at.y-eye.y)));
     vec3 light=vec3(.12,.16,.19);
     for(int k=0;k<5;k++){
       vec3 delta=hazeLights[k].xyz-at;
@@ -333,6 +336,7 @@ vec3 contact(vec2 uv,vec3 scene){
   vec3 v0=p-reconstruct(base-vec2(0.,pixel.y)),v1=reconstruct(base+vec2(0.,pixel.y))-p;
   vec3 n=normalize(cross(abs(u0.z)<abs(u1.z)?u0:u1,abs(v0.z)<abs(v1.z)?v0:v1));
   float radius=clamp(-p.z*.073,.16,.68);
+  float wide=taps>24?min(1.85,radius*3.6):radius;
   vec2 stepSize=radius/(-p.z*frustum);
   float phi=jitter(floor(gl_FragCoord.xy))*.71;
   vec2 turn=vec2(cos(phi),sin(phi));
@@ -342,21 +346,32 @@ vec3 contact(vec2 uv,vec3 scene){
   for(int i=0;i<36;i++){
     if(i>=taps)break;
     float scale=(float(i)+.67)/float(taps);
-    vec2 pos=base+turn*stepSize*scale*scale;
+    // Interleave a second, wider sample spiral for soft grounding at wall
+    // junctions. Keep the fine spiral dense near feet and small props.
+    bool outer=taps>24 && i%3==2;
+    float reach=outer?wide:radius;
+    vec2 pos=base+turn*stepSize*scale*scale*(reach/radius);
     vec3 delta=reconstruct((floor(clamp(pos,.001,.999)/pixel)+.5)*pixel)-p;
     float dist=length(delta);
     float projection=max(0.,dot(n,delta)/(dist+.001)-.18)*smoothstep(.002,.013,dist);
-    float weight=projection*(1.-smoothstep(radius*.1,radius,dist));
+    vec2 edge=min(pos,1.-pos);
+    float weight=projection*(1.-smoothstep(reach*.1,reach,dist))*smoothstep(.0,.025,min(edge.x,edge.y));
     shadow+=weight;
     if(taps>24&&weight>.005){
       vec3 sampleColor=texture2D(frame,pos).rgb;
-      reflected+=sampleColor*sampleColor*weight;
+      // Reduce colour leaks at silhouettes and on the far side of thin walls.
+      vec3 source=reconstruct(pos);
+      vec3 du=reconstruct(pos+vec2(pixel.x,0.))-source;
+      vec3 dv=reconstruct(pos+vec2(0.,pixel.y))-source;
+      vec3 front=cross(du,dv);
+      float facing=clamp(-dot(front,delta)/max(1.e-9,length(front)*dist),.0,1.);
+      reflected+=sampleColor*sampleColor*weight*facing;
     }
     turn=mat2(-.73737,.67549,-.67549,-.73737)*turn;
   }
   float fade=1.-smoothstep(8.,22.,-p.z);
-  float occ=min(taps>24?.69:.53,shadow*((taps>24?2.81:1.97)/float(taps)))*fade;
-  return scene*(1.-occ*(lobby?.68:.84))+scene*reflected*(fade*.79/float(taps));
+  float occ=min(taps>24?.69:.53,shadow*((taps>24?3.38:1.97)/float(taps)))*fade;
+  return scene*(1.-occ*(lobby?.68:.84))+scene*reflected*(fade*1.64/float(taps));
 }
 void main(){
   vec2 v=(st-.5)*2.;
@@ -727,7 +742,18 @@ export function matchOutput(root) {
     mat.onBeforeCompile = (program) => {
       program.fragmentShader = program.fragmentShader.replace(
         '#include <colorspace_fragment>',
-        'gl_FragColor = sRGBTransferOETF(gl_FragColor);',
+        // Alpha in the opaque camera pass is the inverse screen reflection
+        // mask. Custom wet surfaces can still override it in fog_fragment.
+        `gl_FragColor = sRGBTransferOETF(gl_FragColor);
+#if defined(STANDARD) && defined(OPAQUE) && !defined(USE_TRANSMISSION)
+        float daCameraPolish=1.-smoothstep(.135,.57,roughnessFactor);
+        // The reflected and submerged camera passes store optical depth.
+        #ifdef DA_ROOM
+        if(waterPass==0)
+        #endif
+        gl_FragColor.a=1.-daCameraPolish*mix(.39,.88,metalnessFactor);
+#endif
+`,
       )
     }
   })

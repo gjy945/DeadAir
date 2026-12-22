@@ -1,10 +1,11 @@
+import { epilogue } from './epilogue.js'
 import { Threshold } from './threshold.js'
 import { poolSurface } from './features.js'
 import { relay } from './relay-view.js'
 import { lineCaption } from './relay.js'
 import { score } from './score.js'
 import { Comms } from './comms.js'
-import { RemoteMotion, applyChanges } from './link.js'
+import { RemoteMotion, applyChanges, sceneFrame } from './link.js'
 import { Prediction } from './prediction.js'
 import { examine } from './films.js'
 import { sluice } from './sluice.js'
@@ -880,7 +881,7 @@ function receive(m) {
   if (m.type !== 'state') return
   wireState = m
   radio.roster(m.players)
-  if (!m.solo) peers.push(m, performance.now())
+  peers.push(m, performance.now())
   state = m
   lastMsg = performance.now()
   if (m.phase === 'lobby') {
@@ -1087,19 +1088,7 @@ function ending() {
       'END OF TAPE',
       c.title,
       '<p>' +
-        (state.level === 22 ? '我回头数了两遍。多出来的那个人，一直站在玻璃后面。' : state.level === 21 ? '下坠的时候，我听见上面有人又坐回了那张长椅。' : state.level === 20 ? '对讲机的电池早就冻裂了。刚刚是谁在说话？' : state.level === 19 ? '水从靴子里倒了出来。鞋底却还沾着热沙。' : state.level === 18 ? '所有的表都开始走了。登机联上只剩一行字，欢迎回来。' : state.level === 17 ? '下了最后一级台阶，头顶的车流忽然有了声音。' : state.level === 16
-          ? '幕布后面全是空座。掌声却一直没停。'
-          : state.level === 15
-            ? '布幕背后吹来一阵风。散场的人一个也没回来。'
-            : state.level === 14
-              ? '最后一盏隧道灯灭了，篱笆后面传来狗叫。'
-              : state.level === 13
-                ? '推门时有人接过了担架。我抬起头，走廊尽头亮着急诊的灯。'
-                : state.level === 12
-                  ? '篱笆外的麦子还没熟。远处有台收割机，正朝你开来。'
-                  : state.level === 10
-                    ? '门外停着那辆末班货车。驾驶室里，签收单还没干。'
-                    : '窗帘全都落下了。楼下的玻璃里，你看见自己还在四楼。') +
+        esc(epilogue[c.layer.number]) +
         '</p>' +
         acts(action('home', '收起录像')),
       () => home(),
@@ -1570,7 +1559,7 @@ function frame(ms) {
     cameraPlayer = ride(cameraPlayer)
     shot = {...rendered, players:rendered.players.map(ride), s:{...rendered.s, city:{...bus,z:bus.z+dz}}}
   }
-  world.draw(cameraPlayer, shot, visualTime, dt, opt)
+  world.draw(cameraPlayer, sceneFrame(shot, visualTime), visualTime, dt, opt)
   hud(
     map,
     player,

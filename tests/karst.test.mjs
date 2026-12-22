@@ -1,3 +1,4 @@
+import { recordPace } from './route-pace.mjs'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
@@ -73,6 +74,7 @@ for (const count of [1, 2, 3, 4])
     }
     console.log(count, '人，秒', g.elapsed)
     assert.equal(g.map.episode, campaign.next(26))
+    recordPace(8, g.players.length, g.elapsed)
     assert.ok(g.elapsed >= 1200 && g.elapsed <= 1800)
   })
 
