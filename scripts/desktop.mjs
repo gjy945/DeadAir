@@ -69,7 +69,7 @@ rmSync(dest, { recursive: true, force: true })
 mkdirSync(dest, { recursive: true })
 for (const f of ['public', 'src', 'server.mjs', 'node_modules/ws', 'CREDITS.md'])
   cpSync(f, join(dest, f), { recursive: true })
-// 历代回归截图与离线预览页只用于开发，合入安装程序会耗尽 NSIS 数据段。
+// 历代回归截图与预览页只用于开发。
 // 公共资源完整打包，署名、攻略和测试说明仍可离线查阅。
 const reference = (text) =>
   text.replace(/\]\((docs\/[^)]+?\.jpg)\)/gi, '](https://github.com/gjy945/DeadAir/blob/main/$1)')
@@ -88,48 +88,53 @@ if (linux || process.argv.includes('--folder')) {
   console.log(root)
   process.exit(0)
 }
-const nsis =
-  [
-    process.env.MAKENSIS,
-    join(process.env['ProgramFiles(x86)'] || '', 'NSIS', 'makensis.exe'),
-    join(process.env.ProgramFiles || '', 'NSIS', 'makensis.exe'),
-    ...list(join(cache, 'electron-builder', 'nsis-3.0.4.1')).map((p) =>
-      join(p, win ? 'makensis.exe' : 'linux/makensis'),
-    ),
-  ].find((p) => p && existsSync(p)) || 'makensis'
 const out = resolve('dist', 'DeadAir-' + version + '-Windows-x64.exe')
-const build = createHash('sha256')
-for (const n of readdirSync(dest, { recursive: true, withFileTypes: true })
-  .filter((f) => f.isFile())
-  .map((f) => join(f.parentPath, f.name))
-  .sort()) {
-  build.update(n.slice(dest.length))
-  build.update(readFileSync(n))
-}
-const key = version + '-' + build.digest('hex').slice(0, 14)
-const env = nsis.endsWith('linux/makensis') ? { NSISDIR: dirname(dirname(nsis)) } : {}
-const flag = win ? '/' : '-'
-try {
-  run(
-    nsis,
+if (!process.argv.includes('--nsis')) {
+  const { portable } = await import('./portable.mjs')
+  await portable(root, out, version)
+} else {
+  const nsis =
     [
-      flag + 'V2',
-      flag + 'DICON=' + resolve('desktop/icon.ico'),
-      flag + 'DGAME_VERSION=' + version,
-      flag + 'DSOURCE=' + root,
-      flag + 'DOUTPUT=' + out,
-      flag + 'DBUILD=' + key,
-      resolve('desktop/launcher.nsi'),
-    ],
-    env,
-  )
-} catch (e) {
-  const reason =
-    e.code === 'ENOENT'
-      ? '找不到 NSIS 3，请安装或设置 MAKENSIS。'
-      : 'NSIS 打包失败（' + (e.signal || e.status) + '），请查看上方编译日志。'
-  console.error(reason + '可直接启动目录版 ' + root)
-  throw e
+      process.env.MAKENSIS,
+      join(process.env['ProgramFiles(x86)'] || '', 'NSIS', 'makensis.exe'),
+      join(process.env.ProgramFiles || '', 'NSIS', 'makensis.exe'),
+      ...list(join(cache, 'electron-builder', 'nsis-3.0.4.1')).map((p) =>
+        join(p, win ? 'makensis.exe' : 'linux/makensis'),
+      ),
+    ].find((p) => p && existsSync(p)) || 'makensis'
+  const build = createHash('sha256')
+  for (const n of readdirSync(dest, { recursive: true, withFileTypes: true })
+    .filter((f) => f.isFile())
+    .map((f) => join(f.parentPath, f.name))
+    .sort()) {
+    build.update(n.slice(dest.length))
+    build.update(readFileSync(n))
+  }
+  const key = version + '-' + build.digest('hex').slice(0, 14)
+  const env = nsis.endsWith('linux/makensis') ? { NSISDIR: dirname(dirname(nsis)) } : {}
+  const flag = win ? '/' : '-'
+  try {
+    run(
+      nsis,
+      [
+        flag + 'V2',
+        flag + 'DICON=' + resolve('desktop/icon.ico'),
+        flag + 'DGAME_VERSION=' + version,
+        flag + 'DSOURCE=' + root,
+        flag + 'DOUTPUT=' + out,
+        flag + 'DBUILD=' + key,
+        resolve('desktop/launcher.nsi'),
+      ],
+      env,
+    )
+  } catch (e) {
+    const reason =
+      e.code === 'ENOENT'
+        ? '找不到 NSIS 3，请安装或设置 MAKENSIS。'
+        : 'NSIS 打包失败（' + (e.signal || e.status) + '），请查看上方编译日志。'
+    console.error(reason + '可直接启动目录版 ' + root)
+    throw e
+  }
 }
 const { verifyWindowsIcon } = await import('./windows-resources.mjs')
 verifyWindowsIcon(out)

@@ -39,7 +39,7 @@ export function brand(source, target, version) {
 }
 
 export function verifyWindowsIcon(file) {
-  // NSIS 拼接了整包游戏，按节表仅读取 PE 部分，避免再装入几百 MB 数据。
+  // 单文件启动器的尾部是整包游戏。按节表只读取 PE 部分。
   const fd = openSync(file, 'r')
   let exe
   try {

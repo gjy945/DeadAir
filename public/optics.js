@@ -66,7 +66,7 @@ ${fieldMist}
 // stone, a hand or a figure terminates the sample interval at the visible surface.
 uniform vec4 lighthouse;
 uniform int ocean;
-uniform bool cave;
+uniform bool cave,garden;
 vec3 caveMist(vec3 point,vec3 scene){
   vec3 eye=lensToWorld[3].xyz;
   vec3 dir=mat3(lensToWorld)*normalize(point);
@@ -245,6 +245,39 @@ vec3 terminalLight(vec3 viewPos,vec3 scene){
   float fill=stepSize*lit*(.0017+.0053*pow(facing,5.));
   return scene*exp(-d*.0016)+vec3(1.,.779,.519)*(1.-exp(-fill));
 }
+// Integrate damp air and the local insect lights along the same ray. The permanent
+// star drops behind the forest floor on descent, leaving the light caves below.
+vec3 groveLight(vec3 viewPos,vec3 color){
+  vec3 eye=lensToWorld[3].xyz;
+  vec3 ray=mat3(lensToWorld)*normalize(viewPos);
+  float ds=min(54.,length(viewPos))/36.;
+  float jittered=jitter(gl_FragCoord.xy);
+  float daylight=smoothstep(-37.,23.,eye.y);
+  float scatter=.005+.018*pow(max(0.,dot(ray,normalize(vec3(.731,.57,-.682)))),6.);
+  vec3 glow=vec3(0.);
+  float along=0.,trans=1.;
+  for(int i=0;i<36;i++){
+    vec3 p=eye+ray*(float(i)+jittered)*ds;
+    vec2 uv=(p.xz+.34*p.y+vec2(.11,-.174)*clock)*.024;
+    float cloud=textureLod(hazeNoise,uv,3.).g;
+    float density=.29+.71*smoothstep(.28,.79,cloud);
+    float lightBank=1.-smoothstep(-1.2,.8,p.y-eye.y);
+    float a=1.-exp(-ds*density*(.009+.029*lightBank));
+    vec3 light=mix(vec3(.081,.138,.158),vec3(.31,.43,.44),daylight);
+    for(int k=0;k<5;k++){
+      vec3 delta=hazeLights[k].xyz-p;
+      float r2=dot(delta,delta);
+      light+=hazeTints[k]*hazeLights[k].w*max(0.,2.25/(.78+r2)-.025);
+    }
+    vec3 tc=(sunUV*vec4(p,1.)).xyz;
+    float blocker=dot(texture2D(sunDepth,tc.xy),vec4(.99609375,.00389099,.000015199,.0000000596));
+    along+=trans*step(tc.z-.00018,blocker)*ds*density;
+    glow+=a*light*trans;
+    trans*=1.-a;
+  }
+  vec3 base=color*trans+glow;
+  return base+(1.-min(base,vec3(1.)))*vec3(1.,.816,.53)*daylight*(1.-exp(-along*scatter));
+}
 vec3 reconstruct(vec2 coord){
   float z=texture2D(zBuffer,coord).x;
   float distance=clipNear*clipFar/(clipFar-z*(clipFar-clipNear));
@@ -386,7 +419,8 @@ void main(){
     value+=clamp(detail,-.084,.084)*(lobby?.17:.21);
   }
   value=contact(uv,value);
-  if(cave)value=caveMist(reconstruct(uv),value);
+  if(garden)value=groveLight(reconstruct(uv),value);
+  else if(cave)value=caveMist(reconstruct(uv),value);
   else if(ocean==1)value=underwater(reconstruct(uv),value);
   else if(ocean==2)value=ceilingMist(reconstruct(uv),value);
   else if(lighthouse.w>0.)value=saltMist(reconstruct(uv),value);
@@ -514,6 +548,7 @@ export class Optics {
       valley: { value: false },
       meadow: { value: false },
       cave: { value: false },
+      garden: { value: false },
       ocean: { value: 0 },
       lighthouse: { value: new T.Vector4(0,0,0,0) },
       sunlitDust: { value: false },
@@ -640,6 +675,7 @@ export class Optics {
     else u.lighthouse.value.w = 0
     u.ocean.value = scene.userData.ocean || 0
     u.cave.value = !!scene.userData.karst
+    u.garden.value = !!scene.userData.garden
     if (u.cave.value || u.ocean.value || u.lighthouse.value.w || u.sunlitDust.value || u.alpine.value || u.sandAir.value || u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
     if (u.tape.value && !motion.dark) {
       const dt = t - this.lastMeter

@@ -395,3 +395,9 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - Kallvin 的 [Stalagmite Formation 1](https://sketchfab.com/3d-models/stalagmite-formation-1-da1f7a9e2fe04549a03d479d938b3088) 和 [Stalagmite Formation 2](https://sketchfab.com/3d-models/stalagmite-formation-2-736323ad07334c49be26da6f44f0c609)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。通过 Objaverse 获取原始 GLB，游戏中调整比例和朝向，独立钟乳石实例收窄滴水端并重算法线。
 - Tevy 的六件石灰岩和花岗岩模型使用 CC0 1.0，离线解码原始 LOD0 和贴图。各模型来源、面数、文件摘要见[岩洞清单](public/karst/sources.json)。岩壁与河床采用 Poly Haven 的 [Dark Rock 02](https://polyhaven.com/a/dark_rock_02)、[Brown Mud Rocks 01](https://polyhaven.com/a/brown_mud_rocks_01)、[Gravelly Sand](https://polyhaven.com/a/gravelly_sand)、[Mossy Rock](https://polyhaven.com/a/mossy_rock)，均为 CC0。复用既有授权的死亡飞蛾、装备、营地、蕨类和灯具。
 - Kevin MacLeod (incompetech.com) 的 [Lightless Dawn](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lightless%20Dawn.mp3) 使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，完整原曲，仅改文件名。敲击回声、扑翅、涉水与绳扣声取自已署名的录音库。
+
+## Level 23 · 石化花园
+
+- [Level 23](https://backrooms-wiki.wikidot.com/level-23) 原作 Beep Bot、Kitty Rika，[中译](https://backrooms-wiki-cn.wikidot.com/level-23) w4js。层级设定及[改编说明](docs/层级考据.md)按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 署名、相同方式共享。
+- Tevy 的 16 件树木、橡木桶、枯枝、苔藓、蕨类、朽木、蘑菇和石造遗迹使用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。[原作、原始下载与解码后摘要](public/garden/sources.json)。复用已署名的猎犬、工具、陶器、藤蔓和 Poly Haven 树皮、苔石、泥地、天空贴图。
+- Kevin MacLeod (incompetech.com) 的 [Deep Haze](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deep%20Haze.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，原曲仅重命名。虫翅、耳语、尖叫、猎犬、木板和滴水沿用已署名的在线录音。

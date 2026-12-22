@@ -2,11 +2,36 @@
 
 1998 年 10 月 17 日零点十七分，停用八年的市话局接到了一通找人的电话。你带着摄像机去营业厅接班，门外的灯一排排熄灭了。
 
-第一人称 3D 恐怖游戏，支持单人及最多四人合作。当前源码串联二十七个 Level，其中十七关支持独立试玩。保留原有三十个剧情地点和两种主线结局。包含追逐、突然近身、黑暗和间歇闪光，可在设置中关闭闪光及镜头晃动。
+第一人称 3D 恐怖游戏，支持单人及最多四人合作。当前源码串联二十八个 Level，其中十八关支持独立试玩。保留原有三十个剧情地点和两种主线结局。包含追逐、突然近身、黑暗和间歇闪光，可在设置中关闭闪光及镜头晃动。
+
+## 2.22.7 开发中　Level 23 · 石化花园
+
+单人从「章节选择 → 支线录像」进入 Level 23，联机由房主选择起始章节。连续路线从 Level 8 七十四号桩走出，沿树根来到[营地](docs/garden/camp.jpg)。花园的出口目前通向 Level 37，计划在两者之间加入 Level 27。Level 34 也还在开发。
+
+- 按 F 拿起陶壶，按住 Tab 翻看[测绘图和队友位置](docs/garden/chart.jpg)。光穴里按 G 引虫，记一眼壶口的颜色，再去找[菌丝](docs/garden/mushroom.jpg)。听见尖叫时用 Ctrl 蹲下。
+- [倒悬遗迹](docs/garden/dew.jpg)里的水珠往上飘。出了遗迹，[猎犬](docs/garden/hound.jpg)会听见跑步声，也会看见前方的灯光。虫群能引开它，灯光也能把它逼退。
+- 沿[树冠](docs/garden/bridge.jpg)走到[日晷](docs/garden/sky.jpg)，注意影子。队员可以分别登上[采水篮](docs/garden/lift.jpg)，用 A、D 向水帘[摆动](docs/garden/basket.jpg)。接水量取队内最高值。错过水帘时，落地后还能用引水管补水。
+- 从[根洞](docs/garden/roots.jpg)下到[水之心](docs/garden/heart.jpg)，供水恢复后去找冒热气的出口。[层级考据](docs/层级考据.md)区分原文和改编。[模型清单](public/garden/sources.json)列出 16 件新增 CC0 模型的来源和校验值。配乐为 Kevin MacLeod 的 Deep Haze。
+
+### Level 23 验证记录
+
+测线约 5570 米，最高处 197 米，最低处 −61 米。用 `node --test tests/garden.test.mjs` 按 30 Hz 输入走完全程。已知路线，队伍同行，途中没有传送。1、2、3 人持续按跑键分别用时 27 分 56 秒、28 分 05 秒、28 分 06 秒。4 人跑跳交替用时 26 分 04 秒。真人首玩和分头行动的时长尚未测量。
+
+`node tests/garden-pair.mjs` 用本机浏览器检查单人选关、F 后横移取壶、两端引虫、队员地图、独立摆篮和靠岸。两次切关实拍覆盖 Level 8 → 23 → 37。用 `node tests/garden-render.mjs` 拍摄 17 个场景，另有一张联机地图。Windows 独显与异地蒲公英联机尚未实测。
+
+Linux AMD Renoir 核显，Chromium EGL，1280 × 720。用 `node tests/garden-bench.mjs` 每个机位预热 7 帧、摇镜采样 24 帧。驱动全局 VRAM/GTT 从 703/111 MiB 到采样峰值 2482/135 MiB。此处包括桌面和其他进程的用量。五处 WebGL 错误码均为 0。
+
+| 位置 | 平均 FPS | P95 帧间隔（毫秒） |
+| --- | ---: | ---: |
+| 营地 | 4.25 | 237.1 |
+| 菌丛 | 7.71 | 130.8 |
+| 倒悬遗迹 | 8.39 | 120.9 |
+| 日晷 | 11.09 | 91.8 |
+| 水之心 | 9.31 | 109.4 |
 
 ## 2.22.7 开发中　Level 8 · 岩洞系统
 
-从「章节选择 → 支线录像」进入 Level 8。联机房主在起始章节选择 Level 8。连续路线从 Level 7 的海底山洞上岸，沿第九大道进入岩洞。七十四号桩以后的[树根洞口](docs/karst/roots.jpg)暂接 Level 37，后续接入 Level 23。
+从「章节选择 → 支线录像」进入 Level 8。联机房主在起始章节选择 Level 8。连续路线从 Level 7 的海底山洞上岸，沿第九大道进入岩洞。七十四号桩以后的[树根洞口](docs/karst/roots.jpg)接入 Level 23。
 
 - [岸边](docs/karst/shore.jpg)有一只[防水包](docs/karst/kit.jpg)。按住 Tab 打开[测绘图](docs/karst/chart.jpg)，查看队友的里程和附近路标。[两洞交汇处](docs/karst/fork.jpg)按 G 敲石，注意两边回声的间隔。主绳的位置会随存档种子变化。
 - [落水洞](docs/karst/pit.jpg)深 64 米。固定主绳后每个人按一次 F 就能下降，转身或松开按键都不影响绳降。低洞按 Ctrl 蹲行。
@@ -553,9 +578,9 @@ Level 0 的长途候接厅换上了五路查线台。进「章节选择 → 2.8 
 
 ### 自己打包
 
-安装 Node.js 22 或更新的版本和 NSIS 3，确认系统自带的 curl、tar 可以运行。双击项目根目录的 `打包游戏.cmd`，成功后自动打开 dist 文件夹。第一次打包要联网获取依赖和官方 Electron x64 运行时，脚本会校验版本与 SHA-256。可把已下载的对应发行包路径写入环境变量 ELECTRON_ZIP，自定义 NSIS 路径写入 MAKENSIS。只给玩家发生成的 EXE 即可。构建未进行代码签名。
+Windows 10/11 x64 安装 Node.js 22 或更新的版本，确认系统自带的 curl、tar 和 .NET Framework 4.x 的 Framework64 编译器 csc.exe 可以运行。双击项目根目录的 `打包游戏.cmd`，成功后自动打开 dist 文件夹。第一次打包要联网获取依赖和官方 Electron x64 运行时，脚本会校验版本与 SHA-256。可把已下载的对应发行包路径写入环境变量 ELECTRON_ZIP，自定义编译器路径写入 CSC。启动器以流式压缩支持超过 2 GiB 的资源包，首次展开时逐文件核对 SHA-256。只给玩家发生成的 EXE 即可。构建未进行代码签名。
 
-在 Linux 交叉打包时需要 Node.js 22+、unzip、curl 与 makensis。进入项目根目录后运行以下命令。
+在 Linux 交叉打包时需要 Node.js 22+、unzip、curl 与 mono-devel。可运行 `node tests/portable.mjs` 验证中文路径、空文件、重复展开和损坏包。进入项目根目录后运行以下命令。
 
 ```sh
 npm ci

@@ -1,3 +1,4 @@
+import { gardenHint } from './garden.js'
 import { karstHint } from './karst.js'
 import { deepHint } from './deep.js'
 import { islandHint } from './island.js'
@@ -126,6 +127,7 @@ export function floorPlan(l) {
   }
 }
 export function sideHint(map, s) {
+  if (map.l.garden) return gardenHint(s)
   if (map.l.karst) return karstHint(s)
   if (map.l.deep) return deepHint(s)
   if (map.l.island) return islandHint(s)

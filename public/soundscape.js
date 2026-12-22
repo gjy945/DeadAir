@@ -266,6 +266,25 @@ export class FieldSound {
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
     }
+    if (state.s.garden) {
+      const {time, hound, scream, voice, trail} = state.s.garden
+      const range = map.space.acoustics(p, hound)
+      const chasing = hound.mode === 'hunt'
+      if (range < 45) {
+        if (due('rootDog',chasing ? 2.6 : 6.7)) playAt(chasing ? 'cry1' : 'growl1',hound,1.07,.88)
+        if (Math.abs(hound.last-hound.m)>.06 && due('rootPaws',chasing ? .24 : .48))
+          playAt(chasing ? 'stomp' : 'wood',hound,chasing ? .8 : .58,chasing ? 1.2 : .91)
+      }
+      if (scream > time && map.space.acoustics(p,voice)<35 && due('sentry',1.33))
+        playAt('ghost',voice,p.low ? .27 : 1.24,1.31)
+      if (trail?.until>time && trail.who===p.id && due('apology',2.4)) {
+        bus.play('wing',.28,1.07,Math.sin(t*2))
+        bus.play('voice',.14,.94,Math.cos(t*2),.13,1.18)
+      }
+      if (p.basket && due('winch',1.56)) bus.play('creak',.36,.84,p.sway*.12)
+      if (p.basket && p.water>0 && p.water<100 && due('drizzle',1.07)) bus.play('splash',.25,1.12)
+      if (due('clump',5+Math.random()*6)) bus.play('water',p.baseY<0 ? .37 : .12,.89,Math.sin(t*.4))
+    }
     if (state.s.karst) {
       const { echo, time, moths } = state.s.karst
       if (echo && time - echo.at < .5 && this.knockAt !== echo.at) {

@@ -1,3 +1,4 @@
+import { gardenPoint } from './garden.mjs'
 import { karstPoint } from './karst.mjs'
 import { deepPoint } from './deep.mjs'
 import { islandPoint } from './island.mjs'
@@ -309,6 +310,7 @@ export function restore(game, v) {
   game.sleep = 10
 }
 export function safePoint(game) {
+  if(game.state.garden) return gardenPoint(game)
   if(game.state.karst) return karstPoint(game)
   if(game.state.deep) return deepPoint(game)
   if (game.state.island) return islandPoint(game)

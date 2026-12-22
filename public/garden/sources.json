@@ -1,0 +1,130 @@
+{
+  "aspen.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/aspen",
+    "original": "https://tevy.dev/models/aspen/v1/lod0.glb",
+    "originalHash": "28eee34f667fefcfcedbc8952ee29d9d40845d1b01f3438501d07ddf1c6eaefc",
+    "sha256": "cf55c39296e0b8796b698e40838a05a77e0a1b2245f2831c0b1a776f70f16c38",
+    "triangles": 20358
+  },
+  "bald-cypress.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/bald-cypress",
+    "original": "https://tevy.dev/models/bald-cypress/v1/lod0.glb",
+    "originalHash": "72422b97b4f98da16a21d157c0279a4d445618fadb5eedaa94b20959a860269a",
+    "sha256": "fbb0f98a877eb829e4d551bdea77e7bb46bebf2479a4e3a022935ebd5ba75afc",
+    "triangles": 67200
+  },
+  "dead-branches.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/dead-branches",
+    "original": "https://tevy.dev/models/dead-branches/v2/lod0.glb",
+    "originalHash": "33d4df76338922bc9fca9e5ca369d942fa9972dbad0073d1c0250a34f42213a1",
+    "sha256": "64b1813fdfc845f825de05c6e5d7290f9a696d4b9841b42889debd81cd6efe84",
+    "triangles": 5332
+  },
+  "european-beech.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/european-beech",
+    "original": "https://tevy.dev/models/european-beech/v1/lod0.glb",
+    "originalHash": "f0dc876f2eaebc9ee71777e3f459f9e0d4e5b70996e402db4b435d99d09fc526",
+    "sha256": "9519eadd42c61c651b041b59de5069922346b07437af571eb00af9bd7cc3df3a",
+    "triangles": 38648
+  },
+  "hanging-moss-drape.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/hanging-moss-drape",
+    "original": "https://tevy.dev/models/hanging-moss-drape/v1/lod0.glb",
+    "originalHash": "3b3d2bd5207013b3da4624f545561e6f33ee45f8400c0edd76dfc88d7141d523",
+    "sha256": "153fba35399bee2340610e4537bf92cb44b73b439bd10fccadaecbc1d113e4f5",
+    "triangles": 238
+  },
+  "jungle-temple-altar.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/jungle-temple-altar",
+    "original": "https://tevy.dev/models/jungle-temple-altar/v1/lod0.glb",
+    "originalHash": "c5eb72c552ba9a5b6b786ed5af1e37efc34d383432b6bceafb0925156c364244",
+    "sha256": "858e6812284b865dfe939f2e2e8590de0b24324b3f9ecf22cc31f229f99aa304",
+    "triangles": 7000
+  },
+  "jungle-temple-ruin-column-broken.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/jungle-temple-ruin-column-broken",
+    "original": "https://tevy.dev/models/jungle-temple-ruin-column-broken/v1/lod0.glb",
+    "originalHash": "63a3b6b9ff518886ba0efa8c16fc265d5181a2814870b7a2dc339d849ec787da",
+    "sha256": "63983419028a06811284089442d139d724229cfe55bcb98e4913891815cd7fe7",
+    "triangles": 1004
+  },
+  "jungle-temple-ruin-doorway.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/jungle-temple-ruin-doorway",
+    "original": "https://tevy.dev/models/jungle-temple-ruin-doorway/v1/lod0.glb",
+    "originalHash": "207db821e08017e7efc5eaf4ff10f1925f7fb8dc4654dc153838f01cbf5dbd28",
+    "sha256": "93233c03a4f5b5e227777cf47e734e6b730c0d1b89323805f06e76088bb1ccab",
+    "triangles": 2662
+  },
+  "jungle-temple-ruin-steps.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/jungle-temple-ruin-steps",
+    "original": "https://tevy.dev/models/jungle-temple-ruin-steps/v1/lod0.glb",
+    "originalHash": "be88907c45eb63d74b561750d62a7fe95f4100a9dab7818e2668d7e9382e94b9",
+    "sha256": "99a41713ad89a345daf226eece8ab21d50ce5960a63f8eed8db96e74d4edb474",
+    "triangles": 734
+  },
+  "jungle-temple-ruin-wall-broken.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/jungle-temple-ruin-wall-broken",
+    "original": "https://tevy.dev/models/jungle-temple-ruin-wall-broken/v1/lod0.glb",
+    "originalHash": "4d08e4aa3ad8e3890a595108d656dfff8f1a45fa6c4386bff01dc2d125d69a07",
+    "sha256": "4a8210a8fc74f9f0817949cf0e42752916a959e04c92d10f4d234cf4486ab4af",
+    "triangles": 3392
+  },
+  "lady-fern.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/lady-fern",
+    "original": "https://tevy.dev/models/lady-fern/v1/lod0.glb",
+    "originalHash": "78be73854b65887a7c9bc24fa99ffb123c01a85c15a8e43026f1746720ead60e",
+    "sha256": "693dcdd4a982108af016a0d477ff964f4ec0c63a70be97475b586939ba1ec51f",
+    "triangles": 36788
+  },
+  "old-oak-bucket.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/old-oak-bucket",
+    "original": "https://tevy.dev/models/old-oak-bucket/v1/lod0.glb",
+    "originalHash": "8ea77528db0b47d6aebda356939c3eff8e00bce2fb866e858e1c91e34409ee24",
+    "sha256": "7d7d3c7f965b61cdea7a7a8858107c88746784611818dd05486982650467460b",
+    "triangles": 948
+  },
+  "porcini-mushroom.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/porcini-mushroom",
+    "original": "https://tevy.dev/models/porcini-mushroom/v1/lod0.glb",
+    "originalHash": "cc8b9337fc48d5ddad613e547412682743f1dce7558f14336885428f2c7e3052",
+    "sha256": "8a96773f071d130a13c0bc7de62b43cae7c63c7da138e924dc7589468cbb0196",
+    "triangles": 19999
+  },
+  "rotting-swamp-log.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/rotting-swamp-log",
+    "original": "https://tevy.dev/models/rotting-swamp-log/v1/lod0.glb",
+    "originalHash": "713d3b4631702b02d3eb86c32d32f6c370dde981c94bb40bc0ce73ede85289ee",
+    "sha256": "2fdd592886f5960af1fd7771aaedbfb185ed73f2cfc768529c8cc91264609d94",
+    "triangles": 3361
+  },
+  "spooky-tree.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/spooky-tree",
+    "original": "https://tevy.dev/models/spooky-tree/v1/lod0.glb",
+    "originalHash": "2bc50e71b247f51e5deadd21ea12f4258c6877ae7dea4c6f39438f898a81ce2b",
+    "sha256": "22155500ff112e63c96f205f42a05185dca9c5e7cc4228cd85909d830f43641a",
+    "triangles": 41950
+  },
+  "swamp-root-tangle.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/swamp-root-tangle",
+    "original": "https://tevy.dev/models/swamp-root-tangle/v1/lod0.glb",
+    "originalHash": "278abebeb3f624b4b39c9f2c70d3fb88d0a50808a670411b737f19dd4f8fa7af",
+    "sha256": "83dd274fba9722e4936160384b2e24bac78a4ccba21b7827e1444b5cee93d027",
+    "triangles": 3462
+  }
+}

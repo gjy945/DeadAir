@@ -275,5 +275,19 @@
     "file": "level-8.mp3",
     "renderedSha256": "59fd69e4432c95887d626e8055113da8fb0da9a8ccac85c6b7da6a6031c4f325",
     "title": "Lightless Dawn"
+  },
+  "level-23": {
+    "author": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "page": "https://incompetech.com/music/royalty-free/licenses/",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deep%20Haze.mp3",
+    "sha256": "3773f35d30769b56d83e5b86767e0a77cd721f2b35c564ebddde49d0bdac81dc",
+    "member": "Deep Haze.mp3",
+    "seconds": 122,
+    "offset": 0,
+    "gainDb": 0,
+    "file": "level-23.mp3",
+    "renderedSha256": "3773f35d30769b56d83e5b86767e0a77cd721f2b35c564ebddde49d0bdac81dc",
+    "title": "Deep Haze"
   }
 }

@@ -378,8 +378,13 @@ export class KarstView extends TerrainView {
       root.rotation.z = 0.46
       this.source(d, Math.sin(j) * 2, 1.2, 0x8affb8, 7.5)
     }
-    for (let j = 0; j < 12; j++)
-      p('mossy-rocks', end + 6, 4 * Math.sin(7 * j), 6.1, j * 0.57 - 1, j * 0.32, true)
+    // Lichen clusters are groups of loose stones. Seat them on the floor
+    // against solid limestone instead of stacking the clusters in midair.
+    for (const side of [-1, 1]) {
+      p('limestone-boulder-large', end + 7, side * 2.1, 6.5, -0.65, side * 0.81, true)
+      p('column', end + 6, side * 3.9, 10, -0.6, side)
+      p('mossy-rocks', end + 5, side * 2.8, 5.5, -0.19, side * 0.32, true)
+    }
     for (let i = 0; i < 6; i++) {
       const d = 1839 + 190 * i
       if (d < 2480) this.source(d, 2.6, 6.2, 0x73b8ca, 86)
