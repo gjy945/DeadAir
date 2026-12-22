@@ -112,7 +112,7 @@ export const tasks = [
   '去果园接磁带。按住 Tab 看带盘上抄的顺序，先绕对方向再接头。',
   '到广播室，把刚才听到的船名对上录音机。',
   '到瞭望坡，把亮着灯的那只船放进取景框。',
-  '去回水湾。沿岸台后的水声，穿过拱廊。',
+  '去回水湾。穿过岸台后那道有白光的拱廊。',
 ]
 export const coastHint = (s) => tasks[s.done.length] || tasks.at(-1)
 export const vessels = ['白鹭', '南风', '朝阳']

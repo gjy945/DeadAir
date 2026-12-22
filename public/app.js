@@ -115,6 +115,7 @@ function remember(m, force = false) {
     v.kit,
     v.escape,
     v.redial,
+    v.island && { time: Math.floor(v.island.time/20), reply:v.island.reply },
     v.coast && { ...v.coast, time: Math.floor(v.coast.time / 20) },
     v.court && { ...v.court, time: Math.floor(v.court.time / 20) },
     v.aerie && { ...v.aerie, time: Math.floor(v.aerie.time / 20) },

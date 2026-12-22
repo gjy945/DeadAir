@@ -498,7 +498,7 @@ export class Sound {
       const vol = [0, 0.12, 0.33, 0.56][p.gait]
       this.stopShoes()
       this.shoe = this.play(
-        map.l.coast ? (p.z < shore(p.x)+2 ? 'waterFoot' : 'grit') : (map.l.summit || map.l.desert) && !map.shaft && !(map.l.summit && onBridge(p)) ? 'grit' : (map.shaft || map.l.summit || map.l.aerie)
+        map.l.island ? (p.baseY < 0.25 ? 'waterFoot' : 'grit') : map.l.coast ? (p.z < shore(p.x)+2 ? 'waterFoot' : 'grit') : (map.l.summit || map.l.desert) && !map.shaft && !(map.l.summit && onBridge(p)) ? 'grit' : (map.shaft || map.l.summit || map.l.aerie)
           ? 'woodFoot'
           : map.episode === 10 && p.baseY > 0
             ? 'clank'
@@ -521,7 +521,7 @@ export class Sound {
     for (const q of state.players)
       if (q.id !== p.id && this.footing.sample(q, t))
         playAt(
-          (map.shaft || map.l?.aerie) ? 'woodFoot' : map.episode === 10 && q.baseY > 0 ? 'clank' : map.l.coast ? (q.z < shore(q.x)+2 ? 'waterFoot' : 'grit') : map.idx === 2 ? 'waterFoot' : 'boots',
+          (map.shaft || map.l?.aerie) ? 'woodFoot' : map.episode === 10 && q.baseY > 0 ? 'clank' : map.l.island ? (q.baseY < 0.25 ? 'waterFoot' : 'grit') : map.l.coast ? (q.z < shore(q.x)+2 ? 'waterFoot' : 'grit') : map.idx === 2 ? 'waterFoot' : 'boots',
           q,
           [0, 0.075, 0.24, 0.39][q.gait],
           0.87,

@@ -1,0 +1,275 @@
+{
+  "fort-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/defense_wall_02/defense_wall_02_arm_2k.jpg",
+    "sha256": "a6ef721de73573ba5fb8f239f504bd27029d060466d71e59244ec043aacc823e",
+    "source": "https://polyhaven.com/a/defense_wall_02"
+  },
+  "fort-h.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/defense_wall_02/defense_wall_02_disp_2k.jpg",
+    "sha256": "4b87e18f96215cf5c97d4c41b6d93214ec0789665c1c031a14f2f7c3a7c8d440",
+    "source": "https://polyhaven.com/a/defense_wall_02"
+  },
+  "fort-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/defense_wall_02/defense_wall_02_nor_gl_2k.jpg",
+    "sha256": "f56ef4550cd3fcdbf1043b22fbc92aa3256e2a9fa8fd47a5aea4fe9c63d76675",
+    "source": "https://polyhaven.com/a/defense_wall_02"
+  },
+  "fort.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/defense_wall_02/defense_wall_02_diff_2k.jpg",
+    "sha256": "7bb4ab6f89a503e05015726357c4f5f7dbd8c8b86872ce3d03d739e4032e5c77",
+    "source": "https://polyhaven.com/a/defense_wall_02"
+  },
+  "galleon.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/galleon/v1/lod0.glb",
+    "originalHash": "30d6c04f6b664c8e8c5ea20383f6abc53e7f70eb5e0f42578b53e7ef5a54655d",
+    "sha256": "692c99793c7ca2e785ad8b61ce4bbc01782d2a6c1dc3e1b212b88e410c558ea2",
+    "source": "https://tevy.dev/models/galleon",
+    "triangles": 57832
+  },
+  "grass-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_arm_2k.jpg",
+    "sha256": "70d61c669fe9d186a84f5bb50e8a337083014d7e46534306a89d47d48fd5eb0e",
+    "source": "https://polyhaven.com/a/leafy_grass"
+  },
+  "grass-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_nor_gl_2k.jpg",
+    "sha256": "df0cf0ce96e653f033e5b934d5b12995464bda027aa53bd12e329be889aa9f45",
+    "source": "https://polyhaven.com/a/leafy_grass"
+  },
+  "grass.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_diff_2k.jpg",
+    "sha256": "8e1c6d21365d4b89bc5a35ab664da98a78dbc3ab9ba6100474881c8619a5b113",
+    "source": "https://polyhaven.com/a/leafy_grass"
+  },
+  "hanging-moss-long.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hanging-moss-long/v1/lod0.glb",
+    "originalHash": "852e3be89b4b2b911cf28c0da1118462ad37d59941fac4fca96e0d12b5839adf",
+    "sha256": "550e9e5c8e795151f6f51623621ff9b4074098a109f5f5748c0f1165ea5a998c",
+    "source": "https://tevy.dev/models/hanging-moss-long",
+    "triangles": 252
+  },
+  "iron-naval-cannon.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/iron-naval-cannon/v1/lod0.glb",
+    "originalHash": "968f4613042219fd51176e7878bea2640d8a5a15f08afdc885ab1f281bc45220",
+    "sha256": "93a0b2eec7fe296febfb29f44ea52daf237d470573cdb88ed9b2efaab4df3e84",
+    "source": "https://tevy.dev/models/iron-naval-cannon",
+    "triangles": 5360
+  },
+  "jungle-temple-ruin-rubble-pile.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/jungle-temple-ruin-rubble-pile/v1/lod0.glb",
+    "originalHash": "ddf1e360584dd7f8a1deb20941142adf5cadbf9aa0f95be5919e0cb5f4950e84",
+    "sha256": "3df059b944706306bf6def2432e216eac593572972c97c8ea2560449dbf4745f",
+    "source": "https://tevy.dev/models/jungle-temple-ruin-rubble-pile",
+    "triangles": 2664
+  },
+  "leaning-cracked-gravestone.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/leaning-cracked-gravestone/v1/lod0.glb",
+    "originalHash": "657a14f0f455af78a920980ff28e87c6740d72519fb785a9b9ff7887506052be",
+    "sha256": "b8199eab4db08515afcfb49a3f839334d7743772dfa2abe6d0608c5a95ed79d2",
+    "source": "https://tevy.dev/models/leaning-cracked-gravestone",
+    "triangles": 1700
+  },
+  "lichen-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_arm_2k.jpg",
+    "sha256": "957b2195e9c9addbec23add8b05315d9e9e5b4ab301c2f1f0595db4f6bca982e",
+    "source": "https://polyhaven.com/a/lichen_rock"
+  },
+  "lichen-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_nor_gl_2k.jpg",
+    "sha256": "89b28336282a07492080a20725d18c7649ae69b1d8e10187ffe143c804bd6d2c",
+    "source": "https://polyhaven.com/a/lichen_rock"
+  },
+  "lichen.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_diff_2k.jpg",
+    "sha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96",
+    "source": "https://polyhaven.com/a/lichen_rock"
+  },
+  "lighthouse.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/lighthouse/v2/lod0.glb",
+    "originalHash": "0ee4b4231309127f436f9adb3fdc4427ab9369eda62e4b8df3740c3e28730425",
+    "sha256": "e52ed19c4b3363328a00cc8bef14c96d2e7da293a0f2d3972e85efdede57b981",
+    "source": "https://tevy.dev/models/lighthouse",
+    "triangles": 19140
+  },
+  "lroc.jpg": {
+    "credit": "NASA GSFC / Arizona State University, LROC WAC, Ernie Wright",
+    "license": "NASA media guidelines",
+    "original": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/svs/a000000/a004700/a004720/lroc_color_2k.jpg?w=2048&h=1024&fit=clip",
+    "sha256": "689b9304dfec64eb75869c65ba0027530b03adec107408b60a348a28703dc2dd",
+    "source": "https://svs.gsfc.nasa.gov/4720/"
+  },
+  "moss-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_arm_2k.jpg",
+    "sha256": "fa508677559b4848a514a91428917a1545ef16d303fba2931e0c0abbbb32309d",
+    "source": "https://polyhaven.com/a/mossy_rock"
+  },
+  "moss-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_nor_gl_2k.jpg",
+    "sha256": "78c05b52eb78617fcce4fde7a9ac4872a9725fb2d13aff33248cbdb9c6330563",
+    "source": "https://polyhaven.com/a/mossy_rock"
+  },
+  "moss-tufts.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/moss-tufts/v1/lod0.glb",
+    "originalHash": "625230889fbb5574154540746b3f61b0aaa8a1659effdc6f7c131ff6a8b835b8",
+    "sha256": "26d583201e8c889107ae85d36b903ee1b0f0d027258ec05bd75f7799205d5406",
+    "source": "https://tevy.dev/models/moss-tufts",
+    "triangles": 3016
+  },
+  "moss.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_diff_2k.jpg",
+    "sha256": "98ecbd1d19953433f5909b79958992b1da2b45addbee772d1d4c27287f368499",
+    "source": "https://polyhaven.com/a/mossy_rock"
+  },
+  "mossy-rocks.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/mossy-rocks/v1/lod0.glb",
+    "originalHash": "381be278f0a495c9f324c6ac75efc10d6b081cf46dc0602ca1741c9916e07b76",
+    "sha256": "00b86732e3e3e15676e9f3b952ef5aba8c5dbdf1ff7bd06c9a0e33b9bdccabba",
+    "source": "https://tevy.dev/models/mossy-rocks",
+    "triangles": 8995
+  },
+  "mud-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_arm_2k.jpg",
+    "sha256": "602c47068ca113726f70259bd6ea12fcdfa3b9034e2cfed9012c27bde8f5ae2c",
+    "source": "https://polyhaven.com/a/brown_mud_rocks_01"
+  },
+  "mud-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_nor_gl_2k.jpg",
+    "sha256": "23bdf3ea51a396379183e01e5899e62cedcda151c5eb1cd9af95330330feca82",
+    "source": "https://polyhaven.com/a/brown_mud_rocks_01"
+  },
+  "mud.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_diff_2k.jpg",
+    "sha256": "aa4b314c8e488c2d3d0db399e1023420ffb2198293f7ed07441bde7e70c8c57e",
+    "source": "https://polyhaven.com/a/brown_mud_rocks_01"
+  },
+  "shale-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gravelly_sand/gravelly_sand_arm_2k.jpg",
+    "sha256": "ebbb750c2112813901f424e83c901a0bb103276755beb4fb9b7df7ab0e0732fc",
+    "source": "https://polyhaven.com/a/gravelly_sand"
+  },
+  "shale-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gravelly_sand/gravelly_sand_nor_gl_2k.jpg",
+    "sha256": "191985454de9403961aab2a6ffd33b6ca1e4c2715712e03f3c928a8140322719",
+    "source": "https://polyhaven.com/a/gravelly_sand"
+  },
+  "shale.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gravelly_sand/gravelly_sand_diff_2k.jpg",
+    "sha256": "cdab7130a67bc70f8c241b9ab2cd41b731d2baf1ec533939a333573b80070dd6",
+    "source": "https://polyhaven.com/a/gravelly_sand"
+  },
+  "ship-anchor.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/ship-anchor/v1/lod0.glb",
+    "originalHash": "c3a05760da45cac761f96d9c49d4df07c4f0db347c014a2f8013197c1257d8c4",
+    "sha256": "fc04801b79b5827e8696309368b28fc3b3ad119ad12d7cce5b78949c68c51939",
+    "source": "https://tevy.dev/models/ship-anchor",
+    "triangles": 5668
+  },
+  "skeleton.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/skeleton/v1/lod0.glb",
+    "originalHash": "87f9f88bca06061afdea90922e8ec73da0e4ce677b74842e7dd98cae6e7e1788",
+    "sha256": "d50e8cf3f1f22a058f615205e4083340065e24a2ce9d9e32c35cce52d521e24e",
+    "source": "https://tevy.dev/models/skeleton",
+    "triangles": 26826
+  },
+  "slate-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_wall_slates/castle_wall_slates_arm_2k.jpg",
+    "sha256": "0d233f78fde99498001339f5ae87d5e95f1ccd1950f1328868fd273473eb6e37",
+    "source": "https://polyhaven.com/a/castle_wall_slates"
+  },
+  "slate-h.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_wall_slates/castle_wall_slates_disp_2k.jpg",
+    "sha256": "8200b67c07bbf0a1cc8ad29032832da46b1f0b8d904985ab133205f7020d35d2",
+    "source": "https://polyhaven.com/a/castle_wall_slates"
+  },
+  "slate-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_wall_slates/castle_wall_slates_nor_gl_2k.jpg",
+    "sha256": "ea6042cdb95576d9c2d67c7fa26e3648cca09d8d2fcaf4dfe7d6052a970d7b28",
+    "source": "https://polyhaven.com/a/castle_wall_slates"
+  },
+  "slate.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_wall_slates/castle_wall_slates_diff_2k.jpg",
+    "sha256": "89e1dce61cf53decf586bd123b9280365e447019ebedaf3b8e48663ab37eab30",
+    "source": "https://polyhaven.com/a/castle_wall_slates"
+  },
+  "stone-wall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/stone-wall/v1/lod0.glb",
+    "originalHash": "ceabfa526c83a2a9b765acd02f7c4567a6bb03c7a69ad89e19710d91f6cd0bf0",
+    "sha256": "41115f5239abf5c766c529072b77e5986b4feca8ade1b6f44fb266df98773e55",
+    "source": "https://tevy.dev/models/stone-wall",
+    "triangles": 14900
+  },
+  "weathered-ledger-gravestone.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/weathered-ledger-gravestone/v1/lod0.glb",
+    "originalHash": "5bf1613772fd38e9fc248a32294c34e7325ee844b9690a79ad4935cdaaa2a0fb",
+    "sha256": "e7e6ccbe65e76ed2dfb6373faec304b9b9763e8c5fbc3ae021424244f8589f63",
+    "source": "https://tevy.dev/models/weathered-ledger-gravestone",
+    "triangles": 1500
+  },
+  "weathered-pointed-top-gravestone.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/weathered-pointed-top-gravestone/v1/lod0.glb",
+    "originalHash": "7e596830e522a981a2454c06a1dfbbc6ef6918144952b7a877465128aed18a00",
+    "sha256": "3747951bda2443093ca4bb924894c9e495972a305ef7f4ee4111c5fdf69f2ef1",
+    "source": "https://tevy.dev/models/weathered-pointed-top-gravestone",
+    "triangles": 1500
+  },
+  "weathered-round-top-gravestone.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/weathered-round-top-gravestone/v1/lod0.glb",
+    "originalHash": "28bef40859f73c270d55a2911344db450ef3b12407451fa29c3d278bca7c1e38",
+    "sha256": "80755cfa8084ba2b51d0f0a29a36d04e4b27aacb282283070d7e158c52882340",
+    "source": "https://tevy.dev/models/weathered-round-top-gravestone",
+    "triangles": 1500
+  },
+  "weathered-stone-cross-gravestone.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/weathered-stone-cross-gravestone/v1/lod0.glb",
+    "originalHash": "74c98be73035affa586a8f50f403fda20aaeb8c7aa761bd1e7b55d584a04fb8d",
+    "sha256": "98663be34f213ba46377b1650ca2e046f54c058dfc55d08fa8e49112bd8673e2",
+    "source": "https://tevy.dev/models/weathered-stone-cross-gravestone",
+    "triangles": 1900
+  },
+  "wooden-barrel.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-barrel/v1/lod0.glb",
+    "originalHash": "d838dbbca85e4bd9593c60c9bd02815d8c0ad8b8c60f3e758c59d63c7b1d4da3",
+    "sha256": "90613adb36b16858dd1652dcb87b1ca0cad6e4981b8b3f0ae12a1cfacf16bd4a",
+    "source": "https://tevy.dev/models/wooden-barrel",
+    "triangles": 13780
+  }
+}

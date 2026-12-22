@@ -42,6 +42,8 @@
     "check:thresholds": "node tests/threshold-render.mjs",
     "check:desert": "node tests/desert-render.mjs",
     "check:desert-pair": "node tests/desert-pair.mjs",
+    "check:island": "node tests/island-render.mjs",
+    "check:island-pair": "node tests/island-pair.mjs",
     "check:coast": "node tests/coast-render.mjs",
     "check:coast-pair": "node tests/coast-pair.mjs",
     "check:court": "node tests/court-render.mjs",

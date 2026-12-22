@@ -2,13 +2,37 @@
 
 1998 年 10 月 17 日零点十七分，停用八年的市话局接到了一通找人的电话。你带着摄像机去营业厅接班，门外的灯一排排熄灭了。
 
-第一人称 3D 恐怖游戏，支持单人及最多四人合作。当前源码串联二十四个 Level，其中十四关支持独立试玩。保留原有三十个剧情地点和两种主线结局。包含追逐、突然近身、黑暗和间歇闪光，可在设置中关闭闪光及镜头晃动。
+第一人称 3D 恐怖游戏，支持单人及最多四人合作。当前源码串联二十五个 Level，其中十五关支持独立试玩。保留原有三十个剧情地点和两种主线结局。包含追逐、突然近身、黑暗和间歇闪光，可在设置中关闭闪光及镜头晃动。
+
+## 2.22.7 开发中　Level 97 · 灯塔
+
+[回水湾的拱廊](docs/island/in.jpg)里能看见一弯新月。岛上没有星星。灯塔每 61 秒扫一圈，沉船旁的电台还在发报。
+
+- 单人从「章节选择 → 支线录像」进 Level 97。联机由房主在「起始章节」选 Level 97。连续模式从 Level 48 进入，塔底的[地窖](docs/island/exit.jpg)暂接 Level 37。
+- 走到桌边按 F 接通电台，按住 Tab 看[值班图](docs/island/chart.jpg)。浅色扇形是塔灯，图上的短线是能挡光的石墙。电台持有人到场后，15 米内的队友可以[接手操作](docs/island/pair.jpg)。
+- 食尸鬼会追赶视野中的人，也会听见奔跑声。被抓住时，塔灯会转向你。按一下 F 挣脱。死后进入观战，全员遇难才回到存档点。
+- 场景实拍包括[东炮台](docs/island/cannon.jpg)、[北锚](docs/island/anchor.jpg)、[守夜人](docs/island/fence.jpg)、[电缆沟](docs/island/tomb.jpg)、[枯井](docs/island/well.jpg)、[花圃](docs/island/hand.jpg)和[引雷杆](docs/island/intercept.jpg)。[论坛设定与改编](docs/层级考据.md) · [模型、贴图和音乐署名](CREDITS.md) · [素材校验表](public/island/sources.json)
+
+### 灯塔画面复查
+
+下表为同一开发分支、同一机位的前后两次游戏渲染。初版包含错误放大的渔网。调整后保留相同的轮廓视距、4096² 月光阴影、海面镜像与镜头效果。石墙使用两套 2K 砌石照片、法线、粗糙度和高度图。塔灯按光束与视线的交段采样 20 次，前景遮挡由深度缓冲决定。月相取自 LRO 月面贴图上的斜照。
+
+| 机位 | 画面 | 帧率 FPS | 驱动显存 MiB |
+| --- | --- | --- | --- |
+| 南滩 | [初版](docs/island/before-start.jpg) → [修正渔网和电台照明](docs/island/start.jpg) | 10.87 → 9.38 | 2558 → 2878 |
+| 沉船 | [初版](docs/island/before-wreck.jpg) → [木船盐渍和近岸礁石](docs/island/wreck.jpg) | 30.87 → 26.05 | 2609 → 2928 |
+| 裂碑 | [初版](docs/island/before-stones.jpg) → [砌石和墙脚遮蔽](docs/island/stones.jpg) | 17.02 → 15.03 | 2612 → 2932 |
+| 塔基 | [初版](docs/island/before-light.jpg) → [扫光和海雾](docs/island/light.jpg) | 20.25 → 17.54 | 2605 → 2932 |
+
+Linux AMD Renoir 核显，1280 × 720，每个机位预热 7 帧、采样 24 帧。显存为全机驱动读数，两次启动前分别为 707 和 869 MiB。机位测试使用静态场景，另用[食尸鬼定点镜头](docs/island/crew.jpg)检查人物和石墙遮挡。Windows 独显帧率有待实测。
+
+`node --test tests/island.test.mjs` 按已知路线用 30 Hz 输入跑图，1 至 4 人用时分别为 1699.6、1703.2、1703.4 和 1703.6 秒。队员同行，沿途未传送。另测存档、扫光、视野、绕墙、抓握与挣脱。`npm run check:island` 输出 15 个机位，`npm run check:island-pair` 用同机双客户端定点检查无线电、地图和按键分工。尚未做真人计时和跨电脑网络测试。
 
 ## 2.22.6 开发中　Level 48 · 日落沙滩
 
 翻过[百窗庭的窗](docs/coast/in.jpg)，潮水刚刚退下去。小艇旁有只防水箱，按 F 拿海图。两根石柱之间，一条渔船还在等岸上回电。
 
-- 单人选「章节选择 → 支线录像 → Level 48」。联机由房主在起始章节选 Level 48。连续模式从 Level 188 进入，[回水湾](docs/coast/out.jpg)暂接 Level 37。
+- 单人选「章节选择 → 支线录像 → Level 48」。联机由房主在起始章节选 Level 48。连续模式从 Level 188 进入，[回水湾](docs/island/in.jpg)通往 Level 97。
 - 按住 Tab 查看[海图和队友](docs/coast/chart.jpg)。上图右端接下图左端，南边是海。走到持图人 12 米内，接手下一项操作即可交接。[双人现场](docs/coast/pair.jpg)
 - 岸上的三栋房子都能进。对准门按一次 F 就能转身，门扇会继续摆动。信号台有独立的长讯和短讯开关，两者都是单击。
 - 沿岸去程看[双礁](docs/coast/pillars.jpg)、[退潮湾](docs/coast/bay.jpg)、[晒网场](docs/coast/net.jpg)和[白帆](docs/coast/yacht.jpg)。回程沿电缆进林带。动物不会伤人，海龟脱网后会[爬下沙坡](docs/coast/escape.jpg)，再[游回海里](docs/coast/swim.jpg)。

@@ -62,6 +62,58 @@ float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715)))
 ${valleyFog}
 ${wellFog}
 ${fieldMist}
+// Clip the view ray to the rotating wedge before integrating extinction. A nearby
+// stone, a hand or a figure terminates the sample interval at the visible surface.
+uniform vec4 lighthouse;
+void clipLight(inout vec2 span,float offset,float rate){
+  if(rate>.000001)span.x=max(span.x,-offset/rate);
+  else if(rate<-.000001)span.y=min(span.y,-offset/rate);
+  else if(offset<0.)span.y=-1.;
+}
+vec3 saltMist(vec3 pos,vec3 scene){
+  vec3 eye=lensToWorld[3].xyz;
+  vec3 ray=mat3(lensToWorld)*normalize(pos);
+  float depth=min(1450.,length(pos));
+  float seed=jitter(gl_FragCoord.xy);
+  float stepSize=min(195.,depth)/20.;
+  float veil=0.;
+  for(int k=0;k<20;k++){
+    vec3 v=eye+ray*(float(k)+seed)*stepSize;
+    vec2 f=v.xz+clock*vec2(.57,-.15);
+    float surge=.82*sin(f.x*.057+sin(f.y*.12))+.69*cos(f.y*.084+f.x*.018);
+    float ribbon=exp(-abs(v.y-4.9-surge*1.56)*.52);
+    veil+=stepSize*(.00092+.0115*ribbon*smoothstep(-1.4,.84,surge))*exp(-max(0.,v.y-12.)*.085);
+  }
+  scene=mix(scene,vec3(.248,.319,.371),1.-exp(-veil));
+  if(lighthouse.z<=0.)return scene;
+  vec3 origin=eye-vec3(720.,lighthouse.w,720.);
+  vec2 dir=lighthouse.xy, perp=vec2(dir.y,-dir.x);
+  vec2 span=vec2(0.,depth);
+  float u=dot(origin.xz,dir),v=dot(ray.xz,dir);
+  float x=dot(origin.xz,perp),y=dot(ray.xz,perp);
+  clipLight(span,1.+u*.061-x,v*.061-y);
+  clipLight(span,1.+u*.061+x,v*.061+y);
+  clipLight(span,u-1.,v);
+  clipLight(span,810.-u,-v);
+  clipLight(span,1.-origin.y-.012*u,-ray.y-.012*v);
+  clipLight(span,origin.y+2.+1.42*u,ray.y+1.42*v);
+  float brightness=0.;
+  if(span.y>span.x){
+    float stepLen=(span.y-span.x)/20.;
+    for(int k=0;k<20;k++){
+      float t=span.x+(float(k)+seed)*stepLen;
+      float r=u+t*v;
+      float h=origin.y+t*ray.y;
+      float width=1.+.061*r;
+      float side=abs(x+t*y)/width;
+      float dy=(h+.091*r)/width;
+      float cone=exp(-.72*dy*dy)+.24*exp(-abs(h+.14*r)/max(1.,r*.34));
+      brightness+=stepLen*(1.-smoothstep(.47,1.,side))*cone*exp(-r*.0018-t*.0008)/(width+1.);
+    }
+  }
+  float flare=smoothstep(length(origin)-3.,length(origin),depth)*pow(max(0.,dot(ray,-normalize(origin))),1800.)*max(0.,dot(normalize(origin.xz),dir));
+  return scene+vec3(1.,.882,.635)*(1.-exp(-brightness*.233-.42*flare));
+}
 uniform bool sunlitDust, sandAir, alpine;
 uniform float snowFront, snowBed;
 uniform vec3 climateMix;
@@ -274,7 +326,8 @@ void main(){
     value+=clamp(detail,-.084,.084)*(lobby?.17:.21);
   }
   value=contact(uv,value);
-  if(alpine)value=spindrift(reconstruct(uv),value);
+  if(lighthouse.w>0.)value=saltMist(reconstruct(uv),value);
+  else if(alpine)value=spindrift(reconstruct(uv),value);
   else if(sandAir)value=blowingSand(reconstruct(uv),value);
   else if(sunlitDust)value=terminalLight(reconstruct(uv),value);
   else if(meadow)value=lowBank(reconstruct(uv),value);
@@ -397,6 +450,7 @@ export class Optics {
     const u = (this.u = {
       valley: { value: false },
       meadow: { value: false },
+      lighthouse: { value: new T.Vector4(0,0,0,0) },
       sunlitDust: { value: false },
       alpine: { value: false },
       snowFront: { value: -1 },
@@ -517,7 +571,9 @@ export class Optics {
       u.snowFront.value = scene.userData.snowFront
       u.snowBed.value = scene.userData.snowBed
     }
-    if (u.sunlitDust.value || u.alpine.value || u.sandAir.value || u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
+    if (scene.userData.lighthouse) u.lighthouse.value.copy(scene.userData.lighthouse)
+    else u.lighthouse.value.w = 0
+    if (u.lighthouse.value.w || u.sunlitDust.value || u.alpine.value || u.sandAir.value || u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
     if (u.tape.value && !motion.dark) {
       const dt = t - this.lastMeter
       u.elapsed.value = dt >= 0 && dt < 0.5 && opt.flicker !== false ? dt : 8

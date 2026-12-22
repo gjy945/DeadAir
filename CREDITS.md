@@ -372,3 +372,10 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [Tevy](https://tevy.dev/) 的 32 个 CC0 模型，包括海龟及两段骨骼动画、渔船、礁石、海滨植物、灯具和家具。沿用原始高精度网格，解码压缩几何和贴图。[Mint 棕榈树](https://mint.gg/free-3d-models/palm-tree) 为 CC0，保留近景原版，另用 meshoptimizer 生成中远景索引。室内电器、木门、天线等沿用前几章的授权素材。
 - [Poly Haven](https://polyhaven.com/) 提供 Damp Beach Sand、Damp Beach Sand 02、Sand 03、Coast Sand 03、Coast Sand Rocks 02、Forest Leaves 02、Palm Tree Bark、Coast Land Rocks 01 和 Belfast Sunset、Qwantani Sunset 两张 Pure Sky HDR，均为 CC0。[逐文件出处和校验值](public/coast/sources.json)。
 - Kevin MacLeod (incompetech.com) 的 [Atlantean Twilight](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Atlantean%20Twilight.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，完整原曲。海浪采样为 qubodup 的 [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves)，CC0。脚步、电台杂音和按键复用已署名的音效。
+
+## Level 97 · 灯塔
+
+- [Level 97](https://backrooms-wiki.wikidot.com/level-97) 由 CutTheBirch 创作，anti-zey [中译](https://backrooms-wiki-cn.wikidot.com/level-97)。夜岛、食尸鬼、广播与墓碑改编遵循 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。任务、接地电索和章节衔接为游戏改编。
+- [Tevy](https://tevy.dev/) 灯塔、帆船、石墙、墓碑、海军炮等 16 件 CC0 模型，解码网格和贴图后调整比例、布置、材质和动作。[Poly Haven](https://polyhaven.com/) 的 Leafy Grass、Mossy Rock、Lichen Rock、Gravelly Sand、Brown Mud Rocks 01、Castle Wall Slates、Defense Wall 02 七组 CC0 材质。来源与校验值见 public/island/sources.json。食尸鬼重用上文 DJMaesen 的 Ghoul，保留作者署名与许可。旧章的植被、家具、设备和夜空环境光沿用各自许可。
+- [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/)，NASA's Scientific Visualization Studio，Ernie Wright (USRA)，NASA/GSFC/Arizona State University，LRO/LROC WAC 月面彩色贴图。按 [NASA 媒体使用指南](https://www.nasa.gov/nasa-brand-center/images-and-media/) 使用，游戏中修改光照和月相。
+- Kevin MacLeod (incompetech.com) 的 [Unlight](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Unlight.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，保留完整录音。海浪、机械、接点、脚步与叫声取自已署名的录音库。

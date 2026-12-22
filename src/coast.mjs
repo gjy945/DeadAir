@@ -146,7 +146,7 @@ export function useCoast(g, p, o) {
       return mark('“看瞭望坡下面。我开灯了。”', 'voice')
     case 11:
       if (!scope(skyPoint(bearing(seed)))) return hint('找船头有灯光的那一只。')
-      return mark('船进湾了。拱廊里开始往外流水。', 'surf')
+      return mark('船进湾了。拱廊里有灯光扫过。', 'surf')
   }
 }
 export function coastTick(g, dt) {

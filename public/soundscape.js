@@ -1,3 +1,4 @@
+import {posts,angle,radius,shoreAt,wrap,tower} from './island.js'
 import {shore,dist,aerial,bearing,sites} from './coast.js'
 import {phone,near as courtNear,closePane} from './court.js'
 import { forkSide, closeTo, crossing } from './aerie.js'
@@ -12,6 +13,8 @@ import { applause } from './theatre.js'
 import { len, clear } from './levels.js'
 import { phaseAt, carAt } from './features.js'
 
+// SAVE THEM. Play only the key contacts, from the licensed switch recording.
+const morse = [...'... .- ...- .   - .... . --     '].flatMap(c=>c===' '?[0,0]:c==='-'?[1,0,0,0]:[1,0])
 // 一处声场只占一个循环录音和一组滤波器。移动时连续变换声像与截止频率。
 function emitter(bus, noise, type, frequency, quality) {
   if (!noise) return null
@@ -260,6 +263,29 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.island) {
+      const q = state.s.island
+      const d = Math.abs(shoreAt(angle(p))-radius(p.x,p.z))
+      if(d<185 && due('shoal',2.4+Math.random()))bus.play('surf',.59/(1+d*.037),.84+Math.random()*.12)
+      if(!q.ruined){
+        const turn=wrap(angle(p)-q.angle)
+        if(q.off<=q.time && turn<.48 && turn>0 && due('sweep',4))bus.play('whine',.43,.79)
+        if(len(p,tower)<78 && due('heart',.85))bus.play('beat',.64/(1+len(p,tower)*.038),.84)
+        if(q.music>q.time && due('stylus',2.69))playAt('record',posts[9],.86,.89)
+        if(state.s.done.length===7 && len(p,posts[7])<9 && due('tap',.94))playAt('clank',posts[7],.38,.71)
+        for(const [i,a] of q.shades.entries()){
+          if(len(p,a)>37||a.mode==='idle')continue
+          const rush=a.mode==='hunt'
+          if(rush&&due('ghoul'+i,4.3))playAt('cry11',a,.78,.84)
+          if(a.mode!=='grip'&&due('shamble'+i,rush?.36:.77))playAt(rush?'boots':'grit',a,rush?.81:.57,rush?.93:.76)
+        }
+        if(len(p,posts[0])<22) {
+          const key=Math.floor(q.time*7)%morse.length
+          if(this.key!==key&&morse[key])playAt('switch',posts[0],.22,.88)
+          this.key=key
+        }
+      }
     }
     if (state.s.coast) {
       const d=Math.abs(p.z-shore(p.x))

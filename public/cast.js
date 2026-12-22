@@ -150,7 +150,7 @@ export function importedEnemy(map, variant = 0) {
   const legs = pair('^(CATRig@Leg1_|Thigh[.]?@_|mixamorig[:_]?~UpLeg|@_leg_0)')
   const knees = pair('^(CATRig@Leg2_|Shin[.]?@_|mixamorig[:_]?~Leg_|@_knee_)')
   const arms = pair('^(CATRig@Arm1_|Upper[ _]?Arm[.]?@_|mixamorig[:_]?~Arm_|@_arm_)')
-  const windowRig = map.l?.court && id === 11
+  const windowRig = (map.l?.court || map.l?.island) && id === 11
     ? { chest: find(/^chest_/i), elbows: pair('^@_elbow_'), wrists: pair('^@_wrist_') }
     : null
   const feet = bones.filter((b) =>

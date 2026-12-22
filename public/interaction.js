@@ -1,3 +1,4 @@
+import { islandFocus } from './island.js'
 import { coastFocus } from './coast.js'
 import { courtFocus } from './court.js'
 import { aerieFocus } from './aerie.js'
@@ -16,6 +17,7 @@ import { shortcut } from './escape.js'
 export function focusUse(map, p, s) {
   if (p.down || p.out) return
   if (map.l.highway && !s.road?.parked) return roadFocus(s, p)
+  if (map.l.island) return islandFocus(map, p, s, sight)
   if (map.l.coast) return coastFocus(map, p, s, sight)
   if (map.l.court) return courtFocus(map, p, s, sight)
   if (map.l.aerie) return aerieFocus(map, p, s, sight)
@@ -42,7 +44,7 @@ export function focusUse(map, p, s) {
   return { feature, target: mode + '/' + feature.id }
 }
 export function focusAction(map, p, s) {
-  if (map.l.highway && !s.road?.parked) return focusUse(map, p, s)
+  if (p.pinned || (map.l.highway && !s.road?.parked)) return focusUse(map, p, s)
   const item = focusItem(map, p, s)
   return item ? { item, target: 'pick/' + item.id } : focusUse(map, p, s)
 }

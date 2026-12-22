@@ -233,5 +233,19 @@
     "file": "level-48.mp3",
     "renderedSha256": "a3ad327aa9661d95ab701860e5583dac2a59b710af6d204316ff6043ee7205d3",
     "title": "Atlantean Twilight"
+  },
+  "level-97": {
+    "author": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "page": "https://incompetech.com/music/royalty-free/licenses/",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Unlight.mp3",
+    "sha256": "fdec4dae22979b31a84f9626a50ccdac6048c56fae37bda7a5f80c54412f827d",
+    "member": "Unlight.mp3",
+    "seconds": 189.238,
+    "offset": 0,
+    "gainDb": 0,
+    "file": "level-97.mp3",
+    "renderedSha256": "fdec4dae22979b31a84f9626a50ccdac6048c56fae37bda7a5f80c54412f827d",
+    "title": "Unlight"
   }
 }
