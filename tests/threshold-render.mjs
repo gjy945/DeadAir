@@ -15,6 +15,7 @@ await shoot({ width: 1152, height: 648 }, async (page) => {
       await sceneData(id, layout(id).zones.length)
       Object.assign(s, { nonce: 12, done: [], opaque: [], signal: 0, doors: [], flow: 0, open: true })
       if (m.l.desert || m.l.summit || m.l.aerie) s.done = [1,2,3,4,5,6,7,8]
+      if (m.l.sewer) s.done = Array.from({ length: 14 }, (_, i) => i + 1)
       state.continuous = true
       const door = m.hatch || m.exit
       const theta = m.hatch ? 0 : door.rot

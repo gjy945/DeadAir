@@ -1,0 +1,192 @@
+{
+  "drain.jpg": {
+    "source": "https://polyhaven.com/a/concrete_moss",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_moss/concrete_moss_diff_2k.jpg",
+    "sha256": "764e43763490672a2067d3bd644ab0602a9d477533e598bcc0e3b3b01d8b937a"
+  },
+  "drain-n.jpg": {
+    "source": "https://polyhaven.com/a/concrete_moss",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_moss/concrete_moss_nor_gl_2k.jpg",
+    "sha256": "4b680afc05e0e02aa96e8b3ad213d28e4805e980895f2c082c979a5c7ba8b3c2"
+  },
+  "drain-arm.jpg": {
+    "source": "https://polyhaven.com/a/concrete_moss",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_moss/concrete_moss_arm_2k.jpg",
+    "sha256": "f1bcb619fa41bfb5e7a575424b8a929a34ab93afe5f9575904ffb76f427042c5"
+  },
+  "soot.jpg": {
+    "source": "https://polyhaven.com/a/dark_brick_wall",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_brick_wall/dark_brick_wall_diff_2k.jpg",
+    "sha256": "d51a040a960cbeb34c66b3768d1381e910c752d0f1825156b3f65abac81a55d4"
+  },
+  "soot-n.jpg": {
+    "source": "https://polyhaven.com/a/dark_brick_wall",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_brick_wall/dark_brick_wall_nor_gl_2k.jpg",
+    "sha256": "f56788cd891ac5a4d8f1a1cdabec7f3881454c77869f0c918afa97526e9dd428"
+  },
+  "soot-arm.jpg": {
+    "source": "https://polyhaven.com/a/dark_brick_wall",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_brick_wall/dark_brick_wall_arm_2k.jpg",
+    "sha256": "4e8bccd2fc7083c81897c43a7e76ac30bc14ace38dba82ea2f7a61ce210d2060"
+  },
+  "silt.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_03",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_diff_2k.jpg",
+    "sha256": "57a87dae26769677578ab53b8829fe9b1e4dfec1ae1726f2942ce99fc73f400b"
+  },
+  "silt-n.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_03",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_nor_gl_2k.jpg",
+    "sha256": "4d9ea1c9321618dbde7bdb2287fae85b646e4bd7b27c294a3475096d30b33880"
+  },
+  "silt-arm.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_03",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_arm_2k.jpg",
+    "sha256": "29dae9a0c85cb0b91bd8c9b878d184f36363472212bd6a02662f415627f06992"
+  },
+  "boiler-room.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/boiler-room",
+    "original": "https://tevy.dev/models/boiler-room/v1/lod0.glb",
+    "originalHash": "c023b720ce578d43677c230f272a8ab44109771d81fc749411c113dff0348507",
+    "sha256": "a75d5fdffa0fb44019dd68dc713d8e54783fea7e7fff646b913932a567d4908f",
+    "triangles": 32836
+  },
+  "brick-sewer-tunnel-corner.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/brick-sewer-tunnel-corner",
+    "original": "https://tevy.dev/models/brick-sewer-tunnel-corner/v1/lod0.glb",
+    "originalHash": "4d0d830acf617b4b63b7474f3ccd024342620b843aef4e245047c7e78e572c37",
+    "sha256": "f604a4571f8ee41b0b21ae9547cd363986a275eff370661b0419fb84471a77c9",
+    "triangles": 4392
+  },
+  "brick-sewer-tunnel-dead-end.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/brick-sewer-tunnel-dead-end",
+    "original": "https://tevy.dev/models/brick-sewer-tunnel-dead-end/v1/lod0.glb",
+    "originalHash": "89e4ca94af1fd05a5c048fdf861651180cf6b7affc860301659de9e5112f5c61",
+    "sha256": "bdc0d2b5d0d0038530759adecb1368b2186c66b5207f90c31395e634e6b9a1d9",
+    "triangles": 4178
+  },
+  "brick-sewer-tunnel-ladder-shaft.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/brick-sewer-tunnel-ladder-shaft",
+    "original": "https://tevy.dev/models/brick-sewer-tunnel-ladder-shaft/v1/lod0.glb",
+    "originalHash": "baeaba8394da896df44ac4fd4f398c9f260cdefb236b01d2aeba00b567ce2d52",
+    "sha256": "e9d98b129c51acc70a6904589593be761c2ea7a513edf639fb7d7edeaa4a7c06",
+    "triangles": 9980
+  },
+  "brick-sewer-tunnel-pipe-outlet.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/brick-sewer-tunnel-pipe-outlet",
+    "original": "https://tevy.dev/models/brick-sewer-tunnel-pipe-outlet/v1/lod0.glb",
+    "originalHash": "cd44b3636609405a045687c4ca9e96812ea197298d0958693e4014d62ecfc25f",
+    "sha256": "1e0a9eb284bef8167b7da199e8b2664d6f66f26984e4d075d48d6a5f696252e7",
+    "triangles": 3366
+  },
+  "brick-sewer-tunnel-straight.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/brick-sewer-tunnel-straight",
+    "original": "https://tevy.dev/models/brick-sewer-tunnel-straight/v1/lod0.glb",
+    "originalHash": "ecd0aedb1ff68b336a8ea98bc69e327790a472159765f349cea2de1323397fe0",
+    "sha256": "8c3e9529fdbec3b2fe3c57310bdfda43dfaf97291865a3ec4c342ab0f75586ce",
+    "triangles": 3038
+  },
+  "brick-sewer-tunnel-t-junction.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/brick-sewer-tunnel-t-junction",
+    "original": "https://tevy.dev/models/brick-sewer-tunnel-t-junction/v1/lod0.glb",
+    "originalHash": "728569b233d6565510222be22602f1ff81718b9daf3e7fc9b371a07713bc9c6c",
+    "sha256": "f352ac22a5517eb723fbfc0694bc62eb264ee6afba76613639a085585311ccc5",
+    "triangles": 3912
+  },
+  "cable-riser.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/cable-riser",
+    "original": "https://tevy.dev/models/cable-riser/v1/lod0.glb",
+    "originalHash": "4c110fcbb07112d8a9c45e38d7971eb12db964f832469bccae34bfe76d60ebf2",
+    "sha256": "14ae7359b93b403b61012b9deb2209ed464837458424f8218e18098969b8f08f",
+    "triangles": 3024
+  },
+  "combination-wrench.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/combination-wrench",
+    "original": "https://tevy.dev/models/combination-wrench/v1/lod0.glb",
+    "originalHash": "f2350b8453d35808d9cb26083e66e3511bc8fc72d4fe28d5db8e858ffb098f2a",
+    "sha256": "158d3b961e45310cf5cd27b6a02ac4174537acd77808ce3ce2d0e843c19bf099",
+    "triangles": 2256
+  },
+  "extension-ladder.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/extension-ladder",
+    "original": "https://tevy.dev/models/extension-ladder/v1/lod0.glb",
+    "originalHash": "e62c09e4922d9bcd5d1c49e46f19f74d315e99c88a00a3aa309310c266bff366",
+    "sha256": "8cca19a1d71d4fa5299e0530979d265ea8abead70157c6276880360c698dbb3b",
+    "triangles": 5420
+  },
+  "hanging-cable-loom.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/hanging-cable-loom",
+    "original": "https://tevy.dev/models/hanging-cable-loom/v1/lod0.glb",
+    "originalHash": "12c63e3983106d2769de83fcff06ab248f2e956c0d76536ba48d23207e0af52c",
+    "sha256": "55295429563279437319821d9e145f9dfc2e0fd47f8263e0f013d3203c37d225",
+    "triangles": 1496
+  },
+  "rubble-heap-medium.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/rubble-heap-medium",
+    "original": "https://tevy.dev/models/rubble-heap-medium/v1/lod0.glb",
+    "originalHash": "b4a00a4a16cbf13eff2982df6f4facd6601eb37103901ebd70ecfe460dc929fe",
+    "sha256": "f6c729fbdf6ffed3ff7cb259857513d46e4c25ca1d77f4d7579b6571bce258e4",
+    "triangles": 10582
+  },
+  "rubble-heap-small.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/rubble-heap-small",
+    "original": "https://tevy.dev/models/rubble-heap-small/v1/lod0.glb",
+    "originalHash": "5a4cb1182ba6086d09c885201aeb9fe986b632b25f1186185eda23668dbab479",
+    "sha256": "d099d2e26d35d73d4460d3cee9968632c5d7852b5f84f6df5194511efa5de29b",
+    "triangles": 5628
+  },
+  "sandbag-wall-straight.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/sandbag-wall-straight",
+    "original": "https://tevy.dev/models/sandbag-wall-straight/v1/lod0.glb",
+    "originalHash": "ba398ec4d225f83a0f6713327e11e282dd526ce6a75cf0abf784e083d0db0bda",
+    "sha256": "54606e8475461be6dd4b9dfd2f1df6d752de12d7ae398e5d05b9bfca90b6c38f",
+    "triangles": 10640
+  },
+  "street-gully-grate.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/street-gully-grate",
+    "original": "https://tevy.dev/models/street-gully-grate/v1/lod0.glb",
+    "originalHash": "2af46fd4cd911cff75a60c71671d8ff950796d86dc12fec7db6cc99a7e0a4f49",
+    "sha256": "75a0255c1291aff497bccf70065c791db3a58e265a30ad49c2ffb50b74e33450",
+    "triangles": 260
+  },
+  "wooden-pallet-grey.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/wooden-pallet-grey",
+    "original": "https://tevy.dev/models/wooden-pallet-grey/v1/lod0.glb",
+    "originalHash": "46c4a979398d0aa73565074aa131fc26a608e7cac8c478dddca83226366832a6",
+    "sha256": "d758d059296b7d389d920af5cb14c11ef1fbe62e469ce54702af425976d0534c",
+    "triangles": 832
+  },
+  "rat.glb": {
+    "license": "CC-BY-4.0",
+    "author": "Nyilonelycompany",
+    "source": "https://sketchfab.com/3d-models/rat-test-free-f47fd7f41b0943359a9c7683d9bd600f",
+    "original": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-073/f47fd7f41b0943359a9c7683d9bd600f.glb",
+    "sha256": "adf45b1fc343dfc116c998b0d0e066cf95d14a6c3c52bdeacc4d5e9b48f081f6",
+    "triangles": 29652
+  }
+}

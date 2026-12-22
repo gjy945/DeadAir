@@ -52,6 +52,13 @@ function aperture(w) {
     outset = -0.04
     shape = 2
   }
+  if (m.l.sewer) {
+    w2 = 1.65
+    h = 2.32
+    eye = 1.17
+    outset = .08
+    shape = 2
+  }
   if (m.l.court) {
     w2 = 2.6
     h = 2.7

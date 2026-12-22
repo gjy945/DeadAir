@@ -407,3 +407,10 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [Level 27](https://backrooms-wiki.wikidot.com/level-27) 原作 Kitty Rika，[中译](https://backrooms-wiki-cn.wikidot.com/level-27) XD42。层级及[改编说明](docs/层级考据.md)按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。
 - Tevy 的玄武岩、石灰岩、石阶、瓷砖拱门和地坪、水壶、咖啡杯碟和搪瓷杯经离线解码。[授权、来源与文件摘要](public/springs/sources.json)。Poly Haven 提供 [Marble Cliff 03](https://polyhaven.com/a/marble_cliff_03)、[River Small Rocks](https://polyhaven.com/a/river_small_rocks)、[Rock Face 03](https://polyhaven.com/a/rock_face_03) 共九张 2K 贴图。以上素材为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。复用已署名的岩石、浴巾、相机、桌椅、绳索和照明设备。
 - Kevin MacLeod (incompetech.com) 的 [Meditation Impromptu 01](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Meditation%20Impromptu%2001.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，原曲仅改名。水声、风、石屑、脚步与器材声均来自现有已署名录音。
+
+## Level 34 · 下水道
+
+- [Level 34 原文](https://backrooms-wiki.wikidot.com/level-34)由 imadgalaxyx 创作，参照[中文站译文](https://backrooms-wiki-cn.wikidot.com/level-34)。层级及[改编说明](docs/层级考据.md)按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。
+- [Tevy](https://tevy.dev/) 的六段砖砌隧道、扳手、沙包、木托盘、雨水篦子、锅炉间、线缆束、竖向线槽、伸缩梯和两种碎石堆，CC0 1.0。离线解码并保留网格和贴图，调整拱高并替换水面和灯光。[Poly Haven](https://polyhaven.com) 的 Concrete Moss、Dark Brick Wall、Brown Mud 03，CC0 1.0。[逐件来源和 SHA-256](public/sewer/sources.json)。
+- [Rat 🐀 (Test )Free](https://sketchfab.com/3d-models/rat-test-free-f47fd7f41b0943359a9c7683d9bd600f) 由 Nyilonelycompany 创作，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。经 Objaverse 获取，模型原文件未改动，运行时增加四肢和尾部动作。复用已署名的卷管器、泵、管道、工具、杂物、猎犬和 Tzapfron 的笑魇模型，见 [角色目录](public/cast/credits.txt)。
+- [Anxiety](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Anxiety.mp3)，Kevin MacLeod（[incompetech.com](https://incompetech.com/music/royalty-free/licenses/)），[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，使用原始 MP3。

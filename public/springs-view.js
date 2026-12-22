@@ -386,24 +386,6 @@ export class SpringView extends TerrainView {
       this.light(3269, side * 2.42, 1.41, 0xa6f8ff, 1.62)
     }
   }
-  // Oblique near plane in mirror-camera space. Without this the camera
-  // below the bath records the underside of its own bed over the waterfall.
-  clipMirror(camera) {
-    const plane = new T.Plane(new T.Vector3(0, 1, 0), 2.485).applyMatrix4(camera.matrixWorldInverse)
-    const c = new T.Vector4(...plane.normal, plane.constant)
-    const matrix = camera.projectionMatrix
-    const corner = new T.Vector4(Math.sign(c.x), Math.sign(c.y), 1, 1).applyMatrix4(
-      camera.projectionMatrixInverse,
-    )
-    const denom = c.dot(corner)
-    if (denom <= 0.0001) return
-    c.multiplyScalar(2 / denom)
-    matrix.elements[2] = c.x
-    matrix.elements[6] = c.y
-    matrix.elements[10] = c.z + 1
-    matrix.elements[14] = c.w
-    camera.projectionMatrixInverse.copy(matrix).invert()
-  }
   frame(p, s, t, dt, options = {}) {
     if (!this.built) return
     const d = along(p),

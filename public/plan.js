@@ -1,3 +1,4 @@
+import { sewerChart } from './sewer-chart.js'
 import { springChart } from './springs-chart.js'
 import { gardenChart } from './garden-chart.js'
 import { karstChart } from './karst-chart.js'
@@ -269,6 +270,7 @@ function roadChart(el, state, p) {
   )
 }
 export function showMap(el, map, p, state, full, pad, tapes, left) {
+  if(state.s.sewer) return sewerChart(el,state,p)
   if(state.s.springs) return springChart(el,state,p)
   if(state.s.garden) return gardenChart(el,state,p)
   if(state.s.karst) return karstChart(el,state,p)

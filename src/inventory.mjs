@@ -65,7 +65,7 @@ export function inventory(g, p, m, item) {
         q.baseY = g.map.space.floor(q.x, q.z, at.baseY + 0.215)
         if (Math.abs(q.baseY - at.baseY) > 0.215) break
       }
-      if (!walkable(g.map, q.x, q.z, 0.17, false, q.baseY) || !clear(g.map, p, q)) break
+      if (!walkable(g.map, q.x, q.z, 0.17, !!g.map.l.sewer, q.baseY) || !clear(g.map, p, q)) break
       at = q
     }
     g.state[k === 'flare' ? 'beacon' : 'rattle'] = { ...at, end: g.time + 7 }

@@ -1,3 +1,4 @@
+import { tide, pattern, echoDelay, hot, steamAt, stations as sewerStations } from './sewer.js'
 import {along as springDepth, lateral as springSide, steam as steamPressure, delta as stoneHeat, place as springSite} from './springs.js'
 import {gap, stations, goalIndex} from './deep.js'
 import {posts,angle,radius,shoreAt,wrap,tower} from './island.js'
@@ -266,6 +267,27 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if(state.s.sewer){
+      const q=state.s.sewer
+      apply(this.surf,now,.081+.117*tide(q.time),Math.sin(p.yaw)*.42,450+610*tide(q.time))
+      if(due('sewerDrop',2+Math.random()*4))bus.play('water',.2,.68+Math.random()*.49,Math.sin(t*.72))
+      if(q.hound&&map.space.acoustics(p,q.hound)<33){
+        const chase=q.hound.mode==='hunt'
+        if(due('sewerDog',chase?2.6:5.1))playAt(chase?'cry1':'growl1',q.hound,1.04,.94)
+        if(q.hound.moving&&due('sewerPaws',chase?.21:.5))playAt('waterFoot',q.hound,chase?.84:.57,chase?1.32:.95)
+      }
+      for(const [i,e] of q.eyes.entries()) if(e.quiet<=q.time&&len(p,e)<24){
+        if(due('drainGrin'+i,e.target!=null?2.7:6.4))playAt(e.target!=null?'cry6':'growl6',e,1.13,.91)
+        if(e.moving&&due('drainStep'+i,e.target!=null?.34:.75)) playAt('waterFoot',e,.73,.8)
+      }
+      for(const [i,r] of q.rats.entries())if(len(p,r)<13&&due('claw'+i,.17+Math.random()*.23))playAt('grit',r,.46,1.64)
+      if(q.tap?.until>q.time&&this.tapAt!==q.tap.until){this.tapAt=q.tap.until;playAt('clank',q.tap,.94,.78)}
+      if(q.echoUntil>q.time&&this.echoAt!==q.echoUntil&&len(p,sewerStations[7])<12){
+        this.echoAt=q.echoUntil
+        pattern(state.s).forEach((side,i)=>bus.play('clank',.78,side<0?.65:1.24,side*.91,echoDelay(i)))
+      }
+      if((hot(p)||len(p,sewerStations[11])<13)&&steamAt(q.time)&&due('release',1.61))bus.play('hiss',.53,.88)
     }
     if (state.s.springs) {
       const d = springDepth(p), x = springSide(p)

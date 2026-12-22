@@ -115,6 +115,7 @@ function remember(m, force = false) {
     v.kit,
     v.escape,
     v.redial,
+    v.sewer && [Math.floor(v.sewer.time/15),Math.floor(v.sewer.dry/6),v.sewer.beat],
     v.springs && [Math.floor(v.springs.time / 20), Math.floor(v.springs.charge / 25), Math.floor(v.springs.exposure / 25)],
     v.garden && Math.floor(v.garden.time / 20),
     v.karst && Math.floor(v.karst.time / 20),
@@ -942,6 +943,7 @@ function syncFloor(m) {
   if (m.s.summit) map.summitTime = m.s.summit.time
   if (m.s.desert) map.desertOpen = m.s.open
   if (m.s.airport) map.boarding = m.s.open
+  if (m.s.sewer) map.sewerState=m.s.sewer
   if (m.s.city) map.cityState = m.s.city
   if (m.s.town) map.townState = m.s.town
   if (m.s.farm) map.fieldState = m.s.farm

@@ -1,3 +1,4 @@
+import { sewerPoint } from './sewer.mjs'
 import { springPoint } from './springs.mjs'
 import { gardenPoint } from './garden.mjs'
 import { karstPoint } from './karst.mjs'
@@ -311,6 +312,7 @@ export function restore(game, v) {
   game.sleep = 10
 }
 export function safePoint(game) {
+  if(game.state.sewer) return sewerPoint(game)
   if(game.state.springs) return springPoint(game)
   if(game.state.garden) return gardenPoint(game)
   if(game.state.karst) return karstPoint(game)

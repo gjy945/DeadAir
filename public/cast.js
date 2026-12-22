@@ -33,6 +33,7 @@ export async function loadCast(map) {
   const props = id === 3 ? ['tool_cart', 'metal_toolbox', 'old_tyre', 'rusted_wheel_rim_01'] : []
   const names = ['suit', 'arms', roles[id], ...props]
   if (id === 8) names.push('mask')
+  if (map.l.sewer) names.push('hound')
   const entries = await Promise.all(
     names.map(async (name) => {
       const gl = await loader.loadAsync((props.includes(name) ? '/models/' : '/cast/') + name + '.glb')

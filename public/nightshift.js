@@ -1,3 +1,4 @@
+import { sewerHint } from './sewer.js'
 import { springHint } from './springs.js'
 import { gardenHint } from './garden.js'
 import { karstHint } from './karst.js'
@@ -128,6 +129,7 @@ export function floorPlan(l) {
   }
 }
 export function sideHint(map, s) {
+  if (map.l.sewer) return sewerHint(s)
   if (map.l.springs) return springHint(s)
   if (map.l.garden) return gardenHint(s)
   if (map.l.karst) return karstHint(s)

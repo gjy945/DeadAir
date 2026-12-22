@@ -122,6 +122,24 @@ export class TerrainView {
     return o
   }
 
+  // Oblique near plane in mirror-camera space. Without this the camera
+  // below the surface would reflect the underside of the channel bed.
+  clipMirror(camera) {
+    const plane = new T.Plane(new T.Vector3(0, 1, 0), 0.005 - this.w.u.surfaceY.value).applyMatrix4(camera.matrixWorldInverse)
+    const c = new T.Vector4(...plane.normal, plane.constant)
+    const matrix = camera.projectionMatrix
+    const corner = new T.Vector4(Math.sign(c.x), Math.sign(c.y), 1, 1).applyMatrix4(
+      camera.projectionMatrixInverse,
+    )
+    const denom = c.dot(corner)
+    if (denom <= 0.0001) return
+    c.multiplyScalar(2 / denom)
+    matrix.elements[2] = c.x
+    matrix.elements[6] = c.y
+    matrix.elements[10] = c.z + 1
+    matrix.elements[14] = c.w
+    camera.projectionMatrixInverse.copy(matrix).invert()
+  }
   restoreShadows() {
     if (this.previous) Object.assign(this.w.renderer.shadowMap, this.previous)
     this.previous = null

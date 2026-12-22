@@ -11,7 +11,7 @@ function scatter(map, origin, n, radius, occupied) {
       if (Math.abs(a.baseY - (origin.baseY || 0)) > 0.45) continue
     }
     if (
-      walkable(map, a.x, a.z, 0.16, false, a.baseY) &&
+      walkable(map, a.x, a.z, 0.16, !!map.l.sewer, a.baseY) &&
       clear(map, origin, a) &&
       occupied.every((o) => len(a, o) > 0.23)
     )

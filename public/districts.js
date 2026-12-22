@@ -306,6 +306,7 @@ export function record(state, id = state.host) {
   const { used } = field
   return {
     rev: 4,
+    ...(state.continuous && s.sewer ? { sewer:{time:Math.floor(s.sewer.time),dry:s.sewer.dry,tool:s.sewer.tool,beat:s.sewer.beat,ride:s.sewer.launch==null?0:s.sewer.time-s.sewer.launch} } : {}),
     ...(state.continuous && s.springs ? { springs:{time:Math.floor(s.springs.time),charge:s.springs.charge,exposure:s.springs.exposure} } : {}),
     ...(state.continuous && s.garden ? { garden:{time:Math.floor(s.garden.time),dew:s.garden.dew,water:s.garden.water} } : {}),
     ...(state.continuous && s.karst ? { karst:{time:Math.floor(s.karst.time)} } : {}),

@@ -1,3 +1,4 @@
+import { sewerTick,tapPipe,useSewer } from './sewer.mjs'
 import { springTick,measure,useSpring } from './springs.mjs'
 import { gardenTick,guide,useGarden } from './garden.mjs'
 import { karstTick,knock as knockStone,useKarst } from './karst.mjs'
@@ -216,7 +217,7 @@ export class Game {
       [0, 0],
     ]
     const startAt = [positions[slot], ...positions].map(([x, z]) => ({ x: pos.x + x, z: pos.z + z }))
-    const clearSpots = startAt.filter((p) => walkable(this.map, p.x, p.z, 0.263, false, pos.baseY || 0))
+    const clearSpots = startAt.filter((p) => walkable(this.map, p.x, p.z, 0.263, !!this.map.l.sewer, pos.baseY || 0))
     const berth =
       clearSpots.find(
         (at) => !this.players.some((q) => q !== p && !q.out && q.hidden == null && len(at, q) < 0.832),
@@ -264,7 +265,7 @@ export class Game {
       down: 0,
       hidden: null,
       gait: 0,
-      low: false,
+      low: !!this.map.l.sewer,
       immune: 5,
       keys: emptyKeys(),
       last: this.time,
@@ -372,7 +373,7 @@ export class Game {
         focus: !!m.focus,
         lean: clamp(m.lean || 0, -1, 1),
       }
-      if (!p.vy && !p.lift) p.low = p.keys.low && !(this.map.l.deep && p.baseY<=0)
+      if (!p.vy && !p.lift) p.low = !!this.map.l.sewer && p.z>=13.5 || p.keys.low && !(this.map.l.deep && p.baseY<=0)
       p.yaw = clamp(m.yaw || 0, -1e6, 1e6)
       p.pitch = clamp(m.pitch || 0, -1.48, 1.48)
       if (Number.isSafeInteger(m.inputId)) p.inputId = m.inputId
@@ -400,6 +401,11 @@ export class Game {
       if (m.type === 'pulse') return demist(this, p)
       if (m.type === 'use' && focus?.o?.kind === 'drive') return driveUse(this, p)
       return
+    }
+    if (this.map.l.sewer) {
+      if (m.type === 'pulse') return tapPipe(this,p)
+      if (m.type === 'use') return focus?.o && useSewer(this,p,focus.o)
+      if (m.type === 'solve') return
     }
     if (this.map.l.springs) {
       if (m.type === 'pulse') return measure(this,p)
@@ -754,7 +760,8 @@ export class Game {
     const s = this.state
     if (!this.solo && this.players.every((q) => q.out)) return this.finishFloor()
     this.wipeAt = 0
-    if (this.map.l.springs) springTick(this,dt)
+    if (this.map.l.sewer) sewerTick(this,dt)
+    else if (this.map.l.springs) springTick(this,dt)
     else if (this.map.l.garden) gardenTick(this,dt)
     else if (this.map.l.karst) karstTick(this,dt)
     else if (this.map.l.deep) deepTick(this,dt)
@@ -777,7 +784,7 @@ export class Game {
     if (this.idx === 2) pump(this.map, s, this.time)
     s.signal = Math.max(0, s.signal - dt)
     s.blackout = Math.max(0, s.blackout - dt)
-    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland && !this.map.l.town && !this.map.l.city && !this.map.l.airport && !this.map.l.desert && !this.map.l.summit && !this.map.l.aerie && !this.map.l.springs && !this.map.l.garden && !this.map.l.karst && !this.map.l.deep && !this.map.l.island && !this.map.l.coast && !this.map.l.court)
+    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland && !this.map.l.town && !this.map.l.city && !this.map.l.airport && !this.map.l.desert && !this.map.l.summit && !this.map.l.aerie && !this.map.l.sewer && !this.map.l.springs && !this.map.l.garden && !this.map.l.karst && !this.map.l.deep && !this.map.l.island && !this.map.l.coast && !this.map.l.court)
       tickShift(this, dt)
     else if ((this.idx === 1 || this.idx === 7) && this.time > 20 && this.time % 137 < dt) {
       s.blackout = 6
@@ -810,7 +817,7 @@ export class Game {
       if (p.out) continue
       p.credit = Math.min(0.22, p.credit + dt)
       if (!p.frameMove || this.time - p.last > 0.45) move(this.map, p, p.keys, dt)
-      if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie || this.map.l.springs || this.map.l.garden || this.map.l.karst || this.map.l.deep || this.map.l.island || this.map.l.coast || this.map.l.court) continue
+      if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie || this.map.l.sewer || this.map.l.springs || this.map.l.garden || this.map.l.karst || this.map.l.deep || this.map.l.island || this.map.l.coast || this.map.l.court) continue
       crossGate(this, p)
       readStation(this, p)
       nightPlayer(this, p, dt)
@@ -821,7 +828,7 @@ export class Game {
       }
       environment(this, p, dt)
     }
-    if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie || this.map.l.springs || this.map.l.garden || this.map.l.karst || this.map.l.deep || this.map.l.island || this.map.l.coast || this.map.l.court) return
+    if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie || this.map.l.sewer || this.map.l.springs || this.map.l.garden || this.map.l.karst || this.map.l.deep || this.map.l.island || this.map.l.coast || this.map.l.court) return
     escapeTick(this, dt)
     if (s.waiting) advance(this)
     if (!signals(this)) return
