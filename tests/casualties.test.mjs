@@ -107,4 +107,10 @@ test('普通冲刺和起落只播鞋声，力竭恢复才播放呼吸且能立�
   p.tired = false
   tick()
   assert.deepEqual(events.slice(2), ['breath', 'stop'])
+  const bridge = { idx: 5, l: { aerie: true } }
+  for (const counter of ['jumps', 'landings']) {
+    p[counter]++
+    sound.actionSound(bridge, p, 10, () => true, { field: {} }, 1)
+  }
+  assert.deepEqual(events.slice(4), ['woodFoot', 'woodFoot'])
 })
