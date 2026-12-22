@@ -56,6 +56,7 @@ export function mechanism(g, p, at) {
   if (!p || p.hidden != null || p.down || p.out) return
   for (const actor of [g, ...g.echoes]) {
     if (
+      (g.state.film && len(actor.enemy,at) > (at.task === 'call' ? 160 : 70)) ||
       actor.brain.fleeUntil > g.time ||
       actor.brain.cover?.until > g.time ||
       actor.spareUntil > g.time ||

@@ -81,6 +81,20 @@ test('办公室从种子复原窗口，伪造的窗口或提前交单不算数',
   assert.deepEqual(resume().state.done, [1])
   interact(2)
   interact(5)
-  assert.equal(resume().state.open, true)
+  assert.equal(resume().state.open, false)
+  assert.equal(resume().state.film.site, 0)
+  const old = save()
+  delete old.shift.film
+  old.shift.open = true
+  assert.ok(resume(old).state.open)
+  const checkpoint = save()
+  checkpoint.shift.film = { site: 4, shade: true }
+  const restored = resume(checkpoint)
+  assert.equal(restored.state.film.site, 4)
+  assert.equal(restored.map.items[restored.state.anchor].task, 'wash')
+  assert.equal(restored.state.film.holder, 0)
+  assert.equal(restored.state.film.shade, true)
+  checkpoint.shift.film.site = 999
+  assert.equal(resume(checkpoint).state.film.site, 0)
   for (const done of [[1, 3], [1, 5], [5]]) assert.deepEqual(resume({ ...save(), done }).state.done, [])
 })

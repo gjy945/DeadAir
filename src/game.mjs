@@ -1,3 +1,4 @@
+import {officeSentries} from '../public/office.js'
 import { railPoint, freightReady } from '../public/freight.js'
 import { sewerTick,tapPipe,useSewer } from './sewer.mjs'
 import { springTick,measure,useSpring } from './springs.mjs'
@@ -154,7 +155,7 @@ export class Game {
             len(p, this.map.spawn) > 17 &&
             (!this.map.space || bodyFits(this.map, p.x, p.z)),
         )
-    this.enemy = { ...pick(far), yaw: 0, mode: 'gone', active: false }
+    this.enemy = { ...(this.state.film?pointAt(...officeSentries[0]):pick(far)), yaw: 0, mode: 'gone', active: false }
     resetInstinct(this)
     if (this.map.shaft) shaftPack(this)
     this.huntTime = 0
@@ -204,7 +205,7 @@ export class Game {
     delete p.lastPress
     p.launch = false
     delete p.gesture
-    const pos = (ready && !this.state.freight?.distance && p.safe) || safePoint(this)
+    const pos = (ready && !this.state.freight?.distance && !(this.state.film?.site >= 0) && p.safe) || safePoint(this)
     // 同一检查点交错站位，留出摄像机和背包之间的空隙。靠墙或狭窄处逐一检查碰撞。
     if (this.map.l.deep) resetDiver(p,pos)
     const slot = this.players.indexOf(p)
@@ -298,7 +299,7 @@ export class Game {
     this.players = this.players.filter((p) => p.id !== id)
     if (this.host === id) this.host = this.players[0]?.id || 0
     this.state.pings = this.state.pings.filter((x) => x.id !== id)
-    if (!this.map.l.outdoor && !this.map.shaft)
+    if (!this.map.l.outdoor && !this.map.shaft && !this.state.film)
       this.echoes.length = Math.min(this.echoes.length, Math.max(0, this.players.length - 1))
     if (this.players.length && this.state.waiting) advance(this)
     this.finishFloor()

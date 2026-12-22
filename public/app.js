@@ -111,6 +111,8 @@ function remember(m, force = false) {
     v.continuous,
     v.shift?.open,
     v.shift?.freight?.stop,
+    v.shift?.film?.site,
+    v.shift?.film?.shade,
     v.shift?.empty,
     v.done,
     v.anchor,

@@ -20,7 +20,7 @@ export function objectLocations(env) {
     slots.get(name).push({ name, x, y, z, angle, scale, axis, shade })
   }
   for (const { i, j, s, x, z } of map.obstacles) {
-    const k = fixture(map.episode === 11 ? 0 : idx, s, i, j)
+    const k = fixture(map.episode === 11 ? 11 : idx, s, i, j)
     if (!k) continue
     const facing = facingSign(map.at, i, j) < 0 ? pi : 0
     const u = random(i, j, 61)
@@ -184,6 +184,24 @@ export function objectLocations(env) {
     // 检修箱底部没入水中。盖板和拾取道具共享 55 厘米的标高。
     for (const item of supplies(map))
       at('utility_box_01', item.x, 0.55, item.z, 0.47 * item.id + 0.35, 1, 'top', 0.95)
+  }
+  if (map.episode === 11) {
+    for (const { task, slot, x, z, kind } of map.items) {
+      if (kind !== 'film') continue
+      if (task === 'files') at('drawer_cabinet', x, 0, z + 0.35, 0, 1.08)
+      else if (task === 'call' || task === 'shade') at('power_box_01', x, 1.15, z + 0.044, 0, 1, 'center')
+      else if (task === 'glass' || task === 'screen')
+        at('security_camera_01', x - 0.8, 2.84, z + 0.15, 0.4, 0.9, 'center')
+      else {
+        at('metal_office_desk', x, 0, z + 0.405)
+        if (task === 'radio') at('vintage_radio_transceiver', x, 0.789, z + 0.38, 0, 1.21)
+        if (task === 'reel') at('cassette_player', x, 0.789, z + 0.42, -0.08, 1.65, 'flat')
+        if (task === 'departure') at('vintage_suitcase', x, 0.789, z + 0.37, 0.1, 0.95)
+        if (task === 'load' && !slot) at('vintage_suitcase', x - 0.08, 0.79, z + 0.37, 0.04, 0.86)
+        if (task === 'load' && slot) at('vintage_video_camera', x, 0.789, z + 0.37, -0.41, 2.12)
+        if (task !== 'wash') at('desk_lamp_arm_01', x + 0.58, 0.789, z + 0.22, -0.72, 0.85)
+      }
+    }
   }
   if (map.episode === 10) {
     for (const o of map.items)

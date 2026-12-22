@@ -1,3 +1,4 @@
+import { filmStatus } from './office.js'
 import {freightStatus} from './freight.js'
 import { sewerStatus } from './sewer.js'
 import { springStatus } from './springs.js'
@@ -201,6 +202,7 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
       : !chart && normal && s.aerie ? aerieStatus(s, p)
       : !chart && normal && s.summit ? summitStatus(s, p)
       : !chart && normal && s.desert ? desertStatus(s, p)
+      : !chart && normal && s.film?.site>=0 ? filmStatus(s,p,state.t)
       : !chart && normal && p.inspection
         ? '验收 ' + Math.floor(p.inspection.progress * 100) + '%'
         : !chart && normal && escapeCue(map, s, state.t)

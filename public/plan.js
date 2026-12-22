@@ -1,3 +1,4 @@
+import { departments, annexes, officeCentre } from './office.js'
 import { line, railPoint, stopMetres, freightReady } from './freight.js'
 import { sewerChart } from './sewer-chart.js'
 import { springChart } from './springs-chart.js'
@@ -332,7 +333,37 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
       symbol(g, x(q.x - 0.5), y(q.z - 0.5), r, '货', palette.red)
     }
   }
-  if (full && !map.l.outdoor && !s.freight) {
+  if (s.film) {
+    g.save()
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.font = 'bold 17px "Microsoft YaHei",sans-serif'
+    for (const room of [...departments, ...annexes, { name: '前台', col: 2, row: 2, index: -1 }]) {
+      const [i, j] = officeCentre(room.col, room.row)
+      const current = room.index === (s.film.holder ? s.film.site : Math.max(-1, s.film.site - 1))
+      const cx = x(i),
+        cy = y(j - 9)
+      const width = g.measureText(room.name).width + 14
+      g.fillStyle = current ? palette.red : palette.shaft
+      g.fillRect(cx - width / 2, cy - 12, width, 24)
+      g.fillStyle = palette.pale
+      g.fillText(room.name, cx, cy)
+    }
+    g.restore()
+    if (s.film.site < 0) {
+      for (const o of map.items)
+        if (o.kind === 'shift') {
+          symbol(g, x(o.i), y(o.j), 10, s.done.includes(o.n) ? '✓' : o.n === 5 ? '闸' : o.n, palette.red)
+        }
+    } else if (!s.open) {
+      const dock = map.items[s.anchor]
+      const carrier = state.players.find((q) => q.id === s.film.holder)
+      if (!carrier && dock) symbol(g, x(dock.i), y(dock.j), 13, '片', palette.red)
+      if (carrier)
+        symbol(g, x(carrier.x / CELL - 0.5) + 17, y(carrier.z / CELL - 0.5) - 17, 10, '片', palette.red)
+    }
+    if (s.open) symbol(g, x(map.exit.i), y(map.exit.j), 13, '出', palette.red)
+  } else if (full && !map.l.outdoor && !s.freight) {
     for (const z of map.zones) {
       const k = z.no
       g.fillStyle = k > stage ? '#475044da' : k === stage ? '#db983e63' : '#375b536a'
@@ -473,18 +504,33 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
       }
     }
   const info =
-    full && map.zones.length
-      ? map.zones
-          .map((z) => '<li><b>' + pad(z.no + 1) + '</b>' + z.task.name + (z.no < stage ? '　✓' : '') + '</li>')
+    s.film?.site >= 0
+      ? departments
+          .slice(Math.max(0, s.film.site - 2), s.film.site + 1)
+          .map(
+            (room) =>
+              '<li><b>' +
+              pad(room.index + 1) +
+              '</b>' +
+              room.name +
+              (room.index < s.film.site ? '　✓' : '') +
+              '</li>',
+          )
           .join('')
-      : (!area ? map.l.labels : area.task.labels)
-          .map((name, i) => {
-            const done = !area
-              ? s.done.includes(i + 1)
-              : current < stage || (current === stage && f.used.includes(i))
-            return '<li><b>' + pad(i + 1) + '</b>' + name + (done ? '　✓' : '') + '</li>'
-          })
-          .join('')
+      : full && map.zones.length
+        ? map.zones
+            .map(
+              (z) => '<li><b>' + pad(z.no + 1) + '</b>' + z.task.name + (z.no < stage ? '　✓' : '') + '</li>',
+            )
+            .join('')
+        : (!area ? map.l.labels : area.task.labels)
+            .map((name, i) => {
+              const done = !area
+                ? s.done.includes(i + 1)
+                : current < stage || (current === stage && f.used.includes(i))
+              return '<li><b>' + pad(i + 1) + '</b>' + name + (done ? '　✓' : '') + '</li>'
+            })
+            .join('')
   // 抄到的设备读数只留在随身图纸上。这张纸不写解法或行动指令。
   const readings = !area
     ? map.idx === 7
@@ -519,9 +565,11 @@ export function showMap(el, map, p, state, full, pad, tapes, left) {
                   ? '× ' + Math.ceil(q.down) + 's'
                   : q.chased
                     ? '被追击'
-                    : q.visitor
-                      ? '—'
-                      : scan || Math.round(len(q, p)) + ' m') +
+                    : q.id === s.film?.holder
+                      ? '携带片盒'
+                      : q.visitor
+                        ? '—'
+                        : scan || Math.round(len(q, p)) + ' m') +
             '</em></div>'
           )
         })

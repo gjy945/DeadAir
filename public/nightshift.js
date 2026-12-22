@@ -1,3 +1,4 @@
+import { officePlan, filmHint } from './office.js'
 import { freightPlan, freightReady, finishLine } from './freight.js'
 import { sewerHint } from './sewer.js'
 import { springHint } from './springs.js'
@@ -41,7 +42,7 @@ const warehouse = freightPlan([
   '#.........#..S..#.........#',
   '###########################',
 ])
-const office = [
+const office = officePlan([
   '###########################',
   '#...1....#.......#....2...#',
   '#..T..T..#...P...#..T..T..#',
@@ -63,7 +64,7 @@ const office = [
   '###..##...#.....#...##..###',
   '#.........#..S..#.........#',
   '###########################',
-]
+])
 function tape(number, name, profile, rows, data) {
   const title = 'Level ' + number + ' · ' + name
   return {
@@ -109,9 +110,9 @@ export const nightshift = [
     en: 'AFTER HOURS',
     subtitle: '窗外没有街道',
     place: '办事处 · 四层',
-    intro: '清洁工说，整栋楼只剩两扇窗。可他递过来的钥匙串上，挂着四把锁。',
-    mission: '查验四扇窗，去南侧总闸封住漏光的两扇。',
-    tip: '先看玻璃。黑窗背面留着窗号，别碰透光的窗。总闸只要两张黑窗的验收单，窗帘放下后去北门。',
+    intro: '有人把北门拍在了一卷底片上。洗印科的人走了，片盒还锁在前台。',
+    mission: '查验两扇有倒影的窗。去前台南侧落帘，取出片盒。',
+    tip: '能看见自己的窗才安全。落帘后按 Tab 看科室分布，带好片盒。',
     labels: ['西北窗', '东北窗', '西档案室窗', '东档案室窗', '遮光总闸'],
     speed: 2.96,
   }),
@@ -148,12 +149,7 @@ export function sideHint(map, s) {
   if (map.l.highway) return roadHint(s)
   if (map.l.spiral) return tideHint(s)
   if (map.episode === 12) return streetHint(s)
-  if (map.episode === 11)
-    return s.open
-      ? '遮光完成，沿中间过道去北门。'
-      : s.done.length === 2
-        ? '两份验收单齐了。回南侧总闸落帘。'
-        : '黑窗前按 F，或站远些用手电照住验收章。已验 ' + s.done.length + ' / 2'
+  if (map.episode === 11) return filmHint(s)
   if (s.open) return '门已解锁，去北侧装卸口。'
   if (freightReady(s) && s.freight?.distance < finishLine) return '跟着东边的吊箱走，留意沿线黄灯。'
   const n = s.done.filter((i) => i >= 4).length

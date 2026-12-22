@@ -1,3 +1,4 @@
+import { dockName, fileSlot, liveWire, shattering } from '../public/office.js'
 import { stopMetres, finishLine, dispatchCode, railPoint } from '../public/freight.js'
 // 独立服务上通过菜单、鼠标和键盘完成两盘支线。省略步行，用服务器的换位序号切到设备前。
 import assert from 'node:assert/strict'
@@ -14,13 +15,15 @@ const browser = await chromium.launch({ executablePath: chrome, args: rendererFl
 const dir = process.env.SHOT_DIR || '.work/shift'
 await mkdir(dir, { recursive: true })
 try {
-  for (const level of process.env.OFFICE ? [11] : process.env.FREIGHT
-    ? [10]
-    : process.env.SPIRAL
-      ? [13]
-      : process.env.SUBURB
-        ? [12]
-        : [10, 11]) {
+  for (const level of process.env.OFFICE
+    ? [11]
+    : process.env.FREIGHT
+      ? [10]
+      : process.env.SPIRAL
+        ? [13]
+        : process.env.SUBURB
+          ? [12]
+          : [10, 11]) {
     const p = await browser.newPage({
       viewport: process.env.FULLHD ? { width: 1920, height: 1080 } : { width: 1280, height: 720 },
     })
@@ -95,6 +98,7 @@ try {
         lift: 0,
         vy: 0,
       })
+      if (o.task === 'screen') me.x -= 0.57
       const yaw = Math.atan2(me.x - o.x, me.z - o.z)
       if (!(await p.evaluate(() => !!document.pointerLockElement))) await p.locator('#view').click()
       await p.evaluate(
@@ -107,6 +111,20 @@ try {
         },
         Math.round((me.yaw - yaw) / 0.0022),
       )
+      if (o.kind === 'film') {
+        const pitch =
+          { radio: -0.51, reel: -0.57, wash: -0.68, departure: -0.49, load: -0.47, files: -0.14 }[o.task] ?? 0
+        await p.evaluate(
+          (dy) => {
+            while (dy) {
+              const n = Math.max(-100, Math.min(100, dy))
+              document.dispatchEvent(new MouseEvent('mousemove', { movementY: n }))
+              dy -= n
+            }
+          },
+          Math.round((me.pitch - pitch) / 0.0022),
+        )
+      }
       await p.waitForFunction((k) => document.querySelector('#reticle').dataset.target === k, o.s)
       await delay(350)
       await p.screenshot({ path: dir + '/' + level + '-' + o.s + '.jpg', quality: 93 })
@@ -204,6 +222,65 @@ try {
       await use(g.state.opaque[0])
       await use(g.state.opaque[1], guest)
       await use(5)
+      const { nonce, film } = g.state
+      assert.equal(g.state.open, false)
+      await p.keyboard.down('Tab')
+      await p.waitForSelector('#chart')
+      await shot('directory')
+      await p.keyboard.up('Tab')
+      const visit = async (site, slot = 0) => {
+        assert.equal(film.site, site)
+        await use(dockName(site, slot))
+      }
+      await visit(0)
+      if (guest) {
+        const cabinet = g.map.items.find((o) => o.s === dockName(1, fileSlot(nonce)))
+        Object.assign(me, point(cabinet.i, cabinet.j), { relocated: me.relocated + 1 })
+        await use(cabinet.s, guest)
+        assert.equal(film.holder, g.players[1].id)
+        const zipper = g.map.items.find((o) => o.s === dockName(2))
+        Object.assign(g.players[1], point(zipper.i, zipper.j), { relocated: g.players[1].relocated + 1 })
+      } else await visit(1, fileSlot(nonce))
+      await visit(2)
+      assert.equal(film.holder, me.id)
+      await p.keyboard.down('Control')
+      await visit(2, 1)
+      await p.keyboard.up('Control')
+      for (const slot of [1, 0, 2]) {
+        await visit(3, slot)
+        if (slot === 1) {
+          await delay(900)
+          await shot('print')
+        }
+      }
+      await visit(4, liveWire(nonce))
+      await visit(5)
+      assert.equal(film.step, 1)
+      while (!shattering(g.time, film.stamp)) await delay(50)
+      await p.keyboard.press('f')
+      await delay(600)
+      await p.keyboard.down('Control')
+      await visit(6)
+      await p.keyboard.up('Control')
+      await visit(7)
+      Object.assign(me, point(269, 7), { relocated: me.relocated + 1 })
+      await delay(430)
+      await p.evaluate(
+        ([dx, dy]) => {
+          while (dx || dy) {
+            const x = Math.max(-90, Math.min(90, dx)),
+              y = Math.max(-90, Math.min(90, dy))
+            document.dispatchEvent(new MouseEvent('mousemove', { movementX: x, movementY: y }))
+            dx -= x
+            dy -= y
+          }
+        },
+        [Math.round((me.yaw - Math.PI / 2) / 0.0022), Math.round((me.pitch + 0.12) / 0.0022)],
+      )
+      await delay(900)
+      for (let k = 0; k < 60 && g.state.blackout > 0; k++) await delay(200)
+      await delay(400)
+      await shot('concourse')
     }
     assert.equal(g.state.open, true)
     await use('X')

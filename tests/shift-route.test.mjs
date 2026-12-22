@@ -1,3 +1,4 @@
+import { dockName, fileSlot, liveWire, glare, shattering } from '../public/office.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { recordPace } from './route-pace.mjs'
@@ -18,7 +19,7 @@ import { request } from '../src/actions.mjs'
 for (const level of [10, 11])
   for (let n = 1; n <= 4; n++)
     test(
-      (level === 10 ? '仓库' : '办公室') + ' ' + n + ' 人熟路冲刺，保留停电、敌人、死亡和撤离判定',
+      (level === 10 ? '仓库' : '办公室') + ' ' + n + ' 人熟路冲刺，保留现场事件、敌人、死亡和撤离判定',
       (t) => {
         const original = Math.random
         t.after(() => {
@@ -50,6 +51,9 @@ for (const level of [10, 11])
           [1, 2],
         ]
         let lastStation = -1
+        let chaseCount = 0,
+          chased = false,
+          chaseTime = 0
         let target
         for (let step = 0; step < 30 * 2100 && g.map === m; step++) {
           const remaining = (keys) => keys.filter((k) => !s.done.includes(k))
@@ -67,7 +71,21 @@ for (const level of [10, 11])
               else target = 'rail'
             } else if (s.cells) target = lamps[0]
             else target = remaining([3, 1, 2]).find((k) => s.empty !== k) ?? remaining([1, 2, 3])[0]
-          } else target = remaining([...s.opaque, 5])[0] ?? 'X'
+          } else {
+            const f = s.film
+            if (f.site !== lastStation) {
+              lastStation = f.site
+              t.diagnostic('办公室 ' + f.site + '　' + Math.round(g.elapsed) + 's，死亡 ' + g.deaths)
+            }
+            const slot = [0, fileSlot(s.nonce), f.step, [1, 0, 2][f.step], liveWire(s.nonce), 0, 0, 0][f.site]
+            target = s.open
+              ? 'X'
+              : f.site < 0
+                ? remaining([...s.opaque, 5])[0]
+                : !f.holder
+                  ? m.items[s.anchor].s
+                  : dockName(f.site, slot)
+          }
           const f = s.freight
           const rail = target === 'rail'
           const zone = rail ? crossingAt(f) : null
@@ -75,6 +93,7 @@ for (const level of [10, 11])
           const ahead = rail ? Math.min(stopMetres[f.stop], f.distance + offset) : 0
           const o = rail ? railPoint(ahead) : m.items.find((o) => o.s === String(target))
           const goal = rail ? o : point(o.i, o.j)
+          const lens = o.task === 'screen'
           for (const p of team) {
             if (p.out || p.down) continue
             let plan = plans.get(p)
@@ -83,8 +102,9 @@ for (const level of [10, 11])
               plans.set(p, plan)
             }
             while (plan.line.length && len(p, plan.line[0]) < 0.16) plan.line.shift()
-            const arrived = len(p, goal) < 0.19
-            const q = arrived ? o : (plan.line[0] ?? goal)
+            const mark = lens ? { x: goal.x - 0.56, z: goal.z } : goal
+            const arrived = len(p, mark) < 0.19
+            const q = arrived ? o : (plan.line[0] ?? mark)
             if (
               level === 10 &&
               p.bag[0] === 'lamp' &&
@@ -97,20 +117,44 @@ for (const level of [10, 11])
               fwd: arrived ? 0 : 1,
               side: 0,
               run: zone?.leg !== 2,
-              low: zone?.leg === 1,
+              low:
+                zone?.leg === 1 ||
+                (level === 11 &&
+                  ((s.film.site === 3 && !s.film.shade && glare(p)) ||
+                    ((lens || o.task === 'load') && len(p, goal) < 2))),
               pitch: 0,
               yaw: Math.atan2(p.x - q.x, p.z - q.z),
             })
+            if (
+              level === 11 &&
+              o.kind === 'film' &&
+              ((s.film.holder && p.id !== s.film.holder) ||
+                (o.task === 'reel' && s.film.step && !shattering(g.time, s.film.stamp)))
+            )
+              continue
             if (!rail && arrived && near(m, p) === o && step % 9 === 0) request(g, p, { type: 'use', level })
+          }
+          if (level === 11) {
+            const visibleChase = [g, ...g.echoes].some(
+              (a) =>
+                a.enemy.active &&
+                a.enemy.mode === 'hunt' &&
+                team.some((p) => !p.out && !p.down && len(a.enemy, p) < 18),
+            )
+            if (visibleChase && !chased) chaseCount++
+            chased = visibleChase
+            if (chased) chaseTime += 1 / 30
           }
           g.tick(1 / 30)
         }
+        if (level === 11) assert.ok(chaseCount > 0, '沿途没有追兵接近')
+        if (level === 11) t.diagnostic('近距追逐 ' + chaseCount + ' 段，共 ' + Math.round(chaseTime) + ' 秒')
         assert.equal(
           g.map.episode,
           campaign.next(level),
-          JSON.stringify([target, s.freight, s.done, g.deaths, team.map((p) => [p.x, p.z, p.out])]),
+          JSON.stringify([target, s.film, s.freight, s.done, g.deaths, team.map((p) => [p.x, p.z, p.out])]),
         )
-        if (level === 10) assert.ok(g.elapsed >= 1200 && g.elapsed <= 1800, String(g.elapsed))
+        assert.ok(g.elapsed >= 1200 && g.elapsed <= 1800, String(g.elapsed))
         assert.ok(s.open)
         assert.ok(level === 10 ? s.done.includes(4) && s.done.includes(5) : s.done.includes(5))
         t.diagnostic(Math.round(g.elapsed) + ' 秒，死亡 ' + g.deaths + ' 次')

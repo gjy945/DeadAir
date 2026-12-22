@@ -1,8 +1,10 @@
+import { officeStart } from '../public/office.js'
+import { takePlate, operateFilm, filmTick, restoreFilm } from './office.mjs'
 import { initSewer, restoreSewer } from './sewer.mjs'
-import { initSprings,restoreSprings } from './springs.mjs'
-import { initGarden,restoreGarden } from './garden.mjs'
-import { initKarst,restoreKarst } from './karst.mjs'
-import { initDeep,restoreDeep } from './deep.mjs'
+import { initSprings, restoreSprings } from './springs.mjs'
+import { initGarden, restoreGarden } from './garden.mjs'
+import { initKarst, restoreKarst } from './karst.mjs'
+import { initDeep, restoreDeep } from './deep.mjs'
 import { initIsland, restoreIsland } from './island.mjs'
 import { initCoast, restoreCoast } from './coast.mjs'
 import { initCourt, restoreCourt } from './court.mjs'
@@ -53,7 +55,7 @@ export function initShift(g) {
   if (g.map.episode === 10)
     Object.assign(s, { freight: consignment(), cells: 0, empty: 1 + (s.nonce % 3), nextCut: 43 })
   if (g.map.shaft) prepareTide(g)
-  if (g.map.episode === 11) s.opaque = pairs[s.nonce % 6]
+  if (g.map.episode === 11) Object.assign(s, { opaque: pairs[s.nonce % 6], film: officeStart() })
 }
 // A second way to handle each shift without forcing the group to split up.
 function assistShift(g, dt) {
@@ -105,6 +107,7 @@ function assistShift(g, dt) {
 export function tickShift(g, dt) {
   if (g.map.shaft) return spiralTick(g, dt)
   if (g.map.episode === 12) return streetTick(g)
+  if (g.map.episode === 11) filmTick(g, dt)
   assistShift(g, dt)
   const s = g.state,
     t = g.time
@@ -134,7 +137,11 @@ function cutPower(g, operator) {
 }
 function disturb(g, p) {
   for (const a of [g, ...g.echoes]) {
-    if (a.enemy.active && a.enemy.mode !== 'hunt' && (g.map.episode !== 10 || len(a.enemy, p) < 42)) {
+    if (
+      a.enemy.active &&
+      a.enemy.mode !== 'hunt' &&
+      ((g.map.episode !== 10 && g.map.episode !== 11) || len(a.enemy, p) < 42)
+    ) {
       rememberTarget(a, p, true)
       a.repath = 0
     }
@@ -146,6 +153,7 @@ export function useShift(g, p, o) {
   const { map, state: s } = g,
     n = o.n
   const hint = () => g.say((s.freight && freightStatus(s, p)) || sideHint(map, s), 'click', p.id)
+  if (o.kind === 'film') return operateFilm(g, p, o)
   if (o.kind === 'freight') return workPanel(g, p, o)
   if (o.kind === 'isolator') {
     if (s.open || s.blackout > 0) return true
@@ -197,9 +205,8 @@ export function useShift(g, p, o) {
       hint()
       return true
     }
-    s.open = true
     s.done.push(n)
-    g.say('遮光帘正在落下。北门解锁，快走！', 'unlock')
+    takePlate(g, p, o)
     disturb(g, p)
   } else if (s.opaque.includes(n)) {
     s.done.push(n)
@@ -214,11 +221,11 @@ export function useShift(g, p, o) {
 
 // 只有连续旅程会在仓库、办公室落盘。电芯和窗口状态从已完成设备重算。
 export function restoreShift(g, save) {
-  if (g.map.l.sewer) return restoreSewer(g,save)
-  if (g.map.l.springs) return restoreSprings(g,save)
-  if (g.map.l.garden) return restoreGarden(g,save)
-  if (g.map.l.karst) return restoreKarst(g,save)
-  if (g.map.l.deep) return restoreDeep(g,save)
+  if (g.map.l.sewer) return restoreSewer(g, save)
+  if (g.map.l.springs) return restoreSprings(g, save)
+  if (g.map.l.garden) return restoreGarden(g, save)
+  if (g.map.l.karst) return restoreKarst(g, save)
+  if (g.map.l.deep) return restoreDeep(g, save)
   if (g.map.l.island) return restoreIsland(g, save)
   if (g.map.l.coast) return restoreCoast(g, save)
   if (g.map.l.court) return restoreCourt(g, save)
@@ -275,7 +282,7 @@ export function restoreShift(g, save) {
     const opaque = pairs[nonce % pairs.length]
     if (done.some((n, i) => (n === 5 ? i !== 2 : !opaque.includes(n)))) return
     g.reseed(nonce)
-    s.open = done.includes(5)
+    restoreFilm(g, shift, done)
   }
   s.done = [...done]
   if (Number.isFinite(save.elapsed)) g.elapsed = Math.max(0, Math.min(1e8, save.elapsed))

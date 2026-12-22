@@ -1,3 +1,4 @@
+import { wingWidth, wingHeight, walks } from './office.js'
 import { reliefLighting, penumbra } from './relief-light.js'
 import { interiorFinish } from './interior-finish.js'
 import { floorField, patina } from './patina.js'
@@ -280,6 +281,27 @@ export function lighting(map) {
               : (seats ? 0.48 : 1) * (0.55 + 0.67 * random(i, j, idx)) * (near ? 1.02 : 1) * (red ? 0.89 : 1),
       tint: idx === 2 ? [0.802, 0.93, 1.0] : red ? [1, 0.65, 0.43] : temp,
       fluorescent,
+    }
+    if (map.episode === 11) {
+      const wing = Math.floor(i / wingWidth) + 5 * Math.floor(j / wingHeight)
+      // Red safelights in the two processing rooms. Warm sodium in the mail
+      // aisles gives way to cold fluorescent strips at the boarding bridge.
+      const darkroom = j >= 14 && (wing === 0 || wing === 2) && Math.abs(j - wingHeight / 2) < 16
+      if (darkroom) {
+        l.tint = [1, 0.205, 0.092]
+        l.red = true
+        l.energy *= 0.77
+      } else {
+        l.tint =
+          j < 14
+            ? [0.76, 0.86, 1]
+            : wing === 4 || wing === 9
+              ? [0.72, 0.86, 1]
+              : [5, 8, 10, 11].includes(wing)
+                ? [1, 0.81, 0.58]
+                : [0.83, 0.94, 0.85]
+        l.energy *= 0.73 + 0.24 * cast
+      }
     }
     if (room && idx !== 2) {
       const cast = room.index % 4
@@ -854,7 +876,14 @@ void main(){
           albedo*=mix(.76+.14*pores,1.,mix(1.,brick,1.-smoothstep(2.,7.,d)));
         }
       }
-      if(level==4||level==3||level==9){
+      if(episode==11){
+        float panel=fract(u*.537);
+        float trim=1.-smoothstep(.001,.006,min(panel,1.-panel));
+        vec3 aged=vec3(.51,.44,.32);
+        if(pos.z<36.4) aged=vec3(.29,.37,.43);
+        albedo*=mix(aged,vec3(1.),smoothstep(.78,.795,pos.y));
+        albedo*=1.-.24*trim*(1.-smoothstep(0.,.795,pos.y));
+      }else if(level==4||level==3||level==9){
         float line=level==3?1.23:1.05;
         if(pos.y<line)albedo*=level==3?vec3(.52,.50,.53):level==9?vec3(.65,.23,.19):vec3(.36,.57,.52);
         if(abs(pos.y-line)<.041||abs(pos.y-line-.108)<.013)albedo*=level==3?vec3(1.25,.76,.13):vec3(.32,.37,.32);
@@ -1511,6 +1540,28 @@ void main(){
       float pool=exp(-radius*radius/(.08+.61*q.z*q.z));
       float roughEdge=texture2D(oxideTex,q.xy*2.).g;
       color+=entryLight.rgb*entryLight.w*(.093*rim*(.63+roughEdge)+albedo*bounce*(.049+.19*pool));
+    }
+  }
+  if(episode==11 && kind==1 && pos.z<36.4){
+    ${walks
+      .map(
+        ([a, b, j, dir]) => `
+    if(pos.x>${(a * 2.6).toFixed(2)} && pos.x<${(b * 2.6).toFixed(2)} && abs(pos.z-${((j + 0.5) * 2.6).toFixed(2)})<1.13){
+      float side=abs(pos.z-${((j + 0.5) * 2.6).toFixed(2)});
+      float stepEdge=fract((pos.x-clock*(${dir}.0)*1.18)*2.5);
+      float tread=.16+.18*smoothstep(.01,.06,stepEdge)+.11*cos(pos.z*117.);
+      color=mix(color*vec3(.75,.91,1.)*tread+vec3(.019),vec3(.48,.31,.087),smoothstep(1.02,1.055,side));
+    }`,
+      )
+      .join('')}
+  }
+  if(episode==11 && workLamp.w>0. && kind<3){
+    vec2 office=pos.xz/2.6;
+    float band=mod(office.x,12.);
+    float leak=smoothstep(.0,.27,band)*(1.-smoothstep(5.55,5.8,band));
+    if(office.y>=14. && office.x>=${wingWidth * 0.7} && office.x<=${wingWidth * 2.32} && office.y<${wingHeight * 0.86}){
+      float slats=smoothstep(.24,.78,.5+.5*cos(12.7*pos.x+1.72*pos.z+3.6*pos.y));
+      color+=albedo*vec3(.91,.78,.53)*leak*(.32+slats*.73)*workLamp.w;
     }
   }
   if(episode==10 && cargoLamp.w>0.){

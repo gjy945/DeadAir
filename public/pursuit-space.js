@@ -1,8 +1,10 @@
+import {filmFixture} from './office.js'
 import { tile } from './levels.js'
 
 // 与导航格分开。门框净宽约 1.36 米，较宽的躯干通过门洞时收拢外侧肢体。
 export const bodyRadius = [0.53, 0.408, 0.52, 0.51, 0.5, 0.45, 0.36, 0.39, 0.44, 0.48]
 export function bodyFits(map, x, z, r = bodyRadius[map.idx] || 0.4, feet = 0) {
+  if (map.filmDock && filmFixture(map.filmDock(x,z),x,z,r)) return false
   if (map.space && !map.space.fits(x, z, feet, r, map.episode === 10 && r > 0.3 ? 1.96 : 1.81)) return false
   const i = tile(x),
     j = tile(z)

@@ -1,3 +1,4 @@
+import { liveWire, shattering } from './office.js'
 import { OfficeGlass } from './office-glass.js'
 import { SewerView } from './sewer-view.js'
 import { SpringView } from './springs-view.js'
@@ -752,6 +753,7 @@ export class World {
     )
     const dark = Math.min(1, (state.s.blackout || 0) * 1.5)
     u.emergency.value = dark
+    if (map.episode === 11) u.workLamp.value.w = state.s.film?.shade ? 0 : 1
 
     u.alarm.value =
       state.s.warning > 0 || (map.idx === 9 && state.s.open) || (map.idx === 6 && state.s.deadline > 0)
@@ -784,11 +786,30 @@ export class World {
           !ok && !state.s.blackout && state.s.empty !== o.n && state.s.done.filter((n) => n <= 3).length < 2
       if (r.lamp) r.lamp.material.emissive.setHex(ok ? 0x42ff97 : 0x39190a)
       if (r.pane) {
-        const safe = state.s.opaque.includes(o.n)
+        const safe = o.kind === 'film' || state.s.opaque.includes(o.n)
+        const covered = o.kind !== 'film' && (state.s.open || state.s.done.includes(5))
         r.pane.material.emissive.setHex(safe ? 0x010301 : 0xe2ecd8)
         r.pane.material.roughness = safe ? 0.16 : 0.43
-        r.blind.scale.y += ((state.s.open ? 1 : 0.02) - r.blind.scale.y) * (1 - Math.exp(-dt * 3))
+        r.blind.scale.y += ((covered ? 1 : 0.02) - r.blind.scale.y) * (1 - Math.exp(-dt * 3))
         r.blind.position.y = 2.54 - r.blind.scale.y * 0.935
+      }
+      if (r.print) {
+        const f = state.s.film
+        const onPaper = (f?.site === 3 && (f.step > 0 || o.slot === 1)) || f?.site > 3
+        r.print.visible = !!this.officeGlass?.negative && onPaper
+        if (r.print.visible) {
+          const uniforms = r.print.material.uniforms
+          uniforms.photo.value = this.officeGlass.negative.texture
+          const developed = f.site > 3 || f.step > 0
+          uniforms.contrast.value += ((developed ? 1 : 0) - uniforms.contrast.value) * (1 - Math.exp(-dt * 2))
+        }
+      }
+      if (r.pilot) {
+        const f = state.s.film
+        const active =
+          f?.site === o.site &&
+          (o.task === 'radio' ? o.slot === liveWire(state.s.nonce) : f.step && shattering(state.t, f.stamp))
+        r.pilot.material.emissive.setHex(active && Math.sin(state.t * 8) > -0.35 ? 0xff982e : 0x060401)
       }
       if (r.dot) {
         const signal = statusLight(r, p, state.s, t, this.ultra)

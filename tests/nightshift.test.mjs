@@ -1,3 +1,5 @@
+import { dockName, fileSlot, liveWire, officeBelt, officeSentries } from '../public/office.js'
+import { bodyFits } from '../public/pursuit-space.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -106,6 +108,39 @@ test('办公室六种窗位，亮窗报警，黑窗验收单共享，遮光后�
     use(g, s.opaque[1], [2])
     assert.match(sideHint(g.map, s), /总闸/)
     use(g, 5)
+    assert.equal(s.open, false)
+    use(g, 'X')
+    assert.equal(g.players[0].out, false)
+    const p = g.players[0]
+    const work = (site, slot = 0) => use(g, dockName(site, slot))
+    work(0)
+    work(1, (fileSlot(i) + 1) % 3)
+    assert.equal(s.film.site, 1)
+    work(1, fileSlot(i))
+    work(2)
+    work(2, 1)
+    assert.equal(s.film.site, 2)
+    p.keys.low = p.low = true
+    work(2, 1)
+    p.keys.low = p.low = false
+    work(3, 0)
+    assert.equal(s.film.step, 0)
+    for (const index of [1, 0, 2]) work(3, index)
+    work(4, liveWire(i))
+    work(5)
+    work(5)
+    assert.equal(s.film.step, 0)
+    work(5)
+    tick(g, 72)
+    work(5)
+    assert.equal(s.film.site, 6)
+    work(6)
+    assert.equal(s.film.site, 6)
+    p.x -= 0.6
+    p.low = p.keys.low = true
+    request(g, p, { type: 'use', level: 11 })
+    tick(g)
+    work(7)
     assert.ok(s.open)
     use(g, 'X', [0, 1, 2, 3])
     assert.equal(g.phase, 'end')
@@ -188,4 +223,63 @@ test('手电在过道中照黑窗可以查章，短照中断和多名队友同�
   assert.deepEqual(g.state.done, [])
   tick(g, 22)
   assert.deepEqual(g.state.done, [n])
+})
+
+test('办公室的互动桌、航空步道和巡逻起点与碰撞一致', () => {
+  const g = start(11, 1),
+    m = g.map
+  for (const [i, j] of officeSentries) {
+    const q = point(i, j)
+    assert.ok(bodyFits(m, q.x, q.z))
+  }
+  for (const o of m.items.filter((a) => a.task === 'wash' || a.task === 'reel')) {
+    assert.ok(!walkable(m, o.x, o.z + 0.71))
+    assert.ok(!bodyFits(m, o.x, o.z + 0.71))
+  }
+  assert.ok(officeBelt(point(210, 7), 1)[0] < 0)
+  assert.ok(officeBelt(point(150, 4), 1)[0] > 0)
+  assert.equal(officeBelt({ ...point(150, 4), lift: 0.3 }, 1), undefined)
+  assert.equal(officeBelt(point(150, 5), 1), undefined)
+})
+test('片盒不能跨房传递，近处队友可以接手，失去持有人后可从原站取回', () => {
+  const g = start(11, 3),
+    s = g.state
+  for (const k of [...s.opaque, 5]) use(g, k)
+  const [first, next, third] = g.players
+  use(g, dockName(0), [1])
+  assert.equal(s.film.site, 0)
+  aim(g, first, dockName(0))
+  use(g, dockName(0), [1])
+  assert.equal(s.film.holder, next.id)
+  next.out = true
+  tick(g, 2)
+  assert.equal(s.film.holder, first.id)
+  first.out = true
+  tick(g, 2)
+  assert.equal(s.film.holder, 0)
+  aim(g, third, dockName(0))
+  tick(g, 2)
+  assert.equal(s.film.holder, third.id)
+  assert.equal(s.film.site, 1)
+})
+test('装片室交换操作员后，拉链只开一次，手电直射会阻止装片', () => {
+  const g = start(11, 2),
+    s = g.state,
+    [a, b] = g.players
+  for (const k of [...s.opaque, 5, dockName(0), dockName(1, fileSlot(s.nonce))]) use(g, k)
+  aim(g, a, dockName(2))
+  use(g, dockName(2), [1, 0])
+  assert.equal(s.film.holder, b.id)
+  assert.equal(s.film.step, 1)
+  a.light = true
+  aim(g, a, dockName(2, 1))
+  b.low = b.keys.low = true
+  use(g, dockName(2, 1), [1])
+  assert.equal(s.film.site, 2)
+  a.light = false
+  use(g, dockName(2, 1), [1])
+  assert.equal(s.film.site, 3)
+  use(g, dockName(10), [0])
+  assert.ok(s.film.shade)
+  assert.equal(s.film.holder, b.id)
 })

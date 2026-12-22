@@ -1,3 +1,4 @@
+import { officeStations, officeBelt, filmFixture } from './office.js'
 import { sewer, sewerLayout } from './sewer.js'
 import { springs, springLayout, ascend, pace } from './springs.js'
 import { garden, gardenLayout, ride } from './garden.js'
@@ -512,7 +513,7 @@ export function layout(episode) {
         if (s !== '#') {
           furnishing[j * w + i] = l.outdoor
             ? { T: 'sofa', R: 'library', O: 'clock' }[s]
-            : fixture(episode === 11 ? 0 : idx, s, i, j)
+            : fixture(episode === 11 ? 11 : idx, s, i, j)
           const top = furnitureTop(furnishing[j * w + i], s, at, i, j, idx, core, () => stage)
           if (top) tops.set(j * w + i, top)
           obstacles.push({ ...p, s })
@@ -523,6 +524,13 @@ export function layout(episode) {
       const zone = district(i, j)
       if (zone) zone.paths.push(p)
       if (s === 'S') spawn = p
+      if (episode === 11 && s === '%') {
+        const dock = officeStations.find((a) => a.i === i && a.j === j)
+        const o = { ...p, ...dock, id: items.length, n: 0, kind: 'film', rot: 0, z: p.z - 1.18 }
+        itemAt.set(j * w + i, o)
+        items.push(o)
+        continue
+      }
       if (episode === 10 && s === '@') {
         const panel = panels.find((a) => a.i === i && a.j === j)
         const o = {
@@ -678,6 +686,10 @@ export function layout(episode) {
     setStage,
     getStage: () => stage,
   }
+  if (episode === 11) {
+    map.convey = officeBelt
+    map.filmDock = (x,z) => itemAt.get(tile(z)*w+tile(x))
+  }
   if (l.highway) {
     map.exit.label = '走出隧道'
     map.supplyList = []
@@ -720,6 +732,7 @@ export function walkable(map, x, z, r = 0.24, crawl = true, feet = 0) {
   for (const dx of [-r, r])
     for (const dz of [-r, r])
       if (map.collision(x + dx, z + dz, feet) || map.features?.hits(x + dx, z + dz, crawl)) return false
+  if (map.episode === 11 && filmFixture(map.filmDock(x,z),x,z,r)) return false
   for (const o of map.nearby(x, z))
     if (
       o.kind !== 'hatch' &&

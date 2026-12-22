@@ -1,3 +1,4 @@
+import { officeSentries } from '../public/office.js'
 import { sentries } from '../public/suburb.js'
 import { bodyFits } from '../public/pursuit-space.js'
 import { len, clear, tile, point } from '../public/levels.js'
@@ -29,16 +30,21 @@ export function strength(g) {
 import { resetInstinct } from './instinct.mjs'
 function ghost(g, k) {
   const actor = Object.create(g)
-  const far = g.map.l.outdoor
-    ? []
-    : g.map.paths.filter(
-        (a) =>
-          a.i < g.map.core.w - 1 &&
-          a.j < g.map.core.h &&
-          len(a, g.map.spawn) > 17 &&
-          (!g.map.space || bodyFits(g.map, a.x, a.z)),
-      )
-  const start = g.map.l.outdoor ? point(...sentries[k]) : far[(31 * k + 17) % far.length] || g.map.spawn
+  const far =
+    g.map.l.outdoor || g.state.film
+      ? []
+      : g.map.paths.filter(
+          (a) =>
+            a.i < g.map.core.w - 1 &&
+            a.j < g.map.core.h &&
+            len(a, g.map.spawn) > 17 &&
+            (!g.map.space || bodyFits(g.map, a.x, a.z)),
+        )
+  const start = g.state.film
+    ? point(...officeSentries[k])
+    : g.map.l.outdoor
+      ? point(...sentries[k])
+      : far[(31 * k + 17) % far.length] || g.map.spawn
   Object.assign(actor, {
     owner: g,
     enemy: { ...start, yaw: Math.PI, mode: 'gone', active: false },
@@ -61,7 +67,7 @@ function ghost(g, k) {
 export function crew(g, dt) {
   const players = g.players.filter((p) => p.ready && !p.out)
   if (!players.length) return
-  const count = g.map.l.outdoor ? sentries.length : players.length
+  const count = g.state.film ? officeSentries.length : g.map.l.outdoor ? sentries.length : players.length
   while (g.echoes.length < count - 1) g.echoes.push(ghost(g, g.echoes.length + 1))
   g.echoes.length = count - 1
   g.focus = players[0].id
@@ -80,7 +86,7 @@ export function crew(g, dt) {
       actor.enemy.mode = 'recoil'
       continue
     }
-    if (g.map.l.outdoor && !actor.huntTime && players.every((p) => len(p, actor.enemy) > 68)) {
+    if ((g.map.l.outdoor || g.state.film) && !actor.huntTime && players.every((p) => len(p, actor.enemy) > 68)) {
       actor.enemy.active = true
       actor.enemy.mode = 'still'
       continue

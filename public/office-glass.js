@@ -1,3 +1,4 @@
+import { fileSlot } from './office.js'
 import * as T from './vendor/three.module.min.js'
 
 // The virtual eye is behind the glass. Project the four physical edges instead
@@ -41,11 +42,13 @@ export class OfficeGlass {
     sheet.removeFromParent()
     sheet.geometry.dispose()
     sheet.material.dispose()
-    target.dispose()
+    if (target !== this.negative) target.dispose()
     this.active.delete(pane)
   }
   dispose() {
     for (const pane of this.active.keys()) this.release(pane)
+    this.negative?.dispose()
+    this.negative = null
   }
   create(pane, oxide) {
     const target = new T.WebGLRenderTarget(1280, 1226, { type: T.HalfFloatType })
@@ -86,7 +89,19 @@ export class OfficeGlass {
     return entry
   }
   render({ renderer, camera, tracked, own, scene, tex }, state) {
-    const panes = tracked.filter((r) => r.pane && r.blind.scale.y < 0.998 && state.opaque.includes(r.o.n))
+    const panes = tracked.filter(
+      (r) => r.pane && r.blind.scale.y < 0.998 && (r.o.kind === 'film' || state.opaque.includes(r.o.n)),
+    )
+    // Detach the last exposed frame on acceptance. This copy stays on the
+    // GPU; the live mirror gets its own target again on the next draw.
+    if (state.film?.site === 1 && !this.negative) {
+      for (const [pane, entry] of this.active)
+        if (entry.registration && entry.sheet.visible) {
+          this.negative = entry.target
+          this.release(pane)
+          break
+        }
+    }
     for (const [pane, { sheet }] of this.active) {
       sheet.visible = false
       if (!panes.some((r) => r.pane === pane)) this.release(pane)
@@ -103,10 +118,12 @@ export class OfficeGlass {
       held = equipment.visible,
       lamp = suit.lampBeam.visible
     try {
-      for (const { pane } of panes) {
+      for (const { pane, plates, crosshair } of panes) {
         pane.updateWorldMatrix(true, false)
         if (!this.frustum.intersectsObject(pane)) continue
-        const { sheet, target } = this.active.get(pane) ?? this.create(pane, tex.rusty_metal_04)
+        const entry = this.active.get(pane) ?? this.create(pane, tex.rusty_metal_04)
+        entry.registration = !!plates
+        const { sheet, target } = entry
         if (!throughGlass(this.port, sheet, camera.position, camera.far)) continue
         if (!drawn.length) {
           equipment.visible = false
@@ -116,7 +133,13 @@ export class OfficeGlass {
         }
         drawn.push(sheet)
         renderer.setRenderTarget(target)
-        renderer.render(scene, this.port)
+        const clue = crosshair ?? plates?.[fileSlot(state.nonce)]
+        if (clue) clue.visible = true
+        try {
+          renderer.render(scene, this.port)
+        } finally {
+          if (clue) clue.visible = false
+        }
       }
     } finally {
       if (drawn.length) {

@@ -2,6 +2,16 @@ import { roomFurniture } from './rooms.js'
 // 只在已有实体占地内摆放落地道具。碰撞、静态批处理与 glTF 实例读取相同的型号。
 export function fixture(idx, s, i, j) {
   const u = ((i * 131 + j * 71 + idx * 11) % 101) / 101
+  // Only the night office uses the extended reception furniture catalogue.
+  if (idx === 11) {
+    if (s === 'T' && j < 14) return i % 3 ? 'luggage' : 'chairs'
+    if (s === 'T' && j > 154 && i < 135) return u < 0.52 ? 'sofa' : 'chairs'
+    if (s === 'T' && i > 245) return u < 0.4 ? 'luggage' : 'recorder'
+    if (s === 'T' && j < 53) return u < 0.51 ? 'projection' : 'desk'
+    if (s === 'R' && j > 80 && i < 55) return 'service'
+    if (s === 'R' && j > 144 && i > 239) return 'store'
+    return fixture(0, s, i, j)
+  }
   if (idx === 1 && s === 'B') return 'drums'
   if (idx === 1 && s === 'K') return 'store'
   if (idx === 1 && s === 'A') return 'consignment'

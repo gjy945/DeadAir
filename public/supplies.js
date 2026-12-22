@@ -1,3 +1,4 @@
+import { annexes,officeCentre } from './office.js'
 import { clear, sight, walkable, len } from './levels.js'
 
 export const products = {
@@ -42,6 +43,10 @@ export function supplies(map) {
   add(map.spawn, 'bar', -1.84, 0.08)
   add(map.spawn, 'clicker', 0.92, 0.66)
   add(map.spawn, 'flare', -0.41, 1.28)
+  if(map.episode===11)for(const room of annexes){
+    const [i,j]=officeCentre(room.col,room.row)
+    add({x:(i+.5)*2.6,z:(j+.5)*2.6},{tea:'water',repair:'lamp',shade:'clicker',lockers:'bar',cases:'flare',call:'water'}[room.task],.3,.44)
+  }
   for (const z of map.zones) {
     add(z.gate.entry, ['water', 'bar', 'flare', 'clicker'][z.no % 4], 0.55, 0.45, z.no)
     const a = z.sites[0]

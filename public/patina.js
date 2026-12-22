@@ -29,7 +29,7 @@ export function fabricGrid({ map, idx, lamps, sky }) {
         cells[k + 2] = Math.round(x * 100)
         cells[k + 3] = Math.round(z * 100)
       }
-      const model = fixture(map.episode === 11 ? 0 : idx, s, i, j)
+      const model = fixture(map.episode === 11 ? 11 : idx, s, i, j)
       if (s === '#') shape(1, 1.3)
       else if (s === 'P') shape(1, idx === 3 ? 0.48 : idx === 0 ? 0.61 : 0.59)
       else if (model) shape(2, ...footprint(model))

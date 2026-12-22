@@ -1,3 +1,4 @@
+import { liveWire, shattering } from './office.js'
 import { tide, pattern, echoDelay, hot, steamAt, stations as sewerStations } from './sewer.js'
 import {along as springDepth, lateral as springSide, steam as steamPressure, delta as stoneHeat, place as springSite} from './springs.js'
 import {gap, stations, goalIndex} from './deep.js'
@@ -267,6 +268,26 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.film) {
+      const f=state.s.film
+      if (map.convey?.(p,1) && due('walkMotor',1.75)) bus.play('mech',.15,.76)
+      if (p.z<36 && due('apron',17)) bus.play('engine',.12,.68,Math.sin(t*.1))
+      if (f.site===4 && due('filmWire',2.1)) {
+        const wire=map.items.find(o=>o.task==='radio' && o.slot===liveWire(state.s.nonce))
+        if (wire && len(p,wire)<32) playAt('voice',wire,1.02,.9)
+      }
+      if (f.site===5 && f.step) {
+        const deck=map.items.find(o=>o.task==='reel')
+        if (deck && len(p,deck)<22) {
+          if (due('filmMotor',1.24)) playAt('record',deck,.42,.84)
+          if (shattering(state.t,f.stamp) && due('filmGlass',3.2)) playAt('glass',deck,1.15,1)
+        }
+      }
+      if (f.call>state.t && due('filmCall',2.45)) {
+        const speaker=map.items.find(o=>o.task==='call')
+        if (speaker) playAt('noise',speaker,.78,.72)
+      }
     }
     if(state.s.sewer){
       const q=state.s.sewer

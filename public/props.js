@@ -1,3 +1,4 @@
+import { glassTasks, walks } from './office.js'
 import { remnants, remnantSite } from './remnants.js'
 import { switchboard, drawers, cot, reservoir } from './workshop-props.js'
 import { damagedWall, exposeWall } from './plaster.js'
@@ -191,6 +192,22 @@ export function dress(b, env, scene) {
   const factory = [1, 3, 6, 9].includes(idx)
   if (idx === 2) bathe(b, env, glows)
   for (const { i, j, x, z } of map.paths.concat(map.obstacles)) {
+    if (map.episode === 11 && j < 14) {
+      for (const [start, end, row, dir] of walks)
+        if (j === row && i >= start && i < end) {
+          for (const side of [-1, 1]) {
+            const edge = z + side * 1.164
+            b.box(x, 0.034, edge, CELL - 0.014, 0.068, 0.128, steel, 0, 0, 0, 'machined')
+            b.box(x, 0.072, edge, CELL - 0.04, 0.012, 0.058, iron)
+            if (i % 4 === 0)
+              b.box(x, 0.082, edge, 0.08, 0.009, 0.028, dir < 0 ? 0x90d087 : 0xd18949, 0, 0, 0, true)
+          }
+          if (i % 10 === 2)
+            for (const side of [-1, 1]) {
+              b.box(x, 0.006, z + side * 0.18, 0.49, 0.012, 0.038, 0xb19e63, -side * dir * 0.816)
+            }
+        }
+    }
     const area = map.district(i, j)
     const room = map.roomAt(i, j)
     const color = room ? (room.index + idx) % 4 : area && idx !== 0 ? (area.no + idx) % 4 : 0
@@ -284,7 +301,7 @@ export function dress(b, env, scene) {
         box(0, h - 0.074, 0.021, CELL, 0.012, 0.048, 0x786849, 0, 0, 0, 'timber')
       }
       if (!factory) box(0, h - 0.035, 0.018, CELL, 0.07, 0.036, 0x8b7e68)
-      if (idx === 4 || idx === 7 || idx === 8) {
+      if ((idx === 4 && map.episode !== 11) || idx === 7 || idx === 8) {
         box(0, 0.9, 0.033, CELL, 0.105, 0.066, idx === 4 ? 0x60807a : 0x533528)
         box(0, 0.97, 0.038, CELL, 0.025, 0.08, steel)
       }
@@ -364,7 +381,7 @@ export function dress(b, env, scene) {
   for (const o of map.obstacles) {
     const { i, j, x, z, s } = o
     const { box, cyl, round } = local(b, x, z, 0)
-    const furnishing = fixture(map.episode === 11 ? 0 : idx, s, i, j)
+    const furnishing = fixture(map.episode === 11 ? 11 : idx, s, i, j)
     if (furnishing) {
       if (furnishing === 'files') filingCabinet(local(b, x, z, 0), i, j, idx, map)
       else if (furnishing === 'library') bookcase(local(b, x, z, 0), i, j, map)
@@ -729,7 +746,57 @@ export function dress(b, env, scene) {
       tag('更 衣 柜', 1.38, 0.51, 0.48, 0.16, 0xddd9bc, iron)
       continue
     }
-    if (o.kind === 'shift') {
+    if (o.kind === 'film' && !glassTasks.has(o.task)) {
+      const { task, slot } = o
+      const desk = ['load','wash','radio','reel','departure'].includes(task)
+      if (desk) {
+        if(task==='wash'){
+          // Darkroom trays are enamel-lined with a separate wet centre.
+          box(0,.8,.38,1.1,.024,.53,0x404139)
+          for(const z of [.123,.636])box(0,.854,z,1.1,.1,.019,0xafa897)
+          for(const x of [-.54,.54])box(x,.854,.38,.02,.1,.5,0xafa897)
+          box(0,.874,.38,1.06,.009,.49,[0x586f6c,0x503722,0x827860][slot],0,0,0,'machined')
+          box(.04,.88,.39,.33,.006,.24,0xbeb9a4,.18)
+          t.print=new T.Mesh(new T.PlaneGeometry(.30,.208),new T.ShaderMaterial({
+            uniforms:{photo:{value:null},contrast:{value:0}},
+            vertexShader:`varying vec2 st;
+              void main(){st=vec2(1.-uv.x,uv.y*.76+.16);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+            fragmentShader:`varying vec2 st;
+              uniform sampler2D photo;uniform float contrast;
+              void main(){
+                float luma=dot(texture2D(photo,st).rgb,vec3(.27,.68,.05));
+                gl_FragColor=vec4(vec3(.69,.48,.31)*mix(.62,smoothstep(.003,.29,luma),contrast),1.);
+              }`
+          }))
+          t.print.position.set(o.x+.04,.886,o.z+.39)
+          t.print.rotation.set(-Math.PI/2,.18,0,'YXZ')
+          t.print.visible=false
+          scene.add(t.print)
+        }
+        if(task==='load'&&slot===1){
+          box(0,.5,.65,.71,.24,.15,iron)
+          box(0,.5,.73,.56,.063,.018,rubber)
+        }
+      }
+      if(task==='radio'||task==='reel'){
+        const dot = new T.Mesh(new T.SphereGeometry(.031,16,10),new T.MeshStandardMaterial({color:0x352e21}))
+        dot.position.set(o.x,1.46,o.z+.036)
+        scene.add(dot)
+        t.pilot=dot
+      }
+      if (task==='files'){
+        box(0,1.46,.7,.43,.123,.028,iron)
+        tag(o.label,1.46,.718,.399,.106,ivory,iron)
+        for(const y of [.56,1.14])for(const x of [-.21,.065,.268]){
+          box(x,y,.37,.175,.33,.29,0x796b52,.025*x)
+          box(x,y,.52,.135,.058,.01,ivory)
+        }
+      }else if(task==='wash') tag(o.label,.851,.65,.352,.072,ivory,0x5a2d23)
+      else if(task==='radio') tag(o.label,1.35,.035,.32,.088,iron,ivory)
+      else if(!desk)tag(o.label,1.65,.045,.56,.139,ivory,iron)
+      continue
+    }
+    if (o.kind === 'shift' || o.kind === 'film') {
       // 现场装置的固定部分仍走场景批处理。只让变化的封条、货箱、玻璃与百叶帘单独绘制。
       const frame = new T.Group()
       frame.position.set(o.x, 0, o.z)
@@ -765,6 +832,33 @@ export function dress(b, env, scene) {
         t.blind = slab(frame, 0, 2.5, 0.138, 1.99, 1.87, 0.037, 0x454a41)
         t.blind.scale.y = 0.02
         for (let i = 0; i < 18; i++) box(0, 2.54 + i * 0.008, 0.168, 2, 0.007, 0.061, iron)
+        if (o.task === 'glass') {
+          t.plates = ['甲', '乙', '丙'].map((letter) => {
+            const sheet = label(
+              '原片　' + letter + '柜',
+              -1.47,
+              2.16,
+              2.65,
+              1.6,
+              0.44,
+              Math.PI,
+              0x2c2621,
+              0xebe2bd,
+              frame,
+            )
+            sheet.scale.x = -1
+            sheet.visible = false
+            return sheet
+          })
+        }
+        if (o.task === 'screen') {
+          for (const edge of [-1, 1]) {
+            box(-0.6 + edge * 0.196, 1.055, 0.041, 0.008, 0.37, 0.01, brass)
+            box(-0.6, 1.055 + edge * 0.185, 0.041, 0.4, 0.009, 0.01, brass)
+          }
+          t.crosshair = label('＋', -0.6, 1.055, 1.94, 0.34, 0.34, Math.PI, 0xffdbaa, null, frame)
+          t.crosshair.visible = false
+        }
         tag(o.label, 0.48, 0.092, 0.67, 0.162, ivory, iron)
         continue
       }
