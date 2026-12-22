@@ -9,9 +9,10 @@ const file = (name) => readFileSync(new URL(name, base))
 const list = (name) => readdirSync(new URL(name, base))
 const credits = file('../CREDITS.md').toString()
 const hash = (data) => createHash('sha256').update(data).digest('hex')
-test('56 个本地 GLB 均有实际网格、嵌入材质和出处，不会请求站外缓冲区', () => {
+test('57 个本地 GLB 均有实际网格、嵌入材质和出处，不会请求站外缓冲区', () => {
   const names = list('models').filter((n) => n.endsWith('.glb'))
-  assert.equal(names.length, 56)
+  assert.equal(names.length, 57)
+  assert.ok(names.includes('barrel_03.glb'))
   const hashes = new Set()
   for (const name of names) {
     assert.ok(credits.includes('https://polyhaven.com/a/' + name.slice(0, -4) + ')'), name)
