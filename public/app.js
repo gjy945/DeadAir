@@ -115,6 +115,7 @@ function remember(m, force = false) {
     v.kit,
     v.escape,
     v.redial,
+    v.court && { ...v.court, time: Math.floor(v.court.time / 20) },
     v.aerie && { ...v.aerie, time: Math.floor(v.aerie.time / 20) },
     v.summit && { ...v.summit, time: Math.floor(v.summit.time/20) },
     v.desert && { ...v.desert, time: Math.floor(v.desert.time/20) },
@@ -929,6 +930,7 @@ function receive(m) {
 }
 function syncFloor(m) {
   if (map.idx === 2) map.surfaceY = poolSurface(m.s, m.t)
+  if (m.s.court) map.openDoor = m.s.court.open
   if (m.s.aerie) map.joined = m.s.aerie.turn === 1
   if (m.s.summit) map.summitTime = m.s.summit.time
   if (m.s.desert) map.desertOpen = m.s.open
@@ -1076,7 +1078,7 @@ function ending() {
       'END OF TAPE',
       c.title,
       '<p>' +
-        (state.level === 21 ? '下坠的时候，我听见上面有人又坐回了那张长椅。' : state.level === 20 ? '对讲机的电池早就冻裂了。刚刚是谁在说话？' : state.level === 19 ? '水从靴子里倒了出来。鞋底却还沾着热沙。' : state.level === 18 ? '所有的表都开始走了。登机联上只剩一行字，欢迎回来。' : state.level === 17 ? '下了最后一级台阶，头顶的车流忽然有了声音。' : state.level === 16
+        (state.level === 22 ? '我回头数了两遍。多出来的那个人，一直站在玻璃后面。' : state.level === 21 ? '下坠的时候，我听见上面有人又坐回了那张长椅。' : state.level === 20 ? '对讲机的电池早就冻裂了。刚刚是谁在说话？' : state.level === 19 ? '水从靴子里倒了出来。鞋底却还沾着热沙。' : state.level === 18 ? '所有的表都开始走了。登机联上只剩一行字，欢迎回来。' : state.level === 17 ? '下了最后一级台阶，头顶的车流忽然有了声音。' : state.level === 16
           ? '幕布后面全是空座。掌声却一直没停。'
           : state.level === 15
             ? '布幕背后吹来一阵风。散场的人一个也没回来。'

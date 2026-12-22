@@ -358,3 +358,10 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [Tevy](https://tevy.dev/) 提供木桥、长椅、云梯、灯笼和藤叶等 15 个 CC0 模型。解压 LOD0 网格及贴图后离线分发。绳圈、脚架和望远镜复用沙漠章的授权模型。
 - [Poly Haven](https://polyhaven.com/) 的 Oak Wood Planks、Weathered Brown Planks、Oak Veneer 02、White Oak Veneer、Moss Wood、Wood Planks Dirt 六套 2K PBR 贴图与 Kloofendal 48d Partly Cloudy、Qwantani Afternoon 两张 Pure Sky HDR，均为 CC0。见[逐项出处与文件校验值](public/aerie/sources.json)。
 - Kevin MacLeod (incompetech.com) 的 [Floating Cities](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Floating%20Cities.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，原版 MP3。木板、风、叶响等均来自已署名的采样库。
+
+## Level 188 · 百窗庭
+
+- [百窗庭](https://backrooms-wiki.wikidot.com/level-188)原作者 1000dumplings，Kai4C 重写，Deip*isoster [翻译](https://backrooms-wiki-cn.wikidot.com/level-188)。[Entity 2 窗户](https://backrooms-wiki.wikidot.com/entity-2)由 DrAkimoto 改写，EnderstrayKPC [翻译](https://backrooms-wiki-cn.wikidot.com/entity-2)。层级及实体设定改编遵循 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。
+- [Tevy](https://tevy.dev/) 提供 20 个 CC0 道具模型和 Moss Carpet 苔藓材质。解码 LOD0 模型，转换贴图格式。[Poly Haven](https://polyhaven.com/) 提供 White Stucco 02、White Plaster Rough 02、Concrete Moss、Painted Concrete 02、Concrete Pavement 02、White Maple Veneer 和 Terrazzo Tiles，以及 Kloofendal Overcast Pure Sky 与 Overcast Industrial Courtyard 两张 HDR，均为 CC0。[下载地址和校验值](public/court/sources.json)。
+- 窗内人形与走廊剪影复用了[角色清单](public/cast/credits.txt)中 duller 的授权模型并调整材质和姿态。其他道具复用项目中已有授权的摄像机、医疗用品、家具和三脚架等。
+- Kevin MacLeod (incompetech.com) 的 [Long Note Four](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Long%20Note%20Four.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，未裁剪。铃声、唱片、脚步与异响均复用已署名的采样。

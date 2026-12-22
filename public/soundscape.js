@@ -1,3 +1,4 @@
+import {phone,near as courtNear,closePane} from './court.js'
 import { forkSide, closeTo, crossing } from './aerie.js'
 import { weatherAt, pocket, onBridge } from './summit.js'
 import { climate,refuge } from './desert.js'
@@ -258,6 +259,21 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.court) {
+      const q=state.s.court
+      if(p.daze>.03 && due('falseMusic',3.8))bus.play('record',.19+p.daze*.65,.82)
+      const a=closePane(map,p,q,7)
+      if(a&&due('coax',2.45))playAt('voice',a,.29,.8)
+      if(p.grasp>0&&due('finger',.8))bus.play('glass',.69,.78)
+      if(state.s.done.length===3&&due('extension',1.4)){
+        const o=map.items.find(o=>o.action==='phone'&&o.k===phone(state.s.nonce))
+        if(courtNear(p,o,21))playAt('bell',o,.57,.92)
+      }
+      if(q.cart>=0&&q.cart<1&&due('castor',.32))bus.play('metal',.3,.84+q.cart*.4)
+      for(const a of q.shades)if(a.mode==='hunt'&&courtNear(p,a,22)&&due('rushing'+a.f,.31))
+        playAt('boots',a,.71,.82)
+      if(p.chased&&due('corridor',3.2))bus.play('ghost',.4,.73)
     }
     if (state.s.aerie) {
       const q=state.s.aerie

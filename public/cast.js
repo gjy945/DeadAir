@@ -150,6 +150,9 @@ export function importedEnemy(map, variant = 0) {
   const legs = pair('^(CATRig@Leg1_|Thigh[.]?@_|mixamorig[:_]?~UpLeg|@_leg_0)')
   const knees = pair('^(CATRig@Leg2_|Shin[.]?@_|mixamorig[:_]?~Leg_|@_knee_)')
   const arms = pair('^(CATRig@Arm1_|Upper[ _]?Arm[.]?@_|mixamorig[:_]?~Arm_|@_arm_)')
+  const windowRig = map.l?.court && id === 11
+    ? { chest: find(/^chest_/i), elbows: pair('^@_elbow_'), wrists: pair('^@_wrist_') }
+    : null
   const feet = bones.filter((b) =>
     /^(CATRig[LR]LegAnkle|Foot[.]?[LR]_|[LR]_foot_|mixamorig[:_]?(Left|Right)Foot_|Hand[.]?[LR]_)/.test(b.name),
   )
@@ -233,6 +236,17 @@ export function importedEnemy(map, variant = 0) {
         const flex = swing * swing * (0.42 + 0.48 * running)
         bend(legs[i], sign * stride * (0.38 + 0.21 * running) - flex * 0.44)
         bend(knees[i], flex)
+        if (windowRig) {
+          // The bind pose extends each arm along X. Lower it before swinging it forward.
+          const lunge = p.reach || 0
+          const raise = T.MathUtils.smoothstep(lunge, i ? 0.14 : 0, i ? 0.96 : 0.74)
+          if (!i) bend(windowRig.chest, 0.04 + 0.39 * lunge + breath * 0.014)
+          bend(arms[i], -0.12 - sign * stride * 0.52 - raise * 1.61)
+          bend(arms[i], -sign * (1.25 + 0.26 * raise), 2)
+          bend(windowRig.elbows[i], -0.19 - 0.48 * Math.sin(raise * Math.PI))
+          bend(windowRig.wrists[i], 0.21 + raise * 0.36)
+          continue
+        }
         if (id === 6 || id === 11) bend(arms[i], -sign * 1.25, 2)
         bend(arms[i], -sign * stride * (id === 1 ? 0.65 : 0.34) - (p.reach || 0) * 0.96)
       }

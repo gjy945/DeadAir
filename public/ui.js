@@ -1,3 +1,4 @@
+import { courtStatus } from './court.js'
 import { aerieStatus } from './aerie.js'
 import { summitStatus } from './summit.js'
 import { desertStatus } from './desert.js'
@@ -181,6 +182,7 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
               (s.road.distance >= 22800 ? 'AM ' + station(s) : s.road.high ? '远光' : '近光')) +
           (s.road.wet > 0.28 ? '　G 除雾' : '') +
           (passengerCue ? '　Z 报路　' + passengerCue : '')
+      : !chart && normal && s.court ? courtStatus(s, p)
       : !chart && normal && s.aerie ? aerieStatus(s, p)
       : !chart && normal && s.summit ? summitStatus(s, p)
       : !chart && normal && s.desert ? desertStatus(s, p)
@@ -245,5 +247,5 @@ export function hud(map, p, state, chart, capture = false, overview = false, ind
   if (chart && !dead) renderMap(map, p, state, overview)
 }
 export function credits() {
-  return '<p>关卡配乐　Juhani Junkala、lisboa、Eric Matyas（soundimage.org）、Bart、congusbongus 等<br>OpenGameArt　·　CC0 / CC BY 3.0<br>Level 10、11、36、46、63、69、93、94、菜单与片尾音乐　Kevin MacLeod<br>The Dread　／　Long Note Three　／　Olde Timey　／　Lost Time　／　Echoes of Time　／　Gathering Darkness　／　Ice Demon　／　Floating Cities　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100420" target="_blank" rel="noopener">Long Note Two</a>　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100711" target="_blank" rel="noopener">The Hive</a>　·　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>环境与实体采样　rubberduck、Kenney、InspectorJ 等<br>角色与追兵　Sketchfab 作者授权，CC BY 4.0，改编材质、骨骼和动作<br><a href="/cast/credits.txt" target="_blank" rel="noopener">查看模型署名与原始链接</a>　·　完整署名见发行包 CREDITS.md<br>车辆　Car Concept · Eric Chadwick / Darmstadt Graphics Group GmbH · CC BY 4.0<br>场景模型与材质　Tevy、Poly Haven、ambientCG、ShareTextures　·　CC0<br>电话与录音　Kokoro 拟真中文合成<br>实时渲染　Three.js</p>'
+  return '<p>关卡配乐　Juhani Junkala、lisboa、Eric Matyas（soundimage.org）、Bart、congusbongus 等<br>OpenGameArt　·　CC0 / CC BY 3.0<br>Level 10、11、36、46、63、69、93、94、188、菜单与片尾音乐　Kevin MacLeod<br>The Dread　／　Long Note Three　／　Olde Timey　／　Lost Time　／　Echoes of Time　／　Gathering Darkness　／　Ice Demon　／　Floating Cities　／　Long Note Four　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100420" target="_blank" rel="noopener">Long Note Two</a>　／　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100711" target="_blank" rel="noopener">The Hive</a>　·　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>环境与实体采样　rubberduck、Kenney、InspectorJ 等<br>角色与追兵　Sketchfab 作者授权，CC BY 4.0，改编材质、骨骼和动作<br><a href="/cast/credits.txt" target="_blank" rel="noopener">查看模型署名与原始链接</a>　·　完整署名见发行包 CREDITS.md<br>车辆　Car Concept · Eric Chadwick / Darmstadt Graphics Group GmbH · CC BY 4.0<br>场景模型与材质　Tevy、Poly Haven、ambientCG、ShareTextures　·　CC0<br>电话与录音　Kokoro 拟真中文合成<br>实时渲染　Three.js</p>'
 }

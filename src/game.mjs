@@ -1,3 +1,4 @@
+import { courtTick, useCourt } from './court.mjs'
 import { aerieTick, useAerie } from './aerie.mjs'
 import { summitTick, useSummit } from './summit.mjs'
 import { desertTick, useDesert } from './desert.mjs'
@@ -177,6 +178,8 @@ export class Game {
   reset(p, ready) {
     delete p.action
     delete p.scopeUntil
+    delete p.grasp
+    delete p.daze
     delete p.airRide
     delete p.lastDeck
     delete p.hypoxia
@@ -385,6 +388,10 @@ export class Game {
       }
       if (m.type === 'pulse') return demist(this, p)
       if (m.type === 'use' && focus?.o?.kind === 'drive') return driveUse(this, p)
+      return
+    }
+    if (this.map.l.court && (m.type === 'use' || m.type === 'solve')) {
+      if (m.type === 'use' && focus?.o) return useCourt(this, p, focus.o)
       return
     }
     if (this.map.l.aerie && (m.type === 'use' || m.type === 'solve')) {
@@ -708,7 +715,8 @@ export class Game {
     const s = this.state
     if (!this.solo && this.players.every((q) => q.out)) return this.finishFloor()
     this.wipeAt = 0
-    if (this.map.l.aerie) aerieTick(this, dt)
+    if (this.map.l.court) courtTick(this, dt)
+    else if (this.map.l.aerie) aerieTick(this, dt)
     else if (this.map.l.summit) summitTick(this, dt)
     else if (this.map.l.desert) desertTick(this, dt)
     else if (this.map.l.airport) airportTick(this, dt)
@@ -724,7 +732,7 @@ export class Game {
     if (this.idx === 2) pump(this.map, s, this.time)
     s.signal = Math.max(0, s.signal - dt)
     s.blackout = Math.max(0, s.blackout - dt)
-    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland && !this.map.l.town && !this.map.l.city && !this.map.l.airport && !this.map.l.desert && !this.map.l.summit && !this.map.l.aerie)
+    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland && !this.map.l.town && !this.map.l.city && !this.map.l.airport && !this.map.l.desert && !this.map.l.summit && !this.map.l.aerie && !this.map.l.court)
       tickShift(this, dt)
     else if ((this.idx === 1 || this.idx === 7) && this.time > 20 && this.time % 137 < dt) {
       s.blackout = 6
@@ -757,7 +765,7 @@ export class Game {
       if (p.out) continue
       p.credit = Math.min(0.22, p.credit + dt)
       if (!p.frameMove || this.time - p.last > 0.45) move(this.map, p, p.keys, dt)
-      if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie) continue
+      if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie || this.map.l.court) continue
       crossGate(this, p)
       readStation(this, p)
       nightPlayer(this, p, dt)
@@ -768,7 +776,7 @@ export class Game {
       }
       environment(this, p, dt)
     }
-    if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie) return
+    if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie || this.map.l.court) return
     escapeTick(this, dt)
     if (s.waiting) advance(this)
     if (!signals(this)) return

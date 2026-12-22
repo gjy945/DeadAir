@@ -205,5 +205,19 @@
     "file": "level-63.mp3",
     "renderedSha256": "e7365652410d1fbc8a14d87537855d625c1a5fa8b7de8c626f47c13256ef2ddd",
     "title": "Floating Cities"
+  },
+  "level-188": {
+    "author": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "page": "https://incompetech.com/music/royalty-free/licenses/",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Long%20Note%20Four.mp3",
+    "sha256": "146fc76ddebf0edc4c0152932e857b2d4076de13c3f1cfc752640ad2a3b43470",
+    "member": "Long Note Four.mp3",
+    "seconds": 600,
+    "offset": 0,
+    "gainDb": 0,
+    "file": "level-188.mp3",
+    "renderedSha256": "146fc76ddebf0edc4c0152932e857b2d4076de13c3f1cfc752640ad2a3b43470",
+    "title": "Long Note Four"
   }
 }

@@ -1,0 +1,321 @@
+{
+  "abandoned-hospital-gurney.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/abandoned-hospital-gurney/v1/lod0.glb",
+    "originalHash": "86fdaf044bbfebd68a01e83bee4ea069d57d11402d23f4027b1025366eb69775",
+    "sha256": "c093e30a6f68074468e31f5eb8d635197caef76af1447e4272e2e3a5c0dcfe1b",
+    "source": "https://tevy.dev/models/abandoned-hospital-gurney",
+    "triangles": 2202
+  },
+  "abandoned-instrument-trolley.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/abandoned-instrument-trolley/v1/lod0.glb",
+    "originalHash": "b1d745fda83b61ac6b4ebf18e2ae8b52a6d04f02dfc18fedc0b6f7b16d0446de",
+    "sha256": "4d2c994cdcd69dea2c25caba728e278fee70152f2d1037f6b8dcceb417703a5b",
+    "source": "https://tevy.dev/models/abandoned-instrument-trolley",
+    "triangles": 1264
+  },
+  "celadon-bud-vase.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/celadon-bud-vase/v1/lod0.glb",
+    "originalHash": "a93b9b19277552498aa09786a486cacef3d01f98778f8012e2a0e6dbb24ef8d9",
+    "sha256": "0468cd7452bae2c8872be506dfc0c4f482c771d6db7e729ff9848fccaaa2a950",
+    "source": "https://tevy.dev/models/celadon-bud-vase",
+    "triangles": 2820
+  },
+  "covered-drain-channel-2-m.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/covered-drain-channel-2-m/v1/lod0.glb",
+    "originalHash": "9f8e352896c1ffd530990d99048d42a851806ff4564ea020c91bc49006eac591",
+    "sha256": "8eec5de5f04bb282283daa56a55803f3416d08037eafdcdcfa80ec3aabd3b59c",
+    "source": "https://tevy.dev/models/covered-drain-channel-2-m",
+    "triangles": 270
+  },
+  "damp-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_02/white_plaster_rough_02_arm_2k.jpg",
+    "sha256": "87c97eb6137081ed42d161ef495b5c68b99aa55fd4ef044522e37910e838db04",
+    "source": "https://polyhaven.com/a/white_plaster_rough_02"
+  },
+  "damp-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_02/white_plaster_rough_02_nor_gl_2k.jpg",
+    "sha256": "e3085595e98121f25e34f395f21cbf5113e816099b405eb8ec20bffaaaf3c64b",
+    "source": "https://polyhaven.com/a/white_plaster_rough_02"
+  },
+  "damp.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_02/white_plaster_rough_02_diff_2k.jpg",
+    "sha256": "36491f4237808049b438cfce7aea34db30e3c2c3e14ee17ff97b1357d7d04f2b",
+    "source": "https://polyhaven.com/a/white_plaster_rough_02"
+  },
+  "framed-mountain-photo.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/framed-mountain-photo/v1/lod0.glb",
+    "originalHash": "30e8c805aacab22def2ba5ed9f0363f131a1edd6d07a1b2a2b21f699ee131208",
+    "sha256": "cd4aec324b26ccbe82300dfdc78fdda2038253e351ec1604992272dbbbf0b7d4",
+    "source": "https://tevy.dev/models/framed-mountain-photo",
+    "triangles": 38
+  },
+  "framed-seascape-photo.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/framed-seascape-photo/v1/lod0.glb",
+    "originalHash": "d984c79a9251068903caa32550717603bfbffe27a955d6d7623363bc29eb7bee",
+    "sha256": "ed57a3f45c0530c52957d74036a129bf541b37d8c2342f1687f75ba08f32ab13",
+    "source": "https://tevy.dev/models/framed-seascape-photo",
+    "triangles": 54
+  },
+  "high.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_overcast_puresky_2k.hdr",
+    "sha256": "312b1b04b7f10057a4f1418abc59d1166c8933cc93fc72051502edaf8d6b2fcd",
+    "source": "https://polyhaven.com/a/kloofendal_overcast_puresky"
+  },
+  "hotel-corridor-wall-lamp.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hotel-corridor-wall-lamp/v1/lod0.glb",
+    "originalHash": "7dbf6b819ca8a4dd02352879f75d3041df8dba29ad59697b213ab9da4e42e5b2",
+    "sha256": "2fd0b70ae91cf9e36902e41b1babf05365f217f4e2d9113b474c7435f188e39f",
+    "source": "https://tevy.dev/models/hotel-corridor-wall-lamp",
+    "triangles": 520
+  },
+  "laundry-basket.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/laundry-basket/v2/lod0.glb",
+    "originalHash": "2dbce6a811febee994f65fcf9f752fead01d11b0bdff880cc6fa7d880bfae8be",
+    "sha256": "7ed148286947a5affbe8f395083d7b239bdfd4da70e19ceb21b17c3870886749",
+    "source": "https://tevy.dev/models/laundry-basket",
+    "triangles": 14112
+  },
+  "louvred-wall-vent.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/louvred-wall-vent/v1/lod0.glb",
+    "originalHash": "48cdd9209c69d2cb9e3f0993eb64bb97ec80d0ab4604f866b63092847dd2a659",
+    "sha256": "22ed68208813a9e6cb7b065c92640e45efbc410a0564528228f0112f8d47bcd4",
+    "source": "https://tevy.dev/models/louvred-wall-vent",
+    "triangles": 876
+  },
+  "low.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/overcast_industrial_courtyard_2k.hdr",
+    "sha256": "2a259d2d85dad866182ccfd11a098d9f6c923a892ab50ea8766cf0110022b9e7",
+    "source": "https://polyhaven.com/a/overcast_industrial_courtyard"
+  },
+  "lying-book-stack.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/lying-book-stack/v1/lod0.glb",
+    "originalHash": "8a86021e385682ab461aa4ed5e337281b0a68d4fcbf3bb0c720e44866b02b17c",
+    "sha256": "193998d00567e785b60c667fc1eac93148a59e0d2691a0583a1325ea48871093",
+    "source": "https://tevy.dev/models/lying-book-stack",
+    "triangles": 600
+  },
+  "moss-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/materials/moss-carpet/v1/orm-2k.ktx2",
+    "originalHash": "da9ba624e682442fd0517ed9ba52bc556c1e5e03456c86c4d25193c98fcc53f0",
+    "sha256": "acd5a3936fb0db58653af9cafeed3b3aedaeffca17e37a36588d634ecf33613d",
+    "source": "https://tevy.dev/materials/moss-carpet"
+  },
+  "moss-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/materials/moss-carpet/v1/normal-2k.ktx2",
+    "originalHash": "1d5a77ec9288fb31dd750d373b7549cb85c4862b365b96c226903e8709f8c2d7",
+    "sha256": "fee1fb923d6eba971bdfc80c8a862ec92dbfc65675dbda3a92ab0636b2fa3603",
+    "source": "https://tevy.dev/materials/moss-carpet"
+  },
+  "moss.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/materials/moss-carpet/v1/color-2k.ktx2",
+    "originalHash": "a54cbcdf0c5699089f40d6292c52121131f053c3279c48d6530a7ad1440b443c",
+    "sha256": "de441e5c54901d38cd24b7251dba4ad350323c1c5ddaa37160f7c02290ec07fe",
+    "source": "https://tevy.dev/materials/moss-carpet"
+  },
+  "oak-trestle-table.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/oak-trestle-table/v1/lod0.glb",
+    "originalHash": "292fc754b7ebc4d1326eb261c083031293a38eb6cb5c7a77ba40592f39985ac0",
+    "sha256": "d1e0b421edced00c9dd0de00fd4140bff8f5b0184b94f0430367759009817654",
+    "source": "https://tevy.dev/models/oak-trestle-table",
+    "triangles": 286
+  },
+  "paint-tray.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/paint-tray/v1/lod0.glb",
+    "originalHash": "962595b1f9e2f741d126e34b2000215b72090b276c3590c00800bc58294c18ae",
+    "sha256": "21e8f148119fb7da7bf858c9468df0358541cf53d8d3dc29547f0cf3d4636a92",
+    "source": "https://tevy.dev/models/paint-tray",
+    "triangles": 284
+  },
+  "path-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_arm_2k.jpg",
+    "sha256": "31db270fb5f33732bd2099086c292f30d891485cb18505a0780f93812e608f24",
+    "source": "https://polyhaven.com/a/concrete_pavement_02"
+  },
+  "path-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_nor_gl_2k.jpg",
+    "sha256": "5bd05a222f82cceb6001847dcdf3b75b623ddb38b9cd00acbf4663299553c366",
+    "source": "https://polyhaven.com/a/concrete_pavement_02"
+  },
+  "path.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_diff_2k.jpg",
+    "sha256": "a634f169ef1bb928585340f7feac69375b2bbbdfc0448e316dbaebe03bd5bf89",
+    "source": "https://polyhaven.com/a/concrete_pavement_02"
+  },
+  "plaster-window-lining-2-m.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/plaster-window-lining-2-m/v1/lod0.glb",
+    "originalHash": "da043c0c9ee9b9c01b62103e21c351397fb314914e3a841321ded776d1a325b8",
+    "sha256": "5871cd98de9fcd1753061e3474c626bf1b5c21cdc530dc1047a02324c999c79c",
+    "source": "https://tevy.dev/models/plaster-window-lining-2-m",
+    "triangles": 80
+  },
+  "potted-aspidistra.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/potted-aspidistra/v1/lod0.glb",
+    "originalHash": "06d0002a0c51369c33f8a74dd0bd69a972ef642f8d0322d43cb87cdc1cb4817a",
+    "sha256": "379893f704ebc32edeb8fe88249b39468901f7d058a51139a860e0cbf71a0e55",
+    "source": "https://tevy.dev/models/potted-aspidistra",
+    "triangles": 1178
+  },
+  "rain-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_concrete_02/painted_concrete_02_arm_2k.jpg",
+    "sha256": "48b7ef170b2105475ad9be2820caab683a2e0e6200578cbcb2bee0659d7e1775",
+    "source": "https://polyhaven.com/a/painted_concrete_02"
+  },
+  "rain-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_concrete_02/painted_concrete_02_nor_gl_2k.jpg",
+    "sha256": "3c6f5701a48c6c164e3b446e26bb355b8f75a1933c8a3ca9dfea580b1b31f995",
+    "source": "https://polyhaven.com/a/painted_concrete_02"
+  },
+  "rain.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_concrete_02/painted_concrete_02_diff_2k.jpg",
+    "sha256": "cc75f54f23ae7a02230885278cfdc103efefe453941874cda319c7cec54b30aa",
+    "source": "https://polyhaven.com/a/painted_concrete_02"
+  },
+  "rim-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_moss/concrete_moss_arm_2k.jpg",
+    "sha256": "f1bcb619fa41bfb5e7a575424b8a929a34ab93afe5f9575904ffb76f427042c5",
+    "source": "https://polyhaven.com/a/concrete_moss"
+  },
+  "rim-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_moss/concrete_moss_nor_gl_2k.jpg",
+    "sha256": "4b680afc05e0e02aa96e8b3ad213d28e4805e980895f2c082c979a5c7ba8b3c2",
+    "source": "https://polyhaven.com/a/concrete_moss"
+  },
+  "rim.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_moss/concrete_moss_diff_2k.jpg",
+    "sha256": "764e43763490672a2067d3bd644ab0602a9d477533e598bcc0e3b3b01d8b937a",
+    "source": "https://polyhaven.com/a/concrete_moss"
+  },
+  "torn-hospital-privacy-screen.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/torn-hospital-privacy-screen/v1/lod0.glb",
+    "originalHash": "065ab2aa1f136e5adeec7928c6606340aaa6b644a0ab72198221fe5ac80ba929",
+    "sha256": "ae766d1c963db5d0e4c12a8f59e21691d4399c0ed8a13a063603e3149fd2fd95",
+    "source": "https://tevy.dev/models/torn-hospital-privacy-screen",
+    "triangles": 9108
+  },
+  "wall-exhaust-fan.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wall-exhaust-fan/v1/lod0.glb",
+    "originalHash": "ea4386a9139be5c1abc12a9096be9bf6ec2837df42d71d0af983a5d8a8b02169",
+    "sha256": "bc9bf5d3923b50d97f192d5d0f5a1af37d268f99fbcaefe6abfc51b16acf4657",
+    "source": "https://tevy.dev/models/wall-exhaust-fan",
+    "triangles": 1584
+  },
+  "ward-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_arm_2k.jpg",
+    "sha256": "4480ba6a92d33d475b730126bb9608cfaa93d9b4b668b57181102cf23c380f1e",
+    "source": "https://polyhaven.com/a/terrazzo_tiles"
+  },
+  "ward-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_nor_gl_2k.jpg",
+    "sha256": "48f79a943f626c90cfeac4528b765d9f7df862883890a9d05ddf00a2209e0fa4",
+    "source": "https://polyhaven.com/a/terrazzo_tiles"
+  },
+  "ward.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_diff_2k.jpg",
+    "sha256": "26cc390c19e468de03fc9699198398590a7adc1ddd4972e6d6fb65d76403bb66",
+    "source": "https://polyhaven.com/a/terrazzo_tiles"
+  },
+  "white-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_arm_2k.jpg",
+    "sha256": "a11ab0778948ddb8592d3326fdac1f5efae8a3430a937282793d10ab2a5eaaab",
+    "source": "https://polyhaven.com/a/white_stucco_02"
+  },
+  "white-light-switch.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/white-light-switch/v1/lod0.glb",
+    "originalHash": "d41b689320d91ba3f42a4ea37d36cf61f98badd077819ae7e473e157d94f3e5a",
+    "sha256": "d25f247819f3a31add79c38231b8c57193dcdfc5f8de0362c3ac8916647d3e6d",
+    "source": "https://tevy.dev/models/white-light-switch",
+    "triangles": 850
+  },
+  "white-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_nor_gl_2k.jpg",
+    "sha256": "9d7f80ba4d49da2b6d6a66953e597ff14489d8c50a626cb9d95006878e719c06",
+    "source": "https://polyhaven.com/a/white_stucco_02"
+  },
+  "white-roller-blind.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/white-roller-blind/v1/lod0.glb",
+    "originalHash": "32b810fc1463a489e6929787d68575e313b41c7c8cb256f55ebb0bf37a493b6a",
+    "sha256": "44b55f7f026bc99a8742276dea1edaa163c70b5d27b994bc012218aff9c0091a",
+    "source": "https://tevy.dev/models/white-roller-blind",
+    "triangles": 118
+  },
+  "white.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_diff_2k.jpg",
+    "sha256": "794a309cd768446958e7344d058a35626f507fe132fe9160bb4d50434e2e892c",
+    "source": "https://polyhaven.com/a/white_stucco_02"
+  },
+  "wood-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_maple_veneer/white_maple_veneer_arm_2k.jpg",
+    "sha256": "2d438329332da53a8ccddd018e53f5f760f9d6047def773e24f5ec33f1cc3eda",
+    "source": "https://polyhaven.com/a/white_maple_veneer"
+  },
+  "wood-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_maple_veneer/white_maple_veneer_nor_gl_2k.jpg",
+    "sha256": "c70d14bdb6a0953ab4a9f23af16c07324f94c597e30d058c7cd33d14d2d4fb59",
+    "source": "https://polyhaven.com/a/white_maple_veneer"
+  },
+  "wood.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_maple_veneer/white_maple_veneer_diff_2k.jpg",
+    "sha256": "45ee4e8def749bdb41401f98277313b632e52c901d9deb62ca32578347063105",
+    "source": "https://polyhaven.com/a/white_maple_veneer"
+  },
+  "wooden-interior-door.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-interior-door/v1/lod0.glb",
+    "originalHash": "9d2a5c6b7a04a92bfff05426b7b796f5321228af0f183b7e01dbe48a5f49ba04",
+    "sha256": "29cd1bd579075c3d3239f2345e83339d0863ee2cea7fdada9085fda2cc5cdc33",
+    "source": "https://tevy.dev/models/wooden-interior-door",
+    "triangles": 14452
+  },
+  "wooden-venetian-blind.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-venetian-blind/v1/lod0.glb",
+    "originalHash": "673349da56f9d655a4bcf7dc8cc69fbf6a0b9d3abe0e633c0727bbefc8578867",
+    "sha256": "76f81a105d3e1cd2d681f7f2fadcfa8733dc356ae0e25ff2045581d94c0f5d9e",
+    "source": "https://tevy.dev/models/wooden-venetian-blind",
+    "triangles": 3976
+  }
+}

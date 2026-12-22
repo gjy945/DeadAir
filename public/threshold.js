@@ -52,6 +52,13 @@ function aperture(w) {
     outset = -0.04
     shape = 2
   }
+  if (m.l.court) {
+    w2 = 2.6
+    h = 2.7
+    eye = 1.84
+    outset = 0.48
+    shape = 2
+  }
   if (m.hatch) {
     w2 = 1.37
     h = 1.47
