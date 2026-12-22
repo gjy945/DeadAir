@@ -466,7 +466,8 @@ export function technician(scene, name, id, cast, glow, local = false) {
       }
     }
     lampBeam.visible = hold && !local && !grip
-    if (lampBeam.visible) {
+    lampBeam.userData.held = hold && !grip
+    if (lampBeam.userData.held) {
       pivot.worldToLocal(wrist.getWorldPosition(lampBeam.position))
       lampBeam.rotation.x = -pitch
     }

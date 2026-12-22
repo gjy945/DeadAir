@@ -759,7 +759,7 @@ export function dress(b, env, scene) {
       }
       if (map.episode === 11 && o.n <= 4) {
         t.pane = slab(frame, 0, 1.59, 0, 1.89, 1.81, 0.056, 0x172127)
-        for (const x of [-0.965, 0, 0.965]) box(x, 1.59, 0.048, 0.06, 1.88, 0.132, steel)
+        for (const x of [-0.965, 0.35, 0.965]) box(x, 1.59, 0.048, 0.06, 1.88, 0.132, steel)
         for (const y of [0.66, 1.97, 2.52]) box(0, y, 0.056, 2, 0.062, 0.116, steel)
         box(0, 0.585, 0.083, 2.14, 0.11, 0.325, ivory)
         t.blind = slab(frame, 0, 2.5, 0.138, 1.99, 1.87, 0.037, 0x454a41)

@@ -14,7 +14,7 @@ const browser = await chromium.launch({ executablePath: chrome, args: rendererFl
 const dir = process.env.SHOT_DIR || '.work/shift'
 await mkdir(dir, { recursive: true })
 try {
-  for (const level of process.env.FREIGHT
+  for (const level of process.env.OFFICE ? [11] : process.env.FREIGHT
     ? [10]
     : process.env.SPIRAL
       ? [13]

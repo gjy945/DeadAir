@@ -1,3 +1,4 @@
+import { OfficeGlass } from './office-glass.js'
 import { SewerView } from './sewer-view.js'
 import { SpringView } from './springs-view.js'
 import { GardenView } from './garden-view.js'
@@ -274,6 +275,8 @@ export class World {
     this.rig = null
     this.furniture?.dispose()
     this.furniture = null
+    this.officeGlass?.dispose()
+    this.officeGlass = null
     this.pool?.dispose()
     this.pool = null
     this.near?.dispose()
@@ -413,6 +416,7 @@ export class World {
       map.l.outdoor || map.shaft || map.l.highway || map.l.sewer || map.l.springs || map.l.garden || map.l.karst || map.l.deep || map.l.island || map.l.coast || map.l.court || map.l.aerie || map.l.summit || map.l.desert || map.l.airport || map.l.city || map.l.town || map.l.farmland
         ? null
         : new Furniture(this))
+    if (map.episode === 11) this.officeGlass = new OfficeGlass()
     this.bridge = map.episode === 10 ? catwalk(this) : null
     this.stream = map.l.sewer ? new SewerView(this) : map.l.springs ? new SpringView(this) : map.l.garden ? new GardenView(this) : map.l.karst ? new KarstView(this) : map.l.deep ? new DeepView(this) : map.l.island ? new IslandView(this) : map.l.coast ? new CoastView(this) : map.l.court ? new CourtView(this) : map.l.aerie ? new AerieView(this) : map.l.summit ? new SummitView(this) : map.l.desert ? new DesertView(this) : map.l.airport ? new AirportView(this) : map.l.city ? new CityView(this) : map.l.town
       ? new TownView(this)
@@ -936,6 +940,7 @@ export class World {
               ? 0.52
               : 0.64
     } else u.wet.value = 0
+    this.officeGlass?.render(this, state.s)
     this.optics.render(renderer, scene, cam, options.quality, t, options, filming)
   }
 }
