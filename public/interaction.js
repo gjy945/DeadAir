@@ -1,3 +1,4 @@
+import { karstFocus } from './karst.js'
 import { deepFocus } from './deep.js'
 import { islandFocus } from './island.js'
 import { coastFocus } from './coast.js'
@@ -18,6 +19,7 @@ import { shortcut } from './escape.js'
 export function focusUse(map, p, s) {
   if (p.down || p.out) return
   if (map.l.highway && !s.road?.parked) return roadFocus(s, p)
+  if (map.l.karst) return karstFocus(map,p,s,sight)
   if (map.l.deep) return deepFocus(map,p,s,sight)
   if (map.l.island) return islandFocus(map, p, s, sight)
   if (map.l.coast) return coastFocus(map, p, s, sight)

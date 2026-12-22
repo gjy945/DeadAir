@@ -388,3 +388,10 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - sciamop 的 [Goonch Catfishman](https://sketchfab.com/3d-models/goonch-catfishman-319bd7aaefc849119148e6bffeb455a3) 与 marvelmaster 的 [Old Fishing Spear](https://sketchfab.com/3d-models/old-fishing-spear-f016c0c0f5314847956cd31964c3f6e4)，均为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。游戏调整朝向、材质、动作和握持点，作为「小小」的形象改编。
 - MTSUichthyology 的 [Lamprey - Ichthyomyzon sp.](https://sketchfab.com/3d-models/lamprey-ichthyomyzon-sp-e4a0c1df4050428694b0cd0f35268d2e)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。以上三份 GLB 由 Objaverse 分发。游戏放大标本并改用湿润暗色表皮，沿脊轴驱动游动，表现「七层之物」露出的一段。
 - Tevy 的洞口、卷管器、礁石、蒸汽管、钢桶、潜水器和沉船船艏，均为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。各作品地址及解码前后摘要见模型表。客厅及航线复用本项目已署名的 Poly Haven 材质、家具、渔船、锚、书和提灯。
+
+## Level 8 · 岩洞系统
+
+- [Level 8](https://backrooms-wiki.wikidot.com/level-8) 原作 C-Graph 与 kai4C，[中译](https://backrooms-wiki-cn.wikidot.com/level-8) Ambersight。游戏改编及[层级说明](docs/层级考据.md)按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 署名、相同方式共享。
+- Kallvin 的 [Stalagmite Formation 1](https://sketchfab.com/3d-models/stalagmite-formation-1-da1f7a9e2fe04549a03d479d938b3088) 和 [Stalagmite Formation 2](https://sketchfab.com/3d-models/stalagmite-formation-2-736323ad07334c49be26da6f44f0c609)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。通过 Objaverse 获取原始 GLB，游戏中调整比例和朝向，独立钟乳石实例收窄滴水端并重算法线。
+- Tevy 的六件石灰岩和花岗岩模型使用 CC0 1.0，离线解码原始 LOD0 和贴图。各模型来源、面数、文件摘要见[岩洞清单](public/karst/sources.json)。岩壁与河床采用 Poly Haven 的 [Dark Rock 02](https://polyhaven.com/a/dark_rock_02)、[Brown Mud Rocks 01](https://polyhaven.com/a/brown_mud_rocks_01)、[Gravelly Sand](https://polyhaven.com/a/gravelly_sand)、[Mossy Rock](https://polyhaven.com/a/mossy_rock)，均为 CC0。复用既有授权的死亡飞蛾、装备、营地、蕨类和灯具。
+- Kevin MacLeod (incompetech.com) 的 [Lightless Dawn](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lightless%20Dawn.mp3) 使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，完整原曲，仅改文件名。敲击回声、扑翅、涉水与绳扣声取自已署名的录音库。

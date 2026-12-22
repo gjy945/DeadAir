@@ -261,5 +261,19 @@
     "file": "level-7.mp3",
     "renderedSha256": "baabdaa380359995aec86d3b31ae884b73e83597f15d11da96c0dc9283d5f595",
     "title": "Deep Noise"
+  },
+  "level-8": {
+    "author": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "page": "https://incompetech.com/music/royalty-free/licenses/",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lightless%20Dawn.mp3",
+    "sha256": "59fd69e4432c95887d626e8055113da8fb0da9a8ccac85c6b7da6a6031c4f325",
+    "member": "Lightless Dawn.mp3",
+    "seconds": 380,
+    "offset": 0,
+    "gainDb": 0,
+    "file": "level-8.mp3",
+    "renderedSha256": "59fd69e4432c95887d626e8055113da8fb0da9a8ccac85c6b7da6a6031c4f325",
+    "title": "Lightless Dawn"
   }
 }

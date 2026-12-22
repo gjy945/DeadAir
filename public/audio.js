@@ -182,7 +182,7 @@ export class Sound {
     this.duck = 1
     this.bed.gain.setTargetAtTime(1, this.ctx.currentTime, 0.13)
     this.track(idx)
-    this.reverb.gain.value = [2, 3, 8].includes(idx) ? 0.39 : 0.18
+    this.reverb.gain.value = [2, 3, 8, 26].includes(idx) ? 0.39 : 0.18
     this.hum.gain.setTargetAtTime(idx < 0 ? 0.004 : idx === 1 ? 0.019 : 0.01, this.ctx.currentTime, 0.35)
   }
   track(idx, audition = false) {
@@ -499,7 +499,7 @@ export class Sound {
       const vol = [0, 0.12, 0.33, 0.56][p.gait]
       this.stopShoes()
       this.shoe = this.play(
-        map.l?.deep ? 'waterFoot' : map.l.island ? (p.baseY < 0.25 ? 'waterFoot' : 'grit') : map.l.coast ? (p.z < shore(p.x)+2 ? 'waterFoot' : 'grit') : (map.l.summit || map.l.desert) && !map.shaft && !(map.l.summit && onBridge(p)) ? 'grit' : (map.shaft || map.l.summit || map.l.aerie)
+        map.l?.karst ? 'grit' : map.l?.deep ? 'waterFoot' : map.l.island ? (p.baseY < 0.25 ? 'waterFoot' : 'grit') : map.l.coast ? (p.z < shore(p.x)+2 ? 'waterFoot' : 'grit') : (map.l.summit || map.l.desert) && !map.shaft && !(map.l.summit && onBridge(p)) ? 'grit' : (map.shaft || map.l.summit || map.l.aerie)
           ? 'woodFoot'
           : map.episode === 10 && p.baseY > 0
             ? 'clank'
@@ -522,7 +522,7 @@ export class Sound {
     for (const q of state.players)
       if (q.id !== p.id && !(map.l?.deep && (q.baseY <= 0 || q.descent > 0)) && this.footing.sample(q, t))
         playAt(
-          (map.shaft || map.l?.aerie) ? 'woodFoot' : map.episode === 10 && q.baseY > 0 ? 'clank' : map.l?.deep ? 'waterFoot' : map.l.island ? (q.baseY < 0.25 ? 'waterFoot' : 'grit') : map.l.coast ? (q.z < shore(q.x)+2 ? 'waterFoot' : 'grit') : map.idx === 2 ? 'waterFoot' : 'boots',
+          (map.shaft || map.l?.aerie) ? 'woodFoot' : map.episode === 10 && q.baseY > 0 ? 'clank' : map.l?.karst ? 'grit' : map.l?.deep ? 'waterFoot' : map.l.island ? (q.baseY < 0.25 ? 'waterFoot' : 'grit') : map.l.coast ? (q.z < shore(q.x)+2 ? 'waterFoot' : 'grit') : map.idx === 2 ? 'waterFoot' : 'boots',
           q,
           [0, 0.075, 0.24, 0.39][q.gait],
           0.87,

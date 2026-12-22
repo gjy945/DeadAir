@@ -306,6 +306,7 @@ export function record(state, id = state.host) {
   const { used } = field
   return {
     rev: 4,
+    ...(state.continuous && s.karst ? { karst:{time:Math.floor(s.karst.time)} } : {}),
     ...(state.continuous && s.deep ? { deep:{time:Math.floor(s.deep.time)} } : {}),
     ...(state.continuous && s.island ? { island: { time:Math.floor(s.island.time), reply:s.island.reply.slice(), angle:s.island.angle } } : {}),
     ...(state.continuous && s.coast ? { coast: { time: Math.floor(s.coast.time), doors:s.coast.doors, reply:s.coast.reply.slice(), reel:s.coast.reel.slice(), angle:s.coast.angle } } : {}),

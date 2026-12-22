@@ -1,0 +1,70 @@
+{
+  "limestone-boulder-flat.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/limestone-boulder-flat",
+    "original": "https://tevy.dev/models/limestone-boulder-flat/v1/lod0.glb",
+    "originalHash": "971a5324d776a52fd0294ac94ef11cdbfff96bed5f19436b3c8b7b35031b3fa6",
+    "sha256": "2f75d1bc4512f4083d184dbb95b97fb4ca5287cb0f9b3c5ea70b886f78a16713",
+    "triangles": 3736
+  },
+  "limestone-boulder-small.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/limestone-boulder-small",
+    "original": "https://tevy.dev/models/limestone-boulder-small/v1/lod0.glb",
+    "originalHash": "10818e388dfa69547cda68bbca5a30926eb51670e974269d9573934b1368b1cb",
+    "sha256": "e37a2374f181cf19f5f1fb01965fecf7c209fd46078d274238cd3223b8c93920",
+    "triangles": 1112
+  },
+  "limestone-boulder-medium.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/limestone-boulder-medium",
+    "original": "https://tevy.dev/models/limestone-boulder-medium/v1/lod0.glb",
+    "originalHash": "7890f8da7f1a2b3099a599679d3630d4320ba715b975168ce26abdb0ac895f2c",
+    "sha256": "67ecafea9d8d3ed17178a458ce940cb3c9a150cabbd4c0a571e560a6ea81d857",
+    "triangles": 2070
+  },
+  "limestone-boulder-large.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/limestone-boulder-large",
+    "original": "https://tevy.dev/models/limestone-boulder-large/v1/lod0.glb",
+    "originalHash": "9b2f2c7ee213cb07d77cdc65e5c6cc29c338890290bd44fbfa1ba7716a0160ab",
+    "sha256": "d0f9882c8dd3a3038a737ead2d36667bfe8fbc1170912c7a8b99775ac478f480",
+    "triangles": 6646
+  },
+  "limestone-rock-small.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/limestone-rock-small",
+    "original": "https://tevy.dev/models/limestone-rock-small/v1/lod0.glb",
+    "originalHash": "427418e8d01ce341cc38f0d16aa5430ec9392166ded19345eb9a12bf21e6f2ae",
+    "sha256": "fb0105d971ea9092dccfc7c1454de0f2183d2a283d4e3da78779ac7c35567862",
+    "triangles": 432
+  },
+  "broken-granite-boulder.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/broken-granite-boulder",
+    "original": "https://tevy.dev/models/broken-granite-boulder/v1/lod0.glb",
+    "originalHash": "afccee00c44cec75e68535cd9648e0f3d5972c83513792239d943bac7c06a467",
+    "sha256": "48eddbe069a4d21eeba992516fa66b5a995db2853b128f17db5caac88c51a842",
+    "triangles": 686
+  },
+  "column.glb": {
+    "license": "CC BY 4.0",
+    "author": "Kallvin (https://sketchfab.com/Kallvin)",
+    "title": "Stalagmite Formation 1",
+    "source": "https://sketchfab.com/3d-models/stalagmite-formation-1-da1f7a9e2fe04549a03d479d938b3088",
+    "original": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-085/da1f7a9e2fe04549a03d479d938b3088.glb",
+    "originalHash": "e2df3ef40bb0c8dc7cdd2cc2d17361033d71a5a38337a8ba1d2dd8e3ff8bc0d3",
+    "sha256": "e2df3ef40bb0c8dc7cdd2cc2d17361033d71a5a38337a8ba1d2dd8e3ff8bc0d3",
+    "triangles": 3124
+  },
+  "spire.glb": {
+    "license": "CC BY 4.0",
+    "author": "Kallvin (https://sketchfab.com/Kallvin)",
+    "title": "Stalagmite Formation 2",
+    "source": "https://sketchfab.com/3d-models/stalagmite-formation-2-736323ad07334c49be26da6f44f0c609",
+    "original": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-019/736323ad07334c49be26da6f44f0c609.glb",
+    "originalHash": "b557e8c69b97d95d1b3f1a4909e7ffa9d7d7c5fdb5178ae1af460b5e9739ff08",
+    "sha256": "b557e8c69b97d95d1b3f1a4909e7ffa9d7d7c5fdb5178ae1af460b5e9739ff08",
+    "triangles": 2570
+  }
+}

@@ -45,7 +45,7 @@ function aperture(w) {
     outset = 0.039
     shape = 0
   }
-  if (m.l.deep || m.l.island || m.l.coast || m.l.outdoor || m.l.highway || m.l.farmland || m.l.town || m.l.city || m.l.airport || m.l.desert || m.l.aerie || m.l.summit) {
+  if (m.l.karst || m.l.deep || m.l.island || m.l.coast || m.l.outdoor || m.l.highway || m.l.farmland || m.l.town || m.l.city || m.l.airport || m.l.desert || m.l.aerie || m.l.summit) {
     w2 = 4.8
     h = 3.6
     eye = 1.7

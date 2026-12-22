@@ -24,6 +24,7 @@ export class Prediction {
     if (
       !playing ||
       (map.l?.deep && (q.descent > 0 || old.descent > 0 || q.skiff !== old.skiff || q.scooter !== old.scooter)) ||
+      q.rappel || old.rappel ||
       q.transit ||
       old.transit ||
       q.down ||

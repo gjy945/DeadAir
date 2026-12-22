@@ -54,6 +54,7 @@ export class FieldSound {
   reset() {
     const time = this.bus.ctx.currentTime
     for (const voice of [this.air, this.hiss, this.surf, this.engine]) apply(voice, time, 0)
+    this.knockAt = null
     this.last = -2
     this.cueID = null
     this.rotary = null
@@ -264,6 +265,26 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.karst) {
+      const { echo, time, moths } = state.s.karst
+      if (echo && time - echo.at < .5 && this.knockAt !== echo.at) {
+        this.knockAt = echo.at
+        const gain = .92 / (1 + map.space.acoustics(p,echo) * .094)
+        const side = (echo.side || 1) * Math.cos(p.yaw) * .81
+        bus.play('clank',gain,.78,pan(echo),0,.32,true)
+        bus.play('clank',gain*.41,.71,-side,.106,.25,true)
+        bus.play('clank',gain*.63,.69,side,echo.side?.41:.19,.38,true)
+        if (echo.side) bus.play('clank',gain*.38,.61,side,.83,.44,true)
+      }
+      if(p.rappel && due('hemp',1.15)) bus.play('gear',.34,.76)
+      if(p.sinking && due('bog',.7)) bus.play('splash',.37,.57)
+      if(due('drip',3+Math.random()*6)) bus.play('water',.21,.67,Math.sin(t*.71),0,.88)
+      for(const m of moths) {
+        const dist = map.space.acoustics(p,m)
+        if(dist<50 && due('moth'+m.home,m.mode==='hunt'?1.78:4.53))
+          playAt(m.mode==='hunt'?'cry7':'wing',m,1.14,.79)
+      }
     }
     if (state.s.deep) {
       const q=state.s.deep,sub=p.baseY<-.47

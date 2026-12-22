@@ -1,3 +1,4 @@
+import { karstChart } from './karst-chart.js'
 import { deepChart } from './deep-chart.js'
 import { islandChart } from './island-chart.js'
 import { coastChart } from './coast-chart.js'
@@ -266,6 +267,7 @@ function roadChart(el, state, p) {
   )
 }
 export function showMap(el, map, p, state, full, pad, tapes, left) {
+  if(state.s.karst) return karstChart(el,state,p)
   if(state.s.deep) return deepChart(el,state,p)
   if (state.s.island) return islandChart(el, state, p, map)
   if (state.s.coast) return coastChart(el, state, p, map)

@@ -66,6 +66,31 @@ ${fieldMist}
 // stone, a hand or a figure terminates the sample interval at the visible surface.
 uniform vec4 lighthouse;
 uniform int ocean;
+uniform bool cave;
+vec3 caveMist(vec3 point,vec3 scene){
+  vec3 eye=lensToWorld[3].xyz;
+  vec3 dir=mat3(lensToWorld)*normalize(point);
+  float ds=min(length(point),44.)/24.;
+  float j=jitter(gl_FragCoord.xy);
+  vec3 scatter=vec3(0.);
+  float trans=1.;
+  for(int i=0;i<24;i++){
+    vec3 at=eye+dir*(float(i)+j)*ds;
+    vec2 uv=at.xz+vec2(.17,-.24)*clock+at.y*.49;
+    float curl=textureLod(hazeNoise,uv*.034,3.).g;
+    float mist=smoothstep(.23,.65,curl)*(.39+.61*(1.-smoothstep(-1.8,.39,at.y-eye.y)));
+    vec3 light=vec3(.12,.16,.19);
+    for(int k=0;k<5;k++){
+      vec3 delta=hazeLights[k].xyz-at;
+      float r2=dot(delta,delta);
+      light+=hazeTints[k]*hazeLights[k].w*max(0.,1.9/(.74+r2)-.017);
+    }
+    float a=1.-exp(-ds*.021*mist);
+    scatter+=a*light*trans;
+    trans*=1.-a;
+  }
+  return scene*trans+scatter;
+}
 vec3 underwater(vec3 pos,vec3 image){
   vec3 ray=mat3(lensToWorld)*normalize(pos);
   vec3 eye=lensToWorld[3].xyz;
@@ -361,7 +386,8 @@ void main(){
     value+=clamp(detail,-.084,.084)*(lobby?.17:.21);
   }
   value=contact(uv,value);
-  if(ocean==1)value=underwater(reconstruct(uv),value);
+  if(cave)value=caveMist(reconstruct(uv),value);
+  else if(ocean==1)value=underwater(reconstruct(uv),value);
   else if(ocean==2)value=ceilingMist(reconstruct(uv),value);
   else if(lighthouse.w>0.)value=saltMist(reconstruct(uv),value);
   else if(alpine)value=spindrift(reconstruct(uv),value);
@@ -487,6 +513,7 @@ export class Optics {
     const u = (this.u = {
       valley: { value: false },
       meadow: { value: false },
+      cave: { value: false },
       ocean: { value: 0 },
       lighthouse: { value: new T.Vector4(0,0,0,0) },
       sunlitDust: { value: false },
@@ -612,7 +639,8 @@ export class Optics {
     if (scene.userData.lighthouse) u.lighthouse.value.copy(scene.userData.lighthouse)
     else u.lighthouse.value.w = 0
     u.ocean.value = scene.userData.ocean || 0
-    if (u.ocean.value || u.lighthouse.value.w || u.sunlitDust.value || u.alpine.value || u.sandAir.value || u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
+    u.cave.value = !!scene.userData.karst
+    if (u.cave.value || u.ocean.value || u.lighthouse.value.w || u.sunlitDust.value || u.alpine.value || u.sandAir.value || u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
     if (u.tape.value && !motion.dark) {
       const dt = t - this.lastMeter
       u.elapsed.value = dt >= 0 && dt < 0.5 && opt.flicker !== false ? dt : 8
