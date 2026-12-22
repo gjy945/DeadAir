@@ -1,0 +1,120 @@
+{
+  "calcite.jpg": {
+    "source": "https://polyhaven.com/a/marble_cliff_03",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_cliff_03/marble_cliff_03_diff_2k.jpg",
+    "sha256": "bfd6d3c0ccb10bd9c8d0d6a2383c678a1741603fd28df1bbc710098bebb30a28"
+  },
+  "calcite-n.jpg": {
+    "source": "https://polyhaven.com/a/marble_cliff_03",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_cliff_03/marble_cliff_03_nor_gl_2k.jpg",
+    "sha256": "205321bb1e4c02b5aeed946354f49549d5731b04d6b04c90c88831c9ff20f5a1"
+  },
+  "calcite-arm.jpg": {
+    "source": "https://polyhaven.com/a/marble_cliff_03",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_cliff_03/marble_cliff_03_arm_2k.jpg",
+    "sha256": "16c94f0d0d722d84a4344d4883aaf6c2b05f1a45c0c59f39e52fdd8a8e1e5e3a"
+  },
+  "flint.jpg": {
+    "source": "https://polyhaven.com/a/river_small_rocks",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_diff_2k.jpg",
+    "sha256": "656a20860f5960cc0f442dd425bfe4607052ab1749efdde35d60c5df9639beac"
+  },
+  "flint-n.jpg": {
+    "source": "https://polyhaven.com/a/river_small_rocks",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_nor_gl_2k.jpg",
+    "sha256": "4468fc6354767fd959b74e4cb7095d061e533268189c2336e03cb0be1bddc250"
+  },
+  "flint-arm.jpg": {
+    "source": "https://polyhaven.com/a/river_small_rocks",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_arm_2k.jpg",
+    "sha256": "073109b53a7b909c4eb705546c03b853c7bcaac92c8e6803ed0382f377e4184f"
+  },
+  "fault.jpg": {
+    "source": "https://polyhaven.com/a/rock_face_03",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face_03/rock_face_03_diff_2k.jpg",
+    "sha256": "644ee79df7ffbf5f6afc330b64dd3f33794bab8820915fe61ffe0c88ecfd7ece"
+  },
+  "fault-n.jpg": {
+    "source": "https://polyhaven.com/a/rock_face_03",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face_03/rock_face_03_nor_gl_2k.jpg",
+    "sha256": "a498cef4ba6191f6959b6d03fb835263c77271948264a289af24497ab7111dec"
+  },
+  "fault-arm.jpg": {
+    "source": "https://polyhaven.com/a/rock_face_03",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face_03/rock_face_03_arm_2k.jpg",
+    "sha256": "1921303981d12bccf72dd29d8a8daf823f1d9bb60400b447c64757203c1e2dad"
+  },
+  "basalt-columns.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/basalt-columns",
+    "original": "https://tevy.dev/models/basalt-columns/v1/lod0.glb",
+    "originalHash": "344242d3e2711db52de3023bc5f6ea451abdc24a298061d43aa60b23d10d58aa",
+    "sha256": "a1df67b0bf8850260c2147b7615b6896fbaac94c01338d3615bf8edba2679900",
+    "triangles": 11196
+  },
+  "limestone-boulder-set.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/limestone-boulder-set",
+    "original": "https://tevy.dev/models/limestone-boulder-set/v1/lod0.glb",
+    "originalHash": "46efd3aad70203b012b029c99a94f937501fc1030e872dae2b6837cd1aba5b10",
+    "sha256": "a5627ca9a7c0605fe7e1bda8cb435199e30ef214de84c9851330f5d5790e618c",
+    "triangles": 13996
+  },
+  "dungeon-stone-stairs.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/dungeon-stone-stairs",
+    "original": "https://tevy.dev/models/dungeon-stone-stairs/v1/lod0.glb",
+    "originalHash": "d7311ea8c8166dbc511d0c4f139773702c596452566e9408fb82c0f7f6204dd4",
+    "sha256": "e0b70b0b7f2a5570bdc43b98c82009abd0a935eeba8583f2300e8f8a90043d16",
+    "triangles": 22170
+  },
+  "tiled-pool-room-arched-wall.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/tiled-pool-room-arched-wall",
+    "original": "https://tevy.dev/models/tiled-pool-room-arched-wall/v1/lod0.glb",
+    "originalHash": "c4de40b8796d6a9aa75ac3dcec6f376454bd81302dc8df856129dbf43bf29564",
+    "sha256": "4f75bf9f526a17e3ac72cac6e77d6e2a761b93149d7c83dac8a2c003a2748dc2",
+    "triangles": 1214
+  },
+  "tiled-pool-room-floor.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/tiled-pool-room-floor",
+    "original": "https://tevy.dev/models/tiled-pool-room-floor/v1/lod0.glb",
+    "originalHash": "69a7f523f1b0de7aae70464ba1fe25a6c17561ba34c2495eb38b8cc009b2df4b",
+    "sha256": "e251571f99fcdef0c28edafc722a5cdd4a3b0914dc1e5458262279b39f777184",
+    "triangles": 42
+  },
+  "steel-canteen.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/steel-canteen",
+    "original": "https://tevy.dev/models/steel-canteen/v1/lod0.glb",
+    "originalHash": "870c1f303999be3965b7bece85f08172b4473c887b169e0c67723ab0f4dc7e8a",
+    "sha256": "2f347c0d714bc60bea3642c4530a9ef5201850002233a2964a5b553efd81e43e",
+    "triangles": 1218
+  },
+  "cappuccino-cup-and-saucer.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/cappuccino-cup-and-saucer",
+    "original": "https://tevy.dev/models/cappuccino-cup-and-saucer/v1/lod0.glb",
+    "originalHash": "2b677687767ff5fdee62a3d3855cb4901ac24541d4504207ebaa7425943eda25",
+    "sha256": "4f9b989eb74992999f3ec3e2bdc2078f043ca83c7c436e5ecd763a4c2353e86f",
+    "triangles": 4008
+  },
+  "white-enamel-mug.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/white-enamel-mug",
+    "original": "https://tevy.dev/models/white-enamel-mug/v1/lod0.glb",
+    "originalHash": "3d23411c4b7284a3534420b364e69a8162e4eed8b6b9ff35112b87b61aac69f2",
+    "sha256": "8971bd891ccbe8af088a504e6f59f69f0ce51684956fd624bfc6bd80b5ab69b1",
+    "triangles": 1168
+  }
+}

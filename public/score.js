@@ -28,6 +28,7 @@ export const score = [
   [7, 'Deep Noise'],
   [8, 'Lightless Dawn', 8],
   [23, 'Deep Haze'],
+  [27, 'Meditation Impromptu 01'],
 ]
 export const trackName = (idx) =>
   idx === -2 ? 'the-hive' : idx < 0 ? 'long-note-two' : 'level-' + score[idx][0]

@@ -401,3 +401,9 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [Level 23](https://backrooms-wiki.wikidot.com/level-23) 原作 Beep Bot、Kitty Rika，[中译](https://backrooms-wiki-cn.wikidot.com/level-23) w4js。层级设定及[改编说明](docs/层级考据.md)按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 署名、相同方式共享。
 - Tevy 的 16 件树木、橡木桶、枯枝、苔藓、蕨类、朽木、蘑菇和石造遗迹使用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。[原作、原始下载与解码后摘要](public/garden/sources.json)。复用已署名的猎犬、工具、陶器、藤蔓和 Poly Haven 树皮、苔石、泥地、天空贴图。
 - Kevin MacLeod (incompetech.com) 的 [Deep Haze](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deep%20Haze.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，原曲仅重命名。虫翅、耳语、尖叫、猎犬、木板和滴水沿用已署名的在线录音。
+
+## Level 27 · 岩体泉
+
+- [Level 27](https://backrooms-wiki.wikidot.com/level-27) 原作 Kitty Rika，[中译](https://backrooms-wiki-cn.wikidot.com/level-27) XD42。层级及[改编说明](docs/层级考据.md)按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。
+- Tevy 的玄武岩、石灰岩、石阶、瓷砖拱门和地坪、水壶、咖啡杯碟和搪瓷杯经离线解码。[授权、来源与文件摘要](public/springs/sources.json)。Poly Haven 提供 [Marble Cliff 03](https://polyhaven.com/a/marble_cliff_03)、[River Small Rocks](https://polyhaven.com/a/river_small_rocks)、[Rock Face 03](https://polyhaven.com/a/rock_face_03) 共九张 2K 贴图。以上素材为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。复用已署名的岩石、浴巾、相机、桌椅、绳索和照明设备。
+- Kevin MacLeod (incompetech.com) 的 [Meditation Impromptu 01](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Meditation%20Impromptu%2001.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，原曲仅改名。水声、风、石屑、脚步与器材声均来自现有已署名录音。

@@ -1,3 +1,4 @@
+import { SpringView } from './springs-view.js'
 import { GardenView } from './garden-view.js'
 import { KarstView } from './karst-view.js'
 import { DeepView } from './deep-view.js'
@@ -210,6 +211,7 @@ export class World {
     this.pool?.configure(ultra, cinema)
     const mirror =
       this.map.l.coast ||
+      this.map.l.springs ||
       this.map.l.garden ||
       this.map.l.karst ||
       this.map.l.deep ||
@@ -393,7 +395,7 @@ export class World {
     }))
       u[k] = { value: v }
     this.circuit =
-      !map.l.garden && !map.l.karst && !map.l.deep && !map.l.island && !map.l.coast && !map.l.court && !map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland && !map.l.outdoor && !map.shaft && [1, 4, 5].includes(idx)
+      !map.l.springs && !map.l.garden && !map.l.karst && !map.l.deep && !map.l.island && !map.l.coast && !map.l.court && !map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland && !map.l.outdoor && !map.shaft && [1, 4, 5].includes(idx)
         ? new Security(this, from.id)
         : null
     this.theatre = idx === 8 ? theatre(this) : null
@@ -405,11 +407,11 @@ export class World {
     this.rig = new LightingRig(this)
     this.configureReflections()
     const furniture = (this.furniture =
-      map.l.outdoor || map.shaft || map.l.highway || map.l.garden || map.l.karst || map.l.deep || map.l.island || map.l.coast || map.l.court || map.l.aerie || map.l.summit || map.l.desert || map.l.airport || map.l.city || map.l.town || map.l.farmland
+      map.l.outdoor || map.shaft || map.l.highway || map.l.springs || map.l.garden || map.l.karst || map.l.deep || map.l.island || map.l.coast || map.l.court || map.l.aerie || map.l.summit || map.l.desert || map.l.airport || map.l.city || map.l.town || map.l.farmland
         ? null
         : new Furniture(this))
     this.bridge = map.episode === 10 ? catwalk(this) : null
-    this.stream = map.l.garden ? new GardenView(this) : map.l.karst ? new KarstView(this) : map.l.deep ? new DeepView(this) : map.l.island ? new IslandView(this) : map.l.coast ? new CoastView(this) : map.l.court ? new CourtView(this) : map.l.aerie ? new AerieView(this) : map.l.summit ? new SummitView(this) : map.l.desert ? new DesertView(this) : map.l.airport ? new AirportView(this) : map.l.city ? new CityView(this) : map.l.town
+    this.stream = map.l.springs ? new SpringView(this) : map.l.garden ? new GardenView(this) : map.l.karst ? new KarstView(this) : map.l.deep ? new DeepView(this) : map.l.island ? new IslandView(this) : map.l.coast ? new CoastView(this) : map.l.court ? new CourtView(this) : map.l.aerie ? new AerieView(this) : map.l.summit ? new SummitView(this) : map.l.desert ? new DesertView(this) : map.l.airport ? new AirportView(this) : map.l.city ? new CityView(this) : map.l.town
       ? new TownView(this)
       : map.l.farmland
         ? new HarvestView(this)
@@ -475,7 +477,7 @@ export class World {
     await Promise.all([this.stream.warm(from), furniture?.ready, this.near?.quality(loadedHD)])
     if (ticket !== this.ticket || scene !== this.scene) return
     furniture?.update(from)
-    if (!map.l.garden && !map.l.karst && !map.l.deep && !map.l.island && !map.l.coast && !map.l.court && !map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland && !map.l.outdoor && !map.shaft && !map.l.highway) {
+    if (!map.l.springs && !map.l.garden && !map.l.karst && !map.l.deep && !map.l.island && !map.l.coast && !map.l.court && !map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland && !map.l.outdoor && !map.shaft && !map.l.highway) {
       // 每层只采样一次实景，柜门、护目镜与搪瓷等按粗糙度取预过滤反射。
       const probe = (this.probe = new T.WebGLCubeRenderTarget(this.cinema ? 256 : 64, {
         generateMipmaps: true,
@@ -857,12 +859,12 @@ export class World {
     if (amount > 0)
       u.sceneLight.value *= 1 - amount * [0.36, 0.49, 0.17, 0.36, 0.49, 0.44, 0.31, 0.41, 0.52, 0.1][map.idx]
     this.threshold?.frame(state.s, t, p)
-    if (!map.l.garden && !map.l.karst && !map.l.deep && !map.l.island && !map.l.coast && !map.l.court && !map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland) this.rig.update(p, lead, t, dt, options)
-    this.stream.frame?.(p, state.s, map.l.garden || map.l.karst || map.l.deep || map.l.island || map.l.coast || map.l.court || map.l.aerie || map.l.summit || map.l.desert || map.l.airport || map.l.city || map.l.town || map.l.farmland ? (state.t ?? t) : t, dt, options, map.l.deep || map.l.garden ? state.players : undefined)
+    if (!map.l.springs && !map.l.garden && !map.l.karst && !map.l.deep && !map.l.island && !map.l.coast && !map.l.court && !map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland) this.rig.update(p, lead, t, dt, options)
+    this.stream.frame?.(p, state.s, map.l.springs || map.l.garden || map.l.karst || map.l.deep || map.l.island || map.l.coast || map.l.court || map.l.aerie || map.l.summit || map.l.desert || map.l.airport || map.l.city || map.l.town || map.l.farmland ? (state.t ?? t) : t, dt, options, map.l.deep || map.l.garden ? state.players : undefined)
     this.circuit?.update(p, t, dt, options)
     if (map.l.highway) cam.getWorldDirection(aim)
     if (!map.l.highway || state.s.road?.parked) this.near?.update(p, dt)
-    if (this.rt && options.quality >= 0.8 && ((!map.l.garden && !map.l.karst && !map.l.deep && !map.l.island && !map.l.coast && !map.l.court && !map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland) || this.stream.reflect)) {
+    if (this.rt && options.quality >= 0.8 && ((!map.l.springs && !map.l.garden && !map.l.karst && !map.l.deep && !map.l.island && !map.l.coast && !map.l.court && !map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland) || this.stream.reflect)) {
       // 旅馆地毯和医院地板的漫反射较强。复用上一帧的投影矩阵和反射纹理，快速转头时实时刷新。
       const refresh =
         map.l.highway ||
@@ -892,6 +894,7 @@ export class World {
         }
         mc.lookAt(mc.position.x + aim.x, mc.position.y - aim.y, mc.position.z + aim.z)
         mc.updateMatrixWorld()
+        if (map.l.springs) this.stream.clipMirror(mc)
         u.mirrorVP.value.multiplyMatrices(mc.projectionMatrix, mc.matrixWorldInverse)
         for (const f of this.stream.floors) f.visible = false
         u.mirrorTex.value = null

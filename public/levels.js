@@ -1,3 +1,4 @@
+import { springs, springLayout, ascend, pace } from './springs.js'
 import { garden, gardenLayout, ride } from './garden.js'
 import { karst,karstLayout,footing,descend } from './karst.js'
 import { deep,deepLayout,swim } from './deep.js'
@@ -366,11 +367,11 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town, city, airport, desert, summit, aerie, court, coast, island, deep, karst, garden]
+export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town, city, airport, desert, summit, aerie, court, coast, island, deep, karst, garden, springs]
 export const campaign = buildRoute(episodes)
 export function layout(episode) {
-  if (episodes[episode]?.garden || episodes[episode]?.karst || episodes[episode]?.deep || episodes[episode]?.island || episodes[episode]?.coast || episodes[episode]?.court || episodes[episode]?.aerie || episodes[episode]?.summit || episodes[episode]?.desert || episodes[episode]?.airport || episodes[episode]?.town || episodes[episode]?.city) {
-    const map = episodes[episode].garden ? gardenLayout(CELL) : episodes[episode].karst ? karstLayout(CELL) : episodes[episode].deep ? deepLayout(CELL) : episodes[episode].island ? islandLayout(CELL) : episodes[episode].coast ? coastLayout(CELL) : episodes[episode].court ? courtLayout(CELL) : episodes[episode].aerie ? aerieLayout(CELL) : episodes[episode].summit ? summitLayout(CELL) : episodes[episode].desert ? desertLayout(CELL) : episodes[episode].airport ? airportLayout(CELL) : episodes[episode].city ? cityLayout(CELL) : townLayout(CELL)
+  if (episodes[episode]?.springs || episodes[episode]?.garden || episodes[episode]?.karst || episodes[episode]?.deep || episodes[episode]?.island || episodes[episode]?.coast || episodes[episode]?.court || episodes[episode]?.aerie || episodes[episode]?.summit || episodes[episode]?.desert || episodes[episode]?.airport || episodes[episode]?.town || episodes[episode]?.city) {
+    const map = episodes[episode].springs ? springLayout(CELL) : episodes[episode].garden ? gardenLayout(CELL) : episodes[episode].karst ? karstLayout(CELL) : episodes[episode].deep ? deepLayout(CELL) : episodes[episode].island ? islandLayout(CELL) : episodes[episode].coast ? coastLayout(CELL) : episodes[episode].court ? courtLayout(CELL) : episodes[episode].aerie ? aerieLayout(CELL) : episodes[episode].summit ? summitLayout(CELL) : episodes[episode].desert ? desertLayout(CELL) : episodes[episode].airport ? airportLayout(CELL) : episodes[episode].city ? cityLayout(CELL) : townLayout(CELL)
     map.features = features(map, CELL)
     return map
   }
@@ -726,7 +727,7 @@ export function walkable(map, x, z, r = 0.24, crawl = true, feet = 0) {
 // 离地约 0.47 秒，最高点约 0.53 米。客户端和服务器共用起跳约束和弹道。
 const gravity = 19.2
 export function jump(map, p, k) {
-  if (p.basket || p.rappel || map.l?.deep || p.seated || p.transit || p.pinned) return false
+  if (p.ascent || p.basket || p.rappel || map.l?.deep || p.seated || p.transit || p.pinned) return false
   if (
     p.hidden != null ||
     p.down ||
@@ -756,6 +757,7 @@ export function move(map, p, k, dt) {
     for (let i = 0; i < steps; i++) move(map, p, k, dt / steps)
     return
   }
+  if (map.l?.springs && p.ascent) return ascend(p,dt)
   if (map.l?.garden && p.basket) return ride(p,k,dt)
   if (map.l?.karst && p.rappel) return descend(p, dt)
   if (map.l?.deep && (p.baseY<=0 || p.descent>0)) return swim(map,p,k,dt)
@@ -799,7 +801,7 @@ export function move(map, p, k, dt) {
   p.stamina = free ? 1 : Math.max(0, Math.min(1, p.stamina + dt * (airborne ? 0.23 : running ? -0.087 : 0.15)))
   if (p.stamina === 0) p.tired = true
   if (p.stamina > 0.32) p.tired = false
-  const speed = (map.l?.karst ? footing(p) : map.l?.garden ? .84 : 1) * (crawl ? 1.17 : running ? 4.95 : 2.12) * (map.idx === 2 ? 1 - immersion(map, p) * 0.39 : 1)
+  const speed = (map.l?.karst ? footing(p) : map.l?.garden ? .84 : map.l?.springs ? pace(p) : 1) * (crawl ? 1.17 : running ? 4.95 : 2.12) * (map.idx === 2 ? 1 - immersion(map, p) * 0.39 : 1)
   p.gait = k.side || k.fwd ? (crawl ? 1 : running ? 3 : 2) : 0
   p.low = crawl
   const belt = map.convey?.(p, dt)

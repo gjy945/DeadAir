@@ -115,6 +115,7 @@ function remember(m, force = false) {
     v.kit,
     v.escape,
     v.redial,
+    v.springs && [Math.floor(v.springs.time / 20), Math.floor(v.springs.charge / 25), Math.floor(v.springs.exposure / 25)],
     v.garden && Math.floor(v.garden.time / 20),
     v.karst && Math.floor(v.karst.time / 20),
     v.deep && Math.floor(v.deep.time / 20),

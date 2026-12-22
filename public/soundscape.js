@@ -1,3 +1,4 @@
+import {along as springDepth, lateral as springSide, steam as steamPressure, delta as stoneHeat, place as springSite} from './springs.js'
 import {gap, stations, goalIndex} from './deep.js'
 import {posts,angle,radius,shoreAt,wrap,tower} from './island.js'
 import {shore,dist,aerial,bearing,sites} from './coast.js'
@@ -265,6 +266,19 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.springs) {
+      const d = springDepth(p), x = springSide(p)
+      const volume = d > 1928 ? 0 : d < 26 ? .36 / (1 + .066 * Math.abs(d - 20)) : p.low ? .19 : .105
+      apply(this.surf, now, volume, .42 * Math.cos(p.yaw) * Math.tanh(x), p.low ? 510 : 890)
+      if (d < 40 && due('falls', 1.86)) playAt('splash', springSite(20, Math.sin(t * 3) > 0 ? 1.3 : -1.3), .34, .81)
+      if (p.ascent && due('climbing', .79)) bus.play('creak', .29, 1.18)
+      if (d > 30 && d < 1910 && due('springDrip', 3 + Math.random() * 4)) bus.play('water', .24, .78, Math.sin(t * .36))
+      const q = state.s.springs
+      if (Math.abs(d - 1350) < 30 && state.s.done.length < 7 && steamPressure(q.time) > .68 && due('vent', 3.4))
+        playAt('hiss', springSite(1350), .85, .84)
+      if (d > 2690 && d < 3200 && stoneHeat(d,x) > 3.6 && due('hotStone', .94))
+        bus.play('grit', .49, .52 + Math.random() * .14, .42 * Math.sin(t))
     }
     if (state.s.garden) {
       const {time, hound, scream, voice, trail} = state.s.garden

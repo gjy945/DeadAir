@@ -8,7 +8,7 @@ export function destination(id, continuous) {
 export function approaching(map, s) {
   if (s.open || s.road?.turn) return true
   if (map.zones.length) return s.stage === map.zones.length - 1
-  return (s.done?.length || 0) >= ({ 10: 3, 11: 2, 12: 7, 13: 6, 15: 7, 16: 8, 17: 7, 18: 8, 19: 7, 20: 7, 21: 7, 22: 11, 23: 11, 24: 12, 25: 14, 26: 9, 27: 13 }[map.episode] ?? Infinity)
+  return (s.done?.length || 0) >= ({ 10: 3, 11: 2, 12: 7, 13: 6, 15: 7, 16: 8, 17: 7, 18: 8, 19: 7, 20: 7, 21: 7, 22: 11, 23: 11, 24: 12, 25: 14, 26: 9, 27: 13, 28: 12 }[map.episode] ?? Infinity)
 }
 
 // 使用关卡已经取得许可的现场录音。短促的录音间隔触发，不循环播放。
@@ -41,6 +41,7 @@ const cues = [
   ['water', 0.55, 0.82],
   ['grit', 0.58, 0.67],
   ['wing', 0.63, 0.78],
+  ['water', 0.7, 0.94],
 ]
 export function crossingSound(map, p, state) {
   const id = destination(map.episode, state.continuous)

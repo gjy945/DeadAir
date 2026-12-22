@@ -2,11 +2,37 @@
 
 1998 年 10 月 17 日零点十七分，停用八年的市话局接到了一通找人的电话。你带着摄像机去营业厅接班，门外的灯一排排熄灭了。
 
-第一人称 3D 恐怖游戏，支持单人及最多四人合作。当前源码串联二十八个 Level，其中十八关支持独立试玩。保留原有三十个剧情地点和两种主线结局。包含追逐、突然近身、黑暗和间歇闪光，可在设置中关闭闪光及镜头晃动。
+第一人称 3D 恐怖游戏，支持单人及最多四人合作。当前源码串联二十九个 Level，其中十九关支持独立试玩。保留原有三十个剧情地点和两种主线结局。包含追逐、突然近身、黑暗和间歇闪光，可在设置中关闭闪光及镜头晃动。
+
+## 2.22.7 开发中　Level 27 · 岩体泉
+
+从 Level 23 水之心下游的热泉进入，出来时会在一座孤零零的白瓷拱门后看见 Level 37。单人可从「章节选择 → 支线录像」进入，联机由房主选起始章节。30 关中还缺 Level 34 下水道。
+
+- [值班簿](docs/springs/book.jpg)旁的灯还亮着。按 F 取底片，按住 Tab 查看[记录和队友的位置](docs/springs/chart.jpg)。在[温泉](docs/springs/bath.jpg)里洗出底片，顺着[第二道瀑布](docs/springs/pool.jpg)向上爬。每个人都能自己攀爬，按过 F 就可以转身。
+- 过[低洞](docs/springs/crawl.jpg)要蹲下。[岔口](docs/springs/divide.jpg)的泉眼每次未必在同一边。按 G 试水温，队友也能看见读数。沿[白色水纹](docs/springs/river.jpg)装水，在[镜架](docs/springs/lens.jpg)和[喷气孔](docs/springs/steam.jpg)观察光线和水汽。
+- [大洞](docs/springs/cavern.jpg)的礁脊能落脚。拍下[天窗](docs/springs/window.jpg)后上到[平原](docs/springs/plain.jpg)，留意照片和身后有什么差别。队伍走散时，后面的人仍然能沿原路上来。顺着[冷缝](docs/springs/fault.jpg)走，直到听见放下[咖啡杯](docs/springs/cup.jpg)的声音。
+
+本关沿用原文的无实体设定。[层级考据](docs/层级考据.md)记录了故事出处。[素材目录](public/springs/sources.json)收录 Tevy 的 8 件模型和 Poly Haven 的 3 组 2K 材质，均为 CC0。配乐为 Kevin MacLeod 的 Meditation Impromptu 01，授权见[署名](CREDITS.md)。
+
+### Level 27 验证记录
+
+纵向路线 3270 米。用 `node --test tests/springs.test.mjs` 按 30 Hz 注入移动和交互输入，已知路线、全队同行、无传送。1、2、3 人持续按跑键均约 24 分 50 秒。4 人跑跳交替约 23 分 08 秒。真人首玩和分头行动的时长未测。
+
+`node tests/springs-pair.mjs` 在本机浏览器验证单人选关、交互后横移、双人接力显影、测温共享、值班簿、分别攀爬。分段测试会设置起点。两次切关实拍覆盖 Level 23 → 27 → 37。另用 `node tests/springs-render.mjs` 采集 21 个机位和联机值班簿截图。尚未做 Windows 真机及异地蒲公英测试。
+
+Linux AMD Renoir 核显，Chromium EGL，1280 × 720。用 `node tests/springs-bench.mjs` 每个机位预热 7 帧、摇镜采样 24 帧。驱动全局 VRAM/GTT 从 703/111 MiB 到采样峰值 2208/133 MiB，包含桌面和其他进程。五个机位 WebGL 错误码均为 0。
+
+| 机位 | 平均帧率 FPS | 第 95 百分位帧耗时 ms |
+| --- | ---: | ---: |
+| 温泉 | 13.2 | 77.6 |
+| 岔口 | 22.3 | 45.7 |
+| 大洞 | 16.8 | 61.3 |
+| 天窗 | 16.7 | 60.5 |
+| 咖啡桌 | 48.5 | 22.3 |
 
 ## 2.22.7 开发中　Level 23 · 石化花园
 
-单人从「章节选择 → 支线录像」进入 Level 23，联机由房主选择起始章节。连续路线从 Level 8 七十四号桩走出，沿树根来到[营地](docs/garden/camp.jpg)。花园的出口目前通向 Level 37，计划在两者之间加入 Level 27。Level 34 也还在开发。
+单人从「章节选择 → 支线录像」进入 Level 23，联机由房主选择起始章节。连续路线从 Level 8 七十四号桩走出，沿树根来到[营地](docs/garden/camp.jpg)。沿水之心下游的热气进入 Level 27。
 
 - 按 F 拿起陶壶，按住 Tab 翻看[测绘图和队友位置](docs/garden/chart.jpg)。光穴里按 G 引虫，记一眼壶口的颜色，再去找[菌丝](docs/garden/mushroom.jpg)。听见尖叫时用 Ctrl 蹲下。
 - [倒悬遗迹](docs/garden/dew.jpg)里的水珠往上飘。出了遗迹，[猎犬](docs/garden/hound.jpg)会听见跑步声，也会看见前方的灯光。虫群能引开它，灯光也能把它逼退。

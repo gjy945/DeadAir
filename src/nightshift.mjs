@@ -1,3 +1,4 @@
+import { initSprings,restoreSprings } from './springs.mjs'
 import { initGarden,restoreGarden } from './garden.mjs'
 import { initKarst,restoreKarst } from './karst.mjs'
 import { initDeep,restoreDeep } from './deep.mjs'
@@ -29,6 +30,7 @@ const pairs = [
   [3, 4],
 ]
 export function initShift(g) {
+  if (g.map.l.springs) return initSprings(g)
   if (g.map.l.garden) return initGarden(g)
   if (g.map.l.karst) return initKarst(g)
   if (g.map.l.deep) return initDeep(g)
@@ -192,6 +194,7 @@ export function useShift(g, p, o) {
 
 // 只有连续旅程会在仓库、办公室落盘。电芯和窗口状态从已完成设备重算。
 export function restoreShift(g, save) {
+  if (g.map.l.springs) return restoreSprings(g,save)
   if (g.map.l.garden) return restoreGarden(g,save)
   if (g.map.l.karst) return restoreKarst(g,save)
   if (g.map.l.deep) return restoreDeep(g,save)
