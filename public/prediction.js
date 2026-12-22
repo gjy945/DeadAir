@@ -19,10 +19,11 @@ export class Prediction {
     return true
   }
   receive(map, old, q, now, playing) {
-    this.dx = this.dz = 0
+    this.dy = this.dx = this.dz = 0
     const next = { ...q, yaw: old.yaw, pitch: old.pitch }
     if (
       !playing ||
+      (map.l?.deep && (q.descent > 0 || old.descent > 0 || q.skiff !== old.skiff || q.scooter !== old.scooter)) ||
       q.transit ||
       old.transit ||
       q.down ||
@@ -62,10 +63,11 @@ export class Prediction {
       if (i >= 0) this.history.splice(0, i + 1)
       if (pending) return next
       for (const { entry } of this.history) {
+        if(map.l?.deep) target.pitch = entry.pitch
         target.yaw = entry.yaw
         if (entry.step > 0) move(map, target, entry, entry.step)
       }
-      if (Math.abs(elevation(old) - elevation(target)) > 0.12 && !old.vy && !target.vy) {
+      if (!map.l?.deep && Math.abs(elevation(old) - elevation(target)) > 0.12 && !old.vy && !target.vy) {
         Object.assign(next, {
           x: target.x,
           z: target.z,
@@ -81,6 +83,7 @@ export class Prediction {
       let at = Math.max(now - 180, this.history[0].now + 1000 / 60)
       for (const [j, { entry }] of this.history.entries()) {
         const until = this.history[j + 1]?.now ?? now
+        if(map.l?.deep) target.pitch = entry.pitch
         target.yaw = entry.yaw
         while (until > at) {
           const step = Math.min(1000 / 30, until - at)
@@ -89,6 +92,7 @@ export class Prediction {
         }
       }
     }
+    if(map.l?.deep)this.dy=target.baseY-old.baseY
     const distance = len(target, old)
     // 高速跑动容许一个主机步长的相位差，误差超出容差后仅消除超出部分。
     const tolerance = q.frameMove
@@ -110,6 +114,10 @@ export class Prediction {
     const startX = p.x,
       startZ = p.z
     move(map, p, k, dt)
+    if(map.l?.deep && this.dy && !p.descent && p.baseY<=0){
+      const dy=this.dy*(1-Math.exp(-dt*9))
+      if(!map.collision(p.x,p.z,p.baseY+dy)){p.baseY=Math.min(0,p.baseY+dy);this.dy-=dy}
+    }
     const travel = Math.hypot(p.x - startX, p.z - startZ)
     const d = Math.hypot(this.dx, this.dz)
     if (!d || p.hidden != null || p.out || p.down) return travel

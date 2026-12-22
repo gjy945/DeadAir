@@ -1,3 +1,4 @@
+import { initDeep,restoreDeep } from './deep.mjs'
 import { initIsland, restoreIsland } from './island.mjs'
 import { initCoast, restoreCoast } from './coast.mjs'
 import { initCourt, restoreCourt } from './court.mjs'
@@ -26,6 +27,7 @@ const pairs = [
   [3, 4],
 ]
 export function initShift(g) {
+  if (g.map.l.deep) return initDeep(g)
   if (g.map.l.island) return initIsland(g)
   if (g.map.l.coast) return initCoast(g)
   if (g.map.l.court) return initCourt(g)
@@ -186,6 +188,7 @@ export function useShift(g, p, o) {
 
 // 只有连续旅程会在仓库、办公室落盘。电芯和窗口状态从已完成设备重算。
 export function restoreShift(g, save) {
+  if (g.map.l.deep) return restoreDeep(g,save)
   if (g.map.l.island) return restoreIsland(g, save)
   if (g.map.l.coast) return restoreCoast(g, save)
   if (g.map.l.court) return restoreCourt(g, save)

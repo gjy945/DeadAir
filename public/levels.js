@@ -1,3 +1,4 @@
+import { deep,deepLayout,swim } from './deep.js'
 import { island, islandLayout } from './island.js'
 import { coast, coastLayout } from './coast.js'
 import { court, courtLayout } from './court.js'
@@ -363,11 +364,11 @@ export const tile = (n) => Math.floor(n / CELL)
 export const center = (n) => (n + 0.5) * CELL
 export const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (i, j) => ({ x: center(i), z: center(j) })
-export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town, city, airport, desert, summit, aerie, court, coast, island]
+export const episodes = [...levels, ...nightshift, suburb, spiral, highway, harvest, town, city, airport, desert, summit, aerie, court, coast, island, deep]
 export const campaign = buildRoute(episodes)
 export function layout(episode) {
-  if (episodes[episode]?.island || episodes[episode]?.coast || episodes[episode]?.court || episodes[episode]?.aerie || episodes[episode]?.summit || episodes[episode]?.desert || episodes[episode]?.airport || episodes[episode]?.town || episodes[episode]?.city) {
-    const map = episodes[episode].island ? islandLayout(CELL) : episodes[episode].coast ? coastLayout(CELL) : episodes[episode].court ? courtLayout(CELL) : episodes[episode].aerie ? aerieLayout(CELL) : episodes[episode].summit ? summitLayout(CELL) : episodes[episode].desert ? desertLayout(CELL) : episodes[episode].airport ? airportLayout(CELL) : episodes[episode].city ? cityLayout(CELL) : townLayout(CELL)
+  if (episodes[episode]?.deep || episodes[episode]?.island || episodes[episode]?.coast || episodes[episode]?.court || episodes[episode]?.aerie || episodes[episode]?.summit || episodes[episode]?.desert || episodes[episode]?.airport || episodes[episode]?.town || episodes[episode]?.city) {
+    const map = episodes[episode].deep ? deepLayout(CELL) : episodes[episode].island ? islandLayout(CELL) : episodes[episode].coast ? coastLayout(CELL) : episodes[episode].court ? courtLayout(CELL) : episodes[episode].aerie ? aerieLayout(CELL) : episodes[episode].summit ? summitLayout(CELL) : episodes[episode].desert ? desertLayout(CELL) : episodes[episode].airport ? airportLayout(CELL) : episodes[episode].city ? cityLayout(CELL) : townLayout(CELL)
     map.features = features(map, CELL)
     return map
   }
@@ -723,7 +724,7 @@ export function walkable(map, x, z, r = 0.24, crawl = true, feet = 0) {
 // 离地约 0.47 秒，最高点约 0.53 米。客户端和服务器共用起跳约束和弹道。
 const gravity = 19.2
 export function jump(map, p, k) {
-  if (p.seated || p.transit || p.pinned) return false
+  if (map.l?.deep || p.seated || p.transit || p.pinned) return false
   if (
     p.hidden != null ||
     p.down ||
@@ -753,6 +754,7 @@ export function move(map, p, k, dt) {
     for (let i = 0; i < steps; i++) move(map, p, k, dt / steps)
     return
   }
+  if (map.l?.deep && (p.baseY<=0 || p.descent>0)) return swim(map,p,k,dt)
   const d = Math.hypot(k.side, k.fwd) || 1
   const crawl =
     (k.low && !p.lift) ||

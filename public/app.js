@@ -115,6 +115,7 @@ function remember(m, force = false) {
     v.kit,
     v.escape,
     v.redial,
+    v.deep && Math.floor(v.deep.time / 20),
     v.island && { time: Math.floor(v.island.time/20), reply:v.island.reply },
     v.coast && { ...v.coast, time: Math.floor(v.coast.time / 20) },
     v.court && { ...v.court, time: Math.floor(v.court.time / 20) },
@@ -1296,6 +1297,7 @@ function controls() {
   const has = (k) => (held.has(k) ? 1 : 0)
   return {
     fwd: has('KeyW') - has('KeyS'),
+    rise: !!(map?.l?.deep && has('Space')),
     side: has('KeyD') - has('KeyA'),
     run: !!(has('ShiftLeft') || has('ShiftRight')),
     low: !!(has('ControlLeft') || has('ControlRight') || low),

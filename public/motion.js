@@ -34,7 +34,8 @@ export class CameraRig {
     const turn = on ? this.turn : 0,
       m = on ? this.moving : 0,
       b = on ? this.breath : 0
-    const step = this.phase,
+    const afloat = p.skiff || p.scooter || (p.descent != null && p.baseY <= 0)
+    const step = afloat ? t * (p.skiff ? 4.6 : 2.8) : this.phase,
       breathing = t * 2.73 + 0.41 * Math.sin(t * 0.83)
     const weight = (p.lift ? 0 : 0.59) * m * (p.gait === 3 ? 1.21 : 0.88)
     const sway =

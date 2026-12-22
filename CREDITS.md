@@ -379,3 +379,12 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [Tevy](https://tevy.dev/) 灯塔、帆船、石墙、墓碑、海军炮等 16 件 CC0 模型，解码网格和贴图后调整比例、布置、材质和动作。[Poly Haven](https://polyhaven.com/) 的 Leafy Grass、Mossy Rock、Lichen Rock、Gravelly Sand、Brown Mud Rocks 01、Castle Wall Slates、Defense Wall 02 七组 CC0 材质。来源与校验值见 public/island/sources.json。食尸鬼重用上文 DJMaesen 的 Ghoul，保留作者署名与许可。旧章的植被、家具、设备和夜空环境光沿用各自许可。
 - [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/)，NASA's Scientific Visualization Studio，Ernie Wright (USRA)，NASA/GSFC/Arizona State University，LRO/LROC WAC 月面彩色贴图。按 [NASA 媒体使用指南](https://www.nasa.gov/nasa-brand-center/images-and-media/) 使用，游戏中修改光照和月相。
 - Kevin MacLeod (incompetech.com) 的 [Unlight](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Unlight.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，保留完整录音。海浪、机械、接点、脚步与叫声取自已署名的录音库。
+
+## Level 7 · 沉没
+
+[层级及实体出处](docs/层级考据.md) · [模型原始下载、面数和 SHA-256](public/deep/sources.json)
+
+- Kevin MacLeod (incompetech.com) 的 [Deep Noise](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deep%20Noise.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。完整原曲仅更改文件名。水声、呼吸、引擎、金属碰撞和追击声沿用上文的授权采样，按距离、深度和速度混音。
+- sciamop 的 [Goonch Catfishman](https://sketchfab.com/3d-models/goonch-catfishman-319bd7aaefc849119148e6bffeb455a3) 与 marvelmaster 的 [Old Fishing Spear](https://sketchfab.com/3d-models/old-fishing-spear-f016c0c0f5314847956cd31964c3f6e4)，均为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。游戏调整朝向、材质、动作和握持点，作为「小小」的形象改编。
+- MTSUichthyology 的 [Lamprey - Ichthyomyzon sp.](https://sketchfab.com/3d-models/lamprey-ichthyomyzon-sp-e4a0c1df4050428694b0cd0f35268d2e)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。以上三份 GLB 由 Objaverse 分发。游戏放大标本并改用湿润暗色表皮，沿脊轴驱动游动，表现「七层之物」露出的一段。
+- Tevy 的洞口、卷管器、礁石、蒸汽管、钢桶、潜水器和沉船船艏，均为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。各作品地址及解码前后摘要见模型表。客厅及航线复用本项目已署名的 Poly Haven 材质、家具、渔船、锚、书和提灯。

@@ -1,3 +1,4 @@
+import { deepHint } from './deep.js'
 import { islandHint } from './island.js'
 import { coastHint } from './coast.js'
 import { courtHint } from './court.js'
@@ -124,6 +125,7 @@ export function floorPlan(l) {
   }
 }
 export function sideHint(map, s) {
+  if (map.l.deep) return deepHint(s)
   if (map.l.island) return islandHint(s)
   if (map.l.coast) return coastHint(s)
   if (map.l.court) return courtHint(s)

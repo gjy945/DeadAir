@@ -247,5 +247,19 @@
     "file": "level-97.mp3",
     "renderedSha256": "fdec4dae22979b31a84f9626a50ccdac6048c56fae37bda7a5f80c54412f827d",
     "title": "Unlight"
+  },
+  "level-7": {
+    "author": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "page": "https://incompetech.com/music/royalty-free/licenses/",
+    "download": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deep%20Noise.mp3",
+    "sha256": "baabdaa380359995aec86d3b31ae884b73e83597f15d11da96c0dc9283d5f595",
+    "member": "Deep Noise.mp3",
+    "seconds": 152,
+    "offset": 0,
+    "gainDb": 0,
+    "file": "level-7.mp3",
+    "renderedSha256": "baabdaa380359995aec86d3b31ae884b73e83597f15d11da96c0dc9283d5f595",
+    "title": "Deep Noise"
   }
 }

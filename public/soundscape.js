@@ -1,3 +1,4 @@
+import {gap, stations, goalIndex} from './deep.js'
 import {posts,angle,radius,shoreAt,wrap,tower} from './island.js'
 import {shore,dist,aerial,bearing,sites} from './coast.js'
 import {phone,near as courtNear,closePane} from './court.js'
@@ -263,6 +264,31 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.deep) {
+      const q=state.s.deep,sub=p.baseY<-.47
+      const a=stations[goalIndex(p,state.s)]
+      const dark=p.baseY<=-4000,threat=dark?q.beast:q.tiny
+      const distance=gap(p,threat)
+      apply(this.surf,now,p.baseY>0?.057:sub?.092:.18,.14*Math.sin(t*.64),sub?133:630,.18)
+      if(p.baseY<=0 && !p.descent){
+        if(p.scooter && p.gait){
+          motor=p.gait===3?.21:.096
+          rpm=p.gait===3?391:232
+          spray=.062
+          hz=839
+        }
+        if(!p.scooter&&p.gait&&due('stroke',p.skiff?1.36:.89))
+          bus.play(p.skiff?'splash':'water',.26,.83,Math.sin(t*2.34)*.61,0,.59)
+        if(sub&&due('mask',p.air<270?1.85:4.36))bus.play('breath',p.air<270?.49:.23,.78)
+        if(p.crush>0&&due('pressure',1.4))bus.play('creak',.5,.59)
+        if(sub&&distance<105&&due('deepCry',threat.mode==='hunt'?3.4:8.72))
+          bus.play(dark?'growl9':'cry2',.84/(1+distance*.046),dark?.66:.83,pan(threat))
+        if(a&&gap(p,a)<54&&due('buoy',4.1))playAt(p.skiff?'record':'clank',a,1.02,.72)
+        for(const mate of state.players)
+          if(mate.id!==p.id&&mate.gait&&!mate.out&&!mate.down&&mate.baseY<=0&&gap(mate,p)<28&&due('fin'+mate.id,1.33))
+            playAt(mate.scooter?'hiss':'water',mate,.46,.79)
+      }
     }
     if (state.s.island) {
       const q = state.s.island

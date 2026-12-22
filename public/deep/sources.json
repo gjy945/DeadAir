@@ -1,0 +1,89 @@
+{
+  "cave-entrance.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/cave-entrance",
+    "original": "https://tevy.dev/models/cave-entrance/v1/lod0.glb",
+    "originalHash": "48d0621920ed08d9ee47aa74616563de66b9e26fe17700433b41ffb3ea9bad13",
+    "sha256": "24e62a65f7c47de7460916fe84d90d2bf7308a80fbf3dbd7c290810a4684d7a7",
+    "triangles": 15999
+  },
+  "hose-reel.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/hose-reel",
+    "original": "https://tevy.dev/models/hose-reel/v1/lod0.glb",
+    "originalHash": "cdccafa7d4e49f24b6a8efaccf3f778559703f27a159f88a5e12809dde6db560",
+    "sha256": "bd32e1d629f323588e8c17af5cfd57b5fcec71f364e4647e947eaf893187f7f0",
+    "triangles": 17330
+  },
+  "reef-rocks.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/reef-rocks",
+    "original": "https://tevy.dev/models/reef-rocks/v1/lod0.glb",
+    "originalHash": "25227159f61aef5399c413535a4c7f1343062d9da4cbcb1a651984b09ef9054b",
+    "sha256": "9e3eb3aeaf43233f92c921dc66b04c256d84940baa4b7b8750e1b6ec92363180",
+    "triangles": 12100
+  },
+  "steam-pipe-run.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/steam-pipe-run",
+    "original": "https://tevy.dev/models/steam-pipe-run/v1/lod0.glb",
+    "originalHash": "1d679e4951079c6395027733384ebad376104a223b4c60efb03ee1754e1d14ce",
+    "sha256": "ae9fceaecb5cf6c3f477f6e67542bea7f7a1c560e361d6eae6fb2f012222788c",
+    "triangles": 4032
+  },
+  "steel-drum-yellow.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/steel-drum-yellow",
+    "original": "https://tevy.dev/models/steel-drum-yellow/v1/lod0.glb",
+    "originalHash": "5e69fdeaa3c93422435a40dc0d7598af9bed5f6a23e11f866c15bdbb8b811609",
+    "sha256": "3992c3a59702315b3c0aa7494d65d2ec5cda1186b9dd9d78c080255ee704a91c",
+    "triangles": 5446
+  },
+  "submersible.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/submersible",
+    "original": "https://tevy.dev/models/submersible/v1/lod0.glb",
+    "originalHash": "d3bbfcb96c180fdf3832746d0e74bf8a8dda63d3244391112850ed6d1526bef4",
+    "sha256": "142c2c6be372a9422bd554953a07ba5ee9e07965ff6074c24b0737216f22204e",
+    "triangles": 8128
+  },
+  "shipwreck-bow.glb": {
+    "license": "CC0-1.0",
+    "source": "https://tevy.dev/models/shipwreck-bow",
+    "original": "https://tevy.dev/models/shipwreck-bow/v1/lod0.glb",
+    "originalHash": "4db9f5ca7e07ff8109298e003b15f41e16cbd528aeda6b09dbe51326f95754fc",
+    "sha256": "f5622c2ada4f1168d14fac7c02758d499d77f846432c89c2517163571e2a23de",
+    "triangles": 30056
+  },
+  "tiny.glb": {
+    "license": "CC BY 4.0",
+    "author": "sciamop (https://sketchfab.com/sciamop)",
+    "title": "Goonch Catfishman",
+    "source": "https://sketchfab.com/3d-models/goonch-catfishman-319bd7aaefc849119148e6bffeb455a3",
+    "original": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-044/319bd7aaefc849119148e6bffeb455a3.glb",
+    "originalHash": "5842dca91b5d8a6f0d37a5f867aaa3fa1e0cf0bdf57983300fafad37a2b4a7a6",
+    "sha256": "5842dca91b5d8a6f0d37a5f867aaa3fa1e0cf0bdf57983300fafad37a2b4a7a6",
+    "triangles": 338734
+  },
+  "lamprey.glb": {
+    "license": "CC BY 4.0",
+    "author": "MTSUichthyology (https://sketchfab.com/MTSUichthyology)",
+    "title": "Lamprey - Ichthyomyzon sp.",
+    "source": "https://sketchfab.com/3d-models/lamprey-ichthyomyzon-sp-e4a0c1df4050428694b0cd0f35268d2e",
+    "original": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-000/e4a0c1df4050428694b0cd0f35268d2e.glb",
+    "originalHash": "b67e0fc1cfd6d74597aca08975631d26e10a5ee7b4ade1ff68d0fe8e25f92fb3",
+    "sha256": "e570e17c2e4035f1116976ee79053b74f80223551fc1259570ec788b28623448",
+    "triangles": 600000,
+    "conversion": "Replaced deprecated specular-glossiness material with metallic-roughness. Original scan texture, UVs and binary data retained."
+  },
+  "spear.glb": {
+    "license": "CC BY 4.0",
+    "author": "marvelmaster (https://sketchfab.com/marvelmaster)",
+    "title": "Old Fishing Spear",
+    "source": "https://sketchfab.com/3d-models/old-fishing-spear-f016c0c0f5314847956cd31964c3f6e4",
+    "original": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-067/f016c0c0f5314847956cd31964c3f6e4.glb",
+    "originalHash": "a2485a120b25b30899ca8f48066f3f91f024e2b1a5f5d9178eeb3766f142b810",
+    "sha256": "a2485a120b25b30899ca8f48066f3f91f024e2b1a5f5d9178eeb3766f142b810",
+    "triangles": 872
+  }
+}

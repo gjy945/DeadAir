@@ -65,6 +65,40 @@ ${fieldMist}
 // Clip the view ray to the rotating wedge before integrating extinction. A nearby
 // stone, a hand or a figure terminates the sample interval at the visible surface.
 uniform vec4 lighthouse;
+uniform int ocean;
+vec3 underwater(vec3 pos,vec3 image){
+  vec3 ray=mat3(lensToWorld)*normalize(pos);
+  vec3 eye=lensToWorld[3].xyz;
+  float d=length(pos);
+  float deep=smoothstep(60.,3960.,-eye.y);
+  float stepLen=min(85.,d)/18.;
+  float veil=0.;
+  float j=jitter(gl_FragCoord.xy);
+  for(int i=0;i<18;i++){
+    float at=(float(i)+j)*stepLen;
+    vec3 q=eye+at*ray;
+    vec2 uv=q.xz+q.y*vec2(.34,-.18)+clock*vec2(.29,.18);
+    vec2 f=uv*.31+sin(uv.yx*.093+clock*.113);
+    float density=.5+.5*cos(f.x+1.57*sin(f.y*.8));
+    float caustic=pow(density,6.)*(.54+.46*cos(f.y));
+    veil+=stepLen*(.008+caustic*.023)*exp(-at*.014);
+  }
+  vec3 haze=mix(vec3(.126,.39,.426),vec3(.045,.153,.193),deep);
+  float up=.69+max(0.,ray.y)*.86;
+  return mix(image,haze*up,1.-exp(-veil*1.56))
+     +vec3(.16,.32,.36)*pow(max(dot(ray,normalize(vec3(.34,1.,-.18))),0.),4.)*(1.-deep)*veil;
+}
+vec3 ceilingMist(vec3 pos,vec3 image){
+  vec3 ray=mat3(lensToWorld)*normalize(pos);
+  float depth=min(580.,length(pos));
+  float mist=0.;
+  for(int i=0;i<17;i++){
+    vec3 q=lensToWorld[3].xyz+ray*depth*(float(i)+jitter(gl_FragCoord.xy))/17.;
+    float fold=sin(q.x*.087+clock*.22+cos(q.z*.19))+.51*sin(q.z*.31+q.x*.24+clock*.19);
+    mist+=exp(-abs(q.y-1.36-.31*fold)*1.76)*(.013+.006*fold);
+  }
+  return mix(image,vec3(.284,.435,.466),1.-exp(-depth*(mist/17.+.0042)));
+}
 void clipLight(inout vec2 span,float offset,float rate){
   if(rate>.000001)span.x=max(span.x,-offset/rate);
   else if(rate<-.000001)span.y=min(span.y,-offset/rate);
@@ -327,7 +361,9 @@ void main(){
     value+=clamp(detail,-.084,.084)*(lobby?.17:.21);
   }
   value=contact(uv,value);
-  if(lighthouse.w>0.)value=saltMist(reconstruct(uv),value);
+  if(ocean==1)value=underwater(reconstruct(uv),value);
+  else if(ocean==2)value=ceilingMist(reconstruct(uv),value);
+  else if(lighthouse.w>0.)value=saltMist(reconstruct(uv),value);
   else if(alpine)value=spindrift(reconstruct(uv),value);
   else if(sandAir)value=blowingSand(reconstruct(uv),value);
   else if(sunlitDust)value=terminalLight(reconstruct(uv),value);
@@ -451,6 +487,7 @@ export class Optics {
     const u = (this.u = {
       valley: { value: false },
       meadow: { value: false },
+      ocean: { value: 0 },
       lighthouse: { value: new T.Vector4(0,0,0,0) },
       sunlitDust: { value: false },
       alpine: { value: false },
@@ -574,7 +611,8 @@ export class Optics {
     }
     if (scene.userData.lighthouse) u.lighthouse.value.copy(scene.userData.lighthouse)
     else u.lighthouse.value.w = 0
-    if (u.lighthouse.value.w || u.sunlitDust.value || u.alpine.value || u.sandAir.value || u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
+    u.ocean.value = scene.userData.ocean || 0
+    if (u.ocean.value || u.lighthouse.value.w || u.sunlitDust.value || u.alpine.value || u.sandAir.value || u.meadow.value || u.valley.value || u.stairwell.value) u.lensToWorld.value.copy(cam.matrixWorld)
     if (u.tape.value && !motion.dark) {
       const dt = t - this.lastMeter
       u.elapsed.value = dt >= 0 && dt < 0.5 && opt.flicker !== false ? dt : 8

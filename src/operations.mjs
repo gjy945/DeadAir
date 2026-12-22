@@ -1,3 +1,4 @@
+import { deepPoint } from './deep.mjs'
 import { islandPoint } from './island.mjs'
 import { coastPoint } from './coast.mjs'
 import { courtPoint } from './court.mjs'
@@ -307,6 +308,7 @@ export function restore(game, v) {
   game.sleep = 10
 }
 export function safePoint(game) {
+  if(game.state.deep) return deepPoint(game)
   if (game.state.island) return islandPoint(game)
   if (game.state.coast) return coastPoint(game)
   if (game.state.court) return courtPoint(game)

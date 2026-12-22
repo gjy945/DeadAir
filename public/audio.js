@@ -493,12 +493,13 @@ export class Sound {
         0.7,
         state.s.rattle.tv ? 0.93 : 1.75,
       )
-    if (travel === 0 || !p.gait || p.lift || p.hidden != null) this.stopShoes()
-    if (this.footing.sample(p, t, travel)) {
+    const swimming = map.l?.deep && (p.baseY <= 0 || p.descent > 0)
+    if (swimming || travel === 0 || !p.gait || p.lift || p.hidden != null) this.stopShoes()
+    if (!swimming && this.footing.sample(p, t, travel)) {
       const vol = [0, 0.12, 0.33, 0.56][p.gait]
       this.stopShoes()
       this.shoe = this.play(
-        map.l.island ? (p.baseY < 0.25 ? 'waterFoot' : 'grit') : map.l.coast ? (p.z < shore(p.x)+2 ? 'waterFoot' : 'grit') : (map.l.summit || map.l.desert) && !map.shaft && !(map.l.summit && onBridge(p)) ? 'grit' : (map.shaft || map.l.summit || map.l.aerie)
+        map.l?.deep ? 'waterFoot' : map.l.island ? (p.baseY < 0.25 ? 'waterFoot' : 'grit') : map.l.coast ? (p.z < shore(p.x)+2 ? 'waterFoot' : 'grit') : (map.l.summit || map.l.desert) && !map.shaft && !(map.l.summit && onBridge(p)) ? 'grit' : (map.shaft || map.l.summit || map.l.aerie)
           ? 'woodFoot'
           : map.episode === 10 && p.baseY > 0
             ? 'clank'
@@ -519,9 +520,9 @@ export class Sound {
       )
     }
     for (const q of state.players)
-      if (q.id !== p.id && this.footing.sample(q, t))
+      if (q.id !== p.id && !(map.l?.deep && (q.baseY <= 0 || q.descent > 0)) && this.footing.sample(q, t))
         playAt(
-          (map.shaft || map.l?.aerie) ? 'woodFoot' : map.episode === 10 && q.baseY > 0 ? 'clank' : map.l.island ? (q.baseY < 0.25 ? 'waterFoot' : 'grit') : map.l.coast ? (q.z < shore(q.x)+2 ? 'waterFoot' : 'grit') : map.idx === 2 ? 'waterFoot' : 'boots',
+          (map.shaft || map.l?.aerie) ? 'woodFoot' : map.episode === 10 && q.baseY > 0 ? 'clank' : map.l?.deep ? 'waterFoot' : map.l.island ? (q.baseY < 0.25 ? 'waterFoot' : 'grit') : map.l.coast ? (q.z < shore(q.x)+2 ? 'waterFoot' : 'grit') : map.idx === 2 ? 'waterFoot' : 'boots',
           q,
           [0, 0.075, 0.24, 0.39][q.gait],
           0.87,

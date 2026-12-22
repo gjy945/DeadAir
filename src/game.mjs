@@ -1,3 +1,4 @@
+import { deepTick,deepPulse,useDeep,resetDiver } from './deep.mjs'
 import { islandTick, useIsland } from './island.mjs'
 import { coastTick, useCoast } from './coast.mjs'
 import { courtTick, useCourt } from './court.mjs'
@@ -181,6 +182,7 @@ export class Game {
     delete p.action
     delete p.scopeUntil
     delete p.undertow
+    for(const k of ['air','tar','skiff','scooter','descent','crush','ropeX','ropeZ'])delete p[k]
     delete p.pinned
     delete p.grasp
     delete p.daze
@@ -199,6 +201,7 @@ export class Game {
     delete p.gesture
     const pos = (ready && p.safe) || safePoint(this)
     // 同一检查点交错站位，留出摄像机和背包之间的空隙。靠墙或狭窄处逐一检查碰撞。
+    if (this.map.l.deep) resetDiver(p,pos)
     const slot = this.players.indexOf(p)
     const positions = [
       [-0.13, 0],
@@ -360,12 +363,13 @@ export class Game {
       p.keys = {
         fwd: clamp(m.fwd || 0, -1, 1),
         side: clamp(m.side || 0, -1, 1),
+        rise: !!m.rise,
         low: !!m.low,
         run: !!m.run,
         focus: !!m.focus,
         lean: clamp(m.lean || 0, -1, 1),
       }
-      if (!p.vy && !p.lift) p.low = p.keys.low
+      if (!p.vy && !p.lift) p.low = p.keys.low && !(this.map.l.deep && p.baseY<=0)
       p.yaw = clamp(m.yaw || 0, -1e6, 1e6)
       p.pitch = clamp(m.pitch || 0, -1.48, 1.48)
       if (Number.isSafeInteger(m.inputId)) p.inputId = m.inputId
@@ -393,6 +397,11 @@ export class Game {
       if (m.type === 'pulse') return demist(this, p)
       if (m.type === 'use' && focus?.o?.kind === 'drive') return driveUse(this, p)
       return
+    }
+    if (this.map.l.deep) {
+      if (m.type === 'pulse') return deepPulse(this,p)
+      if (m.type === 'use') return focus?.o && useDeep(this,p,focus.o)
+      if (m.type === 'solve') return
     }
     if (this.map.l.island && (m.type === 'use' || m.type === 'solve')) {
       if (m.type === 'use' && focus?.o) return useIsland(this, p, focus.o)
@@ -727,7 +736,8 @@ export class Game {
     const s = this.state
     if (!this.solo && this.players.every((q) => q.out)) return this.finishFloor()
     this.wipeAt = 0
-    if (this.map.l.island) islandTick(this, dt)
+    if (this.map.l.deep) deepTick(this,dt)
+    else if (this.map.l.island) islandTick(this, dt)
     else if (this.map.l.coast) coastTick(this, dt)
     else if (this.map.l.court) courtTick(this, dt)
     else if (this.map.l.aerie) aerieTick(this, dt)
@@ -746,7 +756,7 @@ export class Game {
     if (this.idx === 2) pump(this.map, s, this.time)
     s.signal = Math.max(0, s.signal - dt)
     s.blackout = Math.max(0, s.blackout - dt)
-    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland && !this.map.l.town && !this.map.l.city && !this.map.l.airport && !this.map.l.desert && !this.map.l.summit && !this.map.l.aerie && !this.map.l.island && !this.map.l.coast && !this.map.l.court)
+    if (this.map.l.type === 'shift' && !this.map.l.highway && !this.map.l.farmland && !this.map.l.town && !this.map.l.city && !this.map.l.airport && !this.map.l.desert && !this.map.l.summit && !this.map.l.aerie && !this.map.l.deep && !this.map.l.island && !this.map.l.coast && !this.map.l.court)
       tickShift(this, dt)
     else if ((this.idx === 1 || this.idx === 7) && this.time > 20 && this.time % 137 < dt) {
       s.blackout = 6
@@ -779,7 +789,7 @@ export class Game {
       if (p.out) continue
       p.credit = Math.min(0.22, p.credit + dt)
       if (!p.frameMove || this.time - p.last > 0.45) move(this.map, p, p.keys, dt)
-      if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie || this.map.l.island || this.map.l.coast || this.map.l.court) continue
+      if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie || this.map.l.deep || this.map.l.island || this.map.l.coast || this.map.l.court) continue
       crossGate(this, p)
       readStation(this, p)
       nightPlayer(this, p, dt)
@@ -790,7 +800,7 @@ export class Game {
       }
       environment(this, p, dt)
     }
-    if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie || this.map.l.island || this.map.l.coast || this.map.l.court) return
+    if (this.map.l.highway || this.map.l.farmland || this.map.l.town || this.map.l.city || this.map.l.airport || this.map.l.desert || this.map.l.summit || this.map.l.aerie || this.map.l.deep || this.map.l.island || this.map.l.coast || this.map.l.court) return
     escapeTick(this, dt)
     if (s.waiting) advance(this)
     if (!signals(this)) return

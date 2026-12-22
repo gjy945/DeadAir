@@ -392,7 +392,8 @@ export function technician(scene, name, id, cast, glow, local = false) {
     fall += (Number(!!p.down) - fall) * follow
     pace += (Math.min(1, (d * k) / Math.max(0.001, dt * 1.57)) - pace) * follow
     phase += Math.min(0.3, d * k) * (p.gait === 3 ? 3.32 : 4.45)
-    const moving = pace * (1 - fall),
+    const water = p.skiff || p.scooter || (p.descent != null && p.baseY <= 0)
+    const moving = water ? 0 : pace * (1 - fall),
       step = Math.sin(phase) * moving,
       pitch = p.pitch || 0
     pivot.position.set(
@@ -400,6 +401,8 @@ export function technician(scene, name, id, cast, glow, local = false) {
       0.24 * fall - 0.294 * low - 0.013 + 0.022 * Math.abs(step) + 0.004 * Math.sin(t * 3 + id),
       local ? -0.32 - 0.05 * low : 0,
     )
+    shadow.visible = !water
+    pivot.rotation.x = 0
     shadow.position.z = pivot.position.z
     pivot.rotation.z = fall * 1.54
     restore()
@@ -416,6 +419,32 @@ export function technician(scene, name, id, cast, glow, local = false) {
       bend(ankles[i], -0.7 * low - 0.62 * knee)
       bend(arms[i], i && (hold || reach) ? -0.6 * Number(hold) - 0.8 * reach : -0.42 * swing)
       bend(elbows[i], i && hold ? -0.93 - pitch * 0.6 : -0.23 - 0.25 * moving)
+    }
+    if (water && !p.down) {
+      const stroke = p.gait ? Math.sin(t * 4.6) : 0
+      restore()
+      if (p.skiff) {
+        pivot.position.y = .59 + .055 * Math.sin(t * 1.47 + id - 1)
+        bend(spine,.11 + .17 * stroke)
+        bend(head,-.5 * pitch)
+      } else {
+        const tilt = (local ? .62 : 1.02) - pitch * .51
+        pivot.rotation.x = tilt
+        pivot.position.y = 1.46 * (1 - Math.cos(tilt))
+        pivot.position.z -= 1.46 * Math.sin(tilt)
+        bend(head,-.54 - .32 * pitch)
+        bend(spine,-.21)
+      }
+      for(let i=0;i<2;i++){
+        const side = i ? -1 : 1
+        const kick = side * stroke
+        bend(thighs[i],p.skiff ? -1.43 : -.16 + kick * .32)
+        bend(shins[i],p.skiff ? 1.36 : .32 - kick * .26)
+        bend(ankles[i],p.skiff ? 0 : .62)
+        bend(arms[i],(p.skiff ? -.85 + stroke * .44 : -1.68 - kick * .19) - .54 * reach)
+        bend(arms[i],side * (p.skiff ? .39 : .21),1)
+        bend(elbows[i],p.skiff ? -.63 + stroke * .23 : -.34)
+      }
     }
     const riding = p.airRide
     const grip = riding?.type === 'climb' || riding?.type === 'traverse'

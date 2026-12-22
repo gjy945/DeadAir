@@ -69,7 +69,7 @@ export function firstPerson(scene, tex, shadow, lantern, cast) {
     rig.position.copy(cam.position)
     rig.quaternion.copy(cam.quaternion)
     moving += ((options.motion && !p.lift && p.gait ? 1 : 0) - moving) * (1 - Math.exp(-dt * 9))
-    phase += dt * (p.gait === 3 ? 11 : 7)
+    phase += dt * (p.skiff ? 4.6 : p.scooter ? 2.8 : p.gait === 3 ? 11 : 7)
     const swing = Math.sin(phase) * moving
     const low = Math.max(0, -p.pitch - 0.54)
     const h = kind ? 0.166 : 0.374
