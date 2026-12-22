@@ -20,6 +20,7 @@ import {
   lampY,
   tower,
 } from './island.js'
+import { patchSize, shorePatch, growth } from './island-flora.js'
 import { firmament, headland, ocean } from './island-water.js'
 
 const rubble = 'jungle-temple-ruin-rubble-pile'
@@ -35,8 +36,10 @@ for (const [dir, ids] of Object.entries({
   desert: 'roof-prism-binoculars radio-mast-camp camera-tripod pine-supply-crate-broken coiled-rope',
   models:
     'vintage_radio_transceiver cassette_player utility_box_01 power_box_01 old_military_compressor portable_generator metal_toolbox',
-  coast: 'coiled-guitar-cable storm-lantern rowboat rock-outcrop fishing-landing-net',
-  field: 'meadow-grass-patch-far common-reed-far frontier-stone-well',
+  coast:
+    'coiled-guitar-cable storm-lantern rowboat rock-outcrop fishing-landing-net bracken-fern reef-rock-small',
+  field:
+    'common-reed meadow-grass-patch hazel-shrub-far meadow-grass-patch-far common-reed-far frontier-stone-well',
   town: 'wildflower-patch',
   court: 'oak-trestle-table white-light-switch',
 }))
@@ -86,6 +89,7 @@ export class IslandView extends TerrainView {
     headland(this)
     ocean(this)
     this.rocks()
+    this.understory()
     this.landmarks()
     this.cable()
     this.equipment()
@@ -105,6 +109,11 @@ export class IslandView extends TerrainView {
     const scatter = (id, x, z, k, r, dy = 0, h = k, d = k) => {
       const key = id + ':' + Math.floor(x / 122) + ',' + Math.floor(z / 122)
       if (!groups.has(key)) groups.set(key, { id, poses: [] })
+      if (id === 'common-reed-far' && posts.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 5.2 ** 2)) {
+        h *= 0.37
+        k *= 0.52
+        d *= 0.52
+      }
       dummy.position.set(x, elevation(x, z) + dy, z)
       dummy.rotation.y = r
       dummy.scale.set(k, h, d)
@@ -155,7 +164,8 @@ export class IslandView extends TerrainView {
             0.67,
             1.36,
           )
-        if (rand() < 0.81) scatter('mossy-rocks', x + w.nx * 0.29, z + w.nz * 0.29, 1.5 + rand(), w.rot, -0.14)
+        if (rand() < 0.81)
+          scatter('mossy-rocks', x + w.nx * 0.29, z + w.nz * 0.29, 1.5 + rand(), w.rot, -0.14)
         if (rand() < 0.94)
           scatter(
             'hanging-moss-long',
@@ -207,7 +217,8 @@ export class IslandView extends TerrainView {
           if (rand() < 0.033) scatter('mossy-rocks', x, z, 0.53 + rand() * 1.52, rand() * TAU, -0.12)
           else if (rand() < 0.52)
             scatter('common-reed-far', x, z, rand() + 0.38, rand() * TAU, -0.06, 0.15 + rand() * 0.43)
-          else scatter('meadow-grass-patch-far', x, z, rand() + 0.5, rand() * TAU, -0.046, 0.59 + rand() * 0.65)
+          else
+            scatter('meadow-grass-patch-far', x, z, rand() + 0.5, rand() * TAU, -0.046, 0.59 + rand() * 0.65)
         }
       }
     for (let i = 0; i < 93; i++) {
@@ -229,6 +240,30 @@ export class IslandView extends TerrainView {
         z = C + r * Math.cos(a)
       scatter('mossy-rocks', x, z, 1 + rand() * 5, rand() * TAU, -0.38)
     }
+    // Exposed outcrops support wind-stunted scrub. Keep the cable and apparatus visible.
+    for (let i = 0; i < 8300; i++) {
+      const a = rand() * TAU,
+        r = i < 800 ? 14 + Math.sqrt(rand()) * 107 : 20 + Math.sqrt(rand()) * 618
+      const x = C + r * Math.sin(a),
+        z = C + r * Math.cos(a)
+      if (
+        elevation(x, z) < 1 ||
+        this.pathAt(x, z) > 0.17 ||
+        growth(x, z) < 0.47 ||
+        posts.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 26)
+      )
+        continue
+      const k = 0.47 + rand() * 0.98
+      if (rand() < 0.16) scatter('hazel-shrub-far', x, z, k * 0.42, a, -0.17, 0.12 + k * 0.18)
+      if (r < 113 && rand() < 0.3) scatter('mossy-rocks', x, z, k * 2.13, a, -0.19, k * 2.43)
+      for (let j = 0; j < 7; j++) {
+        const u = x + rand() * 5 - 2.5,
+          v = z + rand() * 3 - 1.5
+        if (this.pathAt(u, v) < 0.52)
+          scatter('meadow-grass-patch-far', u, v, k * 1.5, rand() * TAU, -0.07, k * (0.34 + rand() * 0.52))
+      }
+    }
+    this.reeds = []
     for (const { id, poses } of groups.values()) {
       const gl = this.assets[id]
       gl.updateMatrixWorld(true)
@@ -236,10 +271,123 @@ export class IslandView extends TerrainView {
         if (!o.isMesh) return
         const mesh = new T.InstancedMesh(o.geometry, o.material, poses.length)
         poses.forEach((m, i) => mesh.setMatrixAt(i, new T.Matrix4().multiplyMatrices(m, o.matrixWorld)))
-        mesh.castShadow = mesh.receiveShadow = true
         mesh.computeBoundingSphere()
+        if (id === 'common-reed-far') {
+          const { center, radius } = mesh.boundingSphere
+          this.reeds.push({ mesh, poses, base: o.matrixWorld, center, radius })
+          mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+        }
+        mesh.castShadow = mesh.receiveShadow = true
         this.root.add(mesh)
       })
+    }
+  }
+  understory() {
+    const patches = new Map(),
+      batches = []
+    const dummy = new T.Object3D()
+    const reach = 21
+    // Blend the coarse reed patches into the full-detail stems in a world-space ring.
+    const reeds = this.assets['common-reed']
+    reeds.updateMatrixWorld(true)
+    const stems = []
+    const count = this.reeds.reduce((n, g) => n + g.poses.length, 0)
+    reeds.traverse((o) => {
+      if (!o.isMesh) return
+      const mesh = new T.InstancedMesh(o.geometry, o.material, count)
+      mesh.count = 0
+      mesh.castShadow = mesh.receiveShadow = true
+      mesh.name = 'island-reeds-near'
+      mesh.boundingSphere = new T.Sphere(new T.Vector3(), 49)
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      this.root.add(mesh)
+      stems.push({ mesh, base: o.matrixWorld })
+    })
+    const m = new T.Matrix4(),
+      scale = new T.Vector3()
+    const updateReeds = (p) => {
+      for (const { mesh } of stems) {
+        mesh.count = 0
+        mesh.boundingSphere.center.set(p.x, elevation(p.x, p.z), p.z)
+      }
+      for (const group of this.reeds) {
+        const { mesh, poses, base, center, radius } = group
+        const near = (center.x - p.x) ** 2 + (center.z - p.z) ** 2 < (radius + 39) ** 2
+        if (!near && !group.active) continue
+        group.active = near
+        mesh.count = 0
+        for (const pose of poses) {
+          const { elements: e } = pose
+          const mix = 1 - T.MathUtils.smoothstep((p.x - e[12]) ** 2 + (p.z - e[14]) ** 2, 24 ** 2, 38 ** 2)
+          if (mix < 1) {
+            m.copy(pose)
+              .scale(scale.set(1, 1 - mix, 1))
+              .multiply(base)
+            mesh.setMatrixAt(mesh.count++, m)
+          }
+          if (mix > 0)
+            for (const stem of stems) {
+              m.copy(pose)
+                .scale(scale.set(0.97, mix, 0.97))
+                .multiply(stem.base)
+              stem.mesh.setMatrixAt(stem.mesh.count++, m)
+            }
+        }
+        mesh.instanceMatrix.needsUpdate = true
+      }
+      for (const { mesh } of stems) mesh.instanceMatrix.needsUpdate = true
+    }
+    for (const id of ['reef-rock-small', 'bracken-fern', 'meadow-grass-patch', 'meadow-grass-patch-far']) {
+      const asset = this.assets[id]
+      asset.updateMatrixWorld(true)
+      asset.traverse((o) => {
+        if (!o.isMesh) return
+        // Max 11 x 11 tiles at 26 samples per tile. No GL allocations on movement.
+        const batch = new T.InstancedMesh(o.geometry, o.material, 11 * 11 * 26)
+        batch.castShadow = batch.receiveShadow = true
+        batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+        batch.count = 0
+        batch.name = 'island-brush-' + id
+        batch.boundingSphere = new T.Sphere(new T.Vector3(), 28)
+        this.root.add(batch)
+        batches.push({ id, batch, base: o.matrixWorld })
+      })
+    }
+    let lastX = Infinity,
+      lastZ = Infinity
+    this.brush = (p) => {
+      if (Math.abs(p.x - lastX) + Math.abs(p.z - lastZ) < 0.14) return
+      lastX = p.x
+      lastZ = p.z
+      updateReeds(p)
+      const cx = Math.floor(p.x / patchSize),
+        cz = Math.floor(p.z / patchSize)
+      for (const [key, patch] of patches)
+        if (Math.abs(patch.i - cx) > 5 || Math.abs(patch.j - cz) > 5) patches.delete(key)
+      for (const { batch } of batches) {
+        batch.count = 0
+        batch.boundingSphere.center.set(p.x, elevation(p.x, p.z), p.z)
+      }
+      for (let i = cx - 5; i <= cx + 5; i++)
+        for (let j = cz - 5; j <= cz + 5; j++) {
+          const key = i * 4096 + j
+          if (!patches.has(key)) patches.set(key, { i, j, plants: shorePatch(i, j, this.pathAt) })
+          for (const a of patches.get(key).plants) {
+            const d2 = (p.x - a.x) ** 2 + (p.z - a.z) ** 2
+            if (d2 >= reach * reach) continue
+            const fade = 1 - T.MathUtils.smoothstep(d2, 12 ** 2, reach ** 2)
+            for (const { batch, id, base } of batches) {
+              if (a.id !== id) continue
+              dummy.position.set(a.x, a.y, a.z)
+              dummy.rotation.y = a.angle
+              const spread = a.scale * Math.min(1, fade * 3)
+              dummy.scale.set(spread, a.h * fade, spread)
+              dummy.updateMatrix()
+              batch.setMatrixAt(batch.count++, dummy.matrix.multiply(base))
+            }
+          }
+        }
+      for (const { batch } of batches) batch.instanceMatrix.needsUpdate = true
     }
   }
   cable() {
@@ -290,6 +438,22 @@ export class IslandView extends TerrainView {
       const rock = this.put(rubble, C + r * Math.cos(a), 8.39, C + r * Math.sin(a), a, 2.31, 1.4 + (i % 4))
       this.ruins.add(rock)
     }
+    // Footings are inside the existing tower collision boundary and sink with it.
+    for (let i = 0; i < 24; i++) {
+      const a = i * 2.399963,
+        r = 8.65 + 0.87 * Math.sin(i * 3.17)
+      const rock = this.put(
+        'rock-outcrop',
+        C + r * Math.cos(a),
+        tower.baseY - 0.69,
+        C + r * Math.sin(a),
+        -a,
+        0.73,
+        0.65 + 0.36 * Math.sin(i * 0.39),
+        0.81,
+      )
+      this.tower.attach(rock)
+    }
     const ship = this.put('galleon', C - 7, -9.2, C + 671, -1.2, 1.33)
     ship.rotation.order = 'YXZ'
     ship.rotation.z = 0.29
@@ -302,7 +466,7 @@ export class IslandView extends TerrainView {
       contactShade(this.root, t.x, t.baseY + 0.03, t.z, 2, 1.44, 0.62, t.rot, true)
     }
     this.wear(ship, 0.69)
-    this.wear(this.tower, 0.37)
+    this.wear(this.tower, 0.54)
     const a = posts[13]
     for (let side of [-1, 1])
       this.put(rubble, a.x + side * 4.31, a.baseY - 0.38, a.z, side * 0.32, 1.59, 2.61, 1.96)
@@ -337,7 +501,11 @@ export class IslandView extends TerrainView {
  vec3 rust=texture2D(stain,stoneuv).rgb;
  float run=texture2D(stain,stoneuv*vec2(.73,.13)).r;
  float wear=clamp(erosion*(1.15-.93*run)+.45*(1.-smoothstep(0.,7.,seaside.y)),.08,.88);
- diffuseColor.rgb*=mix(vec3(1.),vec3(.16)+rust*1.45,wear);
+ float splash=1.-smoothstep(8.,17.,seaside.y+rust.g*5.+run*7.);
+ float salt=texture2D(stain,stoneuv*vec2(.21,.11)).g;
+ float joints=smoothstep(.095,.37,run+salt*.29+rust.g*.2);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.13)+rust*1.42,wear)*mix(.68,1.37,joints)*(1.-.47*splash);
+
  `,
           )
       }
@@ -371,8 +539,19 @@ export class IslandView extends TerrainView {
       this.root.add(bulb)
       return bulb
     }
-    this.lights = Array.from({ length: 3 }, () => {
+    this.lights = Array.from({ length: 3 }, (_, index) => {
       const l = new T.PointLight(0xffb269, 0, 12, 2)
+      if (index === 0) {
+        l.castShadow = true
+        l.shadow.mapSize.set(1024, 1024)
+        l.shadow.camera.near = 0.065
+        l.shadow.camera.far = l.distance
+        l.shadow.camera.updateProjectionMatrix()
+        l.shadow.normalBias = 0.013
+        l.shadow.bias = -0.00024
+        l.shadow.radius = 1.65
+        l.shadow.autoUpdate = false
+      }
       this.root.add(l)
       return l
     })
@@ -405,7 +584,7 @@ export class IslandView extends TerrainView {
       [-8, -4, 0.65],
     ]) {
       this.prop('mossy-rocks', start, h, -0.1, x, z, x)
-      this.prop('common-reed-far', start, 0.92, 0, x + 0.8, z + 0.7, x * 0.32)
+      this.prop('common-reed', start, 0.92, 0, x + 0.8, z + 0.7, x * 0.32)
     }
     this.prop('wooden-barrel', start, 1.1, -0.03, 3.1, 0.3, 0.51)
     this.prop('wooden-barrel', start, 0.86, -0.04, 3.53, -0.39, 0.73)
@@ -520,10 +699,16 @@ export class IslandView extends TerrainView {
       }
       if (o.n < 13) contactShade(this.root, o.x, o.baseY + 0.031, o.z, 1.78, 1.45, 0.61, r, true)
     }
+    for (const id of ['wooden-barrel', 'pine-supply-crate-broken', 'oak-trestle-table'])
+      this.wear(this.assets[id], 0.27)
     const a = posts[6]
     this.signal = bulb(a, 2, 0.165)
     this.sos = bulb({ x: C + 9, z: C + 676, baseY: 0 }, 23, 1.3)
     this.prop('camera-tripod', a, 1.94)
+  }
+  dispose() {
+    this.lights?.[0].shadow.dispose()
+    super.dispose()
   }
   frame(p, s, t, dt = 1 / 30) {
     if (!this.shadow) return
@@ -536,13 +721,14 @@ export class IslandView extends TerrainView {
     }
     Object.assign(sm, { enabled: true, type: T.PCFShadowMap, autoUpdate: false, needsUpdate: true })
     this.clock.value = q.time
+    this.brush(p)
     key.target.position.set(p.x, p.baseY, p.z)
     key.position.copy(key.target.position).addScaledVector(this.sun, 217)
     key.color.setHex(0xbbd5f2)
-    key.intensity = 1.83
+    key.intensity = 1.68
     fill.color.setHex(0xc4d5ec)
     fill.groundColor.setHex(0x7d8072)
-    fill.intensity = 0.31
+    fill.intensity = 0.36
     rim.color.setHex(0xb9cde6)
     rim.intensity = 0.075
     this.reflect = radius(p.x, p.z) > 478
@@ -569,6 +755,9 @@ export class IslandView extends TerrainView {
     for (let i = 0; i < 3; i++) {
       const light = this.lights[i],
         b = near[i]
+      if (i === 0) {
+        light.shadow.needsUpdate = length(p, b.position) < 16 || !light.shadow.map
+      }
       light.position.copy(b.position)
       light.position.y += 0.27
       light.position.x -= 0.31

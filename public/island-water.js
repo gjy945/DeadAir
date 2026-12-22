@@ -18,8 +18,11 @@ export function firmament(v, night, lroc) {
  void main(){
  vec3 n=normalize(ray);
  float h=max(n.y,0.),a=distance(sun,n);
- vec3 blue=vec3(.29,.366,.411)*exp(-h*5.8)+vec3(.021,.038,.072);
- blue+=vec3(.157,.201,.225)*exp(-a*5.3)+vec3(.163,.18,.18)*exp(-abs(a-.086)*26.);
+ vec3 blue=vec3(.225,.313,.39)*exp(-h*6.9)+vec3(.017,.032,.064);
+ // No clouds or stars here. Forward scattering is strongest on the lit limb.
+ vec3 lunarGlow=normalize(sun+vec3(-.046,-.047,-.018));
+ float arc=distance(lunarGlow,n);
+ blue+=vec3(.23,.275,.29)*exp(-arc*4.2)+vec3(.32,.34,.31)*exp(-arc*14.);
  if(a<.087){
  vec3 u=normalize(cross(sun,vec3(0.,1.,0.)));
  vec2 xy=vec2(dot(n,u),dot(n,cross(u,sun)))/.087;
@@ -27,7 +30,7 @@ export function firmament(v, night, lroc) {
  float phase=smoothstep(-.05,.21,dot(sphere,normalize(vec3(-.79,-.35,-.63))));
  vec2 uv=vec2(.5+atan(sphere.x,sphere.z)*.159155,.5+asin(sphere.y)*.31831);
  float stone=texture2D(lroc,uv).r;
- vec3 disk=vec3(.116,.168,.221)+(.064+phase*1.02)*pow(stone,.92)*vec3(.99,.969,.871);
+ vec3 disk=blue*.74+(.084+phase*1.14)*pow(stone,1.26)*vec3(.99,.969,.871);
  blue=mix(disk,blue,smoothstep(.085,.087,a));
  }
  gl_FragColor=vec4(blue,1.);
@@ -74,25 +77,33 @@ export function headland(v) {
  vec2 a=rocky.xz*.49,b=rocky.xz*.65,c=rocky.xz*.34,d=rocky.xz*.19;
  float broad=texture2D(mudColor,d*.071).r;
  float noise=texture2D(mossARM,d*.149).r;
+ float clump=texture2D(mossColor,a*.125).g;
+ float bed=smoothstep(.036,.208,texture2D(mudColor,b*.27).r);
+ float pore=texture2D(mossARM,c*.74).r;
  float stone=1.-smoothstep(.23,2.9,rocky.y+.64*noise-.51*broad);
  float bank=smoothstep(.51,1.12,road.x+noise*.23+broad*.38);
- float peat=smoothstep(.14,.47,broad)*(1.-bank);
+ float peat=smoothstep(.072,.245,broad+.31*clump)*(1.-bank);
  vec4 w=vec4((1.-bank-peat)*(1.-stone),stone,bank*(1.-stone),peat*(1.-stone));
  vec3 base=texture2D(map,a).rgb*w.x+texture2D(shaleColor,b).rgb*w.y+texture2D(mudColor,c).rgb*w.z+texture2D(mossColor,d).rgb*w.w;
  vec3 arm=texture2D(roughnessMap,a).rgb*w.x+texture2D(shaleARM,b).rgb*w.y+texture2D(mudARM,c).rgb*w.z+texture2D(mossARM,d).rgb*w.w;
- float wetness=max(1.-smoothstep(.18,1.13,rocky.y+.27*noise),bank*smoothstep(.16,.44,broad)*.63);
- diffuseColor.rgb*=base*(.55+.45*arm.r)*(.72+.38*noise)*road.y*(1.-wetness*.38);
+ float wetness=max(1.-smoothstep(.18,1.13,rocky.y+.27*noise),bank*bed*.88);
+ diffuseColor.rgb*=base*(.55+.45*arm.r)*(.43+.51*noise)*road.y*(1.-wetness*.44)*(.59+.52*bed+.36*clump);
  `,
         )
         .replace(
           '#include <roughnessmap_fragment>',
-          'float roughnessFactor=mix(clamp(arm.g,.54,.96),.118+.12*broad,wetness);',
+          'float roughnessFactor=mix(clamp(arm.g+.15,.79,.99),.124+.19*pore,wetness);',
+        )
+        .replace(
+          '#include <lights_physical_fragment>',
+          `#include <lights_physical_fragment>
+          material.specularColor *= mix(.31,1.,max(wetness,stone));`,
         )
         .replace(
           '#include <normal_fragment_maps>',
           `
  vec3 bump=texture2D(normalMap,a).rgb*w.x+texture2D(shaleN,b).rgb*w.y+texture2D(mudN,c).rgb*w.z+texture2D(mossN,d).rgb*w.w;
- bump=bump*2.-1.;bump.xy*=1.-.54*wetness;
+ bump=bump*2.-1.;bump.xy*=1.31-.74*wetness;
  normal=normalize(tbn*normalize(bump));`,
         )
   }

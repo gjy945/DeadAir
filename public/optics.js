@@ -81,10 +81,11 @@ vec3 saltMist(vec3 pos,vec3 scene){
     vec3 v=eye+ray*(float(k)+seed)*stepSize;
     vec2 f=v.xz+clock*vec2(.57,-.15);
     float surge=.82*sin(f.x*.057+sin(f.y*.12))+.69*cos(f.y*.084+f.x*.018);
-    float ribbon=exp(-abs(v.y-4.9-surge*1.56)*.52);
-    veil+=stepSize*(.00092+.0115*ribbon*smoothstep(-1.4,.84,surge))*exp(-max(0.,v.y-12.)*.085);
+    float ridge=6.*(1.-smoothstep(22.,552.,length(v.xz-vec2(720.))));
+    float ribbon=exp(-abs(v.y-4.5-ridge-surge*1.56)*.64);
+    veil+=stepSize*(.00082+.014*ribbon*smoothstep(-1.24,.89,surge))*exp(-max(0.,v.y-12.)*.085);
   }
-  scene=mix(scene,vec3(.248,.319,.371),1.-exp(-veil));
+  scene=mix(scene,vec3(.208,.294,.367),1.-exp(-veil));
   if(lighthouse.z<=0.)return scene;
   vec3 origin=eye-vec3(720.,lighthouse.w,720.);
   vec2 dir=lighthouse.xy, perp=vec2(dir.y,-dir.x);

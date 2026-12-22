@@ -13,7 +13,19 @@
 - 食尸鬼会追赶视野中的人，也会听见奔跑声。被抓住时，塔灯会转向你。按一下 F 挣脱。死后进入观战，全员遇难才回到存档点。
 - 场景实拍包括[东炮台](docs/island/cannon.jpg)、[北锚](docs/island/anchor.jpg)、[守夜人](docs/island/fence.jpg)、[电缆沟](docs/island/tomb.jpg)、[枯井](docs/island/well.jpg)、[花圃](docs/island/hand.jpg)和[引雷杆](docs/island/intercept.jpg)。[论坛设定与改编](docs/层级考据.md) · [模型、贴图和音乐署名](CREDITS.md) · [素材校验表](public/island/sources.json)
 
-### 灯塔画面复查
+### 灯塔夜景与草坡
+在同一地点、同一时间和镜头设置下重新取景。观察南滩木桶的投影、枯井边的芦苇，以及塔前泥路与草地的反光区别。下表的两次测试都使用 Linux AMD Renoir 核显，分辨率为 1280 × 720。显存读数包含整个桌面，两次启动前均为 869 MiB。
+
+| 地点 | 对照 | 帧率 FPS | 驱动显存 MiB |
+| --- | --- | --- | --- |
+| 南滩 | [之前](docs/island/start.jpg) → [提灯投影](docs/island/shore/start.jpg) | 9.38 → 4.99 | 2878 → 2987 |
+| 沉船 | [之前](docs/island/wreck.jpg) → [水线和月相](docs/island/shore/wreck.jpg) | 26.05 → 10.91 | 2928 → 3033 |
+| 裂碑 | [之前](docs/island/stones.jpg) → [近景芦苇](docs/island/shore/stones.jpg) | 15.03 → 6.66 | 2932 → 3033 |
+| 塔基 | [之前](docs/island/light.jpg) → [草坡和盐蚀](docs/island/shore/light.jpg) | 17.54 → 9.58 | 2932 → 3042 |
+
+[枯井墙边旧画面](docs/island/crew.jpg)与[同机位新画面](docs/island/shore/crew.jpg)使用定点放置的食尸鬼。离玩家最近的提灯使用每面 1024² 的六面阴影。近处芦苇用完整模型，24 到 38 米间逐渐换成远景模型。草坡上的蕨类、草簇和碎石按地图坐标固定分布，12 至 21 米间逐渐收起小型细节。整岛的地形、草丛轮廓和地标保持可见。模型复用已署名的麦田和海岸资源。运行 `node tests/island-walk.mjs` 验证跨格移动与返回时的植被位置。各机位帧率只用于比较这台机器上的渲染开销。
+
+### 灯塔早期画面复查
 
 下表为同一开发分支、同一机位的前后两次游戏渲染。初版包含错误放大的渔网。调整后保留相同的轮廓视距、4096² 月光阴影、海面镜像与镜头效果。石墙使用两套 2K 砌石照片、法线、粗糙度和高度图。塔灯按光束与视线的交段采样 20 次，前景遮挡由深度缓冲决定。月相取自 LRO 月面贴图上的斜照。
 
