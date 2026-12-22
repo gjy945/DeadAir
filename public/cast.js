@@ -403,7 +403,20 @@ export function technician(scene, name, id, cast, glow, local = false) {
       bend(arms[i], i && (hold || reach) ? -0.6 * Number(hold) - 0.8 * reach : -0.42 * swing)
       bend(elbows[i], i && hold ? -0.93 - pitch * 0.6 : -0.23 - 0.25 * moving)
     }
-    lampBeam.visible = hold && !local
+    const riding = p.airRide
+    const grip = riding?.type === 'climb' || riding?.type === 'traverse'
+    if (grip) {
+      const overhead = riding.type === 'traverse'
+      const strength = Math.min(1, riding.age * 4, (riding.seconds - riding.age) * 4)
+      for (let i = 0; i < 2; i++) {
+        const grab = (i ? 1 : -1) * Math.cos(riding.age * (overhead ? 7.1 : 9.8))
+        bend(arms[i], -strength * ((overhead ? 2.63 : 1.85) + grab * .41))
+        bend(elbows[i], -.33 * strength * (1 - grab))
+        bend(thighs[i], -strength * (.52 + grab * .43))
+        bend(shins[i], strength * (.65 + grab * .51))
+      }
+    }
+    lampBeam.visible = hold && !local && !grip
     if (lampBeam.visible) {
       pivot.worldToLocal(wrist.getWorldPosition(lampBeam.position))
       lampBeam.rotation.x = -pitch

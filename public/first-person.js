@@ -15,6 +15,7 @@ export function firstPerson(scene, tex, shadow, lantern, cast) {
   const equip = furnish(item, null, true, lantern)
   const pose = castArm(hand, cast)
   rig.visible = false
+  let left, poseLeft
   let swap = 0,
     last = '',
     phase = 0,
@@ -39,9 +40,14 @@ export function firstPerson(scene, tex, shadow, lantern, cast) {
     const use = g && ['use', 'phone', 'pick'].includes(g.kind)
     const eat = g && ['water', 'bar'].includes(g.kind)
     const toss = g && ['clicker', 'flare'].includes(g.kind)
-    const kind = eat ? g.held : p.bag?.[p.slot]
+    const climb = p.airRide?.type === 'climb' || p.airRide?.type === 'traverse'
+    const kind = climb ? null : eat ? g.held : p.bag?.[p.slot]
     const reach =
-        g?.kind === 'knock' ? (0.46 + 0.46 * Math.cos((progress - 0.34) * Math.PI * 5.6)) * arc : use ? arc : 0,
+        g?.kind === 'knock'
+          ? (0.46 + 0.46 * Math.cos((progress - 0.34) * Math.PI * 5.6)) * arc
+          : use
+            ? arc
+            : 0,
       drink = eat ? arc : 0,
       throwing = toss ? Math.sin(progress * Math.PI * 2) * arc : 0
     if (last !== kind) {
@@ -99,7 +105,33 @@ export function firstPerson(scene, tex, shadow, lantern, cast) {
       hand.rotation.y += 0.25
       hand.rotation.z += 0.22
     }
-    pose(kind, reach, wink, drink)
+    if (left) left.visible = !!climb
+    if (climb) {
+      if (!left) {
+        left = new T.Group()
+        rig.add(left)
+        left.scale.x = -1
+        poseLeft = castArm(left, cast)
+      }
+      const { age, seconds, type } = p.airRide
+      const amount = Math.min(1, age * 4, (seconds - age) * 4)
+      const overhead = type === 'traverse'
+      const swingPhase = age * (overhead ? 7.1 : 9.8)
+      for (const [arm, sign, grip] of [
+        [hand, 1, pose],
+        [left, -1, poseLeft],
+      ]) {
+        const offset = sign * Math.cos(swingPhase)
+        const advance = sign * Math.sin(swingPhase)
+        arm.position.set(
+          sign * (0.157 + 0.014 * advance),
+          -0.37 + amount * ((overhead ? 0.494 : 0.416) + 0.065 * offset),
+          -0.38 - amount * (0.042 + 0.036 * advance),
+        )
+        arm.rotation.set(0.12 + amount * (overhead ? 0.86 : 0.52) - 0.09 * offset, sign * 0.07, -sign * 0.19)
+        grip(advance > -0.56 ? 'grip' : null, amount * (0.52 + 0.34 * offset), 0, 0)
+      }
+    } else pose(kind, reach, wink, drink)
   }
   animate.suit = suit
   animate.equipment = rig

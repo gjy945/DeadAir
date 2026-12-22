@@ -357,7 +357,7 @@ export class Sound {
       this.jumps = p.jumps || 0
       this.stopShoes()
       this.play(
-        map.shaft ? 'woodFoot' : map.episode === 10 && p.baseY > 0 ? 'clank' : 'step',
+        (map.shaft || map.l.aerie) ? 'woodFoot' : map.episode === 10 && p.baseY > 0 ? 'clank' : 'step',
         0.43,
         1.42,
         0,
@@ -370,7 +370,7 @@ export class Sound {
     if (this.landings !== (p.landings || 0)) {
       this.landings = p.landings || 0
       this.play(
-        map.shaft ? 'woodFoot' : map.episode === 10 && p.baseY > 0 ? 'clank' : map.idx === 2 ? 'water' : 'step',
+        (map.shaft || map.l.aerie) ? 'woodFoot' : map.episode === 10 && p.baseY > 0 ? 'clank' : map.idx === 2 ? 'water' : 'step',
         0.76,
         0.71,
         0,
@@ -520,7 +520,7 @@ export class Sound {
     for (const q of state.players)
       if (q.id !== p.id && this.footing.sample(q, t))
         playAt(
-          map.shaft ? 'woodFoot' : map.episode === 10 && q.baseY > 0 ? 'clank' : map.idx === 2 ? 'waterFoot' : 'boots',
+          (map.shaft || map.l.aerie) ? 'woodFoot' : map.episode === 10 && q.baseY > 0 ? 'clank' : map.idx === 2 ? 'waterFoot' : 'boots',
           q,
           [0, 0.075, 0.24, 0.39][q.gait],
           0.87,

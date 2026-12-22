@@ -351,3 +351,10 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [Tevy](https://tevy.dev/) 的 19 个 CC0 模型包含针叶树、雪峰、岩石、雪杆、索桥和搜救设备。帐篷、木箱、绳圈、三脚架、望远镜、天线复用沙漠章节的原始模型。另复用已有的收发机及猎犬，署名见模型目录。
 - [Poly Haven](https://polyhaven.com/) 的 Snow 01、Snow 02、Snow Field Aerial、Dark Rock 02 采用 2K 底色、OpenGL 法线与 ARM 贴图，配合 Snow Field Pure Sky、Kloofendal Overcast Pure Sky 两套 HDR 天空。上述新增模型和纹理均为 CC0，文件链接及校验值见[素材清单](public/summit/sources.json)。
 - [Ice Demon](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ice%20Demon.mp3) by Kevin MacLeod (incompetech.com)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，原版录音。风声、木板、脚步、呼吸和猎犬等复用音频目录已署名的采样。
+
+## Level 63 · 宁静
+
+- [Level 63](https://backrooms-wiki.wikidot.com/level-63) 由 Sariastuff 创作，[中文译本](https://backrooms-wiki-cn.wikidot.com/level-63)由 long island 520 翻译。层级设定改编沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。
+- [Tevy](https://tevy.dev/) 提供木桥、长椅、云梯、灯笼和藤叶等 15 个 CC0 模型。解压 LOD0 网格及贴图后离线分发。绳圈、脚架和望远镜复用沙漠章的授权模型。
+- [Poly Haven](https://polyhaven.com/) 的 Oak Wood Planks、Weathered Brown Planks、Oak Veneer 02、White Oak Veneer、Moss Wood、Wood Planks Dirt 六套 2K PBR 贴图与 Kloofendal 48d Partly Cloudy、Qwantani Afternoon 两张 Pure Sky HDR，均为 CC0。见[逐项出处与文件校验值](public/aerie/sources.json)。
+- Kevin MacLeod (incompetech.com) 的 [Floating Cities](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Floating%20Cities.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，原版 MP3。木板、风、叶响等均来自已署名的采样库。

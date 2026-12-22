@@ -1,3 +1,4 @@
+import { aeriePoint } from './aerie.mjs'
 import { summitPoint } from './summit.mjs'
 import { desertPoint } from './desert.mjs'
 import { airportPoint } from './airport.mjs'
@@ -303,6 +304,7 @@ export function restore(game, v) {
   game.sleep = 10
 }
 export function safePoint(game) {
+  if (game.state.aerie) return aeriePoint(game)
   if (game.state.summit) return summitPoint(game)
   if (game.state.desert) return desertPoint(game)
   if (game.state.airport) return airportPoint(game)

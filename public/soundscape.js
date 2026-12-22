@@ -1,3 +1,4 @@
+import { forkSide, closeTo, crossing } from './aerie.js'
 import { weatherAt, pocket, onBridge } from './summit.js'
 import { climate,refuge } from './desert.js'
 import { windSpeed, fieldSite, trackIndex, windDirection } from './harvest.js'
@@ -188,6 +189,8 @@ export class FieldSound {
     this.nearGate = near
     this.incident(map, p, state.s, t, pan)
     let air = [0.092, 0.142, 0.027, 0.15, 0.081, 0.06, 0.19, 0.046, 0.052, 0.008][idx]
+    const quietBench = state.s.aerie && map.pads.some(a=>a.disc&&closeTo(p,a,3))
+    if(quietBench) air *= .08
     const danger = e.active && e.mode === 'hunt' && len(e, p) < 18
     const power = state.s.blackout > 0 ? 0.32 : 1
     const rush = Math.max(0, 1 - p.stamina)
@@ -200,7 +203,7 @@ export class FieldSound {
       this.rotary = null
     }
     const level =
-      music *
+      (quietBench ? .12 : 1) * music *
       (danger ? 1.57 : gram ? 0.48 : 0.72 + 0.27 * Math.sin(0.033 * t + idx) + 0.18 * Math.sin(0.079 * t))
     bus.musicGain.gain.setTargetAtTime(
       ((state.s.town?.night ? 0 : level) * bus.options.music) / 100,
@@ -255,6 +258,19 @@ export class FieldSound {
       if (distance < 22 && due('shore', 5.8)) playAt('water', dst, 0.23, 0.59 + Math.random() * 0.132)
       if (due('ear', 14 + Math.random() * 23))
         bus.play('voice', 0.083, 0.76 + Math.random() * 0.15, Math.random() > 0.5 ? 0.94 : -0.93)
+    }
+    if (state.s.aerie) {
+      const q=state.s.aerie
+      if(!quietBench && due('breeze',7+4*Math.sin(t*.088)))bus.play('air',.16,.88,Math.sin(t*.15))
+      if(!quietBench && p.gait && !p.lift && due('flex',5.3))bus.play('creak',.085,.81)
+      if(p.airRide && ['climb','traverse'].includes(p.airRide.type) && due('grip',.45))bus.play('wood',.19,.72)
+      if(state.s.done.length===1 && len(p,{x:1080,z:2690})<27 && due('leaves',1.65)) {
+        const side=forkSide(state.s.nonce)
+        bus.play('swish',.41,.62,pan({x:1080+side*35,z:2690}))
+      }
+      if(q.turn>=0 && q.turn<1 && due('pivot',.79))playAt('creak',crossing,.62,.55)
+      if(state.s.done.length===3 && len(p,{x:1590,z:2010})<48 && due('ivy',1.9))bus.play('swish',.23,.63,Math.sin(q.time*.079))
+      if(state.s.done.length>=7 && p.z<298 && due('beneath',4.5))bus.play('surf',quietBench?.41:.17,.93)
     }
     if (state.s.summit) {
       const q = state.s.summit, c = weatherAt(q.time), source = map.items.find(o=>o.n===2 && o.index===pocket(state.s.nonce))

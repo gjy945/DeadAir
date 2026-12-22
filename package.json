@@ -42,6 +42,8 @@
     "check:thresholds": "node tests/threshold-render.mjs",
     "check:desert": "node tests/desert-render.mjs",
     "check:desert-pair": "node tests/desert-pair.mjs",
+    "check:aerie": "node tests/aerie-render.mjs",
+    "check:aerie-pair": "node tests/aerie-pair.mjs",
     "check:summit": "node tests/summit-render.mjs",
     "check:summit-pair": "node tests/summit-pair.mjs",
     "check:airport": "node tests/airport-render.mjs",

@@ -1,3 +1,4 @@
+import { AerieView } from './aerie-view.js'
 import { SummitView } from './summit-view.js'
 import { DesertView } from './desert-view.js'
 import { AirportView } from './airport-view.js'
@@ -381,7 +382,7 @@ export class World {
     }))
       u[k] = { value: v }
     this.circuit =
-      !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland && !map.l.outdoor && !map.shaft && [1, 4, 5].includes(idx)
+      !map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland && !map.l.outdoor && !map.shaft && [1, 4, 5].includes(idx)
         ? new Security(this, from.id)
         : null
     this.theatre = idx === 8 ? theatre(this) : null
@@ -393,11 +394,11 @@ export class World {
     this.rig = new LightingRig(this)
     this.configureReflections()
     const furniture = (this.furniture =
-      map.l.outdoor || map.shaft || map.l.highway || map.l.summit || map.l.desert || map.l.airport || map.l.city || map.l.town || map.l.farmland
+      map.l.outdoor || map.shaft || map.l.highway || map.l.aerie || map.l.summit || map.l.desert || map.l.airport || map.l.city || map.l.town || map.l.farmland
         ? null
         : new Furniture(this))
     this.bridge = map.episode === 10 ? catwalk(this) : null
-    this.stream = map.l.summit ? new SummitView(this) : map.l.desert ? new DesertView(this) : map.l.airport ? new AirportView(this) : map.l.city ? new CityView(this) : map.l.town
+    this.stream = map.l.aerie ? new AerieView(this) : map.l.summit ? new SummitView(this) : map.l.desert ? new DesertView(this) : map.l.airport ? new AirportView(this) : map.l.city ? new CityView(this) : map.l.town
       ? new TownView(this)
       : map.l.farmland
         ? new HarvestView(this)
@@ -463,7 +464,7 @@ export class World {
     await Promise.all([this.stream.warm(from), furniture?.ready, this.near?.quality(loadedHD)])
     if (ticket !== this.ticket || scene !== this.scene) return
     furniture?.update(from)
-    if (!map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland && !map.l.outdoor && !map.shaft && !map.l.highway) {
+    if (!map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland && !map.l.outdoor && !map.shaft && !map.l.highway) {
       // 每层只采样一次实景，柜门、护目镜与搪瓷等按粗糙度取预过滤反射。
       const probe = (this.probe = new T.WebGLCubeRenderTarget(this.cinema ? 256 : 64, {
         generateMipmaps: true,
@@ -686,6 +687,7 @@ export class World {
     }
     const goalFov = lunge
       ? Math.max(67, options.fov)
+      : p.scopeUntil > state.s.aerie?.time ? 38
       : options.focus
         ? Math.max(16, options.fov * 0.286)
         : options.fov + (options.motion ? (p.gait === 3 ? 5 : 0) + this.suspense * 3.6 : 0)
@@ -842,12 +844,12 @@ export class World {
     if (amount > 0)
       u.sceneLight.value *= 1 - amount * [0.36, 0.49, 0.17, 0.36, 0.49, 0.44, 0.31, 0.41, 0.52, 0.1][map.idx]
     this.threshold?.frame(state.s, t, p)
-    if (!map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland) this.rig.update(p, lead, t, dt, options)
-    this.stream.frame?.(p, state.s, map.l.summit || map.l.desert || map.l.airport || map.l.city || map.l.town || map.l.farmland ? state.t : t, dt, options)
+    if (!map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland) this.rig.update(p, lead, t, dt, options)
+    this.stream.frame?.(p, state.s, map.l.aerie || map.l.summit || map.l.desert || map.l.airport || map.l.city || map.l.town || map.l.farmland ? state.t : t, dt, options)
     this.circuit?.update(p, t, dt, options)
     if (map.l.highway) cam.getWorldDirection(aim)
     if (!map.l.highway || state.s.road?.parked) this.near?.update(p, dt)
-    if (this.rt && options.quality >= 0.8 && ((!map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland) || this.stream.reflect)) {
+    if (this.rt && options.quality >= 0.8 && ((!map.l.aerie && !map.l.summit && !map.l.desert && !map.l.airport && !map.l.city && !map.l.town && !map.l.farmland) || this.stream.reflect)) {
       // 旅馆地毯和医院地板的漫反射较强。复用上一帧的投影矩阵和反射纹理，快速转头时实时刷新。
       const refresh =
         map.l.highway ||

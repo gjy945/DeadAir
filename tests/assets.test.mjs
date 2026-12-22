@@ -64,7 +64,7 @@ test('28 套 PBR 文件齐全，80 张现场照片无占位图或重复底片，
   for (const name of ['tex/porcelain.png', 'exchange.png']) assert.equal(file(name).readUInt32BE(0), 0x89504e47)
 })
 test('音乐、电话、值班录音和交互音效均已离线打包', () => {
-  assert.equal(score.length, 21)
+  assert.equal(score.length, 22)
   const songs = score.map((_, i) => file('audio/' + trackName(i) + '.mp3'))
   const sources = { ...JSON.parse(file('audio/sources.txt')), ...JSON.parse(file('audio/bonus-sources.txt')) }
   for (const [i, [, title]] of score.entries()) {
@@ -73,7 +73,7 @@ test('音乐、电话、值班录音和交互音效均已离线打包', () => {
     assert.ok(track.seconds >= 30 && track.offset === 0)
     assert.equal(hash(songs[i]), track.renderedSha256)
   }
-  assert.equal(new Set(songs.map(hash)).size, 21)
+  assert.equal(new Set(songs.map(hash)).size, 22)
   const files = list('audio').filter((f) => f.endsWith('.ogg'))
   assert.equal(files.length, 36)
   for (const f of files) assert.equal(file('audio/' + f).toString('latin1', 0, 4), 'OggS')
@@ -108,7 +108,7 @@ test('极高画质的 37 套原生 2K 材质都有颜色、法线、ARM 和高�
 
 test('授权采样与曲目逐文件核验，十二种发现声各不相同', () => {
   const sources = { ...JSON.parse(file('audio/sources.txt')), ...JSON.parse(file('audio/bonus-sources.txt')) }
-  assert.equal(Object.keys(sources).length, 88)
+  assert.equal(Object.keys(sources).length, 89)
   const field = list('audio/field')
   assert.equal(field.length, 50)
   assert.deepEqual(
@@ -120,7 +120,7 @@ test('授权采样与曲目逐文件核验，十二种发现声各不相同', ()
       .sort(),
   )
   for (const s of Object.values(sources)) {
-    if (s.file === 'level-69.mp3' || s.file === 'level-10.mp3' || s.file === 'level-94.mp3' || s.file === 'level-11.mp3' || s.file === 'level-36.mp3' || s.file === 'level-46.mp3' || s.file === 'level-93.mp3') {
+    if (s.file === 'level-69.mp3' || s.file === 'level-10.mp3' || s.file === 'level-94.mp3' || s.file === 'level-11.mp3' || s.file === 'level-36.mp3' || s.file === 'level-46.mp3' || s.file === 'level-93.mp3' || s.file === 'level-63.mp3') {
       assert.equal(s.page, 'https://incompetech.com/music/royalty-free/licenses/')
       assert.equal(s.author, 'Kevin MacLeod')
       assert.equal(s.license, 'CC BY 4.0')

@@ -1,3 +1,4 @@
+import { initAerie, restoreAerie } from './aerie.mjs'
 import { initSummit, restoreSummit } from './summit.mjs'
 import { initDesert, restoreDesert } from './desert.mjs'
 import { initAirport, restoreAirport } from './airport.mjs'
@@ -22,6 +23,7 @@ const pairs = [
   [3, 4],
 ]
 export function initShift(g) {
+  if (g.map.l.aerie) return initAerie(g)
   if (g.map.l.summit) return initSummit(g)
   if (g.map.l.desert) return initDesert(g)
   if (g.map.l.airport) return initAirport(g)
@@ -178,6 +180,7 @@ export function useShift(g, p, o) {
 
 // 只有连续旅程会在仓库、办公室落盘。电芯和窗口状态从已完成设备重算。
 export function restoreShift(g, save) {
+  if (g.map.l.aerie) return restoreAerie(g, save)
   if (g.map.l.summit) return restoreSummit(g, save)
   if (g.map.l.desert) return restoreDesert(g, save)
   if (g.map.l.airport) return restoreAirport(g, save)

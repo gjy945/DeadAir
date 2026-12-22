@@ -163,7 +163,7 @@ export function summitHint(s) {
     '西北双冰门会合拢。等冰块退开，穿过任意一边的双杆。',
     '去东北观测脊，用脚架瞄准东北方最高的独峰。',
     '到西北的中继台。两侧调频，中间发报。频率牌上刻着 ' + channel(s.nonce) + '。',
-    '沿蓝杆下到云隙。跟着水声走。',
+    '沿蓝杆走到云隙。前面有座木桥。',
   ][s.done.length]
 }
 export function summitStatus(s, p) {

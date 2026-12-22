@@ -1,0 +1,242 @@
+{
+  "beam-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_arm_2k.jpg",
+    "sha256": "61fbdcbd05b7fd66f11f691833dbca6fe458038e97695cfd4b8a96c4e0425311",
+    "source": "https://polyhaven.com/a/weathered_brown_planks"
+  },
+  "beam-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_nor_gl_2k.jpg",
+    "sha256": "1c4882afd62de8da66b6e0730894e1a08db1e0cdd2370bd8bce77a6935d8812b",
+    "source": "https://polyhaven.com/a/weathered_brown_planks"
+  },
+  "beam.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_diff_2k.jpg",
+    "sha256": "070ebc4c56a6729ca73a791f7cd3bab7670eb03bfa9ac0218864a554228bcc30",
+    "source": "https://polyhaven.com/a/weathered_brown_planks"
+  },
+  "covered-wooden-bridge.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/covered-wooden-bridge/v1/lod0.glb",
+    "originalHash": "8bb05e403391d80f31d11924235e3350b24a12350eccaf43d74049d04931bef6",
+    "sha256": "7b33c8c0ea0269d2905230577ec401ad6432e8db2e30126adbdd2b1bff656617",
+    "source": "https://tevy.dev/models/covered-wooden-bridge",
+    "triangles": 12310
+  },
+  "creeping-ivy.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/creeping-ivy/v1/lod0.glb",
+    "originalHash": "8a10df0a6677ab0b7e8bb4c30af959dabc551049d5bbcb95fcf0301c958b628a",
+    "sha256": "1c58f3c5b5105c3ec05e744ec6ffbc3647607a811692c3730dad1efc0738368c",
+    "source": "https://tevy.dev/models/creeping-ivy",
+    "triangles": 8672
+  },
+  "deck-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_arm_2k.jpg",
+    "sha256": "f8822f8c5d87e6408ba07207fa5c8d722f3681dc292b4bc5ca7af1d59bcf521e",
+    "source": "https://polyhaven.com/a/oak_wood_planks"
+  },
+  "deck-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_nor_gl_2k.jpg",
+    "sha256": "340a51d81e5ec2ead28a1c864637375becb00a1e11861e47a72dde4c03950968",
+    "source": "https://polyhaven.com/a/oak_wood_planks"
+  },
+  "deck.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_diff_2k.jpg",
+    "sha256": "ec3d2deb1fe21150ede5f987b48c691b3c7dbffe4183850a9b8717e904917a46",
+    "source": "https://polyhaven.com/a/oak_wood_planks"
+  },
+  "frontier-boardwalk-section.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/frontier-boardwalk-section/v1/lod0.glb",
+    "originalHash": "d170c4d199b085cd2b30ef15de8c7fa031ba72799d5074e675c310a04e7b2e66",
+    "sha256": "0ea100b28153dc77e915e84971b7ab309a892fe69ba40bc2a2add798d681f151",
+    "source": "https://tevy.dev/models/frontier-boardwalk-section",
+    "triangles": 388
+  },
+  "hanging-vine-curtain.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hanging-vine-curtain/v1/lod0.glb",
+    "originalHash": "c691e8443ad9d54c02ffdcb70766cff586decddd7c17274fea6979ba61308f39",
+    "sha256": "ea43bade23c390f9ad5194c5e16cdc78502c1d27e31e8b7fe9c048dbca5b0b85",
+    "source": "https://tevy.dev/models/hanging-vine-curtain",
+    "triangles": 3592
+  },
+  "high.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+    "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
+    "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+  },
+  "large-red-paper-lantern.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/large-red-paper-lantern/v1/lod0.glb",
+    "originalHash": "f787cc0a8b757d0ceddded7c572e443efeee298b083ddba60efc888655d610dd",
+    "sha256": "72e6a85fe2da190dc1787c5e5452ea08efc1d8180ea6a6c373507186506eb847",
+    "source": "https://tevy.dev/models/large-red-paper-lantern",
+    "triangles": 2388
+  },
+  "lichen-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/moss_wood/moss_wood_arm_2k.jpg",
+    "sha256": "3e63e247bcd5240e28d1189a9c167866403b4a209ddc54f7e7a611244c91805e",
+    "source": "https://polyhaven.com/a/moss_wood"
+  },
+  "lichen-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/moss_wood/moss_wood_nor_gl_2k.jpg",
+    "sha256": "f9386f6162cff21578b91fc9ff17e94aafd375943c0ade5a4bc9518beb4b9c00",
+    "source": "https://polyhaven.com/a/moss_wood"
+  },
+  "lichen.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/moss_wood/moss_wood_diff_2k.jpg",
+    "sha256": "43b1dfea5be88045f0d6cd74d1c94aedf697d39ee3359433d96de3ad717626e5",
+    "source": "https://polyhaven.com/a/moss_wood"
+  },
+  "long-hanging-vine.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/long-hanging-vine/v1/lod0.glb",
+    "originalHash": "c947f20f44969a7d2df4a79fec62256837687f1b91f071d4a1cbf077d3bc6adf",
+    "sha256": "ee7d5d30848985d1d23a7cae442835809b1e4a6bbbb9ba0b91d0c62e68c62aee",
+    "source": "https://tevy.dev/models/long-hanging-vine",
+    "triangles": 2020
+  },
+  "low.hdr": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_afternoon_puresky_2k.hdr",
+    "sha256": "a8924a59217b2cdc775459b960d638451dc1452e874d49cbe88c32a520aa828c",
+    "source": "https://polyhaven.com/a/qwantani_afternoon_puresky"
+  },
+  "oak-plank-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/oak-plank-bench/v1/lod0.glb",
+    "originalHash": "b3c213f35b3c65a8266aacd3f430a27d5a83fcac25df628907d6ccabb9eb9e83",
+    "sha256": "5590c4bf732454c71ad059ce7d275d0044727b5f1a87f13fca86930b438fe145",
+    "source": "https://tevy.dev/models/oak-plank-bench",
+    "triangles": 84
+  },
+  "rail-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_02/oak_veneer_02_arm_2k.jpg",
+    "sha256": "dcafce73d3227bf8e9bd80c777c5e85912ea764b0c47b1ca9aa4f1b52b7e530d",
+    "source": "https://polyhaven.com/a/oak_veneer_02"
+  },
+  "rail-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_02/oak_veneer_02_nor_gl_2k.jpg",
+    "sha256": "4baa7cd0ad25c78fd171d0aad1e19833e4feaf650b0330e4fdc92654796e5e68",
+    "source": "https://polyhaven.com/a/oak_veneer_02"
+  },
+  "rail.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_02/oak_veneer_02_diff_2k.jpg",
+    "sha256": "c56ed85b190cdeb6c3656aaacf3b9a33ac76e08e3f47fa7aacc6b923b975455a",
+    "source": "https://polyhaven.com/a/oak_veneer_02"
+  },
+  "red-wooden-house-porch-railing.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-porch-railing/v1/lod0.glb",
+    "originalHash": "566edefeaf1a7f4dd0dd8f44370a3f8712463605b3a3e2b3e6c79983377227fe",
+    "sha256": "250b3aba3de46f47ea48f9de52f5189bc7c7da141cdb4aad0e5295477ad0c8f8",
+    "source": "https://tevy.dev/models/red-wooden-house-porch-railing",
+    "triangles": 170
+  },
+  "roundpole-fence.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/roundpole-fence/v1/lod0.glb",
+    "originalHash": "1d046d37bdaea1f1794de77ca1ed9365ff7c934f672403f9348d844616906c35",
+    "sha256": "87399a212c7617235ba9ef48813717e82ded3780b49b6766b98c7d5ba1bc6df6",
+    "source": "https://tevy.dev/models/roundpole-fence",
+    "triangles": 4806
+  },
+  "seat-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_oak_veneer/white_oak_veneer_arm_2k.jpg",
+    "sha256": "0e7aea721c42577178bc8dee11270886175430f37dbff01218562cb5d10d70ae",
+    "source": "https://polyhaven.com/a/white_oak_veneer"
+  },
+  "seat-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_oak_veneer/white_oak_veneer_nor_gl_2k.jpg",
+    "sha256": "262b2c0b9020e34abbba2f3d02a5d7184d5ef008f12499c5350187125929b053",
+    "source": "https://polyhaven.com/a/white_oak_veneer"
+  },
+  "seat.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_oak_veneer/white_oak_veneer_diff_2k.jpg",
+    "sha256": "00e09e2f901fb76c6d206e7a0197f257f8a9d5f662d3cd863c2258c9b287131e",
+    "source": "https://polyhaven.com/a/white_oak_veneer"
+  },
+  "short-hanging-vine.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/short-hanging-vine/v1/lod0.glb",
+    "originalHash": "048b1ee6e6e6092025b93e71e18fd426f6f6f835a839dbad56ecc108efcf318f",
+    "sha256": "6f362ea7e328d06ea5edf27441e2b3676ca3412d4589e77ce1bc3b902e8c679f",
+    "source": "https://tevy.dev/models/short-hanging-vine",
+    "triangles": 556
+  },
+  "vermilion-arched-garden-bridge.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/vermilion-arched-garden-bridge/v1/lod0.glb",
+    "originalHash": "b9897eb4417140b4479e2f8d65436c20c1aedf8ea6f2a76523bb99517091ca49",
+    "sha256": "c32616ded0d0e27a1d8b71befd9017e155bda8d209c21620535f5b1e7e64f037",
+    "source": "https://tevy.dev/models/vermilion-arched-garden-bridge",
+    "triangles": 2268
+  },
+  "vine-swag.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/vine-swag/v1/lod0.glb",
+    "originalHash": "a30ddcc5cebd9399d2e8a4ae9644cea62e281350504d0b01fb88f4c264408620",
+    "sha256": "bd4b17874a57057fc8db4b5cea84b7bdef1703523e09d626181f1b4c012fc35d",
+    "source": "https://tevy.dev/models/vine-swag",
+    "triangles": 1952
+  },
+  "weathered-arm.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_planks_dirt/wood_planks_dirt_arm_2k.jpg",
+    "sha256": "b6018ffa5aeabf378956913734bf5eb1ab727b8d00264be41d572c90b9a35144",
+    "source": "https://polyhaven.com/a/wood_planks_dirt"
+  },
+  "weathered-n.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_planks_dirt/wood_planks_dirt_nor_gl_2k.jpg",
+    "sha256": "08ac9e2dfe774b1f18934116eacab1b3ab6b09fc0be0f8cbcff2ef9bc68acf22",
+    "source": "https://polyhaven.com/a/wood_planks_dirt"
+  },
+  "weathered.jpg": {
+    "license": "CC0-1.0",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_planks_dirt/wood_planks_dirt_diff_2k.jpg",
+    "sha256": "8ec1517a3f7089486d75baf624a293bcbad69626a1e6e29615fe304897c390ec",
+    "source": "https://polyhaven.com/a/wood_planks_dirt"
+  },
+  "white-paper-lantern-string.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/white-paper-lantern-string/v1/lod0.glb",
+    "originalHash": "f9a09cf173a60a0f9d34dbc604ce5bf48925c9ffa34da09bfd0a70698c516c1f",
+    "sha256": "374392c9af629652b3a3de1dc0866695ae979fb6e64950b5e736fdb2d01c801c",
+    "source": "https://tevy.dev/models/white-paper-lantern-string",
+    "triangles": 4248
+  },
+  "wooden-footbridge.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-footbridge/v1/lod0.glb",
+    "originalHash": "db29a777f138da421350b15dfb3fbbcaa95c24e8a6650ab0837475ac152c5359",
+    "sha256": "97887fd6e675e1e4a96acf02798677eb10d5c856ab6a817abe226ca6ef9b0316",
+    "source": "https://tevy.dev/models/wooden-footbridge",
+    "triangles": 2906
+  },
+  "wooden-ladder.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-ladder/v1/lod0.glb",
+    "originalHash": "ad478b3d94554665e421336b3d21196ee4a9900dabf71ce5da8459914db9bb84",
+    "sha256": "8cf8a697fe113b2ef2ec2b967947477ea72d557c4aaa52d019efb877e34131b5",
+    "source": "https://tevy.dev/models/wooden-ladder",
+    "triangles": 1008
+  }
+}
