@@ -13,6 +13,7 @@ from math import cos, sin, radians
 project = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project / "Content/Python"))
 import hall
+import bay
 
 folder = project / "Saved/Transfer"
 files = json.loads((folder / "assets.json").read_text(encoding="utf8"))
@@ -20,14 +21,20 @@ source = project.parents[1] / "public"
 trim = source / "tex/trim"
 licenses = json.loads((trim / "sources.json").read_text(encoding="utf8"))
 for mat in files["surfaces"].values():
-    obj = next(record for record in licenses.values() if record["source"] == mat["source"])
+    hd=mat.get('directory')=='hd'
+    if hd:
+        assert mat["source"] in (project.parents[1]/"CREDITS.md").read_text()
+        assert set(mat["maps"])=={"arm","normalgl","color"}
+        hashes=mat["hashes"]
+    else:
+        hashes=next(record for record in licenses.values() if record["source"] == mat["source"])["files"]
     for name in mat["maps"].values():
-        raw=(trim/name).read_bytes()
-        assert hashlib.sha256(raw).hexdigest() == obj["files"][name]
+        raw=(source/"tex"/mat.get("directory","trim")/name).read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == hashes[name]
         assert raw.startswith(b'\xff\xd8')
 assert set(files["models"]) == {d[0] for d in hall.DRESSING} | {
     d[4] for d in hall.DEVICES.values() if d[4]!="Paper"
-}
+} | {d[0] for d in bay.PROPS} | {d[0] for d in bay.STATIONS.values()}
 for name, model in files["models"].items():
     original = source/"models"/(model["source"].split("/")[-1]+".glb")
     assert hashlib.sha256(original.read_bytes()).hexdigest()==model["original"]
@@ -96,6 +103,8 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    out=Path(d)/"exchange"
-    subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/"Tests/exchange.cpp"),"-o",str(out)],check=True)
-    subprocess.run([str(out)],check=True)
+    for suite in ("exchange","bay"):
+        out=Path(d)/suite
+        subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
+        subprocess.run([str(out)],check=True)
+print("Bay:",bay.check(),"architectural parts")

@@ -34,6 +34,17 @@ def material(key, source, tint):
     manifest["surfaces"][key] = dict(tint=tint, source=record["source"], maps=maps)
 
 
+def poly_surface(key, name, tint, roughness=1.0):
+    # The ARM channels are linear: AO, roughness, metallic. Reuse the original
+    # 2K images. Intermediate conversions and a second copy are unnecessary.
+    url="https://polyhaven.com/a/"+name
+    assert url in credits, url
+    maps={"color":name+".jpg", "normalgl":name+"-n.jpg", "arm":name+"-arm.jpg"}
+    hashes={file:digest(public/"tex/hd"/file) for file in maps.values()}
+    manifest["surfaces"][key]=dict(source=url, maps=maps, directory="hd", tint=tint,
+                                   hashes=hashes, roughness=roughness)
+
+
 def mesh(key, name):
     path = public / "models" / (name + ".glb")
     url = "https://polyhaven.com/a/" + name
@@ -65,11 +76,20 @@ def mesh(key, name):
                                     triangles=len(ob.data.loop_triangles), meters=list(ob.dimensions))
 
 
-material("Paper", "Wallpaper6", [.85, .68, .29])
-material("Felt", "Carpet016", [.62, .48, .27])
+material("Paper", "Wallpaper6", [.92, .74, .38])
+material("Felt", "Carpet016", [.55, .46, .33])
 material("Ceiling", "OfficeCeiling001", [.91, .79, .50])
 material("Trim", "Metal032", [.42, .36, .28])
+poly_surface("Wear", "dirty_carpet", [1,1,1])
+poly_surface("BayFloor", "concrete_floor_worn_02", [.58,.69,.74], .74)
+poly_surface("Shutter", "rusty_metal_sheet", [.64,.68,.71])
+poly_surface("Poured", "concrete", [.74,.77,.78])
+poly_surface("Rail", "metal_plate_02", [.75,.76,.73])
+poly_surface("Masonry", "brown_brick_02", [.64,.61,.55])
 for key, source in {
+    "Barrel": "barrel_03", "Rack": "worn_metal_rack", "ToolCart": "tool_cart",
+    "Generator": "portable_generator", "Compressor": "old_military_compressor",
+    "CabinetSwitch": "power_box_01", "Wheel": "old_tyre", "Toolbox": "metal_toolbox",
     "Phone": "vintage_telephone_wall_clock", "RelayBox": "utility_box_01",
     "Desk": "metal_office_desk", "Box": "cardboard_box_01",
     "Tape": "cassette_player", "Sconce": "industrial_wall_sconce",
@@ -78,7 +98,9 @@ for key, source in {
     "Suitcase": "vintage_suitcase", "Bench": "painted_wooden_bench",
 }.items():
     mesh(key, source)
-for key, name in {"Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots"}.items():
+for key, name in {"Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
+                  "Chain":"field/clank", "Lift":"machine_02", "Alarm":"field/cry10",
+                  "Stalker":"field/growl10", "Catch":"metal_03"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
     subprocess.run([os.getenv("FFMPEG","ffmpeg"), "-loglevel","error","-y","-i",str(source),

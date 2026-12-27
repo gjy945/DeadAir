@@ -1,14 +1,22 @@
 #include "DAStation.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/LightComponent.h"
 #include "Engine/Canvas.h"
+#include "CanvasItem.h"
+#include "Engine/Font.h"
 #include "Engine/Engine.h"
 #include "Engine/Light.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "TimerManager.h"
+#if WITH_EDITOR
+#include "AssetCompilingManager.h"
+#include "UnrealClient.h"
+#endif
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Kismet/GameplayStatics.h"
@@ -29,6 +37,14 @@ Device Identify(const AActor* Actor) {
     for (int32 I=0;I<UE_ARRAY_COUNT(Ids);++I)
         if (Actor->ActorHasTag(Ids[I])) return static_cast<Device>(I+1);
     return Device::None;
+}
+DABay::Device BayDevice(const AActor* Actor) {
+    if (!Actor) return DABay::Device::None;
+    static const FName Ids[]={TEXT("Starter"),TEXT("Diverter"),TEXT("Dispatch"),TEXT("Repair"),
+                             TEXT("Catcher"),TEXT("Brake"),TEXT("Exit")};
+    for (int32 I=0;I<UE_ARRAY_COUNT(Ids);++I)
+        if (Actor->ActorHasTag(Ids[I])) return static_cast<DABay::Device>(I+1);
+    return DABay::Device::None;
 }
 struct DAKey { FName Action; FKey Key; const TCHAR* Title; };
 const TArray<DAKey>& Defaults() {
@@ -57,6 +73,23 @@ ADAOperator::ADAOperator() {
     Eye->SetRelativeLocation(FVector(0,0,70));
     Eye->bUsePawnControlRotation=true;
     Eye->SetFieldOfView(83);
+    auto& Grade=Eye->PostProcessSettings;
+    Grade.bOverride_AutoExposureBias=true;
+    Grade.AutoExposureBias=-1.05f;
+    Grade.bOverride_AutoExposureMinBrightness=true;
+    Grade.AutoExposureMinBrightness=-1.2f;
+    Grade.bOverride_AutoExposureMaxBrightness=true;
+    Grade.AutoExposureMaxBrightness=6.0f;
+    Grade.bOverride_LocalExposureHighlightContrastScale=true;
+    Grade.LocalExposureHighlightContrastScale=.72f;
+    Grade.bOverride_LocalExposureShadowContrastScale=true;
+    Grade.LocalExposureShadowContrastScale=.85f;
+    Grade.bOverride_VignetteIntensity=true;
+    Grade.VignetteIntensity=.38f;
+    Grade.bOverride_BloomIntensity=true;
+    Grade.BloomIntensity=.21f;
+    Grade.bOverride_FilmGrainIntensity=true;
+    Grade.FilmGrainIntensity=.16f;
     bUseControllerRotationYaw=true;
     UCharacterMovementComponent* Move=GetCharacterMovement();
     Move->GetNavAgentPropertiesRef().bCanCrouch=true;
@@ -138,10 +171,38 @@ void ADADesk::BeginPlay() {
     if (Corrupt) for (int I=0;I<Keys.Num();++I) Keys[I]=Defaults()[I].Key;
     Bell=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Bell.Bell"));
     Relay=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Relay.Relay"));
+#if WITH_EDITOR
+    if (FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")))
+        GetWorldTimerManager().SetTimerForNextTick(this,&ADADesk::CheckStation);
+#endif
+    InBay=UGameplayStatics::GetCurrentLevelName(this)==TEXT("L001");
+    if (InBay) {
+        for (const TCHAR* Cue:{TEXT("Chain"),TEXT("Lift"),TEXT("Alarm"),TEXT("Stalker"),TEXT("Catch")}) {
+            const FString Ref=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue);
+            BayClips.Add(FName(Cue),LoadObject<USoundBase>(nullptr,*Ref));
+        }
+        for (TActorIterator<AActor> It(GetWorld());It;++It) {
+            if (It->ActorHasTag(TEXT("Refuge"))) Refuges.Add(It->GetActorLocation());
+            if (It->ActorHasTag(TEXT("Mains")) || It->ActorHasTag(TEXT("Tube"))) Mains.Add(*It);
+            if (It->ActorHasTag(TEXT("Load"))) {
+                Carriage.Add(*It);
+                Offsets.Add(It->GetActorLocation()-FVector(850,2100,0));
+            }
+            if (It->ActorHasTag(TEXT("BayDoor"))) { Panel=*It; ClosedPosition=Panel->GetActorLocation(); }
+        }
+        Show(Page::Play);
+        Say(TEXT("Level 1   宜居区    /    卷闸没电。黄灯旁有台发电机。"),6.f);
+        return;
+    }
     Line.East=FMath::RandBool();
     for (TActorIterator<AActor> It(GetWorld());It;++It)
         if (It->ActorHasTag(TEXT("Seam"))) {Panel=*It; ClosedPosition=Panel->GetActorLocation();break;}
     Show(Page::Title);
+#if WITH_EDITOR
+    FString Shot;
+    if (FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) ||
+        (FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Shot) && Shot!=TEXT("Title"))) Show(Page::Play);
+#endif
 }
 void ADADesk::Show(Page Next) {
     Row=0;
@@ -151,7 +212,7 @@ void ADADesk::Show(Page Next) {
     Feedback.Reset();
     SetInputMode(FInputModeGameOnly());
     bShowMouseCursor=false;
-    SetPause(Next!=Page::Play);
+    SetPause(Started && Next!=Page::Play);
 }
 void ADADesk::Assign(int32 Index,FKey Key) {
     Keys[Index]=Key;
@@ -185,6 +246,15 @@ void ADADesk::Ring(FName Tag) {
     }
 }
 void ADADesk::Use(AActor* Target) {
+    if (InBay) {
+        if (Bay.Lost) return;
+        const auto D=BayDevice(Target);
+        if (D!=DABay::Device::None) {
+            if (Relay) UGameplayStatics::PlaySound2D(this,Relay,.48f);
+            BayEvent(Bay.Use(D));
+        }
+        return;
+    }
     using DAPatch::Event;
     const Device D=Identify(Target);
     if (D==Device::None) return;
@@ -208,13 +278,14 @@ void ADADesk::Use(AActor* Target) {
     case Event::OpenLine:
         Say(!Line.Answered?TEXT("远处的电话还在响。"): Line.Heard && Line.Quiet?
             TEXT("分机没电，回去合闸。"):TEXT("没接通。")); break;
-    case Event::Complete: Show(Page::End);break;
+    case Event::Complete: UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L001"));break;
     default:break;
     }
 }
 void ADADesk::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
     if (Screen!=Page::Play) return;
+    if (InBay) { TickBay(Dt); return; }
     if(Line.Open && Panel && Progress<1.f) {
         Progress=FMath::Min(1.f,Progress+Dt*.88f);
         Panel->SetActorLocation(ClosedPosition+FVector(0,0,360*FMath::SmoothStep(0.f,1.f,Progress)));
@@ -224,6 +295,84 @@ void ADADesk::PlayerTick(float Dt) {
         Ring(Line.Patched?Last:First);
     }
     if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
+}
+
+void ADADesk::BaySound(FName Cue,FVector At,float Volume) {
+    if (auto* Clip=BayClips.FindRef(Cue).Get()) {
+        UGameplayStatics::PlaySoundAtLocation(this,Clip,At,Volume);
+    }
+}
+void ADADesk::BayEvent(DABay::Result Event) {
+    using R=DABay::Result;
+    const auto P=Bay.Load();
+    const FVector Cage(P.X,P.Y,300);
+    switch (Event) {
+    case R::Started:
+        BaySound(TEXT("Lift"),{680,2390,65});
+        Say(TEXT("发电机接上了。工具车能发车，旁边的开关能换轨。"),6);break;
+    case R::NoPower: Say(TEXT("没电。先找发电机。"));break;
+    case R::Spur: Say(TEXT("行车绕北边走。弯道尽头有个接钩。"));break;
+    case R::Direct: Say(TEXT("拨回直轨了。高台上能刹车。"));break;
+    case R::Moving:
+        BaySound(TEXT("Chain"),Cage);
+        Say(Bay.Spur?TEXT("往北拐了。断电时跟紧吊篮。"):TEXT("直轨发车。上高台能看清停车位。"));break;
+    case R::Hooked: BaySound(TEXT("Catch"),{3550,735,106}); Say(TEXT("接钩放下了。只有北轨经过这里。"));break;
+    case R::Obstruction: BaySound(TEXT("Catch"),Cage);Say(TEXT("接触靴卡住了。等断电，用篮子下的工具箱。"),6);break;
+    case R::ReturnPower: Say(TEXT("有电，不能碰。"));break;
+    case R::Repaired: BaySound(TEXT("Catch"),Cage);Say(TEXT("接触靴复位。来电后上高台刹车。"));break;
+    case R::NoFault: Say(TEXT("接触靴完好。"));break;
+    case R::TooFar: case R::Behind: Say(TEXT("还没到位。等吊篮与高台对齐。"),1.6f);break;
+    case R::Ahead: Say(TEXT("过头了，等它退回来。"),1.6f);break;
+    case R::NotDocked: Say(TEXT("吊篮还没停稳。"));break;
+    case R::Warning: BaySound(TEXT("Alarm"),Cage,.6f);Say(TEXT("要跳闸了。去黄灯下，或跟着吊篮。"),3);break;
+    case R::Blackout: BaySound(TEXT("Catch"),Cage,.6f);break;
+    case R::Danger: BaySound(TEXT("Stalker"),Cage);Say(TEXT("快进黄光里！"),2);break;
+    case R::Restored: BaySound(TEXT("Lift"),Cage,.5f);break;
+    case R::Lost:
+        BaySound(TEXT("Alarm"),Cage);
+        RetryAt=GetWorld()->GetTimeSeconds()+2.4f;
+        SetIgnoreMoveInput(true);
+        PlayerCameraManager->StartCameraFade(0.f,1.f,.36f,FLinearColor::Black,true,true);
+        Say(TEXT("灯灭的时候，它就在身后。"),2);break;
+    case R::Docked:
+        BaySound(TEXT("Lift"),ClosedPosition); Say(TEXT("卷闸升起来了。车灯那边能出去。"));break;
+    case R::Complete: Show(Page::End);break;
+    default:break;
+    }
+}
+void ADADesk::TickBay(float Dt) {
+    const float Now=GetWorld()->GetTimeSeconds();
+    if (Now>Until) Feedback.Reset();
+    if (!GetPawn()) return;
+    if (Bay.Lost) {
+        if (Now>=RetryAt) UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L001"));
+        return;
+    }
+    const FVector Here=GetPawn()->GetActorLocation();
+    bool InLight=false;
+    for (const FVector& Spot:Refuges)
+        if (FVector::DistSquared2D(Here,Spot)<=205.f*205.f) { InLight=true;break; }
+    const float Before=Bay.TravelCm;
+    BayEvent(Bay.Advance(Dt,{float(Here.X),float(Here.Y)},InLight));
+    if (Before!=Bay.TravelCm) {
+        const auto P=Bay.Load();
+        const FVector Anchor(P.X,P.Y,0);
+        for (int32 I=0;I<Carriage.Num();++I)
+            if (auto* A=Carriage[I].Get()) A->SetActorLocation(Anchor+Offsets[I]);
+        if (Now>NextClank) { BaySound(TEXT("Chain"),Anchor+FVector(0,0,310),.32f);NextClank=Now+2.8f; }
+    }
+    const bool Out=Bay.Dark() || (Bay.Warning() && FMath::Fmod(Bay.Clock,1.5f)<.13f);
+    if (LightsOut!=Out) {
+        LightsOut=Out;
+        for (auto& Weak:Mains) if (auto* A=Weak.Get()) {
+            if (auto* Lamp=Cast<ALight>(A)) Lamp->GetLightComponent()->SetVisibility(!Out);
+            else A->SetActorHiddenInGame(Out);
+        }
+    }
+    if (Bay.Docked && Panel && Progress<1.f) {
+        Progress=FMath::Min(1.f,Progress+Dt*.58f);
+        Panel->SetActorLocation(ClosedPosition+FVector(0,0,365*FMath::SmoothStep(0.f,1.f,Progress)));
+    }
 }
 
 TArray<FString> ADADesk::Lines() const {
@@ -325,27 +474,78 @@ void ADAScope::DrawHUD() {
     Super::DrawHUD();
     auto* P=Cast<ADADesk>(GetOwningPlayerController());
     if (!P || !Canvas) return;
+#if WITH_EDITOR
+    // Capture from the actual game viewport, after streaming and material compilation.
+    static const FString Still=[]() {
+        FString Label;
+        FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Label);
+        return FPaths::MakeValidFileName(Label);
+    }();
+    if (!Still.IsEmpty()) {
+        static int32 Stable=0;
+        static bool Requested=false;
+        if (Requested && !FScreenshotRequest::IsScreenshotRequested()) {
+            FPlatformMisc::RequestExit(false);
+        } else if (!Requested) {
+            if (FAssetCompilingManager::Get().GetNumRemainingAssets()>0) Stable=0;
+            else if (++Stable>=48) {
+                FScreenshotRequest::RequestScreenshot(Still+TEXT(".png"),false,false);
+                Requested=true;
+            }
+        }
+    }
+#endif
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Min(W/1600.f,H/900.f);
     const FLinearColor Paper(.96f,.87f,.68f),Soft(.68f,.64f,.55f),Red(.97f,.16f,.07f);
     using Page=ADADesk::Page;
     if (P->Screen!=Page::Play) {
-        DrawRect(FLinearColor(.009f,.007f,.004f,.78f),0,0,FMath::Max(.36f*W,550*K),H);
-        DrawText(TEXT("REC     00:17:00      /      1998.10.17"),Red,W*.066f,H*.08f,nullptr,1.3f*K);
-        const TCHAR* Heading=P->Screen==Page::Title?TEXT("失 频   DEAD AIR"):
-            P->Screen==Page::End?TEXT("黄厅   /   信号接通"):P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
-        DrawText(Heading,Paper,W*.066f,H*.15f,nullptr,3.1f*K);
-        const auto Rows=P->Lines();
-        const float Pitch=FMath::Min(56.f*K,H*.55f/Rows.Num());
-        for (int I=0;I<Rows.Num();++I) {
-            float Y=.265f*H+I*Pitch;
-            if (P->Row==I) DrawRect(Red,.066f*W,Y+4*K,4*K,21*K);
-            DrawText(Rows[I],I==P->Row?Paper:Soft,.066f*W+22*K,Y,nullptr,1.55f*K);
+        // Live scene under a graduated edge, keeping the ringing telephone visible.
+        const bool Title=P->Screen==Page::Title;
+        const float Left=.075f*W;
+        const float FadeWidth=FMath::Max(W*.435f,640*K);
+        for (int32 I=0;I<96;++I) {
+            const float Alpha=1.f-FMath::SmoothStep(.14f,1.f,I/96.f);
+            const float X=FMath::RoundToFloat(FadeWidth*I/96.f);
+            const float NextX=FMath::RoundToFloat(FadeWidth*(I+1)/96.f);
+            DrawRect(FLinearColor(.003f,.003f,.002f,.91f*Alpha),X,0,NextX-X,H);
         }
-        DrawText(P->Feedback.IsEmpty()?TEXT("↑ ↓ 选择    ← → 调节    Enter 确认    Esc 返回"):P->Feedback,
-            Soft,.066f*W,H*.88f,nullptr,1.18f*K);
+        auto Label=[&](const FString& Caption,float X,float Y,float Points,FLinearColor Color,bool Heavy=false) {
+            const FSlateFontInfo Font(GEngine->GetMediumFont(),FMath::Max(8.f,Points*K),Heavy?TEXT("Bold"):TEXT("Regular"));
+            FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X),FMath::RoundToFloat(Y)),
+                                 FText::FromString(Caption),Font,Color);
+            Item.EnableShadow(FLinearColor(0,0,0,.75f),FVector2D(1,1));
+            Canvas->DrawItem(Item);
+        };
+        const float Top=H*.103f;
+        DrawRect(Red,Left,Top+5*K,8*K,8*K);
+        Label(TEXT("REC     00:17:00      SP"),Left+18*K,Top,11,Soft);
+        if (Title) {
+            Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
+            Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
+        } else {
+            const TCHAR* Heading=P->Screen==Page::End?TEXT("宜居区   /   试播结束"):
+                P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
+            Label(Heading,Left,.162f*H,25,Paper,true);
+        }
+        const auto Rows=P->Lines();
+        const float Pitch=Title ? 60.f*K : FMath::Min(56.f*K,H*.55f/Rows.Num());
+        for (int I=0;I<Rows.Num();++I) {
+            const float Y=(Title?.477f:.258f)*H+I*Pitch;
+            const bool Selected=P->Row==I;
+            if (Selected) DrawRect(Red,Left-28*K,Y+12*K,18*K,3*K);
+            FString Caption,Value;
+            if (Rows[I].Split(TEXT("     "),&Caption,&Value)) {
+                Label(Caption,Left,Y,15,Selected?Paper:Soft,Selected);
+                Label(Value.TrimStart(),Left+184*K,Y,15,Selected?Paper:Soft);
+            } else Label(Rows[I],Left,Y,Title?17:15,Selected?Paper:Soft,Selected);
+        }
+        const TCHAR* Help=P->Screen==Page::Options?TEXT("↑ ↓  选择      ← →  调节      Esc  返回"):
+            P->Screen==Page::Controls?TEXT("Enter  改键      Esc  返回"):TEXT("↑ ↓  选择      Enter  确认");
+        Label(P->Feedback.IsEmpty()?FString(Help):P->Feedback,Left,H*.89f,11,Soft);
     } else if (auto* Operator=Cast<ADAOperator>(P->GetPawn())) {
         DrawRect(Paper,W*.5f-1,H*.5f-1,2,2);
-        if (Identify(Operator->Aim())!=Device::None)
+        AActor* Focus=Operator->Aim();
+        if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None)
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  交互"),Paper,W*.5f-34*K,H*.56f,nullptr,1.3f*K);
         if (!P->Feedback.IsEmpty()) {
             float X,Y;

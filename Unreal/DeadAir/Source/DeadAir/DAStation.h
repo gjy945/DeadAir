@@ -6,6 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "Exchange.h"
+#include "BayRoute.h"
 #include "DAStation.generated.h"
 
 class UCameraComponent;
@@ -53,11 +54,27 @@ public:
     FKey Binding(FName Action) const;
     void Say(const FString& Message,float Duration=4.f);
 private:
+#if WITH_EDITOR
+    void CheckStation();
+#endif
     void Show(Page Next);
     void ChangeSetting(int32 Direction);
     void Assign(int32 Index, FKey Key);
     void Use(AActor* Target);
     void Ring(FName Tag);
+    void TickBay(float Dt);
+    void BayEvent(DABay::Result Event);
+    void BaySound(FName Cue, FVector At, float Volume=1.f);
+    DABay::State Bay;
+    bool InBay=false;
+    TArray<FVector> Refuges;
+    TArray<TWeakObjectPtr<AActor>> Mains;
+    TArray<TWeakObjectPtr<AActor>> Carriage;
+    TArray<FVector> Offsets;
+    UPROPERTY() TMap<FName,TObjectPtr<USoundBase>> BayClips;
+    float NextClank=0;
+    float RetryAt=0;
+    bool LightsOut=false;
     UPROPERTY() TObjectPtr<UAudioComponent> Signal;
     UPROPERTY() TObjectPtr<USoundBase> Bell;
     UPROPERTY() TObjectPtr<USoundBase> Relay;
