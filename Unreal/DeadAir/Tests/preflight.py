@@ -46,6 +46,28 @@ for name,record in files["sets"].items():
     assert record["source"]==cert["source"]
     assert cert["sha256"]==record["original"]==hashlib.sha256(original.read_bytes()).hexdigest()
     assert (folder/record["file"]).is_file()
+garage=files["garage"]
+assert set(garage)=={"DeckBase","DeckSpan","DeckTop","EntryArm","ExitArm","Sedan","RimLeft","RimRight","Burnt","Pay","Mirror","Bollard","Cables"}
+for key,record in garage.items():
+    original=project/"Scans"/record["originalPath"]
+    cert=json.loads((original.parent/"sources.json").read_text())[original.name]
+    assert record["source"]==cert["source"] and cert["license"]=="CC0-1.0"
+    assert cert["source"] in (project.parents[1]/"CREDITS.md").read_text()
+    assert cert["sha256"]==record["original"]==hashlib.sha256(original.read_bytes()).hexdigest()
+    data=(folder/record["file"]).read_bytes()
+    doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
+    assert len(doc["meshes"])==1 and doc["images"]
+    assert len(doc["nodes"])==1
+    for part in doc["meshes"][0]["primitives"]:
+        assert {"NORMAL","TEXCOORD_0"}<=part["attributes"].keys(),key
+    if key.startswith("Deck"):assert len(doc["materials"])==2
+assert abs(garage["DeckSpan"]["meters"][2]-3)<.0001
+assert garage["Sedan"]["triangles"]+sum(2*garage[k]["triangles"] for k in ("RimLeft","RimRight"))==149996
+assert len(garage["Sedan"]["hubs"])==4
+for x,y,z in garage["Sedan"]["hubs"]:
+    assert abs(abs(x)-79.5)<.1 and abs(y-(150.9 if y>0 else -132.1))<.1 and abs(z-33.4)<.05
+for key,x in (("EntryArm",15.93),("ExitArm",16.57)):
+    assert all(abs(a-b)<1.e-4 for a,b in zip(garage[key]["pivot"],(x,12,1)))
 for sky in files["skies"].values():
     assert hashlib.sha256((source/sky["file"]).read_bytes()).hexdigest()==sky["original"]
 scan=project/"Scans/RockFace03"
@@ -158,7 +180,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film"):
+    for suite in ("exchange","bay","film","parking"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

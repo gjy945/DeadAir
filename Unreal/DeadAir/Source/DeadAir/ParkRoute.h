@@ -1,0 +1,134 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+
+// Axis positions in cm, time in seconds. No UE frame or controller state here.
+namespace DAPark {
+enum class Device:uint8_t { None, Donor, JumpPack, Roller, Winch, Reverser, Pay, Grid };
+enum class Event:uint8_t { None, Ticket, Battery, Coast, Ignition, Pull, Rolling, Powered, NoPower,
+                           SetEntry, SetExit, Mismatch, Wait, Lift, Released, Complete };
+
+struct Route {
+    bool Ticket=false, Battery=false, Running=false, Powered=false;
+    bool EntryCircuit=false, EntryTicket=false, Tripped=false, Authorized=false, Finished=false;
+    float Travel=0, Speed=0, TripLeft=0, GateTime=0;
+    static constexpr float Run=3020.f;
+    bool Alarm() const {return Tripped || (Authorized && !Ticket);}
+    bool Open() const {return GateTime>=2.05f;}
+    bool Blackout() const {return TripLeft>0 || (Authorized && GateTime<.83f);}
+    float Lift() const {
+        const float X=std::clamp((GateTime-.83f)/1.22f,0.f,1.f);
+        return X*X*(3.f-2.f*X);
+    }
+    // Wheelbase interpolation, so the nose starts down before the rear axle.
+    static float Height(float X) {return 600.f+std::clamp((X+1200.f)/8.f,0.f,300.f);}
+    float X() const {return 1510.f-Travel;}
+    float Z() const {return (Height(X()+141)+Height(X()-141))*.5f;}
+    float Roll() const {return std::atan2(Height(X()+141)-Height(X()-141),282.f)*57.29578f;}
+
+    Event Use(Device D) {
+        if (Finished || D==Device::None) return Event::None;
+        switch(D) {
+        case Device::Donor: Ticket=true;return Event::Ticket;
+        case Device::JumpPack:
+            if (Battery || Running || Powered) return Event::None;
+            Battery=true;return Event::Battery;
+        case Device::Roller: case Device::Winch:
+            if (Powered) return Event::Powered;
+            if (Running) return Event::Rolling;
+            Running=true;
+            if (D==Device::Winch) {Speed=285;return Event::Pull;}
+            Speed=Battery ? 425.f : 140.f;
+            return Battery ? Event::Ignition : Event::Coast;
+        case Device::Reverser:
+            if (!Powered) return Event::NoPower;
+            if (Authorized || Blackout()) return Event::Wait;
+            EntryCircuit=!EntryCircuit;
+            return EntryCircuit ? Event::SetEntry : Event::SetExit;
+        case Device::Pay:
+            if (!Powered) return Event::NoPower;
+            if (Authorized || Blackout()) return Event::Wait;
+            if (EntryCircuit!=EntryTicket) {
+                // A reversed loop trips the contactor. The booth resets it
+                // locally so a mistake does not require climbing back upstairs.
+                TripLeft=1.55f; Tripped=true;
+                return Event::Mismatch;
+            }
+            Authorized=true;
+            return Event::Lift;
+        case Device::Grid:
+            if (!Open()) return Event::Wait;
+            Finished=true;
+            return Event::Complete;
+        default: return Event::None;
+        }
+    }
+    Event Advance(float Dt) {
+        if (Dt<=0 || Finished) return Event::None;
+        if (Running) {
+            const float Accel=Speed<425.f ? 78.f : 0.f;
+            const float T=Accel>0 ? std::min(Dt,(425.f-Speed)/Accel) : 0.f;
+            Travel+=Speed*T+.5f*Accel*T*T+425.f*(Dt-T);
+            Speed=std::min(425.f,Speed+Accel*T);
+            if (Travel>=Run) {
+                Travel=Run;
+                Running=false; Powered=true;
+                return Event::Powered;
+            }
+        }
+        if (TripLeft>0) {
+            TripLeft=std::max(0.f,TripLeft-Dt);
+            if (TripLeft==0) {
+                EntryCircuit=EntryTicket;
+                return EntryCircuit ? Event::SetEntry : Event::SetExit;
+            }
+        }
+        if (Authorized && !Open()) {
+            GateTime=std::min(2.05f,GateTime+Dt);
+            if (Open()) return Event::Released;
+        }
+        return Event::None;
+    }
+};
+
+enum class Phase:uint8_t { Parked, Warning, Strike, Cooling };
+struct Car {
+    Phase Mode=Phase::Parked;
+    float X=0, Sign=1, Time=0, Speed=0;
+    bool Active() const {return Mode==Phase::Warning || Mode==Phase::Strike;}
+    // The lane is checked at both bumpers. Once the motor starts the car
+    // commits to a straight line and cannot follow a sidestep.
+    bool Detect(float PlayerX,float Side,float HeightDelta,bool Visible,bool Alarm) {
+        if (Mode!=Phase::Parked || !Visible || std::abs(Side)>132.f ||
+            HeightDelta < -30.f || HeightDelta>132.f) return false;
+        const float Gap=PlayerX-X;
+        if (std::abs(Gap)<215.f || std::abs(Gap)>(Alarm?3200.f:2370.f)) return false;
+        Sign=Gap>0 ? 1.f : -1.f;
+        Mode=Phase::Warning;
+        Time=Alarm ? .74f : 1.16f;
+        return true;
+    }
+    void Brake() {
+        Mode=Phase::Cooling; Time=3.5f; Speed=0;
+    }
+    void Advance(float Dt) {
+        if (Dt<=0 || Mode==Phase::Parked) return;
+        if (Mode==Phase::Cooling || Mode==Phase::Warning) {
+            const float Delay=std::min(Time,Dt);
+            Time-=Delay; Dt-=Delay;
+            if (Time>0) return;
+            if (Mode==Phase::Cooling) {Mode=Phase::Parked;return;}
+            Mode=Phase::Strike;
+        }
+        constexpr float Top=1510.f,Accel=1430.f;
+        const float T=std::min(Dt,(Top-Speed)/Accel);
+        X+=Sign*(Speed*T+.5f*Accel*T*T+Top*(Dt-T));
+        Speed=std::min(Top,Speed+Accel*T);
+        if (std::abs(X)>=1665.f) {
+            X=Sign*1665.f;
+            Brake();
+        }
+    }
+};
+}

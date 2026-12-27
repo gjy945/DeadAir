@@ -420,3 +420,7 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 
 - [Rock Face 03](https://polyhaven.com/a/rock_face_03) 由 Dario Barresi 摄影，Rico Cilliers 处理，采用 [CC0](https://polyhaven.com/license)。岩洞使用原始 2K 颜色、ARM、法线和位移数据，按实景尺度生成几何。[来源与文件校验](Unreal/DeadAir/Scans/RockFace03/source.json)。
 - [Dikhololo Night](https://polyhaven.com/a/dikhololo_night) 用于夜间环境反射，原件见[小镇素材清单](public/town/sources.json)。街道设施、灌木、水池拱门、设备管线等使用既有的 Tevy CC0 素材。第一人称装备沿用上文列出的手臂与 Vintage Flashlight，做了右手裁切、握姿、材质和握把定位调整。水面在引擎内引用 UE 自带的波纹法线。
+
+### Level 35 停车楼
+
+Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[轿车](https://tevy.dev/models/family-sedan)、[损毁车体](https://tevy.dev/models/wrecked-sedan)、[缴费机](https://tevy.dev/models/parking-pay-station)、[防撞栏](https://tevy.dev/models/road-barrier)、[凸面镜](https://tevy.dev/models/single-traffic-mirror-post) 与 [电缆束](https://tevy.dev/models/wall-cable-bundle-long) 均按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供。使用 LOD 0，解码了网格与贴图压缩。拆分道闸转轴，延展原建筑的标准层和坡道，保留顶层露天平台。[版本、来源与校验值](Unreal/DeadAir/Scans/CarPark/sources.json)。

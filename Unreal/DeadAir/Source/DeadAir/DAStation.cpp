@@ -293,6 +293,8 @@ void ADADesk::BeginPlay() {
     FFilmMeasure::Configure();
     if (FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")))
         GetWorldTimerManager().SetTimerForNextTick(this,&ADADesk::CheckStation);
+    else if (FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck")))
+        GetWorldTimerManager().SetTimerForNextTick(this,&ADADesk::CheckTransfer);
 #endif
     const FString Map=UGameplayStatics::GetCurrentLevelName(this);
 #if WITH_EDITOR
@@ -307,14 +309,33 @@ void ADADesk::BeginPlay() {
     }
 #endif
     InBay=Map==TEXT("L001");
+    InPark=Map==TEXT("L035");
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
-    if (InBay && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
             for (TActorIterator<AActor> It(GetWorld());It;++It)
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
+    }
+    if (InPark) {
+        Show(Page::Play);
+        StartPark();
+#if WITH_EDITOR
+        FString Still;
+        Portrait=FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Still);
+        if (Still==TEXT("Deck")) {
+            GetPawn()->SetActorLocation(FVector(-1450,890,697));
+            SetControlRotation(FRotator(-6,-11,0));
+        } else if (Still==TEXT("Charge")) {
+            GetPawn()->SetActorLocation(FVector(105,615,696));
+            SetControlRotation(FRotator(-5,4,0));
+            for (FDeckVehicle& V:Traffic)
+                if (FMath::Abs(V.Body->GetActorLocation().Z-600)<10) {V.Motion.Sign=-1;V.Lights(true);}
+        } else if (Still==TEXT("Roof")) SetControlRotation(FRotator(-7,-9,0));
+#endif
+        return;
     }
     Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     if (!Hunter || !Hunter->Prepare(GetPawn(),InBay)) {
@@ -423,6 +444,18 @@ void ADADesk::Use(AActor* Target) {
         }
         return;
     }
+    if (InPark) {
+        const auto D=ParkDevice(Target);
+        if (D==DAPark::Device::None) return;
+        const auto Event=Parking.Use(D);
+        if (Event==DAPark::Event::Battery) {
+            Target->SetActorEnableCollision(false);
+            Target->SetActorHiddenInGame(true);
+        }
+        if (Event!=DAPark::Event::None && Relay) UGameplayStatics::PlaySound2D(this,Relay,.41f);
+        ParkEvent(Event);
+        return;
+    }
     if (InBay) {
         const auto D=BayDevice(Target);
         if (D!=DABay::Device::None) {
@@ -456,30 +489,32 @@ void ADADesk::Use(AActor* Target) {
     case Event::OpenLine:
         Say(!Line.Answered?TEXT("远处的电话还在响。"): Line.Heard && Line.Quiet?
             TEXT("分机没电，回去合闸。"):TEXT("没接通。")); break;
-    case Event::Complete: {
-        FString Options;
-        if (const auto* Agent=Cast<ADAOperator>(GetPawn());Agent && Agent->Carrying()) {
-            Options=TEXT("Torch");
-            if (Agent->Lit()) Options+=TEXT("?Lit");
-            if (!Agent->Equipped()) Options+=TEXT("?Packed");
-        }
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L001"),true,Options);break;
-    }
+    case Event::Complete: TravelTo(TEXT("/Game/Generated/L001"));break;
     default:break;
     }
+}
+void ADADesk::TravelTo(const TCHAR* Path) {
+    FString Options;
+    if (const auto* Agent=Cast<ADAOperator>(GetPawn());Agent && Agent->Carrying()) {
+        Options=TEXT("Torch");
+        if (Agent->LampSwitchOn()) Options+=TEXT("?Lit");
+        if (!Agent->Equipped()) Options+=TEXT("?Packed");
+    }
+    UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
     if (Screen!=Page::Play) return;
     if (Caught()) {
         if (GetWorld()->GetTimeSeconds()>=RetryAt) {
-            UGameplayStatics::OpenLevel(this,InBay?TEXT("/Game/Generated/L001"):TEXT("/Game/Generated/L000"),true,TEXT("Retry"));
+            UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
         }
         return;
     }
 #if WITH_EDITOR
     if (Portrait) { Feedback.Reset();return; }
 #endif
+    if (InPark) {TickPark(Dt);return;}
     if (InBay) TickBay(Dt);
     TickHunt(Dt);
     if (InBay || Caught()) return;
@@ -494,7 +529,10 @@ void ADADesk::PlayerTick(float Dt) {
     if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
 }
 
-bool ADADesk::Hunted() const { return Hunter && Hunter->Pursuing(); }
+bool ADADesk::Hunted() const {
+    if (InPark) return Traffic.ContainsByPredicate([](const FDeckVehicle& V) {return V.Motion.Active();});
+    return Hunter && Hunter->Pursuing();
+}
 bool ADADesk::InAmber(FVector Here) const {
     if (!InBay) return false;
     auto Reaches=[&](FVector Light, float Range) {
@@ -563,7 +601,7 @@ void ADADesk::BayEvent(DABay::Result Event) {
     case R::Restored: BaySound(TEXT("Lift"),Cage,.5f);break;
     case R::Docked:
         BaySound(TEXT("Lift"),ClosedPosition); Say(TEXT("卷闸升起来了。车灯那边能出去。"));break;
-    case R::Complete: Show(Page::End);break;
+    case R::Complete: TravelTo(TEXT("/Game/Generated/L035"));break;
     default:break;
     }
 }
@@ -746,7 +784,7 @@ void ADAScope::DrawHUD() {
             Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
             Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
         } else {
-            const TCHAR* Heading=P->Screen==Page::End?TEXT("宜居区   /   试播结束"):
+            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 35   /   试播结束"):
                 P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
             Label(Heading,Left,.162f*H,25,Paper,true);
         }
@@ -768,7 +806,8 @@ void ADAScope::DrawHUD() {
     } else if (auto* Operator=Cast<ADAOperator>(P->GetPawn())) {
         DrawRect(Paper,W*.5f-1,H*.5f-1,2,2);
         AActor* Focus=Operator->Aim();
-        if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None || (Focus && Focus->ActorHasTag(TEXT("Torch"))))
+        if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
+            ADADesk::ParkDevice(Focus)!=DAPark::Device::None || (Focus && Focus->ActorHasTag(TEXT("Torch"))))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  交互"),Paper,W*.5f-34*K,H*.56f,nullptr,1.3f*K);
         if (!P->Feedback.IsEmpty()) {
             float X,Y;

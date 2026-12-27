@@ -15,6 +15,8 @@ public:
     UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
     static void UseSurfaceCollision(UStaticMesh* Mesh);
     UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
+    static void FitWheel(AActor* Vehicle,UStaticMesh* Wheel,FVector Hub);
+    UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
     static void ApplyFilm(AActor* Volume,AActor* Atmosphere,int32 Slot,UMaterialInterface* Lens,UTextureCube* Environment);
     UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
     static AActor* PlacePiece(UWorld* World,TSubclassOf<AActor> Type,FVector Position,FRotator Rotation);

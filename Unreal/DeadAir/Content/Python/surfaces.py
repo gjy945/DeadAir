@@ -192,7 +192,14 @@ def skin(mesh,kind):
 def industrial_master(inst,dirt):
     # Reuse the real normal and roughness texture of each scanned object.
     # The local scan modulates the actual albedo and the width of the highlight.
-    def source(key):return E.get_material_instance_texture_parameter_value(inst,key)
+    # A subsequent import sees the previously assigned workshop instance on
+    # the barrel. Read its source maps before clearing its parent expression tree.
+    textures={}
+    for key,alias in (("BaseColorTexture","Paint"),("NormalTexture","Detail"),("MetallicRoughnessTexture","Finish")):
+        value=E.get_material_instance_texture_parameter_value(inst,key) or E.get_material_instance_texture_parameter_value(inst,alias)
+        if not value: raise RuntimeError("Workshop is missing "+key)
+        textures[key]=value
+    source=textures.__getitem__
     m,n=graph("M_Workshop")
     diffuse=n("TextureSampleParameter2D",-1650,-120,parameter_name="Paint",texture=source("BaseColorTexture"))
     normals=n("TextureSampleParameter2D",-1140,440,parameter_name="Detail",texture=source("NormalTexture"),
@@ -267,4 +274,54 @@ def pool_water():
     wire(n("Constant3Vector",-760,-274,constant=u.LinearColor(.027,.137,.153,1)),tint,"B")
     wire(fade,tint,"Alpha")
     output(tint,P.MP_BASE_COLOR)
+    return save(m)
+
+
+def deck_surface(dirt):
+    """Keep the imported stall markings, relief and AO over a metre-scale floor scan."""
+    src=L.load_asset("/Game/Imported/Parking/DeckBase/DeckBase/Materials/car_park")
+    m,n=graph("M_Deck")
+    m.set_editor_property("two_sided",True)
+    samplers=u.MaterialSamplerType
+    def read(key,y,kind):
+        tex=E.get_material_instance_texture_parameter_value(src,key)
+        if not tex: raise RuntimeError("Missing car park atlas "+key)
+        return n("TextureSample",-1640,y,texture=tex,sampler_type=kind)
+
+    atlas=read("BaseColorTexture",-570,samplers.SAMPLERTYPE_COLOR)
+    original=read("NormalTexture",40,samplers.SAMPLERTYPE_NORMAL)
+    arm=read("MetallicRoughnessTexture",743,samplers.SAMPLERTYPE_LINEAR_COLOR)
+    world=n("WorldPosition",-3090,-327)
+    xy=wire(world,n("ComponentMask",-2860,-345,r=True,g=True,b=False,a=False))
+    z=wire(world,n("ComponentMask",-2850,34,r=False,g=False,b=True,a=False))
+    shift=wire(z,n("Multiply",-2530,31),"A")
+    wire(n("Constant2Vector",-2850,280,r=.57,g=-.94),shift,"B")
+    uv=wire(xy,n("Add",-2310,-158),"A")
+    wire(shift,uv,"B")
+    uv=wire(uv,n("Multiply",-2095,-130,const_b=.0031),"A")
+
+    def scan(suffix,y,kind):
+        tex=L.load_asset(FOLDER+"/BayFloor/concrete_floor_worn_02"+suffix)
+        return wire(uv,n("TextureSample",-1317,y,texture=tex,sampler_type=kind),"UVs")
+    grain=scan("",-522,samplers.SAMPLERTYPE_COLOR)
+    relief=scan("-n",89,samplers.SAMPLERTYPE_NORMAL)
+    wear=scan("-arm",705,samplers.SAMPLERTYPE_MASKS)
+    tone=macro(n,dirt,741)
+    stain=wire(tone,n("LinearInterpolate",-755,-710,const_a=.44,const_b=1.33),"Alpha")
+    tint=wire(grain,n("Multiply",-938,-445),"A","RGB")
+    wire(stain,tint,"B")
+    # Headroom for the line paint. The atlas should survive the roughness pass.
+    patina=wire(tint,n("Add",-619,-455,const_b=.155),"A")
+    color=wire(atlas,n("Multiply",-315,-235),"A","RGB")
+    output(wire(patina,color,"B"),P.MP_BASE_COLOR)
+    detail=wire(original,n("LinearInterpolate",-654,294,const_alpha=.61),"A","RGB")
+    wire(relief,detail,"B","RGB")
+    output(wire(detail,n("Normalize",-350,318)),P.MP_NORMAL)
+    damp=wire(tone,n("LinearInterpolate",-624,750,const_alpha=.32),"A")
+    wire(wear,damp,"B","G")
+    polish=wire(damp,n("LinearInterpolate",-355,754,const_a=.26,const_b=.78),"Alpha")
+    output(polish,P.MP_ROUGHNESS)
+    output(arm,P.MP_METALLIC,"B")
+    output(arm,P.MP_AMBIENT_OCCLUSION,"R")
+    output(n("Constant",-94,870,r=.34),P.MP_SPECULAR)
     return save(m)

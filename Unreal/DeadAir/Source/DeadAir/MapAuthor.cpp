@@ -10,6 +10,23 @@
 #include "PhysicsEngine/BodySetup.h"
 #endif
 
+void UDAMapAuthor::FitWheel(AActor* Vehicle,UStaticMesh* Wheel,FVector Hub) {
+#if WITH_EDITOR
+    if (!Vehicle || !Vehicle->GetRootComponent() || !Wheel) return;
+    auto* Component=NewObject<UStaticMeshComponent>(Vehicle,NAME_None,RF_Transactional);
+    Component->SetMobility(Vehicle->GetRootComponent()->Mobility);
+    Component->SetupAttachment(Vehicle->GetRootComponent());
+    Component->SetStaticMesh(Wheel);
+    Component->SetRelativeLocation(Hub);
+    Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Component->SetGenerateOverlapEvents(false);
+    Component->ComponentTags.Add(TEXT("Hub"));
+    Vehicle->AddInstanceComponent(Component);
+    Component->RegisterComponent();
+    Vehicle->MarkPackageDirty();
+#endif
+}
+
 void UDAMapAuthor::UseSurfaceCollision(UStaticMesh* Mesh) {
 #if WITH_EDITOR
     if (!Mesh) return;

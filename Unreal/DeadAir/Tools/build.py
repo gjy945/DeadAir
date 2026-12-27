@@ -6,13 +6,14 @@ import platform
 import subprocess
 import sys
 import tempfile
+import re
 
 project = Path(__file__).resolve().parents[1]
 uproject = project/"DeadAir.uproject"
 parser=argparse.ArgumentParser()
 parser.add_argument("--engine",default=os.environ.get("UE_ROOT"),help="UE installation containing Engine/")
 parser.add_argument("--regenerate",action="store_true",help="Back up generated maps and imports, then rebuild from Transfer")
-parser.add_argument("--stills",action="store_true",help="Render title, hall and warehouse from actual game cameras")
+parser.add_argument("--stills",action="store_true",help="Render title and playable chapters from actual game cameras")
 parser.add_argument("--frames",type=int,default=0,help="Measure up to 3600 steady game frames per selected capture")
 parser.add_argument("--highest",action="store_true",help="Measure with maximum scalability and native resolution")
 parser.add_argument("--width",type=int,default=1600)
@@ -23,6 +24,7 @@ parser.add_argument("--encounters",action="store_true",help="Capture the two enc
 parser.add_argument("--package",action="store_true")
 parser.add_argument("--launch",action="store_true")
 parser.add_argument("--check",action="store_true",help="Check the playable maps and the three lighting sets in UE")
+parser.add_argument("--transfer",action="store_true",help="Exercise map changes and held gear in a single game session")
 parser.add_argument("--jobs",type=int,default=3,help="Max local C++ compile actions")
 parser.add_argument("--render-import",action="store_true",help="Enable GPU during asset import")
 args=parser.parse_args()
@@ -47,7 +49,7 @@ def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
 run(build,"DeadAirEditor",target,"Development","-Project="+str(uproject),"-WaitMutex",
     "-MaxParallelActions="+str(max(args.jobs,1)))
-maps=("L000","L001","ReviewBath","ReviewCave","ReviewNight")
+maps=("L000","L001","L035","ReviewBath","ReviewCave","ReviewNight")
 if args.regenerate:
     backups=project/"Saved/ImportBackups"
     backups.mkdir(parents=True,exist_ok=True)
@@ -83,8 +85,17 @@ if args.check:
             "-nosplash","-stdout","-DAStationCheck","-abslog="+str(log))
         if f"StationCheck {code} PASS" not in log.read_text(encoding="utf8",errors="replace"):
             sys.exit("Missing runtime validation for "+code)
+if args.check or args.transfer:
+    log=project/"Saved/Logs/Transfer-check.log"
+    log.unlink(missing_ok=True)
+    subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L000","-game","-NullRHI","-notraceserver","-nowrite",
+                   "-unattended","-nosplash","-stdout","-DATransferCheck","-abslog="+str(log)))),
+                   cwd=project,check=True,start_new_session=not win,timeout=180)
+    passed=re.findall(r"TransferCheck (L[0-9]+) PASS",log.read_text(encoding="utf8",errors="replace"))
+    if passed!=[code for code in maps if code.startswith("L")]:
+        sys.exit("Incomplete map transfer: "+str(passed))
 if args.stills or args.encounters or args.looks or args.only:
-    shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse")] if args.stills or args.only else []
+    shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge")] if args.stills or args.only else []
     if args.encounters or args.only:
         shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch")))
     if args.looks or args.only:
@@ -100,9 +111,12 @@ if args.stills or args.encounters or args.looks or args.only:
             f"-ResX={args.width}",f"-ResY={args.height}","-ForceRes",f"-DAFrames={args.frames}",
             *(["-DAHighest"] if args.highest else []),"-notraceserver","-nowrite","-unattended","-nosplash","-NoScreenMessages",
             "-stdout","-DAStill="+label,"-abslog="+str(log))
-        if args.frames and f"FilmMeasure {label} " not in log.read_text(encoding="utf8",errors="replace"):
+        capture=log.read_text(encoding="utf8",errors="replace")
+        if re.search(r"Failed to compile Material|LogShaderCompilers: Error|LogMaterial: Error",capture,re.I):
+            sys.exit("Material or shader failure in "+label)
+        if args.frames and f"FilmMeasure {label} " not in capture:
             sys.exit("Missing frame timing for "+label)
-        if f'Tracing Screenshot "{label}" taken' not in log.read_text(encoding="utf8",errors="replace"):
+        if f'Tracing Screenshot "{label}" taken' not in capture:
             sys.exit("Missing viewport capture for "+label)
 if args.package:
     run(uat,"BuildCookRun","-project="+str(uproject),"-platform="+target,"-clientconfig=Development",

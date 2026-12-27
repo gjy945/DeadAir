@@ -12,6 +12,7 @@ import film
 import look_stages
 import surfaces
 import services
+import parking
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -151,7 +152,7 @@ def spawn(cls,x,y,z,yaw=0,pitch=0):
 def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     a=spawn(u.StaticMeshActor,*pos,yaw,pitch)
     c=a.static_mesh_component
-    moving=tag in ("Seam","BayDoor","Load")
+    moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller")
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -367,6 +368,16 @@ sizing=load(project.parents[1]/"public/tex/hd/decrepit_wallpaper.jpg","/Game/Imp
 glass=surfaces.lens()
 liquid=surfaces.pool_water()
 extras={k:load(transfer/v["file"],"/Game/Imported/Sets/"+k,u.StaticMesh) for k,v in manifest["sets"].items()}
+garage={k:load(transfer/v["file"],"/Game/Imported/Parking/"+k,u.StaticMesh)
+        for k,v in manifest["garage"].items()}
+for key,model in garage.items():
+    if key.startswith("Deck"):
+        u.DAMapAuthor.use_surface_collision(model)
+    elif meshes.get_simple_collision_count(model)==0:
+        if meshes.add_simple_collisions(model,u.ScriptCollisionShapeType.BOX)<0:
+            raise RuntimeError("No collision on "+key)
+    library.save_loaded_asset(model,False)
+    u.log(f"Garage bounds {key} {model.get_bounds().origin} {model.get_bounds().box_extent}")
 extras["RockCut"]=load(transfer/manifest["geometry"]["Fault"]["file"],"/Game/Imported/Sets/RockCut",u.StaticMesh)
 for key in ("RockCut","PoolArch","Shelter"):
     u.DAMapAuthor.use_surface_collision(extras[key])
@@ -383,6 +394,11 @@ for key in ("Barrel","ToolCart","CabinetSwitch","RelayBox","Rack","Trolley","Too
     surfaces.industrial(models[key],key,master)
 mats={k:material(k,v) for k,v in manifest["surfaces"].items() if k!="Wear"}
 mats["Fluorescent"]=material("Fluorescent",{})
+paving=surfaces.deck_surface(dirt)
+for key in ("DeckBase","DeckSpan","DeckTop"):
+    garage[key].set_material(0,paving)
+    library.save_loaded_asset(garage[key],False)
+maps["L035"]=lambda: parking.assemble(spawn,body,box,models,kit,extras,garage,bay_light,manifest["garage"]["Sedan"]["hubs"])
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -400,6 +416,9 @@ for code,author in maps.items():
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
     u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,extras["Sky"])
+    if code=="L035":
+        fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
+        fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.007,.011,.018,1))
     volume.set_actor_label("Recorder_"+code)
     if not levels.save_current_level():
         raise RuntimeError("Cannot save "+code)

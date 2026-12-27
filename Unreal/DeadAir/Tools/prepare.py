@@ -8,6 +8,7 @@ import bpy
 from creatures import prepare_cast
 from equipment import equipment
 from karst import passage
+from garage import floors, sedan
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -49,12 +50,13 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models"):
-    path = public / group / (name + ".glb")
+    base = project/"Scans" if target_set=="garage" else public
+    path = base / group / (name + ".glb")
     if group=="models":
         url = "https://polyhaven.com/a/" + name
         assert url in credits, url
     else:
-        cert=json.loads((public/group/"sources.json").read_text(encoding="utf8"))[path.name]
+        cert=json.loads((base/group/"sources.json").read_text(encoding="utf8"))[path.name]
         assert cert["sha256"]==digest(path),path
         assert cert["license"]=="CC0-1.0" or (cert["license"]=="CC BY 4.0" and cert["source"] in credits)
         url=cert["source"]
@@ -82,7 +84,7 @@ def mesh(key, name, group="models", target_set="models"):
     bpy.ops.export_scene.gltf(filepath=str(target), export_format="GLB", use_selection=True,
                               export_image_format="AUTO", export_animations=False)
     manifest.setdefault(target_set,{})[key] = dict(source=url, original=digest(path), file=target.name,
-                                    originalPath=str(path.relative_to(public).as_posix()),
+                                    originalPath=str(path.relative_to(base).as_posix()),
                                     triangles=len(ob.data.loop_triangles), meters=list(ob.dimensions))
 
 
@@ -147,13 +149,27 @@ for key,group,name in (
     ("Fence","city","pedestrian-guardrail-straight"),("Ginkgo","city","ginkgo-tree"),
     ("Pole","city","concrete-utility-pole"),("Grass","field","meadow-grass-patch")):
     mesh(key,name,group,"sets")
+parking=project/"Scans/CarPark"
+building=parking/"parking-garage.glb"
+cert=json.loads((parking/"sources.json").read_text())[building.name]
+assert cert["license"]=="CC0-1.0" and digest(building)==cert["sha256"] and cert["source"] in credits
+manifest["garage"]={k:dict(v, original=cert["sha256"], source=cert["source"],
+                            originalPath="CarPark/"+building.name) for k,v in floors(building,out).items()}
+car=parking/"family-sedan.glb"
+cert=json.loads((parking/"sources.json").read_text())[car.name]
+assert cert["license"]=="CC0-1.0" and digest(car)==cert["sha256"] and cert["source"] in credits
+for key,v in sedan(car,out).items():
+    manifest["garage"][key]=dict(v,original=cert["sha256"],source=cert["source"],originalPath="CarPark/"+car.name)
+for key,source in {"Burnt":"wrecked-sedan","Pay":"parking-pay-station",
+                   "Cables":"wall-cable-bundle-long","Bollard":"road-barrier","Mirror":"single-traffic-mirror-post"}.items():
+    mesh(key,source,"CarPark","garage")
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
                   "Chain":"field/clank", "Lift":"machine_02", "Alarm":"field/cry10",
                   "Stalker":"field/growl10", "Catch":"metal_03",
                   "Shriek":"field/cry0", "Rattle":"field/growl0",
-                  "Stride":"field/stomp", "Crack":"field/bones"}.items():
+                  "Stride":"field/stomp", "Crack":"field/bones","EngineCar":"field/cry3","ImpactCar":"metal_07"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
     subprocess.run([os.getenv("FFMPEG","ffmpeg"), "-loglevel","error","-y","-i",str(source),

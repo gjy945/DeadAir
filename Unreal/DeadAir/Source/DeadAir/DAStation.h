@@ -7,6 +7,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Exchange.h"
 #include "BayRoute.h"
+#include "ParkRoute.h"
 #include "DAStation.generated.h"
 
 class ADAPursuer;
@@ -15,6 +16,15 @@ class UAudioComponent;
 class USpotLightComponent;
 class UPointLightComponent;
 class USoundBase;
+class ULightComponent;
+
+struct FDeckVehicle {
+    DAPark::Car Motion;
+    TWeakObjectPtr<AActor> Body;
+    TWeakObjectPtr<USpotLightComponent> Lamps[2];
+    bool Headlights=false;
+    void Lights(bool On);
+};
 
 UCLASS()
 class ADAOperator : public ACharacter {
@@ -32,6 +42,7 @@ public:
     bool Carrying() const {return OwnsLamp;}
     bool Equipped() const {return Wearing;}
     bool Lit() const;
+    bool LampSwitchOn() const {return Switched;}
     bool KitReady() const;
 private:
     void Carry(float Dt);
@@ -78,10 +89,12 @@ public:
     bool Hunted() const;
     bool Caught() const { return RetryAt>0; }
     void Footstep(bool Running);
+    static DAPark::Device ParkDevice(const AActor* Target);
     void Say(const FString& Message,float Duration=4.f);
 private:
 #if WITH_EDITOR
     void CheckStation();
+    void CheckTransfer();
 #endif
     void Show(Page Next);
     void ChangeSetting(int32 Direction);
@@ -89,6 +102,19 @@ private:
     void Use(AActor* Target);
     void Ring(FName Tag);
     void TickBay(float Dt);
+    void TravelTo(const TCHAR* Path);
+    void StartPark();
+    void TickPark(float Dt);
+    void ParkEvent(DAPark::Event Event);
+    void TickTraffic(float Dt);
+    void Impact();
+    DAPark::Route Parking;
+    TArray<FDeckVehicle> Traffic;
+    TWeakObjectPtr<AActor> Roller,EntryArm,ExitArm;
+    TWeakObjectPtr<ULightComponent> LoopLight,CircuitLight,BlueLight,AmberLight;
+    void UpdateParkLamps();
+    TArray<TWeakObjectPtr<AActor>> Vacant;
+    bool Filled=false;
     void TickHunt(float Dt);
     bool InAmber(FVector Here) const;
     UPROPERTY() TObjectPtr<ADAPursuer> Hunter;
@@ -98,7 +124,7 @@ private:
     void BayEvent(DABay::Result Event);
     void BaySound(FName Cue, FVector At, float Volume=1.f);
     DABay::State Bay;
-    bool InBay=false;
+    bool InBay=false,InPark=false;
     TArray<FVector> Refuges;
     TArray<TWeakObjectPtr<AActor>> Mains;
     TArray<TWeakObjectPtr<AActor>> Carriage;

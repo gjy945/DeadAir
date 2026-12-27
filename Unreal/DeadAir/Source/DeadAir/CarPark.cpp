@@ -1,0 +1,240 @@
+#include "DAStation.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/LightComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Light.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
+
+namespace {
+void RollTyres(AActor* Body,double SignedCm) {
+    // Radius of the source tyre is 33.4 cm. The local Y axis faces forward.
+    TInlineComponentArray<UStaticMeshComponent*> Meshes(Body);
+    const FQuat Turn(FVector::ForwardVector,-SignedCm/33.4);
+    for (auto* Mesh:Meshes) if (Mesh->ComponentHasTag(TEXT("Hub"))) Mesh->AddLocalRotation(Turn);
+}
+}
+
+DAPark::Device ADADesk::ParkDevice(const AActor* Target) {
+    if (Target) {
+        static const FName Tags[]={TEXT("Donor"),TEXT("JumpPack"),TEXT("Roller"),TEXT("Winch"),
+                                    TEXT("Reverser"),TEXT("Pay"),TEXT("Grid")};
+        for (int I=0;I<UE_ARRAY_COUNT(Tags);++I)
+            if (Target->ActorHasTag(Tags[I])) return static_cast<DAPark::Device>(I+1);
+    }
+    return DAPark::Device::None;
+}
+
+void FDeckVehicle::Lights(bool On) {
+    if (Headlights==On || !Body.IsValid()) return;
+    Headlights=On;
+    const float Facing=Body->GetActorRightVector().X>0 ? 1.f : -1.f;
+    const bool Reverse=Facing!=Motion.Sign;
+    for (int I=0;I<2;++I) if (auto* Light=Lamps[I].Get()) {
+        if (On) {
+            Light->SetRelativeLocation(FVector(I?64:-64,Reverse?-249:249,Reverse?81:64));
+            Light->SetRelativeRotation(FRotator(-6,Reverse?-90:90,0));
+            Light->SetLightColor(Reverse?FLinearColor(1,.23f,.11f):FLinearColor(1,.84f,.62f));
+            Light->SetIntensity(Reverse?725.f:1310.f);
+        }
+        Light->SetVisibility(On);
+    }
+}
+
+void ADADesk::StartPark() {
+    Parking.EntryTicket=FMath::RandBool();
+    for (const TCHAR* Cue:{TEXT("EngineCar"),TEXT("ImpactCar"),TEXT("Chain"),TEXT("Lift")}) {
+        const FString Path=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue);
+        BayClips.Add(FName(Cue),LoadObject<USoundBase>(nullptr,*Path));
+    }
+    for (TActorIterator<AActor> It(GetWorld());It;++It) {
+        if (It->ActorHasTag(TEXT("ExitBank")) || It->ActorHasTag(TEXT("LitStrip"))) Mains.Add(*It);
+        if (auto* Lamp=Cast<ALight>(*It)) {
+            if (It->ActorHasTag(TEXT("LoopLamp"))) LoopLight=Lamp->GetLightComponent();
+            if (It->ActorHasTag(TEXT("CircuitLamp"))) CircuitLight=Lamp->GetLightComponent();
+            if (It->ActorHasTag(TEXT("GateBlue"))) BlueLight=Lamp->GetLightComponent();
+            if (It->ActorHasTag(TEXT("GateAmber"))) AmberLight=Lamp->GetLightComponent();
+        }
+        if (It->ActorHasTag(TEXT("EntryArm"))) EntryArm=*It;
+        if (It->ActorHasTag(TEXT("ExitArm"))) ExitArm=*It;
+        if (It->ActorHasTag(TEXT("Occupied"))) Vacant.Add(*It);
+        if (It->ActorHasTag(TEXT("Roller"))) Roller=*It;
+        if (!It->ActorHasTag(TEXT("Traffic"))) continue;
+        auto& V=Traffic.AddDefaulted_GetRef();
+        V.Body=*It;
+        V.Motion.X=It->GetActorLocation().X;
+        for (auto& Lamp:V.Lamps) {
+            auto* C=NewObject<USpotLightComponent>(*It);
+            C->SetMobility(EComponentMobility::Movable);
+            C->SetupAttachment(It->GetRootComponent());
+            C->SetVisibility(false);
+            C->SetIntensityUnits(ELightUnits::Lumens);
+            C->SetInnerConeAngle(13);
+            C->SetOuterConeAngle(32);
+            C->SetSourceRadius(8);
+            C->SetAttenuationRadius(2020);
+            C->SetVolumetricScatteringIntensity(1.45f);
+            C->SetCastShadows(true);
+            C->RegisterComponent();
+            Lamp=C;
+        }
+    }
+    UpdateParkLamps();
+    Say(TEXT("Level 35   一座空荡荡的停车场    /    烧坏的车里还夹着一张票。"),5.f);
+}
+
+void ADADesk::UpdateParkLamps() {
+    auto Set=[](ULightComponent* Light,bool On,bool Blue) {
+        if (!Light) return;
+        Light->SetVisibility(On);
+        Light->SetLightColor(Blue?FLinearColor(.08f,.54f,1.f):FLinearColor(1.f,.39f,.053f));
+    };
+    const bool Live=Parking.Powered && !Parking.Blackout();
+    Set(LoopLight.Get(),Parking.Powered,Parking.EntryTicket);
+    Set(CircuitLight.Get(),Live,Parking.EntryCircuit);
+    Set(BlueLight.Get(),Live && Parking.EntryCircuit,true);
+    Set(AmberLight.Get(),Live && !Parking.EntryCircuit,false);
+}
+
+void ADADesk::ParkEvent(DAPark::Event Event) {
+    if (Event==DAPark::Event::None) return;
+    UpdateParkLamps();
+    using E=DAPark::Event;
+    const FVector Ramp=Roller.IsValid()?Roller->GetActorLocation():FVector::ZeroVector;
+    switch(Event) {
+    case E::Ticket:
+        Say(Parking.EntryTicket ? TEXT("票上盖了蓝章，走入口。背面写着“四楼，松手刹”。"):
+                                  TEXT("票上盖了黄章，走出口。背面写着“四楼，松手刹”。"),6.f);break;
+    case E::Battery: Say(TEXT("搭电宝还有两格电。"));break;
+    case E::Coast:
+        BaySound(TEXT("Chain"),Ramp);
+        Say(TEXT("手刹松了，快让开坡道！"));break;
+    case E::Ignition:
+        BaySound(TEXT("EngineCar"),Ramp);
+        Say(TEXT("车打着了。顺着坡，跟在车后。"));break;
+    case E::Pull: BaySound(TEXT("Lift"),Ramp); Say(TEXT("绞盘开始收线。别站在坡底！"));break;
+    case E::Rolling: Say(TEXT("先让车过去。"),1.6f);break;
+    case E::Powered:
+        BaySound(TEXT("ImpactCar"),Ramp,.62f);
+        Say(Parking.EntryTicket?TEXT("车停在线圈上了。蓝灯亮了，二楼能换闸。"):
+                                TEXT("车停在线圈上了。黄灯亮了，二楼能换闸。"),5.f);break;
+    case E::NoPower: Say(TEXT("感应线圈上没车。三楼坡底有台绞盘。"));break;
+    case E::SetEntry: Say(TEXT("蓝灯，入口通电。"));break;
+    case E::SetExit: Say(TEXT("黄灯，出口通电。"));break;
+    case E::Mismatch:
+        BaySound(TEXT("ImpactCar"),FVector(1201,953,108));
+        Say(TEXT("接反了！跳闸后会自动换线，再刷一次。"),3.f);break;
+    case E::Wait: Say(TEXT("等闸杆抬起。"),1.2f);break;
+    case E::Lift:
+        BaySound(TEXT("Lift"),FVector(1625,1200,100),.48f);
+        Say(TEXT("别站在车头前！"),1.8f);break;
+    case E::Released:
+        Say(Parking.EntryCircuit ? TEXT("蓝灯那边抬杆了。沿电缆走。"):TEXT("黄灯那边抬杆了。沿电缆走。"));break;
+    case E::Complete: Show(Page::End);break;
+    default: break;
+    }
+}
+
+void ADADesk::Impact() {
+    if (Caught()) return;
+    RetryAt=GetWorld()->GetTimeSeconds()+2.25f;
+    if (auto* Agent=Cast<ADAOperator>(GetPawn())) Agent->GetCharacterMovement()->StopMovementImmediately();
+    BaySound(TEXT("ImpactCar"),GetPawn()->GetActorLocation());
+    PlayerCameraManager->StartCameraFade(0.f,1.f,.24f,FLinearColor::Black,true,true);
+    Say(TEXT("车灯亮时，往旁边躲。"),2.f);
+}
+
+void ADADesk::TickTraffic(float Dt) {
+    const auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (!Agent) return;
+    const FVector Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    for (auto& V:Traffic) {
+        auto* Body=V.Body.Get();
+        if (!Body) continue;
+        auto& Car=V.Motion;
+        const FVector Here=Body->GetActorLocation();
+        if (Car.Mode==DAPark::Phase::Parked && FMath::Abs(Feet.Z-Here.Z)<145 && FMath::Abs(Feet.Y-Here.Y)<134) {
+            FCollisionQueryParams Query(NAME_None,false,Body);
+            Query.AddIgnoredActor(Agent);
+            const FVector Eye=Here+FVector(0,0,83);
+            const bool Clear=!GetWorld()->LineTraceTestByChannel(Eye,Feet+FVector(0,0,74),ECC_Visibility,Query);
+            if (Car.Detect(Feet.X,Feet.Y-Here.Y,Feet.Z-Here.Z,Clear,Parking.Alarm())) {
+                BaySound(TEXT("EngineCar"),Here,.75f);
+                V.Lights(true);
+            }
+        }
+        const bool Moving=Car.Active();
+        Car.Advance(Dt);
+        if (FMath::Abs(Here.X-Car.X)>.001) {
+            FHitResult Hit;
+            // Imported tyre contact patches sit on the slab. Sweeping the
+            // bounding box of the entire wheel mesh also hits that slab.
+            // Sweep the chassis instead, leaving 7 cm under the sill.
+            const FVector Lift(0,0,75), Step(Car.X-Here.X,0,0);
+            const bool Blocked=GetWorld()->SweepSingleByChannel(Hit,Here+Lift,Here+Lift+Step,
+                FQuat::Identity,ECC_Pawn,FCollisionShape::MakeBox(FVector(245,104,68)),
+                FCollisionQueryParams(NAME_None,false,Body));
+            Body->SetActorLocation(Here+Step*(Blocked?Hit.Time:1.f));
+            RollTyres(Body,(Body->GetActorLocation().X-Here.X)*Body->GetActorRightVector().X);
+            if (Blocked) {
+                Car.X=Body->GetActorLocation().X;
+                Car.Brake();
+                if (Hit.GetActor()==Agent) {Impact();return;}
+            }
+        }
+        if (Moving && !Car.Active()) {
+            BaySound(TEXT("ImpactCar"),Body->GetActorLocation(),.64f);
+            V.Lights(false);
+        }
+    }
+}
+
+void ADADesk::TickPark(float Dt) {
+    if (!GetPawn()) return;
+    if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
+    const bool WasRolling=Parking.Running;
+    const auto Event=Parking.Advance(Dt);
+    if (WasRolling && Roller.IsValid()) {
+        // The imported car body includes four wheels. Use its actual axle
+        // height on the ramp and sweep the chassis against the player.
+        FVector Next(Parking.X(),-338,Parking.Z()+1.8f);
+        FVector From=Roller->GetActorLocation();
+        FHitResult Hit;
+        FCollisionQueryParams Query(NAME_None,false,Roller.Get());
+        if (GetWorld()->SweepSingleByChannel(Hit,From+FVector(0,0,76),Next+FVector(0,0,76),
+                FQuat::Identity,ECC_Pawn,FCollisionShape::MakeBox(FVector(238,99,38)),Query) &&
+                Hit.GetActor()==GetPawn()) {Impact();return;}
+        Roller->SetActorLocationAndRotation(Next,FRotator(0,90,Parking.Roll()));
+        RollTyres(Roller.Get(),FVector::Dist(From,Next));
+    }
+    if (Parking.Blackout()!=LightsOut) {
+        LightsOut=Parking.Blackout();
+        UpdateParkLamps();
+        for (auto& Weak:Mains) if (auto* A=Weak.Get()) {
+            if (auto* L=Cast<ALight>(A)) L->GetLightComponent()->SetVisibility(!LightsOut);
+            else A->SetActorHiddenInGame(LightsOut);
+        }
+    }
+    if (!Filled && LightsOut) {
+        Filled=true;
+        for (auto& Weak:Vacant) if (auto* A=Weak.Get()) {
+            // Anyone standing in a stall when the power fails keeps their
+            // hiding place. Never materialise a parked car around a player.
+            const FVector P=A->GetActorTransform().InverseTransformPosition(GetPawn()->GetActorLocation());
+            if (FMath::Abs(P.X)<148 && FMath::Abs(P.Y)<292 && P.Z<252) continue;
+            A->SetActorHiddenInGame(false);
+            A->SetActorEnableCollision(true);
+        }
+    }
+    if (Parking.Authorized && !Parking.Finished && (Event==DAPark::Event::Released || !Parking.Open())) {
+        if (auto* Arm=(Parking.EntryCircuit?EntryArm:ExitArm).Get())
+            Arm->SetActorRotation(FRotator((Parking.EntryCircuit?-84.f:84.f)*Parking.Lift(),0,0));
+    }
+    ParkEvent(Event);
+    TickTraffic(Dt);
+}

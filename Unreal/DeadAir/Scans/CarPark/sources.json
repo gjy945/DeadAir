@@ -1,0 +1,58 @@
+{
+  "family-sedan.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/family-sedan/v1/lod0.glb",
+    "originalHash": "0f5f333d67d76db1d4d39d3e19a21313206a32b81573691d378fb5698cfb7671",
+    "sha256": "8f6066a4f6dbc1e181a74001c703ce635f35b5828685cde85965e1bd3cf3ade1",
+    "source": "https://tevy.dev/models/family-sedan",
+    "triangles": 149996
+  },
+  "parking-garage.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/parking-garage/v2/lod0.glb",
+    "originalHash": "68777d32134cef2ac0259b7ec62e9391b98e35b6d41e5d768289c88ca66e180c",
+    "sha256": "769826883517238ab297974c354dc2df04d3cedc395b88eef75d1860d87b091d",
+    "source": "https://tevy.dev/models/parking-garage",
+    "triangles": 15056
+  },
+  "parking-pay-station.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/parking-pay-station/v1/lod0.glb",
+    "originalHash": "1984f81f5c51d1fe1c60804e54c608adb0e35749ab7b643de5d07e8e9643b102",
+    "sha256": "5d3525f3753e548b2d6e78cabd095599629a1eeb778d5e6562bd37ddc7fb9031",
+    "source": "https://tevy.dev/models/parking-pay-station",
+    "triangles": 21022
+  },
+  "road-barrier.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/road-barrier/v1/lod0.glb",
+    "originalHash": "39002c6fcadbe600fee2034303e87c586e4e526655cf3b06d00533d83d45d791",
+    "sha256": "94520e70c309f4fe188abe608a466da25b56e0e8220ce396bcbd2b47e8cf17ae",
+    "source": "https://tevy.dev/models/road-barrier",
+    "triangles": 792
+  },
+  "single-traffic-mirror-post.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/single-traffic-mirror-post/v1/lod0.glb",
+    "originalHash": "297d4e1dea685191e83f4d3fe67417696c27dbc550ee2d642d7bad62d3753969",
+    "sha256": "69cb4ea0c440f068d57ab675b936471633efa59e1f1f1ea6ba6d0fa6ba9dcd4c",
+    "source": "https://tevy.dev/models/single-traffic-mirror-post",
+    "triangles": 1596
+  },
+  "wall-cable-bundle-long.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wall-cable-bundle-long/v1/lod0.glb",
+    "originalHash": "b7e271d286185630d81dcbf21af4f2d39cb3674974d91e72c04a0f78e1d1fa30",
+    "sha256": "35e3308de09d154f77541f670b6282fe409fe22a339ab8c1f4088755978aedd8",
+    "source": "https://tevy.dev/models/wall-cable-bundle-long",
+    "triangles": 2832
+  },
+  "wrecked-sedan.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wrecked-sedan/v1/lod0.glb",
+    "originalHash": "fc0c296c6cb89b8a68ed0f3c2a4088448cc84c36cebcc37d665beb43622d0e14",
+    "sha256": "700ef54f9f48a446996dff4600a66602d9d46f1bfaac6ede6e766be315f427fe",
+    "source": "https://tevy.dev/models/wrecked-sedan",
+    "triangles": 37308
+  }
+}
