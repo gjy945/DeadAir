@@ -6,6 +6,8 @@ import os
 import subprocess
 import bpy
 from creatures import prepare_cast
+from equipment import equipment
+from karst import passage
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -46,10 +48,16 @@ def poly_surface(key, name, tint, roughness=1.0):
                                    hashes=hashes, roughness=roughness)
 
 
-def mesh(key, name):
-    path = public / "models" / (name + ".glb")
-    url = "https://polyhaven.com/a/" + name
-    assert url in credits, url
+def mesh(key, name, group="models", target_set="models"):
+    path = public / group / (name + ".glb")
+    if group=="models":
+        url = "https://polyhaven.com/a/" + name
+        assert url in credits, url
+    else:
+        cert=json.loads((public/group/"sources.json").read_text(encoding="utf8"))[path.name]
+        assert cert["sha256"]==digest(path),path
+        assert cert["license"]=="CC0-1.0" or (cert["license"]=="CC BY 4.0" and cert["source"] in credits)
+        url=cert["source"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(path))
     objects = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
@@ -73,7 +81,8 @@ def mesh(key, name):
     target = out / (key + ".glb")
     bpy.ops.export_scene.gltf(filepath=str(target), export_format="GLB", use_selection=True,
                               export_image_format="AUTO", export_animations=False)
-    manifest["models"][key] = dict(source=url, original=digest(path), file=target.name,
+    manifest.setdefault(target_set,{})[key] = dict(source=url, original=digest(path), file=target.name,
+                                    originalPath=str(path.relative_to(public).as_posix()),
                                     triangles=len(ob.data.loop_triangles), meters=list(ob.dimensions))
 
 
@@ -86,7 +95,28 @@ poly_surface("BayFloor", "concrete_floor_worn_02", [.58,.69,.74], .74)
 poly_surface("Shutter", "rusty_metal_sheet", [.64,.68,.71])
 poly_surface("Poured", "concrete", [.74,.77,.78])
 poly_surface("Rail", "metal_plate_02", [.75,.76,.73])
+poly_surface("Tile","floor_tiles_08",[.76,.94,1.])
+mud=json.loads((public/"field/sources.json").read_text(encoding="utf8"))
+bed={"color":"brown_mud_02.jpg","normalgl":"brown_mud_02-n.jpg","arm":"brown_mud_02-arm.jpg"}
+for file in bed.values():
+    assert mud[file]["license"]=="CC0-1.0" and mud[file]["sha256"]==digest(public/"field"/file)
+manifest["surfaces"]["Shingle"]=dict(source="https://polyhaven.com/a/brown_mud_02",
+                  maps=bed,directory="../field",hashes={f:mud[f]["sha256"] for f in bed.values()},tint=[.56,.66,.71])
+poly_surface("Verge","grass_ground",[.54,.61,.42])
+poly_surface("Asphalt","asphalt_02",[.59,.64,.70])
 poly_surface("Masonry", "brown_brick_02", [.64,.61,.55])
+face=project/"Scans/RockFace03"
+certificate=json.loads((face/"source.json").read_text())
+assert certificate["license"]=="CC0-1.0" and certificate["page"] in credits
+for name,data in certificate["files"].items():
+    assert digest(face/name)==data["sha256"]
+scan={"color":"rock_face_03.jpg","normalgl":"rock_face_03-n.jpg","arm":"rock_face_03-arm.jpg"}
+manifest["surfaces"]["Fault"]=dict(source=certificate["page"],maps=scan,scan="RockFace03",
+    hashes={f:certificate["files"][f]["sha256"] for f in scan.values()},tint=[.75,.77,.79])
+manifest["geometry"]={"Fault":passage(face/"rock_face_03-height.jpg",out,certificate["centimetres"]/100)}
+sky=json.loads((public/"town/sources.json").read_text())["night.hdr"]
+assert sky["license"]=="CC0-1.0" and sky["source"] in credits and digest(public/"town/night.hdr")==sky["sha256"]
+manifest["skies"]={"Night":dict(file="town/night.hdr",source=sky["source"],original=sky["sha256"])}
 for key, source in {
     "Barrel": "barrel_03", "Rack": "worn_metal_rack", "ToolCart": "tool_cart",
     "Generator": "portable_generator", "Compressor": "old_military_compressor",
@@ -99,8 +129,27 @@ for key, source in {
     "Suitcase": "vintage_suitcase", "Bench": "painted_wooden_bench",
 }.items():
     mesh(key, source)
+for key,group,name in (
+    ("Grate","city","street-gully-grate"),("Manhole","city","anti-slip-manhole-cover"),
+    ("Bicycle","city","city-bicycle"),("Apartments","city","apartment-block"),
+    ("Shrub","field","hazel-shrub"),("Alder","field","grey-alder"),
+    ("Beech","garden","european-beech"),("Branches","garden","dead-branches"),
+    ("Drain","court","covered-drain-channel-2-m"),("Vent","court","louvred-wall-vent"),
+    ("Fan","court","wall-exhaust-fan"),("LightSwitch","court","white-light-switch"),
+    ("Steam","deep","steam-pipe-run"),("Hose","deep","hose-reel"),
+    ("Conduit","sewer","cable-riser"),("Pallet","sewer","wooden-pallet-grey"),
+    ("Loom","sewer","hanging-cable-loom"),("Shard","karst","limestone-rock-small"),
+    ("PoolArch","springs","tiled-pool-room-arched-wall"),
+    ("Spire","karst","spire"),("Calcite","karst","column"),
+    ("Boulder","karst","limestone-boulder-large"),("Ledge","karst","limestone-boulder-flat"),
+    ("Granite","karst","broken-granite-boulder"),("Streetlight","city","city-street-lamp"),
+    ("Shelter","city","glass-bus-shelter"),("Van","city","delivery-van"),
+    ("Fence","city","pedestrian-guardrail-straight"),("Ginkgo","city","ginkgo-tree"),
+    ("Pole","city","concrete-utility-pole"),("Grass","field","meadow-grass-patch")):
+    mesh(key,name,group,"sets")
 manifest["cast"]=prepare_cast(public,out)
-for key, name in {"Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
+manifest["equipment"]=equipment(public,out)
+for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
                   "Chain":"field/clank", "Lift":"machine_02", "Alarm":"field/cry10",
                   "Stalker":"field/growl10", "Catch":"metal_03",
                   "Shriek":"field/cry0", "Rattle":"field/growl0",

@@ -13,13 +13,21 @@ parser=argparse.ArgumentParser()
 parser.add_argument("--engine",default=os.environ.get("UE_ROOT"),help="UE installation containing Engine/")
 parser.add_argument("--regenerate",action="store_true",help="Back up generated maps and imports, then rebuild from Transfer")
 parser.add_argument("--stills",action="store_true",help="Render title, hall and warehouse from actual game cameras")
+parser.add_argument("--frames",type=int,default=0,help="Measure up to 3600 steady game frames per selected capture")
+parser.add_argument("--highest",action="store_true",help="Measure with maximum scalability and native resolution")
+parser.add_argument("--width",type=int,default=1600)
+parser.add_argument("--height",type=int,default=900)
+parser.add_argument("--only",nargs="+",help="Limit captures by label, e.g. --only Keeper Torch")
+parser.add_argument("--looks",action="store_true",help="Render water, cave and night lighting tests")
 parser.add_argument("--encounters",action="store_true",help="Capture the two encounters with fixed review cameras")
 parser.add_argument("--package",action="store_true")
 parser.add_argument("--launch",action="store_true")
-parser.add_argument("--check",action="store_true",help="Run real collision and device probes in both maps")
+parser.add_argument("--check",action="store_true",help="Check the playable maps and the three lighting sets in UE")
 parser.add_argument("--jobs",type=int,default=3,help="Max local C++ compile actions")
 parser.add_argument("--render-import",action="store_true",help="Enable GPU during asset import")
 args=parser.parse_args()
+if not 0<=args.frames<=3600 or min(args.width,args.height)<1:
+    parser.error("Provide 0 to 3600 sample frames and positive viewport dimensions.")
 if not args.engine:
     parser.error("Set UE_ROOT or --engine to the extracted Unreal installation.")
 engine=Path(args.engine).expanduser().resolve()/"Engine"
@@ -39,7 +47,7 @@ def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
 run(build,"DeadAirEditor",target,"Development","-Project="+str(uproject),"-WaitMutex",
     "-MaxParallelActions="+str(max(args.jobs,1)))
-maps=("L000","L001")
+maps=("L000","L001","ReviewBath","ReviewCave","ReviewNight")
 if args.regenerate:
     backups=project/"Saved/ImportBackups"
     backups.mkdir(parents=True,exist_ok=True)
@@ -62,7 +70,7 @@ if not all(map(complete,maps)):
         if not (project/"Content/Generated"/(code+".umap")).exists():
             (transfer/(code+".ready")).unlink(missing_ok=True)
     script=project/"Content/Python/build_hall.py"
-    run(editor,uproject,"-ExecutePythonScript="+str(script),"-notraceserver","-unattended","-nosplash",
+    run(editor,uproject,"-ExecutePythonScript="+str(script),"-notraceserver","-nowrite","-unattended","-nosplash",
         "-stdout","-FullStdOutLogOutput","-NoLiveCoding",
         *([] if args.render_import else ["-NullRHI"]))
 if not all(map(complete,maps)):
@@ -71,20 +79,29 @@ if args.check:
     for code in maps:
         log=project/"Saved/Logs"/(code+"-check.log")
         log.unlink(missing_ok=True)
-        run(editor,uproject,"/Game/Generated/"+code,"-game","-NullRHI","-notraceserver","-unattended",
+        run(editor,uproject,"/Game/Generated/"+code,"-game","-NullRHI","-notraceserver","-nowrite","-unattended",
             "-nosplash","-stdout","-DAStationCheck","-abslog="+str(log))
         if f"StationCheck {code} PASS" not in log.read_text(encoding="utf8",errors="replace"):
             sys.exit("Missing runtime validation for "+code)
-if args.stills or args.encounters:
-    shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse")] if args.stills else []
-    if args.encounters:
-        shots.extend((("L000","Wire"),("L001","Keeper")))
+if args.stills or args.encounters or args.looks or args.only:
+    shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse")] if args.stills or args.only else []
+    if args.encounters or args.only:
+        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch")))
+    if args.looks or args.only:
+        shots.extend((("ReviewBath","Bath"),("ReviewCave","Cave"),("ReviewNight","Night")))
+    if args.only:
+        unknown=set(args.only)-{name for code,name in shots}
+        if unknown: parser.error("Unknown shot label: "+str(unknown))
+        shots=[s for s in shots if s[1] in args.only]
     for code,label in shots:
         log=project/"Saved/Logs"/("Still-"+label+".log")
         log.unlink(missing_ok=True)
         run(editor,uproject,"/Game/Generated/"+code,"-game","-RenderOffscreen","-windowed",
-            "-ResX=1600","-ResY=900","-ForceRes","-notraceserver","-unattended","-nosplash","-NoScreenMessages",
+            f"-ResX={args.width}",f"-ResY={args.height}","-ForceRes",f"-DAFrames={args.frames}",
+            *(["-DAHighest"] if args.highest else []),"-notraceserver","-nowrite","-unattended","-nosplash","-NoScreenMessages",
             "-stdout","-DAStill="+label,"-abslog="+str(log))
+        if args.frames and f"FilmMeasure {label} " not in log.read_text(encoding="utf8",errors="replace"):
+            sys.exit("Missing frame timing for "+label)
         if f'Tracing Screenshot "{label}" taken' not in log.read_text(encoding="utf8",errors="replace"):
             sys.exit("Missing viewport capture for "+label)
 if args.package:

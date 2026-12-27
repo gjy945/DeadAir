@@ -14,14 +14,50 @@ project = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project / "Content/Python"))
 import hall
 import bay
+import film
+import re
+route=(project/"Route.md").read_text(encoding="utf8")
+listed={f"L{int(n):03d}" for n in re.findall(r"^\| Level (\d+) ",route,flags=re.M)}
+assert listed==set(film.SLOTS) and len(listed)==sum(map(len,film.GROUPS.values()))==30
+for key,(low,high,slope,world) in film.SURFACES.items():
+    assert .1<slope<.8 and world>=450
+    assert (.75<=low<high<=.92 or .25<=low<high<=.65),key
 
 folder = project / "Saved/Transfer"
 files = json.loads((folder / "assets.json").read_text(encoding="utf8"))
 source = project.parents[1] / "public"
 trim = source / "tex/trim"
 licenses = json.loads((trim / "sources.json").read_text(encoding="utf8"))
+assert set(files["surfaces"])==set(film.SURFACES)|{"Wear"}
+for key,entry in files["equipment"].items():
+    mesh=source/("models/vintage_flashlight.glb" if key=="Inspection" else "cast/arms.glb")
+    assert hashlib.sha256(mesh.read_bytes()).hexdigest()==entry["original"]
+    assert entry["source"] in (project.parents[1]/"CREDITS.md").read_text()
+    for name,digest in entry.get("maps",{}).items():
+        assert hashlib.sha256((source/"tex/instrument"/name).read_bytes()).hexdigest()==digest
+    raw=(folder/entry["file"]).read_bytes()
+    doc=json.loads(raw[20:20+struct.unpack_from("<I",raw,12)[0]])
+    assert len(doc["meshes"])==1 and len(doc["images"])>=3
+    if key=="Glove":assert 3000<entry["triangles"]<5000
+for name,record in files["sets"].items():
+    original=source/record["originalPath"]
+    cert=json.loads((original.parent/"sources.json").read_text())[original.name]
+    assert cert["license"]=="CC0-1.0" or (cert["license"]=="CC BY 4.0" and cert["source"] in (project.parents[1]/"CREDITS.md").read_text())
+    assert record["source"]==cert["source"]
+    assert cert["sha256"]==record["original"]==hashlib.sha256(original.read_bytes()).hexdigest()
+    assert (folder/record["file"]).is_file()
+for sky in files["skies"].values():
+    assert hashlib.sha256((source/sky["file"]).read_bytes()).hexdigest()==sky["original"]
+scan=project/"Scans/RockFace03"
+for image,info in json.loads((scan/"source.json").read_text())["files"].items():
+    assert hashlib.sha256((scan/image).read_bytes()).hexdigest()==info["sha256"]
+rock=files["geometry"]["Fault"]
+data=(folder/rock["file"]).read_bytes()
+info=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
+primitive=info["meshes"][0]["primitives"][0]
+assert info["accessors"][primitive["indices"]]["count"]==3*rock["triangles"] and "TEXCOORD_0" in primitive["attributes"]
 for mat in files["surfaces"].values():
-    hd=mat.get('directory')=='hd'
+    hd='hashes' in mat
     if hd:
         assert mat["source"] in (project.parents[1]/"CREDITS.md").read_text()
         assert set(mat["maps"])=={"arm","normalgl","color"}
@@ -29,7 +65,8 @@ for mat in files["surfaces"].values():
     else:
         hashes=next(record for record in licenses.values() if record["source"] == mat["source"])["files"]
     for name in mat["maps"].values():
-        raw=(source/"tex"/mat.get("directory","trim")/name).read_bytes()
+        root=project/"Scans"/mat["scan"] if "scan" in mat else source/"tex"/mat.get("directory","trim")
+        raw=(root/name).read_bytes()
         assert hashlib.sha256(raw).hexdigest() == hashes[name]
         assert raw.startswith(b'\xff\xd8')
 assert set(files["models"]) == {d[0] for d in hall.DRESSING} | {
@@ -121,7 +158,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay"):
+    for suite in ("exchange","bay","film"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

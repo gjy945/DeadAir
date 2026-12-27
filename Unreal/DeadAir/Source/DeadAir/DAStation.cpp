@@ -3,6 +3,10 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/LightComponent.h"
@@ -16,6 +20,7 @@
 #include "TimerManager.h"
 #if WITH_EDITOR
 #include "AssetCompilingManager.h"
+#include "FilmMeasure.h"
 #include "UnrealClient.h"
 #endif
 #include "GameFramework/CharacterMovementComponent.h"
@@ -54,7 +59,8 @@ const TArray<DAKey>& Defaults() {
         {TEXT("Left"),EKeys::A,TEXT("左移")}, {TEXT("Right"),EKeys::D,TEXT("右移")},
         {TEXT("Run"),EKeys::LeftShift,TEXT("奔跑")}, {TEXT("Duck"),EKeys::LeftControl,TEXT("蹲下")},
         {TEXT("Jump"),EKeys::SpaceBar,TEXT("跳跃")}, {TEXT("Use"),EKeys::F,TEXT("交互")},
-        {TEXT("LeanLeft"),EKeys::Q,TEXT("左探头")}, {TEXT("LeanRight"),EKeys::E,TEXT("右探头")}
+        {TEXT("LeanLeft"),EKeys::Q,TEXT("左探头")}, {TEXT("LeanRight"),EKeys::E,TEXT("右探头")},
+        {TEXT("Equip"),EKeys::One,TEXT("拿起或收起手电")},{TEXT("Switch"),EKeys::RightMouseButton,TEXT("手电开关")}
     };
     return List;
 }
@@ -74,23 +80,69 @@ ADAOperator::ADAOperator() {
     Eye->SetRelativeLocation(FVector(0,0,70));
     Eye->bUsePawnControlRotation=true;
     Eye->SetFieldOfView(83);
-    auto& Grade=Eye->PostProcessSettings;
-    Grade.bOverride_AutoExposureBias=true;
-    Grade.AutoExposureBias=-1.05f;
-    Grade.bOverride_AutoExposureMinBrightness=true;
-    Grade.AutoExposureMinBrightness=-1.2f;
-    Grade.bOverride_AutoExposureMaxBrightness=true;
-    Grade.AutoExposureMaxBrightness=6.0f;
-    Grade.bOverride_LocalExposureHighlightContrastScale=true;
-    Grade.LocalExposureHighlightContrastScale=.72f;
-    Grade.bOverride_LocalExposureShadowContrastScale=true;
-    Grade.LocalExposureShadowContrastScale=.85f;
-    Grade.bOverride_VignetteIntensity=true;
-    Grade.VignetteIntensity=.38f;
-    Grade.bOverride_BloomIntensity=true;
-    Grade.BloomIntensity=.21f;
-    Grade.bOverride_FilmGrainIntensity=true;
-    Grade.FilmGrainIntensity=.16f;
+    Eye->SetEnableFirstPersonScale(true);
+    Eye->SetFirstPersonScale(.60f);
+    Grip=CreateDefaultSubobject<USceneComponent>(TEXT("Grip"));
+    Grip->SetupAttachment(Eye);
+    Hand=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Sleeve"));
+    Lamp=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Inspection"));
+    for (auto* Mesh:{Hand.Get(),Lamp.Get()}) {
+        Mesh->SetupAttachment(Grip);
+        Mesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+        Mesh->SetOnlyOwnerSee(true);
+        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mesh->SetGenerateOverlapEvents(false);
+        Mesh->SetVisibility(false);
+    }
+    Hand->SetRelativeRotation(FRotator(0,90,0));
+    Lamp->SetRelativeLocationAndRotation(FVector(3.6,0,-10.4),FRotator(0,-90,0));
+    Beam=CreateDefaultSubobject<USpotLightComponent>(TEXT("Bulb"));
+    Beam->SetupAttachment(Eye);
+    Beam->SetMobility(EComponentMobility::Movable);
+    Beam->SetIntensityUnits(ELightUnits::Lumens);
+    Beam->SetIntensity(386);
+    Beam->SetInnerConeAngle(8.3f);
+    Beam->SetOuterConeAngle(25.5f);
+    Beam->SetSourceRadius(1.6f);
+    Beam->SetAttenuationRadius(1760);
+    Beam->SetTemperature(4210);
+    Beam->SetUseTemperature(true);
+    Beam->SetCastShadows(true);
+    Beam->SetCastVolumetricShadow(true);
+    Beam->SetVolumetricScatteringIntensity(.82f);
+    Beam->SetVisibility(false);
+    // Faint spill outside the reflector's central spot. Share the lamp socket
+    // and shadow caster so the beam cannot light a room through a wall.
+    Penumbra=CreateDefaultSubobject<USpotLightComponent>(TEXT("ReflectorSpill"));
+    Penumbra->SetupAttachment(Beam);
+    Penumbra->SetMobility(EComponentMobility::Movable);
+    Penumbra->SetIntensityUnits(ELightUnits::Lumens);
+    Penumbra->SetIntensity(44.f);
+    Penumbra->SetInnerConeAngle(24.f);
+    Penumbra->SetOuterConeAngle(78.f);
+    Penumbra->SetAttenuationRadius(1080);
+    Penumbra->SetSourceRadius(3.f);
+    Penumbra->SetTemperature(4080);
+    Penumbra->SetUseTemperature(true);
+    Penumbra->SetVolumetricScatteringIntensity(.23f);
+    Penumbra->SetCastShadows(true);
+    Penumbra->SetVisibility(false);
+    // A small amount of light returns off the inside of the glass and the
+    // cuff. Keep it below arm's length, including on non-Lumen hardware.
+    GlassSpill=CreateDefaultSubobject<UPointLightComponent>(TEXT("LensReturn"));
+    GlassSpill->SetupAttachment(Grip);
+    GlassSpill->SetRelativeLocation(FVector(-12,-14,8));
+    GlassSpill->SetMobility(EComponentMobility::Movable);
+    GlassSpill->SetIntensityUnits(ELightUnits::Lumens);
+    GlassSpill->SetIntensity(.36f);
+    GlassSpill->SetAttenuationRadius(57);
+    GlassSpill->SetUseTemperature(true);
+    GlassSpill->SetTemperature(4650);
+    GlassSpill->SetSourceRadius(5);
+    GlassSpill->SetCastShadows(false);
+    GlassSpill->SetVolumetricScatteringIntensity(0);
+    GlassSpill->SetVisibility(false);
+    // Each map owns one unbound grade. Camera overrides are only for focusing.
     bUseControllerRotationYaw=true;
     UCharacterMovementComponent* Move=GetCharacterMovement();
     Move->GetNavAgentPropertiesRef().bCanCrouch=true;
@@ -102,6 +154,9 @@ ADAOperator::ADAOperator() {
 }
 void ADAOperator::SetupPlayerInputComponent(UInputComponent* Input) {
     Super::SetupPlayerInputComponent(Input);
+    Hand->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Imported/Kit/Glove/Glove/StaticMeshes/Glove.Glove")));
+    Lamp->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Imported/Kit/Inspection/Inspection/StaticMeshes/Inspection.Inspection")));
+    Click=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Snap.Snap"));
     Footfall=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Boots.Boots"));
     Input->BindAxis(TEXT("LookX"),this,&ADAOperator::Turn);
     Input->BindAxis(TEXT("LookY"),this,&ADAOperator::Look);
@@ -137,6 +192,7 @@ void ADAOperator::Tick(float Dt) {
     const bool Block=Lean!=0 && GetWorld()->SweepSingleByChannel(Hit,Center,Center+Offset,FQuat::Identity,
         ECC_Visibility,FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,this));
     Eye->SetWorldLocation(Center+Offset*(Block ? Hit.Time : 1.f));
+    Carry(Dt);
     const FVector Here=GetActorLocation();
     const float Travel=FVector::Dist2D(LastStep,Here);
     LastStep=Here;
@@ -149,6 +205,66 @@ void ADAOperator::Tick(float Dt) {
             UGameplayStatics::PlaySoundAtLocation(this,Footfall,Here,Run?.46f:.26f,Run?1.08f:.94f);
     }
 }
+bool ADAOperator::KitReady() const {
+    return Hand->GetStaticMesh() && Lamp->GetStaticMesh() && Click && Beam->CastShadows && Penumbra->CastShadows;
+}
+bool ADAOperator::Lit() const {return Beam->IsVisible();}
+void ADAOperator::RefreshGrip() {
+    Hand->SetVisibility(Wearing);
+    Lamp->SetVisibility(Wearing);
+    Beam->SetVisibility(Wearing && Switched);
+    Penumbra->SetVisibility(Wearing && Switched);
+    GlassSpill->SetVisibility(Wearing && Switched);
+}
+void ADAOperator::CollectTorch(bool On) {
+    OwnsLamp=Wearing=true;
+    Switched=On;
+    Raise=1;
+    PrevAim=GetControlRotation();
+    RefreshGrip();
+    Carry(0);
+}
+void ADAOperator::ToggleTorch() {
+    if (!Wearing) return;
+    Switched=!Switched;
+    PressDepth=1.f;
+    RefreshGrip();
+    if (Click) UGameplayStatics::PlaySound2D(this,Click,.42f,Switched?1.08f:.93f);
+}
+void ADAOperator::Holster() {
+    if (!OwnsLamp) return;
+    Wearing=!Wearing;
+    Raise=1;
+    PrevAim=GetControlRotation();
+    RefreshGrip();
+}
+void ADAOperator::Carry(float Dt) {
+    if (!Wearing) return;
+    const FRotator Current=GetControlRotation();
+    const FRotator Change=(Current-PrevAim).GetNormalized();
+    PrevAim=Current;
+    Raise=FMath::Max(0.f,Raise-Dt*3.7f);
+    PressDepth=FMath::Max(0.f,PressDepth-Dt*5);
+    Sway*=FMath::Exp(-Dt*13.f);
+    Sway.Y=FMath::Clamp(Sway.Y-.09*Change.Yaw,-1.45,1.45);
+    Sway.Z=FMath::Clamp(Sway.Z-.074*Change.Pitch,-1.04,1.04);
+    Sway.X=FMath::FInterpTo(Sway.X,-GetVelocity().Size2D()*.0028,Dt,9);
+    const float Drop=FMath::SmoothStep(0.f,1.f,Raise);
+    const float Press=FMath::Sin(PressDepth*PI);
+    const FVector Local=FVector(44.5,21.8,-14.2-25*Drop-Press)+Sway;
+    Grip->SetRelativeLocationAndRotation(Local,FRotator(2+Sway.Z-18*Drop,-17+Sway.Y*1.25,4+5*Press));
+    // Place the actual emitter on the camera side of nearby walls. The ray
+    // starts at the eye so the cone cannot light the room behind a partition.
+    const FVector Socket=Grip->GetRelativeTransform().TransformPosition({18,0,.2})*.60;
+    const FVector Start=Eye->GetComponentLocation();
+    const FVector End=Eye->GetComponentTransform().TransformPosition(Socket);
+    FHitResult Hit;
+    const bool Near=GetWorld()->SweepSingleByChannel(Hit,Start,End,FQuat::Identity,ECC_Visibility,
+        FCollisionShape::MakeSphere(3.f),FCollisionQueryParams(NAME_None,false,this));
+    const FVector Bulb=Socket*(Near?FMath::Max(0.f,Hit.Time-.05f):1.f);
+    Beam->SetRelativeLocationAndRotation(Bulb,(FVector(445,Sway.Y*3,3+Sway.Z*3-190*Drop)-Bulb).Rotation());
+}
+
 AActor* ADAOperator::Aim() const {
     FHitResult Hit;
     const FVector From=Eye->GetComponentLocation();
@@ -174,19 +290,46 @@ void ADADesk::BeginPlay() {
     Bell=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Bell.Bell"));
     Relay=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Relay.Relay"));
 #if WITH_EDITOR
+    FFilmMeasure::Configure();
     if (FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")))
         GetWorldTimerManager().SetTimerForNextTick(this,&ADADesk::CheckStation);
 #endif
-    InBay=UGameplayStatics::GetCurrentLevelName(this)==TEXT("L001");
+    const FString Map=UGameplayStatics::GetCurrentLevelName(this);
+#if WITH_EDITOR
+    if (Map.StartsWith(TEXT("Review"))) {
+        Portrait=true;
+        Show(Page::Play);
+        if (Map==TEXT("ReviewCave")) {
+            if (auto* Operator=Cast<ADAOperator>(GetPawn())) Operator->CollectTorch(true);
+            SetControlRotation(FRotator(-5,1,0));
+        } else if (Map==TEXT("ReviewBath")) SetControlRotation(FRotator(-8,8,0));
+        return;
+    }
+#endif
+    InBay=Map==TEXT("L001");
+    const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
+    if (InBay && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+        if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
+            Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
+            if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
+            for (TActorIterator<AActor> It(GetWorld());It;++It)
+                if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
+        }
+    }
     Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     if (!Hunter || !Hunter->Prepare(GetPawn(),InBay)) {
         UE_LOG(LogTemp,Error,TEXT("Missing pursuer, rig or navigation surface"));
     }
 #if WITH_EDITOR
     FString Label;
-    if (FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Label) &&
-        (Label==TEXT("Wire") || Label==TEXT("Keeper")) && Hunter && Hunter->Ready()) {
-        Portrait=true;
+    // Keep reference compositions identical while shaders finish. The live hunt
+    // and collision probes never have DAStill set.
+    Portrait=FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Label);
+    if (Label==TEXT("Torch")) {
+        if (auto* Operator=Cast<ADAOperator>(GetPawn())) Operator->CollectTorch(true);
+        SetControlRotation(FRotator(-6,0,0));
+    }
+    if ((Label==TEXT("Wire") || Label==TEXT("Keeper")) && Hunter && Hunter->Ready()) {
         const FVector Spot=InBay?FVector(2850,2040,0):FVector(1360,2620,0);
         const FVector View=InBay?FVector(2425,1940,92):FVector(892,2630,92);
         GetPawn()->SetActorLocation(View);
@@ -201,7 +344,7 @@ void ADADesk::BeginPlay() {
         }
         for (TActorIterator<AActor> It(GetWorld());It;++It) {
             if (It->ActorHasTag(TEXT("Refuge"))) Refuges.Add(It->GetActorLocation());
-            if (It->ActorHasTag(TEXT("Mains")) || It->ActorHasTag(TEXT("Tube"))) Mains.Add(*It);
+            if (It->ActorHasTag(TEXT("Mains")) || It->ActorHasTag(TEXT("Tube")) || It->ActorHasTag(TEXT("Return"))) Mains.Add(*It);
             if (It->ActorHasTag(TEXT("Load"))) {
                 Carriage.Add(*It);
                 Offsets.Add(It->GetActorLocation()-FVector(850,2100,0));
@@ -271,6 +414,15 @@ void ADADesk::Ring(FName Tag) {
 }
 void ADADesk::Use(AActor* Target) {
     if (Caught()) return;
+    if (Target && Target->ActorHasTag(TEXT("Torch"))) {
+        if (auto* Agent=Cast<ADAOperator>(GetPawn());Agent && !Agent->Carrying()) {
+            Agent->CollectTorch();
+            Target->SetActorEnableCollision(false);
+            Target->SetActorHiddenInGame(true);
+            Say(TEXT("巡检灯    ")+KeyCaption(Binding(TEXT("Switch")))+TEXT(" 开关"),2.5f);
+        }
+        return;
+    }
     if (InBay) {
         const auto D=BayDevice(Target);
         if (D!=DABay::Device::None) {
@@ -304,7 +456,15 @@ void ADADesk::Use(AActor* Target) {
     case Event::OpenLine:
         Say(!Line.Answered?TEXT("远处的电话还在响。"): Line.Heard && Line.Quiet?
             TEXT("分机没电，回去合闸。"):TEXT("没接通。")); break;
-    case Event::Complete: UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L001"));break;
+    case Event::Complete: {
+        FString Options;
+        if (const auto* Agent=Cast<ADAOperator>(GetPawn());Agent && Agent->Carrying()) {
+            Options=TEXT("Torch");
+            if (Agent->Lit()) Options+=TEXT("?Lit");
+            if (!Agent->Equipped()) Options+=TEXT("?Packed");
+        }
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L001"),true,Options);break;
+    }
     default:break;
     }
 }
@@ -343,7 +503,7 @@ bool ADADesk::InAmber(FVector Here) const {
     };
     for (const FVector& Lamp:Refuges) {
         // End below the solid fixture, not inside the bulb.
-        if (Reaches(Lamp-FVector(0,0,32),205)) return true;
+        if (Reaches(Lamp,205)) return true;
     }
     const auto Load=Bay.Load();
     return Reaches(FVector(Load.X,Load.Y,284),290);
@@ -496,6 +656,8 @@ void ADADesk::Press(FKey Key) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             if (Key==Binding(TEXT("Jump"))) Operator->Jump();
             if (Key==Binding(TEXT("Use"))) Use(Operator->Aim());
+            if (Key==Binding(TEXT("Switch"))) Operator->ToggleTorch();
+            if (Key==Binding(TEXT("Equip"))) Operator->Holster();
         }
         return;
     }
@@ -549,7 +711,7 @@ void ADAScope::DrawHUD() {
             FPlatformMisc::RequestExit(false);
         } else if (!Requested) {
             if (FAssetCompilingManager::Get().GetNumRemainingAssets()>0) Stable=0;
-            else if (++Stable>=48) {
+            else if (++Stable>=48 && FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY)) {
                 FScreenshotRequest::RequestScreenshot(Still+TEXT(".png"),false,false);
                 Requested=true;
             }
@@ -606,7 +768,7 @@ void ADAScope::DrawHUD() {
     } else if (auto* Operator=Cast<ADAOperator>(P->GetPawn())) {
         DrawRect(Paper,W*.5f-1,H*.5f-1,2,2);
         AActor* Focus=Operator->Aim();
-        if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None)
+        if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None || (Focus && Focus->ActorHasTag(TEXT("Torch"))))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  交互"),Paper,W*.5f-34*K,H*.56f,nullptr,1.3f*K);
         if (!P->Feedback.IsEmpty()) {
             float X,Y;

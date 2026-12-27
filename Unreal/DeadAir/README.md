@@ -1,6 +1,6 @@
 # 失频 · UE5 开发版
 
-仓库根目录的客户端保留原有 30 关。这个 UE 5.7.4 工程已接入 Level 0 黄厅和 Level 1 宜居区的单人路线。黄厅接通线路后从暗墙后进入仓库，仓库卷闸后暂时结束。其余 28 关、实体追猎、完整装备和多人功能仍在迁移清单中。两关尚未做熟练玩家计时。
+仓库根目录保留原有 30 关。UE 5.7.4 工程已接通 Level 0 黄厅和 Level 1 宜居区的单人流程。两关有不同的实体、机关、死亡重试和手电。卷闸后暂时结束。泳池、岩洞和雾夜街道是画面验证场景，不计入通关数。其他关卡、完整背包和多人功能尚在迁移，两关还没有熟练玩家计时。
 
 ## 本地运行
 
@@ -12,25 +12,25 @@ Linux 需要 [Epic 预编译引擎](https://www.unrealengine.com/linux)。Window
 export UE_ROOT="$HOME/UnrealEngine/5.7.4"
 python3.11 Tools/prepare.py
 python3 Tests/preflight.py
-python3 Tools/build.py --check
+python3 Tools/build.py --regenerate --check
 python3 Tools/build.py --launch
 ```
 
-- 预处理从仓库中已授权的原件生成约 56 MB 的 Saved/Transfer。预检使用 g++ 和 C++20，检查贴图、原始文件哈希、模型结构、音频通道、接线状态和行车路线。
-- 首次构建编译 DeadAirEditor，在无渲染模式下导入模型和声音、创建材质、生成两张地图。需要渲染时可加 `--render-import`。引擎默认使用三个并行编译任务，可通过 `--jobs` 修改。
-- 修改生成脚本、素材或修复残缺的地图后，关闭编辑器并运行 `python3 Tools/build.py --regenerate --check`。这个参数把旧的 Content/Generated 和 Content/Imported 连同导入标记移到 Saved/ImportBackups，再重新生成。手工编辑请先另存到其他目录。
-- `--check` 在 UE 游戏进程里检查出生点、实际物理碰撞、坡道、交互射线和两处出口开闭前后的可达性。它以 25 cm 步长在碰撞体上搜索可站立位置，不能代替真人全程游玩。
-- `--stills` 以 1600×900 启动三个离屏游戏进程，分别截取主菜单、黄厅和仓库，检查 Saved/Screenshots 下的 Title、Hall 和 Warehouse。该验证需要可用的图形驱动。
-- Windows 可用 `py Tools/build.py --engine "C:\Program Files\Epic Games\UE_5.7" --package` 生成开发包。附带根目录的 CREDITS.md 和素材授权。Windows 打包和运行仍需验证。
+- 预处理从仓库原件生成 Saved/Transfer。独立预检使用 g++ 和 C++20，检查来源摘要、几何、动作、音频、接线分支、断电避险和成像参数。
+- 首次构建编译 DeadAirEditor，默认无渲染导入。需要渲染时可加 `--render-import`。引擎默认使用三个并行编译任务，可通过 `--jobs` 修改。
+- 更换导入素材后重新执行 prepare。更改生成脚本、成像参数或材质后，关闭编辑器并用 `--regenerate` 重建。旧的 Content/Generated、Content/Imported 和导入标记会移到 Saved/ImportBackups。手工编辑请另存到其他目录。平时运行只需 `--launch`。
+- `--check` 在 UE 游戏进程中检查后处理、雾、出生点、视线和碰撞。两关实测交互射线、手电开关、两种追猎、坡道和出口前后可达性。三张画质验证图检查出生偏移和前方六米的视线。
+- `--stills` 拍主菜单、黄厅和仓库。`--encounters` 拍线影、守库人和手持灯。`--looks` 拍三处光照测试景。使用 `--only` 可单独选择。详见[成像参数与回归记录](LookReview.md)。
+- Windows 可用 `py Tools/build.py --engine "C:\Program Files\Epic Games\UE_5.7" --package` 生成开发包。发行时需要附带根目录的 CREDITS.md 和素材授权。Windows 打包和运行仍需验证。
 
 ## 操作
 
-主菜单用上下键选择，回车确认。画面设置用左右键调节纹理、阴影、反射、全局光照、渲染比例、帧率上限和垂直同步。初始渲染比例为 100%，关闭动态模糊和跑步起伏。键位设置支持前后左右、跑、蹲、跳、交互和双侧探头。Esc 退出改键或返回。游戏内按 Esc 暂停。
+主菜单用上下键选择，回车确认。画面设置用左右键调节纹理、阴影、反射、全局光照、渲染比例、帧率上限和垂直同步。初始渲染比例为 100%。关闭镜头暗角、动态模糊和跑步起伏。按键设置可更换移动、冲刺、下蹲、跳跃、交互、探头、持灯和灯开关的按键。Esc 退出改键或返回。游戏内按 Esc 暂停。
 
-黄厅留意电话、录音机附近的照明和墙后铃声。仓库断电时，黄灯与行车提供庇护。走直轨需要处理接触靴故障，走北轨可以提前放下接钩。坡道通往手动制动台。出口只在行车停稳后开放。
+- 靠近巡检灯，按 F 拾取。按 1 收起或拿出，右键开关。切到仓库时保留持灯和开关状态。转身仅带动手腕，跑动不摆镜头。
+- 黄厅里留意来电、录音机边上的灯和墙后铃声。线影会追查响起的分机。绕开它的视线后还要离开最后一次露面的位置。
+- 仓库断电时，琥珀色应急灯和行车灯可以避开守库人。直轨和北侧支线各有不同的处理方式。坡道通往手动制动台。
 
-## 实测边界与出处
+## 素材和改编
 
-Linux 下使用 UE 5.7.4、AMD RADV Renoir 和 Vulkan SM5 渲染。设备缺少 VK_EXT_mesh_shader，不能在此机确认 SM6 画面。1600×900 开场静态截图期间，Vulkan 设备分配日志中的峰值为黄厅 2170.38 MB、仓库 2280.38 MB。这是编辑器游戏进程的分配记录，不能据此推算独显实际占用或持续帧率。关卡切换、追击、联网状态和 Windows 4 GB 独显测试待做。
-
-[素材授权清单](../../CREDITS.md)列出了原件及作者。墙纸来自 ShareTextures，地毯和吊顶来自 ambientCG，地毯磨损、混凝土、砖面、钢板和扫描道具来自 Poly Haven。声音使用项目已收录的录音，包括 rubberduck 与 congusbongus 的采样。参考作品仅用于研究空间提示和节奏，场景路线、接线与行车机制为本作设计。详见[重构清单](Route.md)。
+[素材授权清单](../../CREDITS.md)列出了原件及作者。墙纸来自 ShareTextures，地毯和吊顶来自 ambientCG，岩壁、地坪、混凝土、金属和设备来自 Poly Haven。街道、植被、拱门和检修管线采用 Tevy 等来源的现成模型。声音沿用项目中已授权的录音。关卡路线、接线和行车机制为本作设计。详见[重构清单](Route.md)。

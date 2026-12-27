@@ -8,6 +8,10 @@ project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(project / "Content/Python"))
 import hall
 import bay
+import film
+import look_stages
+import surfaces
+import services
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -64,8 +68,8 @@ def material(name, obj):
             raise RuntimeError("Failed to connect "+str(prop))
 
     def sample(channel,y):
-        tex=load(project.parents[1]/"public/tex"/obj.get("directory","trim")/obj["maps"][channel],
-                 folder+"/"+name,u.Texture2D)
+        base_path=project/"Scans"/obj["scan"] if "scan" in obj else project.parents[1]/"public/tex"/obj.get("directory","trim")
+        tex=load(base_path/obj["maps"][channel],folder+"/"+name,u.Texture2D)
         normal=channel in ("normalgl","normal")
         color=channel in ("color","diffuse")
         tex.set_editor_property("srgb",color)
@@ -96,7 +100,7 @@ def material(name, obj):
     else:
         paper=name=="Paper"
         if paper:
-            uv=node(u.MaterialExpressionTextureCoordinate,-1260,100,u_tiling=3.,v_tiling=4.2)
+            uv=node(u.MaterialExpressionTextureCoordinate,-1260,100,u_tiling=2.,v_tiling=2.8)
         if name=="Felt":
             uv=node(u.MaterialExpressionTextureCoordinate,-1260,100,u_tiling=1.41,v_tiling=1.41)
         if "arm" in obj["maps"]:
@@ -116,47 +120,25 @@ def material(name, obj):
         if paper:
             # Keep the woven floral pattern faint and narrow, with aged yellow paper underneath.
             under=node(u.MaterialExpressionConstant3Vector,-790,-330,constant=u.LinearColor(.41,.37,.32,1))
-            blend=node(u.MaterialExpressionLinearInterpolate,-575,-125,const_alpha=.29)
+            blend=node(u.MaterialExpressionLinearInterpolate,-575,-125,const_alpha=.20)
             edit.connect_material_expressions(under,"",blend,"A")
             edit.connect_material_expressions(base,"RGB",blend,"B")
-            edit.connect_material_expressions(blend,"",mul,"A")
-        elif name=="Felt":
-            # Apply the second carpet scan in continuous floor space, across the tile seams.
-            scan=manifest["surfaces"]["Wear"]
-            dirt=load(project.parents[1]/"public/tex/hd"/scan["maps"]["color"],folder+"/Wear",u.Texture2D)
-            world=node(u.MaterialExpressionWorldPosition,-1720,-430)
-            axes=node(u.MaterialExpressionComponentMask,-1450,-430,r=True,g=True,b=False,a=False)
-            scale=node(u.MaterialExpressionMultiply,-1190,-430,const_b=1./630.)
-            detail=node(u.MaterialExpressionTextureSample,-950,-430,texture=dirt)
-            gain=node(u.MaterialExpressionMultiply,-690,-430,const_b=8.1)
-            low=node(u.MaterialExpressionAdd,-460,-430,const_b=.42)
-            patch=node(u.MaterialExpressionMultiply,-420,-205)
-            for src,out,dst,inlet in [(world,"",axes,""),(axes,"",scale,"A"),(scale,"",detail,"UVs"),
-                                     (detail,"RGB",gain,"A"),(gain,"",low,"A"),(low,"",patch,"A"),
-                                     (base,"RGB",patch,"B"),(patch,"",mul,"A")]:
-                if not edit.connect_material_expressions(src,out,dst,inlet):
-                    raise RuntimeError("Cannot connect carpet scan")
+            # Old sizing comes through the yellow surface at broad, soft patches.
+            age=node(u.MaterialExpressionTextureSample,-1110,-865,texture=sizing)
+            faded=node(u.MaterialExpressionLinearInterpolate,-605,-600,const_alpha=.31)
+            edit.connect_material_expressions(blend,"",faded,"A")
+            edit.connect_material_expressions(age,"RGB",faded,"B")
+            edit.connect_material_expressions(faded,"",mul,"A")
         else:
             edit.connect_material_expressions(base,"RGB",mul,"A")
         edit.connect_material_expressions(tint,"",mul,"B")
-        connect(mul,prop.MP_BASE_COLOR)
-        connect(sample("normal" if paper else "normalgl",610),prop.MP_NORMAL)
         packed="arm" in obj["maps"]
+        normal=sample("normal" if paper else "normalgl",610)
         mask=sample("arm" if packed else "specular" if paper else "roughness",1050)
-        if packed:
-            edit.connect_material_property(mask,"R",prop.MP_AMBIENT_OCCLUSION)
-            edit.connect_material_property(mask,"B",prop.MP_METALLIC)
-            rough=node(u.MaterialExpressionMultiply,-320,1150,const_b=obj["roughness"])
-            edit.connect_material_expressions(mask,"G",rough,"A")
-            connect(rough,prop.MP_ROUGHNESS)
-        elif paper:
-            # The ShareTextures map represents specular response, not roughness.
-            edit.connect_material_property(mask,"R",prop.MP_SPECULAR)
-            connect(scalar(.78,970),prop.MP_ROUGHNESS)
-        else:
-            edit.connect_material_property(mask,"R",prop.MP_ROUGHNESS)
+        surfaces.finish_surface(name,node,mul,normal,mask,packed,dirt)
         if name=="Trim":
             connect(scalar(.84,1360),prop.MP_METALLIC)
+    edit.set_material_usage(mat,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     edit.recompile_material(mat)
     library.save_loaded_asset(mat,False)
     return mat
@@ -185,10 +167,10 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
 instances={}
 def box(key,pos,size,tag=None,yaw=0,pitch=0):
     mat=mats[key]
-    if key in ("BayFloor","Rail","Poured","Shutter","Masonry"):
+    if key in ("BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle"):
         w,d,h=size
         a,b=(w,d) if h<=min(w,d) else (max(w,d),h)
-        repeat={"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":280}[key]
+        repeat={"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":315,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276}[key]
         label=f"MI_{key}_{round(a)}_{round(b)}"
         if label not in instances:
             folder="/Game/Imported/Surfaces"
@@ -213,13 +195,19 @@ def fixture(x,y):
     box("Trim",(X,Y,H-4),(124,41,8))
     bank=(x,y) in hall.BANK
     if not bank:
-        box("Fluorescent",(X,Y,H-8),(119,36,2))
+        for offset in (-9,9):
+            box("Fluorescent",(X,Y+offset,H-8),(117,13,2))
+        for offset in (-48,-24,0,24,48):
+            box("Rail",(X+offset,Y,H-9.5),(1.25,38,2.8))
     bright=spawn(u.RectLight,X,Y,H-13,pitch=-90)
     light=bright.get_component_by_class(u.RectLightComponent)
     light.set_mobility(u.ComponentMobility.MOVABLE)
     light.set_editor_property("intensity_units",u.LightUnits.LUMENS)
+    bright.set_actor_rotation(R(roll=0,pitch=-90,yaw=0),False)
     light.set_intensity(1380+(x*79+y*37)%860)
-    light.set_editor_property("attenuation_radius",610)
+    light.set_editor_property("attenuation_radius",530)
+    light.set_editor_property("contact_shadow_length",.046)
+    light.set_editor_property("volumetric_scattering_intensity",.72)
     light.set_editor_property("source_width",117)
     light.set_editor_property("source_height",32)
     light.set_editor_property("use_temperature",True)
@@ -258,21 +246,33 @@ def assemble():
         decorate(key,(x*step+u0,y*step+v0,80 if key in ("TV","Lamp") else 160 if key=="Sconce" else 0),yaw)
     for x,y in hall.LAMPS:
         fixture(x,y)
-    fog=spawn(u.ExponentialHeightFog,0,0,0).get_component_by_class(u.ExponentialHeightFogComponent)
-    fog.set_editor_property("fog_density",.012)
-    fog.set_volumetric_fog(True)
+    services.exchange(box,body,extras)
+    # The operator left a torch on a carton next to the night bench.
+    decorate("Box",(648,3207,0),-8)
+    body(kit["Inspection"],(648,3207,34.3),-38,(1,1,1),"Torch")
     spawn(u.PlayerStart,hall.START[0]*step,hall.START[1]*step,96,-48)
 
 
 def bay_light(x,y,z,tag,lumens,radius,kelvin):
-    actor=spawn(u.PointLight,x,y,z)
+    main=tag=="Mains"
+    actor=spawn(u.SpotLight if main else u.PointLight,x,y,z,pitch=-90 if main else 0)
     actor.set_editor_property("tags",[u.Name(tag)])
     light=actor.get_component_by_class(u.PointLightComponent)
     light.set_mobility(u.ComponentMobility.MOVABLE)
     light.set_editor_property("intensity_units",u.LightUnits.LUMENS)
     light.set_intensity(lumens)
     light.set_editor_property("attenuation_radius",radius)
-    light.set_editor_property("source_radius",10)
+    light.set_editor_property("source_radius",15 if main else 8)
+    light.set_editor_property("contact_shadow_length",.055)
+    light.set_editor_property("volumetric_scattering_intensity",.62 if main else .82)
+    if main:
+        # ASpotLight has a native construction rotation. Set the *final* axis
+        # after spawning instead of composing another pitch with that default.
+        actor.set_actor_rotation(R(roll=0,pitch=-90,yaw=0),False)
+        light.set_editor_property("inner_cone_angle",15.)
+        light.set_editor_property("outer_cone_angle",60.)
+        light.set_editor_property("source_length",28.)
+        light.set_editor_property("cast_volumetric_shadow",True)
     light.set_editor_property("use_temperature",True)
     light.set_editor_property("temperature",kelvin)
     return actor
@@ -284,23 +284,44 @@ def assemble_bay():
         decorate(model,pos,yaw,tag)
     for key,x,y,z,yaw in bay.PROPS:
         decorate(key,(x,y,z),yaw)
+    services.loading_bay(box,body,extras,spawn)
+    # Enclose the compressor bay and give the desk and dispatch cart physical backs.
+    for x,y,w,d,h in [(410,2670,38,555,301),(628,2870,421,29,183),(1440,2505,295,28,124),
+                       (2670,2426,344,21,106),(3015,348,420,32,186),(530,612,360,24,244)]:
+        box("Poured",(x,y,h/2),(w,d,h))
+        box("Rail",(x,y,h+3),(w+6,d+6,6))
+    for x in (427,474):
+        box("Rail",(x,2420,277),(14,14,554))
+        box("Rail",((x+1570)/2,2420,535),(1570-x,14,14))
+    for y in (150,3415):
+        for z in (394,436):
+            box("Rail",(2600,y,z),(5160,22,22))
+            for x in (550,1750,2990,4240):
+                box("Rail",(x,y,z),(16,32,32))
+    body(kit["Inspection"],(1490,2400,97.),-36,(1,1,1),"Torch")
     for x,y in bay.REFUGES:
-        bay_light(x,y,248,"Refuge",1190,415,2460)
+        bay_light(x,y,214,"Refuge",840,475,2600)
         box("Rail",(x,y,432),(3,3,414))
         box("Fluorescent",(x,y,231),(28,28,12))
     bay_light(850,2100,286,"Load",1850,525,2870)
     box("Fluorescent",(850,2100,310),(85,39,9),"Load")
-    for x in (635,1550,2310,3360,4270,4780):
-        for y in (875,2550 if x<3300 else 3140):
-            box("Rail",(x,y,565),(164,35,9))
-            for dx in (-65,65):
-                box("Rail",(x+dx,y,604),(3,3,72))
-            box("Fluorescent",(x,y,558),(154,29,8),"Tube")
-            bay_light(x,y,485,"Mains",3300+(x%7)*400,1110,6600+(x%9)*170)
+    for x,y in ((635,875),(1520,960),(2170,900),(3370,740),(4200,835),(4780,970),
+                (632,2660),(1645,2590),(2300,2750),(2975,2260),(3790,3010),(4700,2990)):
+        box("Rail",(x,y,565),(164,35,9))
+        for dx in (-65,65):
+            box("Rail",(x+dx,y,604),(3,3,72))
+        box("Fluorescent",(x,y,558),(154,29,8),"Tube")
+        lux=1340 if x in (1520,2300,4200) else 2600+(x%7)*295
+        spot=bay_light(x,y,533,"Mains",lux,808+(y%31)*7,4690+(x%9)*215)
+        if spot.get_actor_forward_vector().z>-.98:
+            raise RuntimeError("Gantry light is not aimed at floor")
+        # Small, dim reflected pool on each pendant. Tag it for the power cut.
+        spill=bay_light(x,y,495,"Return",142,435,5140)
+        spill.get_component_by_class(u.PointLightComponent).set_editor_property("cast_shadows",False)
+    # Emergency strips under the landing point out its usable entrance.
+    box("Fluorescent",(4556,2775,213),(11,309,4))
+    bay_light(4570,2775,174,"Guide",315,432,4840)
     bay_light(5600,2150,234,"Headlight",2680,750,3610)
-    fog=spawn(u.ExponentialHeightFog,0,0,0).get_component_by_class(u.ExponentialHeightFogComponent)
-    fog.set_editor_property("fog_density",.022)
-    fog.set_volumetric_fog(True)
     spawn(u.PlayerStart,*bay.START,24)
 
 hall.check()
@@ -315,9 +336,17 @@ for key,model in models.items():
             raise RuntimeError("Cannot create collision on "+key)
         library.save_loaded_asset(model,False)
     u.log(f"Dead Air: {key} dimensions {model.get_bounds().box_extent * 2.0}")
+kit={k:load(transfer/v["file"],"/Game/Imported/Kit/"+k,u.StaticMesh) for k,v in manifest["equipment"].items()}
+for key,model in kit.items():
+    if meshes.get_simple_collision_count(model)==0:
+        meshes.add_simple_collisions(model,u.ScriptCollisionShapeType.BOX)
+        library.save_loaded_asset(model,False)
+    u.log(f"Dead Air: {key} kit {model.get_path_name()} {model.get_bounds()}")
+cast={}
 for key,entry in manifest["cast"].items():
     base="/Game/Imported/Creatures/"+key
     mesh=load(transfer/entry["file"],base,u.SkeletalMesh)
+    cast[key]=mesh
     folder=f"{base}/{key}/SkeletalMeshes/{key}"
     take=library.load_asset(folder+"_Anim")
     bounds=mesh.get_bounds()
@@ -332,8 +361,30 @@ for key,entry in manifest["sounds"].items():
     snd=load(transfer/entry["file"],"/Game/Imported/Audio",u.SoundWave)
     if snd.get_name()!=key:
         raise RuntimeError("Audio import name differs from gameplay reference: "+key)
+dirt=load(project.parents[1]/"public/tex/hd"/manifest["surfaces"]["Wear"]["maps"]["color"],
+          "/Game/Imported/Surfaces/Wear",u.Texture2D)
+sizing=load(project.parents[1]/"public/tex/hd/decrepit_wallpaper.jpg","/Game/Imported/Surfaces/Sizing",u.Texture2D)
+glass=surfaces.lens()
+liquid=surfaces.pool_water()
+extras={k:load(transfer/v["file"],"/Game/Imported/Sets/"+k,u.StaticMesh) for k,v in manifest["sets"].items()}
+extras["RockCut"]=load(transfer/manifest["geometry"]["Fault"]["file"],"/Game/Imported/Sets/RockCut",u.StaticMesh)
+for key in ("RockCut","PoolArch","Shelter"):
+    u.DAMapAuthor.use_surface_collision(extras[key])
+    library.save_loaded_asset(extras[key],False)
+extras["Sky"]=load(project.parents[1]/"public"/manifest["skies"]["Night"]["file"],"/Game/Imported/Sets/NightSky",u.TextureCube)
+for kind,category in [(k,"Props") for k in models]+[(k,"Kit") for k in kit]+[(k,"Creatures") for k in manifest["cast"]]:
+    for path in library.list_assets(f"/Game/Imported/{category}/{kind}",recursive=True,include_folder=False):
+        if "/Materials/" in path:
+            surfaces.grade_source(library.load_asset(path),kind)
+for key,mesh in cast.items():
+    surfaces.skin(mesh,key)
+master=surfaces.industrial_master(models["Barrel"].get_material(0),dirt)
+for key in ("Barrel","ToolCart","CabinetSwitch","RelayBox","Rack","Trolley","Toolbox","Generator","Compressor","Waste","Desk"):
+    surfaces.industrial(models[key],key,master)
 mats={k:material(k,v) for k,v in manifest["surfaces"].items() if k!="Wear"}
 mats["Fluorescent"]=material("Fluorescent",{})
+for code in look_stages.LOOKS:
+    maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
     target="/Game/Generated/"+code
     ready=transfer/(code+".ready")
@@ -344,6 +395,12 @@ for code,author in maps.items():
     if not levels.new_level(target):
         raise RuntimeError("Cannot create "+code)
     author()
+    saved=u.DAMapAuthor.batch_structure(editor.get_editor_world(),cube)
+    u.log(f"Dead Air: {code} batching removed {saved} static actors, all instances retained")
+    volume=spawn(u.PostProcessVolume,0,0,0)
+    atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
+    u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,extras["Sky"])
+    volume.set_actor_label("Recorder_"+code)
     if not levels.save_current_level():
         raise RuntimeError("Cannot save "+code)
     library.save_directory("/Game/Imported",only_if_is_dirty=True,recursive=True)

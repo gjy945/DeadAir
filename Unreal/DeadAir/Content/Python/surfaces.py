@@ -1,0 +1,270 @@
+"""Small editor-only material graphs. All maps keep their original resolution."""
+import unreal as u
+from film import SURFACES
+
+E=u.MaterialEditingLibrary
+L=u.EditorAssetLibrary
+P=u.MaterialProperty
+FOLDER="/Game/Imported/Surfaces"
+
+
+def graph(name):
+    path=FOLDER+"/"+name
+    m=L.load_asset(path) if L.does_asset_exist(path) else u.AssetToolsHelpers.get_asset_tools().create_asset(
+        name,FOLDER,u.Material,u.MaterialFactoryNew())
+    E.delete_all_material_expressions(m)
+    def node(kind,x,y,**props):
+        n=E.create_material_expression(m,getattr(u,"MaterialExpression"+kind),x,y)
+        for k,v in props.items():
+            n.set_editor_property(k,v)
+        return n
+    return m,node
+
+
+def wire(a,b,pin="",channel=""):
+    if not E.connect_material_expressions(a,channel,b,pin):
+        raise ValueError(f"Cannot connect {a.get_name()}.{channel} to {b.get_name()}.{pin}")
+    return b
+
+
+def output(a,prop,channel=""):
+    if not E.connect_material_property(a,channel,prop):
+        raise ValueError(f"Cannot assign {prop}")
+
+
+def save(m):
+    E.recompile_material(m)
+    L.save_loaded_asset(m,False)
+    return m
+
+
+def lens():
+    m,n=graph("M_RecorderGlass")
+    m.set_editor_property("material_domain",u.MaterialDomain.MD_POST_PROCESS)
+    # One bilinear read. The corners remain in bounds, the centre stays fixed.
+    uv=n("ScreenPosition",-1710,0)
+    mid=n("Constant2Vector",-1620,250,r=.5,g=.5)
+    d=wire(uv,n("Subtract",-1420,0),"A")
+    wire(mid,d,"B")
+    radius=wire(d,n("DotProduct",-1200,80),"A")
+    wire(d,radius,"B")
+    curve=wire(radius,n("Multiply",-990,80,const_b=.021),"A")
+    gain=wire(curve,n("Add",-800,80,const_b=.9895),"A")
+    rc=wire(d,n("Multiply",-620,0),"A")
+    wire(gain,rc,"B")
+    coords=wire(rc,n("Add",-450,0),"A")
+    wire(mid,coords,"B")
+    sample=n("SceneTexture",-246,0,scene_texture_id=u.SceneTextureId.PPI_POST_PROCESS_INPUT0,filtered=True)
+    wire(coords,sample)
+    rgb=wire(sample,n("ComponentMask",-30,0,r=True,g=True,b=True,a=False))
+    output(rgb,P.MP_EMISSIVE_COLOR)
+    return save(m)
+
+
+def macro(n,dirt,cm,local=False):
+    # The same scan across every modular seam. An oblique projection gives
+    # vertical walls two UV axes too. Moving props use bound UVs instead.
+    if local:
+        uv=n("TextureCoordinate",-2150,1150,u_tiling=.83,v_tiling=.83)
+    else:
+        world=n("WorldPosition",-2850,1300)
+        axis=wire(world,n("ComponentMask",-2560,1210,r=True,g=True,b=False,a=False))
+        height=wire(world,n("ComponentMask",-2560,1470,r=False,g=False,b=True,a=False))
+        offset=wire(height,n("Multiply",-2310,1400),"A")
+        wire(n("Constant2Vector",-2520,1710,r=.65,g=-.88),offset,"B")
+        projection=wire(axis,n("Add",-2080,1210),"A")
+        wire(offset,projection,"B")
+        uv=wire(projection,n("Multiply",-1840,1210,const_b=1./cm),"A")
+    # Use only low frequencies of the scan. Without a mip bias even a very
+    # large repeat would reproduce individual carpet fibres on a brick wall.
+    tex=n("TextureSample",-1530,1480,texture=dirt,mip_value_mode=u.TextureMipValueMode.TMVM_MIP_BIAS)
+    wire(uv,tex,"UVs")
+    wire(n("Constant",-1760,1640,r=4.3),tex,"Bias")
+    centered=wire(tex,n("Subtract",-1290,1460,const_b=.017),"A","G")
+    mod=wire(centered,n("Multiply",-1090,1460,const_b=31.),"A")
+    return wire(mod,n("Saturate",-895,1460))
+
+
+def finish_surface(name,make,base,normal,mask,packed,dirt):
+    def n(kind,x,y,**props):
+        return make(getattr(u,"MaterialExpression"+kind),x,y,**props)
+    lo,hi,strength,cm=SURFACES[name]
+    tone=macro(n,dirt,cm)
+    dry=lo>=.75
+    # Wide bands of polish follow the floor, with finer variation from the
+    # material's actual roughness map. Clamp by construction, not by clipping.
+    mixed=wire(tone,n("LinearInterpolate",-750,1090,const_alpha=.30 if dry else .21),"A")
+    wire(mask,mixed,"B","G" if packed else "R")
+    rough=wire(mixed,n("LinearInterpolate",-465,1120,const_a=lo,const_b=hi),"Alpha")
+    output(rough,P.MP_ROUGHNESS)
+    shade=wire(tone,n("LinearInterpolate",-730,-710,const_a=.81 if dry else .62,const_b=1.045),"Alpha")
+    color=wire(base,n("Multiply",-190,-210),"A")
+    wire(shade,color,"B")
+    if name in ("Paper","Masonry","Poured"):
+        # Capillary staining follows the actual floor and feathers out over
+        # 35-80 cm. The same world-space mask crosses the panel boundaries.
+        height=wire(n("WorldPosition",-1840,-985),n("ComponentMask",-1630,-995,r=False,g=False,b=True,a=False))
+        distance=wire(height,n("Multiply",-1400,-995,const_b=.014),"A")
+        shift=wire(tone,n("Multiply",-1440,-773,const_b=.59),"A")
+        fade=wire(distance,n("Add",-1115,-1010),"A")
+        wire(shift,fade,"B")
+        band=wire(fade,n("Saturate",-870,-994))
+        tide=wire(band,n("LinearInterpolate",-612,-980,const_a=.48,const_b=1.),"Alpha")
+        color=wire(color,n("Multiply",39,-210),"A")
+        wire(tide,color,"B")
+    if name=="Tile":
+        pos=wire(n("WorldPosition",-1700,-1070),n("ComponentMask",-1450,-1070,r=False,g=False,b=True,a=False))
+        edge=wire(pos,n("Add",-1190,-1070,const_b=1.),"A")
+        dist=wire(edge,n("Abs",-982,-1070))
+        profile=wire(dist,n("Multiply",-745,-1070,const_b=1./12.),"A")
+        soft=wire(profile,n("Saturate",-545,-1070))
+        band=wire(soft,n("LinearInterpolate",-348,-1070,const_a=.23,const_b=1.),"Alpha")
+        color=wire(color,n("Multiply",70,-305),"A")
+        wire(band,color,"B")
+        occlusion=wire(mask,n("Multiply",-43,1408),"A","R")
+        output(wire(band,occlusion,"B"),P.MP_AMBIENT_OCCLUSION)
+    output(color,P.MP_BASE_COLOR)
+    flat=n("Constant3Vector",-770,515,constant=u.LinearColor(0,0,1,1))
+    low=wire(flat,n("LinearInterpolate",-465,517,const_alpha=strength),"A")
+    wire(normal,low,"B","RGB")
+    output(wire(low,n("Normalize",-222,517)),P.MP_NORMAL)
+    if packed:
+        if name!="Tile":output(mask,P.MP_AMBIENT_OCCLUSION,"R")
+        output(mask,P.MP_METALLIC,"B")
+    output(n("Constant",-168,870,r=.105 if name=="Felt" else .21 if dry else .41),P.MP_SPECULAR)
+
+
+def grade_source(inst,kind):
+    # Keep transparent glass and all original packed map conventions. The
+    # adjustment targets the imported project copy, never the source file.
+    if not isinstance(inst,u.MaterialInstanceConstant): return
+    tex=E.get_material_instance_texture_parameter_value(inst,"BaseColorTexture")
+    if not tex or not tex.get_path_name().startswith("/Game/Imported/"): return
+    creature=kind in ("Wire","Keeper")
+    tex.set_editor_property("adjust_saturation",.48 if kind=="Inspection" else .72 if not creature else .67)
+    tex.set_editor_property("adjust_brightness",.84 if not creature else (.94 if kind=="Wire" else .69))
+    L.save_loaded_asset(tex)
+    if kind in ("Glove","Inspection"):
+        E.set_material_instance_scalar_parameter_value(inst,"MetallicFactor",0.)
+        E.set_material_instance_scalar_parameter_value(inst,"RoughnessFactor",1.)
+        E.set_material_instance_vector_parameter_value(inst,"EmissiveFactor",u.LinearColor(0,0,0,1))
+        if kind=="Glove":
+            E.set_material_instance_vector_parameter_value(inst,"BaseColorFactor",u.LinearColor(.19,.165,.14,1))
+    E.update_material_instance(inst)
+    L.save_loaded_asset(inst)
+
+
+def skin(mesh,kind):
+    # A scalar multiplier in the stock glTF material can leave black roughness
+    # pixels mirror-smooth. Remap the measured range explicitly. The keeper has
+    # no roughness scan, so use his concave folds to retain local moisture.
+    slots=mesh.get_editor_property("materials")
+    assert len(slots)==1,kind
+    src=slots[0].get_editor_property("material_interface")
+    label="M_Skin_"+kind
+    if src.get_name()==label:return
+    m,n=graph(label)
+    E.set_material_usage(m,u.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+    def sample(key,y,sampler):
+        tex=E.get_material_instance_texture_parameter_value(src,key)
+        if not tex or not tex.get_path_name().startswith("/Game/Imported/Creatures/"):
+            raise ValueError(f"{kind}: missing {key}")
+        return n("TextureSample",-1380,y,texture=tex,sampler_type=sampler)
+    st=u.MaterialSamplerType
+    albedo=sample("BaseColorTexture",-595,st.SAMPLERTYPE_COLOR)
+    detail=sample("NormalTexture",-120,st.SAMPLERTYPE_NORMAL)
+    mask=sample("OcclusionTexture",384,st.SAMPLERTYPE_LINEAR_COLOR)
+    wire_skin=kind=="Wire"
+    value=wire(albedo,n("Multiply",-712,-592,const_b=1.18 if wire_skin else .79),"A","RGB")
+    output(value,P.MP_BASE_COLOR)
+    output(detail,P.MP_NORMAL,"RGB")
+    ao=wire(mask,n("LinearInterpolate",-730,410,const_a=.31,const_b=1.),"Alpha","R")
+    output(ao,P.MP_AMBIENT_OCCLUSION)
+    gloss=wire(mask,n("LinearInterpolate",-694,627,const_a=.55 if wire_skin else .45,
+                      const_b=.79 if wire_skin else .78),"Alpha","G" if wire_skin else "R")
+    output(gloss,P.MP_ROUGHNESS)
+    output(n("Constant",-531,115,r=.23 if wire_skin else .28),P.MP_SPECULAR)
+    slots[0].set_editor_property("material_interface",save(m))
+    mesh.set_editor_property("materials",slots)
+    L.save_loaded_asset(mesh,False)
+
+
+def industrial_master(inst,dirt):
+    # Reuse the real normal and roughness texture of each scanned object.
+    # The local scan modulates the actual albedo and the width of the highlight.
+    def source(key):return E.get_material_instance_texture_parameter_value(inst,key)
+    m,n=graph("M_Workshop")
+    diffuse=n("TextureSampleParameter2D",-1650,-120,parameter_name="Paint",texture=source("BaseColorTexture"))
+    normals=n("TextureSampleParameter2D",-1140,440,parameter_name="Detail",texture=source("NormalTexture"),
+              sampler_type=u.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    arm=n("TextureSampleParameter2D",-1190,735,parameter_name="Finish",texture=source("MetallicRoughnessTexture"),
+          sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    patina=macro(n,dirt,0,True)
+    dust=wire(patina,n("Multiply",-880,170,const_b=.088),"A")
+    mix=wire(diffuse,n("LinearInterpolate",-475,0),"A","RGB")
+    wire(n("Constant3Vector",-825,-120,constant=u.LinearColor(.23,.19,.145,1)),mix,"B")
+    wire(dust,mix,"Alpha")
+    output(mix,P.MP_BASE_COLOR)
+    output(normals,P.MP_NORMAL,"RGB")
+    output(arm,P.MP_METALLIC,"B")
+    split=wire(patina,n("LinearInterpolate",-710,850,const_alpha=.69),"A")
+    wire(arm,split,"B","G")
+    output(wire(split,n("LinearInterpolate",-421,850,const_a=.25,const_b=.65),"Alpha"),P.MP_ROUGHNESS)
+    return save(m)
+
+
+def industrial(mesh,kind,master):
+    for i,slot in enumerate(mesh.get_editor_property("static_materials")):
+        src=slot.get_editor_property("material_interface")
+        if not isinstance(src,u.MaterialInstanceConstant):continue
+        textures={target:E.get_material_instance_texture_parameter_value(src,key) for target,key in
+                  (("Paint","BaseColorTexture"),("Detail","NormalTexture"),("Finish","MetallicRoughnessTexture"))}
+        if not all(t and t.get_path_name().startswith("/Game/Imported/") for t in textures.values()):continue
+        if any(s in src.get_name().lower() for s in ("glass","bulb","lens")):continue
+        label=f"MI_Paint_{kind}_{i}"
+        inst=L.load_asset(FOLDER+"/"+label) if L.does_asset_exist(FOLDER+"/"+label) else u.AssetToolsHelpers.get_asset_tools().create_asset(
+            label,FOLDER,u.MaterialInstanceConstant,u.MaterialInstanceConstantFactoryNew())
+        E.set_material_instance_parent(inst,master)
+        for key,value in textures.items(): E.set_material_instance_texture_parameter_value(inst,key,value)
+        E.update_material_instance(inst)
+        L.save_loaded_asset(inst,False)
+        mesh.set_material(i,inst)
+    L.save_loaded_asset(mesh)
+
+
+def pool_water():
+    m,n=graph("M_FilterTank")
+    m.set_editor_property("blend_mode",u.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("translucency_lighting_mode",u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    m.set_editor_property("screen_space_reflections",True)
+    m.set_editor_property("refraction_method",u.RefractionMode.RM_INDEX_OF_REFRACTION)
+    # Engine-shipped ripple normal, referenced in place, never redistributed as source.
+    ripple=L.load_asset("/Engine/Functions/Engine_MaterialFunctions02/ExampleContent/Textures/water_n")
+    if not ripple: raise RuntimeError("UE water normal missing")
+    axes=wire(n("WorldPosition",-2130,250),n("ComponentMask",-1900,250,r=True,g=True,b=False,a=False))
+    waves=[]
+    for i,(cm,dx,dy) in enumerate(((603,.012,-.006),(287,-.008,.017))):
+        y=i*380
+        scale=wire(axes,n("Multiply",-1670,y,const_b=1./cm),"A")
+        flow=wire(scale,n("Panner",-1450,y,speed_x=dx,speed_y=dy))
+        normal=n("TextureSample",-1190,y,texture=ripple,sampler_type=u.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        waves.append(wire(flow,normal,"UVs"))
+    wave=wire(waves[0],n("LinearInterpolate",-880,120,const_alpha=.41),"A","RGB")
+    wire(waves[1],wave,"B","RGB")
+    swell=wire(n("Constant3Vector",-860,-140,constant=u.LinearColor(0,0,1,1)),
+               n("LinearInterpolate",-626,100,const_alpha=.26),"A")
+    wire(wave,swell,"B")
+    output(wire(swell,n("Normalize",-380,100)),P.MP_NORMAL)
+    output(n("Constant",-440,630,r=1.029),P.MP_REFRACTION)
+    output(n("Constant",-440,830,r=.123),P.MP_ROUGHNESS)
+    output(n("Constant",-440,1000,r=.31),P.MP_SPECULAR)
+    # Dark, dense meniscus where water meets supports. The back wall remains readable.
+    fade=n("DepthFade",-1050,-600,fade_distance_default=19.,opacity_default=1.)
+    opacity=wire(fade,n("LinearInterpolate",-470,-580,const_a=.78,const_b=.31),"Alpha")
+    output(opacity,P.MP_OPACITY)
+    tint=n("LinearInterpolate",-455,-330)
+    wire(n("Constant3Vector",-760,-451,constant=u.LinearColor(.003,.015,.016,1)),tint,"A")
+    wire(n("Constant3Vector",-760,-274,constant=u.LinearColor(.027,.137,.153,1)),tint,"B")
+    wire(fade,tint,"Alpha")
+    output(tint,P.MP_BASE_COLOR)
+    return save(m)

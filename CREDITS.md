@@ -415,3 +415,8 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - [Tevy](https://tevy.dev/) 的六段砖砌隧道、扳手、沙包、木托盘、雨水篦子、锅炉间、线缆束、竖向线槽、伸缩梯和两种碎石堆，CC0 1.0。离线解码并保留网格和贴图，调整拱高并替换水面和灯光。[Poly Haven](https://polyhaven.com) 的 Concrete Moss、Dark Brick Wall、Brown Mud 03，CC0 1.0。[逐件来源和 SHA-256](public/sewer/sources.json)。
 - [Rat 🐀 (Test )Free](https://sketchfab.com/3d-models/rat-test-free-f47fd7f41b0943359a9c7683d9bd600f) 由 Nyilonelycompany 创作，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。经 Objaverse 获取，模型原文件未改动，运行时增加四肢和尾部动作。复用已署名的卷管器、泵、管道、工具、杂物、猎犬和 Tzapfron 的笑魇模型，见 [角色目录](public/cast/credits.txt)。
 - [Anxiety](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Anxiety.mp3)，Kevin MacLeod（[incompetech.com](https://incompetech.com/music/royalty-free/licenses/)），[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，使用原始 MP3。
+
+### 失频 UE5 环境与手持资产
+
+- [Rock Face 03](https://polyhaven.com/a/rock_face_03) 由 Dario Barresi 摄影，Rico Cilliers 处理，采用 [CC0](https://polyhaven.com/license)。岩洞使用原始 2K 颜色、ARM、法线和位移数据，按实景尺度生成几何。[来源与文件校验](Unreal/DeadAir/Scans/RockFace03/source.json)。
+- [Dikhololo Night](https://polyhaven.com/a/dikhololo_night) 用于夜间环境反射，原件见[小镇素材清单](public/town/sources.json)。街道设施、灌木、水池拱门、设备管线等使用既有的 Tevy CC0 素材。第一人称装备沿用上文列出的手臂与 Vintage Flashlight，做了右手裁切、握姿、材质和握把定位调整。水面在引擎内引用 UE 自带的波纹法线。

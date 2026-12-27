@@ -12,6 +12,8 @@
 class ADAPursuer;
 class UCameraComponent;
 class UAudioComponent;
+class USpotLightComponent;
+class UPointLightComponent;
 class USoundBase;
 
 UCLASS()
@@ -24,7 +26,27 @@ public:
     AActor* Aim() const;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Eye;
     float Stamina=1.f;
+    void CollectTorch(bool Lit=false);
+    void ToggleTorch();
+    void Holster();
+    bool Carrying() const {return OwnsLamp;}
+    bool Equipped() const {return Wearing;}
+    bool Lit() const;
+    bool KitReady() const;
 private:
+    void Carry(float Dt);
+    void RefreshGrip();
+    UPROPERTY() TObjectPtr<USceneComponent> Grip;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Hand;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Lamp;
+    UPROPERTY() TObjectPtr<USpotLightComponent> Beam;
+    UPROPERTY() TObjectPtr<USpotLightComponent> Penumbra;
+    UPROPERTY() TObjectPtr<UPointLightComponent> GlassSpill;
+    UPROPERTY() TObjectPtr<USoundBase> Click;
+    FRotator PrevAim=FRotator::ZeroRotator;
+    FVector Sway=FVector::ZeroVector;
+    float Raise=0,PressDepth=0;
+    bool OwnsLamp=false,Wearing=false,Switched=false;
     void Turn(float Axis);
     void Look(float Axis);
     UPROPERTY() TObjectPtr<USoundBase> Footfall;

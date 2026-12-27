@@ -11,5 +11,11 @@ class UDAMapAuthor : public UBlueprintFunctionLibrary {
     GENERATED_BODY()
 public:
     UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
+    static int32 BatchStructure(UWorld* World,UStaticMesh* Block);
+    UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
+    static void UseSurfaceCollision(UStaticMesh* Mesh);
+    UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
+    static void ApplyFilm(AActor* Volume,AActor* Atmosphere,int32 Slot,UMaterialInterface* Lens,UTextureCube* Environment);
+    UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
     static AActor* PlacePiece(UWorld* World,TSubclassOf<AActor> Type,FVector Position,FRotator Rotation);
 };
