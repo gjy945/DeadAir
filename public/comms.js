@@ -113,7 +113,7 @@ export class Comms {
     preview.addEventListener('animationend', () => preview.remove(), { once: true })
     if (follow) log.scrollTop = log.scrollHeight
   }
-  key(e) {
+  key(e, action) {
     const enter = e.code === 'Enter' || e.code === 'NumpadEnter'
     if (this.open) {
       if (e.isComposing || e.keyCode === 229) return true
@@ -140,12 +140,12 @@ export class Comms {
       e.target.matches?.('input,textarea,select')
     )
       return false
-    if (e.code === 'KeyV') {
+    if (action === 'KeyV' && this.screenName !== 'puzzle') {
       e.preventDefault()
       if (!e.repeat) this.voice.press()
       return true
     }
-    if (!enter || !['play', 'lobby'].includes(this.screenName)) return false
+    if (action !== 'Enter' || !['play', 'lobby'].includes(this.screenName)) return false
     e.preventDefault()
     if (!e.repeat) {
       this.begin()

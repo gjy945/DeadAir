@@ -1,3 +1,4 @@
+import { label as bindLabel } from './bindings.js'
 import { departments, annexes, officeCentre } from './office.js'
 import { line, railPoint, stopMetres, freightReady } from './freight.js'
 import { sewerChart } from './sewer-chart.js'
@@ -261,8 +262,8 @@ function roadChart(el, state, p) {
   g.fillText(r.turn ? '隧道　' + Math.floor(r.tunnel) + ' m' : (r.distance / 1000).toFixed(2) + ' km', 385, 353)
   const role =
     !r.driver || p.id === r.driver
-      ? 'W 加速　S 刹车　A / D 转向<br>F 点火或切换车灯　G 除雾'
-      : 'Z 报路　F 除雾<br>停车后按 F 换人驾驶'
+      ? `${bindLabel('KeyW')} 加速　${bindLabel('KeyS')} 刹车　${bindLabel('KeyA')} / ${bindLabel('KeyD')} 转向<br>${bindLabel('KeyF')} 点火或切换车灯　${bindLabel('KeyG')} 除雾`
+      : `${bindLabel('KeyZ')} 报路　${bindLabel('KeyF')} 除雾<br>停车后按 ${bindLabel('KeyF')} 换人驾驶`
   return (
     '<div class="filemark">外环　／　69</div><h2>行车记录</h2><small>车损　' +
     r.damage +

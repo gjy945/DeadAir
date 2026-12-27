@@ -665,7 +665,7 @@ export class World {
       cam.rotation.set(-0.245, yaw, 0, 'YXZ')
     } else this.watchId = null
     filming.pressure = this.suspense
-    if (options.motion && !lunge && !options.focus) {
+    if (options.motion && p.gait !== 3 && !lunge && !options.focus) {
       cam.rotation.z += this.suspense * 0.009 * Math.sin(t * 5.6 + Math.sin(t * 2))
       cam.position.y += this.suspense * 0.008 * Math.sin(t * 6.17)
     }
@@ -714,7 +714,7 @@ export class World {
       : p.scopeUntil > (state.s.aerie?.time ?? state.s.court?.time ?? state.s.coast?.time ?? state.s.island?.time) ? 38
       : options.focus
         ? Math.max(16, options.fov * 0.286)
-        : options.fov + (options.motion ? (p.gait === 3 ? 5 : 0) + this.suspense * 3.6 : 0)
+        : options.fov
     const fov = (this.smoothFov =
       (this.smoothFov ?? goalFov) + (goalFov - (this.smoothFov ?? goalFov)) * (1 - Math.exp(-dt * 10)))
     for (const sheet of this.notes || []) {

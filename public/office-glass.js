@@ -30,6 +30,13 @@ export function throughGlass(port, pane, eye, far) {
   return true
 }
 
+// The tracker includes fixtures in *all* resident chunks. A pane inside a
+// hidden parent cannot contribute a pixel, including in the main camera.
+export function visiblePane(pane) {
+  for (let node = pane; node; node = node.parent) if (!node.visible) return false
+  return true
+}
+
 export class OfficeGlass {
   constructor() {
     this.port = new T.PerspectiveCamera()
@@ -90,7 +97,11 @@ export class OfficeGlass {
   }
   render({ renderer, camera, tracked, own, scene, tex }, state) {
     const panes = tracked.filter(
-      (r) => r.pane && r.blind.scale.y < 0.998 && (r.o.kind === 'film' || state.opaque.includes(r.o.n)),
+      (r) =>
+        r.pane &&
+        r.blind.scale.y < 0.998 &&
+        (r.o.kind === 'film' || state.opaque.includes(r.o.n)) &&
+        visiblePane(r.pane),
     )
     // Detach the last exposed frame on acceptance. This copy stays on the
     // GPU; the live mirror gets its own target again on the next draw.

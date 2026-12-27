@@ -1,3 +1,4 @@
+import { bindings, groups, label, controlHint } from './bindings.js'
 import { epilogue } from './epilogue.js'
 import { Threshold } from './threshold.js'
 import { poolSurface } from './features.js'
@@ -66,6 +67,7 @@ const save = (key, data) => {
     localStorage.setItem('da.' + key, JSON.stringify(data))
   } catch {}
 }
+bindings.load(read('bindings', {}))
 const opt = read('settings', initial)
 opt.focus = false
 const log = read('record', { unlock: 0, level: 0, tapes: 0, playing: false, finished: false, name: '' })
@@ -220,7 +222,10 @@ function lock() {
 function choose(i) {
   const b = [...$('buttons').children]
   menuIndex = (i + b.length) % b.length
-  b.forEach((el, j) => el.classList.toggle('active', menuIndex === j))
+  b.forEach((el, j) => {
+    el.classList.toggle('active', menuIndex === j)
+    el.tabIndex = menuIndex === j ? 0 : -1
+  })
 }
 function home(error) {
   radio.leave()
@@ -271,7 +276,17 @@ function home(error) {
     ['help', '操作与署名'],
     ['quit', '退出游戏'],
   )
-  $('buttons').innerHTML = menu.map(([k, t]) => action(k, t, '')).join('')
+  $('buttons').innerHTML = menu
+    .map(([k, t], i) => {
+      const digit = i + (log.playing ? 0 : 1)
+      return action(k, '<span class="dial" aria-hidden="true">' + pad(digit) + '</span>' + t, '')
+    })
+    .join('')
+  $('buttons')
+    .querySelectorAll('button')
+    .forEach((button, i) => {
+      button.setAttribute('aria-keyshortcuts', String(i + (log.playing ? 0 : 1)))
+    })
   bind($('buttons'), mainAction)
   ;[...$('buttons').children].forEach((el, i) => {
     const select = () => {
@@ -503,6 +518,58 @@ function archive(back) {
     true,
   )
 }
+let captureButton
+function stopCapture() {
+  if (!captureButton) return
+  captureButton.removeAttribute('aria-pressed')
+  captureButton.querySelector('kbd').textContent = label(captureButton.dataset.a)
+  captureButton = null
+  $('bindingMessage').textContent = '选择操作，再按新键。Esc 取消。'
+}
+function keyboardSettings(back) {
+  const rows = groups
+    .map(
+      ([title, rows]) =>
+        '<h3>' +
+        title +
+        '</h3><div class="keyRows">' +
+        rows.map(([id, name]) => action(id, name + '<kbd>' + label(id) + '</kbd>', 'keyChoice')).join('') +
+        '</div>',
+    )
+    .join('')
+  sheet(
+    'bindings',
+    'INPUT  /  01',
+    '按键设置',
+    '<div class="keyTools"><span id="bindingMessage" role="status">选择操作，再按新键。Esc 取消。</span>' +
+      action('defaults', '恢复默认键位', '') +
+      '</div><div class="keyList">' +
+      rows +
+      '</div>' +
+      '<small>左右 Shift、Ctrl 通用。鼠标右键使用物品，Esc 返回，输入消息时回车发送。</small>' +
+      acts(action('back', '完成')),
+    (id, button) => {
+      const same = button === captureButton
+      stopCapture()
+      if (same) return
+      if (id === 'defaults') {
+        bindings.load()
+        save('bindings', {})
+        keyboardSettings(back)
+        return
+      }
+      captureButton = button
+      button.setAttribute('aria-pressed', 'true')
+      button.querySelector('kbd').textContent = '…'
+      $('bindingMessage').textContent = '按下新键，或按 Esc 取消。'
+    },
+    () => {
+      stopCapture()
+      settings(back)
+    },
+    true,
+  )
+}
 function settings(back) {
   const slider = (k, title, min, max, step) =>
     '<label class="row">' +
@@ -529,9 +596,10 @@ function settings(back) {
     (opt[k] ? 'checked' : '') +
     '></label>'
   let s =
+    action('bindings', '按键设置<span>更改键位　›</span>', 'choose bindLink') +
     slider('volume', '总音量', 0, 100, 1) +
     '<label class="row">麦克风<select data-setting="voiceMode">' +
-    ['按住 V 说话', '按 V 切换开关', '关闭麦克风']
+    [`按住 ${label('KeyV')} 说话`, `按 ${label('KeyV')} 切换开关`, '关闭麦克风']
       .map(
         (text, i) =>
           '<option value="' + i + '" ' + (opt.voiceMode === i ? 'selected' : '') + '>' + text + '</option>',
@@ -564,7 +632,7 @@ function settings(back) {
       .join('') +
     '</select></label>'
   s +=
-    toggle('motion', '手持镜头晃动') +
+    toggle('motion', '步行与待机镜头晃动') +
     toggle('flicker', '灯光闪烁与闪光') +
     toggle('recording', '磁带颗粒与镜头畸变') +
     toggle('indicators', '录像时间码与状态标识') +
@@ -588,6 +656,7 @@ function settings(back) {
     '游戏设置',
     s,
     (k) => {
+      if (k === 'bindings') keyboardSettings(back)
       if (k === 'full') fullscreen()
       if (k === 'reset') {
         audio.track(audio.index)
@@ -750,8 +819,10 @@ function updateLobby() {
         '</b></div><div id="members" class="roster" data-host="' +
         isHost +
         '"></div><div class="rule"></div>' +
-        '<small>队友填写房主地址和房间号。使用蒲公英时选虚拟网卡地址。<br>Enter 文字聊天　' +
-        ['按住 V 说话', '按 V 切换通话', '麦克风已关闭'][opt.voiceMode] +
+        '<small>队友填写房主地址和房间号。使用蒲公英时选虚拟网卡地址。<br>' +
+        label('Enter') +
+        ' 文字聊天　' +
+        [`按住 ${label('KeyV')} 说话`, `按 ${label('KeyV')} 切换通话`, '麦克风已关闭'][opt.voiceMode] +
         '</small><div id="addresses"></div>' +
         acts(
           action('leave', '离开房间', 'secondary'),
@@ -994,9 +1065,11 @@ async function loadFloor(idx, q) {
       '　　1998.10.17</div><h2>' +
       l.title +
       '</h2><p>' +
-      (preview
-        ? map.zones[preview.stage].task.why + '<br>' + (safety[idx] || '')
-        : l.subtitle + '<br>' + (safety[idx] ?? l.intro + '<br>' + l.mission)) +
+      controlHint(
+        preview
+          ? map.zones[preview.stage].task.why + '<br>' + (safety[idx] || '')
+          : l.subtitle + '<br>' + (safety[idx] ?? l.intro + '<br>' + l.mission),
+      ) +
       '</p><button id="enter" disabled>读带中</button></article>',
     null,
     home,
@@ -1296,8 +1369,8 @@ function controls() {
     fwd: has('KeyW') - has('KeyS'),
     rise: !!(map?.l?.deep && has('Space')),
     side: has('KeyD') - has('KeyA'),
-    run: !!(has('ShiftLeft') || has('ShiftRight')),
-    low: !!(has('ControlLeft') || has('ControlRight') || low),
+    run: !!has('ShiftLeft'),
+    low: !!(has('ControlLeft') || low),
     lean: has('KeyE') - has('KeyQ'),
   }
 }
@@ -1324,8 +1397,25 @@ function sendKeys(periodic = false) {
   send('keys', motion.input({ ...input, focus: !!opt.focus, yaw: player.yaw, pitch: player.pitch }, now))
 }
 document.addEventListener('keydown', (e) => {
-  if (radio.key(e)) return
-  const key = e.code
+  if (ui === 'bindings' && captureButton) {
+    e.preventDefault()
+    if (e.repeat || e.isComposing) return
+    if (e.code === 'Escape') return stopCapture()
+    const error = bindings.bind(captureButton.dataset.a, e.code)
+    if (error) {
+      $('bindingMessage').textContent = error
+      return
+    }
+    save('bindings', Object.fromEntries(bindings.codes))
+    stopCapture()
+    return
+  }
+  const mapped = bindings.resolve(e.code)
+  if (radio.key(e, mapped)) return
+  const playing = ui === 'play' || ui === 'bag'
+  const key = playing && e.code !== 'Escape' ? mapped : e.code
+  if (playing && (mapped || e.code === 'Tab' || e.code === 'Space')) e.preventDefault()
+  if (!key) return
   if (ui === 'bag' && !e.repeat) {
     if (key === 'KeyB' || key === 'Escape') {
       resume()
@@ -1334,25 +1424,6 @@ document.addEventListener('keydown', (e) => {
     if (/^Digit[123]$/.test(key)) swapBag(Number(key.slice(-1)) - 1)
     return
   }
-  if (
-    ui === 'play' &&
-    e.ctrlKey &&
-    [
-      'KeyA',
-      'KeyS',
-      'KeyD',
-      'KeyW',
-      'KeyB',
-      'KeyF',
-      'KeyR',
-      'KeyQ',
-      'KeyE',
-      'Digit1',
-      'Digit2',
-      'Digit3',
-    ].includes(key)
-  )
-    e.preventDefault()
   if (key === 'Escape') {
     if (e.repeat) return
     if (ui === 'play') pause()
@@ -1366,11 +1437,21 @@ document.addEventListener('keydown', (e) => {
   )
     e.preventDefault()
   if (ui === 'home') {
+    if (!e.repeat && /^Digit[0-6]$/.test(key)) {
+      $('buttons')
+        .querySelector('[aria-keyshortcuts="' + key.slice(-1) + '"]')
+        ?.click()
+      return
+    }
     if (key === 'ArrowDown' || key === 'ArrowUp') {
       choose(menuIndex + (key === 'ArrowDown' ? 1 : -1))
+      $('buttons').children[menuIndex].focus({ preventScroll: true })
       audio.play('gear', 0.08, 0.68, 0, 0, 0.11)
     }
-    if (key === 'Enter' || key === 'Space') $('buttons').children[menuIndex].click()
+    if ((key === 'Enter' || key === 'Space') && !e.repeat) {
+      const focused = e.target.closest?.('.tools button')
+      ;(focused || $('buttons').children[menuIndex]).click()
+    }
     return
   }
   if (ui === 'intro' && (key === 'Enter' || key === 'Space')) {
@@ -1437,7 +1518,7 @@ document.addEventListener('keydown', (e) => {
         const { item, target } = focus
         player.gesture = { ...reachGesture(map, player, focus, visualTime), inputId: motion.sequence }
         if (item) send('pick', { pick: item.id, target })
-        else send('use', { classic: e.shiftKey, target })
+        else send('use', { classic: held.has('ShiftLeft'), target })
       }
     }
     if (key === 'KeyJ' && state.s.redial != null) send('redial', { id: state.s.redial })
@@ -1448,10 +1529,11 @@ document.addEventListener('keydown', (e) => {
   }
 })
 document.addEventListener('keyup', (e) => {
-  if (e.code === 'KeyV') radio.voice.release()
+  const key = bindings.resolve(e.code)
+  if (key === 'KeyV') radio.voice.release()
   if (radio.open) return
-  held.delete(e.code)
-  if (e.code === 'KeyR') opt.focus = false
+  held.delete(key)
+  if (key === 'KeyR') opt.focus = false
   if (ui === 'play') {
     const k = controls()
     if ((!k.side && !k.fwd) || !k.run) audio.stopShoes()
@@ -1514,6 +1596,7 @@ document.addEventListener('mousemove', (e) => {
   look(x * scale, y * scale)
 })
 window.addEventListener('blur', () => {
+  stopCapture()
   silenceKeys()
   if (inGame && ui === 'play' && state?.solo) pause()
 })

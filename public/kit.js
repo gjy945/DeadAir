@@ -1,3 +1,4 @@
+import { label as bindLabel } from './bindings.js'
 import { products } from './supplies.js'
 
 export function kitMarkup(bag, slot, selected) {
@@ -36,7 +37,9 @@ export function kitMarkup(bag, slot, selected) {
       .join('') +
     '</div></div>' +
     '<aside class="inspection" aria-live="polite"><div class="condition"><i data-item="brain"></i><label>体力 <progress id="reserve" max="1"></progress></label></div><div class="detail" hidden><i></i><strong></strong><p></p></div></aside>' +
-    '</section><div class="strip kitTools">拖动换位　右键装备　<button data-a="back">B　收起</button></div>'
+    '</section><div class="strip kitTools">拖动换位　右键装备　<button data-a="back">' +
+    bindLabel('KeyB') +
+    '　收起</button></div>'
   )
 }
 

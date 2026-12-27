@@ -210,3 +210,24 @@ test('九种实体装束在切换搜寻、扑击、急停和凝视定格时，�
     for (const [joint, before] of poses) assert.ok(before.equals(joint.matrixWorld))
   }
 })
+
+test('冲刺不晃动或扭转视野，追逐、体力耗尽、转向与松键均不带出跑步余震', () => {
+  const rig = new CameraRig(),
+    cam = new T.PerspectiveCamera()
+  const p = { x: 0, z: 0, yaw: 0, pitch: 0.12, gait: 2, stamina: 0.05 }
+  for (let i = 0; i < 240; i++) {
+    p.gait = i < 30 ? 2 : 3
+    p.z -= 0.074
+    p.yaw += 0.012
+    cam.position.set(p.x, 0, p.z)
+    const film = rig.sample(cam, p, i / 60, 1 / 60, { motion: true, recording: true }, false, true)
+    if (i < 30) continue
+    assert.deepEqual(cam.position.toArray(), [p.x, 1.596, p.z])
+    assert.deepEqual(cam.rotation.toArray(), [p.pitch, p.yaw, 0, 'YXZ'])
+    assert.deepEqual([film.dx, film.dy, film.roll], [0, 0, 0])
+  }
+  p.gait = 0
+  rig.sample(cam, p, 4, 1 / 60, { motion: true }, false, false)
+  assert.equal(rig.moving, 0)
+  assert.ok(Math.abs(cam.position.y - 1.596) < 0.001)
+})

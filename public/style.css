@@ -231,13 +231,13 @@ output {
 }
 #mainMenu {
   position: absolute;
-  left: 9.3vw;
-  top: 47.8%;
+  left: 7.6vw;
+  top: 49%;
   transform: translateY(-50%);
   width: max-content;
   display: flex;
   flex-direction: column;
-  gap: clamp(29px, 9.3vh, 126px);
+  gap: clamp(22px, 6vh, 86px);
 }
 #mainMenu header {
   width: max-content;
@@ -295,56 +295,107 @@ h1::after {
   stroke-width: 1.7;
   overflow: visible;
 }
-nav {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(9px, 2.3vh, 30px);
+#buttons {
+  display: grid;
+  gap: .3vh;
+  width: clamp(224px, 20vw, 435px);
 }
-nav button {
+#buttons button {
+  display: flex;
+  align-items: center;
   position: relative;
-  letter-spacing: 0.27em;
-  line-height: 1.52;
-  font-size: clamp(17px, min(1.59vw, 2.8vh), 32px);
-  color: #cec7b4d9;
+  min-height: 2.45em;
+  padding: 0 .6em;
+  letter-spacing: .2em;
+  font-size: clamp(15px, min(1.56vw, 2.65vh), 36px);
+  color: #d8d1bd;
   text-align: left;
   text-shadow: 0 1px 10px #070501;
-  transition:
-    color 0.16s,
-    transform 0.24s;
-  min-width: 9em;
+  transition: color .14s;
 }
-nav button.active {
-  color: #fff8e7;
+#buttons .dial {
+  font: .69em var(--mono);
+  color: #b8ae91;
+  margin-right: 1.45em;
+  letter-spacing: .055em;
+}
+#buttons button.active {
+  color: #fff9e9;
   font-weight: 600;
-  transform: translateX(0.55em);
+  background: linear-gradient(90deg, #dcc19024, #ecce970d 70%, transparent);
+  box-shadow: inset 3px 0 var(--red);
 }
-nav button::before {
-  position: absolute;
+#buttons button.active .dial {
+  color: #ff8264;
+}
+#buttons button.active::after {
   content: '';
-  left: -1.38em;
-  top: calc(50% - 0.22em);
-  width: 0.43em;
-  height: 0.43em;
-  background: var(--red);
-  box-shadow: 0 0 11px #fa633a66;
-  opacity: 0;
-  transform: rotate(45deg);
-}
-nav button.active::before {
-  opacity: 1;
-}
-nav button:focus-visible {
-  outline: 0;
-}
-nav button small {
   position: absolute;
-  left: 7.6em;
-  top: 0.33em;
-  letter-spacing: 0.1em;
-  font: normal 0.68em var(--mono);
-  line-height: 1.6;
+  right: 9%;
+  border-left: .4em solid var(--red);
+  border-block: .28em solid transparent;
+}
+#buttons button:focus-visible { outline: none }
+#buttons button small {
+  position: absolute;
+  left: 100%;
+  letter-spacing: .05em;
+  color: #fff3d9;
+  font: normal .77em var(--mono);
   white-space: nowrap;
+  padding: .35em .65em;
+  background: #171308ba;
+}
+.menuGuide {
+  position: absolute;
+  bottom: calc(var(--inset) + 1.7vh);
+  left: 50%;
+  transform: translateX(-50%);
+  font: .86em var(--mono);
+  color: #e2d9bfca;
+  white-space: nowrap;
+}
+.bindLink { color: var(--gold) }
+.bindLink span { color: var(--soft); font-size: .88em }
+.keyTools {
+  position: sticky;
+  top: -1.71em;
+  z-index: 1;
+  padding: .9em 0;
+  display:flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  background: #1b1914;
+  color: var(--gold);
+  border-bottom: 1px solid var(--line);
+}
+.keyTools button { flex-shrink: 0; color: var(--soft); text-decoration: underline; text-underline-offset: .3em }
+.keyList h3 { font-size: .86em; margin: 1.35em 0 .5em; color: var(--gold) }
+.keyRows { display:grid; grid-template-columns:1fr 1fr; gap:0 2.4em }
+.keyChoice {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:.45em .3em;
+  min-height:2.8em;
+  border-bottom:1px solid var(--line);
+  color:var(--soft);
+  scroll-margin-top: 4em;
+}
+.keyChoice kbd { min-width:3.3em; text-align:center; font: .92em var(--mono); color:var(--fg) }
+.keyChoice:is(:hover,[aria-pressed]) { background:#ffdfa014 }
+.keyChoice[aria-pressed] kbd { color: var(--red) }
+.keyList { margin-bottom: 1em }
+@media(max-width:670px){
+  .keyRows {grid-template-columns:1fr}
+  .menuGuide { display:none }
+  #buttons button small { left: 9em; font-size:.62em }
+  #buttons button:has(small)::after { display:none }
+}
+@media(max-height:620px){
+  #buttons button {font-size:3.05vh; min-height:2.35em}
+  #mainMenu header { font-size:min(14vh,18vw) }
 }
 #overlay {
   display: flex;
@@ -859,12 +910,6 @@ kbd {
   }
   #mainMenu header {
     font-size: 14vh;
-  }
-  nav {
-    gap: 1.8vh;
-  }
-  nav button {
-    font-size: 3.35vh;
   }
   .intro {
     font-size: 2.9vh;

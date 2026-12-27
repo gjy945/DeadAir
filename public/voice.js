@@ -1,3 +1,4 @@
+import { label as bindLabel } from './bindings.js'
 const codec = { codec: 'opus', sampleRate: 48000, numberOfChannels: 1 }
 export class Voice {
   constructor(opt, notify, indicator) {
@@ -202,7 +203,7 @@ export class Voice {
             '　' +
             '▮'.repeat(bars) +
             '·'.repeat(8 - bars) +
-            (this.mode === 1 ? '　V 关闭' : '　松开 V 关闭'),
+            (this.mode === 1 ? `　${bindLabel('KeyV')} 关闭` : `　松开 ${bindLabel('KeyV')} 关闭`),
         )
       }
       if (rms > 0.006) tail = 16

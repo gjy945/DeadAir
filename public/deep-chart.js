@@ -1,3 +1,4 @@
+import { controlHint } from './bindings.js'
 import { stations, shoals, C, channel, paint, gap, goalIndex, deepHint, band } from './deep.js'
 export function deepChart(el, state, p) {
   if (el.width !== 880 || el.height !== 880) el.width = el.height = 880
@@ -88,9 +89,11 @@ export function deepChart(el, state, p) {
     788,
   )
   txt(
-    p.scooter
-      ? 'W 朝视线推进　Shift 加速　Ctrl 下潜　空格上浮　G ' + (p.baseY <= -4000 ? '闪光' : '鸣笛')
-      : 'WASD 移动　Shift 加速　F 操作　　队员可以分头行动',
+    controlHint(
+      p.scooter
+        ? 'W 朝视线推进　Shift 加速　Ctrl 下潜　空格上浮　G ' + (p.baseY <= -4000 ? '闪光' : '鸣笛')
+        : 'WASD 移动　Shift 加速　F 操作　　队员可以分头行动',
+    ),
     43,
     835,
     '#95bdbf',

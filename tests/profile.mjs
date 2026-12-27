@@ -2,6 +2,7 @@
 // 统计实际 WebGL 绘制。开局固定路线与同屏压力场景分开，统计不包含首次编译和角色装载。
 import { once } from 'node:events'
 import { chromium } from 'playwright-core'
+import { Game } from '../src/game.mjs'
 import { serve } from '../server.mjs'
 import { chrome, card, rendererFlags } from './graphics.mjs'
 
@@ -30,8 +31,13 @@ try {
   })
   console.log(JSON.stringify({ backend: await page.evaluate(card), viewport, frames }))
   for (const index of levels) {
+    const game = new Game({ level: index, solo: true })
+    game.add('压测')
+    game.input(game.players[0], { type: 'start', level: index })
+    game.input(game.players[0], { type: 'ready', level: index })
+    game.reseed(1717)
     const data = await page.evaluate(
-      async ({ index, frames, modes }) => {
+      async ({ index, frames, modes, initial }) => {
         const map = layout(index),
           w = window.world,
           rt = w.renderer
@@ -51,7 +57,7 @@ try {
           stamina: 0.85,
         }
         const state = {
-          s: { done: [], clocks: [2, 3, 12], stage: -1 },
+          s: initial,
           enemy: { x: p.x, z: p.z - 4.9, yaw: 0, active: false, mode: 'hunt' },
           tapes: 0,
           players: [p],
@@ -130,7 +136,7 @@ try {
           terrainMB: +(w.stream.bytes / 1e6).toFixed(1),
         }
       },
-      { index, frames, modes: (process.env.MODES || 'solo-1,solo-0.8,crowd-1').split(',') },
+      { index, frames, initial: game.state, modes: (process.env.MODES || 'solo-1,solo-0.8,crowd-1').split(',') },
     )
     console.log(JSON.stringify(data))
     if (errors.length) throw Error(errors[0])

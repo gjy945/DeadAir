@@ -25,19 +25,22 @@ export class CameraRig {
     const pitch = this.old ? p.pitch - this.old.pitch : 0
     const pan = clamp(delta / Math.max(dt, 0.012), -3, 3)
     this.old = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }
-    const on = options.motion && !p.down && !p.out && p.hidden == null
+    // Never feed running, panting or turning into the camera. Keep limb animation separate.
+    const steady = p.gait === 3
+    const on = !steady && options.motion && !p.down && !p.out && p.hidden == null
     const speed = travel < 0.68 ? travel / Math.max(0.01, dt) : 0
     this.phase += speed * dt * (p.low ? 6.7 : p.gait === 3 ? 3.69 : 4.93)
     this.moving = damp(this.moving, on ? Math.min(1.25, speed * 0.45) : 0, 10, dt)
     this.turn = damp(this.turn, on ? pan : 0, 9, dt)
     this.breath = damp(this.breath, on ? 0.15 + (1 - p.stamina) * 0.59 + (danger ? 0.46 : 0) : 0, 2, dt)
+    if (steady) this.moving = this.turn = this.roll = this.breath = 0
     const turn = on ? this.turn : 0,
       m = on ? this.moving : 0,
       b = on ? this.breath : 0
     const afloat = p.skiff || p.scooter || (p.descent != null && p.baseY <= 0)
     const step = afloat ? t * (p.skiff ? 4.6 : 2.8) : this.phase,
       breathing = t * 2.73 + 0.41 * Math.sin(t * 0.83)
-    const weight = (p.lift ? 0 : 0.59) * m * (p.gait === 3 ? 1.21 : 0.88)
+    const weight = (p.lift ? 0 : 0.59) * m * 0.88
     const sway =
       weight * (0.026 * Math.sin(step * 0.5) + 0.004 * Math.sin(step * 1.49)) + 0.005 * b * Math.sin(breathing)
     cam.position.x += Math.cos(p.yaw) * sway
