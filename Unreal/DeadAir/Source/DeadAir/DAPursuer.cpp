@@ -21,21 +21,22 @@ ADAPursuer::ADAPursuer() {
     Body->SetBoundsScale(1.45f);
 }
 
-bool ADAPursuer::Prepare(APawn* Player,bool Warehouse) {
+bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power) {
     Subject=Player;
     bKeeper=Warehouse;
-    CollisionRadius=bKeeper?65:53;
-    const FString Id=bKeeper?TEXT("Keeper"):TEXT("Wire");
+    bHound=Power;
+    CollisionRadius=bHound?58:bKeeper?65:53;
+    const FString Id=bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire");
     const FString Base=FString::Printf(TEXT("/Game/Imported/Creatures/%s/%s/SkeletalMeshes/%s"),*Id,*Id,*Id);
     auto* Skin=LoadObject<USkeletalMesh>(nullptr,*(Base+TEXT(".")+Id));
     Motion=LoadObject<UAnimSequence>(nullptr,*(Base+TEXT("_Anim.")+Id+TEXT("_Anim")));
     auto Sound=[](const TCHAR* Cue) {
         return LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue));
     };
-    Scream=Sound(bKeeper?TEXT("Alarm"):TEXT("Shriek"));
-    Growl=Sound(bKeeper?TEXT("Stalker"):TEXT("Rattle"));
+    Scream=Sound(bHound?TEXT("HoundBark"):bKeeper?TEXT("Alarm"):TEXT("Shriek"));
+    Growl=Sound(bHound?TEXT("HoundSnarl"):bKeeper?TEXT("Stalker"):TEXT("Rattle"));
     Weight=Sound(TEXT("Stride"));
-    Foot=Sound(bKeeper?TEXT("Stride"):TEXT("Crack"));
+    Foot=Sound(bHound?TEXT("Paws"):bKeeper?TEXT("Stride"):TEXT("Crack"));
     if (!Skin || !Motion || Motion->GetSkeleton()!=Skin->GetSkeleton() ||
         !Scream || !Growl || !Weight || !Foot || !Player) return false;
     Body->SetSkinnedAssetAndUpdate(Skin);
@@ -43,7 +44,7 @@ bool ADAPursuer::Prepare(APawn* Player,bool Warehouse) {
     // animation restart or a discontinuity when crossing the sprint threshold.
     const auto& Skeleton=Motion->GetSkeleton()->GetReferenceSkeleton();
     const auto& Ref=Skin->GetRefSkeleton();
-    if (Ref.GetNum()<69 || Body->BoneSpaceTransforms.Num()!=Ref.GetNum()) return false;
+    if (Ref.GetNum()<(bHound?67:69) || Body->BoneSpaceTransforms.Num()!=Ref.GetNum()) return false;
     Keys.SetNum(157*Ref.GetNum());
     for(int32 I=0;I<Ref.GetNum();++I) {
         const int32 Index=Skeleton.FindBoneIndex(Ref.GetBoneName(I));
@@ -54,12 +55,16 @@ bool ADAPursuer::Prepare(APawn* Player,bool Warehouse) {
             if (Pose.ContainsNaN()) return false;
         }
     }
-    Circuit=bKeeper?
+    Circuit=bHound?
+        TArray<FVector>{{4370,2440,0},{4540,2680,0},{4500,1060,0},{4700,631,50},
+                        {3670,631,310},{2200,631,282},{1160,690,0},{1230,2040,0},
+                        {2210,2910,0},{3100,3050,0},{4520,2980,0}}:
+        bKeeper?
         TArray<FVector>{{4280,2070,0},{3100,810,0},{1900,2320,0},{1000,1790,0},{2910,3170,0},{4600,2780,240}}:
         TArray<FVector>{{1680,1680,0},{1680,2640,0},{480,2640,0},{720,1200,0},{1940,720,0},
                         {2630,1680,0},{3600,2160,0},{4560,1200,0},{2630,1680,0}};
     SetActorLocationAndRotation(Circuit[0],(Circuit[1]-Circuit[0]).Rotation());
-    if (!Route.Build(GetWorld(),Player,Circuit[0],CollisionRadius)) return false;
+    if (!Route.Build(GetWorld(),Player,Circuit[0],CollisionRadius,bHound?61:106)) return false;
     UE_LOG(LogTemp,Display,TEXT("Hunt %s: %d bones, %d connected floor samples"),*Id,Ref.GetNum(),Route.Size());
     Stop=1;
     GoTo(ETrack::Patrol,Circuit[Stop]);
@@ -85,15 +90,15 @@ void ADAPursuer::Voice(USoundBase* Sound,float Height,float Volume,float Pitch) 
 void ADAPursuer::Animate(float Dt,float Distance) {
     Breath=FMath::Fmod(Breath+Dt/3.f,1.f);
     const float Previous=Phase;
-    const float Pace=bKeeper?167.f:154.f;
-    const float Rush=bKeeper?297.f:268.f;
+    const float Pace=bHound?98.f:bKeeper?167.f:154.f;
+    const float Rush=bHound?175.f:bKeeper?297.f:268.f;
     const float Amount=Dt>0 ? Distance/Dt : 0;
     MoveWeight=FMath::FInterpTo(MoveWeight,Amount>3?1.f:0.f,Dt,14);
     RunWeight=FMath::FInterpTo(RunWeight,FMath::SmoothStep(195.f,395.f,Amount),Dt,10);
     Phase=FMath::Fmod(Phase+Distance/FMath::Lerp(Pace,Rush,RunWeight),1.f);
     if (Distance>0 && (Phase<Previous || (Previous<.5f && Phase>=.5f))) {
         Voice(Foot,10,Pursuing()?.98f:.57f,(Phase>.5f?.94f:1.03f)*(Pursuing()?1.05f:.92f));
-        if (Pursuing() && !bKeeper) Voice(Weight,14,.44f,1.22f);
+        if (Pursuing() && !bKeeper && !bHound) Voice(Weight,14,.44f,1.22f);
     }
     TArray<FTransform>& Bones=Body->BoneSpaceTransforms;
     const int32 Count=Bones.Num();
@@ -120,10 +125,10 @@ bool ADAPursuer::Sees(const FPrey& Visitor) const {
     if (bKeeper && Visitor.InAmber) return false;
     const FVector Here=GetActorLocation();
     const FVector Offset=Visitor.Feet-Here;
-    const double Range=bKeeper ? (Visitor.Dark?2580:1320) : 1710;
+    const double Range=bHound ? 2050 : bKeeper ? (Visitor.Dark?2580:1320) : 1710;
     if (Offset.SizeSquared()>Range*Range ||
         FVector::DotProduct(Offset.GetSafeNormal2D(),GetActorForwardVector())<(bKeeper?.54:.44)) return false;
-    const FVector Eye=Here+FVector(0,0,bKeeper?177:186);
+    const FVector Eye=Here+FVector(0,0,bHound?52:bKeeper?177:186);
     return Visible(Eye,Visitor.Eyes) || Visible(Eye,FMath::Lerp(Visitor.Feet,Visitor.Eyes,.69));
 }
 
@@ -134,8 +139,8 @@ void ADAPursuer::GoTo(ETrack State,FVector Destination) {
 }
 
 void ADAPursuer::Hear(FVector Position,float Range) {
-    if (!bReady || Pursuing() || (Mode==ETrack::Retreat && TimeLeft>0)) return;
-    if (!Visible(GetActorLocation()+FVector(0,0,156),Position+FVector(0,0,100))) Range*=.56f;
+    if (!bReady || Flight>0 || Pursuing() || (Mode==ETrack::Retreat && TimeLeft>0)) return;
+    if (!Visible(GetActorLocation()+FVector(0,0,bHound?52:156),Position+FVector(0,0,100))) Range*=.56f;
     if (FVector::DistSquared(Position,GetActorLocation())>Range*Range) return;
     GoTo(ETrack::Listen,Position);
 }
@@ -163,7 +168,7 @@ bool ADAPursuer::Walk(float Dt) {
         Replan=.13f;
         if (!Route.Path(Here,Goal,Waypoints)) {Waypoints.Reset();return true;}
     }
-    const float Target=Pursuing()?(bKeeper?498.f:478.f):Mode==ETrack::Listen?262.f:148.f;
+    const float Target=Flight>0?382.f:Pursuing()?(bHound?506.f:bKeeper?498.f:478.f):Mode==ETrack::Listen?262.f:148.f;
     Speed=FMath::FInterpConstantTo(Speed,Target,Dt,1330.f);
     double Left=Speed*Dt;
     while (Left>.001 && Waypoints.IsValidIndex(Next)) {
@@ -183,6 +188,53 @@ bool ADAPursuer::Walk(float Dt) {
     return !Waypoints.IsValidIndex(Next);
 }
 
+// Meeting the eyes interrupts one lunge. A sustained beam is a single
+// exposure. Both flashes have to hit the visible head, from the front.
+bool ADAPursuer::HoundResponse(float Dt,const FPrey& Visitor,bool Seen) {
+    const bool Flash=Visitor.Lamp && !PreviousLight;
+    PreviousLight=Visitor.Lamp;
+    FlashWindow-=Dt;
+    Resolve-=Dt;
+    Hold-=Dt;
+    Flight-=Dt;
+    const FVector Before=GetActorLocation();
+    const FVector Eye=Before+FVector(0,0,52)+GetActorForwardVector()*52;
+    const FVector Aim=Eye-Visitor.Eyes;
+    const bool Facing=Flight<=0 && Seen && Aim.SizeSquared()<1350.*1350. &&
+        FVector::DotProduct(Aim.GetSafeNormal(),Visitor.Look)>.963 && Visible(Visitor.Eyes,Eye);
+    if (Facing && Flash) {
+        if (FlashWindow>0) {
+            Hold=FlashWindow=0;
+            Flight=4.f;
+            Resolve=7.f;
+            // Pick a reachable exit away from the player. Follow the same
+            // swept route as the chase, including when on the catwalk.
+            double Best=-MAX_dbl;
+            for (int I=0;I<Circuit.Num();++I) {
+                const FVector Delta=Circuit[I]-Before;
+                const double Score=FVector::DotProduct(Delta.GetSafeNormal2D(),Aim.GetSafeNormal2D())
+                    - FMath::Abs(Delta.Size()-1700.)/2300.;
+                if (Delta.Size2D()>840 && Score>Best) {Stop=I;Best=Score;}
+            }
+            GoTo(ETrack::Retreat,Circuit[Stop]);
+            TimeLeft=Flight;
+            Voice(Growl,69,.65f,1.14f);
+        } else FlashWindow=4.5f;
+    }
+    if (Flight>0) {
+        Walk(Dt);
+        Animate(Dt,FVector::Dist(Before,GetActorLocation()));
+        return true;
+    }
+    if (Facing && Resolve<=0) {Hold=1.85f; Resolve=8.f;}
+    if (!Facing) Hold=0;
+    if (Hold<=0) return false;
+    Speed=0;
+    SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(),(Visitor.Feet-Before).GetSafeNormal2D().Rotation(),Dt,360.f));
+    Animate(Dt,0);
+    return true;
+}
+
 bool ADAPursuer::Advance(float Dt,const FPrey& Visitor) {
     if (!bReady || !(Dt>0)) return false;
     RoarDelay-=Dt;
@@ -193,17 +245,18 @@ bool ADAPursuer::Advance(float Dt,const FPrey& Visitor) {
     const bool Seen=Sees(Visitor);
     if (Protected && (Pursuing() || Mode==ETrack::Listen || Mode==ETrack::Search ||
         (Mode==ETrack::Patrol && FVector::Dist2D(Before,Visitor.Feet)<340))) Depart();
-    if (Seen) {
+    if (Seen && Flight<=0) {
         if (!Pursuing() && RoarDelay<=0) {
-            Voice(Scream,166,1.22f);
+            Voice(Scream,bHound?73:166,1.22f);
             RoarDelay=3.f;
             VoiceDelay=1.3f;
         }
         GoTo(ETrack::Chase,Visitor.Feet);
     }
+    if (bHound && HoundResponse(Dt,Visitor,Seen)) return false;
     if (Pursuing() && VoiceDelay<=0) {
-        Voice(Growl,156,.77f,bKeeper?.86f:1.f);
-        VoiceDelay=bKeeper?1.7f:2.85f;
+        Voice(Growl,bHound?70:156,.77f,bKeeper?.86f:1.f);
+        VoiceDelay=bHound?1.32f:bKeeper?1.7f:2.85f;
     }
     if (Mode==ETrack::Search) {
         Speed=0;
@@ -227,7 +280,7 @@ bool ADAPursuer::Advance(float Dt,const FPrey& Visitor) {
     // partition, the player on the platform above or a lamp near the target.
     return Pursuing() && !Protected && FVector::Dist2D(Here,Visitor.Feet)<CollisionRadius+38 &&
         FMath::Abs(Here.Z-Visitor.Feet.Z)<103 &&
-        Visible(Here+FVector(0,0,135),FMath::Lerp(Visitor.Feet,Visitor.Eyes,.74));
+        Visible(Here+FVector(0,0,bHound?71:135),FMath::Lerp(Visitor.Feet,Visitor.Eyes,.74));
 }
 
 #if WITH_EDITOR

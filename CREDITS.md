@@ -424,3 +424,9 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 ### Level 35 停车楼
 
 Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[轿车](https://tevy.dev/models/family-sedan)、[损毁车体](https://tevy.dev/models/wrecked-sedan)、[缴费机](https://tevy.dev/models/parking-pay-station)、[防撞栏](https://tevy.dev/models/road-barrier)、[凸面镜](https://tevy.dev/models/single-traffic-mirror-post) 与 [电缆束](https://tevy.dev/models/wall-cable-bundle-long) 均按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供。使用 LOD 0，解码了网格与贴图压缩。拆分道闸转轴，延展原建筑的标准层和坡道，保留顶层露天平台。[版本、来源与校验值](Unreal/DeadAir/Scans/CarPark/sources.json)。
+
+### UE5 · Level 3 发电站
+
+- Tevy 发布的 [变电设备](https://tevy.dev/models/substation)、[锅炉间](https://tevy.dev/models/boiler-room)、[电缆桥架](https://tevy.dev/models/rooftop-cable-tray)、[排风机](https://tevy.dev/models/rooftop-exhaust-fan)、[排气管](https://tevy.dev/models/rooftop-vent-stacks)、[检修栏杆](https://tevy.dev/models/interior-stairs)、[钢制散热器](https://tevy.dev/models/pressed-steel-convector-radiator)、[检修吊架](https://tevy.dev/models/engine-hoist-stand)和[电缆束](https://tevy.dev/models/wall-cable-bundle-short)均为 CC0 1.0。选用 LOD 0，解压网格与原贴图，按部件重组并调整枢轴。[下载来源和校验值](Unreal/DeadAir/Scans/Power/sources.json)。
+- 猎犬由 DM-913 的 [Grimhound Rig](https://sketchfab.com/3d-models/417f6ff2d90043a7ab061d560801be93) 改编，使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留原有骨骼、毛发和待机动作，重定骨架并增加四足行走、冲刺和受光反应。
+- 声场、犬吠、低吼和脚步均取自上文所列的项目录音。Level 1 使用 subspaceaudio 的 [Post Apocalyptic Wastelands](https://opengameart.org/content/horror-atmosphere)，CC0。UE 版沿用原录音，转换为 PCM 后导入。

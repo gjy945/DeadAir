@@ -20,9 +20,9 @@ bool FHuntRoute::Floor(FVector& At) const {
 
 bool FHuntRoute::Swept(const FVector& A,const FVector& B) const {
     // A small gap below the rounded sole clears the slope at the foot of the ramp.
-    const FVector Lift(0,0,111);
+    const FVector Lift(0,0,Height+5);
     return !World->SweepTestByChannel(A+Lift,B+Lift,FQuat::Identity,ECC_Pawn,
-        FCollisionShape::MakeCapsule(Width,106),FCollisionQueryParams(NAME_None,false,Ignore.Get()));
+        FCollisionShape::MakeCapsule(Width,Height),FCollisionQueryParams(NAME_None,false,Ignore.Get()));
 }
 
 bool FHuntRoute::Free(const FVector& A,const FVector& B) const {
@@ -37,9 +37,10 @@ bool FHuntRoute::Free(const FVector& A,const FVector& B) const {
     return true;
 }
 
-bool FHuntRoute::Build(UWorld* InWorld, APawn* Player, FVector Start, double Radius) {
+bool FHuntRoute::Build(UWorld* InWorld, APawn* Player, FVector Start, double Radius,double HalfHeight) {
     World=InWorld;
     Width=Radius;
+    Height=HalfHeight;
     Ignore=Player;
     Cells.Reset();
     if (!Floor(Start) || !Swept(Start,Start)) return false;

@@ -1,4 +1,4 @@
-"""Bind the two licensed characters in metres, retaining skin, UVs and source motion.
+"""Bind the licensed characters in metres, retaining skin, UVs and source motion.
 
 Interchange skips scale on non-joint ancestors of these rigs. Bake the evaluated
 pose, rebuild joints with orthogonal axes, then transfer the original animation
@@ -10,6 +10,7 @@ import hashlib
 import json
 import bpy
 from mathutils import Matrix, Vector, Quaternion
+from hound import stride as hound_stride
 
 TAKES = ((0, 90), (93, 123), (126, 156))  # idle, walk, pursuit @ 30 Hz
 
@@ -63,24 +64,41 @@ def character(source, name, height, public, out):
     scene=bpy.context.scene
     scene.frame_set(0)
     old=next(o for o in scene.objects if o.type=="ARMATURE")
-    skin=next(o for o in scene.objects if o.type=="MESH" and o.vertex_groups)
+    parts=[o for o in scene.objects if o.type=="MESH" and o.vertex_groups]
+    hound=source=="hound"
     bones=list(old.pose.bones)
     ids={b.name:i for i,b in enumerate(bones)}
     parents=[ids[b.parent.name] if b.parent else None for b in bones]
-    assert len(bones)==69 and bones[1].name in ("CATRigHub001_01","hips_01")
+    if hound:
+        assert len(bones)==67 and bones[7].name=="Head_11" and len(parts)==2
+        assert [bones[i].name for i in (17,31,46,55)]==["Upper Arm.L_24","Upper Arm.R_38","Thigh.L_54","Thigh.R_63"]
+    else:
+        assert len(bones)==69 and bones[1].name in ("CATRigHub001_01","hips_01")
     dg=bpy.context.evaluated_depsgraph_get()
-    mesh=bpy.data.meshes.new_from_object(skin.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg)
-    mesh.transform(skin.matrix_world)
+    # Evaluate and join the skin and its separate weighted hair cards in a
+    # shared bind pose. Preserve material slots and map weights by group name.
+    bpy.ops.object.select_all(action="DESELECT")
+    bodies=[]
+    for part in parts:
+        geometry=bpy.data.meshes.new_from_object(part.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg)
+        geometry.transform(part.matrix_world)
+        obj=bpy.data.objects.new(name,geometry)
+        scene.collection.objects.link(obj)
+        for group in part.vertex_groups:
+            obj.vertex_groups.new(name=group.name)
+        obj.select_set(True)
+        bodies.append(obj)
+    body=bodies[0]
+    bpy.context.view_layer.objects.active=body
+    if len(bodies)>1: bpy.ops.object.join()
+    mesh=body.data
     low=min(v.co.z for v in mesh.vertices)
     scale=height/(max(v.co.z for v in mesh.vertices)-low)
     origin=old.matrix_world @ bones[1].head
+    if hound: origin.y=-.18
     origin.z=low
     mesh.transform(Matrix.Scale(scale,4) @ Matrix.Translation(-origin))
     mesh.update()
-    body=bpy.data.objects.new(name,mesh)
-    scene.collection.objects.link(body)
-    for group in skin.vertex_groups:
-        body.vertex_groups.new(name=group.name)
     assert all(v.groups for v in mesh.vertices)
     for mat in mesh.materials:
         for node in mat.node_tree.nodes:
@@ -116,7 +134,12 @@ def character(source, name, height, public, out):
     for take,(first,last) in enumerate(TAKES):
         for frame in range(first,last+1):
             t=(frame-first)/(last-first)
-            if source=="wire":
+            if hound:
+                pose=hound_stride(rest,t,take==2) if take else sample(1+58*t)
+                if not take and t>.91:
+                    pose=[(p.lerp(a,(t-.91)/.09),q.slerp(b,(t-.91)/.09))
+                          for (p,q),(a,b) in zip(pose,rest)]
+            elif source=="wire":
                 pose=sample(t*80)
                 if take:
                     wire_stride(pose,rest,t,take==2)
@@ -167,4 +190,4 @@ def character(source, name, height, public, out):
 
 def prepare_cast(public,out):
     return {name:character(source,name,height,public,out)
-            for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06))}
+            for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09))}

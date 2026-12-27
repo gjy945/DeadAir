@@ -20,11 +20,10 @@
 namespace {
 // Probe the actual cooked collision bodies from PlayerStart, including the
 // inclined landing. Keep separate heights under and on top of the catwalk.
-TArray<FVector> ReachableFloor(UWorld* World,APawn* Pawn) {
+TArray<FVector> ReachableFloor(UWorld* World,APawn* Pawn,bool LowerOnly=false) {
     TArray<FVector> Queue;
     if (!Pawn) return Queue;
     const FCollisionQueryParams Walk(NAME_None,false,Pawn);
-    const FCollisionShape Capsule=FCollisionShape::MakeCapsule(33.f,90.f);
     TSet<FIntVector> Visited;
     auto Offer=[&](const FVector& Base,const FVector& Previous) {
         FHitResult Floor;
@@ -33,7 +32,12 @@ TArray<FVector> ReachableFloor(UWorld* World,APawn* Pawn) {
         const FVector Feet=Floor.ImpactPoint;
         const FIntVector Key(FMath::RoundToInt(Feet.X/25),FMath::RoundToInt(Feet.Y/25),FMath::RoundToInt(Feet.Z/25));
         if (Visited.Contains(Key)) return;
-        const FVector Lift(0,0,93);
+        // Independently flood the low route. Exclude the ramps and only
+        // crouch near the duct, then require standing room at the valve.
+        if (LowerOnly && Feet.Z>18) return;
+        const bool Duck=LowerOnly && Feet.X>2290 && Feet.X<3200 && Feet.Y>2820 && Feet.Y<3350;
+        const FCollisionShape Capsule=FCollisionShape::MakeCapsule(33.f,Duck?50.f:90.f);
+        const FVector Lift(0,0,Duck?53:93);
         if (World->SweepTestByChannel(Previous+Lift,Feet+Lift,FQuat::Identity,ECC_Pawn,Capsule,Walk)
             || World->OverlapBlockingTestByChannel(Feet+Lift,FQuat::Identity,ECC_Pawn,Capsule,Walk)) return;
         Visited.Add(Key);
@@ -104,7 +108,7 @@ bool CheckLook(UWorld* World,DAFilm::Slot Slot) {
 void ADADesk::CheckTransfer() {
     const auto Map=UGameplayStatics::GetCurrentLevelName(this);
     auto* Agent=Cast<ADAOperator>(GetPawn());
-    bool Valid=Agent!=nullptr;
+    bool Valid=Agent!=nullptr && RoomTone && !RoomTone->IsOneShot();
     auto Act=[&](FName Tag) {
         TArray<AActor*> Found;
         UGameplayStatics::GetAllActorsWithTag(this,Tag,Found);
@@ -136,10 +140,18 @@ void ADADesk::CheckTransfer() {
         Act(TEXT("Pay"));
         for (int I=0;I<30 && !Parking.Open();++I) TickPark(.1f);
         Act(TEXT("Grid"));
-        Valid&=Parking.Finished && Screen==Page::End;
+        Valid&=Parking.Finished;
+    } else if (Agent && InPower) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && Agent->Lit() && Screen==Page::Play;
+        Act(TEXT("Diesel")); Act(TEXT("Selector")); Act(TEXT("Purge"));
+        for (int I=0;I<15;++I) TickPower(.1f);
+        Act(TEXT("Tie"));
+        for (int I=0;I<26;++I) TickPower(.1f);
+        Act(TEXT("Road"));
+        Valid&=Power.Finished && Screen==Page::End;
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InPark) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InPower) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 void ADADesk::CheckStation() {
@@ -162,6 +174,80 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InPower) {
+        const auto Area=ReachableFloor(World,Agent);
+        bool Valid=Agent && RoomTone && CheckLook(World,DAFilm::Slot::Works) && !Area.IsEmpty() &&
+            Panel && Valve.IsValid() && LeftPulse.IsValid() && RightPulse.IsValid() &&
+            BridgeLights.Num()==9 && WaterLights.Num()==2 && TunnelLights.Num()==2 && BayClips.Num()==5;
+        for (const auto& Pair:BayClips) Valid&=IsValid(Pair.Value);
+        UE_LOG(LogTemp,Display,TEXT("PowerCheck devices=%d floor=%d bridge=%d"),int(Valid),Area.Num(),BridgeLights.Num());
+        Valid=Hunter && Hunter->Exercise() && Valid;
+        auto Duct=[&](float Half) {
+            return !World->SweepTestByChannel(FVector(2380,3074,Half+3),FVector(3180,3074,Half+3),
+                FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(33,Half),FCollisionQueryParams(NAME_None,false,Agent));
+        };
+        UE_LOG(LogTemp,Display,TEXT("PowerCheck crouch=%d standing=%d"),int(Duct(50)),int(Duct(90)));
+        Valid&=Duct(50) && !Duct(90);
+        TMap<FName,AActor*> Devices;
+        for (const TCHAR* Tag:{TEXT("Torch"),TEXT("Diesel"),TEXT("Selector"),TEXT("PhaseDial"),TEXT("Purge"),TEXT("Tie"),TEXT("Road")}) {
+            TArray<AActor*> Found;
+            UGameplayStatics::GetAllActorsWithTag(World,Tag,Found);
+            if (Found.Num()==1) Devices.Add(Tag,Found[0]);
+            FVector Stand=FVector::ZeroVector;
+            const bool Reach=Found.Num()==1 && CanReach(World,Found[0],Agent,Area,&Stand);
+            UE_LOG(LogTemp,Display,TEXT("PowerCheck %s count=%d reach=%d at %s"),Tag,Found.Num(),int(Reach),*Stand.ToString());
+            Valid&=Reach!=(FString(Tag)==TEXT("Road"));
+            if (FString(Tag)==TEXT("PhaseDial")) Valid&=Stand.Z>390;
+        }
+        if (Devices.Num()==7 && Panel && Agent && Valve.IsValid()) {
+            const auto Low=ReachableFloor(World,Agent,true);
+            const bool AtValve=CanReach(World,Valve.Get(),Agent,Low);
+            const bool AtBreaker=CanReach(World,Devices.FindRef(TEXT("Tie")),Agent,Low);
+            FVector LowAim=FVector::ZeroVector;
+            const bool Below=CanReach(World,Devices.FindRef(TEXT("PhaseDial")),Agent,Low,&LowAim);
+            const bool DuctRoute=AtValve && AtBreaker && !Below;
+            UE_LOG(LogTemp,Display,TEXT("PowerCheck lower path=%d samples=%d purge=%d breaker=%d reachUp=%d from %s"),
+                int(DuctRoute),Low.Num(),int(AtValve),int(AtBreaker),int(Below),*LowAim.ToString());
+            Valid&=DuctRoute;
+            const FVector Origin=Agent->GetActorLocation();
+            auto Act=[&](FName Tag) {
+                auto* Fixture=Devices.FindRef(Tag);
+                FVector Stand;
+                FRotator Aim;
+                const auto& Accessible=Power.Source==DAPower::Feed::Fan?Low:Area;
+                if (!CanReach(World,Fixture,Agent,Accessible,&Stand,&Aim)) {Valid=false;return;}
+                Agent->SetActorLocation(Stand);
+                Agent->Eye->SetWorldRotation(Aim);
+                UE_LOG(LogTemp,Display,TEXT("PowerCheck press %s aim=%d"),*Tag.ToString(),int(Agent->Aim()==Fixture));
+                Valid&=Agent->Aim()==Fixture;
+                Press(Binding(TEXT("Use")));
+                Agent->Eye->SetWorldRotation(Aim+FRotator(0,135,0));
+                Agent->SetActorLocation(Origin);
+            };
+            const FRotator Closed=Valve->GetActorRotation();
+            Act(TEXT("Diesel")); Act(TEXT("PhaseDial"));
+            Valid&=!Power.Ready();
+            TickPower(1);
+            Act(TEXT("PhaseDial"));
+            Valid&=Power.Matched && Power.Ready();
+            Power={};
+            Act(TEXT("Diesel")); Act(TEXT("Selector")); Act(TEXT("Purge"));
+            SetControlRotation(FRotator(0,-82,0));
+            TickPower(1);
+            Valid&=Power.Ready() && !Power.Matched && !Valve->GetActorRotation().Equals(Closed,1);
+            Act(TEXT("Tie"));
+            for (int I=0;I<30;++I) TickPower(.1f);
+            const auto Open=ReachableFloor(World,Agent);
+            const bool Reached=CanReach(World,Devices.FindRef(TEXT("Road")),Agent,Open);
+            UE_LOG(LogTemp,Display,TEXT("PowerCheck lift=%.1f road=%d"),Panel->GetActorLocation().Z,int(Reached));
+            Valid&=Open.Num()>Area.Num() && Reached && Power.Open();
+            Use(Devices.FindRef(TEXT("Road")));
+            Valid&=Power.Finished && Screen==Page::End;
+        } else Valid=false;
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L003 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }
@@ -254,7 +340,7 @@ void ADADesk::CheckStation() {
                         BlueLight->IsVisible()==Entry && AmberLight->IsVisible()!=Entry;
                 }
                 Use(Grid[0]);
-                Valid&=Parking.Finished && Screen==Page::End;
+                Valid&=Parking.Finished;
                 // Test the real sensor, lamps and a swept interception. First
                 // dodge into an adjacent bay, then remain in the return lane.
                 auto* Trial=Traffic.FindByPredicate([](const auto& V) {

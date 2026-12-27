@@ -16,6 +16,8 @@ struct FPrey {
     FVector Eyes;
     bool InAmber=false;
     bool Dark=false;
+    FVector Look=FVector::ZeroVector;
+    bool Lamp=false;
 };
 
 UCLASS()
@@ -23,11 +25,13 @@ class ADAPursuer : public AActor {
     GENERATED_BODY()
 public:
     ADAPursuer();
-    bool Prepare(APawn* Player,bool Warehouse);
+    bool Prepare(APawn* Player,bool Warehouse,bool Power);
     bool Advance(float Dt,const FPrey& Visitor);
     void Hear(FVector Position,float Range);
     bool Pursuing() const {return Mode==ETrack::Chase;}
     bool Sees(const FPrey& Visitor) const;
+    bool Repelled() const {return Flight>0;}
+    bool Hesitates() const {return Hold>0;}
     bool Ready() const {return bReady;}
 #if WITH_EDITOR
     bool Exercise();
@@ -52,7 +56,10 @@ private:
     float TimeLeft=0,Replan=0,RoarDelay=0,VoiceDelay=0,YawAtLoss=0;
     float Phase=0,Breath=0,Speed=0,MoveWeight=0,RunWeight=0;
     float CollisionRadius=0;
-    bool bKeeper=false,bReady=false,bDirty=true;
+    bool bKeeper=false,bHound=false,bReady=false,bDirty=true;
+    float Hold=0,Resolve=0,FlashWindow=0,Flight=0;
+    bool PreviousLight=false;
+    bool HoundResponse(float Dt,const FPrey& Visitor,bool Seen);
     void BeginSearch();
     void Depart();
     void GoTo(ETrack State,FVector Destination);

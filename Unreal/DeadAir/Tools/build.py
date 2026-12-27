@@ -20,7 +20,7 @@ parser.add_argument("--width",type=int,default=1600)
 parser.add_argument("--height",type=int,default=900)
 parser.add_argument("--only",nargs="+",help="Limit captures by label, e.g. --only Keeper Torch")
 parser.add_argument("--looks",action="store_true",help="Render water, cave and night lighting tests")
-parser.add_argument("--encounters",action="store_true",help="Capture the two encounters with fixed review cameras")
+parser.add_argument("--encounters",action="store_true",help="Capture the encounters with fixed review cameras")
 parser.add_argument("--package",action="store_true")
 parser.add_argument("--launch",action="store_true")
 parser.add_argument("--check",action="store_true",help="Check the playable maps and the three lighting sets in UE")
@@ -49,7 +49,7 @@ def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
 run(build,"DeadAirEditor",target,"Development","-Project="+str(uproject),"-WaitMutex",
     "-MaxParallelActions="+str(max(args.jobs,1)))
-maps=("L000","L001","L035","ReviewBath","ReviewCave","ReviewNight")
+maps=("L000","L001","L035","L003","ReviewBath","ReviewCave","ReviewNight")
 if args.regenerate:
     backups=project/"Saved/ImportBackups"
     backups.mkdir(parents=True,exist_ok=True)
@@ -95,9 +95,9 @@ if args.check or args.transfer:
     if passed!=[code for code in maps if code.startswith("L")]:
         sys.exit("Incomplete map transfer: "+str(passed))
 if args.stills or args.encounters or args.looks or args.only:
-    shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge")] if args.stills or args.only else []
+    shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve")] if args.stills or args.only else []
     if args.encounters or args.only:
-        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch")))
+        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound")))
     if args.looks or args.only:
         shots.extend((("ReviewBath","Bath"),("ReviewCave","Cave"),("ReviewNight","Night")))
     if args.only:

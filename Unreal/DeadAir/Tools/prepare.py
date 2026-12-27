@@ -49,8 +49,8 @@ def poly_surface(key, name, tint, roughness=1.0):
                                    hashes=hashes, roughness=roughness)
 
 
-def mesh(key, name, group="models", target_set="models"):
-    base = project/"Scans" if target_set=="garage" else public
+def mesh(key, name, group="models", target_set="models", members=None, pivot="base"):
+    base = project/"Scans" if target_set in ("garage","power") else public
     path = base / group / (name + ".glb")
     if group=="models":
         url = "https://polyhaven.com/a/" + name
@@ -63,19 +63,30 @@ def mesh(key, name, group="models", target_set="models"):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(path))
     objects = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
+    if members:
+        objects=[ob for ob in objects if ob.name in members]
+        if len(objects)!=len(members):
+            raise ValueError(f"{name} missing part {members}")
     assert objects
     bpy.ops.object.select_all(action="DESELECT")
     for ob in objects:
+        # A standalone wheel can inherit the entire boiler room transform.
+        # Bake the parent before centering; exporting it would move the handle
+        # and its collision several metres away from the valve stem in UE.
+        if members and ob.parent:
+            world=ob.matrix_world.copy()
+            ob.parent=None
+            ob.matrix_world=world
         ob.select_set(True)
     bpy.context.view_layer.objects.active = objects[0]
     if len(objects) > 1:
         bpy.ops.object.join()
     ob = bpy.context.active_object
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    # One pivot per complete prop, at centre of underside. Keep all material slots.
+    # Place machinery on the floor, rotate the wheel around its axle.
     bounds = [Vector(v) for v in ob.bound_box]
     center = sum(bounds, Vector()) / len(bounds)
-    center.z = min(v.z for v in bounds)
+    if pivot=="base": center.z = min(v.z for v in bounds)
     for v in ob.data.vertices:
         v.co -= center
     ob.data.update()
@@ -163,17 +174,43 @@ for key,v in sedan(car,out).items():
 for key,source in {"Burnt":"wrecked-sedan","Pay":"parking-pay-station",
                    "Cables":"wall-cable-bundle-long","Bollard":"road-barrier","Mirror":"single-traffic-mirror-post"}.items():
     mesh(key,source,"CarPark","garage")
+for key,source,parts in (
+    ("Transformer","substation",("transformer_L",)), ("Switchyard","substation",("bays",)),
+    ("Boiler","boiler-room",("Mesh_1","firebox_door_mesh","valve_wheel_1_mesh")),
+    ("Vessel","boiler-room",("water_tank",)), ("Bleed","boiler-room",("valve_wheel_2_mesh",)),
+    ("Manifold","boiler-room",("wall_pipe_run",)),
+    ("PipeTray","rooftop-cable-tray",None), ("Exhaust","rooftop-exhaust-fan",None),
+    ("Chimney","rooftop-vent-stacks",None), ("Rails","interior-stairs",("landing_rail_2m",)),
+    ("Radiator","pressed-steel-convector-radiator",None), ("Hoist","engine-hoist-stand",None),
+    ("Junction","wall-cable-bundle-short",None)):
+    mesh(key,source,"Power","power",parts,"center" if key=="Bleed" else "base")
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
                   "Chain":"field/clank", "Lift":"machine_02", "Alarm":"field/cry10",
                   "Stalker":"field/growl10", "Catch":"metal_03",
                   "Shriek":"field/cry0", "Rattle":"field/growl0",
-                  "Stride":"field/stomp", "Crack":"field/bones","EngineCar":"field/cry3","ImpactCar":"metal_07"}.items():
+                  "HoundBark":"field/cry1","HoundSnarl":"field/growl1","Paws":"field/dog",
+                  "BleedHiss":"field/hiss","SwitchArc":"field/shock","Stride":"field/stomp", "Crack":"field/bones","EngineCar":"field/cry3","ImpactCar":"metal_07"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
     subprocess.run([os.getenv("FFMPEG","ffmpeg"), "-loglevel","error","-y","-i",str(source),
                     "-ac","1","-c:a","pcm_s16le",str(path)],check=True)
     manifest["sounds"][key] = dict(file=path.name, original=digest(source), source=name)
+# Licensed recordings already delivered with the game. Keep stereo and
+# the original sample rate and stream only the current chapter in UE.
+records={}
+for catalog in ("sources.txt","bonus-sources.txt"):
+    records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
+for number in (0,1,35,3):
+    rec=records[f"level-{number}"]
+    source=public/"audio"/rec["file"]
+    assert rec["license"] in ("CC0","CC-BY 3.0") and rec["page"] in credits
+    assert digest(source)==rec["renderedSha256"]
+    key=f"Room{number:03d}"
+    path=out/(key+".wav")
+    subprocess.run([os.getenv("FFMPEG","ffmpeg"),"-loglevel","error","-y","-i",str(source),"-c:a","pcm_s16le",str(path)],check=True)
+    manifest.setdefault("beds",{})[key]=dict(file=path.name,original=digest(source),
+                           source=rec["file"],license=rec["license"],page=rec["page"])
 (out / "assets.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
 print("Prepared", {k:len(v) for k,v in manifest.items()})

@@ -14,11 +14,13 @@ bool ADAPursuer::Exercise() {
     };
     auto At=[](FVector Feet){return FPrey{Feet,Feet+FVector(0,0,160)};};
     const FPrey Hidden=At(FVector(10000,10000,0));
-    const FVector Start=bKeeper ? FVector(1760,2060,0) : FVector(930,2640,0);
+    const FVector Start=bHound ? FVector(1660,2160,0) : bKeeper ? FVector(1760,2060,0) : FVector(930,2640,0);
     auto Reset=[&](FVector Position, double Yaw=0) {
         SetActorLocationAndRotation(Position,FRotator(0,Yaw,0));
         Speed=TimeLeft=Replan=0;
         RoarDelay=VoiceDelay=1000;
+        Hold=Resolve=Flight=FlashWindow=0;
+        PreviousLight=false;
         Mode=ETrack::Patrol;
         Goal=Circuit[1];
         Stop=1;
@@ -28,7 +30,12 @@ bool ADAPursuer::Exercise() {
     const FPrey Front=At(Start+FVector(450,0,0));
     Require(Sees(Front),TEXT("forward sight"));
     Require(!Sees(At(Start-FVector(290,0,0))),TEXT("rear blind spot"));
-    if (bKeeper) {
+    if (bHound) {
+        Reset({2450,2150,0});
+        Require(!Sees(At({3020,2150,0})),TEXT("firewall blocks sight"));
+        Require(Route.Free({2360,3080,0},{3180,3080,0}),TEXT("low duct fits hound"));
+        Require(!Route.Free({2400,2120,0},{3190,2120,0}),TEXT("cannot cross firewall"));
+    } else if (bKeeper) {
         Reset({2630,2050,0},90);
         Require(Sees(At({2630,2530,0})),TEXT("head above workbench"));
         Reset({1510,1410,0},90);
@@ -82,7 +89,35 @@ bool ADAPursuer::Exercise() {
         Require(Mode==ETrack::Patrol,TEXT("out of hearing range"));
         Hear(Start-FVector(280,0,0),680);
         Require(Mode==ETrack::Listen,TEXT("turn toward audible source"));
-        if (bKeeper) {
+        if (bHound) {
+            Reset(Start);
+            auto Stare=Front;
+            Stare.Look=(Start+FVector(52,0,52)-Stare.Eyes).GetSafeNormal();
+            Stare.Lamp=true;
+            Advance(Dt,Stare);
+            Require(Hesitates() && !Repelled() && GetActorLocation().Equals(Start,.01),TEXT("gaze arrests lunge"));
+            for (int I=0;I<2.12f/Dt;++I) Advance(Dt,Stare);
+            Require(!Hesitates() && !Repelled() && FVector::Dist(Start,GetActorLocation())>6,TEXT("held light counts once, gaze expires"));
+            Reset(Start);
+            Advance(Dt,Stare);
+            Stare.Lamp=false;
+            for (int I=0;I<.35f/Dt;++I) Advance(Dt,Stare);
+            Stare.Lamp=true;
+            const bool Bitten=Advance(Dt,Stare);
+            Require(!Bitten && Repelled() && !Pursuing(),TEXT("two flashes break pursuit"));
+            for (int I=0;I<1.5f/Dt;++I) {
+                const FVector Before=GetActorLocation();
+                if (Advance(Dt,Stare) || FVector::Dist(Before,GetActorLocation())>384.*Dt+.1) {
+                    Require(false,TEXT("retreat movement bound"));
+                    break;
+                }
+            }
+            Require(Repelled() && FVector::Dist(Start,GetActorLocation())>255,TEXT("physical retreat"));
+            Reset(Start);
+            Stare.Look=FVector::UpVector;
+            for (int I=0;I<4;++I) {Stare.Lamp=!Stare.Lamp;Advance(Dt,Stare);}
+            Require(!Repelled() && Pursuing() && !Hesitates(),TEXT("off-target flashes ignored"));
+        } else if (bKeeper) {
             Reset(Start);
             Advance(Dt,Front);
             FPrey Safe=At(Start+FVector(68,0,0));
@@ -91,7 +126,11 @@ bool ADAPursuer::Exercise() {
         }
     }
     // Verify actual translating animation tracks, not only the imported duration.
-    const int32 Ankle=Body->GetBoneIndex(bKeeper?TEXT("L_ankle_04"):TEXT("CATRigLLegAnkle_04"));
+    int32 Ankle=Body->GetBoneIndex(bKeeper?TEXT("L_ankle_04"):TEXT("CATRigLLegAnkle_04"));
+    if (bHound) {
+        for (int I=0;I<Body->BoneSpaceTransforms.Num();++I)
+            if (Body->GetBoneName(I).ToString().EndsWith(TEXT("_22"))) Ankle=I;
+    }
     Require(Ankle!=INDEX_NONE,TEXT("ankle joint"));
     if (Ankle!=INDEX_NONE) {
         auto Joint=[&](int32 Frame) {
@@ -107,7 +146,7 @@ bool ADAPursuer::Exercise() {
         Require(FVector::Dist(Joint(126),Joint(156))<1,TEXT("chasing loop"));
     }
     UE_LOG(LogTemp,Display,TEXT("HuntCheck %s patrol=%d detours=%d rates=30/60/144 %s"),
-        bKeeper?TEXT("Keeper"):TEXT("Wire"),Circuit.Num(),Excursions,Valid?TEXT("PASS"):TEXT("FAIL"));
+        bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire"),Circuit.Num(),Excursions,Valid?TEXT("PASS"):TEXT("FAIL"));
     return Valid;
 }
 #endif

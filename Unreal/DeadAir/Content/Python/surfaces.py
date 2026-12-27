@@ -159,9 +159,12 @@ def skin(mesh,kind):
     # pixels mirror-smooth. Remap the measured range explicitly. The keeper has
     # no roughness scan, so use his concave folds to retain local moisture.
     slots=mesh.get_editor_property("materials")
-    assert len(slots)==1,kind
-    src=slots[0].get_editor_property("material_interface")
+    hound=kind=="Hound"
+    assert len(slots)==(2 if hound else 1),kind
     label="M_Skin_"+kind
+    # Keep the imported, alpha-tested fur cards in their own material slot.
+    body=next(s for s in slots if not hound or s.get_editor_property("material_interface").get_name() in ("Dreadhound",label))
+    src=body.get_editor_property("material_interface")
     if src.get_name()==label:return
     m,n=graph(label)
     E.set_material_usage(m,u.MaterialUsage.MATUSAGE_SKELETAL_MESH)
@@ -173,18 +176,18 @@ def skin(mesh,kind):
     st=u.MaterialSamplerType
     albedo=sample("BaseColorTexture",-595,st.SAMPLERTYPE_COLOR)
     detail=sample("NormalTexture",-120,st.SAMPLERTYPE_NORMAL)
-    mask=sample("OcclusionTexture",384,st.SAMPLERTYPE_LINEAR_COLOR)
+    mask=sample("MetallicRoughnessTexture" if hound else "OcclusionTexture",384,st.SAMPLERTYPE_LINEAR_COLOR)
     wire_skin=kind=="Wire"
     value=wire(albedo,n("Multiply",-712,-592,const_b=1.18 if wire_skin else .79),"A","RGB")
     output(value,P.MP_BASE_COLOR)
     output(detail,P.MP_NORMAL,"RGB")
-    ao=wire(mask,n("LinearInterpolate",-730,410,const_a=.31,const_b=1.),"Alpha","R")
+    ao=n("Constant",-730,410,r=.94) if hound else wire(mask,n("LinearInterpolate",-730,410,const_a=.31,const_b=1.),"Alpha","R")
     output(ao,P.MP_AMBIENT_OCCLUSION)
-    gloss=wire(mask,n("LinearInterpolate",-694,627,const_a=.55 if wire_skin else .45,
-                      const_b=.79 if wire_skin else .78),"Alpha","G" if wire_skin else "R")
+    gloss=wire(mask,n("LinearInterpolate",-694,627,const_a=.55 if wire_skin else .40 if hound else .45,
+                      const_b=.79 if wire_skin else .75 if hound else .78),"Alpha","G" if wire_skin or hound else "R")
     output(gloss,P.MP_ROUGHNESS)
     output(n("Constant",-531,115,r=.23 if wire_skin else .28),P.MP_SPECULAR)
-    slots[0].set_editor_property("material_interface",save(m))
+    body.set_editor_property("material_interface",save(m))
     mesh.set_editor_property("materials",slots)
     L.save_loaded_asset(mesh,False)
 
@@ -239,8 +242,8 @@ def industrial(mesh,kind,master):
     L.save_loaded_asset(mesh)
 
 
-def pool_water():
-    m,n=graph("M_FilterTank")
+def pool_water(spill=None):
+    m,n=graph("M_DrainSpill" if spill else "M_FilterTank")
     m.set_editor_property("blend_mode",u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("translucency_lighting_mode",u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     m.set_editor_property("screen_space_reflections",True)
@@ -268,6 +271,23 @@ def pool_water():
     # Dark, dense meniscus where water meets supports. The back wall remains readable.
     fade=n("DepthFade",-1050,-600,fade_distance_default=19.,opacity_default=1.)
     opacity=wire(fade,n("LinearInterpolate",-470,-580,const_a=.78,const_b=.31),"Alpha")
+    if spill:
+        # A thin film follows the stains in the concrete. Keep the pool's
+        # deep-water meniscus out of the shallow drain and erode all four edges.
+        uv=n("TextureCoordinate",-3030,-650)
+        centre=wire(uv,n("Subtract",-2800,-650,const_b=.5),"A")
+        absolute=wire(centre,n("Abs",-2570,-650))
+        x=wire(absolute,n("ComponentMask",-2350,-780,r=True,g=False,b=False,a=False))
+        y=wire(absolute,n("ComponentMask",-2350,-535,r=False,g=True,b=False,a=False))
+        edge=wire(x,n("Max",-2150,-710),"A")
+        wire(y,edge,"B")
+        inward=wire(edge,n("Subtract",-1920,-666,const_a=.5),"B")
+        lip=wire(inward,n("Multiply",-1710,-621,const_b=12.),"A")
+        coat=wire(macro(n,spill,164),n("Multiply",-1600,-960,const_b=1.33),"A")
+        patch=wire(lip,n("Subtract",-1300,-918),"A")
+        wire(coat,patch,"B")
+        coverage=wire(patch,n("Saturate",-1080,-922))
+        opacity=wire(coverage,n("Multiply",-360,-825,const_b=.49),"A")
     output(opacity,P.MP_OPACITY)
     tint=n("LinearInterpolate",-455,-330)
     wire(n("Constant3Vector",-760,-451,constant=u.LinearColor(.003,.015,.016,1)),tint,"A")

@@ -13,6 +13,7 @@ import look_stages
 import surfaces
 import services
 import parking
+import power
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -152,7 +153,7 @@ def spawn(cls,x,y,z,yaw=0,pitch=0):
 def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     a=spawn(u.StaticMeshActor,*pos,yaw,pitch)
     c=a.static_mesh_component
-    moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller")
+    moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor")
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -171,7 +172,7 @@ def box(key,pos,size,tag=None,yaw=0,pitch=0):
     if key in ("BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle"):
         w,d,h=size
         a,b=(w,d) if h<=min(w,d) else (max(w,d),h)
-        repeat={"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":315,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276}[key]
+        repeat={"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276}[key]
         label=f"MI_{key}_{round(a)}_{round(b)}"
         if label not in instances:
             folder="/Game/Imported/Surfaces"
@@ -358,8 +359,11 @@ for key,entry in manifest["cast"].items():
     if abs(take.get_play_length()-5.2)>.01:
         raise RuntimeError("Missing locomotion take for "+key)
     u.log(f"Dead Air: {key} height {bounds.box_extent.z*2:.1f} cm, {take.get_play_length():.2f}s")
-for key,entry in manifest["sounds"].items():
+for key,entry in {**manifest["sounds"],**manifest["beds"]}.items():
     snd=load(transfer/entry["file"],"/Game/Imported/Audio",u.SoundWave)
+    if key in manifest["beds"]:
+        snd.set_editor_property("looping",True)
+        library.save_loaded_asset(snd,False)
     if snd.get_name()!=key:
         raise RuntimeError("Audio import name differs from gameplay reference: "+key)
 dirt=load(project.parents[1]/"public/tex/hd"/manifest["surfaces"]["Wear"]["maps"]["color"],
@@ -367,9 +371,30 @@ dirt=load(project.parents[1]/"public/tex/hd"/manifest["surfaces"]["Wear"]["maps"
 sizing=load(project.parents[1]/"public/tex/hd/decrepit_wallpaper.jpg","/Game/Imported/Surfaces/Sizing",u.Texture2D)
 glass=surfaces.lens()
 liquid=surfaces.pool_water()
+spill=surfaces.pool_water(dirt)
 extras={k:load(transfer/v["file"],"/Game/Imported/Sets/"+k,u.StaticMesh) for k,v in manifest["sets"].items()}
 garage={k:load(transfer/v["file"],"/Game/Imported/Parking/"+k,u.StaticMesh)
         for k,v in manifest["garage"].items()}
+plant={k:load(transfer/v["file"],"/Game/Imported/Power/"+k,u.StaticMesh)
+       for k,v in manifest["power"].items()}
+for key,model in plant.items():
+    if key=="Rails":
+        # Painted flat steel on the gallery should retain the mill grain,
+        # without the white interior enamel of the original stair kit.
+        paint=model.get_material(0)
+        edit.set_material_instance_vector_parameter_value(paint,"BaseColorFactor",u.LinearColor(.12,.11,.078,1))
+        edit.update_material_instance(paint)
+        library.save_loaded_asset(paint,False)
+    if key in ("Transformer","Boiler","Hoist","Manifold","Switchyard"):
+        u.DAMapAuthor.use_surface_collision(model)
+    elif meshes.get_simple_collision_count(model)==0:
+        if meshes.add_simple_collisions(model,u.ScriptCollisionShapeType.BOX)<0:
+            raise RuntimeError("No collision on "+key)
+    library.save_loaded_asset(model,False)
+for key in ("Van","Pallet","Drain","Hose","Conduit"):
+    if meshes.get_simple_collision_count(extras[key])==0:
+        meshes.add_simple_collisions(extras[key],u.ScriptCollisionShapeType.BOX)
+        library.save_loaded_asset(extras[key],False)
 for key,model in garage.items():
     if key.startswith("Deck"):
         u.DAMapAuthor.use_surface_collision(model)
@@ -392,6 +417,8 @@ for key,mesh in cast.items():
 master=surfaces.industrial_master(models["Barrel"].get_material(0),dirt)
 for key in ("Barrel","ToolCart","CabinetSwitch","RelayBox","Rack","Trolley","Toolbox","Generator","Compressor","Waste","Desk"):
     surfaces.industrial(models[key],key,master)
+for key in ("Vessel","Boiler","Hoist","Junction","Manifold"):
+    surfaces.industrial(plant[key],key,master)
 mats={k:material(k,v) for k,v in manifest["surfaces"].items() if k!="Wear"}
 mats["Fluorescent"]=material("Fluorescent",{})
 paving=surfaces.deck_surface(dirt)
@@ -399,6 +426,7 @@ for key in ("DeckBase","DeckSpan","DeckTop"):
     garage[key].set_material(0,paving)
     library.save_loaded_asset(garage[key],False)
 maps["L035"]=lambda: parking.assemble(spawn,body,box,models,kit,extras,garage,bay_light,manifest["garage"]["Sedan"]["hubs"])
+maps["L003"]=lambda: power.assemble(spawn,body,box,models,kit,extras,garage,plant,bay_light,cube,spill)
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():

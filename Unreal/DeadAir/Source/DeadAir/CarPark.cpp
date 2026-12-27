@@ -135,7 +135,7 @@ void ADADesk::ParkEvent(DAPark::Event Event) {
         Say(TEXT("别站在车头前！"),1.8f);break;
     case E::Released:
         Say(Parking.EntryCircuit ? TEXT("蓝灯那边抬杆了。沿电缆走。"):TEXT("黄灯那边抬杆了。沿电缆走。"));break;
-    case E::Complete: Show(Page::End);break;
+    case E::Complete: TravelTo(TEXT("/Game/Generated/L003"));break;
     default: break;
     }
 }

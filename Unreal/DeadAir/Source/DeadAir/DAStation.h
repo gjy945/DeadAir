@@ -8,6 +8,7 @@
 #include "Exchange.h"
 #include "BayRoute.h"
 #include "ParkRoute.h"
+#include "PowerRoute.h"
 #include "DAStation.generated.h"
 
 class ADAPursuer;
@@ -16,6 +17,7 @@ class UAudioComponent;
 class USpotLightComponent;
 class UPointLightComponent;
 class USoundBase;
+class USoundAttenuation;
 class ULightComponent;
 
 struct FDeckVehicle {
@@ -89,6 +91,7 @@ public:
     bool Hunted() const;
     bool Caught() const { return RetryAt>0; }
     void Footstep(bool Running);
+    static DAPower::Device PowerDevice(const AActor* Target);
     static DAPark::Device ParkDevice(const AActor* Target);
     void Say(const FString& Message,float Duration=4.f);
 private:
@@ -103,6 +106,18 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartPower();
+    void UsePower(AActor* Target);
+    void TickPower(float Dt);
+    void UpdatePowerLights();
+    DAPower::Route Power;
+    TWeakObjectPtr<AActor> Valve;
+    TArray<TWeakObjectPtr<AActor>> BridgeLights,WaterLights,TunnelLights;
+    TWeakObjectPtr<AActor> LeftPulse,RightPulse;
+    float NextArc=0;
+    bool InPower=false;
+    UPROPERTY() TObjectPtr<USoundBase> RoomTone;
+    UPROPERTY() TObjectPtr<USoundAttenuation> Machinery;
     void StartPark();
     void TickPark(float Dt);
     void ParkEvent(DAPark::Event Event);

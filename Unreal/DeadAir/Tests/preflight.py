@@ -48,7 +48,9 @@ for name,record in files["sets"].items():
     assert (folder/record["file"]).is_file()
 garage=files["garage"]
 assert set(garage)=={"DeckBase","DeckSpan","DeckTop","EntryArm","ExitArm","Sedan","RimLeft","RimRight","Burnt","Pay","Mirror","Bollard","Cables"}
-for key,record in garage.items():
+power=files["power"]
+assert set(power)=={"Transformer","Switchyard","Boiler","Vessel","Bleed","Manifold","PipeTray","Exhaust","Chimney","Rails","Radiator","Hoist","Junction"}
+for key,record in {**garage,**power}.items():
     original=project/"Scans"/record["originalPath"]
     cert=json.loads((original.parent/"sources.json").read_text())[original.name]
     assert record["source"]==cert["source"] and cert["license"]=="CC0-1.0"
@@ -60,6 +62,13 @@ for key,record in garage.items():
     assert len(doc["nodes"])==1
     for part in doc["meshes"][0]["primitives"]:
         assert {"NORMAL","TEXCOORD_0"}<=part["attributes"].keys(),key
+    if key in power:
+        assert not ({"translation","rotation","matrix","scale"} & doc["nodes"][0].keys()),key
+        positions=[doc["accessors"][part["attributes"]["POSITION"]] for part in doc["meshes"][0]["primitives"]]
+        for axis in range(3):
+            lo=min(a["min"][axis] for a in positions)
+            hi=max(a["max"][axis] for a in positions)
+            assert abs(lo if axis==1 and key!="Bleed" else lo+hi)<.001,key
     if key.startswith("Deck"):assert len(doc["materials"])==2
 assert abs(garage["DeckSpan"]["meters"][2]-3)<.0001
 assert garage["Sedan"]["triangles"]+sum(2*garage[k]["triangles"] for k in ("RimLeft","RimRight"))==149996
@@ -107,7 +116,7 @@ for name, model in files["models"].items():
         assert {'POSITION','NORMAL','TEXCOORD_0'}<=part["attributes"].keys(),name
         assert doc["accessors"][part["indices"]]["count"]%3==0
     assert min(model["meters"])>0 and model["triangles"]>0
-assert set(files["cast"])=={"Wire","Keeper"}
+assert set(files["cast"])=={"Wire","Keeper","Hound"}
 rights=json.loads((source/"cast/credits.txt").read_text(encoding="utf8"))
 for name,asset in files["cast"].items():
     cert=rights[asset["key"]]
@@ -117,14 +126,23 @@ for name,asset in files["cast"].items():
     raw=(folder/asset["file"]).read_bytes()
     doc=json.loads(raw[20:20+struct.unpack_from("<I",raw,12)[0]])
     assert len(doc["skins"])==len(doc["animations"])==1
-    assert len(doc["skins"][0]["joints"])==asset["joints"]==69 and asset["triangles"]>=5500
-    part=doc["meshes"][0]["primitives"][0]["attributes"]
-    assert {"WEIGHTS_0","JOINTS_0","NORMAL","TEXCOORD_0"}<=part.keys() and len(doc["images"])>=3
-    bounds=doc["accessors"][part["POSITION"]]
-    assert abs(bounds["min"][1])<.001 and abs(bounds["max"][1]-asset["height"])<.001
+    assert len(doc["skins"][0]["joints"])==asset["joints"]==(67 if name=="Hound" else 69) and asset["triangles"]>=5500
+    bounds=[]
+    for primitive in doc["meshes"][0]["primitives"]:
+        part=primitive["attributes"]
+        assert {"WEIGHTS_0","JOINTS_0","NORMAL","TEXCOORD_0"}<=part.keys() and len(doc["images"])>=3
+        bounds.append(doc["accessors"][part["POSITION"]])
+    assert abs(min(b["min"][1] for b in bounds))<.001 and abs(max(b["max"][1] for b in bounds)-asset["height"])<.001
+    if name=="Hound":
+        assert {m["name"] for m in doc["materials"]}=={"Hair","Dreadhound"} and asset["triangles"]==22102
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-5.2)<.001
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003"}
+for clip in files["beds"].values():
+    assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
+    with wave.open(str(folder/clip["file"])) as wav:
+        assert wav.getnchannels() in (1,2) and wav.getsampwidth()==2 and wav.getnframes()>wav.getframerate()
 for clip in files["sounds"].values():
     assert hashlib.sha256((source/"audio"/(clip["source"]+".ogg")).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -180,7 +198,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking"):
+    for suite in ("exchange","bay","film","parking","power"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

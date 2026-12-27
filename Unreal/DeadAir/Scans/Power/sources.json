@@ -1,0 +1,74 @@
+{
+  "boiler-room.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/boiler-room/v1/lod0.glb",
+    "originalHash": "c023b720ce578d43677c230f272a8ab44109771d81fc749411c113dff0348507",
+    "sha256": "a75d5fdffa0fb44019dd68dc713d8e54783fea7e7fff646b913932a567d4908f",
+    "source": "https://tevy.dev/models/boiler-room",
+    "triangles": 32836
+  },
+  "engine-hoist-stand.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/engine-hoist-stand/v1/lod0.glb",
+    "originalHash": "6916083df44d1d590b09f26019b636c92ca171215fe2e7c6d23dcfdf827a1928",
+    "sha256": "52089c29d4dfa467bec9a3071aa9dad15084e0d3e1336abf819dd60f043bae02",
+    "source": "https://tevy.dev/models/engine-hoist-stand",
+    "triangles": 11616
+  },
+  "interior-stairs.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/interior-stairs/v1/lod0.glb",
+    "originalHash": "18783f2c23833a0ac3ca8db938685330e257811a42fa6e6a46d8940cbae66dca",
+    "sha256": "a632d4a7351f3fe22edb3578c388ccd5ac7dbb9058eaf199d834a71a05126dcb",
+    "source": "https://tevy.dev/models/interior-stairs",
+    "triangles": 979
+  },
+  "pressed-steel-convector-radiator.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/pressed-steel-convector-radiator/v1/lod0.glb",
+    "originalHash": "3830bdb83034cab31fe943f7086a8f8b1361cb08c955de1ec4dcedd048dcb287",
+    "sha256": "50d956cc9e84a57bea24be707227ec3dacbe9b1674ca29bdd0a5b65c2196aa7d",
+    "source": "https://tevy.dev/models/pressed-steel-convector-radiator",
+    "triangles": 454
+  },
+  "rooftop-cable-tray.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rooftop-cable-tray/v1/lod0.glb",
+    "originalHash": "ed051a9fdac28e6766fdfa458e09ef90ec551152575c7d95259dfdce8b678fbd",
+    "sha256": "6585225c8df03e9a8848f6a0af8a495119d66946dd8979762e0de912ce0409b7",
+    "source": "https://tevy.dev/models/rooftop-cable-tray",
+    "triangles": 260
+  },
+  "rooftop-exhaust-fan.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rooftop-exhaust-fan/v1/lod0.glb",
+    "originalHash": "c35cc2a08a1c26ed487ed52069c7689a257713a9117e7ea7bed4570c82aef1be",
+    "sha256": "f1d70187778e881c7ab23e37175270cd320b4dcc42624d3fefb433119b328b75",
+    "source": "https://tevy.dev/models/rooftop-exhaust-fan",
+    "triangles": 258
+  },
+  "rooftop-vent-stacks.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rooftop-vent-stacks/v1/lod0.glb",
+    "originalHash": "38d6a3dcebc1e2690ba89ffb38b842b35165e7328592f18b096f261d4cedfe5a",
+    "sha256": "0556d88bd623a506ec115479f1f3873e2b52f884c0b245fe6879badb15cd0246",
+    "source": "https://tevy.dev/models/rooftop-vent-stacks",
+    "triangles": 454
+  },
+  "substation.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/substation/v2/lod0.glb",
+    "originalHash": "c0238eabbe4d6de1e295da260b3c75965c648c45ce0fc26b0cd4827c3baef6c4",
+    "sha256": "12134e330698a240448e390f0df34b460bde4d2bdab87e7d2db5475f625474d2",
+    "source": "https://tevy.dev/models/substation",
+    "triangles": 49530
+  },
+  "wall-cable-bundle-short.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wall-cable-bundle-short/v1/lod0.glb",
+    "originalHash": "499aad4cedc84c8b656227a1766e6b2f12dfc53fbf43b29b976103e81268b20f",
+    "sha256": "186bd558fd8af2c812fb03bdf5ca131cb7070d8fb795c1a835bb67764a678543",
+    "source": "https://tevy.dev/models/wall-cable-bundle-short",
+    "triangles": 1816
+  }
+}
