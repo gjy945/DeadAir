@@ -1,0 +1,101 @@
+"""Standalone transfer checks. No Unreal runtime needed or simulated."""
+from pathlib import Path
+import json
+import struct
+import sys
+import wave
+import hashlib
+import subprocess
+import tempfile
+from collections import deque
+from math import cos, sin, radians
+
+project = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(project / "Content/Python"))
+import hall
+
+folder = project / "Saved/Transfer"
+files = json.loads((folder / "assets.json").read_text(encoding="utf8"))
+source = project.parents[1] / "public"
+trim = source / "tex/trim"
+licenses = json.loads((trim / "sources.json").read_text(encoding="utf8"))
+for mat in files["surfaces"].values():
+    obj = next(record for record in licenses.values() if record["source"] == mat["source"])
+    for name in mat["maps"].values():
+        raw=(trim/name).read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == obj["files"][name]
+        assert raw.startswith(b'\xff\xd8')
+assert set(files["models"]) == {d[0] for d in hall.DRESSING} | {
+    d[4] for d in hall.DEVICES.values() if d[4]!="Paper"
+}
+for name, model in files["models"].items():
+    original = source/"models"/(model["source"].split("/")[-1]+".glb")
+    assert hashlib.sha256(original.read_bytes()).hexdigest()==model["original"]
+    raw=(folder/model["file"]).read_bytes()
+    magic,version,size,count,tag=struct.unpack_from("<4sIII4s",raw)
+    assert (magic,version,size,tag)==(b'glTF',2,len(raw),b'JSON')
+    doc=json.loads(raw[20:20+count])
+    assert len(doc["meshes"])==1 and len(doc["nodes"])==1
+    assert doc["images"] and all("bufferView" in im for im in doc["images"])
+    for part in doc["meshes"][0]["primitives"]:
+        assert {'POSITION','NORMAL','TEXCOORD_0'}<=part["attributes"].keys(),name
+        assert doc["accessors"][part["indices"]]["count"]%3==0
+    assert min(model["meters"])>0 and model["triangles"]>0
+for clip in files["sounds"].values():
+    assert hashlib.sha256((source/"audio"/(clip["source"]+".ogg")).read_bytes()).hexdigest()==clip["original"]
+    with wave.open(str(folder/clip["file"])) as wav:
+        assert wav.getnchannels()==1 and wav.getsampwidth()==2 and wav.getnframes()>0
+
+# Conservative rectangle clearance, 20cm grid with capsule radius plus 2cm.
+# Evaluate both exit states. UE collision and the screen-centre trace still need PIE tests.
+step=hall.CELL
+blocks=[]
+targets={}
+for name,x,y,u,v,yaw in hall.DRESSING:
+    if name in ("Lamp","TV","Sconce"):
+        continue
+    blocks.append((name,x*step+u,y*step+v,yaw,1))
+for name,(x,y,dx,dy,model,z) in hall.DEVICES.items():
+    if name=="Seam":
+        targets[name]=(x*step-107,y*step)
+        continue
+    inset={"Phone":107,"Tape":55,"RelayBox":94}[model]
+    targets[name]=(x*step+dx*inset,y*step+dy*inset)
+    blocks.append((model,*targets[name],90 if dx else 0,1.58 if model=="Tape" else 1))
+
+blocked=set()
+for name,cx,cy,yaw,scale in blocks:
+    w,d,_=files["models"][name]["meters"]
+    c,s=abs(cos(radians(yaw))),abs(sin(radians(yaw)))
+    wx,wz=50*scale*(w*c+d*s)+35,50*scale*(d*c+w*s)+35
+    for x in range(int((cx-wx)//20),int((cx+wx)//20)+1):
+        for y in range(int((cy-wz)//20),int((cy+wz)//20)+1):
+            if abs(x*20-cx)<=wx and abs(y*20-cy)<=wz:
+                blocked.add((x,y))
+for opened in (False,True):
+    def clear(x,y):
+        for a in (-35,35):
+            for b in (-35,35):
+                if not hall.walkable((x*20+a+step//2)//step,(y*20+b+step//2)//step,opened):
+                    return False
+        return (x,y) not in blocked
+    start=tuple(i*step//20 for i in hall.START)
+    assert clear(*start)
+    seen={start}
+    queue=deque([start])
+    while queue:
+        x,y=queue.popleft()
+        for dx,dy in hall.SIDES:
+            point=x+dx,y+dy
+            if point not in seen and clear(*point):
+                seen.add(point)
+                queue.append(point)
+    for name,(tx,ty) in targets.items():
+        close = min((20*x-tx)**2+(20*y-ty)**2 for x,y in seen) <= 200**2
+        assert close==(opened or name!="Gate"),name
+print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
+print("Verified:", {k:len(v) for k,v in files.items()})
+with tempfile.TemporaryDirectory() as d:
+    out=Path(d)/"exchange"
+    subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/"Tests/exchange.cpp"),"-o",str(out)],check=True)
+    subprocess.run([str(out)],check=True)

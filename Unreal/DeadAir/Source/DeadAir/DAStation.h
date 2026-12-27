@@ -1,0 +1,83 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/PlayerController.h"
+#include "Exchange.h"
+#include "DAStation.generated.h"
+
+class UCameraComponent;
+class UAudioComponent;
+class USoundBase;
+
+UCLASS()
+class ADAOperator : public ACharacter {
+    GENERATED_BODY()
+public:
+    ADAOperator();
+    virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+    virtual void Tick(float DeltaTime) override;
+    AActor* Aim() const;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Eye;
+    float Stamina=1.f;
+private:
+    void Turn(float Axis);
+    void Look(float Axis);
+    UPROPERTY() TObjectPtr<USoundBase> Footfall;
+    float StepDistance=0;
+    FVector LastStep=FVector::ZeroVector;
+};
+
+UCLASS()
+class ADADesk : public APlayerController {
+    GENERATED_BODY()
+public:
+    virtual void BeginPlay() override;
+    virtual void SetupInputComponent() override;
+    virtual void PlayerTick(float DeltaTime) override;
+    TArray<FName> Actions;
+    TArray<FKey> Keys;
+    TArray<FString> Names;
+    TArray<FString> Lines() const;
+    enum class Page : uint8 { Play, Title, Options, Controls, End };
+    Page Screen=Page::Title;
+    int32 Row=0;
+    bool Capturing=false;
+    FString Feedback;
+    float Until=0.f;
+    DAPatch::State Line;
+    void Press(FKey Key);
+    bool Held(FName Action) const;
+    FKey Binding(FName Action) const;
+    void Say(const FString& Message,float Duration=4.f);
+private:
+    void Show(Page Next);
+    void ChangeSetting(int32 Direction);
+    void Assign(int32 Index, FKey Key);
+    void Use(AActor* Target);
+    void Ring(FName Tag);
+    UPROPERTY() TObjectPtr<UAudioComponent> Signal;
+    UPROPERTY() TObjectPtr<USoundBase> Bell;
+    UPROPERTY() TObjectPtr<USoundBase> Relay;
+    UPROPERTY() TObjectPtr<AActor> Panel;
+    FVector ClosedPosition=FVector::ZeroVector;
+    float Progress=0.f;
+    float NextRing=0.f;
+    bool Started=false;
+};
+
+UCLASS()
+class ADAScope : public AHUD {
+    GENERATED_BODY()
+public:
+    virtual void DrawHUD() override;
+};
+
+UCLASS()
+class ADAStationMode : public AGameModeBase {
+    GENERATED_BODY()
+public:
+    ADAStationMode();
+};
