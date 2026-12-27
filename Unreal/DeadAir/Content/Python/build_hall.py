@@ -315,6 +315,19 @@ for key,model in models.items():
             raise RuntimeError("Cannot create collision on "+key)
         library.save_loaded_asset(model,False)
     u.log(f"Dead Air: {key} dimensions {model.get_bounds().box_extent * 2.0}")
+for key,entry in manifest["cast"].items():
+    base="/Game/Imported/Creatures/"+key
+    mesh=load(transfer/entry["file"],base,u.SkeletalMesh)
+    folder=f"{base}/{key}/SkeletalMeshes/{key}"
+    take=library.load_asset(folder+"_Anim")
+    bounds=mesh.get_bounds()
+    if mesh.get_path_name()!=folder+"."+key or not isinstance(take,u.AnimSequence):
+        raise RuntimeError("Missing skeletal mesh or performance for "+key)
+    if abs(bounds.box_extent.z*2-entry["height"]*100)>.5 or abs(bounds.origin.z-bounds.box_extent.z)>.5:
+        raise RuntimeError("Incorrect bind-pose dimensions for "+key)
+    if abs(take.get_play_length()-5.2)>.01:
+        raise RuntimeError("Missing locomotion take for "+key)
+    u.log(f"Dead Air: {key} height {bounds.box_extent.z*2:.1f} cm, {take.get_play_length():.2f}s")
 for key,entry in manifest["sounds"].items():
     snd=load(transfer/entry["file"],"/Game/Imported/Audio",u.SoundWave)
     if snd.get_name()!=key:

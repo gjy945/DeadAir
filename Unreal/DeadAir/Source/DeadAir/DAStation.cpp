@@ -1,4 +1,5 @@
 #include "DAStation.h"
+#include "DAPursuer.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
@@ -116,18 +117,18 @@ void ADAOperator::Look(float Axis) {
 void ADAOperator::Tick(float Dt) {
     Super::Tick(Dt);
     ADADesk* P=Cast<ADADesk>(Controller);
-    if (!P || P->Screen!=ADADesk::Page::Play) return;
+    if (!P || P->Screen!=ADADesk::Page::Play || P->Caught()) return;
     auto* Movement=GetCharacterMovement();
     const float Front=float(P->Held(TEXT("Forward")))-float(P->Held(TEXT("Back")));
     const float Side=float(P->Held(TEXT("Right")))-float(P->Held(TEXT("Left")));
     if (!P->Held(TEXT("Jump"))) StopJumping();
     if (P->Held(TEXT("Duck"))) Crouch(); else UnCrouch();
-    const bool Run=P->Held(TEXT("Run")) && (Front||Side) && !bIsCrouched && Stamina>0;
+    const bool Run=P->Held(TEXT("Run")) && (Front||Side) && !bIsCrouched && (P->Hunted() || Stamina>0);
     Movement->MaxWalkSpeed=Run ? 537 : 298;
     AddMovementInput(GetActorForwardVector(),Front);
     AddMovementInput(GetActorRightVector(),Side);
     const bool Ground=Movement->IsMovingOnGround();
-    Stamina=FMath::Clamp(Stamina+Dt*(Run&&Ground&&GetVelocity().Size2D()>320 ? -.06f : .16f),0.f,1.f);
+    Stamina=P->Hunted()?1.f:FMath::Clamp(Stamina+Dt*(Run&&Ground&&GetVelocity().Size2D()>320 ? -.06f : .16f),0.f,1.f);
     // Intentional lean only. Neither velocity, breathing nor stamina changes the camera.
     const FVector Center=GetActorLocation()+FVector(0,0,bIsCrouched?47:70);
     const float Lean=float(P->Held(TEXT("LeanRight")))-float(P->Held(TEXT("LeanLeft")));
@@ -143,6 +144,7 @@ void ADAOperator::Tick(float Dt) {
     StepDistance+=Travel;
     if (StepDistance>(Run ? 138.f : 104.f)) {
         StepDistance=0;
+        P->Footstep(Run);
         if (Footfall)
             UGameplayStatics::PlaySoundAtLocation(this,Footfall,Here,Run?.46f:.26f,Run?1.08f:.94f);
     }
@@ -176,6 +178,22 @@ void ADADesk::BeginPlay() {
         GetWorldTimerManager().SetTimerForNextTick(this,&ADADesk::CheckStation);
 #endif
     InBay=UGameplayStatics::GetCurrentLevelName(this)==TEXT("L001");
+    Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if (!Hunter || !Hunter->Prepare(GetPawn(),InBay)) {
+        UE_LOG(LogTemp,Error,TEXT("Missing pursuer, rig or navigation surface"));
+    }
+#if WITH_EDITOR
+    FString Label;
+    if (FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Label) &&
+        (Label==TEXT("Wire") || Label==TEXT("Keeper")) && Hunter && Hunter->Ready()) {
+        Portrait=true;
+        const FVector Spot=InBay?FVector(2850,2040,0):FVector(1360,2620,0);
+        const FVector View=InBay?FVector(2425,1940,92):FVector(892,2630,92);
+        GetPawn()->SetActorLocation(View);
+        SetControlRotation((Spot+FVector(0,0,115)-View-FVector(0,0,70)).Rotation());
+        Hunter->Portrait(Spot,(View-Spot).GetSafeNormal2D().Rotation());
+    }
+#endif
     if (InBay) {
         for (const TCHAR* Cue:{TEXT("Chain"),TEXT("Lift"),TEXT("Alarm"),TEXT("Stalker"),TEXT("Catch")}) {
             const FString Ref=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue);
@@ -197,7 +215,8 @@ void ADADesk::BeginPlay() {
     Line.East=FMath::RandBool();
     for (TActorIterator<AActor> It(GetWorld());It;++It)
         if (It->ActorHasTag(TEXT("Seam"))) {Panel=*It; ClosedPosition=Panel->GetActorLocation();break;}
-    Show(Page::Title);
+    const AGameModeBase* Game=GetWorld()->GetAuthGameMode();
+    Show(Game && UGameplayStatics::HasOption(Game->OptionsString,TEXT("Retry")) ? Page::Play : Page::Title);
 #if WITH_EDITOR
     FString Shot;
     if (FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) ||
@@ -233,6 +252,11 @@ void ADADesk::Ring(FName Tag) {
     NextRing=GetWorld()->GetTimeSeconds()+2.7f;
     for (TActorIterator<AActor> It(GetWorld());It;++It) {
         if (!It->ActorHasTag(Tag)) continue;
+        if (Hunter && (Tag==TEXT("West") || Tag==TEXT("East"))) {
+            FVector Sound=It->GetActorLocation();
+            Sound.Z=0;
+            Hunter->Hear(Sound,7900);
+        }
         Signal=UGameplayStatics::SpawnSoundAtLocation(this,Bell,It->GetActorLocation());
         if (Signal) {
             Signal->bAllowSpatialization=true;
@@ -246,12 +270,13 @@ void ADADesk::Ring(FName Tag) {
     }
 }
 void ADADesk::Use(AActor* Target) {
+    if (Caught()) return;
     if (InBay) {
-        if (Bay.Lost) return;
         const auto D=BayDevice(Target);
         if (D!=DABay::Device::None) {
             if (Relay) UGameplayStatics::PlaySound2D(this,Relay,.48f);
             BayEvent(Bay.Use(D));
+            if (Hunter && !InAmber(GetPawn()->GetActorLocation())) Hunter->Hear(GetPawn()->GetActorLocation()-FVector(0,0,90),950);
         }
         return;
     }
@@ -259,6 +284,7 @@ void ADADesk::Use(AActor* Target) {
     const Device D=Identify(Target);
     if (D==Device::None) return;
     if (Relay) UGameplayStatics::PlaySound2D(this,Relay,.55f);
+    if (Hunter) Hunter->Hear(GetPawn()->GetActorLocation()-FVector(0,0,90),1150);
     switch (Line.Use(D)) {
     case Event::PickUp:
         Ring(NAME_None); Say(TEXT("“别挂。先把录音机旁边那排灯关了。”")); break;
@@ -285,7 +311,18 @@ void ADADesk::Use(AActor* Target) {
 void ADADesk::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
     if (Screen!=Page::Play) return;
-    if (InBay) { TickBay(Dt); return; }
+    if (Caught()) {
+        if (GetWorld()->GetTimeSeconds()>=RetryAt) {
+            UGameplayStatics::OpenLevel(this,InBay?TEXT("/Game/Generated/L001"):TEXT("/Game/Generated/L000"),true,TEXT("Retry"));
+        }
+        return;
+    }
+#if WITH_EDITOR
+    if (Portrait) { Feedback.Reset();return; }
+#endif
+    if (InBay) TickBay(Dt);
+    TickHunt(Dt);
+    if (InBay || Caught()) return;
     if(Line.Open && Panel && Progress<1.f) {
         Progress=FMath::Min(1.f,Progress+Dt*.88f);
         Panel->SetActorLocation(ClosedPosition+FVector(0,0,360*FMath::SmoothStep(0.f,1.f,Progress)));
@@ -295,6 +332,42 @@ void ADADesk::PlayerTick(float Dt) {
         Ring(Line.Patched?Last:First);
     }
     if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
+}
+
+bool ADADesk::Hunted() const { return Hunter && Hunter->Pursuing(); }
+bool ADADesk::InAmber(FVector Here) const {
+    if (!InBay) return false;
+    auto Reaches=[&](FVector Light, float Range) {
+        return FVector::DistSquared2D(Here,Light)<=Range*Range && FMath::Abs(Here.Z-Light.Z)<245 &&
+            !GetWorld()->LineTraceTestByChannel(Here,Light,ECC_Visibility,FCollisionQueryParams(NAME_None,false,GetPawn()));
+    };
+    for (const FVector& Lamp:Refuges) {
+        // End below the solid fixture, not inside the bulb.
+        if (Reaches(Lamp-FVector(0,0,32),205)) return true;
+    }
+    const auto Load=Bay.Load();
+    return Reaches(FVector(Load.X,Load.Y,284),290);
+}
+void ADADesk::Footstep(bool Running) {
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (!Agent || Agent->bIsCrouched || !Hunter || Caught()) return;
+    const FVector Here=Agent->GetActorLocation();
+    if (InAmber(Here)) return;
+    Hunter->Hear(Here-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),
+        Running ? (InBay?1320.f:1830.f) : (InBay?245.f:365.f));
+}
+void ADADesk::TickHunt(float Dt) {
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (!Hunter || !Agent || Caught()) return;
+    const FVector Here=Agent->GetActorLocation();
+    const FVector Feet=Here-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    const FPrey Visitor{Feet,Agent->Eye->GetComponentLocation(),InAmber(Here),InBay && Bay.Dark()};
+    if (!Hunter->Advance(Dt,Visitor)) return;
+    RetryAt=GetWorld()->GetTimeSeconds()+2.25f;
+    Agent->GetCharacterMovement()->StopMovementImmediately();
+    if (IsValid(Signal)) Signal->Stop();
+    PlayerCameraManager->StartCameraFade(0.f,1.f,.34f,FLinearColor::Black,true,true);
+    Say(InBay?TEXT("它不肯进黄灯底下。"):TEXT("电话响时，它也听得见。"),2.f);
 }
 
 void ADADesk::BaySound(FName Cue,FVector At,float Volume) {
@@ -324,16 +397,10 @@ void ADADesk::BayEvent(DABay::Result Event) {
     case R::TooFar: case R::Behind: Say(TEXT("还没到位。等吊篮与高台对齐。"),1.6f);break;
     case R::Ahead: Say(TEXT("过头了，等它退回来。"),1.6f);break;
     case R::NotDocked: Say(TEXT("吊篮还没停稳。"));break;
-    case R::Warning: BaySound(TEXT("Alarm"),Cage,.6f);Say(TEXT("要跳闸了。去黄灯下，或跟着吊篮。"),3);break;
+    case R::Warning: BaySound(TEXT("Chain"),Cage,.6f);Say(TEXT("要跳闸了。去黄灯下，或跟着吊篮。"),3);break;
     case R::Blackout: BaySound(TEXT("Catch"),Cage,.6f);break;
-    case R::Danger: BaySound(TEXT("Stalker"),Cage);Say(TEXT("快进黄光里！"),2);break;
+    case R::Danger: Say(TEXT("快进黄光里！"),2);break;
     case R::Restored: BaySound(TEXT("Lift"),Cage,.5f);break;
-    case R::Lost:
-        BaySound(TEXT("Alarm"),Cage);
-        RetryAt=GetWorld()->GetTimeSeconds()+2.4f;
-        SetIgnoreMoveInput(true);
-        PlayerCameraManager->StartCameraFade(0.f,1.f,.36f,FLinearColor::Black,true,true);
-        Say(TEXT("灯灭的时候，它就在身后。"),2);break;
     case R::Docked:
         BaySound(TEXT("Lift"),ClosedPosition); Say(TEXT("卷闸升起来了。车灯那边能出去。"));break;
     case R::Complete: Show(Page::End);break;
@@ -344,16 +411,9 @@ void ADADesk::TickBay(float Dt) {
     const float Now=GetWorld()->GetTimeSeconds();
     if (Now>Until) Feedback.Reset();
     if (!GetPawn()) return;
-    if (Bay.Lost) {
-        if (Now>=RetryAt) UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L001"));
-        return;
-    }
     const FVector Here=GetPawn()->GetActorLocation();
-    bool InLight=false;
-    for (const FVector& Spot:Refuges)
-        if (FVector::DistSquared2D(Here,Spot)<=205.f*205.f) { InLight=true;break; }
     const float Before=Bay.TravelCm;
-    BayEvent(Bay.Advance(Dt,{float(Here.X),float(Here.Y)},InLight));
+    BayEvent(Bay.Advance(Dt,InAmber(Here)));
     if (Before!=Bay.TravelCm) {
         const auto P=Bay.Load();
         const FVector Anchor(P.X,P.Y,0);
@@ -431,6 +491,7 @@ void ADADesk::ChangeSetting(int32 Direction) {
 }
 void ADADesk::Press(FKey Key) {
     if (Screen==Page::Play) {
+        if (Caught()) return;
         if (Key==EKeys::Escape) { Show(Page::Title); return; }
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             if (Key==Binding(TEXT("Jump"))) Operator->Jump();

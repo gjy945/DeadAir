@@ -9,6 +9,7 @@
 #include "BayRoute.h"
 #include "DAStation.generated.h"
 
+class ADAPursuer;
 class UCameraComponent;
 class UAudioComponent;
 class USoundBase;
@@ -52,6 +53,9 @@ public:
     void Press(FKey Key);
     bool Held(FName Action) const;
     FKey Binding(FName Action) const;
+    bool Hunted() const;
+    bool Caught() const { return RetryAt>0; }
+    void Footstep(bool Running);
     void Say(const FString& Message,float Duration=4.f);
 private:
 #if WITH_EDITOR
@@ -63,6 +67,12 @@ private:
     void Use(AActor* Target);
     void Ring(FName Tag);
     void TickBay(float Dt);
+    void TickHunt(float Dt);
+    bool InAmber(FVector Here) const;
+    UPROPERTY() TObjectPtr<ADAPursuer> Hunter;
+#if WITH_EDITOR
+    bool Portrait=false;
+#endif
     void BayEvent(DABay::Result Event);
     void BaySound(FName Cue, FVector At, float Volume=1.f);
     DABay::State Bay;

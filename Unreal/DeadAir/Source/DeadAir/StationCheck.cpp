@@ -2,6 +2,7 @@
 
 #if WITH_EDITOR
 #include "Engine/World.h"
+#include "DAPursuer.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
@@ -66,6 +67,10 @@ void ADADesk::CheckStation() {
         Valid=Valid && Carriage.Num()==9 && Refuges.Num()==5 && Mains.Num()==24 && BayClips.Num()==5;
         for (const auto& Pair:BayClips) Valid=Valid && IsValid(Pair.Value);
     }
+    if (InBay) {
+        Valid=Valid && InAmber({850,2100,90}) && InAmber({1900,890,90}) && !InAmber({2150,2510,90});
+    }
+    Valid=Hunter && Hunter->Exercise() && Valid;
     const TArray<FVector> Closed=ReachableFloor(World,GetPawn());
     Valid=Valid && Closed.Num()>0 && Closed.Num()<100000;
     for (const FName Tag:Tags) {

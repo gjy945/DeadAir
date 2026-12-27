@@ -13,6 +13,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument("--engine",default=os.environ.get("UE_ROOT"),help="UE installation containing Engine/")
 parser.add_argument("--regenerate",action="store_true",help="Back up generated maps and imports, then rebuild from Transfer")
 parser.add_argument("--stills",action="store_true",help="Render title, hall and warehouse from actual game cameras")
+parser.add_argument("--encounters",action="store_true",help="Capture the two encounters with fixed review cameras")
 parser.add_argument("--package",action="store_true")
 parser.add_argument("--launch",action="store_true")
 parser.add_argument("--check",action="store_true",help="Run real collision and device probes in both maps")
@@ -74,8 +75,11 @@ if args.check:
             "-nosplash","-stdout","-DAStationCheck","-abslog="+str(log))
         if f"StationCheck {code} PASS" not in log.read_text(encoding="utf8",errors="replace"):
             sys.exit("Missing runtime validation for "+code)
-if args.stills:
-    for code,label in (("L000","Title"),("L000","Hall"),("L001","Warehouse")):
+if args.stills or args.encounters:
+    shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse")] if args.stills else []
+    if args.encounters:
+        shots.extend((("L000","Wire"),("L001","Keeper")))
+    for code,label in shots:
         log=project/"Saved/Logs"/("Still-"+label+".log")
         log.unlink(missing_ok=True)
         run(editor,uproject,"/Game/Generated/"+code,"-game","-RenderOffscreen","-windowed",

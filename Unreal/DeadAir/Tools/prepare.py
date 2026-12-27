@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import bpy
+from creatures import prepare_cast
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -98,9 +99,12 @@ for key, source in {
     "Suitcase": "vintage_suitcase", "Bench": "painted_wooden_bench",
 }.items():
     mesh(key, source)
+manifest["cast"]=prepare_cast(public,out)
 for key, name in {"Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
                   "Chain":"field/clank", "Lift":"machine_02", "Alarm":"field/cry10",
-                  "Stalker":"field/growl10", "Catch":"metal_03"}.items():
+                  "Stalker":"field/growl10", "Catch":"metal_03",
+                  "Shriek":"field/cry0", "Rattle":"field/growl0",
+                  "Stride":"field/stomp", "Crack":"field/bones"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
     subprocess.run([os.getenv("FFMPEG","ffmpeg"), "-loglevel","error","-y","-i",str(source),

@@ -9,7 +9,7 @@ enum class Device : uint8_t { None, Starter, Diverter, Dispatch, Repair, Catcher
 enum class Result : uint8_t {
     None, NoPower, Started, Spur, Direct, Moving, Locked, TooFar, Obstruction, Repaired,
     NoFault, ReturnPower, Hooked, Docked, Behind, Ahead, NotDocked, Complete, Blackout,
-    Warning, Restored, Danger, Lost
+    Warning, Restored, Danger
 };
 
 struct Position { float X, Y; };
@@ -28,7 +28,7 @@ inline Position Track(float S, bool Spur) {
 }
 struct State {
     bool Powered=false, Spur=false, Dispatched=false, Fault=false, Repaired=false;
-    bool Hook=false, Docked=false, Finished=false, Lost=false;
+    bool Hook=false, Docked=false, Finished=false;
     float Clock=0, TravelCm=0, Exposure=0;
     int Direction=1;
     static constexpr float Period=32, WarnAt=21, DarkAt=25;
@@ -43,7 +43,7 @@ struct State {
         return Result::Docked;
     }
     Result Use(Device D) {
-        if (Lost || Finished || D==Device::None) return Result::None;
+        if (Finished || D==Device::None) return Result::None;
         if (D==Device::Starter) {
             if (Powered) return Result::Locked;
             Powered=true;
@@ -90,8 +90,8 @@ struct State {
 
     // Split a hitch into short steps, preserving blackout boundaries and capture
     // windows. A stationary player is protected by an emergency lamp or the cage.
-    Result Advance(float Dt, Position Player, bool InLight) {
-        if (!Powered || Docked || Finished || Lost || !(Dt>0)) return Result::None;
+    Result Advance(float Dt, bool InLight) {
+        if (!Powered || Docked || Finished || !(Dt>0)) return Result::None;
         Result Ticket=Result::None;
         while (Dt>0) {
             const float Step=std::min(.025f,Dt);
@@ -102,14 +102,11 @@ struct State {
             if (Dark() && !WasDark) Ticket=Result::Blackout;
             else if (WasDark && !Dark()) Ticket=Result::Restored;
             else if (Warning() && !WasWarning) Ticket=Result::Warning;
-            const bool Unsafe=Dark() && !InLight && DistanceSquared(Load(),Player)>290.f*290.f;
+            const bool Unsafe=Dark() && !InLight;
             const float Previous=Exposure;
             Exposure=std::max(0.f,Exposure+Step*(Unsafe?1.f:-2.f));
             if (Previous<.5f && Exposure>=.5f) Ticket=Result::Danger;
-            if (Exposure>=4.5f) {
-                Lost=true;
-                return Result::Lost;
-            }
+            // Exposure warns the player. Only a physical strike can kill.
             if (Dark() || !Dispatched || Fault) continue;
             const float Before=TravelCm;
             TravelCm+=Direction*Step*(Before<Dock()-450 ? 158.f : 89.f);

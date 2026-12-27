@@ -48,6 +48,24 @@ for name, model in files["models"].items():
         assert {'POSITION','NORMAL','TEXCOORD_0'}<=part["attributes"].keys(),name
         assert doc["accessors"][part["indices"]]["count"]%3==0
     assert min(model["meters"])>0 and model["triangles"]>0
+assert set(files["cast"])=={"Wire","Keeper"}
+rights=json.loads((source/"cast/credits.txt").read_text(encoding="utf8"))
+for name,asset in files["cast"].items():
+    cert=rights[asset["key"]]
+    mesh=source/"cast"/(asset["key"]+".glb")
+    assert cert["license"]==asset["license"]=="CC BY 4.0" and cert["page"]==asset["source"]
+    assert hashlib.sha256(mesh.read_bytes()).hexdigest()==asset["original"]==cert["sha256"]
+    raw=(folder/asset["file"]).read_bytes()
+    doc=json.loads(raw[20:20+struct.unpack_from("<I",raw,12)[0]])
+    assert len(doc["skins"])==len(doc["animations"])==1
+    assert len(doc["skins"][0]["joints"])==asset["joints"]==69 and asset["triangles"]>=5500
+    part=doc["meshes"][0]["primitives"][0]["attributes"]
+    assert {"WEIGHTS_0","JOINTS_0","NORMAL","TEXCOORD_0"}<=part.keys() and len(doc["images"])>=3
+    bounds=doc["accessors"][part["POSITION"]]
+    assert abs(bounds["min"][1])<.001 and abs(bounds["max"][1]-asset["height"])<.001
+    take=doc["animations"][0]
+    for sampler in take["samplers"]:
+        assert abs(doc["accessors"][sampler["input"]]["max"][0]-5.2)<.001
 for clip in files["sounds"].values():
     assert hashlib.sha256((source/"audio"/(clip["source"]+".ogg")).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
