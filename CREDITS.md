@@ -513,3 +513,12 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - [plane tree](https://tevy.dev/models/plane-tree)、[roof water tower](https://tevy.dev/models/roof-water-tower)、[steel crowd control barrier](https://tevy.dev/models/steel-crowd-control-barrier)、[street food stall cart](https://tevy.dev/models/street-food-stall-cart)。
 - [street recycling bin](https://tevy.dev/models/street-recycling-bin)、[traffic cone](https://tevy.dev/models/traffic-cone)、[traffic light](https://tevy.dev/models/traffic-light)、[traffic mirror post](https://tevy.dev/models/traffic-mirror-post)。
 - [yellow taxi](https://tevy.dev/models/yellow-taxi)。
+
+## UE5 · Level 34 下水道
+
+层级和改编沿用[下水道署名](#level-34--下水道)。工具从[原件目录](public/sewer/sources.json)校验原始文件。Nyilonelycompany 的 [Rat 🐀 (Test )Free](https://sketchfab.com/3d-models/rat-test-free-f47fd7f41b0943359a9c7683d9bd600f) 遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。重建骨骼坐标，沿用嗅探动作，补作四足步态和尾部运动。猎犬、笑魇沿用[本作角色](public/cast/credits.txt)的署名和许可。音乐沿用项目内已授权的 Anxiety，音效沿用原有水流、铁链、阀门和实体录音。
+
+- Poly Haven 的 [Dark Brick Wall](https://polyhaven.com/a/dark_brick_wall)、[Concrete Moss](https://polyhaven.com/a/concrete_moss)、[Brown Mud 03](https://polyhaven.com/a/brown_mud_03) 均为 CC0 1.0。重新展开砖拱和石台的 UV，按实物尺度覆盖原模型，保留金属配件的材质。
+- Tevy 的 [直段](https://tevy.dev/models/brick-sewer-tunnel-straight)、[转角](https://tevy.dev/models/brick-sewer-tunnel-corner)、[岔口](https://tevy.dev/models/brick-sewer-tunnel-t-junction)、[格栅端](https://tevy.dev/models/brick-sewer-tunnel-dead-end)、[管口](https://tevy.dev/models/brick-sewer-tunnel-pipe-outlet)、[梯井](https://tevy.dev/models/brick-sewer-tunnel-ladder-shaft) 均为 CC0 1.0。拆掉源水面，直段另做一版压低的砖拱。
+- 同为 Tevy CC0 1.0 的[扳手](https://tevy.dev/models/combination-wrench)、[沙袋](https://tevy.dev/models/sandbag-wall-straight)、[伸缩梯](https://tevy.dev/models/extension-ladder)、[小碎石堆](https://tevy.dev/models/rubble-heap-small)、[中碎石堆](https://tevy.dev/models/rubble-heap-medium)和[锅炉间](https://tevy.dev/models/boiler-room)。从锅炉房分离阀轮和炉体。
+- 复用动画镇的[垂苔](public/garden/sources.json)和[苔石](public/island/sources.json)，两件均为 CC0 1.0。沿漏水的井壁布置，保留原件贴图。

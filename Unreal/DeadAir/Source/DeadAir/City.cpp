@@ -213,7 +213,7 @@ void ADADesk::UseCity(AActor* Target) {
         Say(City.Level>City.Band()?TEXT("井里水压太高。得排点水。"):TEXT("水排多了。把阀门拧回进水。"),2.8f);break;
     case CEvent::Equal:BaySound(TEXT("BleedHiss"),Here);Say(TEXT("压力稳了。井盖底下响了一声。"),2.8f);break;
     case CEvent::Lift:BaySound(TEXT("Chain"),Here);break;
-    case CEvent::Climb:Show(Page::End);break;
+    case CEvent::Climb:TravelTo(TEXT("/Game/Generated/L034"));break;
     default:return;
     }
     PoseCity(City.Clock,true);

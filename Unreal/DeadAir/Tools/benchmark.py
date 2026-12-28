@@ -8,7 +8,7 @@ import tempfile
 
 # One view per playable map. Exclude the three look-development test scenes.
 CAMERAS = ("Hall", "Warehouse", "Deck", "Gallery", "Drive", "Verge", "Mill",
-           "Dusk", "Stalls", "Foyer", "Below", "NightShift", "RoadIsland")
+           "Dusk", "Stalls", "Foyer", "Below", "NightShift", "RoadIsland", "LowArch")
 
 
 def sample(code, label, log, width, height, frames):

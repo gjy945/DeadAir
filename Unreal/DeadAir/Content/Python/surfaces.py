@@ -100,7 +100,7 @@ def finish_surface(name,make,base,normal,mask,packed,dirt):
     shade=wire(tone,n("LinearInterpolate",-730,-710,const_a=.81 if dry else .62,const_b=1.045),"Alpha")
     color=wire(base,n("Multiply",-190,-210),"A")
     wire(shade,color,"B")
-    if name in ("Paper","Brocade","Masonry","Poured"):
+    if name in ("Paper","Brocade","Masonry","Poured","WetArc"):
         # Capillary staining follows the actual floor and feathers out over
         # 35-80 cm. The same world-space mask crosses the panel boundaries.
         height=wire(n("WorldPosition",-1840,-985),n("ComponentMask",-1630,-995,r=False,g=False,b=True,a=False))
@@ -123,6 +123,11 @@ def finish_surface(name,make,base,normal,mask,packed,dirt):
         wire(band,color,"B")
         occlusion=wire(mask,n("Multiply",-43,1408),"A","R")
         output(wire(band,occlusion,"B"),P.MP_AMBIENT_OCCLUSION)
+    if name in ("WetArc","DrainStone","BlackSilt"):
+        amount=n("Constant",-95,-803,r=.49 if name=="WetArc" else .78)
+        grey=wire(color,n("Desaturation",293,-220))
+        wire(amount,grey,"Fraction")
+        color=grey
     output(color,P.MP_BASE_COLOR)
     flat=n("Constant3Vector",-770,515,constant=u.LinearColor(0,0,1,1))
     low=wire(flat,n("LinearInterpolate",-465,517,const_alpha=strength),"A")
@@ -140,7 +145,7 @@ def grade_source(inst,kind):
     if not isinstance(inst,u.MaterialInstanceConstant): return
     tex=E.get_material_instance_texture_parameter_value(inst,"BaseColorTexture")
     if not tex or not tex.get_path_name().startswith("/Game/Imported/"): return
-    creature=kind in ("Wire","Keeper","Clump","Understudy","Spectator")
+    creature=kind in ("Wire","Keeper","Clump","Understudy","Spectator","Whisker")
     tex.set_editor_property("adjust_saturation",.48 if kind=="Inspection" else .72 if not creature else .67)
     tex.set_editor_property("adjust_brightness",.84 if not creature else (.94 if kind=="Wire" else .69))
     L.save_loaded_asset(tex)
@@ -252,8 +257,8 @@ def industrial(mesh,kind,master):
     L.save_loaded_asset(mesh)
 
 
-def pool_water(spill=None):
-    m,n=graph("M_DrainSpill" if spill else "M_FilterTank")
+def pool_water(spill=None,brackish=False):
+    m,n=graph("M_Runoff" if brackish else "M_DrainSpill" if spill else "M_FilterTank")
     if spill:E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     m.set_editor_property("blend_mode",u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("translucency_lighting_mode",u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
@@ -276,8 +281,8 @@ def pool_water(spill=None):
                n("LinearInterpolate",-626,100,const_alpha=.26),"A")
     wire(wave,swell,"B")
     output(wire(swell,n("Normalize",-380,100)),P.MP_NORMAL)
-    output(n("Constant",-440,630,r=1.029),P.MP_REFRACTION)
-    output(n("Constant",-440,830,r=.123),P.MP_ROUGHNESS)
+    output(n("Constant",-440,630,r=1.012 if brackish else 1.029),P.MP_REFRACTION)
+    output(n("Constant",-440,830,r=.198 if brackish else .123),P.MP_ROUGHNESS)
     output(n("Constant",-440,1000,r=.31),P.MP_SPECULAR)
     # Dark, dense meniscus where water meets supports. The back wall remains readable.
     fade=n("DepthFade",-1050,-600,fade_distance_default=19.,opacity_default=1.)
@@ -301,8 +306,8 @@ def pool_water(spill=None):
         opacity=wire(coverage,n("Multiply",-360,-825,const_b=.49),"A")
     output(opacity,P.MP_OPACITY)
     tint=n("LinearInterpolate",-455,-330)
-    wire(n("Constant3Vector",-760,-451,constant=u.LinearColor(.003,.015,.016,1)),tint,"A")
-    wire(n("Constant3Vector",-760,-274,constant=u.LinearColor(.027,.137,.153,1)),tint,"B")
+    wire(n("Constant3Vector",-760,-451,constant=u.LinearColor(.014,.019,.014,1) if brackish else u.LinearColor(.003,.015,.016,1)),tint,"A")
+    wire(n("Constant3Vector",-760,-274,constant=u.LinearColor(.041,.054,.039,1) if brackish else u.LinearColor(.027,.137,.153,1)),tint,"B")
     wire(fade,tint,"Alpha")
     output(tint,P.MP_BASE_COLOR)
     return save(m)

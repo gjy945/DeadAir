@@ -17,6 +17,7 @@ import footlight
 import hotel
 import ward
 import city
+import culvert
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -83,7 +84,7 @@ def mesh(key, name, group="models", target_set="models", members=None, pivot="ba
         # A standalone wheel can inherit the entire boiler room transform.
         # Bake the parent before centering; exporting it would move the handle
         # and its collision several metres away from the valve stem in UE.
-        if target_set in ("tide","ward","city"):
+        if target_set in ("tide","ward","city","culvert"):
             # The cot back, left wheel and oar carry animated pivots. Join
             # their evaluated rest pose once, without the first part's node
             # transform being applied a second time when exporting.
@@ -278,6 +279,7 @@ for key,name in (
     mesh(key,name,"Tide","tide")
 ward.transfer(mesh)
 city.transfer(mesh,manifest,json.loads((project/"Scans/City/sources.json").read_text()))
+culvert.transfer(mesh,manifest,public,digest)
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -305,7 +307,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69,9,10,94,74,5,54,109,11):
+for number in (0,1,35,3,69,9,10,94,74,5,54,109,11,34):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits

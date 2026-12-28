@@ -163,6 +163,6 @@ bool ADADesk::CheckCity(bool Transfer) {
     for(int I=0;I<16;++I) TickCity(.1f);
     Require(City.Equalized && City.Cover==1.,TEXT("lid moved"));
     Touch(TEXT("CityLadder"));
-    Require(City.Finished && Screen==Page::End,TEXT("ladder leads out"));
+    Require(City.Finished && Screen==Page::Play,TEXT("ladder leads out"));
     return Valid;
 }

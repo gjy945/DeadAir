@@ -23,6 +23,7 @@ import hotel_map
 import tide_map
 import ward_map
 import city_map
+import culvert_map
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -180,7 +181,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -196,10 +197,10 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
 instances={}
 def box(key,pos,size,tag=None,yaw=0,pitch=0):
     mat=mats[key]
-    if key in ("Linoleum","WainscotTile","Chalk","Acoustic","Brine","Tread","Flake","Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble","Sidewalk"):
+    if key in ("Linoleum","WainscotTile","Chalk","Acoustic","Brine","Tread","Flake","Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble","Sidewalk","WetArc","DrainStone","BlackSilt"):
         w,d,h=size
         a,b=(w,d) if h<=min(w,d) else (max(w,d),h)
-        repeat={"Linoleum":307,"WainscotTile":258,"Chalk":377,"Acoustic":496,"Brine":316,"Flake":237,"Tread":276,"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210,"Sidewalk":260}[key]
+        repeat={"Linoleum":307,"WainscotTile":258,"Chalk":377,"Acoustic":496,"Brine":316,"Flake":237,"Tread":276,"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210,"Sidewalk":260,"WetArc":200,"DrainStone":200,"BlackSilt":200}[key]
         label=f"MI_{key}_{round(a)}_{round(b)}"
         if label not in instances:
             folder="/Game/Imported/Surfaces"
@@ -596,6 +597,13 @@ city_sky=city_map.daylight(surfaces,day)
 maps["L011"]=lambda:city_map.assemble(spawn,body,box,
     {**models,**kit,**houses,**home,**plant,**extras,**field,**town,**stage,**hotel,**tide,**ward,**garage,**city},
     cube,street_paint,ward_lamps,day,city_sky,bay_light,manifest,editor.get_editor_world())
+drain_kit=culvert_map.load_parts(load,manifest["culvert"],transfer,library,meshes,surfaces,mats)
+vapour=culvert_map.condensate(surfaces)
+culvert_map.pelage(surfaces,cast["Whisker"])
+effluent=surfaces.pool_water(brackish=True)
+maps["L034"]=lambda:culvert_map.assemble(spawn,body,box,
+    {**models,**kit,**extras,**plant,**field,**town,**tide,**drain_kit},
+    cube,mats,street_paint,ward_lamps,effluent,spill,bay_light,vapour)
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -621,6 +629,12 @@ for code,author in maps.items():
         fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
         fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.46,.52,.57,1))
         fog.set_editor_property("fog_max_opacity",.80)
+    if code=="L034":
+        settings=volume.get_editor_property("settings")
+        settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.47,.54,.6,1))
+        volume.set_editor_property("settings",settings)
+        fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
+        fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.031,.044,.047,1.))
     if code=="L054":
         settings=volume.get_editor_property("settings")
         settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.34,.49,.58,1))

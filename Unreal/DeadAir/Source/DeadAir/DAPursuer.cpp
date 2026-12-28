@@ -72,6 +72,13 @@ bool ADAPursuer::LoadCast(APawn* Player) {
     return true;
 }
 
+bool ADAPursuer::StartCulvert(APawn* Player) {
+    bCulvert=bHound=true;
+    Subject=Player;
+    CollisionRadius=52.f;
+    return LoadCast(Player) && StartCircuit(Player,-1);
+}
+
 bool ADAPursuer::StartGuide(APawn* Player,FVector At) {
     GuideOnly=bHound=true;
     Subject=Player;
@@ -97,7 +104,10 @@ void ADAPursuer::GuideTo(FVector At,float Dt,bool Waiting,bool Sniffing) {
 bool ADAPursuer::StartCircuit(APawn* Player,int32 Dispatch) {
     const auto& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
     const double Side=Dispatch==1?1.:-1.;
-    Circuit=bClump?
+    Circuit=bCulvert?
+        TArray<FVector>{{2296,6472,0},{2300,5704,0},{477,5704,0},{506,7100,0},
+                        {2290,7096,0},{2290,6110,0}}:
+        bClump?
         TArray<FVector>{{2820,1130*Side,0},{2800,561*Side,0},{1160,513*Side,0},{1160,-525*Side,0},
                        {2920,-517*Side,0},{3170,39,0},{2820,575*Side,0},{3090,1255*Side,0}}:
         bStair?

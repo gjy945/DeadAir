@@ -1,11 +1,13 @@
 #include "DAStation.h"
 
 #if WITH_EDITOR
+#include <initializer_list>
 #include "Engine/World.h"
 #include "Highway.h"
 #include "Engine/StaticMesh.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/LightComponent.h"
 #include "Materials/MaterialInterface.h"
@@ -26,7 +28,7 @@
 namespace {
 // Probe the actual cooked collision bodies from PlayerStart, including the
 // inclined landing. Keep separate heights under and on top of the catwalk.
-TArray<FVector> ReachableFloor(UWorld* World,APawn* Pawn,bool LowerOnly=false,bool Steps=false) {
+TArray<FVector> ReachableFloor(UWorld* World,APawn* Pawn,bool LowerOnly=false,bool Steps=false,bool Crawl=false) {
     TArray<FVector> Queue;
     if (!Pawn) return Queue;
     const FCollisionQueryParams Walk(NAME_None,false,Pawn);
@@ -41,7 +43,7 @@ TArray<FVector> ReachableFloor(UWorld* World,APawn* Pawn,bool LowerOnly=false,bo
         // Independently flood the low route. Exclude the ramps and only
         // crouch near the duct, then require standing room at the valve.
         if (LowerOnly && Feet.Z>18) return;
-        const bool Duck=LowerOnly && Feet.X>2290 && Feet.X<3200 && Feet.Y>2820 && Feet.Y<3350;
+        const bool Duck=Crawl || (LowerOnly && Feet.X>2290 && Feet.X<3200 && Feet.Y>2820 && Feet.Y<3350);
         const FCollisionShape Capsule=FCollisionShape::MakeCapsule(33.f,Duck?50.f:90.f);
         const FVector Lift(0,0,Duck?53:93);
         auto Clear=[&](FVector Raise) {
@@ -189,9 +191,12 @@ void ADADesk::CheckTransfer() {
     } else if (Agent && InCity) {
         Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
         Valid&=CheckCity(true);
+    } else if (Agent && InDrain) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckDrain(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InCity) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InDrain) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -1004,6 +1009,7 @@ bool ADADesk::CheckStage(bool Transfer) {
 #include "TideCheck.inl"
 #include "WardCheck.inl"
 #include "CityCheck.inl"
+#include "CulvertCheck.inl"
 
 void ADADesk::CheckStation() {
     UWorld* World=GetWorld();
@@ -1025,6 +1031,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InDrain) {
+        const bool Valid=CheckDrain(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L034 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }

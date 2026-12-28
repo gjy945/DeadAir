@@ -14,6 +14,7 @@ from hound import stride as hound_stride
 from motor import pursuit
 import footlight
 import ward
+import culvert
 
 TAKES = ((0, 90), (93, 123), (126, 156))  # idle, walk, pursuit @ 30 Hz
 
@@ -60,7 +61,13 @@ def wire_stride(pose, rest, phase, fast):
 def character(source, name, height, public, out):
     path=public/"cast"/(source+".glb")
     credits=json.loads((public/"cast/credits.txt").read_text(encoding="utf8"))
-    cert=credits[source]
+    if source=="rat":
+        path=public/"sewer/rat.glb"
+        record=json.loads((path.parent/"sources.json").read_text(encoding="utf8"))[path.name]
+        assert record["license"]=="CC-BY-4.0"
+        cert=dict(record,page=record["source"],license="CC BY 4.0")
+    else:
+        cert=credits[source]
     extras={}
     digest=hashlib.sha256(path.read_bytes()).hexdigest()
     assert cert["license"]=="CC BY 4.0" and digest==cert["sha256"]
@@ -78,6 +85,9 @@ def character(source, name, height, public, out):
     if source=="limbs":
         assert len(bones)==100 and len(parts)==1
         assert [bones[i].name for i in (35,53,74)]==["Head_30","Hand.R_69","Hand.L_90"]
+    elif source=="rat":
+        assert len(bones)==54 and len(parts)==1 and bones[38].name=="Head_031"
+        assert [bones[i].name for i in (7,12,17,22)]==["FrontUpLeg.R_06","BackUpLeg.R_09","FrontUpLeg.L_013","BackUpLeg.L_017"]
     elif source=="stage":
         footlight.costume(public,credits,scene,parts,bones,extras)
     elif source=="suit":
@@ -163,6 +173,8 @@ def character(source, name, height, public, out):
             t=(frame-first)/(last-first)
             if source=="limbs":
                 pose=ward.perform(rest,t,take,sample)
+            elif source=="rat":
+                pose=culvert.scurry(rest,t,take,sample)
             elif source=="stage":
                 pose=footlight.performance(rest,parents,t,take)
             elif source=="suit":
@@ -226,4 +238,4 @@ def character(source, name, height, public, out):
 def prepare_cast(public,out):
     return {name:character(source,name,height,public,out)
             for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09),("grin","Passenger",2.39),
-                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16))}
+                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16),("rat","Whisker",.225))}

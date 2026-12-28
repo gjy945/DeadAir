@@ -17,6 +17,7 @@
 #include "TideRoute.h"
 #include "WardRoute.h"
 #include "CityRoute.h"
+#include "CulvertRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -134,6 +135,7 @@ public:
 #if WITH_EDITOR
     void QueueRideSample(int32 Count,bool Done);
 #endif
+    const TCHAR* DrainPrompt(const AActor* Focus) const;
     const TCHAR* CityPrompt(const AActor* Focus) const;
     const TCHAR* WardPrompt(const AActor* Focus) const;
     static DAWard::Device WardDevice(const AActor* Target);
@@ -161,6 +163,7 @@ private:
     bool CheckTide(bool Transfer);
     bool CheckWard(bool Transfer);
     bool CheckCity(bool Transfer);
+    bool CheckDrain(bool Transfer);
     float RideSampleStep=0.f;
     int32 RideSamples=0;
     void CheckTransfer();
@@ -173,6 +176,19 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartDrain();
+    void TickDrain(float Dt);
+    void ResetDrain();
+    void PoseDrain(float Dt=0.f);
+    void UseDrain(AActor* Target);
+    DACulvert::Action DrainAction(const AActor* Target) const;
+    AActor* Sewer(FName Key) const {return CulvertParts.FindRef(Key).Get();}
+    TMap<FName,TWeakObjectPtr<AActor>> CulvertParts;
+    TArray<TWeakObjectPtr<USkeletalMeshComponent>> Vermin;
+    TWeakObjectPtr<USkeletalMeshComponent> Lurker;
+    DACulvert::Route Drain;
+    bool InDrain=false,LowWarning=false,WarnedJet=false;
+    float NextSkitter=0.f;
     void StartCity();
     void TickCity(float Dt);
     void ResetCity();
