@@ -19,6 +19,7 @@ import ward
 import city
 import culvert
 import utility
+import office
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -60,7 +61,7 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models", members=None, pivot="base", clean=None):
-    local = target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide","ward") or group in ("City","Utility")
+    local = target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide","ward") or group in ("City","Utility","Office")
     base = project/"Scans" if local else public
     path = base / group / (name + ".glb")
     if group=="models":
@@ -85,7 +86,7 @@ def mesh(key, name, group="models", target_set="models", members=None, pivot="ba
         # A standalone wheel can inherit the entire boiler room transform.
         # Bake the parent before centering; exporting it would move the handle
         # and its collision several metres away from the valve stem in UE.
-        if target_set in ("tide","ward","city","culvert","utility"):
+        if target_set in ("tide","ward","city","culvert","utility","office"):
             # The cot back, left wheel and oar carry animated pivots. Join
             # their evaluated rest pose once, without the first part's node
             # transform being applied a second time when exporting.
@@ -282,6 +283,7 @@ ward.transfer(mesh)
 city.transfer(mesh,manifest,json.loads((project/"Scans/City/sources.json").read_text()))
 culvert.transfer(mesh,manifest,public,digest)
 utility.transfer(mesh,manifest,project,digest)
+office.transfer(mesh,manifest,project)
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -298,7 +300,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
                   "Ovation":"field/claps","Lament":"field/ghost","Call":"field/cry8","Drape":"field/swish",
                   "Wings":"field/wing","Rasp":"field/cry5","Elevator":"field/chime","Discard":"field/tile",
                   "CallBell":"field/beat","ClumpCry":"field/cry4","ClumpThroat":"field/growl4",
-                  "ClumpPalm":"field/slime","ClumpHit":"field/smack"}.items():
+                  "ClumpPalm":"field/slime","ClumpHit":"field/smack","DullerCry":"field/cry11","DullerBreath":"field/breath"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
     subprocess.run([os.getenv("FFMPEG","ffmpeg"), "-loglevel","error","-y","-i",str(source),
@@ -309,7 +311,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69,9,10,94,74,5,54,109,11,34,2):
+for number in (0,1,35,3,69,9,10,94,74,5,54,109,11,34,2,4):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits

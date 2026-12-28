@@ -1,0 +1,128 @@
+{
+  "baggage-tractor.glb": {
+    "library": "public/airport",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/baggage-tractor/v1/lod0.glb",
+    "originalHash": "15f59f862360e5e78dbc42f328df1a519fb54453ea1238bc414f65fd3d6d607a",
+    "sha256": "a66e42f301432da1dc6a8768d28da20381f85293c17486b175210e1111031923",
+    "source": "https://tevy.dev/models/baggage-tractor",
+    "triangles": 66584
+  },
+  "bank-teller-counter.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bank-teller-counter/v1/lod0.glb",
+    "originalHash": "7fbaacb20b260259625658d3d107a9e70dc3f41b4ef846a848a3f2a100d152ca",
+    "sha256": "15b5d003dbf524a5736d1392acce2f0f4d5994d61e0e90a42e413d8ef18f8fe5",
+    "source": "https://tevy.dev/models/bank-teller-counter",
+    "triangles": 5448
+  },
+  "camera-tripod.glb": {
+    "library": "public/town",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/camera-tripod/v1/lod0.glb",
+    "originalHash": "dc1843df7be5a95e19d9dc768c00f6c37d800a0d103fb66ba9287aefaa8d404b",
+    "sha256": "222c7249090f06a486d712ac6ebcd4e0490bf54b49439fe7bde8c81ea50e1e69",
+    "source": "https://tevy.dev/models/camera-tripod",
+    "triangles": 5436
+  },
+  "digital-camera.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/digital-camera/v1/lod0.glb",
+    "originalHash": "b9e12a974ec92ec443f7cb42f1c6ae35abc3f593755b94e7d765631b08ccc9c5",
+    "sha256": "8cb4906f5368bfd7e405a9130334fdf27bc128943f38c8fd7788c54195ce34e3",
+    "source": "https://tevy.dev/models/digital-camera",
+    "triangles": 12290
+  },
+  "dirty_carpet-arm.jpg": {
+    "library": "public/tex/hd",
+    "license": "CC0-1.0",
+    "sha256": "c3315ad549d4ed2980808262aa19205dee5466203494dea578ea3157b7dc5f31",
+    "source": "https://polyhaven.com/a/dirty_carpet",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_carpet/dirty_carpet_arm_2k.jpg"
+  },
+  "dirty_carpet-n.jpg": {
+    "library": "public/tex/hd",
+    "license": "CC0-1.0",
+    "sha256": "b59b74a4aa2ef9389704019d376cdca1f5f799490632a6aca8583bb3280b9117",
+    "source": "https://polyhaven.com/a/dirty_carpet",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_carpet/dirty_carpet_nor_gl_2k.jpg"
+  },
+  "dirty_carpet.jpg": {
+    "library": "public/tex/hd",
+    "license": "CC0-1.0",
+    "sha256": "6337d3ef1a11ca8bea2d31b86da15a65f10ae92c7f3345fae62924bae194f6c0",
+    "source": "https://polyhaven.com/a/dirty_carpet",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_carpet/dirty_carpet_diff_2k.jpg"
+  },
+  "locker-room-coat-rail-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/locker-room-coat-rail-bench/v1/lod0.glb",
+    "originalHash": "0f2dfa1b69c1c6acfe3226aeb39ce560ee4c19db128641bce30acf595068db6f",
+    "sha256": "15fb82648cf8acb028fa3dc85d19258d8e8e3ac05a65cfc02c716de8202a13c9",
+    "source": "https://tevy.dev/models/locker-room-coat-rail-bench",
+    "triangles": 1234
+  },
+  "microphone-set.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/microphone-set/v1/lod0.glb",
+    "originalHash": "b26101e210c541c8b2acd11bcf9cfab1e6510f52a1c2d8e98461f1c4c023ef46",
+    "sha256": "020863ae3f15f5ef1203886e7e96b224a1f91d82a244d178279f9032681cefab",
+    "source": "https://tevy.dev/models/microphone-set",
+    "triangles": 11292
+  },
+  "oak-coat-hook-rail.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/oak-coat-hook-rail/v1/lod0.glb",
+    "originalHash": "6595a215d25fabb5fbdbe112a9f0236759761eef95edbc12ce0d5ea7e10df7d0",
+    "sha256": "30d78b1a1198f46d0cca3a8e33e4f100e1a5cd85ab23a2ad1320772171b70909",
+    "source": "https://tevy.dev/models/oak-coat-hook-rail",
+    "triangles": 910
+  },
+  "paint-tray.glb": {
+    "library": "public/court",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/paint-tray/v1/lod0.glb",
+    "originalHash": "962595b1f9e2f741d126e34b2000215b72090b276c3590c00800bc58294c18ae",
+    "sha256": "21e8f148119fb7da7bf858c9468df0358541cf53d8d3dc29547f0cf3d4636a92",
+    "source": "https://tevy.dev/models/paint-tray",
+    "triangles": 284
+  },
+  "painted_plaster_wall-arm.jpg": {
+    "library": "public/tex/hd",
+    "license": "CC0-1.0",
+    "sha256": "8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5",
+    "source": "https://polyhaven.com/a/painted_plaster_wall",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_arm_2k.jpg"
+  },
+  "painted_plaster_wall-n.jpg": {
+    "library": "public/tex/hd",
+    "license": "CC0-1.0",
+    "sha256": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1",
+    "source": "https://polyhaven.com/a/painted_plaster_wall",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_nor_gl_2k.jpg"
+  },
+  "painted_plaster_wall.jpg": {
+    "library": "public/tex/hd",
+    "license": "CC0-1.0",
+    "sha256": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be",
+    "source": "https://polyhaven.com/a/painted_plaster_wall",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_diff_2k.jpg"
+  },
+  "photo-id-access-card.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/photo-id-access-card/v1/lod0.glb",
+    "originalHash": "f7a10d13bf315c5f27e7d834d1d2676b1cc743fc83da862d7cdd2ddde1c24741",
+    "sha256": "b63c6b08860b00b7e89bc9f39bb8c72de33772f3e6edca9486dd655afb3fb706",
+    "source": "https://tevy.dev/models/photo-id-access-card",
+    "triangles": 404
+  },
+  "wooden-venetian-blind.glb": {
+    "library": "public/court",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-venetian-blind/v1/lod0.glb",
+    "originalHash": "673349da56f9d655a4bcf7dc8cc69fbf6a0b9d3abe0e633c0727bbefc8578867",
+    "sha256": "76f81a105d3e1cd2d681f7f2fadcfa8733dc356ae0e25ff2045581d94c0f5d9e",
+    "source": "https://tevy.dev/models/wooden-venetian-blind",
+    "triangles": 3976
+  }
+}

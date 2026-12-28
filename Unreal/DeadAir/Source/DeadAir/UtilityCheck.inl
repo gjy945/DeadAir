@@ -214,6 +214,6 @@ bool ADADesk::CheckUtility(bool Transfer) {
           TEXT("contact shoe feeds the right office"));
     Check(!Caught(),TEXT("live rail traversal"));
     Touch(PhoneId);
-    Check(Utility.Done && Screen==Page::End,TEXT("working receiver"));
+    Check(Utility.Done && Screen==Page::Play,TEXT("working receiver"));
     return Valid;
 }

@@ -529,3 +529,10 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 
 - [原件清单和校验值](Unreal/DeadAir/Scans/Utility/sources.json)记录了下载地址、解码后的模型和纹理。Tevy 模型均为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，使用最高细节版本。分离[炼油装置](https://tevy.dev/models/refinery-unit)和[储气罐](https://tevy.dev/models/gas-tanks)的换热器、泵列、输送管架、风冷器和分离塔。沿用[叉车](https://tevy.dev/models/forklift)、[排汽管](https://tevy.dev/models/steam-stack)、[带板脚手架](https://tevy.dev/models/scaffolding-boarded-lift)、[落地支架](https://tevy.dev/models/scaffolding-ground-bay)、[带盖推车](https://tevy.dev/models/cash-cart)。
 - 墙面和钢构使用 Poly Haven 的 [Concrete Wall 006](https://polyhaven.com/a/concrete_wall_006) 与 [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02)，CC0 1.0。两套均保留 2K 原始颜色、法线与 ARM 贴图。移动检修车使用同一来源的[工业货车](https://polyhaven.com/a/industrial_storage_cart)，加装挡板和制动杆。
+
+## UE5 · Level 4 废弃办公室
+
+- 沿用[原版考据和作者信息](docs/夜班录像.md#level-4--废弃办公室)。黑窗、亮窗与钝人取材自 [Level 4](https://backrooms-wiki-cn.wikidot.com/level-4)。登记底片与暗房、录音和登机的串联为本作设计。
+- Tevy 的 [百叶窗](https://tevy.dev/models/wooden-venetian-blind)、[柜台](https://tevy.dev/models/bank-teller-counter)、[麦克风](https://tevy.dev/models/microphone-set)、[浅盘](https://tevy.dev/models/paint-tray)、[相机](https://tevy.dev/models/digital-camera)、[三脚架](https://tevy.dev/models/camera-tripod)、[证件卡](https://tevy.dev/models/photo-id-access-card)、[衣钩](https://tevy.dev/models/oak-coat-hook-rail)、[长凳](https://tevy.dev/models/locker-room-coat-rail-bench)和[行李牵引车](https://tevy.dev/models/baggage-tractor)均按 CC0 1.0 使用。使用 LOD 0 并解码网格和纹理，百叶窗、浅盘、三脚架、牵引车与原版素材库共用原件。办公桌椅、售货机、电话与录音设备复用上文所列素材。
+- 地毯和漆墙取自 Poly Haven 的 [Dirty Carpet](https://polyhaven.com/a/dirty_carpet) 与 [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall)，CC0 1.0。保留 2K 颜色、法线和 ARM。[来源及校验值](Unreal/DeadAir/Scans/Office/sources.json)。
+- 钝人采用上文 DJMaesen 的 [Ghoul](https://sketchfab.com/3d-models/f37f43b23fd541df8a2926571acfce70)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留原蒙皮与纹理，提取待机、行走及奔跑循环，消除源动画前移，重设尺寸与材质响应。底乐沿用本地已授权的 [Overture](https://opengameart.org/content/horror-music)（CC0），追击使用原版钝人录音，脚步、呼吸、碎玻璃及磁带等来自上文录音库。

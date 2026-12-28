@@ -25,6 +25,7 @@ import ward_map
 import city_map
 import culvert_map
 import utility_map
+import office_map
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -82,7 +83,7 @@ def material(name, obj):
 
     def sample(channel,y):
         base_path=project/"Scans"/obj["scan"] if "scan" in obj else project.parents[1]/"public/tex"/obj.get("directory","trim")
-        tex=load(base_path/obj["maps"][channel],folder+"/"+name,u.Texture2D)
+        tex=load(base_path/obj["maps"][channel],folder+"/"+obj.get("textureGroup",name),u.Texture2D)
         normal=channel in ("normalgl","normal")
         color=channel in ("color","diffuse")
         tex.set_editor_property("srgb",color)
@@ -182,7 +183,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -198,10 +199,10 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
 instances={}
 def box(key,pos,size,tag=None,yaw=0,pitch=0):
     mat=mats[key]
-    if key in ("Linoleum","WainscotTile","Chalk","Acoustic","Brine","Tread","Flake","Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble","Sidewalk","WetArc","DrainStone","BlackSilt","Limewash","Oxide"):
+    if key in ("Linoleum","WainscotTile","Chalk","Acoustic","Brine","Tread","Flake","Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble","Sidewalk","WetArc","DrainStone","BlackSilt","Limewash","Oxide","CarbonPile","SmokePaint"):
         w,d,h=size
         a,b=(w,d) if h<=min(w,d) else (max(w,d),h)
-        repeat={"Linoleum":307,"WainscotTile":258,"Chalk":377,"Acoustic":496,"Brine":316,"Flake":237,"Tread":276,"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210,"Sidewalk":260,"WetArc":200,"DrainStone":200,"BlackSilt":200,"Limewash":280,"Oxide":180}[key]
+        repeat={"Linoleum":307,"WainscotTile":258,"Chalk":377,"Acoustic":496,"Brine":316,"Flake":237,"Tread":276,"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210,"Sidewalk":260,"WetArc":200,"DrainStone":200,"BlackSilt":200,"Limewash":280,"Oxide":180,"CarbonPile":319,"SmokePaint":307}[key]
         label=f"MI_{key}_{round(a)}_{round(b)}"
         if label not in instances:
             folder="/Game/Imported/Surfaces"
@@ -442,7 +443,7 @@ for kind,category in [(k,"Props") for k in models]+[(k,"Kit") for k in kit]+[(k,
         if "/Materials/" in path:
             surfaces.grade_source(library.load_asset(path),kind)
 for key,mesh in cast.items():
-    if key in ("Hound","Wire","Keeper","Clump"):surfaces.skin(mesh,key)
+    if key in ("Hound","Wire","Keeper","Clump","Duller"):surfaces.skin(mesh,key)
 master=surfaces.industrial_master(models["Barrel"].get_material(0),dirt)
 for key in ("Barrel","ToolCart","CabinetSwitch","RelayBox","Rack","Trolley","Toolbox","Generator","Compressor","Waste","Desk"):
     surfaces.industrial(models[key],key,master)
@@ -611,6 +612,10 @@ mist=culvert_map.condensate(surfaces,leak=True)
 maps["L002"]=lambda:utility_map.assemble(spawn,body,box,
     {**models,**kit,**home,**plant,**extras,**field,**town,**tide,**ward,**drain_kit,**utility},
     cube,mats,street_paint,ward_lamps,bay_light,spill,mist,motor["ScreenGlass"].get_material(0),editor.get_editor_world())
+office,silver,prints=office_map.assets(load,manifest["office"],transfer,library,meshes,surfaces,dirt)
+maps["L004"]=lambda:office_map.assemble(spawn,body,box,
+    {**models,**kit,**home,**plant,**extras,**field,**town,**ward,**city,**office},
+    cube,street_paint,ward_lamps,bay_light,glass_walk,silver,prints,city_sky,spill)
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -636,6 +641,12 @@ for code,author in maps.items():
         fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
         fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.46,.52,.57,1))
         fog.set_editor_property("fog_max_opacity",.80)
+    if code=="L004":
+        settings=volume.get_editor_property("settings")
+        settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.59,.68,.74,1))
+        volume.set_editor_property("settings",settings)
+        fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
+        fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.089,.118,.131,1))
     if code=="L002":
         fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
         fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.025,.032,.038,1.))

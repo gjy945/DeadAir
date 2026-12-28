@@ -145,7 +145,7 @@ def grade_source(inst,kind):
     if not isinstance(inst,u.MaterialInstanceConstant): return
     tex=E.get_material_instance_texture_parameter_value(inst,"BaseColorTexture")
     if not tex or not tex.get_path_name().startswith("/Game/Imported/"): return
-    creature=kind in ("Wire","Keeper","Clump","Understudy","Spectator","Whisker")
+    creature=kind in ("Wire","Keeper","Clump","Understudy","Spectator","Whisker","Duller")
     tex.set_editor_property("adjust_saturation",.48 if kind=="Inspection" else .72 if not creature else .67)
     tex.set_editor_property("adjust_brightness",.84 if not creature else (.94 if kind=="Wire" else .69))
     L.save_loaded_asset(tex)
@@ -199,7 +199,7 @@ def skin(mesh,kind):
     ao=n("Constant",-730,410,r=.94) if hound or kind=="Clump" else wire(mask,n("LinearInterpolate",-730,410,const_a=.31,const_b=1.),"Alpha","R")
     output(ao,P.MP_AMBIENT_OCCLUSION)
     gloss=wire(mask,n("LinearInterpolate",-694,627,const_a=.55 if wire_skin else .35 if kind=="Clump" else .40 if hound else .45,
-                      const_b=.79 if wire_skin else .66 if kind=="Clump" else .75 if hound else .78),"Alpha","G" if wire_skin or hound or kind=="Clump" else "R")
+                      const_b=.79 if wire_skin else .66 if kind=="Clump" else .75 if hound else .78),"Alpha","G" if wire_skin or kind=="Duller" or hound or kind=="Clump" else "R")
     output(gloss,P.MP_ROUGHNESS)
     output(n("Constant",-531,115,r=.23 if wire_skin else .28),P.MP_SPECULAR)
     body.set_editor_property("material_interface",save(m))
@@ -367,6 +367,7 @@ def deck_surface(dirt,street=False):
 
 def windscreen(dirt):
     m,n=graph("M_Laminated")
+    E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     m.set_editor_property("blend_mode",u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("two_sided",True)
     m.set_editor_property("translucency_lighting_mode",u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)

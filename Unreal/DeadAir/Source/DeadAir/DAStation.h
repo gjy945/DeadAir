@@ -19,6 +19,7 @@
 #include "CityRoute.h"
 #include "CulvertRoute.h"
 #include "UtilityRoute.h"
+#include "OfficeRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -137,6 +138,7 @@ public:
     void QueueRideSample(int32 Count,bool Done);
     void QueueCartSample(int32 Count,bool Done);
 #endif
+    const TCHAR* OfficePrompt(const AActor* Focus) const;
     const TCHAR* UtilityPrompt(const AActor* Focus) const;
     const TCHAR* DrainPrompt(const AActor* Focus) const;
     const TCHAR* CityPrompt(const AActor* Focus) const;
@@ -166,6 +168,7 @@ private:
     bool CheckTide(bool Transfer);
     bool CheckWard(bool Transfer);
     bool CheckCity(bool Transfer);
+    bool CheckOffice(bool Transfer);
     bool CheckUtility(bool Transfer);
     bool CheckDrain(bool Transfer);
     void FollowTrolley();
@@ -196,6 +199,23 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartOffice();
+    void PoseOffice();
+    void ExposeOffice();
+    void TickOffice(float Dt);
+    void ResetOffice();
+    void UseOffice(AActor* Target);
+    DAOffice::Action LabAction(const AActor* Target) const;
+    DAOffice::Operator LabPosition() const;
+    AActor* LabPart(FName Name) const {return LabPieces.FindRef(Name).Actor.Get();}
+    TMap<FName,FMovingPart> LabPieces;
+    TMap<FName,DAOffice::Action> LabInputs;
+    DAOffice::Route Lab;
+    bool InOffice=false;
+    int BeamPane=-1;
+    double BeamTime=0.,NextPhone=0.;
+    UPROPERTY() TObjectPtr<class USceneCaptureComponent2D> PlateCamera;
+    UPROPERTY() TObjectPtr<class UTextureRenderTarget2D> Negative;
     void StartDrain();
     void TickDrain(float Dt);
     void ResetDrain();

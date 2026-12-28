@@ -31,6 +31,7 @@ public:
     ADAPursuer();
     bool Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre=false,bool Stair=false,int32 Dispatch=-1);
     bool StartCulvert(APawn* Player);
+    bool StartOffice(APawn* Player);
     bool StartUtility(APawn* Player,bool RelayHall);
     bool HoldingGaze() const {return Regard.Quiet>0.;}
     bool StartGuide(APawn* Player,FVector At);
@@ -76,6 +77,7 @@ private:
     float CollisionRadius=0;
     bool LoadCast(APawn* Player);
     bool StartCircuit(APawn* Player,int32 Dispatch);
+    bool bDuller=false,BackTurned=false;
     bool GuideOnly=false,bCulvert=false,bUtility=false,bGallery=false;
     DAUtility::Regard Regard;
     FVector LastFeet=FVector::ZeroVector;

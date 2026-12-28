@@ -85,6 +85,8 @@ def character(source, name, height, public, out):
     if source=="limbs":
         assert len(bones)==100 and len(parts)==1
         assert [bones[i].name for i in (35,53,74)]==["Head_30","Hand.R_69","Hand.L_90"]
+    elif source=="duller":
+        assert len(bones)==69 and len(parts)==1 and bones[63].name=="head_062"
     elif source=="rat":
         assert len(bones)==54 and len(parts)==1 and bones[38].name=="Head_031"
         assert [bones[i].name for i in (7,12,17,22)]==["FrontUpLeg.R_06","BackUpLeg.R_09","FrontUpLeg.L_013","BackUpLeg.L_017"]
@@ -173,6 +175,22 @@ def character(source, name, height, public, out):
             t=(frame-first)/(last-first)
             if source=="limbs":
                 pose=ward.perform(rest,t,take,sample)
+            elif source=="duller":
+                # The source take contains a jump, fall and recovery as well
+                # as two translating gait cycles. Keep the sway; the swept
+                # capsule supplies the forward travel, never the hip track.
+                start,span=((12,48),(703,24),(550,14))[take]
+                pose=sample(start+span*t)
+                if take:
+                    travel=pose[1][0].y
+                    for point,_ in pose:point.y-=travel
+                if t>.87:
+                    initial=sample(start)
+                    if take:
+                        travel=initial[1][0].y
+                        for point,_ in initial:point.y-=travel
+                    w=(t-.87)/.13
+                    pose=[(p.lerp(a,w),q.slerp(b,w)) for (p,q),(a,b) in zip(pose,initial)]
             elif source=="rat":
                 pose=culvert.scurry(rest,t,take,sample)
             elif source=="stage":
@@ -238,4 +256,4 @@ def character(source, name, height, public, out):
 def prepare_cast(public,out):
     return {name:character(source,name,height,public,out)
             for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09),("grin","Passenger",2.39),
-                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16),("rat","Whisker",.225))}
+                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16),("rat","Whisker",.225),("duller","Duller",1.93))}

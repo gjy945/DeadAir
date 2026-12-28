@@ -1,4 +1,5 @@
 #include "DAPursuer.h"
+#include "OfficeRoute.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
 #include "Components/AudioComponent.h"
@@ -38,17 +39,17 @@ bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,boo
 }
 
 bool ADAPursuer::LoadCast(APawn* Player) {
-    const FString Id=bUtility?TEXT("Passenger"):bClump?TEXT("Clump"):bTheatre?TEXT("Understudy"):bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire");
+    const FString Id=bDuller?TEXT("Duller"):bUtility?TEXT("Passenger"):bClump?TEXT("Clump"):bTheatre?TEXT("Understudy"):bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire");
     const FString Base=FString::Printf(TEXT("/Game/Imported/Creatures/%s/%s/SkeletalMeshes/%s"),*Id,*Id,*Id);
     auto* Skin=LoadObject<USkeletalMesh>(nullptr,*(Base+TEXT(".")+Id));
     Motion=LoadObject<UAnimSequence>(nullptr,*(Base+TEXT("_Anim.")+Id+TEXT("_Anim")));
     auto Sound=[](const TCHAR* Cue) {
         return LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue));
     };
-    Scream=Sound(bUtility?TEXT("PassengerCry"):bClump?TEXT("ClumpCry"):bTheatre?TEXT("Call"):bHound?TEXT("HoundBark"):bKeeper?TEXT("Alarm"):TEXT("Shriek"));
-    Growl=Sound(bUtility?TEXT("PassengerClose"):bClump?TEXT("ClumpThroat"):bTheatre?TEXT("Lament"):bHound?TEXT("HoundSnarl"):bKeeper?TEXT("Stalker"):TEXT("Rattle"));
+    Scream=Sound(bDuller?TEXT("DullerCry"):bUtility?TEXT("PassengerCry"):bClump?TEXT("ClumpCry"):bTheatre?TEXT("Call"):bHound?TEXT("HoundBark"):bKeeper?TEXT("Alarm"):TEXT("Shriek"));
+    Growl=Sound(bDuller?TEXT("DullerBreath"):bUtility?TEXT("PassengerClose"):bClump?TEXT("ClumpThroat"):bTheatre?TEXT("Lament"):bHound?TEXT("HoundSnarl"):bKeeper?TEXT("Stalker"):TEXT("Rattle"));
     Weight=Sound(bClump?TEXT("ClumpHit"):TEXT("Stride"));
-    Foot=Sound(bUtility?TEXT("Boots"):bClump?TEXT("ClumpPalm"):bTheatre?TEXT("Boots"):bHound?TEXT("Paws"):bKeeper?TEXT("Stride"):TEXT("Crack"));
+    Foot=Sound((bDuller || bUtility)?TEXT("Boots"):bClump?TEXT("ClumpPalm"):bTheatre?TEXT("Boots"):bHound?TEXT("Paws"):bKeeper?TEXT("Stride"):TEXT("Crack"));
     if (!Skin || !Motion || Motion->GetSkeleton()!=Skin->GetSkeleton() ||
         !Scream || !Growl || !Weight || !Foot || !Player) return false;
     Body->SetSkinnedAssetAndUpdate(Skin);
@@ -69,6 +70,20 @@ bool ADAPursuer::LoadCast(APawn* Player) {
             if (Pose.ContainsNaN()) return false;
         }
     }
+    return true;
+}
+
+bool ADAPursuer::StartOffice(APawn* Player) {
+    Subject=Player;
+    bDuller=true;
+    CollisionRadius=43.f;
+    if (!LoadCast(Player) || !StartCircuit(Player,-1))return false;
+    for (int I=0;I<4;++I) {
+        const FVector At(DAOffice::PortX(I)+105.,DAOffice::PortY(I),140);
+        Route.Changing(FBox(At-FVector(260,90,165),At+FVector(260,90,165)));
+    }
+    Route.Changing(FBox(FVector(3740,-2010,-23),FVector(3900,-1110,339)));
+    Route.Changing(FBox(FVector(4900,-361,-31),FVector(5060,361,355)));
     return true;
 }
 
@@ -120,7 +135,11 @@ void ADAPursuer::GuideTo(FVector At,float Dt,bool Waiting,bool Sniffing) {
 bool ADAPursuer::StartCircuit(APawn* Player,int32 Dispatch) {
     const auto& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
     const double Side=Dispatch==1?1.:-1.;
-    Circuit=bUtility?
+    Circuit=bDuller?
+        TArray<FVector>{{3720,0,0},{2940,0,0},{2960,275,0},{2200,939,0},{1360,1515,0},
+                        {219,1351,0},{315,-1150,0},{1252,-1510,0},{2230,-937,0},
+                        {2820,-277,0},{4080,0,0},{4550,277,0}}:
+        bUtility?
         (bGallery?TArray<FVector>{{11600,2000,0},{9870,2000,0},{14540,2010,0},{12510,1950,0}}:
          TArray<FVector>{{3990,440,DAUtility::Height(3990)},{2760,417,DAUtility::Height(2760)},
                         {5590,440,0},{6640,435,0},{3450,452,DAUtility::Height(3450)}}):
@@ -186,8 +205,8 @@ void ADAPursuer::Voice(USoundBase* Sound,float Height,float Volume,float Pitch) 
 void ADAPursuer::Animate(float Dt,float Distance) {
     Breath=FMath::Fmod(Breath+Dt/3.f,1.f);
     const float Previous=Phase;
-    const float Pace=bClump?108.f:bHound?98.f:bKeeper?167.f:154.f;
-    const float Rush=bClump?188.f:bHound?175.f:bKeeper?297.f:268.f;
+    const float Pace=bDuller?170.f:bClump?108.f:bHound?98.f:bKeeper?167.f:154.f;
+    const float Rush=bDuller?356.f:bClump?188.f:bHound?175.f:bKeeper?297.f:268.f;
     const float Amount=Dt>0 ? Distance/Dt : 0;
     MoveWeight=FMath::FInterpTo(MoveWeight,Amount>3?1.f:0.f,Dt,14);
     RunWeight=FMath::FInterpTo(RunWeight,FMath::SmoothStep(195.f,395.f,Amount),Dt,10);
@@ -226,10 +245,10 @@ bool ADAPursuer::Sees(const FPrey& Visitor) const {
     if (GuideOnly || (bKeeper && Visitor.InAmber)) return false;
     const FVector Here=GetActorLocation();
     const FVector Offset=Visitor.Feet-Here;
-    const double Range=bUtility?(Visitor.Lamp?2980.:1670.):bClump?(Visitor.Lamp?2110.:1500.):bTheatre ? (Visitor.Lamp?2150:853) : bStreet ? (Visitor.Dark && !Visitor.Lamp?920:2670) : bHound ? 2050 : bKeeper ? (Visitor.Dark?2580:1320) : 1710;
+    const double Range=bDuller?(Visitor.Lamp?2350.:1090.):bUtility?(Visitor.Lamp?2980.:1670.):bClump?(Visitor.Lamp?2110.:1500.):bTheatre ? (Visitor.Lamp?2150:853) : bStreet ? (Visitor.Dark && !Visitor.Lamp?920:2670) : bHound ? 2050 : bKeeper ? (Visitor.Dark?2580:1320) : 1710;
     if (Offset.SizeSquared()>Range*Range ||
         FVector::DotProduct(Offset.GetSafeNormal2D(),GetActorForwardVector())<(bKeeper?.54:.44)) return false;
-    const FVector Eye=Here+FVector(0,0,bClump?94:bHound?52:bTheatre?167:bKeeper?177:186);
+    const FVector Eye=Here+FVector(0,0,bClump?94:bHound?52:bDuller?165:bTheatre?167:bKeeper?177:186);
     return Visible(Eye,Visitor.Eyes) || Visible(Eye,FMath::Lerp(Visitor.Feet,Visitor.Eyes,.69));
 }
 
@@ -277,7 +296,7 @@ bool ADAPursuer::Walk(float Dt) {
         Replan=.13f;
         if (!Route.Path(Here,Goal,Waypoints)) {Waypoints.Reset();return true;}
     }
-    const float Target=Flight>0?382.f:Pursuing()?(bClump?492.f:bTheatre?395.f:bHound?506.f:bKeeper?498.f:478.f):Mode==ETrack::Listen?262.f:148.f;
+    const float Target=Flight>0?382.f:Pursuing()?(bDuller?(BackTurned?568.f:226.f):bClump?492.f:bTheatre?395.f:bHound?506.f:bKeeper?498.f:478.f):Mode==ETrack::Listen?262.f:148.f;
     Speed=FMath::FInterpConstantTo(Speed,Target,Dt,1330.f);
     double Left=Speed*Dt;
     while (Left>.001 && Waypoints.IsValidIndex(Next)) {
@@ -393,6 +412,10 @@ bool ADAPursuer::Advance(float Dt,const FPrey& Visitor) {
     const FVector Before=GetActorLocation();
     const bool Protected=bKeeper && Visitor.InAmber;
     bool Seen=Sees(Visitor);
+    // A duller can charge only while it still sees an unguarded back.
+    // Once screened by a wall it walks to the last sighting at stalking speed.
+    if (bDuller) BackTurned=DAOffice::Unwatched(
+        FVector::DotProduct(Visitor.Look.GetSafeNormal2D(),(Before-Visitor.Feet).GetSafeNormal2D()),Seen);
     if (bUtility && FaceOrDistract(Dt,Visitor,Seen)) return false;
     if (Protected && (Pursuing() || Mode==ETrack::Listen || Mode==ETrack::Search ||
         (Mode==ETrack::Patrol && FVector::Dist2D(Before,Visitor.Feet)<340))) Depart();
@@ -438,7 +461,7 @@ bool ADAPursuer::Advance(float Dt,const FPrey& Visitor) {
 void ADAPursuer::Portrait(FVector At,FRotator Facing) {
     if (bUtility) {LastFeet=FVector::ZeroVector;Regard={};}
     SetActorLocationAndRotation(At,Facing);
-    if (bTheatre) Animate(.135f,49);
+    if (bTheatre || bDuller) Animate(.135f,49);
     else Animate(.55f,0);
     // Frozen review cameras do not tick the patrol after placing the actor.
     Body->RefreshBoneTransforms();

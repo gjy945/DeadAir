@@ -237,7 +237,7 @@ void ADADesk::UseUtility(AActor* Target) {
         BaySound(Utility.Open[Key==Act::RightDoor]?TEXT("OpenLatch"):TEXT("ShutLatch"),At);
         for (auto* Smile:{Hunter.Get(),SecondSmile.Get()}) if (Smile) Smile->Reconsider();
         break;
-    case Reply::Finish:BaySound(TEXT("Relay"),At);Show(Page::End);break;
+    case Reply::Finish:BaySound(TEXT("Relay"),At);TravelTo(TEXT("/Game/Generated/L004"));break;
     }
     PoseUtility();
 }
