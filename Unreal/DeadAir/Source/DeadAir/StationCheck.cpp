@@ -16,6 +16,7 @@
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/TextureCube.h"
 #include "GameFramework/PlayerStart.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
@@ -23,7 +24,7 @@
 namespace {
 // Probe the actual cooked collision bodies from PlayerStart, including the
 // inclined landing. Keep separate heights under and on top of the catwalk.
-TArray<FVector> ReachableFloor(UWorld* World,APawn* Pawn,bool LowerOnly=false) {
+TArray<FVector> ReachableFloor(UWorld* World,APawn* Pawn,bool LowerOnly=false,bool Steps=false) {
     TArray<FVector> Queue;
     if (!Pawn) return Queue;
     const FCollisionQueryParams Walk(NAME_None,false,Pawn);
@@ -41,8 +42,13 @@ TArray<FVector> ReachableFloor(UWorld* World,APawn* Pawn,bool LowerOnly=false) {
         const bool Duck=LowerOnly && Feet.X>2290 && Feet.X<3200 && Feet.Y>2820 && Feet.Y<3350;
         const FCollisionShape Capsule=FCollisionShape::MakeCapsule(33.f,Duck?50.f:90.f);
         const FVector Lift(0,0,Duck?53:93);
-        if (World->SweepTestByChannel(Previous+Lift,Feet+Lift,FQuat::Identity,ECC_Pawn,Capsule,Walk)
-            || World->OverlapBlockingTestByChannel(Feet+Lift,FQuat::Identity,ECC_Pawn,Capsule,Walk)) return;
+        auto Clear=[&](FVector Raise) {
+            return !World->SweepTestByChannel(Previous+Raise,Feet+Raise,FQuat::Identity,ECC_Pawn,Capsule,Walk)
+                && !World->OverlapBlockingTestByChannel(Feet+Raise,FQuat::Identity,ECC_Pawn,Capsule,Walk);
+        };
+        // One 20 cm riser can be under the front of the capsule before
+        // its centre passes the tread. Keep the full head clearance test.
+        if (!Clear(Lift) && !(Steps && Clear(Lift+FVector(0,0,21)))) return;
         Visited.Add(Key);
         Queue.Add(Feet);
     };
@@ -156,10 +162,13 @@ void ADADesk::CheckTransfer() {
         Valid&=Agent->Carrying() && !Agent->Equipped() && Screen==Page::Play;
         Valid&=Motorway->Exercise() && Agent->Lit() && Agent->Equipped();
         Use(Motorway->Phones[Motorway->Car.Station].Get());
-        Valid&=Motorway->Car.Finished && Screen==Page::End;
+        Valid&=Motorway->Car.Finished;
+    } else if (Agent && InStreet) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckStreet(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || Motorway) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InStreet) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -234,9 +243,209 @@ bool ADADesk::CheckRoad() {
         Valid&=Agent->Aim()==Chosen;
         if (I==2) {
             Press(Binding(TEXT("Use")));
-            Valid&=Car.Finished && Screen==Page::End;
+            Valid&=Car.Finished;
         }
     }
+    return Valid;
+}
+
+bool ADADesk::CheckStreet(bool Transfer) {
+    using D=DASuburb::Device;
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    auto* World=GetWorld();
+    if (!Agent || !Hunter || !Hunter->Ready() || !RoomTone || RoomTone->IsOneShot() ||
+        !StreetGate.IsValid() || !StreetShutter.IsValid() || !PressurePad.IsValid ||
+        !CheckLook(World,DAFilm::Slot::Night)) return false;
+    bool Valid=true;
+    auto Require=[&](bool Result,const TCHAR* What) {
+        if (!Result) UE_LOG(LogTemp,Error,TEXT("StreetCheck failure: %s"),What);
+        Valid&=Result;
+    };
+    Require(Diffusers[0].IsValid() && Diffusers[1].IsValid(),TEXT("both streetlight emitters"));
+    Require(StreetDoors.Num()==6 && Puddles.Num()==5,TEXT("house and water count"));
+    for (const auto& Pair:BayClips) Require(IsValid(Pair.Value),*Pair.Key.ToString());
+    for (FName Light:{TEXT("DropWest"),TEXT("DropEast"),TEXT("TunerWest"),TEXT("TunerEast"),
+            TEXT("TapeGlowWest"),TEXT("TapeGlowEast"),TEXT("GarageTorch"),TEXT("GarageInside"),TEXT("ReceiverGlow")})
+        Require(StreetLights.FindRef(Light).IsValid(),*Light.ToString());
+    const FVector Start=Agent->GetActorLocation();
+    auto Floors=[&](){
+        Agent->SetActorLocation(Start);
+        return ReachableFloor(World,Agent,false,true);
+    };
+    auto Area=Floors();
+    auto Beyond=[&](){
+        return Area.ContainsByPredicate([](FVector P){return P.X>7660 && FMath::Abs(P.Y)<202;});
+    };
+    auto OnPlate=[&](){
+        return Area.ContainsByPredicate([&](FVector P){return PressurePad.IsInsideXY(P) && FMath::Abs(P.Z-PressurePad.Max.Z)<4;});
+    };
+    auto Inside=[&](double X,double Y,double Z){
+        return Area.ContainsByPredicate([&](FVector P){return FMath::Abs(P.X-X)<450 && FMath::Abs(P.Y-Y)<304 && FMath::Abs(P.Z-Z)<10;});
+    };
+    auto LogFloor=[&](const TCHAR* Stage){
+        FBox Box(ForceInit);
+        for (auto P:Area) Box+=P;
+        UE_LOG(LogTemp,Display,TEXT("StreetCheck %s floor=%d bounds=%s to %s west=%d east=%d loft=%d garage=%d field=%d"),
+            Stage,Area.Num(),*Box.Min.ToString(),*Box.Max.ToString(),Inside(2080,-1640,40),Inside(5080,-1640,40),Inside(3580,1690,320),OnPlate(),Beyond());
+    };
+    LogFloor(TEXT("closed"));
+    Require(!Area.IsEmpty() && !OnPlate() && !Beyond() && !Inside(2080,-1640,40) && !Inside(5080,-1640,40) &&
+            !Inside(3580,1690,40),TEXT("closed rooms and barriers"));
+    auto PressAt=[&](AActor* Target){
+        FVector Stand;
+        FRotator Aim;
+        if (!Target || !CanReach(World,Target,Agent,Area,&Stand,&Aim)) return false;
+        Agent->SetActorLocation(Stand);
+        Agent->Eye->SetWorldRotation(Aim);
+        if (Agent->Aim()!=Target) return false;
+        Press(Binding(TEXT("Use")));
+        Agent->Eye->SetWorldRotation(Aim+FRotator(0,145,0));
+        return true;
+    };
+    for (const auto& Door:StreetDoors) {
+        const bool Hit=PressAt(Door.Body.Get());
+        TickStreet(.55f);
+        const bool Open=Hit && FMath::Abs(Door.Angle)>95;
+        if (!Open) UE_LOG(LogTemp,Warning,TEXT("StreetCheck door %s hit=%d angle=%.1f"),*Door.Body->Tags[0].ToString(),Hit,Door.Angle);
+        Require(Open,TEXT("tap and turn away"));
+    }
+    Area=Floors();
+    LogFloor(TEXT("open"));
+    // The 25 cm collision flood cannot follow a 26 cm stair pitch at
+    // every grid offset. Connect the two floors by actually walking up.
+    const FVector FirstStep(3807,2031,133);
+    const bool Approach=Area.ContainsByPredicate([&](const FVector& Feet) {
+        const FVector Stand=Feet+FVector(0,0,93);
+        return FVector::DistSquared(Stand,FirstStep)<30*30 &&
+            !World->SweepTestByChannel(Stand,FirstStep,FQuat::Identity,ECC_Pawn,
+                FCollisionShape::MakeCapsule(33,90),FCollisionQueryParams(NAME_None,false,Agent));
+    });
+    Require(Approach,TEXT("stair approach reachable from street"));
+    if (Approach) {
+        auto* Movement=Agent->GetCharacterMovement();
+        Agent->SetActorLocation(FirstStep);
+        Movement->StopMovementImmediately();
+        Movement->SetMovementMode(MOVE_Walking);
+        auto Walk=[&](double Sign,double To) {
+            for (int Frame=0;Frame<165 && (To-Agent->GetActorLocation().X)*Sign>0;++Frame) {
+                Agent->AddMovementInput(FVector::ForwardVector,Sign,true);
+                Movement->TickComponent(1.f/60,LEVELTICK_All,&Movement->PrimaryComponentTick);
+            }
+            Movement->StopMovementImmediately();
+            return Agent->GetActorLocation();
+        };
+        const FVector Landing=Walk(-1.,3310);
+        Require(Landing.X<3350 && Landing.Z>408,TEXT("climb without jumping"));
+        if (Landing.Z>408) Area.Append(ReachableFloor(World,Agent,false,true));
+        const FVector Bottom=Walk(1.,3800);
+        Require(Bottom.X>3770 && Bottom.Z<147,TEXT("walk back down"));
+        UE_LOG(LogTemp,Display,TEXT("StreetCheck landing=%s return=%s"),*Landing.ToString(),*Bottom.ToString());
+    }
+    LogFloor(TEXT("stairs"));
+    for (const auto& Door:StreetDoors) {
+        const FVector Threshold=Door.Body->GetActorLocation()+Door.Shut.Vector()*45;
+        const FVector Offset=Door.Shut.RotateVector(FVector::RightVector)*95;
+        const FVector Chest=Threshold+FVector(0,0,95);
+        Require(!World->SweepTestByChannel(Chest+Offset,Chest-Offset,FQuat::Identity,ECC_Pawn,
+            FCollisionShape::MakeCapsule(33,90),FCollisionQueryParams(NAME_None,false,Agent)),*Door.Body->Tags[0].ToString());
+    }
+    if (StreetDoors.Num()==6) {
+        auto& Door=StreetDoors[0];
+        const FVector Center=Door.Body->GetActorLocation()+Door.Shut.Vector()*47;
+        const FVector Forward=Door.Shut.RotateVector(FVector::RightVector);
+        const FVector Away(0,0,5000);
+        Door.Goal=0;
+        Door.Swing(.65f,Center+FVector(0,0,90),Away);
+        Require(FMath::Abs(Door.Angle)>30,TEXT("door cannot close on a player"));
+        Door.Swing(.65f,Center+Forward*165,Away);
+        Require(Door.Angle==0,TEXT("door closes after threshold clears"));
+        Door.Goal=-98;
+        Door.Swing(.65f,Center+Forward*165,Away);
+        Require(Door.Angle==-98,TEXT("door can be reopened"));
+    }
+    Require(Inside(2080,-1640,40) && Inside(5080,-1640,40) && Inside(3580,1690,320),TEXT("stairs and both homes"));
+    TMap<D,AActor*> Devices;
+    int Bells=0;
+    for(TActorIterator<AActor> It(World);It;++It) {
+        const D Id=StreetDevice(*It);
+        if (Id==D::None && (Transfer || !It->ActorHasTag(TEXT("Torch")))) continue;
+        const bool Reach=CanReach(World,*It,Agent,Area);
+        Require(Reach,*It->Tags[0].ToString());
+        if (Id==D::Bell) ++Bells;
+        if (Id!=D::None) Devices.Add(Id,*It);
+    }
+    Require(Devices.Num()==9 && Bells==2,TEXT("receiver, decks, bells, phone, fuse and winch"));
+    if (!Transfer) {
+        Require(StreetSplash({1788,84,92},true) && !StreetSplash({2300,84,92},true),TEXT("puddle footprint"));
+        Require(Hunter->Exercise(),TEXT("street patrol"));
+    }
+    if (!Valid) return false;
+    Street.First=Transfer?1:0;
+    auto Operate=[&](D Id){Require(PressAt(Devices.FindRef(Id)),TEXT("use traced device"));};
+    const FVector Viewpoint(3584,1381,413);
+    const bool WindowSpot=Area.ContainsByPredicate([&](const FVector& Feet) {
+        const FVector Stand=Feet+FVector(0,0,93);
+        return FVector::DistSquared(Stand,Viewpoint)<26*26 &&
+            !World->SweepTestByChannel(Stand,Viewpoint,FQuat::Identity,ECC_Pawn,
+                FCollisionShape::MakeCapsule(33,90),FCollisionQueryParams(NAME_None,false,Agent));
+    });
+    Require(WindowSpot,TEXT("real standing room at landing window"));
+    Agent->SetActorLocation(Viewpoint);
+    Agent->Eye->SetWorldRotation((Devices.FindRef(D::Monitor)->GetActorLocation()-Agent->Eye->GetComponentLocation()).Rotation());
+    Require(Agent->Aim()==Devices.FindRef(D::Monitor),TEXT("television in reach of observation point"));
+    Press(Binding(TEXT("Use")));
+    Agent->Eye->SetWorldRotation(FRotator(-2,-92.5,0));
+    TickStreet(2.f);
+    Require(Street.Monitor && !Street.Lit(Street.First) && Street.Lit(1-Street.First),TEXT("first power cut"));
+    const auto West=StreetLights.FindRef(TEXT("DropWest"));
+    const auto East=StreetLights.FindRef(TEXT("DropEast"));
+    for (int I=0;I<2;++I) {
+        FLinearColor Emitter;
+        Require(Diffusers[I]->GetVectorParameterValue(FMaterialParameterInfo(TEXT("EmissiveFactor")),Emitter)
+              && (Emitter.R>.1f)==Street.Lit(I),TEXT("diffuser follows light"));
+        const FVector Beam=(I?East:West)->GetComponentLocation()-Agent->Eye->GetComponentLocation();
+        Require((Beam.GetSafeNormal()|Agent->Eye->GetForwardVector())>FMath::Cos(FMath::DegreesToRadians(38.)),
+                TEXT("both lamps in view"));
+    }
+    Require(StreetDark({2310,-191,90})==!Street.Lit(0) && StreetDark({4560,-191,90})==!Street.Lit(1),
+            TEXT("hunter visibility follows alternating pools"));
+    Require(West->IsVisible()==Street.Lit(0) && East->IsVisible()==Street.Lit(1),TEXT("actual lamp states"));
+    Operate(Street.Receiver());
+    for (int I=0;I<100 && Street.Strength()<.77;++I) TickStreet(.05f);
+    Operate(Street.Receiver());
+    Require(Street.Matched,TEXT("signal lock"));
+    Operate(D::Bell);
+    Operate(Street.Recorder());
+    TickStreet(.1f);
+    Require(!Street.Recording && !Street.Saved,TEXT("interrupted recording"));
+    if (Agent->Lit()) Press(Binding(TEXT("Switch")));
+    TickStreet(6.f);
+    Operate(Street.Recorder());
+    for (int I=0;I<41;++I) TickStreet(.1f);
+    Require(Street.Saved,TEXT("quiet recording"));
+    if (!Transfer) Operate(D::Fuse);
+    Operate(D::Winch);
+    Require(Street.Released && Street.Bypassed!=Transfer,TEXT("alarm route"));
+    for (int I=0;I<20;++I) TickStreet(.1f);
+    Area=Floors();
+    LogFloor(TEXT("winch"));
+    Require(!Beyond() && OnPlate(),TEXT("shutter opens, fence still shut"));
+    const FVector* Pad=Area.FindByPredicate([&](FVector P){return PressurePad.IsInsideXY(P) && FMath::Abs(P.Z-PressurePad.Max.Z)<4;});
+    if (!Pad) return false;
+    Agent->SetActorLocation(*Pad+FVector(0,0,140));
+    TickStreet(.1f);
+    Require(!Street.Driven,TEXT("jumping over pad"));
+    Agent->SetActorLocation(*Pad+FVector(0,0,93));
+    TickStreet(.1f);
+    Require(Street.Driven,TEXT("stepping on pad"));
+    for (int I=0;I<23;++I) TickStreet(.1f);
+    Area=Floors();
+    LogFloor(TEXT("fence"));
+    const FVector* Exit=Area.FindByPredicate([](FVector P){return P.X>7660 && FMath::Abs(P.Y)<170;});
+    if (!Exit) return false;
+    Agent->SetActorLocation(*Exit+FVector(0,0,93));
+    TickStreet(.1f);
+    Require(Street.Finished && Screen==Page::End,TEXT("crossing into field"));
     return Valid;
 }
 
@@ -260,6 +469,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InStreet) {
+        const bool Valid=CheckStreet(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L009 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }

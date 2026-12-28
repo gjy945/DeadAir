@@ -14,7 +14,7 @@ bool ADAPursuer::Exercise() {
     };
     auto At=[](FVector Feet){return FPrey{Feet,Feet+FVector(0,0,160)};};
     const FPrey Hidden=At(FVector(10000,10000,0));
-    const FVector Start=bHound ? FVector(1660,2160,0) : bKeeper ? FVector(1760,2060,0) : FVector(930,2640,0);
+    const FVector Start=bStreet ? FVector(2440,0,0) : bHound ? FVector(1660,2160,0) : bKeeper ? FVector(1760,2060,0) : FVector(930,2640,0);
     auto Reset=[&](FVector Position, double Yaw=0) {
         SetActorLocationAndRotation(Position,FRotator(0,Yaw,0));
         Speed=TimeLeft=Replan=0;
@@ -30,7 +30,16 @@ bool ADAPursuer::Exercise() {
     const FPrey Front=At(Start+FVector(450,0,0));
     Require(Sees(Front),TEXT("forward sight"));
     Require(!Sees(At(Start-FVector(290,0,0))),TEXT("rear blind spot"));
-    if (bHound) {
+    if (bStreet) {
+        FPrey Far=At(Start+FVector(1250,0,0));
+        Far.Dark=true;
+        Require(!Sees(Far),TEXT("shadow conceals distant player"));
+        Far.Lamp=true;
+        Require(Sees(Far),TEXT("torch exposes distant player"));
+        Reset({2050,-830,3},-90);
+        Require(!Sees(At({2050,-1490,40})),TEXT("facade occludes street"));
+        Require(!Route.Free({1980,-1040,3},{1980,-1500,40}),TEXT("closed threshold"));
+    } else if (bHound) {
         Reset({2450,2150,0});
         Require(!Sees(At({3020,2150,0})),TEXT("firewall blocks sight"));
         Require(Route.Free({2360,3080,0},{3180,3080,0}),TEXT("low duct fits hound"));

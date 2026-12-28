@@ -21,10 +21,11 @@ ADAPursuer::ADAPursuer() {
     Body->SetBoundsScale(1.45f);
 }
 
-bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power) {
+bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street) {
     Subject=Player;
     bKeeper=Warehouse;
-    bHound=Power;
+    bStreet=Street;
+    bHound=Power || Street;
     CollisionRadius=bHound?58:bKeeper?65:53;
     const FString Id=bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire");
     const FString Base=FString::Printf(TEXT("/Game/Imported/Creatures/%s/%s/SkeletalMeshes/%s"),*Id,*Id,*Id);
@@ -55,7 +56,11 @@ bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power) {
             if (Pose.ContainsNaN()) return false;
         }
     }
-    Circuit=bHound?
+    Circuit=bStreet?
+        TArray<FVector>{{5600,0,0},{2900,-208,0},{1330,-686,3},{1280,-2430,3},
+                        {3020,-2360,3},{3830,-1800,3},{3770,-195,0},{5390,128,0},
+                        {5650,1040,3},{5510,2450,3},{2470,2380,3},{2310,781,3}}:
+        bHound?
         TArray<FVector>{{4370,2440,0},{4540,2680,0},{4500,1060,0},{4700,631,50},
                         {3670,631,310},{2200,631,282},{1160,690,0},{1230,2040,0},
                         {2210,2910,0},{3100,3050,0},{4520,2980,0}}:
@@ -125,7 +130,7 @@ bool ADAPursuer::Sees(const FPrey& Visitor) const {
     if (bKeeper && Visitor.InAmber) return false;
     const FVector Here=GetActorLocation();
     const FVector Offset=Visitor.Feet-Here;
-    const double Range=bHound ? 2050 : bKeeper ? (Visitor.Dark?2580:1320) : 1710;
+    const double Range=bStreet ? (Visitor.Dark && !Visitor.Lamp?920:2670) : bHound ? 2050 : bKeeper ? (Visitor.Dark?2580:1320) : 1710;
     if (Offset.SizeSquared()>Range*Range ||
         FVector::DotProduct(Offset.GetSafeNormal2D(),GetActorForwardVector())<(bKeeper?.54:.44)) return false;
     const FVector Eye=Here+FVector(0,0,bHound?52:bKeeper?177:186);

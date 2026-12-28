@@ -15,6 +15,7 @@ import services
 import parking
 import power
 import highway
+import neighborhood
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -155,6 +156,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     a=spawn(u.StaticMeshActor,*pos,yaw,pitch)
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
+    moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -433,8 +435,9 @@ if meshes.get_simple_collision_count(motor["Coach"])==0:
     library.save_loaded_asset(motor["Coach"],False)
 surfaces.motorway_materials([*roads.values(),*(garage[k] for k in ("Sedan","Burnt","RimLeft","RimRight"))])
 surfaces.retaining_wall(roads["Palisade"],dirt)
-u.DAMapAuthor.use_surface_collision(roads["Liner"])
-library.save_loaded_asset(roads["Liner"],False)
+for key in ("Liner","Portal"):
+    u.DAMapAuthor.use_surface_collision(roads[key])
+    library.save_loaded_asset(roads[key],False)
 roads["RoadBed"].set_material(0,surfaces.deck_surface(dirt,True))
 library.save_loaded_asset(roads["RoadBed"],False)
 paving=surfaces.deck_surface(dirt)
@@ -444,6 +447,19 @@ for key in ("DeckBase","DeckSpan","DeckTop"):
 maps["L035"]=lambda: parking.assemble(spawn,body,box,models,kit,extras,garage,bay_light,manifest["garage"]["Sedan"]["hubs"])
 maps["L003"]=lambda: power.assemble(spawn,body,box,models,kit,extras,garage,plant,bay_light,cube,spill)
 maps["L069"]=lambda: highway.assemble(spawn,body,box,kit,garage,models,extras,roads,motor,cube,spill,bay_light,manifest["garage"]["Sedan"]["hubs"])
+houses={k:load(transfer/v["file"],"/Game/Imported/Suburb/"+k,u.StaticMesh) for k,v in manifest["suburb"].items()}
+home={k:load(transfer/v["file"],"/Game/Imported/Home/"+k,u.StaticMesh) for k,v in manifest["home"].items()}
+for key,model in {**houses,**home,"Paddock":extras["Paddock"],"Streetlight":extras["Streetlight"],"Pole":extras["Pole"]}.items():
+    if key in ("Jamb","Leaf","Stoop","Awning","Passage","Steps","Well","Shed","Streetlight","Pole"):
+        u.DAMapAuthor.use_surface_collision(model)
+    elif meshes.get_simple_collision_count(model)==0:
+        if meshes.add_simple_collisions(model,u.ScriptCollisionShapeType.BOX)<0:
+            raise RuntimeError("No collision on "+key)
+    library.save_loaded_asset(model,False)
+    for slot in model.get_editor_property("static_materials"):
+        surfaces.grade_source(slot.get_editor_property("material_interface"),key)
+night_sky=surfaces.night_sky(extras["Sky"])
+maps["L009"]=lambda: neighborhood.assemble(spawn,body,box,models,kit,extras,houses,home,roads,garage,cube,spill,night_sky,bay_light)
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -461,7 +477,7 @@ for code,author in maps.items():
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
     u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,extras["Sky"])
-    if code=="L069":
+    if code in ("L069","L009"):
         fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
         fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.014,.021,.035,1))
         fog.set_editor_property("fog_max_opacity",1.)

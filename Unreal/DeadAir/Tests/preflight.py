@@ -54,7 +54,17 @@ highway=files["highway"]
 assert set(highway)=={"Overpass","WBeam","EndCap","Cutting","Palisade","Liner","Portal","RoadPin","RoadBed","Divider","MotorLamp"}
 assert highway["Portal"]["original"]==highway["Liner"]["original"]
 assert abs(highway["RoadBed"]["meters"][1]-12)<.002 and highway["WBeam"]["meters"][0]>4
-for key,record in {**garage,**power,**highway}.items():
+suburb=files["suburb"]
+assert set(suburb)==set(("Jamb Leaf Shed TiltDoor Partition Passage Cladding Casement Quoin Boards Stoop "
+    "Awning Roofing Gable Flue Steps Well Hedge Meter Letterbox Counter Hanging ColdBox Cot Drapes Closet Rocker").split())
+assert len({d["original"] for d in suburb.values()})==24
+assert suburb["Leaf"]["pivot"]==[-.45,.02,0] and suburb["Leaf"]["members"]==["door_mesh"]
+assert suburb["TiltDoor"]["pivot"]==[0,-2.98,2.25] and suburb["TiltDoor"]["members"]==["garage_door_mesh"]
+assert suburb["Jamb"]["original"]==suburb["Leaf"]["original"] and "door_mesh" not in suburb["Jamb"]["members"]
+assert suburb["Shed"]["original"]==suburb["TiltDoor"]["original"] and "garage_door_mesh" not in suburb["Shed"]["members"]
+assert suburb["Steps"]["meters"][0]<suburb["Well"]["meters"][0]
+assert set(files["home"])==set("Radio Settee Tea Credenza Porcelain Lounge Cupboard Album Portrait Books Gutter Planter YardHose Hydrant".split())
+for key,record in {**garage,**power,**highway,**suburb}.items():
     original=project/"Scans"/record["originalPath"]
     cert=json.loads((original.parent/"sources.json").read_text())[original.name]
     assert record["source"]==cert["source"] and cert["license"]=="CC0-1.0"
@@ -107,7 +117,7 @@ for mat in files["surfaces"].values():
 assert set(files["models"]) == {d[0] for d in hall.DRESSING} | {
     d[4] for d in hall.DEVICES.values() if d[4]!="Paper"
 } | {d[0] for d in bay.PROPS} | {d[0] for d in bay.STATIONS.values()}
-for name, model in files["models"].items():
+for name, model in {**files["models"],**files["home"]}.items():
     original = source/"models"/(model["source"].split("/")[-1]+".glb")
     assert hashlib.sha256(original.read_bytes()).hexdigest()==model["original"]
     raw=(folder/model["file"]).read_bytes()
@@ -160,7 +170,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-5.2)<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -220,7 +230,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

@@ -250,7 +250,7 @@ ShareTextures 的 M.Tolga Arslan 按 CC0 提供 [Wallpaper 6](https://www.sharet
 
 ## Level 9 · 郊区
 
-层级设定取自 Stretchsterz 的 [Level 9](https://backrooms-wiki.wikidot.com/level-9) 和 xuziqi 的[中文译文](https://backrooms-wiki-cn.wikidot.com/level-9)，按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 改编。采用午夜住宅区、无标线湿路、重复住宅、断电室内、浓雾与猎犬的设定。苗圃路网、双屋辨灯、携带电台和母带发报是本作的玩法。未使用条目配图。
+层级设定取自 u/Bart0nius 原作、Stretchsterz 重写的 [Level 9](https://backrooms-wiki.wikidot.com/level-9) 和 xuziqi 的[中文译文](https://backrooms-wiki-cn.wikidot.com/level-9)，按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 改编。采用午夜住宅区、无标线湿路、重复住宅、断电室内、浓雾与猎犬的设定。苗圃路网、双屋辨灯、携带电台和母带发报是本作的玩法。未使用条目配图。
 
 配乐 [Last House on the Left](https://opengameart.org/content/last-house-on-the-left) 由 Tsorthan Grove 创作，CC0。完整曲目转码为离线 MP3，校验值见 `public/audio/bonus-sources.txt`。
 
@@ -435,3 +435,11 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 
 - [四车道路面](https://tevy.dev/models/four-lane-city-road-12-m)、[路堑](https://tevy.dev/models/road-cutting)、[围墙](https://tevy.dev/models/concrete-wall)、[护栏](https://tevy.dev/models/guardrail-section)、[端头](https://tevy.dev/models/guardrail-end)、[反光钉](https://tevy.dev/models/road-stud)、[高架桥](https://tevy.dev/models/concrete-overpass)、[隔离墩](https://tevy.dev/models/concrete-block-barricade)、[路灯](https://tevy.dev/models/highway-street-light)、[隧道](https://tevy.dev/models/tunnel-portal) 来自 Tevy，按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 使用。采用 LOD 0，解码压缩网格与贴图，分离洞口和隧道衬砌，路面叠加 Poly Haven 的 Asphalt 02。[来源、版本与校验值](Unreal/DeadAir/Scans/Highway/sources.json)。
 - 沿用上文署名的 Car Concept，分离方向盘、雨刷和风挡，按车内视点调整高度。Tzapfron 的 [Smiler Backrooms Entity 3 Rigged](https://sketchfab.com/3d-models/7986a34f78284cd1bab0be8a65a28f04) 按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，保留骨骼并重新展 UV，用 Rob Tuytel 的 [Brown Leather](https://polyhaven.com/a/brown_leather) 扫描补充近处纹理与粗糙度，加入新的步态。配乐沿用 Kevin MacLeod 的 The Dread 和项目内已署名的音效，转为 PCM 导入。
+
+### UE5 · Level 9 郊区
+
+- 住宅、车库和小件来自 Tevy，按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 使用。保留 LOD 0，解码网格和贴图，按原铰链拆开活动门，按建筑模数分出墙体、楼梯和楼板。[来源、版本与校验值](Unreal/DeadAir/Scans/Suburb/sources.json)。
+- [树篱](https://tevy.dev/models/clipped-hedge-straight)、[车库](https://tevy.dev/models/garage)、[内隔墙](https://tevy.dev/models/interior-wall-kit)、[电箱](https://tevy.dev/models/junction-box-cluster)、[地柜](https://tevy.dev/models/kitchen-base-units)、[吊柜](https://tevy.dev/models/kitchen-wall-units)、[信箱](https://tevy.dev/models/mailbox)、[门框和门扇](https://tevy.dev/models/nordic-house-wall-door)。
+- [窗墙](https://tevy.dev/models/nordic-house-wall-window)、[外墙](https://tevy.dev/models/nordic-house-wall)、[烟囱](https://tevy.dev/models/red-wooden-house-chimney)、[楼梯井](https://tevy.dev/models/red-wooden-house-floor-stairwell)、[山墙](https://tevy.dev/models/red-wooden-house-gable-wall)、[墙角](https://tevy.dev/models/red-wooden-house-outer-corner)、[松木地板](https://tevy.dev/models/red-wooden-house-pine-floor)、[门廊台阶](https://tevy.dev/models/red-wooden-house-porch-deck)。
+- [门廊雨棚](https://tevy.dev/models/red-wooden-house-porch-roof)、[屋面](https://tevy.dev/models/red-wooden-house-roof-section)、[楼梯](https://tevy.dev/models/red-wooden-house-stairs)、[冰箱](https://tevy.dev/models/refrigerator)、[单人床](https://tevy.dev/models/rumpled-single-bed)、[窗帘](https://tevy.dev/models/sheer-linen-curtains-open)、[衣柜](https://tevy.dev/models/wardrobe)、[双联开关](https://tevy.dev/models/white-double-light-switch)。
+- 家具、收音机和街道扫描件沿用上文署名的 Poly Haven 素材。配乐沿用 Tsorthan Grove 的 Last House on the Left，门锁、积水、犬吠和录音机声取自原版已署名的录音，转为 PCM 导入。郊区沿用上文 Level 9 设定和许可，房屋布局、灯光选台与车库联动为本作设计。

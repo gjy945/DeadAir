@@ -469,3 +469,14 @@ def motorway_materials(meshes):
             E.set_material_instance_parent(child,local(parent))
             E.update_material_instance(child)
             L.save_loaded_asset(child,False)
+
+
+def night_sky(cube):
+    m,n=graph("M_Midnight")
+    m.set_editor_property("two_sided",True)
+    m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
+    direction=wire(n("CameraVectorWS",-1090,-140),n("Multiply",-893,-140,const_b=-1.),"A")
+    panorama=wire(direction,n("TextureSample",-608,-170,texture=cube,sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR),"UVs")
+    value=wire(panorama,n("Multiply",-284,-188,const_b=.48),"A","RGB")
+    output(value,P.MP_EMISSIVE_COLOR)
+    return save(m)

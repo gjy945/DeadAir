@@ -316,12 +316,13 @@ void ADADesk::BeginPlay() {
     InBay=Map==TEXT("L001");
     InPark=Map==TEXT("L035");
     InPower=Map==TEXT("L003");
+    InStreet=Map==TEXT("L009");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -358,7 +359,7 @@ void ADADesk::BeginPlay() {
         return;
     }
     Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if (!Hunter || !Hunter->Prepare(GetPawn(),InBay,InPower)) {
+    if (!Hunter || !Hunter->Prepare(GetPawn(),InBay,InPower,InStreet)) {
         UE_LOG(LogTemp,Error,TEXT("Missing pursuer, rig or navigation surface"));
     }
 #if WITH_EDITOR
@@ -404,6 +405,7 @@ void ADADesk::BeginPlay() {
         Hunter->Portrait(Spot,(View-Spot).GetSafeNormal2D().Rotation());
     }
 #endif
+    if (InStreet) {Show(Page::Play); StartStreet();return;}
     if (InPower) {
         Show(Page::Play);
         StartPower();
@@ -497,9 +499,10 @@ void ADADesk::Use(AActor* Target) {
     }
     if (Motorway) {
         if (Motorway->IsExit(Target) &&
-            Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) Show(Page::End);
+            Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InStreet) {UseStreet(Target);return;}
     if (InPower) {UsePower(Target); return;}
     if (InPark) {
         const auto D=ParkDevice(Target);
@@ -577,6 +580,7 @@ void ADADesk::PlayerTick(float Dt) {
 #if WITH_EDITOR
     if (Portrait) { Feedback.Reset();return; }
 #endif
+    if (InStreet) {TickStreet(Dt);if (Screen==Page::Play) TickHunt(Dt);return;}
     if (Motorway) {Motorway->TickDrive(Dt); return;}
     if (InPark) {TickPark(Dt);return;}
     if (InPower) {TickPower(Dt);TickHunt(Dt);return;}
@@ -615,7 +619,7 @@ void ADADesk::Footstep(bool Running) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if (!Agent || Agent->bIsCrouched || !Hunter || Caught()) return;
     const FVector Here=Agent->GetActorLocation();
-    if (InAmber(Here)) return;
+    if (InAmber(Here) || (InStreet && StreetSplash(Here,Running))) return;
     Hunter->Hear(Here-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),
         Running ? (InBay?1320.f:1830.f) : (InBay?245.f:365.f));
 }
@@ -624,19 +628,19 @@ void ADADesk::TickHunt(float Dt) {
     if (!Hunter || !Agent || Caught()) return;
     const FVector Here=Agent->GetActorLocation();
     const FVector Feet=Here-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-    const FPrey Visitor{Feet,Agent->Eye->GetComponentLocation(),InAmber(Here),InBay && Bay.Dark(),
+    const FPrey Visitor{Feet,Agent->Eye->GetComponentLocation(),InAmber(Here),InStreet?StreetDark(Here):InBay && Bay.Dark(),
                         Agent->Eye->GetForwardVector(),Agent->Lit()};
     const bool Fled=Hunter->Repelled(),Stared=Hunter->Hesitates();
     if (!Hunter->Advance(Dt,Visitor)) {
-        if (InPower && !Fled && Hunter->Repelled()) Say(TEXT("它躲开了。快走。"),1.7f);
-        else if (InPower && !Stared && Hunter->Hesitates()) Say(TEXT("它停了。拿灯晃它的眼睛。"),1.8f);
+        if ((InPower || InStreet) && !Fled && Hunter->Repelled()) Say(TEXT("它躲开了。快走。"),1.7f);
+        else if ((InPower || InStreet) && !Stared && Hunter->Hesitates()) Say(TEXT("它停了。拿灯晃它的眼睛。"),1.8f);
         return;
     }
     RetryAt=GetWorld()->GetTimeSeconds()+2.25f;
     Agent->GetCharacterMovement()->StopMovementImmediately();
     if (IsValid(Signal)) Signal->Stop();
     PlayerCameraManager->StartCameraFade(0.f,1.f,.34f,FLinearColor::Black,true,true);
-    Say(InPower?TEXT("盯住它的眼睛，用手电连晃两次。"):InBay?TEXT("它不肯进黄灯底下。"):TEXT("电话响时，它也听得见。"),2.f);
+    Say((InPower || InStreet)?TEXT("盯住它的眼睛，用手电连晃两次。"):InBay?TEXT("它不肯进黄灯底下。"):TEXT("电话响时，它也听得见。"),2.f);
 }
 
 void ADADesk::BaySound(FName Cue,FVector At,float Volume) {
@@ -856,7 +860,7 @@ void ADAScope::DrawHUD() {
             Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
             Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
         } else {
-            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 69   /   试播结束"):
+            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 9   /   试播结束"):
                 P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
             Label(Heading,Left,.162f*H,25,Paper,true);
         }
@@ -880,6 +884,7 @@ void ADAScope::DrawHUD() {
         AActor* Focus=P->Driving()?nullptr:Operator->Aim();
         if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
             ADADesk::ParkDevice(Focus)!=DAPark::Device::None || ADADesk::PowerDevice(Focus)!=DAPower::Device::None ||
+            P->IsStreetDoor(Focus) || ADADesk::StreetDevice(Focus)!=DASuburb::Device::None ||
             (P->Motorway && P->Motorway->IsExit(Focus)) || (Focus && Focus->ActorHasTag(TEXT("Torch"))))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  交互"),Paper,W*.5f-34*K,H*.56f,nullptr,1.3f*K);
         if (!P->Feedback.IsEmpty()) {

@@ -10,6 +10,7 @@ from equipment import equipment
 from karst import passage
 from garage import floors, sedan
 from motor import cabin,bake
+import suburb
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -51,7 +52,7 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models", members=None, pivot="base"):
-    base = project/"Scans" if target_set in ("garage","power","highway") else public
+    base = project/"Scans" if target_set in ("garage","power","highway","suburb") else public
     path = base / group / (name + ".glb")
     if group=="models":
         url = "https://polyhaven.com/a/" + name
@@ -159,6 +160,7 @@ for key,group,name in (
     ("Boulder","karst","limestone-boulder-large"),("Ledge","karst","limestone-boulder-flat"),
     ("Granite","karst","broken-granite-boulder"),("Streetlight","city","city-street-lamp"),
     ("Shelter","city","glass-bus-shelter"),("Van","city","delivery-van"),
+    ("Paddock","field","roundpole-fence"),("Corn","field","wheat-patch"),
     ("Fence","city","pedestrian-guardrail-straight"),("Ginkgo","city","ginkgo-tree"),
     ("Pole","city","concrete-utility-pole"),("Grass","field","meadow-grass-patch")):
     mesh(key,name,group,"sets")
@@ -199,6 +201,7 @@ for key,item in boring.items():
     item.update(source=identity["source"],original=digest(mouth),originalPath="Highway/"+mouth.name)
     manifest["highway"][key]=item
 manifest["motor"]=cabin(public,out)
+suburb.transfer(project,out,mesh,manifest)
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -208,6 +211,8 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
                   "HoundBark":"field/cry1","HoundSnarl":"field/growl1","Paws":"field/dog",
                   "BleedHiss":"field/hiss","SwitchArc":"field/shock","Stride":"field/stomp", "Crack":"field/bones","EngineCar":"field/cry3","ImpactCar":"metal_07",
                   "Drive":"field/engine","GlassHit":"glass_01","Crank":"weapon_change",
+                  "OpenLatch":"door_open","ShutLatch":"door_close_02","Static":"noise_01",
+                  "DeckTape":"field/record","Tilt":"field/mech","Puddle":"splash_01","Buzz":"field/hum",
                   "Sluice":"field/splash","PassengerCry":"field/cry6","PassengerClose":"field/growl6"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
@@ -219,7 +224,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69):
+for number in (0,1,35,3,69,9):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits

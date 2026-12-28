@@ -1,0 +1,194 @@
+{
+  "clipped-hedge-straight.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/clipped-hedge-straight/v1/lod0.glb",
+    "originalHash": "6ae32c4b3d6d20ea1114ef25c7fb40c7b146d82f298e91ba41472a8d9d06f30b",
+    "sha256": "8b4f2e1de3104427ae79358bb84df10af48433207c94f2d3e61f250029fe960a",
+    "source": "https://tevy.dev/models/clipped-hedge-straight",
+    "triangles": 1990
+  },
+  "garage.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/garage/v2/lod0.glb",
+    "originalHash": "465a328379efdd1ce01a3337b21e831f5da9893abd11bef712cc3ad5be3394e8",
+    "sha256": "c9964da5ca859405f9554b557576808ab8b27f13dec5e7eeac6527ba2536e223",
+    "source": "https://tevy.dev/models/garage",
+    "triangles": 2510
+  },
+  "interior-wall-kit.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/interior-wall-kit/v1/lod0.glb",
+    "originalHash": "237f30e7c0f2f261e4d80db349a170c3265f2bb0e161b978f898861a08dae2ea",
+    "sha256": "dd40111458fc74ef0baa110166ef70f5af1e5a269656bdac969aefd41eee63c3",
+    "source": "https://tevy.dev/models/interior-wall-kit",
+    "triangles": 1598
+  },
+  "junction-box-cluster.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/junction-box-cluster/v1/lod0.glb",
+    "originalHash": "0eaf8a0a69735d2614a153b53a9e37cbb4fa1c633a784a987a84133a4208ebe8",
+    "sha256": "47dc989d602df6c5f1435e69044ef021f43aee2d8091fa0ee275209f93063c7b",
+    "source": "https://tevy.dev/models/junction-box-cluster",
+    "triangles": 1244
+  },
+  "kitchen-base-units.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/kitchen-base-units/v1/lod0.glb",
+    "originalHash": "4a64878d15b630e8e3a13ebbb6b889888b97cce0523d934115c18d04417b63db",
+    "sha256": "37d1818f85261ee4dd5c39b11f9e65e76389361a5922b2bf2f79884f36a5ee21",
+    "source": "https://tevy.dev/models/kitchen-base-units",
+    "triangles": 5030
+  },
+  "kitchen-wall-units.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/kitchen-wall-units/v1/lod0.glb",
+    "originalHash": "d7a6c8de52f7cbe794c58437fbc86f01c64bc2d26f306d2b18ad9379c1604616",
+    "sha256": "e1ee8faa892b6f47fa62063267f531df22369b46feeb107f24be1b80f051128c",
+    "source": "https://tevy.dev/models/kitchen-wall-units",
+    "triangles": 9232
+  },
+  "mailbox.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/mailbox/v1/lod0.glb",
+    "originalHash": "5bb860eef2f7c22d66af82a557d1acba4e67aec8349b2d9af3955ecd30043410",
+    "sha256": "b9dbcd68b54ec3233a95bf5e5d9b4dcaafcd518d43748cdc134939a1dfc482bd",
+    "source": "https://tevy.dev/models/mailbox",
+    "triangles": 612
+  },
+  "nordic-house-wall-door.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/nordic-house-wall-door/v1/lod0.glb",
+    "originalHash": "760cee8a12089a4688a31504a52f03bc02c2f3f20dc8b03c4cb59a60fc431067",
+    "sha256": "b814a2bdaec0ceaa55fdb4b4c9959964658a168329c3be71efb3e29e75a3f15a",
+    "source": "https://tevy.dev/models/nordic-house-wall-door",
+    "triangles": 390
+  },
+  "nordic-house-wall-window.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/nordic-house-wall-window/v1/lod0.glb",
+    "originalHash": "49ef771dcc1b98e811f8e28325d86fb980a7f2df1969e58a43bd5dbd2161e15f",
+    "sha256": "b6f62f42073126a9f8cabc631cda54d03340f0b1c6304f134810da6201959efb",
+    "source": "https://tevy.dev/models/nordic-house-wall-window",
+    "triangles": 486
+  },
+  "nordic-house-wall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/nordic-house-wall/v1/lod0.glb",
+    "originalHash": "a06ee8c7cf8278036cd01e847aa782f926a0a9af134eb47a5633da18640de4dc",
+    "sha256": "42e8c957f4668e933af260051964b02833c938b178d6c8a1a485fb297b89a51b",
+    "source": "https://tevy.dev/models/nordic-house-wall",
+    "triangles": 134
+  },
+  "red-wooden-house-chimney.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-chimney/v1/lod0.glb",
+    "originalHash": "5e8f287ab749dfb1270bf402e3f5fc35c1aaa60623811099ed9102019070c170",
+    "sha256": "290b281801262f0c7c62ade5d19a98eb1290489e1d034e0d23adb81acf5a8aa3",
+    "source": "https://tevy.dev/models/red-wooden-house-chimney",
+    "triangles": 92
+  },
+  "red-wooden-house-floor-stairwell.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-floor-stairwell/v1/lod0.glb",
+    "originalHash": "888213b3ce46c2b34c12d0fbd8bb7725825d92b2ff1c3ce1a86b1a147624ae1b",
+    "sha256": "fbf3b2890205d8d8f2266a42930cd60801ccb7ae63adcf17264f6cc057e82149",
+    "source": "https://tevy.dev/models/red-wooden-house-floor-stairwell",
+    "triangles": 412
+  },
+  "red-wooden-house-gable-wall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-gable-wall/v1/lod0.glb",
+    "originalHash": "22fce2cacc3558104ce728fe6bca1906714ac2f2144ba099de251092bd0055d9",
+    "sha256": "b8a0ded18938b149f4873e63c38c9f4c8757878512ad86276281056d1967b997",
+    "source": "https://tevy.dev/models/red-wooden-house-gable-wall",
+    "triangles": 444
+  },
+  "red-wooden-house-outer-corner.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-outer-corner/v1/lod0.glb",
+    "originalHash": "a72df749f73ef0c84372def276a16f4e156daa34c7d43be2cbe6ff6044066509",
+    "sha256": "3ecbe897515cbd6d5cff6ea4677e8bc719e40f31d61b9b25df0e0fd0f0a402b7",
+    "source": "https://tevy.dev/models/red-wooden-house-outer-corner",
+    "triangles": 26
+  },
+  "red-wooden-house-pine-floor.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-pine-floor/v1/lod0.glb",
+    "originalHash": "3e8b3c44aa97d9e91e8951621404a83f493f574935b46d830df3ec364825a66e",
+    "sha256": "03e1e8bbcfb8dd8efd3b81ec41ce5db1fc748b51f1563274f56ca8fd5bae2373",
+    "source": "https://tevy.dev/models/red-wooden-house-pine-floor",
+    "triangles": 76
+  },
+  "red-wooden-house-porch-deck.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-porch-deck/v1/lod0.glb",
+    "originalHash": "dfcbeb780f8e8005b03b598f6f3ac100b2ac9b0f655376dd49d0a64cbcc0fd47",
+    "sha256": "97c91aad23902a6bc1d6562dd647d42e9a307ba9b9630d6bc14deb2ae4d982a5",
+    "source": "https://tevy.dev/models/red-wooden-house-porch-deck",
+    "triangles": 114
+  },
+  "red-wooden-house-porch-roof.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-porch-roof/v1/lod0.glb",
+    "originalHash": "f94eead0a36b2340f63aaba26e314602f483a6e803f9d505fedbb973920c3ce0",
+    "sha256": "679cb74f933ecef39a3f24845ec74003789b9624ad5eaef9a9525a759913ee8f",
+    "source": "https://tevy.dev/models/red-wooden-house-porch-roof",
+    "triangles": 202
+  },
+  "red-wooden-house-roof-section.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-roof-section/v1/lod0.glb",
+    "originalHash": "ae673ec932a20131e18cf6a93dd4eca24752b56fd2bdca9a7e4e24f1103067c6",
+    "sha256": "9be9f712b6041055bceeb249580daa4b57a079cb9863cb7a78bc3fd5ef82f314",
+    "source": "https://tevy.dev/models/red-wooden-house-roof-section",
+    "triangles": 136
+  },
+  "red-wooden-house-stairs.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-stairs/v1/lod0.glb",
+    "originalHash": "f581464021375f1f117bd55160371830f48648178313381b2eb026ec373f854a",
+    "sha256": "c2d4734a7f7e872e9017131d5ef513b578fae3fc0c897b64abf288ec0c8503de",
+    "source": "https://tevy.dev/models/red-wooden-house-stairs",
+    "triangles": 361
+  },
+  "refrigerator.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/refrigerator/v2/lod0.glb",
+    "originalHash": "92832c317f5c7a03026cc3eec939d9bad85cd307da901c2981422fa93d570759",
+    "sha256": "06463d13d1c60545769138eab5a36ad244f1f79be03ceff2d92bd12ceb3f651e",
+    "source": "https://tevy.dev/models/refrigerator",
+    "triangles": 2740
+  },
+  "rumpled-single-bed.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rumpled-single-bed/v1/lod0.glb",
+    "originalHash": "649ddbc255f49725f23b78b2400b084335e14ba98f6fe65e56a6952ad66e4414",
+    "sha256": "7fa44655cc28b17313c8662e9bb2082aacef79cd51a517f4eb472d3bf1340562",
+    "source": "https://tevy.dev/models/rumpled-single-bed",
+    "triangles": 69780
+  },
+  "sheer-linen-curtains-open.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/sheer-linen-curtains-open/v1/lod0.glb",
+    "originalHash": "5901f64893dea08dedbaa309ff629ae22d2cbf75e468e1339fe377d6396e4113",
+    "sha256": "a208c9d95de6f4f266488d018ab4b393d327c6defa1cbdb4283c09d2b7495531",
+    "source": "https://tevy.dev/models/sheer-linen-curtains-open",
+    "triangles": 11240
+  },
+  "wardrobe.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wardrobe/v2/lod0.glb",
+    "originalHash": "3176b687bf0afd1ced9dc76dd9f19f89d9786fda8650aeb56273854108340447",
+    "sha256": "443c75d5ce1f4930501d6552e6f391a904bfd88ac31b7354aa505e60cc40fd0b",
+    "source": "https://tevy.dev/models/wardrobe",
+    "triangles": 812
+  },
+  "white-double-light-switch.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/white-double-light-switch/v1/lod0.glb",
+    "originalHash": "8134397b24ec906682e48431692d101eeb370a0158ef5fd33ff18638c019b452",
+    "sha256": "6ad2902a454a005f721530844241b77f6028fc0be70669b5382bb50cec48cabc",
+    "source": "https://tevy.dev/models/white-double-light-switch",
+    "triangles": 850
+  }
+}

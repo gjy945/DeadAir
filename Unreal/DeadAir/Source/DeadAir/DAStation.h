@@ -9,6 +9,7 @@
 #include "BayRoute.h"
 #include "ParkRoute.h"
 #include "PowerRoute.h"
+#include "SuburbRoute.h"
 #include "DAStation.generated.h"
 
 class ADAPursuer;
@@ -20,6 +21,14 @@ class UPointLightComponent;
 class USoundBase;
 class USoundAttenuation;
 class ULightComponent;
+class UMaterialInstanceDynamic;
+
+struct FStreetDoor {
+    TWeakObjectPtr<AActor> Body;
+    FRotator Shut;
+    float Angle=0,Goal=0;
+    void Swing(float Dt,const FVector& Player,const FVector& Hound);
+};
 
 struct FDeckVehicle {
     DAPark::Car Motion;
@@ -94,6 +103,8 @@ public:
     void Footstep(bool Running);
     bool Driving() const;
     UPROPERTY() TObjectPtr<ADAHighway> Motorway;
+    static DASuburb::Device StreetDevice(const AActor* Target);
+    bool IsStreetDoor(const AActor* Target) const;
     static DAPower::Device PowerDevice(const AActor* Target);
     static DAPark::Device ParkDevice(const AActor* Target);
     void Say(const FString& Message,float Duration=4.f);
@@ -101,6 +112,7 @@ private:
 #if WITH_EDITOR
     void CheckStation();
     bool CheckRoad();
+    bool CheckStreet(bool Transfer);
     void CheckTransfer();
 #endif
     friend class ADAHighway;
@@ -111,6 +123,28 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartStreet();
+    void UseStreet(AActor* Target);
+    void TickStreet(float Dt);
+    void StreetEvent(DASuburb::Event Result,FVector Where);
+    void UpdateStreetLights();
+    bool StreetDark(FVector Here) const;
+    bool StreetSplash(FVector Here,bool Running);
+    bool InStreet=false;
+    DASuburb::Route Street;
+    TArray<FStreetDoor> StreetDoors;
+    TArray<FBox> Puddles;
+    TWeakObjectPtr<UMaterialInstanceDynamic> Diffusers[2];
+    bool BulbOn[2]={true,true};
+    TMap<FName,TWeakObjectPtr<ULightComponent>> StreetLights;
+    TWeakObjectPtr<AActor> StreetShutter,StreetGate;
+    FQuat GarageClosed=FQuat::Identity;
+    FVector FenceClosed=FVector::ZeroVector,RecorderAt=FVector::ZeroVector,RadioAt=FVector::ZeroVector;
+    FBox PressurePad=FBox(ForceInit);
+    UPROPERTY() TObjectPtr<UAudioComponent> DialAudio;
+    UPROPERTY() TObjectPtr<UAudioComponent> TapeAudio;
+    FVector BellAt=FVector::ZeroVector;
+    float StreetNoise=0;
     void StartPower();
     void UsePower(AActor* Target);
     void TickPower(float Dt);
