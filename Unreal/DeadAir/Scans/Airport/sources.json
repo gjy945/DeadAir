@@ -1,0 +1,42 @@
+{
+  "airstair-truck.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/airstair-truck/v1/lod0.glb",
+    "originalHash": "c64a4ccebda1ecd137cbb0debc0fb1365e09ab01f76fbeb09542e6fe58de27db",
+    "sha256": "9581cc7d98f2bed81c1c659d775759d2613fe7d1803d4386950db8194093bcdd",
+    "source": "https://tevy.dev/models/airstair-truck",
+    "triangles": 46578
+  },
+  "control-tower.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/control-tower/v2/lod0.glb",
+    "originalHash": "f0813f28db7e61bf7d92b6e4c799c407ad428c28a0ed1f879badee5c9beb309e",
+    "sha256": "ed524ec923426b730838f6f8f904f2f3bed6f630e8d0e1eb6973a531feeafe45",
+    "source": "https://tevy.dev/models/control-tower",
+    "triangles": 19280
+  },
+  "fuel-truck.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/fuel-truck/v1/lod0.glb",
+    "originalHash": "cd9d814ff67e08c4e647c67fc4a53ac75637721e0ec8f720e427720f85eff86a",
+    "sha256": "a03d639a3d1853be71e68ffe121ed751f7e27761bff111b0b5a77af5c215a80c",
+    "source": "https://tevy.dev/models/fuel-truck",
+    "triangles": 68698
+  },
+  "pushback-tug.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/pushback-tug/v1/lod0.glb",
+    "originalHash": "ca034992e2af9fdf42e79cc40c11f4796b338cb52b8b53337ce0ecc17ea28d09",
+    "sha256": "2a5b16f0d6592a7db32fd31725a23a06a610811d80e21d8d2ffb8f35ec4324c1",
+    "source": "https://tevy.dev/models/pushback-tug",
+    "triangles": 34194
+  },
+  "regional-turboprop.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/regional-turboprop/v1/lod0.glb",
+    "originalHash": "d834371b2c9a0da897fa9bf0ced0e5b0f3590953dff60d1aa07bb33ce9fd887e",
+    "sha256": "f9ac1531f6a02239791cd8c72630286a3bbda25ceaea636e76a4a560d0b1cdd8",
+    "source": "https://tevy.dev/models/regional-turboprop",
+    "triangles": 64325
+  }
+}

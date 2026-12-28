@@ -385,7 +385,7 @@ void ADADesk::TickOffice(float Dt) {
         NextPhone=Lab.Clock+3.4;
     }
     if (Moving || (Lab.Step==Progress::Switchboard && WasRinging!=(NextPhone-Lab.Clock>1.97)))PoseOffice();
-    if (Lab.Step==Progress::End) {Show(Page::End);return;}
+    if (Lab.Step==Progress::End) {TravelTo(TEXT("/Game/Generated/L036"));return;}
     if (!WasBroken && Lab.Broken()) {
         if (auto* Deck=LabPart(TEXT("LabSpool")))BaySound(TEXT("GlassHit"),Deck->GetActorLocation());
     }

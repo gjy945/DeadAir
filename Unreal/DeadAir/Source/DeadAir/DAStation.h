@@ -20,6 +20,7 @@
 #include "CulvertRoute.h"
 #include "UtilityRoute.h"
 #include "OfficeRoute.h"
+#include "AirportRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -136,8 +137,11 @@ public:
     bool RidingBus() const {return InCity && City.Inside();}
 #if WITH_EDITOR
     void QueueRideSample(int32 Count,bool Done);
+    void QueueStepSample(int32 Count,bool Done);
     void QueueCartSample(int32 Count,bool Done);
 #endif
+    bool InTerminal() const {return InAirport;}
+    const TCHAR* AirportPrompt(const AActor* Focus) const;
     const TCHAR* OfficePrompt(const AActor* Focus) const;
     const TCHAR* UtilityPrompt(const AActor* Focus) const;
     const TCHAR* DrainPrompt(const AActor* Focus) const;
@@ -168,6 +172,7 @@ private:
     bool CheckTide(bool Transfer);
     bool CheckWard(bool Transfer);
     bool CheckCity(bool Transfer);
+    bool CheckAirport(bool Transfer);
     bool CheckOffice(bool Transfer);
     bool CheckUtility(bool Transfer);
     bool CheckDrain(bool Transfer);
@@ -199,6 +204,22 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartAirport();
+    void PoseAirport();
+    void TickAirport(float Dt);
+    void UseAirport(AActor* Target);
+    void AirportNotice(DAAir::Result Event,FVector At);
+    DAAir::Action AirportAction(const AActor* Target) const;
+    DAAir::Place AirportPosition() const;
+    AActor* AirPart(FName Name) const {return AirParts.FindRef(Name).Actor.Get();}
+    TMap<FName,FMovingPart> AirParts;
+    TMap<FName,DAAir::Action> AirInputs;
+    TWeakObjectPtr<class UTextRenderComponent> WingSign,BoardSign,StampSign;
+    TArray<TWeakObjectPtr<AActor>> Treads,WalkTiles;
+    DAAir::Route Air;
+    bool InAirport=false,AirBoardFlipped=false;
+    int LastAirTime=-1;
+    double NextRoller=0.;
     void StartOffice();
     void PoseOffice();
     void ExposeOffice();

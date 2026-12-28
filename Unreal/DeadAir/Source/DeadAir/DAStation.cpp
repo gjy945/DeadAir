@@ -219,7 +219,7 @@ void ADAOperator::Tick(float Dt) {
     const FVector Here=GetActorLocation();
     const float Travel=FVector::Dist2D(LastStep,Here);
     LastStep=Here;
-    if (!Ground || Travel>100 || Travel<.02f) { StepDistance=0; return; }
+    if (!Ground || (P->InTerminal() && !Front && !Side) || Travel>100 || Travel<.02f) { StepDistance=0; return; }
     StepDistance+=Travel;
     if (StepDistance>(Run ? 138.f : 104.f)) {
         StepDistance=0;
@@ -352,12 +352,13 @@ void ADADesk::BeginPlay() {
     InDrain=Map==TEXT("L034");
     InUtility=Map==TEXT("L002");
     InOffice=Map==TEXT("L004");
+    InAirport=Map==TEXT("L036");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -365,6 +366,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InAirport) {Show(Page::Play);StartAirport();return;}
     if (InOffice) {Show(Page::Play);StartOffice();return;}
     if (InUtility) {Show(Page::Play);StartUtility();return;}
     if (InDrain) {Show(Page::Play);StartDrain();return;}
@@ -547,6 +549,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InAirport) {UseAirport(Target);return;}
     if (InOffice) {UseOffice(Target);return;}
     if (InUtility) {UseUtility(Target);return;}
     if (InDrain) {UseDrain(Target);return;}
@@ -645,7 +648,9 @@ void ADADesk::PlayerTick(float Dt) {
 #if WITH_EDITOR
     if (Portrait) {
         if (RideSampleStep>0.f) {
-            if (InUtility) {
+            if (InAirport) {
+                TickAirport(RideSampleStep);
+            } else if (InUtility) {
                 TickUtility(RideSampleStep);
                 FollowTrolley();
             } else {
@@ -659,6 +664,7 @@ void ADADesk::PlayerTick(float Dt) {
         return;
     }
 #endif
+    if (InAirport) {TickAirport(Dt);return;}
     if (InOffice) {TickOffice(Dt);return;}
     if (InUtility) {TickUtility(Dt);return;}
     if (InDrain) {TickDrain(Dt);return;}
@@ -995,7 +1001,9 @@ void ADAScope::DrawHUD() {
             else if (++Stable>=48) {
                 const FVector Camera=P->PlayerCameraManager->GetCameraLocation();
                 const bool Cart=Still==TEXT("CartRun");
-                const bool Done=FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY,Cart?Camera.X:Camera.Y);
+                const bool Stair=Still==TEXT("StepRide");
+                const bool Done=FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY,Cart||Stair?Camera.X:Camera.Y);
+                if (Stair) P->QueueStepSample(FFilmMeasure::Count(),Done);
                 if (Cart) P->QueueCartSample(FFilmMeasure::Count(),Done);
                 if (Still==TEXT("CityRide")) P->QueueRideSample(FFilmMeasure::Count(),Done);
                 if (Done && (Still==TEXT("Below") || Still==TEXT("Sounding") || Still==TEXT("Guide") || Still==TEXT("Cistern")))
@@ -1061,6 +1069,8 @@ void ADAScope::DrawHUD() {
         AActor* Focus=P->Driving()?nullptr:Operator->Aim();
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (const TCHAR* AirVerb=P->AirportPrompt(Focus))
+            DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+AirVerb,Paper,W*.5f-45*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* OfficeVerb=P->OfficePrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+OfficeVerb,Paper,W*.5f-45*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* UtilityVerb=P->UtilityPrompt(Focus))

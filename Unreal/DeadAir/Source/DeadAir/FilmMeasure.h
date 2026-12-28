@@ -11,6 +11,10 @@
 #include "Misc/CoreDelegates.h"
 #include "Scalability.h"
 
+#if PLATFORM_WINDOWS
+void DAReadVideoBudget(const FString& Label,double Now,bool Last);
+#endif
+
 // The harness measures game-loop intervals after shader compilation
 // has finished. GPU times may be unavailable on a software/legacy Vulkan path.
 struct FFilmMeasure {
@@ -55,6 +59,7 @@ struct FFilmMeasure {
             const double Interval=(Now-Previous)*1000.;
             Intervals.Add(Interval);
             if (Label==TEXT("CityRide")) Sections[Along<2400.?0:Along<6950.?1:2].Add(Interval);
+            if (Label==TEXT("StepRide")) Sections[Along<3000.?0:Along<3866.?1:2].Add(Interval);
             if (Label==TEXT("CartRun")) Sections[Along<3020.?0:Along<4920.?1:2].Add(Interval);
             // RenderTimer exposes 32-bit cycle counts excluding idle time.
             auto Sample=[](TArray<double>& Values,uint32 Cycles) {
@@ -65,7 +70,11 @@ struct FFilmMeasure {
             Sample(Rhi,GRHIThreadTime);
             Sample(Gpu,RHIGetGPUFrameCycles());
         }
-        Previous=Now;
+#if PLATFORM_WINDOWS
+        DAReadVideoBudget(Label,Now,Intervals.Num()==Frames);
+#endif
+        // Creating a DXGI factory on the initial sample is setup work.
+        Previous=Intervals.IsEmpty()?FPlatformTime::Seconds():Now;
         FTextureMemoryStats Heap;
         RHIGetTextureMemoryStats(Heap);
         Textures=FMath::Max(Textures,Heap.StreamingMemorySize+Heap.NonStreamingMemorySize);
@@ -88,9 +97,9 @@ struct FFilmMeasure {
             const auto* Value=IConsoleManager::Get().FindConsoleVariable(Name);
             return Value ? Value->GetInt() : -1;
         };
-        if (Label==TEXT("CityRide") || Label==TEXT("CartRun")) for(int32 I=0;I<3;++I) {
+        if (Label==TEXT("CityRide") || Label==TEXT("CartRun") || Label==TEXT("StepRide")) for(int32 I=0;I<3;++I) {
             Sections[I].Sort();
-            UE_LOG(LogTemp,Display,TEXT("%sSpan %d n=%d p95=%.2f"),Label==TEXT("CityRide")?TEXT("City"):TEXT("Cart"),I,Sections[I].Num(),Quantile(Sections[I],.95));
+            UE_LOG(LogTemp,Display,TEXT("%sSpan %d n=%d p95=%.2f"),Label==TEXT("CityRide")?TEXT("City"):Label==TEXT("StepRide")?TEXT("Step"):TEXT("Cart"),I,Sections[I].Num(),Quantile(Sections[I],.95));
         }
         UE_LOG(LogTemp,Display,TEXT("FilmMeasure %s %dx%d n=%d fps=%.2f median=%.2f p95=%.2f p99=%.2f gpuP95=%.2f textureMiB=%.2f low1=%.2f streamingMiB=%.2f poolMiB=%.2f poolOverMiB=%.2f integrated=%d LumenCapable=%d GI=%d reflection=%d fog=%d shadow=%d resolution=%d gameP95=%.2f renderP95=%.2f rhiP95=%.2f"),
             *Label,Width,Height,Frames,Frames*1000./Sum,Quantile(Intervals,.5),Quantile(Intervals,.95),Quantile(Intervals,.99),

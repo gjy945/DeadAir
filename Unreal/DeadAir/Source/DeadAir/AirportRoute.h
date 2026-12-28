@@ -1,0 +1,151 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+
+namespace DAAir {
+enum class Phase { Claim, Directory, CheckIn, Ascent, Meeting, Survey, Cross, Endorse, Depart, Tunnel, End };
+enum class Device { None, Stub, Case, Lost, Desk, CheckIn, Directory, Brake, Scope, Photo, Press, Reader, Reverse };
+struct Action { Device Key=Device::None; int Index=0; };
+enum class Result { None, Need, Stub, OtherBag, Empty, Luggage, Manifest, WrongFlight, Pass, Directions,
+    WrongWing, Clock, Hold, Observe, Cancel, WrongTail, Rebook, WrongStamp, Stamped, Boarding, Admit,
+    Reverse, Dropped, Lost, Call, Missed, Message, Arrived };
+struct Place { double X=0.,Y=0.,Z=0.; };
+struct Load { double X,Y,Yaw; };
+constexpr double Cycle=26., Collect=Cycle*10., HalfTrack=600., Bend=120., Rise=500., Run=866.0254;
+constexpr double CentreX=670., CentreY=-230., Foot=3000., Top=Foot+Run;
+constexpr double Rail=138., XWalk=7270., Speed=121., CrossSpeed=328.;
+inline int Number(int i) {return i<3?27:72;}
+inline int Sector(int i) {return i?1:-1;}
+inline double Deck(double x) {return std::clamp((x-Foot)/Run,0.,1.)*Rise;}
+// Constant arc length gives continuous speed and tangent at all four seams.
+inline Load Suitcase(int i,double time) {
+    constexpr double pi=3.141592653589793, arc=pi*Bend;
+    double d=std::fmod(time/Cycle+i/6.,1.)*(4.*HalfTrack+2.*arc);
+    if (d<2.*HalfTrack)return {CentreX-Bend,CentreY-HalfTrack+d,90.};
+    d-=2.*HalfTrack;
+    if (d<arc) {
+        const double t=d/Bend;
+        return {CentreX-Bend*std::cos(t),CentreY+HalfTrack+Bend*std::sin(t),90.-t*180./pi};
+    }
+    d-=arc;
+    if (d<2.*HalfTrack)return {CentreX+Bend,CentreY+HalfTrack-d,-90.};
+    const double t=(d-2.*HalfTrack)/Bend;
+    return {CentreX+Bend*std::cos(t),CentreY-HalfTrack-Bend*std::sin(t),-90.-t*180./pi};
+}
+inline int Escalator(Place p) {
+    if (p.X<2780. || p.X>4060. || std::abs(p.Z-Deck(p.X))>31.)return 0;
+    return std::abs(p.Y+Rail)<75.?1:std::abs(p.Y-Rail)<75.?-1:0;
+}
+inline bool OnWalk(Place p) {
+    return std::abs(p.X-XWalk)<136. && std::abs(p.Y)<2220. && std::abs(p.Z-Rise)<27.;
+}
+inline double Pan(int lane,int i,double time) {
+    double a=std::fmod(40.*i+Speed*time*lane,1280.);
+    return 2760.+(a<0.?a+1280.:a);
+}
+struct Route {
+    Phase Step=Phase::Claim;
+    int Bag=0,Row=0,Wing=0,Tail=0,Minute=0,Flights=0,Direction=1;
+    bool InLost=false,Viewing=false,Revealed=false;
+    double Time=0.,Arm=0.,Countdown=0.,Open=0.,Walk=0.,Seal=0.,Camera=0.;
+    void Seed(int bag,int row,int wing,int tail,int minute) {
+        Bag=bag%6;Row=row%3;Wing=wing%2;Tail=tail%3;Minute=minute%6;
+        Direction=-Sector(Wing);
+    }
+    int Flight(int i) const {return 300+100*i+(i==Row?Number(Bag):((i+3-Row)%3==1?42:99-Number(Bag)));}
+    int Code() const {return (Tail+Row+1)%3;}
+    int Dial() const {return int(Arm)%6;}
+    bool Lost(int i) const {return i==Bag && InLost;}
+    bool Gone(int i) const {return i==Bag && Step>Phase::Claim;}
+    bool Slow(Place p) const {return std::abs(p.Y-Sector(Wing)*2130)<114 && std::abs(p.X-4900)<173 && p.Z>465;}
+    bool AtScope(Place p) const {return p.Z>465 && std::abs(p.Y-Sector(Wing)*2500)<297 && std::abs(p.X-7914)<291;}
+    // The hood on each scanner is solid above a crouched player. The light
+    // only diverts exposed passengers travelling on its narrow service lane.
+    bool Sweeping() const {return std::fmod(Time,7.)<3.85;}
+    Result Use(Action a,Place p={}) {
+        const int i=a.Index;
+        using D=Device;
+        using R=Result;
+        if (Step==Phase::End)return R::None;
+        switch(a.Key) {
+        case D::Stub:return R::Stub;
+        case D::Case:case D::Lost:
+            if (Step!=Phase::Claim)return R::None;
+            if (a.Key==D::Lost && !InLost)return R::Empty;
+            if (a.Key==D::Case && (i!=Bag || InLost))return R::OtherBag;
+            Step=Phase::Directory;return R::Luggage;
+        case D::Desk:
+            if (Step==Phase::Directory)Step=Phase::CheckIn;
+            return Step>=Phase::CheckIn?R::Manifest:R::Need;
+        case D::CheckIn:
+            if (Step!=Phase::CheckIn)return R::Need;
+            if (i!=Row)return R::WrongFlight;
+            Step=Phase::Ascent;return R::Pass;
+        case D::Directory:
+            if (Step<Phase::Ascent)return R::Need;
+            if (Step==Phase::Ascent && p.Z>465)Step=Phase::Meeting;
+            return R::Directions;
+        case D::Brake:
+            if (Step!=Phase::Meeting)return R::Need;
+            if (i!=Wing)return R::WrongWing;
+            if (Dial()!=Minute)return R::Clock;
+            Step=Phase::Survey;Arm=Minute+.5;return R::Hold;
+        case D::Scope:
+            if (Step!=Phase::Survey)return R::Need;
+            if (i!=Wing)return R::WrongWing;
+            if (!AtScope(p))return R::Need;
+            Viewing=!Viewing;return Viewing?R::Observe:R::Cancel;
+        case D::Photo:
+            if (!Viewing || Step!=Phase::Survey || !AtScope(p))return R::None;
+            if (i!=Tail)return R::WrongTail;
+            Viewing=false;Step=Phase::Cross;Direction=-Sector(Wing);return R::Rebook;
+        case D::Reverse:
+            Direction=-Direction;return R::Reverse;
+        case D::Press:
+            if (Step!=Phase::Endorse || i<0 || i>=6)return R::Need;
+            if (i/3==Wing)return R::WrongWing;
+            if (i%3!=Code())return R::WrongStamp;
+            Seal=1.;Countdown=1640.;Step=Phase::Depart;return R::Stamped;
+        case D::Reader:
+            if (Step!=Phase::Depart)return R::Need;
+            if (Countdown>1000.) {Countdown=1000.;return R::Boarding;}
+            Step=Phase::Tunnel;return R::Admit;
+        default:return R::None;
+        }
+    }
+    Result Advance(double dt,Place p,bool low=false) {
+        using R=Result;
+        if (!(dt>0.) || Step==Phase::End)return R::None;
+        Time+=dt;
+        Seal=std::max(0.,Seal-dt*1.8);
+        Walk=std::fmod(Walk+CrossSpeed*dt*Direction+4440.,4440.);
+        Camera=std::max(0.,Camera-dt);
+        if (Step==Phase::Claim && !InLost && Time>=Collect) {InLost=true;return R::Lost;}
+        if (Step==Phase::Ascent && p.Z>470 && p.X>4060.) {Step=Phase::Meeting;return R::Directions;}
+        if (Step==Phase::Meeting)Arm=std::fmod(Arm+dt*(Slow(p)?.38:.87),6.);
+        if (Viewing && !AtScope(p)) {Viewing=false;return R::Cancel;}
+        if (Step==Phase::Cross || Step==Phase::Endorse) {
+            if (OnWalk(p) && !low && Sweeping() && Camera<=0. &&
+                std::abs(p.Y-Sector(Wing)*1120.)<94. && Direction==-Sector(Wing)) {
+                Direction=Sector(Wing); Camera=2.4; return R::Dropped;
+            }
+            if (Step==Phase::Cross && p.X>6730. && p.X<8240. && p.Z>470. && std::abs(p.Y)<516.) {
+                Step=Phase::Endorse;Revealed=true;return R::Message;
+            }
+        }
+        if (Step==Phase::Depart) {
+            const double was=Countdown;
+            Countdown-=dt*26.;
+            if (Countdown<=0.) {++Flights;Countdown=1180.;return R::Missed;}
+            if (was>1000. && Countdown<=1000.)return R::Call;
+        }
+        if (Step==Phase::Tunnel) {
+            Open=std::min(1.,Open+dt*1.38);
+            if (Open==1. && p.X>10510 && std::abs(p.Y)<207. && p.Z>460 && p.Z<660) {
+                Step=Phase::End;return R::Arrived;
+            }
+        }
+        return R::None;
+    }
+};
+}

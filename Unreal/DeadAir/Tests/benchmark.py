@@ -57,4 +57,22 @@ for bad in (cart.replace("n=23","n=0"),cart.replace("PASS","FAIL"),cart.replace(
     try: sample("L002","CartRun",bad,*args)
     except ValueError: continue
     raise AssertionError("Incomplete inspection trolley trip accepted")
+steps=ride.replace("CityRide","StepRide").replace("CitySpan","StepSpan").replace("9070.0","1240.0")
+assert sample("L036","StepRide",steps,*args)["terminalP95Ms"]==16.51
+for bad in (steps.replace("n=23","n=21"),steps.replace("PASS","FAIL"),steps.replace("1240.0","0.0"),
+            steps.replace("StepSpan 1","StepSpan 2"),steps.replace("steps=64","steps=63")):
+    try: sample("L036","StepRide",bad,*args)
+    except ValueError: continue
+    raise AssertionError("Incomplete escalator travel accepted")
+assert row["localPeakMiB"]=="" and row["localLeastFreeMiB"]==""
+dxgi="VideoBudget Hall reads=14 over=2 usedPeakMiB=3503.20 minBudgetMiB=3200.00 leastFreeMiB=-66.00\n"
+dx=sample("L000","Hall",log+dxgi+"FilmAdapter Graphics 4GB\n",*args)
+assert dx["adapter"]=="Graphics 4GB"
+assert dx["localReads"]==14 and dx["localOverBudgetReads"]==2 and dx["localLeastFreeMiB"]==-66.
+assert dx["localPeakMiB"]==3503.2 and dx["localMinBudgetMiB"]==3200.
+for bad in (log+dxgi*2,log+dxgi.replace("over=2","over=15"),log+dxgi.replace("over=2","over=0"),
+            log.replace("integrated=0","integrated=1")+dxgi,log+dxgi.replace("reads=14","reads=0")):
+    try: sample("L000","Hall",bad,*args)
+    except ValueError: continue
+    raise AssertionError("Invalid DXGI sampling accepted")
 print("Benchmark reader and rejected capture cases passed.")

@@ -222,7 +222,7 @@ bool ADADesk::CheckOffice(bool Transfer) {
     Set({4775,-85,93});Hunter->BreakOff();
     const auto Begin=Agent->GetActorLocation();
     int Frames=0,OnBelt=0;
-    while (Screen==Page::Play && Frames++<1600 && !Caught()) {
+    while (Screen==Page::Play && Lab.Step!=Stage4::End && Frames++<1600 && !Caught()) {
         const auto Where=Agent->GetActorLocation();
         if (DAOffice::OnWalk(Where.X,Where.Y))++OnBelt;
         Move->MaxWalkSpeed=407.f;
@@ -232,6 +232,6 @@ bool ADADesk::CheckOffice(bool Transfer) {
     }
     const auto End=Agent->GetActorLocation();
     UE_LOG(LogTemp,Display,TEXT("OfficeCheck boarding %.2f m opposing belt %d frames endpoint %s"),(End.X-Begin.X)*.01,OnBelt,*End.ToString());
-    Check(OnBelt>433 && OnBelt<540 && !Caught() && Lab.Step==Stage4::End && Screen==Page::End,TEXT("walk to terminal"));
+    Check(OnBelt>433 && OnBelt<540 && !Caught() && Lab.Step==Stage4::End && Screen==Page::Play,TEXT("walk to terminal"));
     return Valid;
 }
