@@ -14,7 +14,7 @@ bool ADAPursuer::Exercise() {
     };
     auto At=[](FVector Feet){return FPrey{Feet,Feet+FVector(0,0,160)};};
     const FPrey Hidden=At(FVector(10000,10000,0));
-    const FVector Start=bTheatre ? FVector(655,-904,0) : bStreet ? FVector(2440,0,0) : bHound ? FVector(1660,2160,0) : bKeeper ? FVector(1760,2060,0) : FVector(930,2640,0);
+    const FVector Start=bStair ? FVector(1200,1200,-1440) : bTheatre ? FVector(655,-904,0) : bStreet ? FVector(2440,0,0) : bHound ? FVector(1660,2160,0) : bKeeper ? FVector(1760,2060,0) : FVector(930,2640,0);
     auto Reset=[&](FVector Position, double Yaw=0) {
         SetActorLocationAndRotation(Position,FRotator(0,Yaw,0));
         Speed=TimeLeft=Replan=0;
@@ -30,7 +30,30 @@ bool ADAPursuer::Exercise() {
     const FPrey Front=At(Start+FVector(450,0,0));
     Require(Sees(Front),TEXT("forward sight"));
     Require(!Sees(At(Start-FVector(290,0,0))),TEXT("rear blind spot"));
-    if (bTheatre) {
+    if (bStair) {
+        Require(!Sees(At({1290,1200,-480})),TEXT("upper landing hides the player"));
+        Require(!Route.Free({1200,1200,-1440},{1200,1200,-480}),TEXT("shaft is not a climbable shortcut"));
+        Require(!Route.Free({0,0,-1920},{-432,0,-1920}),TEXT("grille excludes the hound"));
+        TArray<FVector> Bridge;
+        FVector Previous(0,0,-960);
+        const FVector Across(1200,1200,-1440);
+        bool Crossing=Route.Path(Previous,Across,Bridge);
+        double Length=0.;
+        for (const auto& P:Bridge) {
+            Length+=FVector::Dist(Previous,P);
+            Previous=P;
+        }
+        UE_LOG(LogTemp,Display,TEXT("HuntCheck crossing length=%.2f last=%s"),Length,*Previous.ToString());
+        if (Length>=1860.) {
+            for (int J=0;J<=30;++J) {
+                const double D=J*40.;
+                FVector P(D,D,-960.-FMath::Clamp(D-200.,0.,800.)*.6);
+                const bool Supported=Route.Floor(P);
+                if (!Supported || !Route.Free(P,P)) UE_LOG(LogTemp,Display,TEXT("HuntCheck obstruction %s floor=%d"),*P.ToString(),Supported);
+            }
+        }
+        Require(Crossing && Length>1700. && Length<1860. && Previous.Equals(Across,5.),TEXT("shorter suspended route"));
+    } else if (bTheatre) {
         auto Far=At(Start+FVector(1090,0,0));
         Require(!Sees(Far),TEXT("dark aisle"));
         Far.Lamp=true;
@@ -78,6 +101,20 @@ bool ADAPursuer::Exercise() {
     }
     Require(Excursions>0,TEXT("obstacle detour"));
     for (const float Dt:{1.f/30,1.f/60,1.f/144}) {
+        if (bStair) {
+            Reset({1200,0,-1200},90);
+            auto Lower=At({1200,1160,-1440});
+            bool Caught=false,Clear=true;
+            for(int I=0;I<4./Dt && !Caught;++I) {
+                const FVector Before=GetActorLocation();
+                Caught=Advance(Dt,Lower);
+                const FVector Now=GetActorLocation();
+                if (FVector::Dist(Before,Now)>510.*Dt+.25 || !Route.Free(Before,Now)) Clear=false;
+            }
+            UE_LOG(LogTemp,Display,TEXT("HuntCheck descent %.0f Hz end=%s clear=%d hit=%d"),
+                1./Dt,*GetActorLocation().ToString(),Clear,Caught);
+            Require(Clear && Caught && GetActorLocation().Z<-1430,TEXT("track down the steps without warping"));
+        }
         Reset(Start);
         Require(!Advance(Dt,Front) && Pursuing(),TEXT("first frame detection"));
         bool Hit=false;
@@ -163,7 +200,7 @@ bool ADAPursuer::Exercise() {
         Require(FVector::Dist(Joint(126),Joint(156))<1,TEXT("chasing loop"));
     }
     UE_LOG(LogTemp,Display,TEXT("HuntCheck %s patrol=%d detours=%d rates=30/60/144 %s"),
-        bTheatre?TEXT("Understudy"):bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire"),Circuit.Num(),Excursions,Valid?TEXT("PASS"):TEXT("FAIL"));
+        bStair?TEXT("TideHound"):bTheatre?TEXT("Understudy"):bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire"),Circuit.Num(),Excursions,Valid?TEXT("PASS"):TEXT("FAIL"));
     return Valid;
 }
 #endif

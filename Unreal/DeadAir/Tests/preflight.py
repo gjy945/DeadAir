@@ -109,7 +109,12 @@ assert hotel["GuestFrame"]["triangles"]==948 and hotel["LiftHall"]["triangles"]=
 assert hotel["GuestLeaf"]["triangles"]==622 and hotel["GuestLeaf"]["pivot"]==[-.45,.025,0]
 assert hotel["CarL"]["pivot"]==hotel["CarR"]["pivot"]==[-1.2,.02,0]
 assert hotel["CarL"]["members"]!=hotel["CarR"]["members"]
-for key,record in {**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+tide=files["tide"]
+assert set(tide)=={"OakFlight","Balustrade","Hurricane","StormSash","Pier","BoatLine","Dinghy","Drydock",
+                   "Gurney","Wheelchair","Surgical","JettyBench","Mooring"}
+assert {a["originalPath"].split("/")[-1] for a in tide.values()}==set(json.loads((project/"Scans/Tide/sources.json").read_text()))
+assert files["skies"]["Coast"]["source"]=="https://polyhaven.com/a/secluded_beach"
+for key,record in {**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     original=(source if key in farm or key in town else project/"Scans")/record["originalPath"]
     cert=json.loads((original.parent/"sources.json").read_text())[original.name]
     assert record["source"]==cert["source"] and cert["license"]=="CC0-1.0"
@@ -119,6 +124,10 @@ for key,record in {**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**
     doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
     assert len(doc["meshes"])==1 and (key=="Gauge" or doc["images"])
     assert len(doc["nodes"])==1
+    if key in tide:
+        assert not {"matrix","translation","rotation","scale"}.intersection(doc["nodes"][0]),key
+        floor=min(doc["accessors"][p["attributes"]["POSITION"]]["min"][1] for p in doc["meshes"][0]["primitives"])
+        assert abs(floor)<.0001,key
     for part in doc["meshes"][0]["primitives"]:
         assert "NORMAL" in part["attributes"] and (key=="Gauge" or "TEXCOORD_0" in part["attributes"]),key
         if key=="Rigging":
@@ -271,7 +280,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-5.2)<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -331,7 +340,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

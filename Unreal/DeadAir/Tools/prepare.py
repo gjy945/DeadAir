@@ -56,7 +56,7 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models", members=None, pivot="base", clean=None):
-    base = project/"Scans" if target_set in ("garage","power","highway","suburb","pasture","stage","hotel") else public
+    base = project/"Scans" if target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide") else public
     path = base / group / (name + ".glb")
     if group=="models":
         url = "https://polyhaven.com/a/" + name
@@ -80,7 +80,15 @@ def mesh(key, name, group="models", target_set="models", members=None, pivot="ba
         # A standalone wheel can inherit the entire boiler room transform.
         # Bake the parent before centering; exporting it would move the handle
         # and its collision several metres away from the valve stem in UE.
-        if members and ob.parent:
+        if target_set=="tide":
+            # The cot back, left wheel and oar carry animated pivots. Join
+            # their evaluated rest pose once, without the first part's node
+            # transform being applied a second time when exporting.
+            world=ob.matrix_world.copy()
+            ob.animation_data_clear()
+            ob.parent=None
+            ob.matrix_world=world
+        elif members and ob.parent:
             world=ob.matrix_world.copy()
             ob.parent=None
             ob.matrix_world=world
@@ -130,6 +138,10 @@ for file in [*path_maps.values(),"cloud.hdr"]:
     assert mud[file]["license"]=="CC0-1.0" and mud[file]["sha256"]==digest(public/"field"/file)
 manifest["surfaces"]["Track"]=dict(source=mud["grass_path_2.jpg"]["source"],maps=path_maps,
     directory="../field",hashes={f:mud[f]["sha256"] for f in path_maps.values()},tint=[.67,.67,.54])
+poly_surface("SaltOak","old_planks_02",[.64,.64,.57])
+poly_surface("Tread","stair_planks",[.32,.49,.52])
+poly_surface("Brine","peeling_painted_wall",[.42,.67,.77])
+poly_surface("Flake","weathered_peeling_timber",[.47,.54,.54])
 poly_surface("StageOak","old_planks_02",[.65,.52,.46])
 poly_surface("Canvas","denim_fabric_05",[1.,1.,1.])
 poly_surface("Verge","grass_ground",[.54,.61,.42])
@@ -147,6 +159,9 @@ manifest["geometry"]={"Fault":passage(face/"rock_face_03-height.jpg",out,certifi
 sky=json.loads((public/"town/sources.json").read_text())["night.hdr"]
 assert sky["license"]=="CC0-1.0" and sky["source"] in credits and digest(public/"town/night.hdr")==sky["sha256"]
 manifest["skies"]={"Night":dict(file="town/night.hdr",source=sky["source"],original=sky["sha256"])}
+coast=public/"tex/hd/secluded_beach.hdr"
+assert hashlib.md5(coast.read_bytes()).hexdigest()=="3ecac05563374d2939e9585e678de834"
+manifest["skies"]["Coast"]=dict(file="tex/hd/secluded_beach.hdr",source="https://polyhaven.com/a/secluded_beach",original=digest(coast))
 manifest["skies"]["Cloud"]=dict(file="field/cloud.hdr",source=mud["cloud.hdr"]["source"],original=mud["cloud.hdr"]["sha256"])
 for key, source in {
     "Barrel": "barrel_03", "Rack": "worn_metal_rack", "ToolCart": "tool_cart",
@@ -234,6 +249,22 @@ for key,name in (("Velvet","linen-curtains-closed"),("Chair","restaurant-chair")
                  ("Wainscot","hotel-corridor-wall"),("Runner","hotel-corridor-floor"),("Cornice","hotel-corridor-ceiling")):
     mesh(key,name,"Stage","stage")
 hotel.transfer(project,public,out,mesh,manifest)
+for key,name in (
+        ("OakFlight","oak-interior-staircase"),
+        ("Balustrade","red-wooden-house-porch-railing"),
+        ("Hurricane","storm-lantern"),
+        ("StormSash","plaster-window-lining-2-m"),
+        ("Pier","wooden-footbridge"),
+        ("BoatLine","coiled-rope"),
+        ("Dinghy","rowboat"),
+        ("Drydock","salvage-workbench"),
+        ("Gurney","abandoned-hospital-gurney"),
+        ("Wheelchair","abandoned-folding-wheelchair"),
+        ("Surgical","abandoned-instrument-trolley"),
+        ("JettyBench","oak-plank-bench"),
+        ("Mooring","ship-anchor"),
+):
+    mesh(key,name,"Tide","tide")
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -259,7 +290,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69,9,10,94,74,5):
+for number in (0,1,35,3,69,9,10,94,74,5,54):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits

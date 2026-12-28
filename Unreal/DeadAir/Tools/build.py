@@ -49,7 +49,7 @@ def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
 run(build,"DeadAirEditor",target,"Development","-Project="+str(uproject),"-WaitMutex",
     "-MaxParallelActions="+str(max(args.jobs,1)))
-maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","ReviewBath","ReviewCave","ReviewNight")
+maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","L054","ReviewBath","ReviewCave","ReviewNight")
 if args.regenerate:
     backups=project/"Saved/ImportBackups"
     backups.mkdir(parents=True,exist_ok=True)
@@ -96,9 +96,10 @@ if args.check or args.transfer:
         sys.exit("Incomplete map transfer: "+str(passed))
 if args.stills or args.encounters or args.looks or args.only:
     shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver"),("L094","Green"),("L094","Pianola"),("L094","Belfry"),("L094","Dusk"),("L094","Fair"),("L094","Throne"),
-           ("L074","Stalls"),("L074","Aisle"),("L074","Bow"),("L074","Flies"),("L074","Understage"),("L074","Landing"),("L005","Foyer"),("L005","Guest"),("L005","Suite"),("L005","Beverly"),("L005","Lift"),("L005","Linen"),("L005","Furnace"),("L005","Stairwell")] if args.stills or args.only else []
+           ("L074","Stalls"),("L074","Aisle"),("L074","Bow"),("L074","Flies"),("L074","Understage"),("L074","Landing"),("L005","Foyer"),("L005","Guest"),("L005","Suite"),("L005","Beverly"),("L005","Lift"),("L005","Linen"),("L005","Furnace"),("L005","Stairwell"),
+           ("L054","Descent"),("L054","Seaward"),("L054","Hoist"),("L054","Trestle"),("L054","Bilge"),("L054","Infirmary")] if args.stills or args.only else []
     if args.encounters or args.only:
-        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest")))
+        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below")))
     if args.looks or args.only:
         shots.extend((("ReviewBath","Bath"),("ReviewCave","Cave"),("ReviewNight","Night")))
     if args.only:
@@ -115,6 +116,8 @@ if args.stills or args.encounters or args.looks or args.only:
         capture=log.read_text(encoding="utf8",errors="replace")
         if re.search(r"Failed to compile Material|LogShaderCompilers: Error|LogMaterial: Error|Default Material will be used in game",capture,re.I):
             sys.exit("Material or shader failure in "+label)
+        if label in ("Sounding","Below") and not re.search(rf"HoundFrame {label} .* PASS",capture):
+            sys.exit("Hound was obscured or outside the review frame in "+label)
         if args.frames and f"FilmMeasure {label} " not in capture:
             sys.exit("Missing frame timing for "+label)
         if f'Tracing Screenshot "{label}" taken' not in capture:

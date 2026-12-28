@@ -21,6 +21,7 @@
 #include "TimerManager.h"
 #if WITH_EDITOR
 #include "AssetCompilingManager.h"
+#include "Components/PoseableMeshComponent.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/TextureCube.h"
 #include "FilmMeasure.h"
@@ -330,12 +331,13 @@ void ADADesk::BeginPlay() {
     InTown=Map==TEXT("L094");
     InStage=Map==TEXT("L074");
     InHotel=Map==TEXT("L005");
+    InTide=Map==TEXT("L054");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -343,6 +345,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InTide) {Show(Page::Play);StartTide();return;}
     if (InHotel) {Show(Page::Play);StartHotel();return;}
     if (InStage) {Show(Page::Play);StartStage();return;}
     if (InTown) {Show(Page::Play);StartTown();return;}
@@ -519,6 +522,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InTide) {UseTide(Target);return;}
     if (InHotel) {UseHotel(Target);return;}
     if (InStage) {UseStage(Target);return;}
     if (InTown) {UseTown(Target);return;}
@@ -598,6 +602,7 @@ void ADADesk::PlayerTick(float Dt) {
             else if (InTown) ResumeTown();
             else if (InStage) ResetShow();
             else if (InHotel) ResetHotel();
+            else if (InTide) ResetTide();
             else UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
         }
         return;
@@ -605,6 +610,7 @@ void ADADesk::PlayerTick(float Dt) {
 #if WITH_EDITOR
     if (Portrait) { Feedback.Reset();return; }
 #endif
+    if (InTide) {TickTide(Dt);return;}
     if (InHotel) {TickHotel(Dt);return;}
     if (InStage) {TickStage(Dt);return;}
     if (InTown) {TickTown(Dt);return;}
@@ -658,6 +664,14 @@ void ADADesk::Footstep(bool Running,bool Landing) {
         return;
     }
     if (!Agent || !Hunter || Caught()) return;
+    if (InTide) {
+        if (!Tide.Docked() || (Agent->bIsCrouched && !Landing)) return;
+        const FVector Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        const bool Pier=Feet.X>200 && Feet.X<1000 && FMath::Abs(Feet.Y-Feet.X)<144 &&
+            FMath::Abs(Feet.Z+960+(Feet.X+Feet.Y-400)*.3)<52;
+        Hunter->Hear(Feet,Landing?3330.f:Pier?(Running?3940.f:1480.f):Running?2070.f:320.f);
+        return;
+    }
     if (InStage) {
         if (Stage.Heard(Running,false,Landing))
             Hunter->Hear(Agent->GetActorLocation()-FVector(0,0,89),Landing?2330.f:2100.f);
@@ -678,15 +692,15 @@ void ADADesk::TickHunt(float Dt) {
                         Agent->Eye->GetForwardVector(),Agent->Lit()};
     const bool Fled=Hunter->Repelled(),Stared=Hunter->Hesitates();
     if (!Hunter->Advance(Dt,Visitor)) {
-        if ((InPower || InStreet) && !Fled && Hunter->Repelled()) Say(TEXT("它躲开了。快走。"),1.7f);
-        else if ((InPower || InStreet) && !Stared && Hunter->Hesitates()) Say(TEXT("它停了。拿灯晃它的眼睛。"),1.8f);
+        if ((InPower || InStreet || InTide) && !Fled && Hunter->Repelled()) Say(TEXT("它躲开了。快走。"),1.7f);
+        else if ((InPower || InStreet || InTide) && !Stared && Hunter->Hesitates()) Say(TEXT("它停了。拿灯晃它的眼睛。"),1.8f);
         return;
     }
     RetryAt=GetWorld()->GetTimeSeconds()+2.25f;
     Agent->GetCharacterMovement()->StopMovementImmediately();
     if (IsValid(Signal)) Signal->Stop();
     PlayerCameraManager->StartCameraFade(0.f,1.f,.34f,FLinearColor::Black,true,true);
-    Say(InStage?TEXT("掌声停了，别跑。"):(InPower || InStreet)?TEXT("盯住它的眼睛，用手电连晃两次。"):InBay?TEXT("它不肯进黄灯底下。"):TEXT("电话响时，它也听得见。"),2.f);
+    Say(InStage?TEXT("掌声停了，别跑。"):(InPower || InStreet || InTide)?TEXT("盯住它的眼睛，用手电连晃两次。"):InBay?TEXT("它不肯进黄灯底下。"):TEXT("电话响时，它也听得见。"),2.f);
 }
 
 void ADADesk::BaySound(FName Cue,FVector At,float Volume) {
@@ -853,6 +867,35 @@ void ADADesk::Press(FKey Key) {
         GConfig->Flush(false,GGameUserSettingsIni);
     } else Capturing=true;
 }
+#if WITH_EDITOR
+// A path test cannot tell whether the creature was on screen in a review take.
+// Check the animated head, not just the actor origin at ground level.
+static void CheckHoundFrame(ADADesk* Player,const FString& Label,int32 Width,int32 Height) {
+    UWorld* World=Player->GetWorld();
+    for (TActorIterator<ADAPursuer> It(World);It;++It) {
+        auto* Mesh=It->FindComponentByClass<UPoseableMeshComponent>();
+        if (!Mesh || !It->Ready()) continue;
+        for (int32 I=0;I<Mesh->GetNumBones();++I) {
+            const FName Name=Mesh->GetBoneName(I);
+            if (!Name.ToString().EndsWith(TEXT("Head_11"))) continue;
+            const FVector Head=Mesh->GetBoneLocation(Name);
+            const FVector Eye=Player->PlayerCameraManager->GetCameraLocation();
+            FVector2D Pixel=FVector2D::ZeroVector;
+            const bool Framed=Player->ProjectWorldLocationToScreen(Head,Pixel) &&
+                Pixel.X>0 && Pixel.X<Width && Pixel.Y>0 && Pixel.Y<Height;
+            FHitResult Block;
+            const bool Clear=!World->LineTraceSingleByChannel(Block,Eye,Head,ECC_Visibility,
+                FCollisionQueryParams(NAME_None,false,Player->GetPawn()));
+            const float Age=World->GetTimeSeconds()-Mesh->GetLastRenderTimeOnScreen();
+            UE_LOG(LogTemp,Display,TEXT("HoundFrame %s feet=(%s) head=(%s) camera=(%s) screen=(%s) obstruction=%s age=%.3f %s"),
+                *Label,*It->GetActorLocation().ToString(),*Head.ToString(),*Eye.ToString(),*Pixel.ToString(),
+                *GetNameSafe(Block.GetActor()),Age,Framed && Clear && Age<1.f?TEXT("PASS"):TEXT("FAIL"));
+            return;
+        }
+    }
+    UE_LOG(LogTemp,Error,TEXT("HoundFrame %s missing animated head"),*Label);
+}
+#endif
 void ADAScope::DrawHUD() {
     Super::DrawHUD();
     auto* P=Cast<ADADesk>(GetOwningPlayerController());
@@ -872,6 +915,8 @@ void ADAScope::DrawHUD() {
         } else if (!Requested) {
             if (FAssetCompilingManager::Get().GetNumRemainingAssets()>0) Stable=0;
             else if (++Stable>=48 && FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY)) {
+                if (Still==TEXT("Below") || Still==TEXT("Sounding"))
+                    CheckHoundFrame(P,Still,Canvas->SizeX,Canvas->SizeY);
                 FScreenshotRequest::RequestScreenshot(Still+TEXT(".png"),false,false);
                 Requested=true;
             }
@@ -906,7 +951,7 @@ void ADAScope::DrawHUD() {
             Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
             Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
         } else {
-            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 5   /   试播结束"):
+            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 54   /   试播结束"):
                 P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
             Label(Heading,Left,.162f*H,25,Paper,true);
         }
@@ -933,6 +978,7 @@ void ADAScope::DrawHUD() {
         else if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
             ADADesk::ParkDevice(Focus)!=DAPark::Device::None || ADADesk::PowerDevice(Focus)!=DAPower::Device::None ||
             ADADesk::FarmDevice(Focus)!=DAHarvest::Device::None ||
+            ADADesk::TideDevice(Focus)!=DATide::Device::None ||
             ADADesk::HotelDevice(Focus)!=DAHotel::Device::None ||
             ADADesk::StageDevice(Focus)!=DAStage::Device::None ||
             ADADesk::TownDevice(Focus)!=DATown::Device::None || P->TakingPicture() ||

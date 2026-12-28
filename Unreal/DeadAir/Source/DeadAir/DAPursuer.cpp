@@ -21,12 +21,13 @@ ADAPursuer::ADAPursuer() {
     Body->SetBoundsScale(1.45f);
 }
 
-bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre) {
+bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre,bool Stair) {
+    bStair=Stair;
     bTheatre=Theatre;
     Subject=Player;
     bKeeper=Warehouse;
     bStreet=Street;
-    bHound=Power || Street;
+    bHound=Power || Street || Stair;
     CollisionRadius=bTheatre?31:bHound?58:bKeeper?65:53;
     const FString Id=bTheatre?TEXT("Understudy"):bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire");
     const FString Base=FString::Printf(TEXT("/Game/Imported/Creatures/%s/%s/SkeletalMeshes/%s"),*Id,*Id,*Id);
@@ -57,7 +58,10 @@ bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,boo
             if (Pose.ContainsNaN()) return false;
         }
     }
-    Circuit=bTheatre?
+    Circuit=bStair?
+        TArray<FVector>{{1200,1200,-1440},{1200,0,-1200},{0,0,-960},{1200,1200,-1440},
+                       {0,1200,-1680},{0,0,-1920},{0,1200,-1680}}:
+        bTheatre?
         TArray<FVector>{{1500,-900,0},{940,-904,0},{940,894,0},{2080,892,0},{3000,915,140},
                         {3110,-575,140},{2930,-896,140},{1500,-901,0},{1500,920,0},{360,925,0},{360,-894,0}}:
         bStreet?
@@ -74,6 +78,7 @@ bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,boo
                         {2630,1680,0},{3600,2160,0},{4560,1200,0},{2630,1680,0}};
     SetActorLocationAndRotation(Circuit[0],(Circuit[1]-Circuit[0]).Rotation());
     if (!Route.Build(GetWorld(),Player,Circuit[0],CollisionRadius,bTheatre?96:bHound?61:106)) return false;
+    if (bStair) Route.Changing(FBox(FVector(-400,-211,-1960),FVector(-60,211,-1620)));
     if (bTheatre) {
         for (int I=0;I<4;++I) for (int S:{-1,1}) {
             const FVector Centre(350+580*I,S*1060,0),Extent(228,215,165);
@@ -86,6 +91,9 @@ bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,boo
     GoTo(ETrack::Patrol,Circuit[Stop]);
     bReady=true;
     Animate(0,0);
+    // Publish the initial pose and bounds at the spawn point before the
+    // first visibility query. Movement will drive subsequent pose updates.
+    Body->RefreshBoneTransforms();
     return true;
 }
 
@@ -202,6 +210,12 @@ bool ADAPursuer::Walk(float Dt) {
         if (!Route.Floor(Dest) || !Route.Free(Here,Dest)) {bDirty=true; return false;}
         const FRotator Aim(0,Delta.Rotation().Yaw,0);
         const FRotator Turn=FMath::RInterpConstantTo(GetActorRotation(),Aim,Step/Speed,510.f);
+        if (bStair) {
+            const float Pitch=FMath::Clamp(float((Dest-Here).Rotation().Pitch),-24.f,24.f);
+            BankPitch=FMath::FInterpTo(BankPitch,Pitch,Step/Speed,13.f);
+            // Tilt the filmed body only. Yaw and the swept capsule remain upright.
+            Body->SetRelativeRotation(FRotator(BankPitch,0,0).Quaternion()*FRotator(0,-90,0).Quaternion());
+        }
         SetActorLocationAndRotation(Dest,Turn);
         Here=Dest;
         Left-=Step;
@@ -310,5 +324,7 @@ void ADAPursuer::Portrait(FVector At,FRotator Facing) {
     SetActorLocationAndRotation(At,Facing);
     if (bTheatre) Animate(.135f,49);
     else Animate(.55f,0);
+    // Frozen review cameras do not tick the patrol after placing the actor.
+    Body->RefreshBoneTransforms();
 }
 #endif

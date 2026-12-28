@@ -463,3 +463,21 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - Tevy 提供大厅的[拱窗](https://tevy.dev/models/bank-lobby-arched-window-wall)、[藻井](https://tevy.dev/models/bank-lobby-coffered-ceiling)、[地拼花](https://tevy.dev/models/bank-lobby-floor-tile)、[石柱](https://tevy.dev/models/bank-lobby-fluted-column)、[大理石墙](https://tevy.dev/models/bank-lobby-marble-wall)、[前台](https://tevy.dev/models/reception-desk)、[铜镜](https://tevy.dev/models/round-brass-mirror)、[地毯](https://tevy.dev/models/crimson-runner-rug)、[烛台](https://tevy.dev/models/brass-candelabra)和[壁灯](https://tevy.dev/models/brass-wall-sconce)，以及[走廊灯](https://tevy.dev/models/hotel-corridor-wall-lamp)、[客房门](https://tevy.dev/models/hotel-corridor-door-wall)、[电梯厅](https://tevy.dev/models/hotel-corridor-lift-lobby)、[布草篮](https://tevy.dev/models/laundry-basket)与[钥匙](https://tevy.dev/models/brass-door-key-on-ring)。使用原始 LOD 0，解码纹理，拆出门扇、柜台及两片轿门，切除原有封底。
 - 牌桌使用 Grab3D 的[麻将牌](https://grab3d.com/models/toys/mahjong-tile-set/)。上述 Tevy 和 Grab3D 素材均按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 使用。[原件、下载地址与校验值](Unreal/DeadAir/Scans/Hotel/sources.json)。
 - Jake.Hatt 的 [Moth Creature](https://sketchfab.com/3d-models/295df2b020dd4157bd84b67a8a142179) 按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。沿用上表原件，删除翼外的辅助几何，将躯干与四片翅膀分离，重设尺寸、转轴和飞行动作。吊灯沿用 Kirill Sannikov 的 Chinese Chandelier。音乐和声效沿用仓库内已署名的录音，转换为 PCM。
+
+## UE5 · Level 54 海窗与楼梯井
+
+以下 13 件模型来自 Tevy，按 CC0 1.0 使用。保留原始最高细节网格，解码压缩纹理。楼梯按井壁净宽安装，独立斜面负责角色与猎犬碰撞。原始文件、散列与三角面数见 [Tide 清单](Unreal/DeadAir/Scans/Tide/sources.json)。
+
+- [oak interior staircase](https://tevy.dev/models/oak-interior-staircase)
+- [red wooden house porch railing](https://tevy.dev/models/red-wooden-house-porch-railing)
+- [storm lantern](https://tevy.dev/models/storm-lantern)
+- [plaster window lining 2 m](https://tevy.dev/models/plaster-window-lining-2-m)
+- [wooden footbridge](https://tevy.dev/models/wooden-footbridge)
+- [coiled rope](https://tevy.dev/models/coiled-rope)
+- [rowboat](https://tevy.dev/models/rowboat)
+- [salvage workbench](https://tevy.dev/models/salvage-workbench)
+- [abandoned hospital gurney](https://tevy.dev/models/abandoned-hospital-gurney)
+- [abandoned folding wheelchair](https://tevy.dev/models/abandoned-folding-wheelchair)
+- [abandoned instrument trolley](https://tevy.dev/models/abandoned-instrument-trolley)
+- [oak plank bench](https://tevy.dev/models/oak-plank-bench)
+- [ship anchor](https://tevy.dev/models/ship-anchor)

@@ -20,6 +20,7 @@ import harvest_map
 import town_map
 import stage_map
 import hotel_map
+import tide_map
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -121,6 +122,22 @@ def material(name, obj):
             edit.connect_material_expressions(repeat,"",xy,"")
             edit.connect_material_expressions(xy,"",uv,"B")
             edit.connect_material_expressions(coord,"",uv,"A")
+        if name=="SaltOak":
+            # Continuous grain on the treads. Use both height and world XY
+            # to avoid stretching the normal map over the ends of the risers.
+            world=node(u.MaterialExpressionWorldPosition,-2100,-80)
+            floor=node(u.MaterialExpressionComponentMask,-1830,-110,r=True,g=True,b=False,a=False)
+            level=node(u.MaterialExpressionComponentMask,-1830,75,r=False,g=False,b=True,a=False)
+            edit.connect_material_expressions(world,"",floor,"")
+            edit.connect_material_expressions(world,"",level,"")
+            shift=node(u.MaterialExpressionMultiply,-1590,93)
+            edit.connect_material_expressions(level,"",shift,"A")
+            edit.connect_material_expressions(node(u.MaterialExpressionConstant2Vector,-1820,269,r=.42,g=.85),"",shift,"B")
+            xy=node(u.MaterialExpressionAdd,-1400,-140)
+            edit.connect_material_expressions(floor,"",xy,"A")
+            edit.connect_material_expressions(shift,"",xy,"B")
+            uv=node(u.MaterialExpressionMultiply,-1150,-138,const_b=1./172.)
+            edit.connect_material_expressions(xy,"",uv,"A")
         base=sample("diffuse" if paper else "color",0)
         tint=node(u.MaterialExpressionConstant3Vector,-800,365,
                   constant=u.LinearColor(*obj["tint"],1))
@@ -161,7 +178,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -177,10 +194,10 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
 instances={}
 def box(key,pos,size,tag=None,yaw=0,pitch=0):
     mat=mats[key]
-    if key in ("Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble"):
+    if key in ("Brine","Tread","Flake","Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble"):
         w,d,h=size
         a,b=(w,d) if h<=min(w,d) else (max(w,d),h)
-        repeat={"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210}[key]
+        repeat={"Brine":316,"Flake":237,"Tread":276,"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210}[key]
         label=f"MI_{key}_{round(a)}_{round(b)}"
         if label not in instances:
             folder="/Game/Imported/Surfaces"
@@ -543,6 +560,19 @@ for key,model in hotel.items():
 maps["L005"]=lambda: hotel_map.assemble(spawn,body,box,
     {**models,**kit,**houses,**home,**plant,**extras,**field,**town,**stage,**hotel,"Cables":garage["Cables"]},
     bay_light,glass_walk,spill,cube)
+tide={k:load(transfer/v["file"],"/Game/Imported/Tide/"+k,u.StaticMesh) for k,v in manifest["tide"].items()}
+for key,model in tide.items():
+    if key not in ("StormSash","Pier","OakFlight","Balustrade") and meshes.get_simple_collision_count(model)==0:
+        if meshes.add_simple_collisions(model,u.ScriptCollisionShapeType.BOX)<0:
+            raise RuntimeError("Missing tide collision for "+key)
+    for slot in model.get_editor_property("static_materials"):
+        surfaces.grade_source(slot.get_editor_property("material_interface"),key)
+    library.save_loaded_asset(model,False)
+coast=load(project.parents[1]/"public"/manifest["skies"]["Coast"]["file"],"/Game/Imported/Sets/Coast",u.TextureCube)
+breaker,phosphor=surfaces.tidal_window(coast)
+maps["L054"]=lambda:tide_map.assemble(spawn,body,box,
+    {**models,**kit,**houses,**home,**plant,**extras,**field,**town,**stage,**hotel,**tide,"Cables":garage["Cables"]},
+    bay_light,liquid,spill,cube,breaker,phosphor,mats)
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -559,7 +589,13 @@ for code,author in maps.items():
     u.log(f"Dead Air: {code} batching removed {saved} static actors, all instances retained")
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
-    u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,day if code=="L094" else cloud if code=="L010" else extras["Sky"])
+    u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,coast if code=="L054" else day if code=="L094" else cloud if code=="L010" else extras["Sky"])
+    if code=="L054":
+        settings=volume.get_editor_property("settings")
+        settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.34,.49,.58,1))
+        volume.set_editor_property("settings",settings)
+        fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
+        fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.017,.039,.052,1))
     if code=="L010":
         settings=volume.get_editor_property("settings")
         settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.225,.265,.331,1))

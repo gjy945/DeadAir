@@ -196,6 +196,6 @@ bool ADADesk::CheckHotel(bool Transfer) {
     UE_LOG(LogTemp,Display,TEXT("HotelCheck walked stair %s"),*Landing.ToString());
     Require(Landing.Y>960 && FMath::Abs(Landing.Z+208)<5 && Movement->IsMovingOnGround(),TEXT("ascend fire stair on foot"));
     Touch(TEXT("InnReceiver"));
-    Require(Hotel.Finished && Screen==Page::End,TEXT("stairs to next level"));
+    Require(Hotel.Finished && Screen==Page::Play,TEXT("stairs to next level"));
     return Valid;
 }

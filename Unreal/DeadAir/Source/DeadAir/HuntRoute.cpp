@@ -19,10 +19,12 @@ bool FHuntRoute::Floor(FVector& At) const {
 }
 
 bool FHuntRoute::Swept(const FVector& A,const FVector& B) const {
-    // A small gap below the rounded sole clears the slope at the foot of the ramp.
-    const FVector Lift(0,0,Height+5);
+    // At a 0.424 grade a 58 cm radius touches the slope 5.005 cm
+    // above its lowest point. Keep the crown at its existing height.
+    const double Inset=FMath::Max(0.,Width*.10-5.)*.5;
+    const FVector Lift(0,0,Height+5.+Inset);
     return !World->SweepTestByChannel(A+Lift,B+Lift,FQuat::Identity,ECC_Pawn,
-        FCollisionShape::MakeCapsule(Width,Height),FCollisionQueryParams(NAME_None,false,Ignore.Get()));
+        FCollisionShape::MakeCapsule(Width,FMath::Max(Width,Height-Inset)),FCollisionQueryParams(NAME_None,false,Ignore.Get()));
 }
 
 bool FHuntRoute::Free(const FVector& A,const FVector& B) const {

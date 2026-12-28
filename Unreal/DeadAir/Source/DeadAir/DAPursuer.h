@@ -25,7 +25,7 @@ class ADAPursuer : public AActor {
     GENERATED_BODY()
 public:
     ADAPursuer();
-    bool Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre=false);
+    bool Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre=false,bool Stair=false);
     bool Advance(float Dt,const FPrey& Visitor);
     void Hear(FVector Position,float Range);
     void BreakOff();
@@ -59,6 +59,8 @@ private:
     float Phase=0,Breath=0,Speed=0,MoveWeight=0,RunWeight=0;
     float CollisionRadius=0;
     bool bTheatre=false;
+    bool bStair=false;
+    float BankPitch=0;
     bool bKeeper=false,bHound=false,bStreet=false,bReady=false,bDirty=true;
     float Hold=0,Resolve=0,FlashWindow=0,Flight=0;
     bool PreviousLight=false;

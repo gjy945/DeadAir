@@ -179,7 +179,7 @@ void ADADesk::UseHotel(AActor* Target) {
     case HR::Lure:BaySound(TEXT("Snap"),Where);Say(TEXT("工作灯亮了。翅膀声在往这边靠。"));break;
     case HR::Steam:BaySound(TEXT("SwitchArc"),Where);Say(Hotel.Diverted?TEXT("压力还没降下来。"):TEXT("排风机跳闸了。先拧锅炉前的红轮。"));break;
     case HR::Draught:BaySound(TEXT("Chain"),Where);Say(TEXT("风机转了，防火卷帘在往上收。"));break;
-    case HR::End:Show(Page::End);break;
+    case HR::End:TravelTo(TEXT("/Game/Generated/L054"));break;
     default:break;
     }
     PoseHotel();

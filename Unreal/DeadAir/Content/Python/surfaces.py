@@ -481,6 +481,32 @@ def motorway_materials(meshes):
             L.save_loaded_asset(child,False)
 
 
+def tidal_window(cube):
+    # Look out through a genuine opening. A distant headland stays on the
+    # horizon while the shutters, sill and water drops have near parallax.
+    m,n=graph("M_TidalWindow")
+    m.set_editor_property("two_sided",True)
+    m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
+    direction=wire(n("CameraVectorWS",-983,0),n("Multiply",-760,0,const_b=-1.),"A")
+    # The opening faces north. Bias the sightline towards the open bay
+    # between the headlands, keeping the eye-height horizon level.
+    bay=wire(direction,n("Add",-678,0),"A")
+    wire(n("Constant3Vector",-916,254,constant=u.LinearColor(.69,0,.023,1)),bay,"B")
+    hdr=wire(bay,n("TextureSample",-487,0,texture=cube,sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR),"UVs")
+    sea=wire(hdr,n("Multiply",-245,-126),"A","RGB")
+    wire(n("Constant3Vector",-495,245,constant=u.LinearColor(.31,.88,1.48,1)),sea,"B")
+    output(sea,P.MP_EMISSIVE_COLOR)
+    horizon=save(m)
+    m,n=graph("M_TideBeacon")
+    rim=n("Fresnel",-630,0,exponent=3.5,base_reflect_fraction=.05)
+    glass=wire(rim,n("LinearInterpolate",-472,0,const_a=.6,const_b=3.7),"Alpha")
+    glow=wire(glass,n("Multiply",-210,0),"A")
+    wire(n("Constant3Vector",-457,218,constant=u.LinearColor(.06,.82,1.84,1)),glow,"B")
+    output(glow,P.MP_EMISSIVE_COLOR)
+    output(n("Constant",-178,290,r=.137),P.MP_ROUGHNESS)
+    return horizon,save(m)
+
+
 def night_sky(cube,overcast=False):
     m,n=graph("M_Overcast" if overcast else "M_Midnight")
     m.set_editor_property("two_sided",True)

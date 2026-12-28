@@ -1,0 +1,106 @@
+{
+  "abandoned-folding-wheelchair.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/abandoned-folding-wheelchair/v1/lod0.glb",
+    "originalHash": "9c80f973535407d85b3c7e02e12d0f51e2841f6dffb3152a2097541148498917",
+    "sha256": "2255a04f4178abd51d7c642d93d9d09a41ac922618b6786da068fe3a373649c5",
+    "source": "https://tevy.dev/models/abandoned-folding-wheelchair",
+    "triangles": 4768
+  },
+  "abandoned-hospital-gurney.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/abandoned-hospital-gurney/v1/lod0.glb",
+    "originalHash": "86fdaf044bbfebd68a01e83bee4ea069d57d11402d23f4027b1025366eb69775",
+    "sha256": "c093e30a6f68074468e31f5eb8d635197caef76af1447e4272e2e3a5c0dcfe1b",
+    "source": "https://tevy.dev/models/abandoned-hospital-gurney",
+    "triangles": 2202
+  },
+  "abandoned-instrument-trolley.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/abandoned-instrument-trolley/v1/lod0.glb",
+    "originalHash": "b1d745fda83b61ac6b4ebf18e2ae8b52a6d04f02dfc18fedc0b6f7b16d0446de",
+    "sha256": "4d2c994cdcd69dea2c25caba728e278fee70152f2d1037f6b8dcceb417703a5b",
+    "source": "https://tevy.dev/models/abandoned-instrument-trolley",
+    "triangles": 1264
+  },
+  "coiled-rope.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/coiled-rope/v1/lod0.glb",
+    "originalHash": "83d67279f517bcd0c407b7bbe03038da9de05c583e6b679f20f80740bb9519f8",
+    "sha256": "6a68bd3f8b91fc1540ad82be921a8103bdedff68280f70bd2fc3b80c49b73c75",
+    "source": "https://tevy.dev/models/coiled-rope",
+    "triangles": 10528
+  },
+  "oak-interior-staircase.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/oak-interior-staircase/v1/lod0.glb",
+    "originalHash": "c27a63fbb9a5f0251d68e331a1bfff7898d16bd0c1e4edc164d23856482e63cc",
+    "sha256": "3d665f69bfd22bace588b38351afcc1ba72c19c763eb79fc5a083f796a04a3dd",
+    "source": "https://tevy.dev/models/oak-interior-staircase",
+    "triangles": 769
+  },
+  "oak-plank-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/oak-plank-bench/v1/lod0.glb",
+    "originalHash": "b3c213f35b3c65a8266aacd3f430a27d5a83fcac25df628907d6ccabb9eb9e83",
+    "sha256": "5590c4bf732454c71ad059ce7d275d0044727b5f1a87f13fca86930b438fe145",
+    "source": "https://tevy.dev/models/oak-plank-bench",
+    "triangles": 84
+  },
+  "plaster-window-lining-2-m.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/plaster-window-lining-2-m/v1/lod0.glb",
+    "originalHash": "da043c0c9ee9b9c01b62103e21c351397fb314914e3a841321ded776d1a325b8",
+    "sha256": "5871cd98de9fcd1753061e3474c626bf1b5c21cdc530dc1047a02324c999c79c",
+    "source": "https://tevy.dev/models/plaster-window-lining-2-m",
+    "triangles": 80
+  },
+  "red-wooden-house-porch-railing.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/red-wooden-house-porch-railing/v1/lod0.glb",
+    "originalHash": "566edefeaf1a7f4dd0dd8f44370a3f8712463605b3a3e2b3e6c79983377227fe",
+    "sha256": "250b3aba3de46f47ea48f9de52f5189bc7c7da141cdb4aad0e5295477ad0c8f8",
+    "source": "https://tevy.dev/models/red-wooden-house-porch-railing",
+    "triangles": 170
+  },
+  "rowboat.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rowboat/v1/lod0.glb",
+    "originalHash": "a31e3d867dd98a7b0bebfc88dc08982229ef5280deab003750f6678e0ebc9764",
+    "sha256": "f1b157e967c6e0b93af0687c668d39edce15cbde90045f4c3ec69b0d8a26be97",
+    "source": "https://tevy.dev/models/rowboat",
+    "triangles": 5344
+  },
+  "salvage-workbench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/salvage-workbench/v1/lod0.glb",
+    "originalHash": "72218c0ea5614a6b63f293ae474cd57c30d14c96b595c2669aefa2dd8772d2d2",
+    "sha256": "b552dca4519c6976dacb59156b482f584173e20a4b61581828a39977664b2c69",
+    "source": "https://tevy.dev/models/salvage-workbench",
+    "triangles": 1668
+  },
+  "ship-anchor.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/ship-anchor/v1/lod0.glb",
+    "originalHash": "c3a05760da45cac761f96d9c49d4df07c4f0db347c014a2f8013197c1257d8c4",
+    "sha256": "fc04801b79b5827e8696309368b28fc3b3ad119ad12d7cce5b78949c68c51939",
+    "source": "https://tevy.dev/models/ship-anchor",
+    "triangles": 5668
+  },
+  "storm-lantern.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/storm-lantern/v1/lod0.glb",
+    "originalHash": "eb0f1a76844ef31581f09fa4b17f0ee122a0fa384784f683e4f6c76a254d7bf3",
+    "sha256": "a0d4d1bb880bbfb4170b0f37545fe1b35d9f4a0f1cad7123c8c317f2fb4b37a2",
+    "source": "https://tevy.dev/models/storm-lantern",
+    "triangles": 4932
+  },
+  "wooden-footbridge.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-footbridge/v1/lod0.glb",
+    "originalHash": "db29a777f138da421350b15dfb3fbbcaa95c24e8a6650ab0837475ac152c5359",
+    "sha256": "97887fd6e675e1e4a96acf02798677eb10d5c856ab6a817abe226ca6ef9b0316",
+    "source": "https://tevy.dev/models/wooden-footbridge",
+    "triangles": 2906
+  }
+}

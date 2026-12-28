@@ -14,6 +14,7 @@
 #include "TownRoute.h"
 #include "StageRoute.h"
 #include "HotelRoute.h"
+#include "TideRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -120,6 +121,7 @@ public:
     void Footstep(bool Running,bool Landing=false);
     bool Driving() const;
     UPROPERTY() TObjectPtr<ADAHighway> Motorway;
+    static DATide::Device TideDevice(const AActor* Target);
     static DAHotel::Device HotelDevice(const AActor* Target);
     static DAStage::Device StageDevice(const AActor* Target);
     static DATown::Device TownDevice(const AActor* Target);
@@ -140,6 +142,7 @@ private:
     bool CheckTown(bool Transfer);
     bool CheckStage(bool Transfer);
     bool CheckHotel(bool Transfer);
+    bool CheckTide(bool Transfer);
     void CheckTransfer();
 #endif
     friend class ADAHighway;
@@ -150,6 +153,17 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartTide();
+    void UseTide(AActor* Target);
+    void TickTide(float Dt);
+    void PoseTide();
+    void ResetTide();
+    AActor* Tidal(FName Name) const {return TidePieces.FindRef(Name).Get();}
+    TMap<FName,TWeakObjectPtr<AActor>> TidePieces;
+    TMap<FName,FVector> TideOrigins;
+    TArray<FName> BridgeParts;
+    DATide::State Tide;
+    bool InTide=false;
     void StartHotel();
     void TickHotel(float Dt);
     void UseHotel(AActor* Target);
