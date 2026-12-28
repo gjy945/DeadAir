@@ -1,0 +1,249 @@
+{
+  "bicycle-parking-set.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bicycle-parking-set/v1/lod0.glb",
+    "originalHash": "2683b6a0bbcaba5c43d1b2754507a3eda0e8d097457a70c7a8ae92c1a3cfbf71",
+    "sha256": "23ddf3d8b0b276e8307a1614d37fecd090d44fecf747a3ef9ef4c9d370c9a8d1",
+    "source": "https://tevy.dev/models/bicycle-parking-set",
+    "triangles": 24292
+  },
+  "black-steel-street-bollard.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/black-steel-street-bollard/v1/lod0.glb",
+    "originalHash": "bb076dbf3595bcf5c34639b688121b2dd8515839b3832d13b1e88942199ea29e",
+    "sha256": "22a8d50cb6fbada849803ccfdcdb591bf0c54b046c542603789eea970c0eb917",
+    "source": "https://tevy.dev/models/black-steel-street-bollard",
+    "triangles": 408
+  },
+  "blue-wooden-sawhorse-barrier.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/blue-wooden-sawhorse-barrier/v1/lod0.glb",
+    "originalHash": "b5a3b50957bb34ecb4d78cc4943ade4e4026cf349eb7cc600e88bdd54f2c3fc1",
+    "sha256": "50dc8f5c0f0cf25122db88448aed0b7e81f8c319d5712f0b9914e7aa2acf4f50",
+    "source": "https://tevy.dev/models/blue-wooden-sawhorse-barrier",
+    "triangles": 872
+  },
+  "brick-sewer-tunnel-ladder-shaft.glb": {
+    "library": "public/sewer",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/brick-sewer-tunnel-ladder-shaft/v1/lod0.glb",
+    "originalHash": "baeaba8394da896df44ac4fd4f398c9f260cdefb236b01d2aeba00b567ce2d52",
+    "sha256": "e9d98b129c51acc70a6904589593be761c2ea7a513edf639fb7d7edeaa4a7c06",
+    "source": "https://tevy.dev/models/brick-sewer-tunnel-ladder-shaft",
+    "triangles": 9980
+  },
+  "bus-stop.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bus-stop/v1/lod0.glb",
+    "originalHash": "cc925ba18cfd7b3c2f70ea2f1c138ffcd9c449d13ec740af35c60377ef67a06d",
+    "sha256": "4129c75cb8a21a07b82290174fbd60a84e16d0ebab5b69c62bd69401e9e2ffe1",
+    "source": "https://tevy.dev/models/bus-stop",
+    "triangles": 2792
+  },
+  "concrete-planter.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/concrete-planter/v1/lod0.glb",
+    "originalHash": "5328fabe6f8184e60975938f50e8e416024fc5e9fabe9993855fd6b531c6a356",
+    "sha256": "5385671628494b4059babc02826ead3c48b53bc88fd824f3db29edbf993c1805",
+    "source": "https://tevy.dev/models/concrete-planter",
+    "triangles": 7454
+  },
+  "corner-shop-block.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/corner-shop-block/v2/lod0.glb",
+    "originalHash": "75fa8c125d40ef7d6a0bbe29ae76683025f02213518af9a006486c34e52bae7f",
+    "sha256": "143a1ef620b296f727a9a8ae18e7e91ef0e29ad5822c39b7b700cb6119365723",
+    "source": "https://tevy.dev/models/corner-shop-block",
+    "triangles": 13121
+  },
+  "delivery-scooter.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/delivery-scooter/v1/lod0.glb",
+    "originalHash": "ab3bd57a502270a66ab9e8a4b7e4ce8b835a2c13ba21c3d4857834eff33fb7ab",
+    "sha256": "a4de81fbda8238faaf85f88ca16ee4c2a25f2baaf0a73b0b9a96b036a54b5170",
+    "source": "https://tevy.dev/models/delivery-scooter",
+    "triangles": 32788
+  },
+  "delivery-van.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/delivery-van/v1/lod0.glb",
+    "originalHash": "1d76ab54664f2762964e80972229297078a1a3756e3d202e6b7cc020af08afab",
+    "sha256": "2e53fdefbde41c9d2a30785c06b213e1f997718f6cb102624fdb18a06e3d08d2",
+    "source": "https://tevy.dev/models/delivery-van",
+    "triangles": 38486
+  },
+  "drink-vending-machine-white.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/drink-vending-machine-white/v1/lod0.glb",
+    "originalHash": "bc107fad9fa1d0368be8796644c9ad3d79e407617a0f9ee8d7f39aa719e23282",
+    "sha256": "22eefb15ef026f95530bf081c88ff8488472967be42ce114e26e7c3704b64218",
+    "source": "https://tevy.dev/models/drink-vending-machine-white",
+    "triangles": 4250
+  },
+  "elevated-expressway-straight.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/elevated-expressway-straight/v1/lod0.glb",
+    "originalHash": "fef0daab9e2251a579b57ad2a3c6fd958a0db64ea4e35379ce21747fc6afa0d7",
+    "sha256": "8c415d1c6388bd473b372ea8b5fe8bbd1a80718f6359893b9ca2c255b1d5c6df",
+    "source": "https://tevy.dev/models/elevated-expressway-straight",
+    "triangles": 3056
+  },
+  "four-lane-road-refuge-island.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/four-lane-road-refuge-island/v1/lod0.glb",
+    "originalHash": "b1d119c1c3ab308f7d0f4391a9a317596c3ec70bc1c54313463a245cd56b6864",
+    "sha256": "2c6d8f46808b614d1526ceed1b4ddb8a43966e34253e4f9d70e9e80cb3e565fe",
+    "source": "https://tevy.dev/models/four-lane-road-refuge-island",
+    "triangles": 268
+  },
+  "horizontal-traffic-signal.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/horizontal-traffic-signal/v1/lod0.glb",
+    "originalHash": "0787b3ae009af4a0defed8ce4399849eea7f3c27424c3ce04272606ef9c88f35",
+    "sha256": "9e2d097e2ee2fbb70df8b8763efcd4226003acaf83cdcf6422a4b907e00d1faa",
+    "source": "https://tevy.dev/models/horizontal-traffic-signal",
+    "triangles": 2734
+  },
+  "korean-apartment-tower.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/korean-apartment-tower/v1/lod0.glb",
+    "originalHash": "34d3349f42b7f38dba31de58ff65a139bb7ed1ab9180783bff1b825b74a565e2",
+    "sha256": "0d9dc246b2ecb91fe6d16c54af8b85fb46d1a103c4c3ce424760369256fb25da",
+    "source": "https://tevy.dev/models/korean-apartment-tower",
+    "triangles": 62948
+  },
+  "mixed-tenant-block.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/mixed-tenant-block/v1/lod0.glb",
+    "originalHash": "9bfc1e3bd512257f33772d0b5dea850c350291873c0f860a1f6904c730c5eb69",
+    "sha256": "034831c89a8fd5e19f2954640c6e979561fb464d9d1ae511e3354cb741faefe5",
+    "source": "https://tevy.dev/models/mixed-tenant-block",
+    "triangles": 18963
+  },
+  "newsstand-kiosk.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/newsstand-kiosk/v1/lod0.glb",
+    "originalHash": "3e5a4ccb252bb822666237833a75007827db0a07c0850cde541bed5ebac059c2",
+    "sha256": "3c3c51f0306d105649b1f35191a1ff8cdcd1a8b1b03c54989f5fd1fe24108637",
+    "source": "https://tevy.dev/models/newsstand-kiosk",
+    "triangles": 2876
+  },
+  "non-step-city-bus.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/non-step-city-bus/v1/lod0.glb",
+    "originalHash": "7d18b7f8a87c3e451456ba117fd8bd84ad2d702fc5f76c4ef9def7b898978fad",
+    "sha256": "8c0414127a231b007bb5b0dc5dc654d0b5c3992ff1d654f16a657f7b62bc0a54",
+    "source": "https://tevy.dev/models/non-step-city-bus",
+    "triangles": 36395
+  },
+  "pedestrian-guardrail-straight.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/pedestrian-guardrail-straight/v1/lod0.glb",
+    "originalHash": "ced7ac33db5b84893e099a68f45320175f51a9c57f22a29016b4e0e4252f5ef2",
+    "sha256": "cda96f69d115820402cd0bdecb6383a29d05b7230d49b9c8e2b1428e90c38cf4",
+    "source": "https://tevy.dev/models/pedestrian-guardrail-straight",
+    "triangles": 2340
+  },
+  "pencil-building.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/pencil-building/v1/lod0.glb",
+    "originalHash": "183f94c3530e33a6856454687de626abf687de2a1cb839ef5294e04d7cf62357",
+    "sha256": "8ed0f8fb811f2ef89d253a4ca2af1a6e9c41bc7b6d5db04f05c9cca3f2c4ae11",
+    "source": "https://tevy.dev/models/pencil-building",
+    "triangles": 25028
+  },
+  "photo-id-access-card.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/photo-id-access-card/v1/lod0.glb",
+    "originalHash": "f7a10d13bf315c5f27e7d834d1d2676b1cc743fc83da862d7cdd2ddde1c24741",
+    "sha256": "b63c6b08860b00b7e89bc9f39bb8c72de33772f3e6edca9486dd655afb3fb706",
+    "source": "https://tevy.dev/models/photo-id-access-card",
+    "triangles": 404
+  },
+  "plane-tree.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/plane-tree/v1/lod0.glb",
+    "originalHash": "c32b9fe0ec875a7adaca31fb5e0b5a7a7afb042d5518515c6de5813c7459f2cc",
+    "sha256": "8e1048d520fdaab4e17858b2015a059dacd93372a5bec787e51fedfd5a16c895",
+    "source": "https://tevy.dev/models/plane-tree",
+    "triangles": 35238
+  },
+  "roof-water-tower.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/roof-water-tower/v2/lod0.glb",
+    "originalHash": "3b7bb8f240b1f5dc9879f149cd97c68b1574b3f7a53e0fbbc19141ef729ef909",
+    "sha256": "6551e2ba85d4cba79ad8f8014f6f50082185fdd44ccd8cac9a6cda4fb2b9d132",
+    "source": "https://tevy.dev/models/roof-water-tower",
+    "triangles": 6888
+  },
+  "steel-crowd-control-barrier.glb": {
+    "library": "public/airport",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/steel-crowd-control-barrier/v1/lod0.glb",
+    "originalHash": "08e7ee86e384f73842c118f8610633543e76554f95935f79035026f56a37d430",
+    "sha256": "d1511dfbd1d2d0fa08e1f52e230cf607fb179e48dc15b7d7b2f223987fd6023b",
+    "source": "https://tevy.dev/models/steel-crowd-control-barrier",
+    "triangles": 1452
+  },
+  "street-food-stall-cart.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/street-food-stall-cart/v1/lod0.glb",
+    "originalHash": "0008da1f38c976b2497d6b58f4c2c764c229c85cbb8075404a7f60ff5c215c64",
+    "sha256": "74756a4d7fa52bbc92aca020eef4c37c8cc2f2dafb6fd541cbe56f16ba57d118",
+    "source": "https://tevy.dev/models/street-food-stall-cart",
+    "triangles": 5776
+  },
+  "street-recycling-bin.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/street-recycling-bin/v1/lod0.glb",
+    "originalHash": "a8776737c700ca5619cdea2cc9a230dabb3ac01710df7d710222a567a1cf444b",
+    "sha256": "c436a05b9af5b8265a0f5d17d29557b8337fe2571479e3d0717ecb9d5ec2a1eb",
+    "source": "https://tevy.dev/models/street-recycling-bin",
+    "triangles": 72
+  },
+  "traffic-cone.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/traffic-cone/v1/lod0.glb",
+    "originalHash": "5f391207e5544da3ddd82bb820b24b13f6eda979a579011769b34792475ab6bb",
+    "sha256": "3893bdde73aa1a5bf22ee79cc72dd63ff1a67e609d27ce8abab32790f52f6725",
+    "source": "https://tevy.dev/models/traffic-cone",
+    "triangles": 1679
+  },
+  "traffic-light.glb": {
+    "library": "public/city",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/traffic-light/v1/lod0.glb",
+    "originalHash": "55137e75d784fb2cbc1b24832da86472a5f3f9b117de7ee2b9cf2926fc762397",
+    "sha256": "9f5c4e49c9a6f62fedfbdcff386655dbc859d9223682887c968874fabcdbb1f8",
+    "source": "https://tevy.dev/models/traffic-light",
+    "triangles": 3488
+  },
+  "traffic-mirror-post.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/traffic-mirror-post/v1/lod0.glb",
+    "originalHash": "d2184cf795a836931e7953348322f1a77a062ffb7575434c65d50c6fcb08e39a",
+    "sha256": "bfb63a676022569de834e7297fac115b5866a1c94148b353181670679d1d8893",
+    "source": "https://tevy.dev/models/traffic-mirror-post",
+    "triangles": 4384
+  },
+  "yellow-taxi.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/yellow-taxi/v1/lod0.glb",
+    "originalHash": "6d114a2a0ea32bd8334336012c6f436a3b4f88665f4112779049166172c28377",
+    "sha256": "901e416b3099509728fc58f8520a2cfaffb4fbe758f6187a52ca6e24611b1180",
+    "source": "https://tevy.dev/models/yellow-taxi",
+    "triangles": 39690
+  }
+}

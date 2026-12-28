@@ -1,11 +1,12 @@
 """Each stage chooses one look. The values themselves live in FilmLook.h."""
-HALL, BATH, WORKS, CAVE, NIGHT = range(5)
+HALL, BATH, WORKS, CAVE, NIGHT, DAY = range(6)
 GROUPS = {
     HALL: (0, 4, 5, 36, 94, 115, 188),
     BATH: (7, 27, 37, 48),
     WORKS: (1, 2, 3, 35, 54, 74, 109),
     CAVE: (6, 8, 23, 34),
-    NIGHT: (9, 10, 11, 46, 63, 69, 93, 97),
+    DAY: (11,),
+    NIGHT: (9, 10, 46, 63, 69, 93, 97),
 }
 SLOTS={f"L{number:03d}":slot for slot,levels in GROUPS.items() for number in levels}
 # minimum, maximum perceptual roughness, normal strength, world-scale stain (cm)
@@ -20,6 +21,7 @@ SURFACES={
     "Hide": (.32,.64,.34,570), "Fault": (.29,.64,.74,528),
     "Shingle": (.32,.64,.61,775), "Verge": (.76,.92,.58,850), "Paper": (.78,.90,.23,735), "Felt": (.79,.92,.47,684), "Ceiling": (.78,.91,.38,820),
     "Poured": (.75,.9,.56,720), "Masonry": (.76,.91,.37,890),
+    "Sidewalk": (.35,.62,.71,665),
     "Trim": (.38,.65,.52,552), "Rail": (.28,.61,.47,630), "Shutter": (.32,.65,.51,741),
     "BayFloor": (.25,.65,.43,685), "Asphalt": (.28,.64,.57,830), "Tile": (.27,.58,.27,640),
 }

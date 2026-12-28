@@ -22,6 +22,7 @@ import stage_map
 import hotel_map
 import tide_map
 import ward_map
+import city_map
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -179,7 +180,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -195,10 +196,10 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
 instances={}
 def box(key,pos,size,tag=None,yaw=0,pitch=0):
     mat=mats[key]
-    if key in ("Linoleum","WainscotTile","Chalk","Acoustic","Brine","Tread","Flake","Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble"):
+    if key in ("Linoleum","WainscotTile","Chalk","Acoustic","Brine","Tread","Flake","Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble","Sidewalk"):
         w,d,h=size
         a,b=(w,d) if h<=min(w,d) else (max(w,d),h)
-        repeat={"Linoleum":307,"WainscotTile":258,"Chalk":377,"Acoustic":496,"Brine":316,"Flake":237,"Tread":276,"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210}[key]
+        repeat={"Linoleum":307,"WainscotTile":258,"Chalk":377,"Acoustic":496,"Brine":316,"Flake":237,"Tread":276,"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210,"Sidewalk":260}[key]
         label=f"MI_{key}_{round(a)}_{round(b)}"
         if label not in instances:
             folder="/Game/Imported/Surfaces"
@@ -589,6 +590,12 @@ maps["L109"]=lambda:ward_map.assemble(spawn,body,box,
     {**models,**kit,**houses,**home,**plant,**extras,**field,**town,**stage,**hotel,**tide,**ward,
      "Cables":garage["Cables"],"Bollard":garage["Bollard"],"Sedan":garage["Sedan"]},
     bay_light,cube,ward_lamps,mats,night_sky)
+city,street_paint=city_map.load_city(library,meshes,load,manifest["city"],transfer,surfaces,dirt,motor["ScreenGlass"].get_material(0))
+rooftop=load(project.parents[1]/"public"/manifest["skies"]["Rooftop"]["file"],"/Game/Imported/Sets/Rooftop",u.TextureCube)
+city_sky=city_map.daylight(surfaces,day)
+maps["L011"]=lambda:city_map.assemble(spawn,body,box,
+    {**models,**kit,**houses,**home,**plant,**extras,**field,**town,**stage,**hotel,**tide,**ward,**garage,**city},
+    cube,street_paint,ward_lamps,day,city_sky,bay_light,manifest,editor.get_editor_world())
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -605,7 +612,15 @@ for code,author in maps.items():
     u.log(f"Dead Air: {code} batching removed {saved} static actors, all instances retained")
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
-    u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,coast if code=="L054" else day if code=="L094" else cloud if code=="L010" else extras["Sky"])
+    environment={"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
+    u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,environment)
+    if code=="L011":
+        settings=volume.get_editor_property("settings")
+        settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.84,.80,.74,1))
+        volume.set_editor_property("settings",settings)
+        fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
+        fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.46,.52,.57,1))
+        fog.set_editor_property("fog_max_opacity",.80)
     if code=="L054":
         settings=volume.get_editor_property("settings")
         settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.34,.49,.58,1))

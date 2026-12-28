@@ -124,22 +124,39 @@ assert set(ward)==set(("Admitting Drip Fallen Bed1 Bed2 Bed3 Bed4 MedicalL Medic
 assert {a["originalPath"].split("/")[-1] for a in ward.values()}==set(json.loads((project/"Scans/Ward/sources.json").read_text()))
 assert ward["Admitting"]["meters"][1]<1.8 and ward["MedicalL"]["triangles"]==ward["MedicalR"]["triangles"]==880
 assert {"CallBell","ClumpCry","ClumpThroat","ClumpPalm","ClumpHit"}<=files["sounds"].keys()
-for key,record in {**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
-    original=(source if key in farm or key in town else project/"Scans")/record["originalPath"]
+city=files["city"]
+city_sources=json.loads((project/"Scans/City/sources.json").read_text())
+assert len(city)==38 and {Path(a["originalPath"]).name for a in city.values()}==set(city_sources)
+assert files["skies"]["Rooftop"]["source"]=="https://polyhaven.com/a/rooftop_day"
+for name,cert in city_sources.items():
+    assert cert["license"]=="CC0-1.0"
+    if cert.get("library"):
+        assert cert["library"] in ("public/city","public/airport","public/sewer")
+        assert not (project/"Scans/City"/name).exists()
+        stored=json.loads((source.parent/cert["library"]/"sources.json").read_text())[name]
+        assert all(cert[k]==stored[k] for k in ("source","originalHash","sha256"))
+leaves={"Shuttle"+k for k in ("FrontA","FrontB","Centre","Rear")}
+assert all(abs(city[k]["anchor"][0]-119.575)<.02 for k in leaves)
+assert abs(city["ShuttleCentre"]["meters"][1]-1.29)<.01
+assert all(abs(a["anchor"][2]-42.)<.05 for k,a in city.items() if k.startswith("ShuttleTyre"))
+assert sum(a["triangles"] for k,a in city.items() if k.startswith("Shuttle"))==36370
+for key,record in {**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+    shared=key in farm or key in town or (key in city and "library" in city_sources[Path(record["originalPath"]).name])
+    original=(source if shared else project/"Scans")/record["originalPath"]
     cert=json.loads((original.parent/"sources.json").read_text())[original.name]
     assert record["source"]==cert["source"] and cert["license"]=="CC0-1.0"
     if key not in farm and key not in town:assert cert["source"] in (project.parents[1]/"CREDITS.md").read_text()
     assert cert["sha256"]==record["original"]==hashlib.sha256(original.read_bytes()).hexdigest()
     data=(folder/record["file"]).read_bytes()
     doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
-    assert len(doc["meshes"])==1 and (key=="Gauge" or doc["images"])
+    assert len(doc["meshes"])==1 and (key=="Gauge" or key in leaves or doc["images"])
     assert len(doc["nodes"])==1
-    if key in tide or key in ward:
+    if key in tide or key in ward or key in city:
         assert not {"matrix","translation","rotation","scale"}.intersection(doc["nodes"][0]),key
         floor=min(doc["accessors"][p["attributes"]["POSITION"]]["min"][1] for p in doc["meshes"][0]["primitives"])
-        assert abs(floor)<.0001,key
+        assert abs(floor+(.42 if key.startswith("ShuttleTyre") else 0.))<.0001,key
     for part in doc["meshes"][0]["primitives"]:
-        assert "NORMAL" in part["attributes"] and (key=="Gauge" or "TEXCOORD_0" in part["attributes"]),key
+        assert "NORMAL" in part["attributes"] and (key=="Gauge" or key in leaves or "TEXCOORD_0" in part["attributes"]),key
         if key=="Rigging":
             # The imported truss includes a second non-colliding deck. No
             # part of it may cover the descent when the real lift moves.
@@ -293,7 +310,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-(6.3 if name=="Clump" else 5.2))<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -353,7 +370,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

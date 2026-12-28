@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "DynamicRHI.h"
 #include "RenderUtils.h"
+#include "RenderTimer.h"
 #include "RHI.h"
 #include "RHIStats.h"
 #include "RHICommandList.h"
@@ -34,24 +35,36 @@ struct FFilmMeasure {
             FPlatformMisc::RequestExit(false);
         });
     }
-    static bool Finished(const FString& Label,int32 Width,int32 Height) {
+    static int32 Count() {
         static int32 Frames=[]() {
             int32 Value=0;
             FParse::Value(FCommandLine::Get(),TEXT("DAFrames="),Value);
             return FMath::Clamp(Value,0,3600);
         }();
+        return Frames;
+    }
+    static bool Finished(const FString& Label,int32 Width,int32 Height,double CameraY) {
+        const int32 Frames=Count();
         if (!Frames) return true;
         static double Previous=0;
-        static TArray<double> Intervals,Gpu;
+        static TArray<double> Intervals,Gpu,Game,Render,Rhi,Sections[3];
         static uint64 Textures=0,Streaming=0;
         static int64 PoolOver=0;
         const double Now=FPlatformTime::Seconds();
-        if (Previous>0) Intervals.Add((Now-Previous)*1000.);
+        if (Previous>0) {
+            const double Interval=(Now-Previous)*1000.;
+            Intervals.Add(Interval);
+            if (Label==TEXT("CityRide")) Sections[CameraY<2400.?0:CameraY<6950.?1:2].Add(Interval);
+            // RenderTimer exposes 32-bit cycle counts excluding idle time.
+            auto Sample=[](TArray<double>& Values,uint32 Cycles) {
+                if (Cycles) Values.Add(FPlatformTime::ToMilliseconds(Cycles));
+            };
+            Sample(Game,GGameThreadTime);
+            Sample(Render,GRenderThreadTime);
+            Sample(Rhi,GRHIThreadTime);
+            Sample(Gpu,RHIGetGPUFrameCycles());
+        }
         Previous=Now;
-        const uint32 Cycles=RHIGetGPUFrameCycles();
-        // RHIGetGPUFrameCycles returns Cycles32. On Linux the tick size of
-        // Cycles64 differs, so using ToMilliseconds64 here underreports GPU time.
-        if (Cycles) Gpu.Add(FPlatformTime::ToMilliseconds(Cycles));
         FTextureMemoryStats Heap;
         RHIGetTextureMemoryStats(Heap);
         Textures=FMath::Max(Textures,Heap.StreamingMemorySize+Heap.NonStreamingMemorySize);
@@ -61,6 +74,7 @@ struct FFilmMeasure {
         if (Intervals.Num()<Frames) return false;
         Intervals.Sort();
         Gpu.Sort();
+        Game.Sort(); Render.Sort(); Rhi.Sort();
         double Sum=0;
         for (double Ms:Intervals) Sum+=Ms;
         int32 SlowCount=FMath::DivideAndRoundUp(Frames,100);
@@ -73,12 +87,17 @@ struct FFilmMeasure {
             const auto* Value=IConsoleManager::Get().FindConsoleVariable(Name);
             return Value ? Value->GetInt() : -1;
         };
-        UE_LOG(LogTemp,Display,TEXT("FilmMeasure %s %dx%d n=%d fps=%.2f median=%.2f p95=%.2f p99=%.2f gpuP95=%.2f textureMiB=%.2f low1=%.2f streamingMiB=%.2f poolMiB=%.2f poolOverMiB=%.2f integrated=%d LumenCapable=%d GI=%d reflection=%d fog=%d shadow=%d resolution=%d"),
+        if (Label==TEXT("CityRide")) for(int32 I=0;I<3;++I) {
+            Sections[I].Sort();
+            UE_LOG(LogTemp,Display,TEXT("CitySpan %d n=%d p95=%.2f"),I,Sections[I].Num(),Quantile(Sections[I],.95));
+        }
+        UE_LOG(LogTemp,Display,TEXT("FilmMeasure %s %dx%d n=%d fps=%.2f median=%.2f p95=%.2f p99=%.2f gpuP95=%.2f textureMiB=%.2f low1=%.2f streamingMiB=%.2f poolMiB=%.2f poolOverMiB=%.2f integrated=%d LumenCapable=%d GI=%d reflection=%d fog=%d shadow=%d resolution=%d gameP95=%.2f renderP95=%.2f rhiP95=%.2f"),
             *Label,Width,Height,Frames,Frames*1000./Sum,Quantile(Intervals,.5),Quantile(Intervals,.95),Quantile(Intervals,.99),
             Quantile(Gpu,.95),Textures/1048576.,SlowCount*1000./SlowSum,Streaming/1048576.,Heap.TexturePoolSize/1048576.,
             PoolOver/1048576.,int(GRHIDeviceIsIntegrated),int(DoesPlatformSupportLumenGI(GMaxRHIShaderPlatform)),
             CVar(TEXT("r.DynamicGlobalIlluminationMethod")),CVar(TEXT("r.ReflectionMethod")),CVar(TEXT("r.VolumetricFog")),
-            CVar(TEXT("sg.ShadowQuality")),CVar(TEXT("r.ScreenPercentage")));
+            CVar(TEXT("sg.ShadowQuality")),CVar(TEXT("r.ScreenPercentage")),
+            Quantile(Game,.95),Quantile(Render,.95),Quantile(Rhi,.95));
         return true;
     }
 };

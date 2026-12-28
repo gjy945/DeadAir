@@ -36,4 +36,18 @@ with TemporaryDirectory() as temp, redirect_stdout(StringIO()):
     assert a["adapter"] == "Test adapter" and a["level"] == "L000" and a["low1"] == "48.51"
     assert a["gpuP95Ms"] == a["vulkanAllocatorPeakMB"] == ""
     assert b["integrated"] == "1" and b["vulkanAllocatorPeakMB"] == "222.2"
+ride=log.replace("Hall","CityRide").replace("resolution=100","resolution=100 gameP95=3.2 renderP95=4.52 rhiP95=-1")+"""
+CitySpan 0 n=23 p95=17.63
+CitySpan 1 n=20 p95=18.02
+CitySpan 2 n=21 p95=16.51
+CityRide steps=64 travel=9070.0 PASS
+"""
+row=sample("L011","CityRide",ride,*args)
+assert row["gameP95Ms"]==3.2 and row["renderP95Ms"]==4.52 and row["rhiP95Ms"]==""
+assert row["towersP95Ms"]==18.02 and row["terminalP95Ms"]==16.51
+for bad in (ride.replace("n=20","n=19"),ride.replace("PASS","FAIL"),ride.replace("9070.0","0.0"),
+            ride.replace("CitySpan 2","CitySpan 1"),ride.replace("steps=64","steps=63"),ride.split("CitySpan")[0]):
+    try: sample("L011","CityRide",bad,*args)
+    except ValueError: continue
+    raise AssertionError("Incomplete trip accepted")
 print("Benchmark reader and rejected capture cases passed.")

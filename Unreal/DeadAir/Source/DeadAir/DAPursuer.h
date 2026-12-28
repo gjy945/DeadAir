@@ -27,6 +27,8 @@ class ADAPursuer : public AActor {
 public:
     ADAPursuer();
     bool Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre=false,bool Stair=false,int32 Dispatch=-1);
+    bool StartGuide(APawn* Player,FVector At);
+    void GuideTo(FVector At,float Dt,bool Waiting,bool Sniffing);
     void Reconsider() {bDirty=true;}
     void Changing(const FBox& Area) {Route.Changing(Area);}
     bool Striking() const {return Reach.Active;}
@@ -66,6 +68,9 @@ private:
     float TimeLeft=0,Replan=0,RoarDelay=0,VoiceDelay=0,YawAtLoss=0;
     float Phase=0,Breath=0,Speed=0,MoveWeight=0,RunWeight=0;
     float CollisionRadius=0;
+    bool LoadCast(APawn* Player);
+    bool StartCircuit(APawn* Player,int32 Dispatch);
+    bool GuideOnly=false;
     bool bClump=false;
     float Roused=0;
     DAWard::Snatch Reach;

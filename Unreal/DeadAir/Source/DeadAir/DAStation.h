@@ -16,6 +16,7 @@
 #include "HotelRoute.h"
 #include "TideRoute.h"
 #include "WardRoute.h"
+#include "CityRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -46,6 +47,13 @@ struct FTownPatrol {
     int32 Stop=0,Next=0;
     double Angle=180,Remember=0,Survey=0,Repath=0,Distance=0,NextFoot=0;
     bool Ready=false,Chase=false,Guard=false;
+};
+
+struct FTransitPiece {
+    TWeakObjectPtr<AActor> Actor;
+    FVector StartingPoint;
+    double Slide=0;
+    bool Shuttle=false;
 };
 
 struct FDeckVehicle {
@@ -122,6 +130,11 @@ public:
     void Footstep(bool Running,bool Landing=false);
     bool Driving() const;
     UPROPERTY() TObjectPtr<ADAHighway> Motorway;
+    bool RidingBus() const {return InCity && City.Inside();}
+#if WITH_EDITOR
+    void QueueRideSample(int32 Count,bool Done);
+#endif
+    const TCHAR* CityPrompt(const AActor* Focus) const;
     const TCHAR* WardPrompt(const AActor* Focus) const;
     static DAWard::Device WardDevice(const AActor* Target);
     static DATide::Device TideDevice(const AActor* Target);
@@ -147,6 +160,9 @@ private:
     bool CheckHotel(bool Transfer);
     bool CheckTide(bool Transfer);
     bool CheckWard(bool Transfer);
+    bool CheckCity(bool Transfer);
+    float RideSampleStep=0.f;
+    int32 RideSamples=0;
     void CheckTransfer();
 #endif
     friend class ADAHighway;
@@ -157,6 +173,19 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartCity();
+    void TickCity(float Dt);
+    void ResetCity();
+    void UseCity(AActor* Target);
+    void PoseCity(double Before,bool Force=false);
+    DACity::Device CityDevice(const AActor* Target) const;
+    AActor* StopPart(FName Id) const {return CityParts.FindRef(Id).Get();}
+    TMap<FName,TWeakObjectPtr<AActor>> CityParts;
+    TArray<FTransitPiece> TransitPieces;
+    FVector PreviousFeet=FVector::ZeroVector;
+    FVector BusSeat=FVector::ZeroVector;
+    DACity::Route City;
+    bool InCity=false;
     void StartWard();
     void UseWard(AActor* Target);
     void PoseWard(bool Mechanisms);

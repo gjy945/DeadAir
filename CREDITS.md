@@ -498,3 +498,18 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - [office laser printer](https://tevy.dev/models/office-laser-printer)、[desktop monitor](https://tevy.dev/models/desktop-monitor)、[wall clock](https://tevy.dev/models/wall-clock)、[locker room tall lockers](https://tevy.dev/models/locker-room-tall-lockers)。
 - [stainless wall hand sink](https://tevy.dev/models/stainless-wall-hand-sink)、[torn hospital privacy screen](https://tevy.dev/models/torn-hospital-privacy-screen)、[compound microscope](https://tevy.dev/models/compound-microscope)、[specimen jar shelf](https://tevy.dev/models/specimen-jar-shelf)。
 - [lab chest freezer](https://tevy.dev/models/lab-chest-freezer)、[city bus](https://tevy.dev/models/city-bus)、[office tower](https://tevy.dev/models/office-tower)、[test tube rack](https://tevy.dev/models/test-tube-rack)。
+
+## UE5 · Level 11 无垠城市
+
+[中文档案](https://backrooms-wiki-cn.wikidot.com/level-11)由 u/Nerdykiddo4884 原作、Stretchsterz 重写、Kelf 翻译。层级及相关设定改编按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。改线车票、过街引导、车上请求停车和排水井机关是《失频》的关卡设计。
+
+下列模型来自 Tevy，许可为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。原始 GLB 使用最高细节版本，保留材质和纹理，解码网格及纹理后入库。低地板公交分离车门和四只车轮，交通灯分离灯壳，井盖单独活动。[模型链接和校验值](Unreal/DeadAir/Scans/City/sources.json)包含下载文件、入库版本和三角面数。15 个标有 library 的条目复用[原有城市模型](public/city/sources.json)、[排队护栏](public/airport/sources.json)和[井筒](public/sewer/sources.json)，其余 14 个保存在 UE 工程中。人行道、路面和天空分别使用 Poly Haven 的 [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02)、[Asphalt 02](https://polyhaven.com/a/asphalt_02)、[Farm Field PureSky](https://polyhaven.com/a/farm_field_puresky) 和 [Rooftop Day](https://polyhaven.com/a/rooftop_day)，许可为 CC0 1.0。
+
+- [bicycle parking set](https://tevy.dev/models/bicycle-parking-set)、[black steel street bollard](https://tevy.dev/models/black-steel-street-bollard)、[blue wooden sawhorse barrier](https://tevy.dev/models/blue-wooden-sawhorse-barrier)、[brick sewer tunnel ladder shaft](https://tevy.dev/models/brick-sewer-tunnel-ladder-shaft)。
+- [bus stop](https://tevy.dev/models/bus-stop)、[concrete planter](https://tevy.dev/models/concrete-planter)、[corner shop block](https://tevy.dev/models/corner-shop-block)、[delivery scooter](https://tevy.dev/models/delivery-scooter)。
+- [delivery van](https://tevy.dev/models/delivery-van)、[drink vending machine white](https://tevy.dev/models/drink-vending-machine-white)、[elevated expressway straight](https://tevy.dev/models/elevated-expressway-straight)、[four lane road refuge island](https://tevy.dev/models/four-lane-road-refuge-island)。
+- [horizontal traffic signal](https://tevy.dev/models/horizontal-traffic-signal)、[korean apartment tower](https://tevy.dev/models/korean-apartment-tower)、[mixed tenant block](https://tevy.dev/models/mixed-tenant-block)、[newsstand kiosk](https://tevy.dev/models/newsstand-kiosk)。
+- [non step city bus](https://tevy.dev/models/non-step-city-bus)、[pedestrian guardrail straight](https://tevy.dev/models/pedestrian-guardrail-straight)、[pencil building](https://tevy.dev/models/pencil-building)、[photo id access card](https://tevy.dev/models/photo-id-access-card)。
+- [plane tree](https://tevy.dev/models/plane-tree)、[roof water tower](https://tevy.dev/models/roof-water-tower)、[steel crowd control barrier](https://tevy.dev/models/steel-crowd-control-barrier)、[street food stall cart](https://tevy.dev/models/street-food-stall-cart)。
+- [street recycling bin](https://tevy.dev/models/street-recycling-bin)、[traffic cone](https://tevy.dev/models/traffic-cone)、[traffic light](https://tevy.dev/models/traffic-light)、[traffic mirror post](https://tevy.dev/models/traffic-mirror-post)。
+- [yellow taxi](https://tevy.dev/models/yellow-taxi)。

@@ -214,7 +214,7 @@ void ADADesk::UseWard(AActor* Target) {
     case WEvent::Beacon:
         BaySound(TEXT("Drive"),Here);BaySound(TEXT("Chain"),{7909,0,-138});
         Say(TEXT("车台有回应了。街口的铁闸在升。"),3.2f);break;
-    case WEvent::End:Show(Page::End);break;
+    case WEvent::End:TravelTo(TEXT("/Game/Generated/L011"));break;
     default:return;
     }
     PoseWard(true);

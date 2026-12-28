@@ -182,6 +182,15 @@ void ADAOperator::Tick(float Dt) {
     ADADesk* P=Cast<ADADesk>(Controller);
     if (!P || P->Screen!=ADADesk::Page::Play || P->Caught() || P->Driving()) return;
     auto* Movement=GetCharacterMovement();
+    if (P->RidingBus()) {
+        // Keep free look, hand inertia and the beam active while the bus
+        // moves. Translation of the carriage never counts as a footstep.
+        StepDistance=0;
+        LastStep=GetActorLocation();
+        Eye->SetWorldLocation(LastStep+FVector(0,0,bIsCrouched?47:70));
+        Carry(Dt);
+        return;
+    }
     const float Front=float(P->Held(TEXT("Forward")))-float(P->Held(TEXT("Back")));
     const float Side=float(P->Held(TEXT("Right")))-float(P->Held(TEXT("Left")));
     if (!P->Held(TEXT("Jump"))) StopJumping();
@@ -333,12 +342,13 @@ void ADADesk::BeginPlay() {
     InHotel=Map==TEXT("L005");
     InTide=Map==TEXT("L054");
     InWard=Map==TEXT("L109");
+    InCity=Map==TEXT("L011");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -346,6 +356,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InCity) {Show(Page::Play);StartCity();return;}
     if (InWard) {Show(Page::Play);StartWard();return;}
     if (InTide) {Show(Page::Play);StartTide();return;}
     if (InHotel) {Show(Page::Play);StartHotel();return;}
@@ -524,6 +535,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InCity) {UseCity(Target);return;}
     if (InWard) {UseWard(Target);return;}
     if (InTide) {UseTide(Target);return;}
     if (InHotel) {UseHotel(Target);return;}
@@ -607,13 +619,24 @@ void ADADesk::PlayerTick(float Dt) {
             else if (InHotel) ResetHotel();
             else if (InTide) ResetTide();
             else if (InWard) ResetWard();
+            else if (InCity) ResetCity();
             else UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
         }
         return;
     }
 #if WITH_EDITOR
-    if (Portrait) { Feedback.Reset();return; }
+    if (Portrait) {
+        if (RideSampleStep>0.f) {
+            if (City.BesideLight() && !City.Requested) Press(Binding(TEXT("Use")));
+            TickCity(RideSampleStep);
+            RideSampleStep=0.f;
+            ++RideSamples;
+        }
+        Feedback.Reset();
+        return;
+    }
 #endif
+    if (InCity) {TickCity(Dt);return;}
     if (InWard) {TickWard(Dt);return;}
     if (InTide) {TickTide(Dt);return;}
     if (InHotel) {TickHotel(Dt);return;}
@@ -668,7 +691,7 @@ void ADADesk::Footstep(bool Running,bool Landing) {
         Hotel.Alarm=FMath::Max(Hotel.Alarm,Landing?2.3:1.2);
         return;
     }
-    if (!Agent || !Hunter || Caught()) return;
+    if (InCity || !Agent || !Hunter || Caught()) return;
     if (InWard) {
         if (Landing || Running) Hunter->Provoke(Agent->GetActorLocation()-FVector(0,0,90),Landing?2240.f:1390.f);
         return;
@@ -837,7 +860,7 @@ void ADADesk::Press(FKey Key) {
         if (Key==EKeys::Escape) { Show(Page::Title); return; }
         if (Driving()) {Motorway->Input(Key);return;}
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
-            if (Key==Binding(TEXT("Jump"))) Operator->Jump();
+            if (!RidingBus() && Key==Binding(TEXT("Jump"))) Operator->Jump();
             if (Key==Binding(TEXT("Use"))) Use(Operator->Aim());
             if (Key==Binding(TEXT("Switch"))) Operator->ToggleTorch();
             if (Key==Binding(TEXT("Equip"))) Operator->Holster();
@@ -922,12 +945,16 @@ void ADAScope::DrawHUD() {
         if (Requested && !FScreenshotRequest::IsScreenshotRequested()) {
             FFilmMeasure::EndCapture();
         } else if (!Requested) {
-            if (FAssetCompilingManager::Get().GetNumRemainingAssets()>0) Stable=0;
-            else if (++Stable>=48 && FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY)) {
-                if (Still==TEXT("Below") || Still==TEXT("Sounding"))
+            if (Stable<48 && FAssetCompilingManager::Get().GetNumRemainingAssets()>0) Stable=0;
+            else if (++Stable>=48) {
+                const bool Done=FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY,P->PlayerCameraManager->GetCameraLocation().Y);
+                if (Still==TEXT("CityRide")) P->QueueRideSample(FFilmMeasure::Count(),Done);
+                if (Done && (Still==TEXT("Below") || Still==TEXT("Sounding") || Still==TEXT("Guide")))
                     CheckHoundFrame(P,Still,Canvas->SizeX,Canvas->SizeY);
-                FScreenshotRequest::RequestScreenshot(Still+TEXT(".png"),false,false);
-                Requested=true;
+                if (Done) {
+                    FScreenshotRequest::RequestScreenshot(Still+TEXT(".png"),false,false);
+                    Requested=true;
+                }
             }
         }
     }
@@ -960,7 +987,7 @@ void ADAScope::DrawHUD() {
             Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
             Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
         } else {
-            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 109   /   试播结束"):
+            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 11   /   试播结束"):
                 P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
             Label(Heading,Left,.162f*H,25,Paper,true);
         }
@@ -984,6 +1011,8 @@ void ADAScope::DrawHUD() {
         AActor* Focus=P->Driving()?nullptr:Operator->Aim();
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (const TCHAR* CityVerb=P->CityPrompt(Focus))
+            DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+CityVerb,Paper,W*.5f-45*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* Verb=P->WardPrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+Verb,Paper,W*.5f-42*K,H*.56f,nullptr,1.3f*K);
         else if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||

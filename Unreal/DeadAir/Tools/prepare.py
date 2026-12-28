@@ -16,6 +16,7 @@ import motion
 import footlight
 import hotel
 import ward
+import city
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -57,7 +58,8 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models", members=None, pivot="base", clean=None):
-    base = project/"Scans" if target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide","ward") else public
+    local = target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide","ward") or group=="City"
+    base = project/"Scans" if local else public
     path = base / group / (name + ".glb")
     if group=="models":
         url = "https://polyhaven.com/a/" + name
@@ -81,7 +83,7 @@ def mesh(key, name, group="models", target_set="models", members=None, pivot="ba
         # A standalone wheel can inherit the entire boiler room transform.
         # Bake the parent before centering; exporting it would move the handle
         # and its collision several metres away from the valve stem in UE.
-        if target_set in ("tide","ward"):
+        if target_set in ("tide","ward","city"):
             # The cot back, left wheel and oar carry animated pivots. Join
             # their evaluated rest pose once, without the first part's node
             # transform being applied a second time when exporting.
@@ -126,6 +128,7 @@ poly_surface("Wear", "dirty_carpet", [1,1,1])
 poly_surface("BayFloor", "concrete_floor_worn_02", [.58,.69,.74], .74)
 poly_surface("Shutter", "rusty_metal_sheet", [.64,.68,.71])
 poly_surface("Poured", "concrete", [.74,.77,.78])
+poly_surface("Sidewalk","concrete_pavement_02",[.73,.74,.68])
 poly_surface("Rail", "metal_plate_02", [.75,.76,.73])
 poly_surface("Tile","floor_tiles_08",[.76,.94,1.])
 mud=json.loads((public/"field/sources.json").read_text(encoding="utf8"))
@@ -168,6 +171,9 @@ coast=public/"tex/hd/secluded_beach.hdr"
 assert hashlib.md5(coast.read_bytes()).hexdigest()=="3ecac05563374d2939e9585e678de834"
 manifest["skies"]["Coast"]=dict(file="tex/hd/secluded_beach.hdr",source="https://polyhaven.com/a/secluded_beach",original=digest(coast))
 manifest["skies"]["Cloud"]=dict(file="field/cloud.hdr",source=mud["cloud.hdr"]["source"],original=mud["cloud.hdr"]["sha256"])
+rooftop=json.loads((public/"city/sources.json").read_text())["sky.hdr"]
+assert rooftop["license"]=="CC0-1.0" and rooftop["source"] in credits and digest(public/"city/sky.hdr")==rooftop["sha256"]
+manifest["skies"]["Rooftop"]=dict(file="city/sky.hdr",source=rooftop["source"],original=rooftop["sha256"])
 for key, source in {
     "Barrel": "barrel_03", "Rack": "worn_metal_rack", "ToolCart": "tool_cart",
     "Generator": "portable_generator", "Compressor": "old_military_compressor",
@@ -271,6 +277,7 @@ for key,name in (
 ):
     mesh(key,name,"Tide","tide")
 ward.transfer(mesh)
+city.transfer(mesh,manifest,json.loads((project/"Scans/City/sources.json").read_text()))
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -298,7 +305,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69,9,10,94,74,5,54,109):
+for number in (0,1,35,3,69,9,10,94,74,5,54,109,11):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits

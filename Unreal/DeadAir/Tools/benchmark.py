@@ -1,4 +1,4 @@
-"""Collect fixed-camera, native resolution UE samples from one benchmark run."""
+"""Collect native-resolution fixed views and the moving shuttle benchmark."""
 from datetime import datetime
 from pathlib import Path
 import csv
@@ -8,7 +8,7 @@ import tempfile
 
 # One view per playable map. Exclude the three look-development test scenes.
 CAMERAS = ("Hall", "Warehouse", "Deck", "Gallery", "Drive", "Verge", "Mill",
-           "Dusk", "Stalls", "Foyer", "Below", "NightShift")
+           "Dusk", "Stalls", "Foyer", "Below", "NightShift", "RoadIsland")
 
 
 def sample(code, label, log, width, height, frames):
@@ -29,6 +29,20 @@ def sample(code, label, log, width, height, frames):
     for name in ("fps", "low1", "median", "p95", "p99", "gpuP95", "textureMiB", "streamingMiB", "poolMiB", "poolOverMiB"):
         value = float(settings[name])
         result[name + ("Ms" if name in ("median", "p95", "p99", "gpuP95") else "")] = "" if value < 0 else value
+    for key in ("gameP95","renderP95","rhiP95"):
+        value=float(settings.get(key,"-1"))
+        result[key+"Ms"]="" if value<0 else value
+    stages=("departureP95Ms","towersP95Ms","terminalP95Ms")
+    result.update(dict.fromkeys(stages,""))
+    if label=="CityRide":
+        spans=re.findall(r"CitySpan (\d+) n=(\d+) p95=([.\d]+)",log)
+        travel=re.findall(r"CityRide steps=(\d+) travel=([.\d]+) (\w+)",log)
+        if (code!="L011" or frames<32 or travel!=[(str(frames),"9070.0","PASS")] or
+            [item[0] for item in spans]!=["0","1","2"] or sum(int(item[1]) for item in spans)!=frames or
+            any(int(n)<1 or float(p)<=0 for _,n,p in spans)):
+            raise ValueError("Incomplete moving shuttle benchmark")
+        for key,(_,_,p95) in zip(stages,spans):
+            result[key]=float(p95)
     # This is an allocator diagnostic, never a dedicated VRAM measurement.
     peaks = re.findall(r"LogVulkanRHI:.*Total Allocated .*?Peak ([0-9.]+) MB", log)
     result["vulkanAllocatorPeakMB"] = max(map(float, peaks), default="")
@@ -41,7 +55,7 @@ class Benchmark:
         parent.mkdir(parents=True, exist_ok=True)
         self.folder = Path(tempfile.mkdtemp(prefix=datetime.now().strftime("%Y%m%d-%H%M%S-"), dir=parent))
         self.csv = self.folder / "frames.csv"
-        print("Fixed-camera benchmark", self.csv, flush=True)
+        print("UE benchmark", self.csv, flush=True)
 
     def add(self, code, label, log, width, height, frames):
         row = sample(code, label, log, width, height, frames)

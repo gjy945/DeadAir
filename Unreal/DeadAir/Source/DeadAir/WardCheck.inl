@@ -124,6 +124,6 @@ bool ADADesk::CheckWard(bool Transfer) {
     Touch(TEXT("WardRadio"));Require(Ward.Beacon,TEXT("radio"));
     Ward.Advance(3.4);PoseWard(true);
     Flood(TEXT("bus stop"));
-    Touch(TEXT("WardBus"));Require(Ward.Finished && Screen==Page::End,TEXT("street line"));
+    Touch(TEXT("WardBus"));Require(Ward.Finished && Screen==Page::Play,TEXT("street line"));
     return Valid;
 }
