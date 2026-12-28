@@ -1,0 +1,2 @@
+# Preserve vendor STL byte hashes across Windows and Linux checkout.
+*.stl binary

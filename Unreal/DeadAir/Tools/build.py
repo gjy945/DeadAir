@@ -49,7 +49,7 @@ def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
 run(build,"DeadAirEditor",target,"Development","-Project="+str(uproject),"-WaitMutex",
     "-MaxParallelActions="+str(max(args.jobs,1)))
-maps=("L000","L001","L035","L003","L069","L009","ReviewBath","ReviewCave","ReviewNight")
+maps=("L000","L001","L035","L003","L069","L009","L010","ReviewBath","ReviewCave","ReviewNight")
 if args.regenerate:
     backups=project/"Saved/ImportBackups"
     backups.mkdir(parents=True,exist_ok=True)
@@ -95,9 +95,9 @@ if args.check or args.transfer:
     if passed!=[code for code in maps if code.startswith("L")]:
         sys.exit("Incomplete map transfer: "+str(passed))
 if args.stills or args.encounters or args.looks or args.only:
-    shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage")] if args.stills or args.only else []
+    shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver")] if args.stills or args.only else []
     if args.encounters or args.only:
-        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound")))
+        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil")))
     if args.looks or args.only:
         shots.extend((("ReviewBath","Bath"),("ReviewCave","Cave"),("ReviewNight","Night")))
     if args.only:

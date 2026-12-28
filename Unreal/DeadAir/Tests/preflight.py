@@ -64,18 +64,28 @@ assert suburb["Jamb"]["original"]==suburb["Leaf"]["original"] and "door_mesh" no
 assert suburb["Shed"]["original"]==suburb["TiltDoor"]["original"] and "garage_door_mesh" not in suburb["Shed"]["members"]
 assert suburb["Steps"]["meters"][0]<suburb["Well"]["meters"][0]
 assert set(files["home"])==set("Radio Settee Tea Credenza Porcelain Lounge Cupboard Album Portrait Books Gutter Planter YardHose Hydrant".split())
-for key,record in {**garage,**power,**highway,**suburb}.items():
-    original=project/"Scans"/record["originalPath"]
+farm=files["farm"]
+assert set(farm)==set(("Tower Vane Rotor Store StoreLeft StoreRight Channel Gauge Barn BarnLeft BarnRight Tractor "
+                       "Silos Bale Sack HandCart Reeds Poplar Trailer Barrow FarmWell").split())
+assert farm["Vane"]["pivot"]==[0,0,7.77] and farm["Rotor"]["pivot"]==[0,-.66,7.77]
+assert farm["StoreLeft"]["pivot"][0]==-farm["StoreRight"]["pivot"][0]==.73
+assert all(2.<farm[k]["meters"][0]<2.1 for k in ("BarnLeft","BarnRight"))
+assert farm["BarnRight"]["meters"][1]<.14
+assert sum(farm[k]["triangles"] for k in ("BarnLeft","BarnRight","Barn"))==5598
+assert set(files["pasture"])=={"Mound","Tankhouse","Cask","DividerCloth"}
+assert set(files["optics"])=={"Reel","Cine","CageLight"}
+for key,record in {**garage,**power,**highway,**suburb,**farm,**files["pasture"]}.items():
+    original=(source if key in farm else project/"Scans")/record["originalPath"]
     cert=json.loads((original.parent/"sources.json").read_text())[original.name]
     assert record["source"]==cert["source"] and cert["license"]=="CC0-1.0"
-    assert cert["source"] in (project.parents[1]/"CREDITS.md").read_text()
+    if key not in farm:assert cert["source"] in (project.parents[1]/"CREDITS.md").read_text()
     assert cert["sha256"]==record["original"]==hashlib.sha256(original.read_bytes()).hexdigest()
     data=(folder/record["file"]).read_bytes()
     doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
-    assert len(doc["meshes"])==1 and doc["images"]
+    assert len(doc["meshes"])==1 and (key=="Gauge" or doc["images"])
     assert len(doc["nodes"])==1
     for part in doc["meshes"][0]["primitives"]:
-        assert {"NORMAL","TEXCOORD_0"}<=part["attributes"].keys(),key
+        assert "NORMAL" in part["attributes"] and (key=="Gauge" or "TEXCOORD_0" in part["attributes"]),key
     if key in power:
         assert not ({"translation","rotation","matrix","scale"} & doc["nodes"][0].keys()),key
         positions=[doc["accessors"][part["attributes"]["POSITION"]] for part in doc["meshes"][0]["primitives"]]
@@ -117,14 +127,20 @@ for mat in files["surfaces"].values():
 assert set(files["models"]) == {d[0] for d in hall.DRESSING} | {
     d[4] for d in hall.DEVICES.values() if d[4]!="Paper"
 } | {d[0] for d in bay.PROPS} | {d[0] for d in bay.STATIONS.values()}
-for name, model in {**files["models"],**files["home"]}.items():
+for name, model in {**files["models"],**files["home"],**files["optics"]}.items():
     original = source/"models"/(model["source"].split("/")[-1]+".glb")
+    if name=="Reel":
+        assert model["source"] in (project.parents[1]/"CREDITS.md").read_text() and model["license"]=="CC BY 4.0"
+        for key,digest in model["parts"].items():
+            assert hashlib.sha256((project/"Scans"/"Harvest"/key).read_bytes()).hexdigest()==digest
+        assert abs(model["meters"][0]-.24)<.0001
+        original=source/"models/rusted_wheel_rim_01.glb"
     assert hashlib.sha256(original.read_bytes()).hexdigest()==model["original"]
     raw=(folder/model["file"]).read_bytes()
     magic,version,size,count,tag=struct.unpack_from("<4sIII4s",raw)
     assert (magic,version,size,tag)==(b'glTF',2,len(raw),b'JSON')
     doc=json.loads(raw[20:20+count])
-    assert len(doc["meshes"])==1 and len(doc["nodes"])==1
+    assert len(doc["meshes"])==1 and len(doc["nodes"])==1 and "weights" not in doc["meshes"][0]
     assert doc["images"] and all("bufferView" in im for im in doc["images"])
     for part in doc["meshes"][0]["primitives"]:
         assert {'POSITION','NORMAL','TEXCOORD_0'}<=part["attributes"].keys(),name
@@ -170,7 +186,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-5.2)<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -230,7 +246,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

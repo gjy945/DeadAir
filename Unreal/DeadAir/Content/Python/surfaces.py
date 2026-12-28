@@ -471,12 +471,167 @@ def motorway_materials(meshes):
             L.save_loaded_asset(child,False)
 
 
-def night_sky(cube):
-    m,n=graph("M_Midnight")
+def night_sky(cube,overcast=False):
+    m,n=graph("M_Overcast" if overcast else "M_Midnight")
     m.set_editor_property("two_sided",True)
     m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
     direction=wire(n("CameraVectorWS",-1090,-140),n("Multiply",-893,-140,const_b=-1.),"A")
     panorama=wire(direction,n("TextureSample",-608,-170,texture=cube,sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR),"UVs")
-    value=wire(panorama,n("Multiply",-284,-188,const_b=.48),"A","RGB")
+    value=wire(panorama,n("Multiply",-284,-188,const_b=.86 if overcast else .48),"A","RGB")
     output(value,P.MP_EMISSIVE_COLOR)
+    return save(m)
+
+
+def wheat(corn,dirt):
+    # Per-vertex bending keeps roots fixed and moves only the upper stems.
+    # The approaching underground wake pushes stems aside against the wind.
+    inst=corn.get_material(0)
+    m,n=graph("M_Wheat")
+    E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+    m.set_editor_property("blend_mode",u.BlendMode.BLEND_MASKED)
+    m.set_editor_property("opacity_mask_clip_value",.35)
+    m.set_editor_property("two_sided",True)
+    m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    sampler=u.MaterialSamplerType
+    def sample(key,kind,y):
+        tex=E.get_material_instance_texture_parameter_value(inst,key)
+        if not tex: raise RuntimeError("Missing wheat scan "+key)
+        return n("TextureSample",-1570,y,texture=tex,sampler_type=kind)
+    color=sample("BaseColorTexture",sampler.SAMPLERTYPE_COLOR,-735)
+    normal=sample("NormalTexture",sampler.SAMPLERTYPE_NORMAL,-170)
+    output(color,P.MP_OPACITY_MASK,"A")
+    output(normal,P.MP_NORMAL,"RGB")
+    stain=wire(macro(n,dirt,1437),
+               n("LinearInterpolate",-923,-1003,const_a=.21,const_b=.53),"Alpha")
+    diffuse=wire(color,n("Multiply",-627,-809),"A","RGB")
+    wire(stain,diffuse,"B")
+    output(diffuse,P.MP_BASE_COLOR)
+    output(wire(diffuse,n("Multiply",-332,-710,const_b=.38),"A"),P.MP_SUBSURFACE_COLOR)
+    output(n("Constant",-320,-44,r=.77),P.MP_ROUGHNESS)
+    output(n("Constant",-315,-280,r=.19),P.MP_SPECULAR)
+    pos=n("WorldPosition",-3280,404,world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    wind=n("VectorParameter",-3510,610,parameter_name="Wind",default_value=u.LinearColor(1,0,0,1))
+    wake=n("VectorParameter",-3430,930,parameter_name="Wake",default_value=u.LinearColor(0,0,0,1))
+    v=n("Custom",-1570,524,description="Stem bend and pressure front",
+        inputs=ports("Pos","Flow","Centre","Clock"),
+        output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,
+        code="""float h = saturate(Pos.z * .0078);
+float2 delta = Pos.xy - Centre.xy;
+float d = max(length(delta),1.);
+float2 dir = delta/d;
+float wave = .66 + .22*sin(dot(Pos.xy,Flow.xy)*.009 - Clock*2.9)
+                     + .12*sin(Pos.x*.019 + Pos.y*.006 - Clock*4.);
+float hit = (1.-smoothstep(95.,320.,d))*Centre.z;
+float2 bend = Flow.xy*(8.+Flow.z*29.)*wave + dir*hit*93.;
+return float3(bend, -hit*117.-dot(bend,bend)*.0013)*h*h;""")
+    for source,pin in ((pos,"Pos"),(wind,"Flow"),(wake,"Centre"),(n("Time",-3067,1157),"Clock")):
+        wire(source,v,pin)
+    output(v,P.MP_WORLD_POSITION_OFFSET)
+    return save(m)
+
+
+def ports(*names):
+    result=[]
+    for name in names:
+        item=u.CustomInput()
+        item.set_editor_property("input_name",u.Name(name))
+        result.append(item)
+    return result
+
+
+def field_soil(dirt):
+    # Match the scanned soil across the field, raised track and moving
+    # earth. Irregular margins expose the wet clay at the foot of the fence.
+    m,n=graph("M_Headland")
+    pos=n("WorldPosition",-3200,125)
+    worn=macro(n,dirt,532)
+    uv=n("Custom",-2640,180,description="Earth and compressed wheel track",
+         inputs=ports("P","Wear"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,
+         code="""float bend=16.*sin(P.x*.004)+6.*sin(P.x*.017);
+float verge=abs(P.y+bend)+27.*(Wear-.55);
+float rut=1.-smoothstep(116.,204.,verge);
+return float3((P.xy+P.z*float2(.18,.42))/271.,rut);""")
+    wire(pos,uv,"P")
+    wire(worn,uv,"Wear")
+    mud_uv=wire(uv,n("ComponentMask",-2200,180,r=True,g=True,b=False,a=False))
+    path_uv=wire(mud_uv,n("Multiply",-2200,-290,const_b=.634),"A")
+    blend=wire(uv,n("ComponentMask",-2100,540,r=False,g=False,b=True,a=False))
+    def surface(suffix,y,kind):
+        def sample(path,coords,x):
+            texture=L.load_asset(FOLDER+"/"+path+suffix)
+            return wire(coords,n("TextureSample",x,y,texture=texture,sampler_type=kind),"UVs")
+        road=sample("Track/grass_path_2",path_uv,-1510)
+        mud=sample("Shingle/brown_mud_02",mud_uv,-1900)
+        mix=wire(mud,n("LinearInterpolate",-1040,y),"A","RGB")
+        wire(road,mix,"B","RGB")
+        wire(blend,mix,"Alpha")
+        return mix
+    st=u.MaterialSamplerType
+    base=surface("",-813,st.SAMPLERTYPE_COLOR)
+    normal=surface("-n",-400,st.SAMPLERTYPE_NORMAL)
+    masks=surface("-arm",107,st.SAMPLERTYPE_MASKS)
+    intensity=wire(worn,n("LinearInterpolate",-682,-896,const_a=.24,const_b=.56),"Alpha")
+    shade=wire(base,n("Multiply",-290,-674),"A")
+    output(wire(intensity,shade,"B"),P.MP_BASE_COLOR)
+    output(wire(normal,n("Normalize",-324,-361)),P.MP_NORMAL)
+    rough=wire(masks,n("ComponentMask",-731,347,r=False,g=True,b=False,a=False))
+    output(wire(rough,n("LinearInterpolate",-294,372,const_a=.28,const_b=.69),"Alpha"),P.MP_ROUGHNESS)
+    ao=wire(masks,n("ComponentMask",-731,106,r=True,g=False,b=False,a=False))
+    output(ao,P.MP_AMBIENT_OCCLUSION)
+    output(n("Constant",-251,128,r=.35),P.MP_SPECULAR)
+    return save(m)
+
+
+def granary(mesh,scans):
+    # The atlas still supplies all painted trim, door bracing and stone.
+    # Layer finer captured grain in physical units. Use actor space so a
+    # sliding panel never drags the grain across its own surface.
+    m,n=graph("M_Granary")
+    m.set_editor_property("two_sided",True)
+    st=u.MaterialSamplerType
+    inst=mesh.get_material(0)
+    def sample(tex,kind,x,y):
+        if not tex:raise RuntimeError("Missing granary surface")
+        return n("TextureSample",x,y,texture=tex,sampler_type=kind)
+    def atlas(name,kind,y):
+        return sample(E.get_material_instance_texture_parameter_value(inst,name),kind,-940,y)
+    paint=atlas("BaseColorTexture",st.SAMPLERTYPE_COLOR,-767)
+    normal=atlas("NormalTexture",st.SAMPLERTYPE_NORMAL,-246)
+    masks=atlas("MetallicRoughnessTexture",st.SAMPLERTYPE_LINEAR_COLOR,326)
+    local=wire(n("WorldPosition",-3050,-340),n("Subtract",-2720,-340),"A")
+    wire(n("ActorPositionWS",-3050,42),local,"B")
+    basis=n("Custom",-2460,-181,inputs=ports("P"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,
+        description="Metre-scale boards or sloping roof",code="""float3 N=abs(normalize(cross(ddx(P),ddy(P))));
+float roof=step(434.,P.z)*step(.61,N.z);
+float2 board=float2(-P.z,N.x>N.y?P.y:P.x)/187.;
+float2 tiles=float2(P.x,abs(P.y)*1.17)/301.;
+return float3(lerp(board,tiles,roof),roof);""")
+    wire(local,basis,"P")
+    uv=wire(basis,n("ComponentMask",-2170,-410,r=True,g=True,b=False,a=False))
+    roof=wire(basis,n("ComponentMask",-2170,122,r=False,g=False,b=True,a=False))
+    def mix(a,b,k,x,y,source="",channel=""):
+        v=wire(a,n("LinearInterpolate",x,y,const_alpha=k if isinstance(k,float) else .5),"A",source)
+        wire(b,v,"B",channel)
+        if not isinstance(k,float):wire(k,v,"Alpha")
+        return v
+    def details(suffix,kind,y):
+        a,b=[wire(uv,sample(scans[name+suffix],kind,x,y),"UVs") for name,x in (("Boards",-1860),("Tiles",-1520))]
+        return mix(a,b,roof,-1190,y,"RGB","RGB")
+    grain=details("",st.SAMPLERTYPE_COLOR,-790)
+    relief=details("-n",st.SAMPLERTYPE_NORMAL,-254)
+    rough=details("-arm",st.SAMPLERTYPE_MASKS,330)
+    level=wire(grain,n("Multiply",-680,-860,const_b=4.2),"A")
+    level=wire(level,n("Add",-480,-860,const_b=.44),"A")
+    tint=wire(paint,n("Multiply",-201,-703),"A","RGB")
+    wire(level,tint,"B")
+    tile=wire(grain,n("Multiply",-400,-1100,const_b=.78),"A")
+    output(mix(tint,tile,roof,18,-776),P.MP_BASE_COLOR)
+    weight=wire(roof,n("LinearInterpolate",-615,-395,const_a=.41,const_b=.87),"Alpha")
+    combined=mix(normal,relief,weight,-340,-106,"RGB")
+    output(wire(combined,n("Normalize",-16,-128)),P.MP_NORMAL)
+    g=wire(rough,n("ComponentMask",-738,683,r=False,g=True,b=False,a=False))
+    finish=mix(masks,g,.45,-385,427,"G")
+    output(wire(finish,n("LinearInterpolate",-93,366,const_a=.38,const_b=.88),"Alpha"),P.MP_ROUGHNESS)
+    output(masks,P.MP_AMBIENT_OCCLUSION,"R")
+    output(masks,P.MP_METALLIC,"B")
     return save(m)

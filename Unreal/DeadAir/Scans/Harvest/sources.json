@@ -1,0 +1,34 @@
+{
+  "low-termite-mound.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/low-termite-mound/v1/lod0.glb",
+    "originalHash": "ed2177a6626ec626e5f0c8bb6b876bce37fcf45d5d2ac9b8fc63320fb79c9a5b",
+    "sha256": "5b4c19cdaab4d140c203811eeb3554539efddc004a79f43d8d63123c0f61197c",
+    "source": "https://tevy.dev/models/low-termite-mound",
+    "triangles": 2951
+  },
+  "torn-hospital-privacy-screen.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/torn-hospital-privacy-screen/v1/lod0.glb",
+    "originalHash": "065ab2aa1f136e5adeec7928c6606340aaa6b644a0ab72198221fe5ac80ba929",
+    "sha256": "ae766d1c963db5d0e4c12a8f59e21691d4399c0ed8a13a063603e3149fd2fd95",
+    "source": "https://tevy.dev/models/torn-hospital-privacy-screen",
+    "triangles": 9108
+  },
+  "water-tower.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/water-tower/v2/lod0.glb",
+    "originalHash": "2b8e4eb5bbf67168c0ceebe665007b867f06a86b279a11ccf2d05e56c2978dec",
+    "sha256": "a55e567427c8c9ff06d59fbd202afcd7e8214d8d00de478278ba75a838e7328d",
+    "source": "https://tevy.dev/models/water-tower",
+    "triangles": 24048
+  },
+  "wooden-barrel.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wooden-barrel/v1/lod0.glb",
+    "originalHash": "d838dbbca85e4bd9593c60c9bd02815d8c0ad8b8c60f3e758c59d63c7b1d4da3",
+    "sha256": "90613adb36b16858dd1652dcb87b1ca0cad6e4981b8b3f0ae12a1cfacf16bd4a",
+    "source": "https://tevy.dev/models/wooden-barrel",
+    "triangles": 13780
+  }
+}

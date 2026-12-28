@@ -202,7 +202,7 @@ void ADADesk::StreetEvent(DASuburb::Event Result,FVector Where) {
     case E::DoorOpen: BaySound(TEXT("Catch"),Where,.6f);Say(TEXT("地上有块活动钢板。"));break;
     case E::StandBack: BaySound(TEXT("Chain"),FenceClosed);Say(TEXT("通往麦田的栅栏打开了。"),5);break;
     case E::Locked: Say(TEXT("车库锁着。旁边的接收器在等信号。"));break;
-    case E::Done: Show(Page::End);break;
+    case E::Done: TravelTo(TEXT("/Game/Generated/L010"));break;
     default: break;
     }
 }

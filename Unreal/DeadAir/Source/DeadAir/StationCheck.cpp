@@ -166,9 +166,12 @@ void ADADesk::CheckTransfer() {
     } else if (Agent && InStreet) {
         Valid&=Agent->Carrying() && Agent->Equipped() && Agent->Lit() && Screen==Page::Play;
         Valid&=CheckStreet(true);
+    } else if (Agent && InFarm) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckFarm(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InStreet) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InFarm) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -445,7 +448,145 @@ bool ADADesk::CheckStreet(bool Transfer) {
     if (!Exit) return false;
     Agent->SetActorLocation(*Exit+FVector(0,0,93));
     TickStreet(.1f);
-    Require(Street.Finished && Screen==Page::End,TEXT("crossing into field"));
+    Require(Street.Finished,TEXT("crossing into field"));
+    return Valid;
+}
+
+bool ADADesk::CheckFarm(bool Transfer) {
+    using T=DAHarvest::Threat;
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    auto* World=GetWorld();
+    if (!Agent || Hunter || !Grain || !RoomTone || RoomTone->IsOneShot() || !CheckLook(World,DAFilm::Slot::Night)) return false;
+    bool Valid=true;
+    auto Require=[&](bool Result,const TCHAR* What) {
+        if (!Result) UE_LOG(LogTemp,Error,TEXT("FarmCheck failure: %s"),What);
+        Valid&=Result;
+    };
+    for (const auto& Pair:BayClips) Require(IsValid(Pair.Value),*Pair.Key.ToString());
+    auto Part=[&](FName Id){return FarmPieces.FindRef(Id).Get();};
+    for (FName Id:{TEXT("FarmDoorL"),TEXT("FarmDoorR"),TEXT("FarmBelt"),TEXT("FarmVane"),TEXT("FarmBrake"),
+        TEXT("FarmFloatWest"),TEXT("FarmFloatEast"),TEXT("FarmWest"),TEXT("FarmEast"),TEXT("FarmWake"),TEXT("FarmWheat"),
+        TEXT("FarmWater"),TEXT("GrainDoorL"),TEXT("GrainDoorR"),TEXT("FarmFilm"),TEXT("FarmHead"),TEXT("FarmRotor"),
+        TEXT("FarmDry"),TEXT("FarmProjector"),TEXT("FarmScreen"),TEXT("FarmVeil"),TEXT("FarmBeam"),TEXT("FarmTown"),
+        TEXT("FarmTape0"),TEXT("FarmTape1"),TEXT("FarmTape2"),TEXT("FarmSpool"),TEXT("FarmTakeup"),TEXT("FarmRibbon")})
+        Require(Part(Id)!=nullptr,*Id.ToString());
+    if (!Valid) return false;
+    Farm.Wind=Transfer?3:1;Farm.Low=Transfer?1:0;Farm.Track=Transfer?2:0;
+    PoseFarm();
+    auto* Crop=Part(TEXT("FarmWheat"))->FindComponentByClass<UInstancedStaticMeshComponent>();
+    Require(Crop && Crop->GetInstanceCount()>400 && Crop->GetMaterial(0)==Grain,TEXT("instanced crop material"));
+    Require((Part(TEXT("FarmFloatWest"))->GetActorScale3D().Z<Part(TEXT("FarmFloatEast"))->GetActorScale3D().Z)==!Transfer,
+            TEXT("visible downstream channel"));
+    const FVector Start=Agent->GetActorLocation();
+    auto Floors=[&](){
+        Agent->SetActorLocation(Start);
+        return ReachableFloor(World,Agent,false,true);
+    };
+    auto Area=Floors();
+    auto Inside=[&](FName Id){
+        const FVector Where=Part(Id)->GetActorLocation();
+        return Area.ContainsByPredicate([&](FVector P){return FVector::DistSquared2D(P,Where)<125*125;});
+    };
+    auto Log=[&](const TCHAR* Stage) {
+        FBox Box(ForceInit);
+        for (auto P:Area) Box+=P;
+        UE_LOG(LogTemp,Display,TEXT("FarmCheck %s floor=%d min=%s max=%s shed=%d barn=%d"),
+            Stage,Area.Num(),*Box.Min.ToString(),*Box.Max.ToString(),Inside(TEXT("FarmBelt")),Inside(TEXT("FarmFilm")));
+    };
+    auto Operate=[&](FName Id) {
+        FVector Stand;
+        FRotator Aim;
+        auto* Target=Part(Id);
+        bool Can=Target && CanReach(World,Target,Agent,Area,&Stand,&Aim);
+        if (Can) {
+            Agent->SetActorLocation(Stand);
+            Agent->Eye->SetWorldRotation(Aim);
+            Can=Agent->Aim()==Target;
+            if (Can) Press(Binding(TEXT("Use")));
+            Agent->Eye->SetWorldRotation(Aim+FRotator(0,155,0));
+        }
+        Require(Can,*Id.ToString());
+    };
+    Log(TEXT("closed"));
+    Require(Area.Num()>60000 && Area.Num()<155000 && !Inside(TEXT("FarmFilm")) && !Inside(TEXT("FarmBelt")),
+        TEXT("enclosed hedges, closed granary and store"));
+    Require(!OnSoil(),TEXT("starting track is safe"));
+    Agent->SetActorLocation(FVector(2510,700,93));
+    Require(OnSoil(),TEXT("loose earth"));
+    Burrow.At={27.,7.};Burrow.Listen({25.1,7.});
+    for (int I=0;I<7;++I) TickFarm(.05f);
+    Require(Burrow.Mode==T::Strike && !Part(TEXT("FarmWake"))->IsHidden() && Hunted(),TEXT("advance warning"));
+    Agent->SetActorLocation(Start);
+    for (int I=0;I<43;++I) TickFarm(.1f);
+    Require(!Caught() && !Hunted() && Part(TEXT("FarmWake"))->IsHidden(),TEXT("side-step onto track"));
+    Operate(TEXT("FarmBrake"));
+    Require(!Farm.Pumping,TEXT("missing belt"));
+    Operate(Transfer?TEXT("FarmDoorR"):TEXT("FarmDoorL"));
+    Agent->SetActorLocation(Start);
+    for(int I=0;I<9;++I) TickFarm(.1f);
+    Area=Floors();Log(TEXT("shed"));
+    Require(Farm.Store==1 && Inside(TEXT("FarmBelt")) && !Inside(TEXT("FarmFilm")),TEXT("opened shed"));
+    const FVector Threshold=Part(TEXT("FarmDoorL"))->GetActorLocation()+FVector(-73,14,92);
+    Agent->SetActorLocation(Threshold);
+    Use(Part(TEXT("FarmDoorL")));
+    for(int I=0;I<10;++I) TickFarm(.1f);
+    Require(!Farm.Door && Farm.Store>0 && Agent->GetActorLocation().Equals(Threshold,1.),TEXT("no push while closing"));
+    Agent->SetActorLocation(Start);
+    for(int I=0;I<10;++I) TickFarm(.1f);
+    Require(Farm.Store==0,TEXT("threshold cleared"));
+    Use(Part(TEXT("FarmDoorR")));
+    for(int I=0;I<10;++I) TickFarm(.1f);
+    Operate(TEXT("FarmBelt"));
+    Require(Farm.HasBelt && Part(TEXT("FarmBelt"))->IsHidden(),TEXT("belt collected"));
+    for (int I=0;I<Farm.Wind;++I) {
+        Operate(TEXT("FarmVane"));
+        for (int J=0;J<6;++J) TickFarm(.1f);
+    }
+    const FVector Tip=Part(TEXT("FarmHead"))->GetActorQuat().RotateVector({0,-1,0});
+    Require(Farm.Aligned() && Tip.X*(Transfer?-1.:1.)>.99,TEXT("vane follows wind"));
+    Operate(TEXT("FarmBrake"));
+    Agent->SetActorLocation(Start);
+    TickFarm(.2f);
+    Require(Farm.Pumping && Farm.Spin>0 && Hunted(),TEXT("pump noise and spin"));
+    Operate(Transfer?TEXT("FarmWest"):TEXT("FarmEast"));
+    Require(!Farm.Draining && Farm.Pressure>0,TEXT("backflow"));
+    Operate(Transfer?TEXT("FarmEast"):TEXT("FarmWest"));
+    Agent->SetActorLocation(Start);
+    for(int I=0;I<143;++I) TickFarm(.1f);
+    Area=Floors();Log(TEXT("barn"));
+    Require(!Caught() && Inside(TEXT("FarmFilm")) && Farm.Doors==1. && Part(TEXT("FarmWater"))->GetActorLocation().Z<97,
+        TEXT("drained barn reached on ramp"));
+    Operate(TEXT("FarmFilm"));
+    Operate(TEXT("FarmProjector"));
+    Require(Farm.Carry && !Farm.Playing,TEXT("no wet film in projector"));
+    for (int I=0;I<300 && Farm.Gust()<=.68;++I) TickFarm(.1f);
+    Operate(TEXT("FarmDry"));
+    Require(!Farm.Dry,TEXT("gust interrupts drying"));
+    for (int I=0;I<300 && Farm.Gust()>.68;++I) TickFarm(.1f);
+    Operate(TEXT("FarmDry"));
+    Require(!Farm.Dry && Farm.Drying>0,TEXT("drying begins"));
+    Operate(TEXT("FarmTape1"));
+    TickFarm(.1f);
+    Require(!Farm.Sync && HeardRecorder==1,TEXT("listening to wrong recording"));
+    Operate(Transfer?TEXT("FarmTape0"):TEXT("FarmTape2"));
+    Require(!Farm.Sync,TEXT("second wrong recording"));
+    Operate(Transfer?TEXT("FarmTape2"):TEXT("FarmTape0"));
+    Require(Farm.Sync && !Farm.Dry,TEXT("match sound while drying"));
+    Operate(TEXT("FarmProjector"));
+    Require(!Farm.Playing && Part(TEXT("FarmSpool"))->IsHidden(),TEXT("hold wet film"));
+    for(int I=0;I<60;++I) TickFarm(.1f);
+    Operate(TEXT("FarmProjector"));
+    Require(Farm.Dry && Farm.Playing,TEXT("projection started"));
+    for(int I=0;I<20;++I) TickFarm(.1f);
+    const auto* Beam=Part(TEXT("FarmBeam"))->FindComponentByClass<ULightComponent>();
+    Require(!Part(TEXT("FarmSpool"))->IsHidden() && Beam && Beam->Intensity>0 && Part(TEXT("FarmVeil"))->GetActorLocation().Z>580,TEXT("lit town behind veil"));
+    Area=Floors();
+    TArray<AActor*> Village;
+    UGameplayStatics::GetAllActorsWithTag(World,TEXT("VillageFacade"),Village);
+    AActor** Front=Village.FindByPredicate([&](AActor* Wall){return CanReach(World,Wall,Agent,Area);});
+    Require(Front && FarmDevice(*Front)==DAHarvest::Device::Screen,TEXT("miniature town in reach"));
+    if (Transfer && Front) Use(*Front); else Operate(TEXT("FarmScreen"));
+    Require(Farm.Finished && Screen==Page::End,TEXT("reach town"));
     return Valid;
 }
 
@@ -469,6 +610,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InFarm) {
+        const bool Valid=CheckFarm(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L010 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }

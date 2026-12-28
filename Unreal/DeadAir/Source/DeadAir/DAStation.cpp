@@ -317,12 +317,13 @@ void ADADesk::BeginPlay() {
     InPark=Map==TEXT("L035");
     InPower=Map==TEXT("L003");
     InStreet=Map==TEXT("L009");
+    InFarm=Map==TEXT("L010");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -330,6 +331,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InFarm) {Show(Page::Play);StartFarm();return;}
     if (OnRoad) {
         Show(Page::Play);
 #if WITH_EDITOR
@@ -502,6 +504,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InFarm) {UseFarm(Target);return;}
     if (InStreet) {UseStreet(Target);return;}
     if (InPower) {UsePower(Target); return;}
     if (InPark) {
@@ -573,13 +576,15 @@ void ADADesk::PlayerTick(float Dt) {
                 Motorway->UpdatePose();
                 PlayerCameraManager->StartCameraFade(1.f,0.f,.43f,FLinearColor::Black,true,false);
                 Say(TEXT("返回上一个停车带。按 ")+KeyCaption(Binding(TEXT("Use")))+TEXT(" 点火。"),8);
-            } else UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
+            } else if (InFarm) TravelTo(TEXT("/Game/Generated/L010"));
+            else UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
         }
         return;
     }
 #if WITH_EDITOR
     if (Portrait) { Feedback.Reset();return; }
 #endif
+    if (InFarm) {TickFarm(Dt);return;}
     if (InStreet) {TickStreet(Dt);if (Screen==Page::Play) TickHunt(Dt);return;}
     if (Motorway) {Motorway->TickDrive(Dt); return;}
     if (InPark) {TickPark(Dt);return;}
@@ -599,6 +604,7 @@ void ADADesk::PlayerTick(float Dt) {
 }
 
 bool ADADesk::Hunted() const {
+    if (InFarm) return Burrow.Mode==DAHarvest::Threat::Following || Burrow.Mode==DAHarvest::Threat::Strike;
     if (InPark) return Traffic.ContainsByPredicate([](const FDeckVehicle& V) {return V.Motion.Active();});
     return Hunter && Hunter->Pursuing();
 }
@@ -860,7 +866,7 @@ void ADAScope::DrawHUD() {
             Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
             Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
         } else {
-            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 9   /   试播结束"):
+            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 10   /   试播结束"):
                 P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
             Label(Heading,Left,.162f*H,25,Paper,true);
         }
@@ -884,6 +890,7 @@ void ADAScope::DrawHUD() {
         AActor* Focus=P->Driving()?nullptr:Operator->Aim();
         if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
             ADADesk::ParkDevice(Focus)!=DAPark::Device::None || ADADesk::PowerDevice(Focus)!=DAPower::Device::None ||
+            ADADesk::FarmDevice(Focus)!=DAHarvest::Device::None ||
             P->IsStreetDoor(Focus) || ADADesk::StreetDevice(Focus)!=DASuburb::Device::None ||
             (P->Motorway && P->Motorway->IsExit(Focus)) || (Focus && Focus->ActorHasTag(TEXT("Torch"))))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  交互"),Paper,W*.5f-34*K,H*.56f,nullptr,1.3f*K);

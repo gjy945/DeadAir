@@ -10,6 +10,7 @@
 #include "ParkRoute.h"
 #include "PowerRoute.h"
 #include "SuburbRoute.h"
+#include "HarvestRoute.h"
 #include "DAStation.generated.h"
 
 class ADAPursuer;
@@ -103,6 +104,7 @@ public:
     void Footstep(bool Running);
     bool Driving() const;
     UPROPERTY() TObjectPtr<ADAHighway> Motorway;
+    static DAHarvest::Device FarmDevice(const AActor* Target);
     static DASuburb::Device StreetDevice(const AActor* Target);
     bool IsStreetDoor(const AActor* Target) const;
     static DAPower::Device PowerDevice(const AActor* Target);
@@ -113,6 +115,7 @@ private:
     void CheckStation();
     bool CheckRoad();
     bool CheckStreet(bool Transfer);
+    bool CheckFarm(bool Transfer);
     void CheckTransfer();
 #endif
     friend class ADAHighway;
@@ -123,6 +126,24 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartFarm();
+    void UseFarm(AActor* Target);
+    void TickFarm(float Dt);
+    void PoseFarm();
+    bool OnSoil() const;
+    bool InFarm=false;
+    DAHarvest::Route Farm;
+    DAHarvest::Furrow Burrow;
+    TMap<FName,TWeakObjectPtr<AActor>> FarmPieces;
+    TMap<FName,FTransform> FarmRest;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Grain;
+    UPROPERTY() TObjectPtr<UAudioComponent> FurrowAudio;
+    UPROPERTY() TObjectPtr<UAudioComponent> PreviewAudio;
+    UPROPERTY() TObjectPtr<UAudioComponent> VentAudio;
+    int32 HeardRecorder=-1;
+    float NextTurn=0,NextPreview=0;
+    void PreviewFarmSound(const FVector& Here);
+    double HeadYaw=0;
     void StartStreet();
     void UseStreet(AActor* Target);
     void TickStreet(float Dt);

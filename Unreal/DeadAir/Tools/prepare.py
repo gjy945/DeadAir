@@ -11,6 +11,7 @@ from karst import passage
 from garage import floors, sedan
 from motor import cabin,bake
 import suburb
+import farm
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -52,7 +53,7 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models", members=None, pivot="base"):
-    base = project/"Scans" if target_set in ("garage","power","highway","suburb") else public
+    base = project/"Scans" if target_set in ("garage","power","highway","suburb","pasture") else public
     path = base / group / (name + ".glb")
     if group=="models":
         url = "https://polyhaven.com/a/" + name
@@ -118,6 +119,12 @@ for file in bed.values():
     assert mud[file]["license"]=="CC0-1.0" and mud[file]["sha256"]==digest(public/"field"/file)
 manifest["surfaces"]["Shingle"]=dict(source="https://polyhaven.com/a/brown_mud_02",
                   maps=bed,directory="../field",hashes={f:mud[f]["sha256"] for f in bed.values()},tint=[.56,.66,.71])
+path_maps={"color":"grass_path_2.jpg","normalgl":"grass_path_2-n.jpg","arm":"grass_path_2-arm.jpg"}
+for file in [*path_maps.values(),"cloud.hdr"]:
+    assert mud[file]["license"]=="CC0-1.0" and mud[file]["sha256"]==digest(public/"field"/file)
+manifest["surfaces"]["Track"]=dict(source=mud["grass_path_2.jpg"]["source"],maps=path_maps,
+    directory="../field",hashes={f:mud[f]["sha256"] for f in path_maps.values()},tint=[.67,.67,.54])
+poly_surface("Canvas","denim_fabric_05",[1.,1.,1.])
 poly_surface("Verge","grass_ground",[.54,.61,.42])
 poly_surface("Asphalt","asphalt_02",[.59,.64,.70])
 poly_surface("Masonry", "brown_brick_02", [.64,.61,.55])
@@ -133,6 +140,7 @@ manifest["geometry"]={"Fault":passage(face/"rock_face_03-height.jpg",out,certifi
 sky=json.loads((public/"town/sources.json").read_text())["night.hdr"]
 assert sky["license"]=="CC0-1.0" and sky["source"] in credits and digest(public/"town/night.hdr")==sky["sha256"]
 manifest["skies"]={"Night":dict(file="town/night.hdr",source=sky["source"],original=sky["sha256"])}
+manifest["skies"]["Cloud"]=dict(file="field/cloud.hdr",source=mud["cloud.hdr"]["source"],original=mud["cloud.hdr"]["sha256"])
 for key, source in {
     "Barrel": "barrel_03", "Rack": "worn_metal_rack", "ToolCart": "tool_cart",
     "Generator": "portable_generator", "Compressor": "old_military_compressor",
@@ -202,6 +210,13 @@ for key,item in boring.items():
     manifest["highway"][key]=item
 manifest["motor"]=cabin(public,out)
 suburb.transfer(project,out,mesh,manifest)
+farm.transfer(public,out,manifest)
+for key,name in {"Mound":"low-termite-mound","Tankhouse":"water-tower","Cask":"wooden-barrel",
+                 "DividerCloth":"torn-hospital-privacy-screen"}.items():
+    mesh(key,name,"Harvest","pasture")
+for key,name in {"Cine":"vintage_video_camera","CageLight":"industrial_caged_sconce"}.items():
+    mesh(key,name,"models","optics")
+farm.reel(project,public,out,manifest)
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -213,6 +228,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
                   "Drive":"field/engine","GlassHit":"glass_01","Crank":"weapon_change",
                   "OpenLatch":"door_open","ShutLatch":"door_close_02","Static":"noise_01",
                   "DeckTape":"field/record","Tilt":"field/mech","Puddle":"splash_01","Buzz":"field/hum",
+                  "Wind":"field/air","Runoff":"field/water","Dirt":"field/grit","Pages":"field/page",
                   "Sluice":"field/splash","PassengerCry":"field/cry6","PassengerClose":"field/growl6"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
@@ -224,7 +240,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69,9):
+for number in (0,1,35,3,69,9,10):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits
