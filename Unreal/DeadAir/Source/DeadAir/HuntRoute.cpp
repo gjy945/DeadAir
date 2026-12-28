@@ -43,6 +43,7 @@ bool FHuntRoute::Build(UWorld* InWorld, APawn* Player, FVector Start, double Rad
     Height=HalfHeight;
     Ignore=Player;
     Cells.Reset();
+    Dynamic.Reset();
     if (!Floor(Start) || !Swept(Start,Start)) return false;
     TMap<FIntVector,int32> Lookup;
     Cells.Add({Start,{}});
@@ -117,6 +118,8 @@ bool FHuntRoute::Path(const FVector& From,const FVector& To,TArray<FVector>& Poi
         for (int32 J:Cell.Adjacent) {
             const double Next=E.Cost+FVector::Dist(Cell.Feet,Cells[J].Feet);
             if (Next>=Cost[J]) continue;
+            if (!Dynamic.IsEmpty() && Dynamic.ContainsByPredicate([&](const FBox& Box){return Box.IsInsideOrOn(Cell.Feet);})
+                    && !Swept(Cell.Feet,Cells[J].Feet)) continue;
             Parent[J]=E.Index;
             Cost[J]=Next;
             Open.HeapPush(FEntry{J,Next,Next+FVector::Dist(Cells[J].Feet,Cells[Last].Feet)},Before);

@@ -21,23 +21,24 @@ ADAPursuer::ADAPursuer() {
     Body->SetBoundsScale(1.45f);
 }
 
-bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street) {
+bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre) {
+    bTheatre=Theatre;
     Subject=Player;
     bKeeper=Warehouse;
     bStreet=Street;
     bHound=Power || Street;
-    CollisionRadius=bHound?58:bKeeper?65:53;
-    const FString Id=bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire");
+    CollisionRadius=bTheatre?31:bHound?58:bKeeper?65:53;
+    const FString Id=bTheatre?TEXT("Understudy"):bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire");
     const FString Base=FString::Printf(TEXT("/Game/Imported/Creatures/%s/%s/SkeletalMeshes/%s"),*Id,*Id,*Id);
     auto* Skin=LoadObject<USkeletalMesh>(nullptr,*(Base+TEXT(".")+Id));
     Motion=LoadObject<UAnimSequence>(nullptr,*(Base+TEXT("_Anim.")+Id+TEXT("_Anim")));
     auto Sound=[](const TCHAR* Cue) {
         return LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue));
     };
-    Scream=Sound(bHound?TEXT("HoundBark"):bKeeper?TEXT("Alarm"):TEXT("Shriek"));
-    Growl=Sound(bHound?TEXT("HoundSnarl"):bKeeper?TEXT("Stalker"):TEXT("Rattle"));
+    Scream=Sound(bTheatre?TEXT("Call"):bHound?TEXT("HoundBark"):bKeeper?TEXT("Alarm"):TEXT("Shriek"));
+    Growl=Sound(bTheatre?TEXT("Lament"):bHound?TEXT("HoundSnarl"):bKeeper?TEXT("Stalker"):TEXT("Rattle"));
     Weight=Sound(TEXT("Stride"));
-    Foot=Sound(bHound?TEXT("Paws"):bKeeper?TEXT("Stride"):TEXT("Crack"));
+    Foot=Sound(bTheatre?TEXT("Boots"):bHound?TEXT("Paws"):bKeeper?TEXT("Stride"):TEXT("Crack"));
     if (!Skin || !Motion || Motion->GetSkeleton()!=Skin->GetSkeleton() ||
         !Scream || !Growl || !Weight || !Foot || !Player) return false;
     Body->SetSkinnedAssetAndUpdate(Skin);
@@ -45,7 +46,7 @@ bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street) {
     // animation restart or a discontinuity when crossing the sprint threshold.
     const auto& Skeleton=Motion->GetSkeleton()->GetReferenceSkeleton();
     const auto& Ref=Skin->GetRefSkeleton();
-    if (Ref.GetNum()<(bHound?67:69) || Body->BoneSpaceTransforms.Num()!=Ref.GetNum()) return false;
+    if (Ref.GetNum()<(bTheatre?66:bHound?67:69) || Body->BoneSpaceTransforms.Num()!=Ref.GetNum()) return false;
     Keys.SetNum(157*Ref.GetNum());
     for(int32 I=0;I<Ref.GetNum();++I) {
         const int32 Index=Skeleton.FindBoneIndex(Ref.GetBoneName(I));
@@ -56,7 +57,10 @@ bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street) {
             if (Pose.ContainsNaN()) return false;
         }
     }
-    Circuit=bStreet?
+    Circuit=bTheatre?
+        TArray<FVector>{{1500,-900,0},{940,-904,0},{940,894,0},{2080,892,0},{3000,915,140},
+                        {3110,-575,140},{2930,-896,140},{1500,-901,0},{1500,920,0},{360,925,0},{360,-894,0}}:
+        bStreet?
         TArray<FVector>{{5600,0,0},{2900,-208,0},{1330,-686,3},{1280,-2430,3},
                         {3020,-2360,3},{3830,-1800,3},{3770,-195,0},{5390,128,0},
                         {5650,1040,3},{5510,2450,3},{2470,2380,3},{2310,781,3}}:
@@ -69,7 +73,14 @@ bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street) {
         TArray<FVector>{{1680,1680,0},{1680,2640,0},{480,2640,0},{720,1200,0},{1940,720,0},
                         {2630,1680,0},{3600,2160,0},{4560,1200,0},{2630,1680,0}};
     SetActorLocationAndRotation(Circuit[0],(Circuit[1]-Circuit[0]).Rotation());
-    if (!Route.Build(GetWorld(),Player,Circuit[0],CollisionRadius,bHound?61:106)) return false;
+    if (!Route.Build(GetWorld(),Player,Circuit[0],CollisionRadius,bTheatre?96:bHound?61:106)) return false;
+    if (bTheatre) {
+        for (int I=0;I<4;++I) for (int S:{-1,1}) {
+            const FVector Centre(350+580*I,S*1060,0),Extent(228,215,165);
+            Route.Changing(FBox(Centre-Extent,Centre+Extent));
+        }
+        Route.Changing(FBox(FVector(3200,-171,0),FVector(3470,886,360)));
+    }
     UE_LOG(LogTemp,Display,TEXT("Hunt %s: %d bones, %d connected floor samples"),*Id,Ref.GetNum(),Route.Size());
     Stop=1;
     GoTo(ETrack::Patrol,Circuit[Stop]);
@@ -130,10 +141,10 @@ bool ADAPursuer::Sees(const FPrey& Visitor) const {
     if (bKeeper && Visitor.InAmber) return false;
     const FVector Here=GetActorLocation();
     const FVector Offset=Visitor.Feet-Here;
-    const double Range=bStreet ? (Visitor.Dark && !Visitor.Lamp?920:2670) : bHound ? 2050 : bKeeper ? (Visitor.Dark?2580:1320) : 1710;
+    const double Range=bTheatre ? (Visitor.Lamp?2150:853) : bStreet ? (Visitor.Dark && !Visitor.Lamp?920:2670) : bHound ? 2050 : bKeeper ? (Visitor.Dark?2580:1320) : 1710;
     if (Offset.SizeSquared()>Range*Range ||
         FVector::DotProduct(Offset.GetSafeNormal2D(),GetActorForwardVector())<(bKeeper?.54:.44)) return false;
-    const FVector Eye=Here+FVector(0,0,bHound?52:bKeeper?177:186);
+    const FVector Eye=Here+FVector(0,0,bHound?52:bTheatre?167:bKeeper?177:186);
     return Visible(Eye,Visitor.Eyes) || Visible(Eye,FMath::Lerp(Visitor.Feet,Visitor.Eyes,.69));
 }
 
@@ -148,6 +159,12 @@ void ADAPursuer::Hear(FVector Position,float Range) {
     if (!Visible(GetActorLocation()+FVector(0,0,bHound?52:156),Position+FVector(0,0,100))) Range*=.56f;
     if (FVector::DistSquared(Position,GetActorLocation())>Range*Range) return;
     GoTo(ETrack::Listen,Position);
+}
+
+void ADAPursuer::BreakOff() {
+    if (!bReady) return;
+    Speed=0;
+    Depart();
 }
 
 void ADAPursuer::BeginSearch() {
@@ -173,7 +190,7 @@ bool ADAPursuer::Walk(float Dt) {
         Replan=.13f;
         if (!Route.Path(Here,Goal,Waypoints)) {Waypoints.Reset();return true;}
     }
-    const float Target=Flight>0?382.f:Pursuing()?(bHound?506.f:bKeeper?498.f:478.f):Mode==ETrack::Listen?262.f:148.f;
+    const float Target=Flight>0?382.f:Pursuing()?(bTheatre?395.f:bHound?506.f:bKeeper?498.f:478.f):Mode==ETrack::Listen?262.f:148.f;
     Speed=FMath::FInterpConstantTo(Speed,Target,Dt,1330.f);
     double Left=Speed*Dt;
     while (Left>.001 && Waypoints.IsValidIndex(Next)) {
@@ -291,6 +308,7 @@ bool ADAPursuer::Advance(float Dt,const FPrey& Visitor) {
 #if WITH_EDITOR
 void ADAPursuer::Portrait(FVector At,FRotator Facing) {
     SetActorLocationAndRotation(At,Facing);
-    Animate(.55f,0);
+    if (bTheatre) Animate(.135f,49);
+    else Animate(.55f,0);
 }
 #endif

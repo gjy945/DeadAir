@@ -10,10 +10,13 @@ public:
     bool Free(const FVector& A,const FVector& B) const;
     bool Floor(FVector& At) const;
     bool Path(const FVector& From,const FVector& To,TArray<FVector>& Points) const;
+    // Cache only the small bounds where scenery can invalidate an edge.
+    void Changing(const FBox& Bounds) {Dynamic.Add(Bounds);}
     int32 Size() const { return Cells.Num(); }
 private:
     struct FCell { FVector Feet; TArray<int32,TInlineAllocator<8>> Adjacent; };
     TArray<FCell> Cells;
+    TArray<FBox> Dynamic;
     TWeakObjectPtr<UWorld> World;
     TWeakObjectPtr<APawn> Ignore;
     double Width=0,Height=106;

@@ -12,6 +12,7 @@ import bpy
 from mathutils import Matrix, Vector, Quaternion
 from hound import stride as hound_stride
 from motor import pursuit
+import footlight
 
 TAKES = ((0, 90), (93, 123), (126, 156))  # idle, walk, pursuit @ 30 Hz
 
@@ -57,11 +58,14 @@ def wire_stride(pose, rest, phase, fast):
 
 def character(source, name, height, public, out):
     path=public/"cast"/(source+".glb")
-    cert=json.loads((public/"cast/credits.txt").read_text(encoding="utf8"))[source]
+    credits=json.loads((public/"cast/credits.txt").read_text(encoding="utf8"))
+    cert=credits[source]
+    extras={}
     digest=hashlib.sha256(path.read_bytes()).hexdigest()
     assert cert["license"]=="CC BY 4.0" and digest==cert["sha256"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=str(path))
+    # Mixed-scale IK helpers on the seated suit have no reliable guessed rest pose.
+    bpy.ops.import_scene.gltf(filepath=str(path),guess_original_bind_pose=source!="suit")
     scene=bpy.context.scene
     scene.frame_set(0)
     old=next(o for o in scene.objects if o.type=="ARMATURE")
@@ -70,7 +74,11 @@ def character(source, name, height, public, out):
     bones=list(old.pose.bones)
     ids={b.name:i for i,b in enumerate(bones)}
     parents=[ids[b.parent.name] if b.parent else None for b in bones]
-    if source=="grin":
+    if source=="stage":
+        footlight.costume(public,credits,scene,parts,bones,extras)
+    elif source=="suit":
+        assert len(bones)==90 and len(parts)==14 and bones[87].name=="leg3.R_066"
+    elif source=="grin":
         assert len(bones)==66 and len(parts)==2 and bones[6].name.endswith("Head_06")
         assert [bones[i].name.split(":")[-1] for i in (9,33,56,61)]==["LeftArm_09","RightArm_033","LeftUpLeg_056","RightUpLeg_00"]
     elif hound:
@@ -90,6 +98,8 @@ def character(source, name, height, public, out):
         scene.collection.objects.link(obj)
         for group in part.vertex_groups:
             obj.vertex_groups.new(name=group.name)
+        if source=="stage" and not part.vertex_groups:
+            footlight.bind_costume(obj,part,bones)
         obj.select_set(True)
         bodies.append(obj)
     body=bodies[0]
@@ -105,7 +115,7 @@ def character(source, name, height, public, out):
         bpy.ops.object.mode_set(mode="OBJECT")
     low=min(v.co.z for v in mesh.vertices)
     scale=height/(max(v.co.z for v in mesh.vertices)-low)
-    origin=old.matrix_world @ bones[1].head
+    origin=old.matrix_world @ bones[35 if source=="suit" else 1].head
     if hound: origin.y=-.18
     origin.z=low
     mesh.transform(Matrix.Scale(scale,4) @ Matrix.Translation(-origin))
@@ -145,7 +155,11 @@ def character(source, name, height, public, out):
     for take,(first,last) in enumerate(TAKES):
         for frame in range(first,last+1):
             t=(frame-first)/(last-first)
-            if source=="grin":
+            if source=="stage":
+                pose=footlight.performance(rest,parents,t,take)
+            elif source=="suit":
+                pose=footlight.seated(rest,t,take)
+            elif source=="grin":
                 pose=pursuit(rest,parents,t,take)
             elif hound:
                 pose=hound_stride(rest,t,take==2) if take else sample(1+58*t)
@@ -198,9 +212,10 @@ def character(source, name, height, public, out):
                               export_animation_mode="ACTIVE_ACTIONS",export_anim_single_armature=False,export_frame_range=True,
                               export_force_sampling=True,export_optimize_animation_size=False)
     return dict(file=target.name, original=digest, key=source, source=cert["page"], license=cert["license"],
-                author=cert["author"], height=height, joints=len(bones), triangles=len(mesh.loop_triangles))
+                author=cert["author"], height=height, joints=len(bones), triangles=len(mesh.loop_triangles),**extras)
 
 
 def prepare_cast(public,out):
     return {name:character(source,name,height,public,out)
-            for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09),("grin","Passenger",2.39))}
+            for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09),("grin","Passenger",2.39),
+                                             ("stage","Understudy",1.91),("suit","Spectator",1.76))}

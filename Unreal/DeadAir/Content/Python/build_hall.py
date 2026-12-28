@@ -18,6 +18,7 @@ import highway
 import neighborhood
 import harvest_map
 import town_map
+import stage_map
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -159,7 +160,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -175,10 +176,10 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
 instances={}
 def box(key,pos,size,tag=None,yaw=0,pitch=0):
     mat=mats[key]
-    if key in ("BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble"):
+    if key in ("StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble"):
         w,d,h=size
         a,b=(w,d) if h<=min(w,d) else (max(w,d),h)
-        repeat={"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210}[key]
+        repeat={"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210}[key]
         label=f"MI_{key}_{round(a)}_{round(b)}"
         if label not in instances:
             folder="/Game/Imported/Surfaces"
@@ -419,7 +420,7 @@ for kind,category in [(k,"Props") for k in models]+[(k,"Kit") for k in kit]+[(k,
         if "/Materials/" in path:
             surfaces.grade_source(library.load_asset(path),kind)
 for key,mesh in cast.items():
-    if key!="Passenger":surfaces.skin(mesh,key)
+    if key in ("Hound","Wire","Keeper"):surfaces.skin(mesh,key)
 master=surfaces.industrial_master(models["Barrel"].get_material(0),dirt)
 for key in ("Barrel","ToolCart","CabinetSwitch","RelayBox","Rack","Trolley","Toolbox","Generator","Compressor","Waste","Desk"):
     surfaces.industrial(models[key],key,master)
@@ -516,6 +517,17 @@ slope=surfaces.hillside(dirt)
 glass_walk=motor["ScreenGlass"].get_material(0)
 maps["L094"]=lambda: town_map.assemble(spawn,body,box,{**models,**kit,**houses,**home,**plant,**extras,**field,**town},
         cube,spill,day,sky_time,slope,glass_walk,bay_light,editor.get_editor_world())
+stage={k:load(transfer/v["file"],"/Game/Imported/Stage/"+k,u.StaticMesh) for k,v in manifest["stage"].items()}
+for key,model in stage.items():
+    if key in ("Cordon","Chair"):
+        if meshes.get_simple_collision_count(model)==0 and meshes.add_simple_collisions(model,u.ScriptCollisionShapeType.BOX)<0:
+            raise RuntimeError("Missing theatre collision for "+key)
+    for slot in model.get_editor_property("static_materials"):
+        surfaces.grade_source(slot.get_editor_property("material_interface"),key)
+    library.save_loaded_asset(model,False)
+surfaces.motorway_materials([stage["Chair"]])
+maps["L074"]=lambda: stage_map.assemble(spawn,body,box,{**models,**kit,**houses,**home,**plant,**extras,**field,**town,**stage},
+        bay_light,editor.get_editor_world(),glass_walk)
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():

@@ -97,7 +97,10 @@ assert hills.height(16,-11)==0 and hills.height(27,11)==0 and hills.height(46,0)
 assert hills.path(7.5,0)==1 and hills.path(27,7)==1 and hills.path(30,13)==0
 assert max(abs(hills.height(x*.25,0)-hills.height(x*.25+.25,0)) for x in range(184))<.08
 assert set(files["optics"])=={"Reel","Cine","CageLight"}
-for key,record in {**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+stage=files["stage"]
+assert set(stage)=={"Rigging","Velvet","Chair","Cordon","Wainscot","Runner","Cornice"}
+assert stage["Rigging"]["triangles"]==32584 and stage["Chair"]["triangles"]==816
+for key,record in {**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     original=(source if key in farm or key in town else project/"Scans")/record["originalPath"]
     cert=json.loads((original.parent/"sources.json").read_text())[original.name]
     assert record["source"]==cert["source"] and cert["license"]=="CC0-1.0"
@@ -109,6 +112,24 @@ for key,record in {**garage,**power,**highway,**suburb,**farm,**town,**files["pa
     assert len(doc["nodes"])==1
     for part in doc["meshes"][0]["primitives"]:
         assert "NORMAL" in part["attributes"] and (key=="Gauge" or "TEXCOORD_0" in part["attributes"]),key
+        if key=="Rigging":
+            # The imported truss includes a second non-colliding deck. No
+            # part of it may cover the descent when the real lift moves.
+            xyz=doc["accessors"][part["attributes"]["POSITION"]]
+            view=doc["bufferViews"][xyz["bufferView"]]
+            offset=28+struct.unpack_from("<I",data,12)[0]+view.get("byteOffset",0)+xyz.get("byteOffset",0)
+            assert xyz["componentType"]==5126 and xyz["type"]=="VEC3"
+            coords=[struct.unpack_from("<fff",data,offset+j*view.get("byteStride",12)) for j in range(xyz["count"])]
+            indices=doc["accessors"][part["indices"]]
+            view=doc["bufferViews"][indices["bufferView"]]
+            offset=28+struct.unpack_from("<I",data,12)[0]+view.get("byteOffset",0)+indices.get("byteOffset",0)
+            fmt={5123:"H",5125:"I"}[indices["componentType"]]
+            ids=iter(struct.unpack_from("<%d%s"%(indices["count"],fmt),data,offset))
+            for tri in zip(ids,ids,ids):
+                x,y,z=zip(*(coords[i] for i in tri))
+                # glTF is Y-up. Allow the wing bracing to extend toward the
+                # deck, but reject any triangle spanning the working stage.
+                assert min(x)>5 or max(x)<-5 or min(y)>8.1 or min(z)>5.6 or max(z)<-5.6,tri
         if key in ("RideBase","Roundabout","FairWheel"):
             paint=doc["materials"][part["material"]]["name"]
             if paint in {"p_teal","p_cream","p_green","p_pink","p_blue","gold","blue","yellow"}:
@@ -195,7 +216,7 @@ for name,entry in motor.items():
 assert {"BodyWindshieldWipers","BodyWindshield","InteriorDashMid"}<=members
 assert not members.intersection({"License Plate","InteriorSteeringEmblem"})
 assert motor["Steering"]["pivot"]==[0,-.944,.65] and motor["Wiper"]["pivot"]==[.651,-1.427,.88]
-assert set(files["cast"])=={"Wire","Keeper","Hound","Passenger"}
+assert set(files["cast"])=={"Wire","Keeper","Hound","Passenger","Understudy","Spectator"}
 rights=json.loads((source/"cast/credits.txt").read_text(encoding="utf8"))
 for name,asset in files["cast"].items():
     cert=rights[asset["key"]]
@@ -205,20 +226,26 @@ for name,asset in files["cast"].items():
     raw=(folder/asset["file"]).read_bytes()
     doc=json.loads(raw[20:20+struct.unpack_from("<I",raw,12)[0]])
     assert len(doc["skins"])==len(doc["animations"])==1
-    assert len(doc["skins"][0]["joints"])==asset["joints"]=={"Passenger":66,"Hound":67}.get(name,69) and asset["triangles"]>=5500
+    assert len(doc["skins"][0]["joints"])==asset["joints"]=={"Understudy":66,"Spectator":90,"Passenger":66,"Hound":67}.get(name,69) and asset["triangles"]>=5500
     bounds=[]
     for primitive in doc["meshes"][0]["primitives"]:
         part=primitive["attributes"]
         assert {"WEIGHTS_0","JOINTS_0","NORMAL","TEXCOORD_0"}<=part.keys() and (name=="Passenger" or len(doc["images"])>=3)
         bounds.append(doc["accessors"][part["POSITION"]])
     assert abs(min(b["min"][1] for b in bounds))<.001 and abs(max(b["max"][1] for b in bounds)-asset["height"])<.001
+    if name=="Understudy":
+        # The source has 1,061 duplicated hair triangles and one duplicate brow.
+        assert asset["triangles"]==128026-1062+3430 and len(doc["materials"])==7
+        assert asset["mask"]["original"]==rights["mask"]["sha256"]==hashlib.sha256((source/"cast/mask.glb").read_bytes()).hexdigest()
+        assert asset["mask"]["source"]==rights["mask"]["page"]
+    if name=="Spectator":assert asset["triangles"]==20813
     if name=="Passenger":assert asset["triangles"]==8728 and len(doc["materials"])==2
     if name=="Hound":
         assert {m["name"] for m in doc["materials"]}=={"Hair","Dreadhound"} and asset["triangles"]==22102
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-5.2)<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -278,7 +305,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

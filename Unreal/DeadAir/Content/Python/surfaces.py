@@ -140,10 +140,16 @@ def grade_source(inst,kind):
     if not isinstance(inst,u.MaterialInstanceConstant): return
     tex=E.get_material_instance_texture_parameter_value(inst,"BaseColorTexture")
     if not tex or not tex.get_path_name().startswith("/Game/Imported/"): return
-    creature=kind in ("Wire","Keeper")
+    creature=kind in ("Wire","Keeper","Understudy","Spectator")
     tex.set_editor_property("adjust_saturation",.48 if kind=="Inspection" else .72 if not creature else .67)
     tex.set_editor_property("adjust_brightness",.84 if not creature else (.94 if kind=="Wire" else .69))
     L.save_loaded_asset(tex)
+    if kind=="Velvet":
+        E.set_material_instance_vector_parameter_value(inst,"BaseColorFactor",u.LinearColor(.37,.043,.039,1))
+    if kind in ("Understudy","Spectator"):
+        E.set_material_instance_scalar_parameter_value(inst,"MetallicFactor",.074)
+        E.set_material_instance_scalar_parameter_value(inst,"RoughnessFactor",.79)
+        E.set_material_instance_vector_parameter_value(inst,"EmissiveFactor",u.LinearColor(0,0,0,1))
     if kind in ("Glove","Inspection"):
         E.set_material_instance_scalar_parameter_value(inst,"MetallicFactor",0.)
         E.set_material_instance_scalar_parameter_value(inst,"RoughnessFactor",1.)

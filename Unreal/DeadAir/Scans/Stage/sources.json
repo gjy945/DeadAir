@@ -1,0 +1,58 @@
+{
+  "brass-rope-barrier.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/brass-rope-barrier/v1/lod0.glb",
+    "originalHash": "309952176ef48e8048c96a54a3b826895f3328a1c26583e567084e8e39674d6d",
+    "sha256": "85766030f102bc1d48d173959d0586a781b732e8eb9e1fa691d74fff217b3a1e",
+    "source": "https://tevy.dev/models/brass-rope-barrier",
+    "triangles": 2808
+  },
+  "concert-stage.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/concert-stage/v1/lod0.glb",
+    "originalHash": "9ea5cbb4c0d51f316931eef7646b10818a2f9d6f2970d8c3369b306b68332157",
+    "sha256": "6629780799a339ba87851d64d63d9e6a8cd77b6fcfbe9fb6888ea9fb340210a1",
+    "source": "https://tevy.dev/models/concert-stage",
+    "triangles": 46122
+  },
+  "hotel-corridor-ceiling.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hotel-corridor-ceiling/v1/lod0.glb",
+    "originalHash": "c5e5abea3d05cb73554a99fffeba3bfd75d101eae8ed0bf31fa2c12f1d2d6f85",
+    "sha256": "609dea4d869781cc6b9642e729d2fe3810ea9e7ce3f5b319054734ff62470d77",
+    "source": "https://tevy.dev/models/hotel-corridor-ceiling",
+    "triangles": 194
+  },
+  "hotel-corridor-floor.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hotel-corridor-floor/v1/lod0.glb",
+    "originalHash": "5b628d85e7e0f10dc989d693e2d972f2be71bceef0d69903cad01201f2e99644",
+    "sha256": "0b0553e180be97aa33aeef5c97a1ea27c7cc3ce1a6a9155038b2e05d5c7127c2",
+    "source": "https://tevy.dev/models/hotel-corridor-floor",
+    "triangles": 2
+  },
+  "hotel-corridor-wall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hotel-corridor-wall/v1/lod0.glb",
+    "originalHash": "71e13a8cb9a8be18cda6589bcc235c432226261f21fea78097f326151cef6259",
+    "sha256": "7dd2d7ea52cd0face0c8c33867ed52cd5c0da6e47697a1804e93bcb2b8004f6b",
+    "source": "https://tevy.dev/models/hotel-corridor-wall",
+    "triangles": 686
+  },
+  "linen-curtains-closed.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/linen-curtains-closed/v1/lod0.glb",
+    "originalHash": "563e1d4e1f3b6b057d4fdd7d90f22b68529eb0b30a1daeaa15e3d93376f78947",
+    "sha256": "28ae1dfc767b7ddb3f85843a9b54a13326b4cc7eb069301dd5ff20480acc3162",
+    "source": "https://tevy.dev/models/linen-curtains-closed",
+    "triangles": 19560
+  },
+  "restaurant-chair.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/restaurant-chair/v1/lod0.glb",
+    "originalHash": "abc17555c27d665a0dbc368666a53e2c980256d2ca7463ca2ec82180a98f32e7",
+    "sha256": "3386b353de8e3f1edd176ff4714c2c65f04b3f5d188069c06c2ff05b85151251",
+    "source": "https://tevy.dev/models/restaurant-chair",
+    "triangles": 816
+  }
+}

@@ -25,9 +25,10 @@ class ADAPursuer : public AActor {
     GENERATED_BODY()
 public:
     ADAPursuer();
-    bool Prepare(APawn* Player,bool Warehouse,bool Power,bool Street);
+    bool Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre=false);
     bool Advance(float Dt,const FPrey& Visitor);
     void Hear(FVector Position,float Range);
+    void BreakOff();
     bool Pursuing() const {return Mode==ETrack::Chase;}
     bool Sees(const FPrey& Visitor) const;
     bool Repelled() const {return Flight>0;}
@@ -35,6 +36,7 @@ public:
     bool Ready() const {return bReady;}
 #if WITH_EDITOR
     bool Exercise();
+    bool Investigating() const {return Mode==ETrack::Listen;}
     void Portrait(FVector At,FRotator Facing);
 #endif
 private:
@@ -56,6 +58,7 @@ private:
     float TimeLeft=0,Replan=0,RoarDelay=0,VoiceDelay=0,YawAtLoss=0;
     float Phase=0,Breath=0,Speed=0,MoveWeight=0,RunWeight=0;
     float CollisionRadius=0;
+    bool bTheatre=false;
     bool bKeeper=false,bHound=false,bStreet=false,bReady=false,bDirty=true;
     float Hold=0,Resolve=0,FlashWindow=0,Flight=0;
     bool PreviousLight=false;

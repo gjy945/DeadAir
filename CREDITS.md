@@ -451,3 +451,8 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - 沿用上文 Level 10 的授权、场景设定、原版录音和[农具素材](public/field/sources.json)。拆分了风泵转轴、叶轮、分水槽、农具房与谷仓门扇，移除谷仓内部拍摄用的遮挡盒。风泵、胶片放映和地下震动追踪是本作设计。
 - Tevy 的[水塔](https://tevy.dev/models/water-tower)、[橡木桶](https://tevy.dev/models/wooden-barrel)、[折叠屏风](https://tevy.dev/models/torn-hospital-privacy-screen)和[土丘](https://tevy.dev/models/low-termite-mound)按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 使用。采用完整网格并解码贴图。[下载地址与校验值](Unreal/DeadAir/Scans/Harvest/sources.json)。
 - [16mm film reel 24cm](https://www.thingiverse.com/thing:5626561) 由 Jan De Nef（Sto_Efer）创作，依据 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。[原始存档](https://archive.org/details/thingiverse-5626561)中提取侧盘和芯轴，统一毫米单位、装配、展开 UV，使用上列 John Hutcheson 的 Rusted Wheel Rim 01 表面贴图。未使用其车轮模型。
+
+### UE5 · Level 74 舞台惊魂
+
+- [Level 74](https://backrooms-wiki.wikidot.com/level-74) 的作者及许可沿用上文层级清单。观众、演员与面具的作者和原件见 2.20 外部角色模型。补绑头发、裙摆与面具，重新编排谢幕、追逐、落座和鼓掌动作。节目单、追光辨认、换景与藏身规则为本作设计。
+- Tevy 的[舞台桁架、吊挂与摇头灯](https://tevy.dev/models/concert-stage)、[幕布](https://tevy.dev/models/linen-curtains-closed)、[座椅](https://tevy.dev/models/restaurant-chair)、[黄铜绳栏](https://tevy.dev/models/brass-rope-barrier)、酒店过道的[护墙](https://tevy.dev/models/hotel-corridor-wall)、[地毯](https://tevy.dev/models/hotel-corridor-floor)与[顶棚](https://tevy.dev/models/hotel-corridor-ceiling)采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。[文件与校验值](Unreal/DeadAir/Scans/Stage/sources.json)保留原始 LOD 0 和解码副本的摘要。

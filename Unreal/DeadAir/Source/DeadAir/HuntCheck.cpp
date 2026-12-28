@@ -14,7 +14,7 @@ bool ADAPursuer::Exercise() {
     };
     auto At=[](FVector Feet){return FPrey{Feet,Feet+FVector(0,0,160)};};
     const FPrey Hidden=At(FVector(10000,10000,0));
-    const FVector Start=bStreet ? FVector(2440,0,0) : bHound ? FVector(1660,2160,0) : bKeeper ? FVector(1760,2060,0) : FVector(930,2640,0);
+    const FVector Start=bTheatre ? FVector(655,-904,0) : bStreet ? FVector(2440,0,0) : bHound ? FVector(1660,2160,0) : bKeeper ? FVector(1760,2060,0) : FVector(930,2640,0);
     auto Reset=[&](FVector Position, double Yaw=0) {
         SetActorLocationAndRotation(Position,FRotator(0,Yaw,0));
         Speed=TimeLeft=Replan=0;
@@ -30,7 +30,15 @@ bool ADAPursuer::Exercise() {
     const FPrey Front=At(Start+FVector(450,0,0));
     Require(Sees(Front),TEXT("forward sight"));
     Require(!Sees(At(Start-FVector(290,0,0))),TEXT("rear blind spot"));
-    if (bStreet) {
+    if (bTheatre) {
+        auto Far=At(Start+FVector(1090,0,0));
+        Require(!Sees(Far),TEXT("dark aisle"));
+        Far.Lamp=true;
+        Require(Sees(Far),TEXT("torch exposes player in aisle"));
+        Reset({940,-896,0},-90);
+        Require(!Sees(At({940,-1320,0})),TEXT("closed auditorium door blocks sight"));
+        Require(!Route.Free({940,-895,0},{940,-1250,0}),TEXT("closed auditorium door blocks pursuit"));
+    } else if (bStreet) {
         FPrey Far=At(Start+FVector(1250,0,0));
         Far.Dark=true;
         Require(!Sees(Far),TEXT("shadow conceals distant player"));
@@ -135,7 +143,7 @@ bool ADAPursuer::Exercise() {
         }
     }
     // Verify actual translating animation tracks, not only the imported duration.
-    int32 Ankle=Body->GetBoneIndex(bKeeper?TEXT("L_ankle_04"):TEXT("CATRigLLegAnkle_04"));
+    int32 Ankle=Body->GetBoneIndex(bTheatre?TEXT("mixamorig_LeftFoot_057"):bKeeper?TEXT("L_ankle_04"):TEXT("CATRigLLegAnkle_04"));
     if (bHound) {
         for (int I=0;I<Body->BoneSpaceTransforms.Num();++I)
             if (Body->GetBoneName(I).ToString().EndsWith(TEXT("_22"))) Ankle=I;
@@ -155,7 +163,7 @@ bool ADAPursuer::Exercise() {
         Require(FVector::Dist(Joint(126),Joint(156))<1,TEXT("chasing loop"));
     }
     UE_LOG(LogTemp,Display,TEXT("HuntCheck %s patrol=%d detours=%d rates=30/60/144 %s"),
-        bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire"),Circuit.Num(),Excursions,Valid?TEXT("PASS"):TEXT("FAIL"));
+        bTheatre?TEXT("Understudy"):bHound?TEXT("Hound"):bKeeper?TEXT("Keeper"):TEXT("Wire"),Circuit.Num(),Excursions,Valid?TEXT("PASS"):TEXT("FAIL"));
     return Valid;
 }
 #endif

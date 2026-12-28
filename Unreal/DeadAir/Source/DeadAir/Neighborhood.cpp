@@ -159,7 +159,7 @@ void ADADesk::UseStreet(AActor* Target) {
         const FVector Out=Door.Shut.RotateVector(FVector::RightVector);
         Door.Goal=Opening?(((GetPawn()->GetActorLocation()-Where)|Out)>0?-98.f:98.f):0.f;
         BaySound(Opening?TEXT("OpenLatch"):TEXT("ShutLatch"),Where,.78f);
-        if (Hunter) Hunter->Hear(Where,740);
+        if (Hunter && (!InStage || (Stage.Playing && !Stage.Clapping() && !Stage.Open))) Hunter->Hear(Where,740);
         return;
     }
     const auto Result=Street.Use(StreetDevice(Target));

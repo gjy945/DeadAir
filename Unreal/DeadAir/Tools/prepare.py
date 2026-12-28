@@ -13,6 +13,7 @@ from motor import cabin,bake
 import suburb
 import farm
 import motion
+import footlight
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -53,8 +54,8 @@ def poly_surface(key, name, tint, roughness=1.0):
                                    hashes=hashes, roughness=roughness)
 
 
-def mesh(key, name, group="models", target_set="models", members=None, pivot="base"):
-    base = project/"Scans" if target_set in ("garage","power","highway","suburb","pasture") else public
+def mesh(key, name, group="models", target_set="models", members=None, pivot="base", clean=None):
+    base = project/"Scans" if target_set in ("garage","power","highway","suburb","pasture","stage") else public
     path = base / group / (name + ".glb")
     if group=="models":
         url = "https://polyhaven.com/a/" + name
@@ -72,6 +73,7 @@ def mesh(key, name, group="models", target_set="models", members=None, pivot="ba
         if len(objects)!=len(members):
             raise ValueError(f"{name} missing part {members}")
     assert objects
+    if clean: clean(objects)
     bpy.ops.object.select_all(action="DESELECT")
     for ob in objects:
         # A standalone wheel can inherit the entire boiler room transform.
@@ -125,6 +127,7 @@ for file in [*path_maps.values(),"cloud.hdr"]:
     assert mud[file]["license"]=="CC0-1.0" and mud[file]["sha256"]==digest(public/"field"/file)
 manifest["surfaces"]["Track"]=dict(source=mud["grass_path_2.jpg"]["source"],maps=path_maps,
     directory="../field",hashes={f:mud[f]["sha256"] for f in path_maps.values()},tint=[.67,.67,.54])
+poly_surface("StageOak","old_planks_02",[.65,.52,.46])
 poly_surface("Canvas","denim_fabric_05",[1.,1.,1.])
 poly_surface("Verge","grass_ground",[.54,.61,.42])
 poly_surface("Asphalt","asphalt_02",[.59,.64,.70])
@@ -219,6 +222,14 @@ for key,name in {"Cine":"vintage_video_camera","CageLight":"industrial_caged_sco
     mesh(key,name,"models","optics")
 farm.reel(project,public,out,manifest)
 motion.transfer(project,public,out,manifest)
+# Only the aerial rig is retained. The wooden stage is a floor with a
+# working hatch. Keeping a second, solid deck here would seal the exit.
+rig=("concert-stage_structure","line_array_L_mesh","line_array_R_mesh")+tuple(
+    f"moving_head_{i}{suffix}_mesh" for i in range(1,11) for suffix in ("","_head"))
+mesh("Rigging","concert-stage","Stage","stage",rig,clean=footlight.overhead)
+for key,name in (("Velvet","linen-curtains-closed"),("Chair","restaurant-chair"),("Cordon","brass-rope-barrier"),
+                 ("Wainscot","hotel-corridor-wall"),("Runner","hotel-corridor-floor"),("Cornice","hotel-corridor-ceiling")):
+    mesh(key,name,"Stage","stage")
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -231,7 +242,8 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
                   "OpenLatch":"door_open","ShutLatch":"door_close_02","Static":"noise_01",
                   "DeckTape":"field/record","Tilt":"field/mech","Puddle":"splash_01","Buzz":"field/hum",
                   "Wind":"field/air","Runoff":"field/water","Dirt":"field/grit","Pages":"field/page",
-                  "Sluice":"field/splash","PassengerCry":"field/cry6","PassengerClose":"field/growl6"}.items():
+                  "Sluice":"field/splash","PassengerCry":"field/cry6","PassengerClose":"field/growl6",
+                  "Ovation":"field/claps","Lament":"field/ghost","Call":"field/cry8","Drape":"field/swish"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
     subprocess.run([os.getenv("FFMPEG","ffmpeg"), "-loglevel","error","-y","-i",str(source),
@@ -242,7 +254,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69,9,10,94):
+for number in (0,1,35,3,69,9,10,94,74):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits

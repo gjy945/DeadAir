@@ -12,10 +12,12 @@
 #include "SuburbRoute.h"
 #include "HarvestRoute.h"
 #include "TownRoute.h"
+#include "StageRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
 class ADAPursuer;
+class USkeletalMeshComponent;
 class ADAHighway;
 class UCameraComponent;
 class UAudioComponent;
@@ -57,6 +59,7 @@ public:
     ADAOperator();
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void Tick(float DeltaTime) override;
+    virtual void Landed(const FHitResult& Hit) override;
     AActor* Aim() const;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Eye;
     float Stamina=1.f;
@@ -112,10 +115,12 @@ public:
     FKey Binding(FName Action) const;
     bool Hunted() const;
     bool Caught() const { return RetryAt>0; }
-    void Footstep(bool Running);
+    void Footstep(bool Running,bool Landing=false);
     bool Driving() const;
     UPROPERTY() TObjectPtr<ADAHighway> Motorway;
+    static DAStage::Device StageDevice(const AActor* Target);
     static DATown::Device TownDevice(const AActor* Target);
+    bool AtFollowSpot() const;
     bool TakingPicture() const {return InTown && Aiming;}
     static DAHarvest::Device FarmDevice(const AActor* Target);
     static DASuburb::Device StreetDevice(const AActor* Target);
@@ -130,6 +135,7 @@ private:
     bool CheckStreet(bool Transfer);
     bool CheckFarm(bool Transfer);
     bool CheckTown(bool Transfer);
+    bool CheckStage(bool Transfer);
     void CheckTransfer();
 #endif
     friend class ADAHighway;
@@ -140,6 +146,21 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartStage();
+    void TickStage(float Dt);
+    void PoseStage();
+    void UseStage(AActor* Target);
+    void StageCue(DAStage::Event Event,FVector At);
+    bool StageCovered() const;
+    void SeatPlayers();
+    void ResetShow();
+    AActor* Prop(FName Tag) const {return Theatre.FindRef(Tag).Get();}
+    TMap<FName,TWeakObjectPtr<AActor>> Theatre;
+    TArray<TWeakObjectPtr<USkeletalMeshComponent>> Ballet,Clappers;
+    UPROPERTY() TObjectPtr<AActor> Company;
+    UPROPERTY() TObjectPtr<UAudioComponent> Audience;
+    DAStage::Route Stage;
+    bool InStage=false;
     void StartTown();
     void TickTown(float Dt);
     void UseTown(AActor* Target);

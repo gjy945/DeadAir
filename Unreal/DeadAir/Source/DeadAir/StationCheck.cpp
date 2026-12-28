@@ -6,6 +6,7 @@
 #include "Engine/StaticMesh.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/LightComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Components/SpotLightComponent.h"
@@ -173,9 +174,12 @@ void ADADesk::CheckTransfer() {
     } else if (Agent && InTown) {
         Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
         Valid&=CheckTown(true);
+    } else if (Agent && InStage) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckStage(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InTown) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InStage) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -802,7 +806,185 @@ bool ADADesk::CheckTown(bool Transfer) {
         Agent->SetActorLocation(*Behind+FVector(0,0,93));
         TickTown(.1f);
     }
-    Require(Town.Finished && Screen==Page::End,TEXT("entered theatre"));
+    Require(Town.Finished && Screen==Page::Play,TEXT("entered theatre"));
+    return Valid;
+}
+
+bool ADADesk::CheckStage(bool Transfer) {
+    auto* World=GetWorld();
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (!Agent || !RoomTone || RoomTone->IsOneShot() || !Hunter || !Hunter->Ready() ||
+        !Company || !CheckLook(World,DAFilm::Slot::Works)) return false;
+    bool Valid=true;
+    auto Require=[&](bool Pass,const TCHAR* Test) {
+        if (!Pass) UE_LOG(LogTemp,Error,TEXT("StageCheck failure: %s"),Test);
+        Valid&=Pass;
+    };
+    for (auto Name:{TEXT("ShowProgram"),TEXT("ShowBook"),TEXT("ShowHouse"),TEXT("ShowLight"),TEXT("ShowBrake"),
+                    TEXT("ShowTrap"),TEXT("ShowFlat"),TEXT("ShowCloth"),TEXT("ShowTruck"),TEXT("ShowBeam"),
+                    TEXT("ShowWork"),TEXT("ShowLanding"),TEXT("ShowFrontL"),TEXT("ShowFrontR")})
+        Require(Prop(Name)!=nullptr,Name);
+    for (const auto& Pair:BayClips) Require(IsValid(Pair.Value),*Pair.Key.ToString());
+    int Seats=0;
+    for(TActorIterator<AActor> It(World);It;++It) {
+        if (auto* Instances=It->FindComponentByClass<UInstancedStaticMeshComponent>(); Instances &&
+                Instances->GetStaticMesh() && Instances->GetStaticMesh()->GetName()==TEXT("Chair")) Seats+=Instances->GetInstanceCount();
+    }
+    TArray<USkeletalMeshComponent*> CastMembers;
+    Company->GetComponents(CastMembers);
+    Require(Seats==400 && StreetDoors.Num()==8,TEXT("twenty rows with eight exit doors"));
+    Require(Clappers.Num()==3 && Ballet.Num()==3 && CastMembers.Num()>42,TEXT("live stage and audience"));
+    if (!Valid) return false;
+    const FVector Start=Agent->GetActorLocation();
+    auto Floor=[&](const FVector& At) {
+        Agent->SetActorLocation(At);
+        auto Found=ReachableFloor(World,Agent,false,true);
+        FBox Box(ForceInit);
+        for (auto P:Found) Box+=P;
+        UE_LOG(LogTemp,Display,TEXT("StageCheck floor count=%d min=%s max=%s"),Found.Num(),*Box.Min.ToString(),*Box.Max.ToString());
+        Require(!Found.IsEmpty() && Found.Num()<26000,TEXT("theatre perimeter"));
+        return Found;
+    };
+    auto Area=Floor(Start);
+    auto Operate=[&](FName Id) {
+        AActor* Target=Prop(Id);
+        FVector Stand;
+        FRotator Aim;
+        bool Pass=Target && CanReach(World,Target,Agent,Area,&Stand,&Aim);
+        if (Pass) {
+            Agent->SetActorLocation(Stand);
+            Agent->Eye->SetWorldRotation(Aim);
+            Pass=Agent->Aim()==Target;
+            if (Pass) Press(Binding(TEXT("Use")));
+            Agent->Eye->SetWorldRotation(Aim+FRotator(0,162,0));
+        }
+        Require(Pass,*Id.ToString());
+    };
+    Require(!CanReach(World,Prop(TEXT("ShowHouse")),Agent,Area) &&
+            !CanReach(World,Prop(TEXT("ShowLanding")),Agent,Area),TEXT("no route through solid wall or stage"));
+    if (!Transfer) {
+        const auto Quiet=Stage;
+        Stage.Playing=true; Stage.Show=10.5; Stage.Mark=2;
+        PoseStage();
+        auto Height=[](USkeletalMeshComponent* Actor) {
+            Actor->TickAnimation(0.f,false);
+            Actor->RefreshBoneTransforms();
+            return Actor->GetBoneLocation(TEXT("mixamorig_Head_06")).Z;
+        };
+        const double First=Height(Ballet[0].Get()),Second=Height(Ballet[1].Get()),Late=Height(Ballet[2].Get());
+        UE_LOG(LogTemp,Display,TEXT("StageCheck head heights %.1f %.1f %.1f"),First,Second,Late);
+        Require(FMath::Abs(First-Second)<1. && Late-First>12.,TEXT("visible late bow"));
+        Agent->SetActorLocation({1960,-905,93});
+        Footstep(true); Footstep(false,true);
+        Require(!Hunter->Investigating(),TEXT("applause masks running and landing"));
+        Stage.Show=12.1;
+        Footstep(true);
+        Require(Hunter->Investigating(),TEXT("uncovered footstep draws listener"));
+        Stage=Quiet;
+        PoseStage();
+        Require(Hunter->Exercise(),TEXT("auditorium pursuit"));
+    }
+    const FVector Post(1500,-900,0);
+    Hunter->Portrait(Post,FRotator(0,180,0));
+    Stage.Mark=Transfer?0:2;
+    Operate(TEXT("ShowProgram"));
+    Require(Stage.Read && !Stage.Playing,TEXT("programme"));
+    for (int I=0;I<8;++I) {
+        Operate(FName(*FString::Printf(TEXT("ShowLeaf%d"),I)));
+        Agent->SetActorLocation(Start);
+        for (int J=0;J<7;++J) TickStage(.1f);
+    }
+    for (const auto& Door:StreetDoors) Require(FMath::Abs(Door.Angle)>94,TEXT("door completes with camera turned"));
+    Area=Floor(Start);
+    for (int S:{-1,1}) for (int I=0;I<4;++I) {
+        const FVector Test(350+580*I,1240*S,0);
+        Require(Area.ContainsByPredicate([&](const FVector& P){return FVector::Dist(P,Test)<36;}),TEXT("side aisle reachable"));
+    }
+    if (!Transfer) for (int S:{-1,1}) {
+        auto* Move=Agent->GetCharacterMovement();
+        Move->StopMovementImmediately();
+        Agent->SetActorLocation({2370.,916.*S,93.});
+        Move->SetMovementMode(MOVE_Walking);
+        Move->MaxWalkSpeed=298;
+        for (int J=0;J<164 && Agent->GetActorLocation().X<2950;++J) {
+            Agent->AddMovementInput(FVector::ForwardVector,1.,true);
+            Move->TickComponent(1.f/60,LEVELTICK_All,&Move->PrimaryComponentTick);
+        }
+        Move->StopMovementImmediately();
+        const FVector End=Agent->GetActorLocation();
+        UE_LOG(LogTemp,Display,TEXT("StageCheck stair %d ends at %s"),S,*End.ToString());
+        Require(End.X>2945 && End.Z>226 && End.Z<240 && Move->IsMovingOnGround(),TEXT("climb footlights"));
+    }
+    Operate(TEXT("ShowHouse"));
+    Require(Stage.Playing && Stage.Clapping() && !Hunter->IsHidden(),TEXT("curtain call"));
+    if (!Transfer) {
+        Agent->SetActorLocation({380,0,93});
+        for (int J=0;J<26;++J) TickStage(.1f);
+        Require(!Caught() && Prop(TEXT("ShowFrontL"))->GetActorLocation().Z>805,TEXT("curtain travels"));
+        Require(Stage.Bow(0)==Stage.Bow(1) && FMath::Abs(Stage.Bow(2)-Stage.Bow(1))>.6,TEXT("late bow"));
+        if (Stage.Beam()==Stage.Mark) Stage.LightTime=0.;
+        Operate(TEXT("ShowLight"));
+        Require(Stage.Alert>0 && !Stage.Held,TEXT("early cue calls understudy"));
+    }
+    for (int I=0;I<92 && (Stage.Freeze>0 || Stage.Beam()!=Stage.Mark);++I) Stage.Tick(.1);
+    PoseStage();
+    if (Transfer) {
+        Agent->SetActorLocation({2065,0,93});
+        Agent->Eye->SetWorldRotation(FRotator(5,-18,0));
+        Require(AtFollowSpot(),TEXT("follow spot operator can watch the stage"));
+        Press(Binding(TEXT("Use")));
+        Agent->Eye->SetWorldRotation(FRotator(0,180,0));
+        Require(!AtFollowSpot(),TEXT("released operator"));
+    } else Operate(TEXT("ShowLight"));
+    auto* Spot=Prop(TEXT("ShowBeam"));
+    const FVector Focus(3100,370*(Stage.Mark-1),239);
+    Require(Stage.Held && FVector::DotProduct(Spot->GetActorForwardVector(),
+            (Focus-Spot->GetActorLocation()).GetSafeNormal())>.999,TEXT("lock the real follow spot"));
+    if (!Transfer) {
+        const FVector Freeze=Focus-FVector(0,0,99);
+        Hunter->Portrait(Freeze,FRotator(0,180,0));
+        Agent->SetActorLocation({3000.,Focus.Y,233.});
+        for(int J=0;J<10;++J) TickStage(.05f);
+        Require(!Caught() && Hunter->GetActorLocation().Equals(Freeze,.1),TEXT("frozen on mark"));
+        Hunter->Portrait({1470,892,0},FRotator(0,0,0));
+        Agent->SetActorLocation({1540,892,93});
+        for (int I=0;I<12 && !Caught();++I) TickStage(.05f);
+        Require(Caught(),TEXT("contact off mark"));
+        ResetShow();
+        Require(!Caught() && Stage.Held && Stage.Playing,TEXT("retry preserves cue"));
+    }
+    Operate(TEXT("ShowBrake"));
+    Require(Stage.Released && !StageCovered(),TEXT("unshaded plate"));
+    Agent->SetActorLocation({3330,521,233});
+    for(int I=0;I<10;++I) TickStage(.05f);
+    Require(Stage.Travel==0,TEXT("wagon waits for player"));
+    Agent->SetActorLocation({3670,-763,233});
+    for(int I=0;I<80 && Stage.Travel<1.;++I) TickStage(.1f);
+    Require(!Caught() && Stage.Travel==1. && StageCovered(),TEXT("scenery occludes work light"));
+    if (!StageCovered()) {
+        FHitResult Hit;
+        World->LineTraceSingleByChannel(Hit,{2780,380,730},{3620,0,144},ECC_Visibility,FCollisionQueryParams(NAME_None,false,Agent));
+        UE_LOG(LogTemp,Error,TEXT("StageCheck shadow blocker %s point=%s"),*GetNameSafe(Hit.GetActor()),*Hit.ImpactPoint.ToString());
+    }
+    Area=Floor(Start);
+    Operate(TEXT("ShowTrap"));
+    Require(Stage.Open && Company->IsHidden() && Hunter->IsHidden(),TEXT("cast vanishes"));
+    if (!Stage.Open) return false;
+    Agent->SetActorLocation({3620,0,233});
+    auto* Movement=Agent->GetCharacterMovement();
+    Movement->StopMovementImmediately();
+    Movement->SetMovementMode(MOVE_Walking);
+    for (int I=0;I<143;++I) {
+        TickStage(1.f/60);
+        Movement->TickComponent(1.f/60,LEVELTICK_All,&Movement->PrimaryComponentTick);
+    }
+    const FVector Low=Agent->GetActorLocation();
+    Require(Stage.Hatch==1. && Low.Z<-110 && Low.Z>-132 && Movement->IsMovingOnGround(),TEXT("continuous lift descent"));
+    UE_LOG(LogTemp,Display,TEXT("StageCheck lift ends at %s seats=%d performers=%d"),*Low.ToString(),Seats,CastMembers.Num());
+    Area=Floor(Low);
+    Require(!CanReach(World,Prop(TEXT("ShowLight")),Agent,Area),TEXT("separate service passage"));
+    Operate(TEXT("ShowLanding"));
+    Require(Stage.Finished && Screen==Page::End,TEXT("hotel landing"));
     return Valid;
 }
 
@@ -826,6 +1008,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InStage) {
+        const bool Valid=CheckStage(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L074 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }

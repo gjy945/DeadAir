@@ -191,7 +191,7 @@ void ADADesk::TownEvent(TE E,FVector At) {
     case TE::Matched: BaySound(TEXT("Crank"),At);Say(TEXT("王座后面有人拉幕。"));break;
     case TE::Invited: BaySound(TEXT("Rattle"),At);Say(TEXT("你看得越久，它就长得越大。"),5);break;
     case TE::Rise: BaySound(TEXT("Chain"),At);Say(TEXT("幕布升起来了。"));break;
-    case TE::Finish: Show(Page::End);break;
+    case TE::Finish: TravelTo(TEXT("/Game/Generated/L074"));break;
     case TE::Dark: if (At.X<7000) Say(TEXT("音乐停了。别让木偶看见手电。"));break;
     case TE::Dawn: if (At.X<7000) Say(TEXT("天亮了。木偶不动了。"));break;
     default:break;
