@@ -7,6 +7,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/LightComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "Components/SpotLightComponent.h"
 #include "DAPursuer.h"
 #include "EngineUtils.h"
@@ -169,9 +170,12 @@ void ADADesk::CheckTransfer() {
     } else if (Agent && InFarm) {
         Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
         Valid&=CheckFarm(true);
+    } else if (Agent && InTown) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckTown(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InFarm) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InTown) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -586,7 +590,219 @@ bool ADADesk::CheckFarm(bool Transfer) {
     AActor** Front=Village.FindByPredicate([&](AActor* Wall){return CanReach(World,Wall,Agent,Area);});
     Require(Front && FarmDevice(*Front)==DAHarvest::Device::Screen,TEXT("miniature town in reach"));
     if (Transfer && Front) Use(*Front); else Operate(TEXT("FarmScreen"));
-    Require(Farm.Finished && Screen==Page::End,TEXT("reach town"));
+    Require(Farm.Finished,TEXT("reach town"));
+    return Valid;
+}
+
+bool ADADesk::CheckTown(bool Transfer) {
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    auto* World=GetWorld();
+    if (!Agent || Hunter || !RoomTone || RoomTone->IsOneShot() || !CheckLook(World,DAFilm::Slot::Hall)) return false;
+    bool Valid=true;
+    auto Require=[&](bool Pass,const TCHAR* Message) {
+        if (!Pass) UE_LOG(LogTemp,Error,TEXT("TownCheck failure: %s"),Message);
+        Valid&=Pass;
+    };
+    const FVector Start=Agent->GetActorLocation();
+    for (const auto& Pair:BayClips) Require(IsValid(Pair.Value),*Pair.Key.ToString());
+    for (auto Name:{TEXT("TownPiano"),TEXT("TownPrint"),TEXT("TownTripod"),TEXT("TownLens"),TEXT("TownCrown"),
+        TEXT("TownNutcracker"),TEXT("TownMandible"),TEXT("TownWoodLegL"),TEXT("TownWoodLegR"),
+        TEXT("TownWoodArmL"),TEXT("TownWoodArmR"),TEXT("TownScanner"),TEXT("TownPatrol"),TEXT("TownPrism"),
+        TEXT("TownModelLeft"),TEXT("TownModelRight"),TEXT("TownBell"),TEXT("TownCurtain"),TEXT("TownGlass"),
+        TEXT("TownGrille"),TEXT("TownRide"),TEXT("TownHide0"),TEXT("TownHide1"),TEXT("TownBrake")})
+        Require(Toy(Name)!=nullptr,Name);
+    Require(StreetDoors.Num()==4 && SkyTime && GlassTrim.Num()==36,TEXT("hinges, sky and span"));
+    if(!Valid) return false;
+    Require(Doll.Ready && Guard.Ready,TEXT("both patrols have a floor graph"));
+    Town.Right=Transfer;
+    Town.Target=Transfer?3:1;
+    auto Floors=[&](const TCHAR* Step) {
+        Agent->SetActorLocation(Start);
+        auto Result=ReachableFloor(World,Agent,false,true);
+        FBox Box(ForceInit);
+        for (auto P:Result) Box+=P;
+        UE_LOG(LogTemp,Display,TEXT("TownCheck %s count=%d min=%s max=%s"),Step,Result.Num(),*Box.Min.ToString(),*Box.Max.ToString());
+        Require(!Result.IsEmpty() && Result.Num()<155000,TEXT("walkable town boundary"));
+        return Result;
+    };
+    auto Area=Floors(TEXT("closed"));
+    auto Operate=[&](FName Id) {
+        FVector Stand;
+        FRotator Aim;
+        AActor* Target=Toy(Id);
+        bool Pass=Target && CanReach(World,Target,Agent,Area,&Stand,&Aim);
+        if (Pass) {
+            Agent->SetActorLocation(Stand);
+            Agent->Eye->SetWorldRotation(Aim);
+            Pass=Agent->Aim()==Target;
+            if (Pass) Press(Binding(TEXT("Use")));
+            Agent->Eye->SetWorldRotation(Aim+FRotator(0,152,0));
+        }
+        Require(Pass,*Id.ToString());
+    };
+    Require(!CanReach(World,Toy(TEXT("TownPiano")),Agent,Area) && !Toy(TEXT("TownGlass"))->GetActorEnableCollision(),
+        TEXT("cannot reach piano or bridge at start"));
+    Operate(TEXT("TownPrint"));
+    Require(Town.Found,TEXT("image retrieved"));
+    for (int I=0;I<4;++I) {
+        Operate(FName(*FString::Printf(TEXT("TownLeaf%d"),I)));
+        Agent->SetActorLocation(Start);
+        for(int J=0;J<8;++J) TickTown(.1f);
+    }
+    Area=Floors(TEXT("homes"));
+    for (const auto& Door:StreetDoors) Require(FMath::Abs(Door.Angle)>94,TEXT("door swung clear after turning"));
+    // Drive the same movement component used by a player, including the step
+    // solver, walkable slope angle, floor checks and the rounded capsule.
+    auto Walk=[&](FVector From,double EndX,const TCHAR* Name) {
+        Require(Area.ContainsByPredicate([&](FVector P){return FVector::Dist(P+FVector(0,0,93),From)<31.;}),Name);
+        auto* Move=Agent->GetCharacterMovement();
+        Move->StopMovementImmediately();
+        Agent->SetActorLocation(From);
+        Move->SetMovementMode(MOVE_Walking);
+        Move->MaxWalkSpeed=298;
+        int Frames=0;
+        while (Agent->GetActorLocation().X<EndX && Frames++<1470) {
+            Agent->AddMovementInput(FVector::ForwardVector,1.,true);
+            Move->TickComponent(1.f/60,LEVELTICK_All,&Move->PrimaryComponentTick);
+        }
+        Move->StopMovementImmediately();
+        const FVector At=Agent->GetActorLocation();
+        UE_LOG(LogTemp,Display,TEXT("TownCheck walk %s ended at %s in %d frames"),Name,*At.ToString(),Frames);
+        Require(At.X>=EndX && Move->IsMovingOnGround(),Name);
+        return At;
+    };
+    const FVector Roof=Walk({1940,-714,93},4180,TEXT("roof"));
+    Require(Roof.Z>369 && Roof.Z<379,TEXT("market roof height"));
+    Operate(Transfer?TEXT("TownHide1"):TEXT("TownHide0"));
+    Require(Concealed,TEXT("shelter"));
+    Concealed=false;
+    Town.Time=1.;
+    Operate(TEXT("TownPiano"));
+    Require(!Town.Music,TEXT("reject short beat"));
+    Town.Time=2.63;
+    Operate(TEXT("TownPiano"));
+    Require(Town.Music,TEXT("wind on long beat"));
+    Operate(TEXT("TownTripod"));
+    Require(Aiming,TEXT("shutter release armed"));
+    SetControlRotation(FRotator(0,155,0));
+    Press(Binding(TEXT("Use")));
+    Require(!Town.Exposed,TEXT("off-axis rejected"));
+    const FVector Camera(2430,0,93);
+    Require(Area.ContainsByPredicate([&](FVector P){return FVector::Dist(P+FVector(0,0,93),Camera)<24.;}),TEXT("camera standing room"));
+    Agent->SetActorLocation(Camera);
+    SetControlRotation(FRotator(17,0,0));
+    Press(Binding(TEXT("Use")));
+    Require(Town.Exposed && !Aiming && Town.Clock==166,TEXT("castle framed"));
+    for(int I=0;I<8;++I) Town.Tick(2.);
+    PoseTown();
+    Require(Town.Night() && PreviousSun==0,TEXT("nightfall"));
+    auto* Beacon=Toy(Transfer?TEXT("TownBeaconRight"):TEXT("TownBeaconLeft"));
+    Require(Beacon && Beacon->FindComponentByClass<ULightComponent>()->Intensity>0,TEXT("tower marker"));
+    const FVector EndOfRoad(3000,-270,0);
+    TArray<FVector> Route;
+    if (Doll.Ready && Guard.Ready) {
+        Require(Doll.Graph.Path(Doll.Feet,EndOfRoad,Route),TEXT("toy can leave hill"));
+        Require(Guard.Graph.Path(Guard.Feet,FVector(8920,813,1180),Route),TEXT("clock distraction reachable"));
+        // Exercise the same street used by the Wooden camera. The body
+        // must actually follow its navigation agent, not just its jaw.
+        Doll.Feet={2091,-226,0};
+        Agent->SetActorLocation({1476,-89,93});
+        Doll.Angle=-13;
+        Require(!TownSight(Doll),TEXT("no rear vision"));
+        Doll.Angle=167;
+        Require(TownSight(Doll),TEXT("daylight sentry wakes at night"));
+        const auto Before=Doll.Feet;
+        March(Doll,.05);
+        PoseFigures();
+        Require(Doll.Chase && FVector::Dist2D(Before,Doll.Feet)>18. && FVector::Dist2D(Before,Doll.Feet)<21.36,
+                TEXT("immediate continuous pursuit"));
+        for (auto Id:{TEXT("TownNutcracker"),TEXT("TownMandible"),TEXT("TownWoodArmL"),TEXT("TownWoodArmR"),
+                     TEXT("TownWoodLegL"),TEXT("TownWoodLegR")}) {
+            auto* Piece=Toy(Id);
+            Require(Piece->GetRootComponent()->Mobility==EComponentMobility::Movable &&
+                    FVector::Dist2D(Piece->GetActorLocation(),Doll.Feet)<32.,Id);
+        }
+        const FVector Memory=Doll.Last;
+        Agent->SetActorLocation({2700,1100,129});
+        Require(!TownSight(Doll),TEXT("cottage blocks line of sight"));
+        March(Doll,.05);
+        Require(Doll.Chase && Doll.Last.Equals(Memory),TEXT("search last seen location"));
+        for (int I=0;I<80 && Doll.Survey<=0;++I) March(Doll,.05);
+        const FVector Search=Doll.Feet;
+        Require(Doll.Survey>3.9 && FVector::Dist2D(Search,Memory)<74.,TEXT("investigate on foot"));
+        for (int I=0;I<70;++I) March(Doll,.05);
+        Require(Doll.Survey>0 && Doll.Feet.Equals(Search),TEXT("search lasts over 3.5 seconds"));
+        for (int I=0;I<20;++I) March(Doll,.05);
+        Require(!Doll.Chase && Doll.Survey<=0 && FVector::Dist2D(Doll.Feet,Search)>20.,
+                TEXT("return to patrol after four seconds"));
+        UE_LOG(LogTemp,Display,TEXT("TownCheck patrol first step, sight, occlusion, four-second search and release checked"));
+    }
+    TownFall(false);
+    Require(Caught(),TEXT("street failure starts retry"));
+    ResumeTown();
+    Require(!Caught() && !Town.Night() && Town.Exposed && Town.Music && Town.Found &&
+            FVector::Dist2D(Agent->GetActorLocation(),Start)<9.,TEXT("retry keeps street discoveries"));
+    for(int I=0;I<Town.Target;++I) Operate(TEXT("TownPrism"));
+    Require(Town.Bridge && BridgeShown && Toy(TEXT("TownGlass"))->GetActorEnableCollision(),TEXT("glass path revealed"));
+    auto* Ride=Toy(TEXT("TownRide"));
+    int Enamel=0;
+    if (auto* Mesh=Ride->FindComponentByClass<UStaticMeshComponent>())
+        for (int I=0;I<Mesh->GetNumMaterials();++I)
+            if (auto* M=Mesh->GetMaterial(I);M && M->GetName().StartsWith(TEXT("MI_Fairground_"))) ++Enamel;
+    const auto StartingAngle=Ride->GetActorRotation().Yaw;
+    for (int I=0;I<21;++I) Town.Tick(.1);
+    PoseTown();
+    Require(Enamel==6 && FMath::Abs(FMath::FindDeltaAngleDegrees(StartingAngle,Ride->GetActorRotation().Yaw)-44.1)<.01,
+            TEXT("painted carousel rotates on the turntable"));
+    Area=Floors(TEXT("gate"));
+    Require(Town.Gate==1. && CanReach(World,Toy(TEXT("TownBell")),Agent,Area),TEXT("bridge reaches fairground"));
+    const auto OnStage=[](FVector P){return P.X>11413 && P.Z>=1180 && FMath::Abs(P.Y-65.)<194.;};
+    Require(!Area.ContainsByPredicate(OnStage),TEXT("curtain closes stage including wings"));
+    const FVector Castle=Walk({4620,0,333},8990,TEXT("glass walk and gate"));
+    Require(Castle.Z>1265 && Castle.Z<1320,TEXT("castle floor"));
+    AlarmTown(Castle);
+    Require(Guard.Chase,TEXT("alarm starts guard pursuit"));
+    Operate(TEXT("TownBell"));
+    March(Guard,.05);
+    Require(Town.Decoy>0 && !Guard.Chase,TEXT("sound draws sentry off chase"));
+    for(int I=0;I<61;++I) {Town.Tick(.1); March(Guard,.1);}
+    Require(FVector::Dist2D(Guard.Feet,{8920,813,1180})<77,TEXT("sentry arrives at bell"));
+    Operate(TEXT("TownBrake"));
+    const auto StoppedAt=Ride->GetActorRotation();
+    Town.Tick(.4);
+    PoseTown();
+    Require(Town.Stopped && StoppedAt.Equals(Ride->GetActorRotation(),.01),TEXT("carousel stopped"));
+    Operate(Transfer?TEXT("TownModelRight"):TEXT("TownModelLeft"));
+    Require(Town.Set,TEXT("model matches lit tower"));
+    const auto BeforeRetry=Guard.Feet;
+    const bool HadLight=Agent->Carrying();
+    TownFall(true);
+    ResumeTown();
+    const auto Revived=Agent->GetActorLocation();
+    double Nearest=MAX_dbl;
+    for (FVector P:Area) Nearest=FMath::Min(Nearest,FVector::Dist(P+FVector(0,0,93),Revived));
+    UE_LOG(LogTemp,Display,TEXT("TownCheck retry %s distance to walkable span %.2f cm"),*Revived.ToString(),Nearest);
+    Require(!Caught() && Town.Stopped && Town.Set && Town.Bridge && Guard.Feet.Equals(BeforeRetry) &&
+            Agent->Carrying()==HadLight,TEXT("sentry, lamp and puzzle state preserved"));
+    Require(FMath::Abs(Revived.X-6990.)<.1 && Revived.Z>1100 && Nearest<30.,
+            TEXT("span checkpoint on walkable glass"));
+    Operate(TEXT("TownCrown"));
+    Require(Town.Invited,TEXT("audience with king"));
+    const FVector Face=FVector(10992,-224,1310)-Agent->GetActorLocation();
+    SetControlRotation(Face.Rotation());
+    for(int I=0;I<10;++I) TickTown(.1f);
+    Require(Town.Scale>1.3 && !Town.Open,TEXT("gaze enlarges king"));
+    SetControlRotation((-Face).Rotation());
+    for(int I=0;I<80;++I) TickTown(.1f);
+    Require(!Caught() && Town.Opening==1. && !Toy(TEXT("TownCurtain"))->GetActorEnableCollision(),TEXT("look away lifts curtain"));
+    Area=Floors(TEXT("theatre"));
+    const auto* Behind=Area.FindByPredicate(OnStage);
+    Require(Behind!=nullptr,TEXT("stage walkable"));
+    if (Behind) {
+        Agent->SetActorLocation(*Behind+FVector(0,0,93));
+        TickTown(.1f);
+    }
+    Require(Town.Finished && Screen==Page::End,TEXT("entered theatre"));
     return Valid;
 }
 
@@ -610,6 +826,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InTown) {
+        const bool Valid=CheckTown(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L094 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }

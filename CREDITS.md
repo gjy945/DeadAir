@@ -323,6 +323,8 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 
 ## Level 94 · 动画
 
+- UE5 版在同一套山坡网格上混合 Poly Haven 的 [Grass Ground](https://polyhaven.com/a/grass_ground)、[Grassy Cobblestone](https://polyhaven.com/a/grassy_cobblestone) 与 [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock)。白昼使用 [Farm Field PureSky](https://polyhaven.com/a/farm_field_puresky)，夜间使用 [Dikhololo Night](https://polyhaven.com/a/dikhololo_night)，均为 CC0。Tevy 的城门、木马、胡桃夹子和四足机器人按原件关节或转轴拆分，移除木偶底座。旋转木马和摩天轮的素色烤漆部件重新展开 UV，沿用上表的 Metal Plate 02 扫描贴图。坡地和城基另用 [Moss Carpet](https://tevy.dev/materials/moss-carpet)、[Hanging Moss Drape](https://tevy.dev/models/hanging-moss-drape) 和 [Mossy Rocks](https://tevy.dev/models/mossy-rocks)，均为 CC0。
+
 - Olde Timey — Kevin MacLeod (incompetech.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [原始录音](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Olde%20Timey.mp3)，未剪辑。
 - 建筑模块、木偶、机械犬、石像、游乐设施、家具与花丛来自 Tevy，地表及昼夜 HDR 来自 Poly Haven。均为 CC0，模型解压重封装。原始网址、哈希与离线文件见 [素材表](public/town/sources.json)。树木和拍摄器材沿用麦田章节的授权资产。
 - [Level 94](https://backrooms-wiki-cn.wikidot.com/level-94) 由 Stretchsterz、Dr Bierre、ShadowOfTheProphet 创作，XD42 中译。[Entity 32](https://backrooms-wiki-cn.wikidot.com/entity-32) 与 [Entity 33](https://backrooms-wiki-cn.wikidot.com/entity-33) 由 Stretchsterz 创作，前者由 1000dumplings 重写。设定与玩法改编说明见[层级考据](docs/层级考据.md)，遵循 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。

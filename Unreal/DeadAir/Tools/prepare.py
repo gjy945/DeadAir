@@ -12,6 +12,7 @@ from garage import floors, sedan
 from motor import cabin,bake
 import suburb
 import farm
+import motion
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -217,6 +218,7 @@ for key,name in {"Mound":"low-termite-mound","Tankhouse":"water-tower","Cask":"w
 for key,name in {"Cine":"vintage_video_camera","CageLight":"industrial_caged_sconce"}.items():
     mesh(key,name,"models","optics")
 farm.reel(project,public,out,manifest)
+motion.transfer(project,public,out,manifest)
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -240,7 +242,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69,9,10):
+for number in (0,1,35,3,69,9,10,94):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits

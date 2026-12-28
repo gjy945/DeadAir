@@ -5,6 +5,9 @@
 #include "RenderUtils.h"
 #include "RHI.h"
 #include "RHIStats.h"
+#include "RHICommandList.h"
+#include "RenderingThread.h"
+#include "Misc/CoreDelegates.h"
 #include "Scalability.h"
 
 // The harness measures game-loop intervals after shader compilation
@@ -16,6 +19,20 @@ struct FFilmMeasure {
         Q.SetFromSingleQualityLevelRelativeToMax(0);
         Q.ResolutionQuality=100.f;
         Scalability::SetQualityLevels(Q,true);
+    }
+    static void EndCapture() {
+        // Never tear down the Vulkan query pools from DrawHUD while a
+        // viewport is still drawing. The fence is outside the sample.
+        static FDelegateHandle Pending;
+        if (Pending.IsValid()) return;
+        Pending=FCoreDelegates::OnEndFrame.AddLambda([] {
+            FCoreDelegates::OnEndFrame.Remove(Pending);
+            ENQUEUE_RENDER_COMMAND(DAFinishStill)([](FRHICommandListImmediate& Commands){
+                Commands.SubmitAndBlockUntilGPUIdle();
+            });
+            FlushRenderingCommands();
+            FPlatformMisc::RequestExit(false);
+        });
     }
     static bool Finished(const FString& Label,int32 Width,int32 Height) {
         static int32 Frames=[]() {

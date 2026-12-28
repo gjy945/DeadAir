@@ -11,6 +11,8 @@
 #include "PowerRoute.h"
 #include "SuburbRoute.h"
 #include "HarvestRoute.h"
+#include "TownRoute.h"
+#include "HuntRoute.h"
 #include "DAStation.generated.h"
 
 class ADAPursuer;
@@ -29,6 +31,15 @@ struct FStreetDoor {
     FRotator Shut;
     float Angle=0,Goal=0;
     void Swing(float Dt,const FVector& Player,const FVector& Hound);
+};
+
+struct FTownPatrol {
+    FHuntRoute Graph;
+    TArray<FVector> Points,Loop;
+    FVector Feet=FVector::ZeroVector,Last=FVector::ZeroVector;
+    int32 Stop=0,Next=0;
+    double Angle=180,Remember=0,Survey=0,Repath=0,Distance=0,NextFoot=0;
+    bool Ready=false,Chase=false,Guard=false;
 };
 
 struct FDeckVehicle {
@@ -104,6 +115,8 @@ public:
     void Footstep(bool Running);
     bool Driving() const;
     UPROPERTY() TObjectPtr<ADAHighway> Motorway;
+    static DATown::Device TownDevice(const AActor* Target);
+    bool TakingPicture() const {return InTown && Aiming;}
     static DAHarvest::Device FarmDevice(const AActor* Target);
     static DASuburb::Device StreetDevice(const AActor* Target);
     bool IsStreetDoor(const AActor* Target) const;
@@ -116,6 +129,7 @@ private:
     bool CheckRoad();
     bool CheckStreet(bool Transfer);
     bool CheckFarm(bool Transfer);
+    bool CheckTown(bool Transfer);
     void CheckTransfer();
 #endif
     friend class ADAHighway;
@@ -126,6 +140,27 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartTown();
+    void TickTown(float Dt);
+    void UseTown(AActor* Target);
+    void PoseTown();
+    void PoseFigures();
+    void TownEvent(DATown::Event Event,FVector Position);
+    AActor* Toy(FName Tag) const {return TownPieces.FindRef(Tag).Get();}
+    bool TownSight(const FTownPatrol& Figure) const;
+    void March(FTownPatrol& Figure,double Dt);
+    void AlarmTown(FVector Goal);
+    void TownFall(bool Castle);
+    void ResumeTown();
+    bool InTown=false,Aiming=false,Concealed=false,BridgeShown=false;
+    DATown::Route Town;
+    FTownPatrol Doll,Guard;
+    double PreviousSun=-1;
+    int32 LastBeat=-1;
+    TMap<FName,TWeakObjectPtr<AActor>> TownPieces;
+    TArray<TWeakObjectPtr<AActor>> GlassTrim;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SkyTime;
+    UPROPERTY() TObjectPtr<UAudioComponent> MusicBox;
     void StartFarm();
     void UseFarm(AActor* Target);
     void TickFarm(float Dt);

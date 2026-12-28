@@ -127,7 +127,7 @@ void ADADesk::UseFarm(AActor* Target) {
         BaySound(TEXT("Catch"),Where);
         Say(Farm.Dry?TEXT("声画对上了，装片吧。"):TEXT("找到声带了。胶片还在风口。"));break;
     case E::Playing: BaySound(TEXT("DeckTape"),Where);Say(TEXT("银幕卷起来了。走近看看。"));break;
-    case E::Done: Show(Page::End);break;
+    case E::Done: TravelTo(TEXT("/Game/Generated/L094"));break;
     case E::Locked:
         if (Device==D::West || Device==D::East) Say(TEXT("没水压。得先让风泵转起来。"));
         else if (Device==D::Screen) Say(TEXT("放映机还没出光。"));

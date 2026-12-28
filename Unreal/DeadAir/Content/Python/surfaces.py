@@ -635,3 +635,136 @@ return float3(lerp(board,tiles,roof),roof);""")
     output(masks,P.MP_AMBIENT_OCCLUSION,"R")
     output(masks,P.MP_METALLIC,"B")
     return save(m)
+
+
+def moving_sky(day,night):
+    m,n=graph("M_PaperSky")
+    m.set_editor_property("two_sided",True)
+    m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
+    direction=wire(n("CameraVectorWS",-1330,20),n("Multiply",-1090,20,const_b=-1.),"A")
+    mix=n("LinearInterpolate",-294,-47)
+    for cube,gain,pin,y in ((day,1.65,"B",-380),(night,.68,"A",79)):
+        sample=wire(direction,n("TextureSample",-799,y,texture=cube,
+            sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR),"UVs")
+        wire(wire(sample,n("Multiply",-548,y,const_b=gain),"A","RGB"),mix,pin)
+    wire(n("ScalarParameter",-660,410,parameter_name="Daylight",default_value=1.),mix,"Alpha")
+    output(mix,P.MP_EMISSIVE_COLOR)
+    return save(m)
+
+
+def hillside(dirt):
+    m,n=graph("M_Orchard")
+    # Frame the path in centimetres so UE's fallback vertex colour never
+    # turns the whole hillside into gravel. The cut edge follows the scan.
+    pos=n("WorldPosition",-3570,-845)
+    uv=wire(pos,n("ComponentMask",-3073,-538,r=True,g=True,b=False,a=False))
+    wear=macro(n,dirt,960)
+    lanes=n("Custom",-2686,622,description="Market square and footpaths",
+        inputs=ports("P","Wear"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,
+        code="""float2 p=P.xy*.01;
+float wobble=abs(p.y-1.32*sin(p.x*.18));
+float yard=length(p-float2(7.5,0))-3.47;
+float porch=min(max(abs(p.x-16.)+.45,abs(p.y+3.5)-3.9),
+                max(abs(p.x-27.)+.45,abs(p.y-3.5)-3.9));
+float dist=min(yard,min(porch,wobble))+.68*(Wear-.56);
+float street=(1.-smoothstep(1.38,2.09,dist))*(1.-smoothstep(47.,51.,p.x))*(1.-smoothstep(5.,12.,-p.x));
+return float3(street,smoothstep(15.,28.,abs(p.y)),smoothstep(.08,.86,Wear));""")
+    wire(pos,lanes,"P")
+    wire(wear,lanes,"Wear")
+    path=wire(lanes,n("ComponentMask",-2240,560,r=True,g=False,b=False,a=False))
+    banks=wire(lanes,n("ComponentMask",-2240,886,r=False,g=True,b=False,a=False))
+    patch=wire(lanes,n("ComponentMask",-2215,1158,r=False,g=False,b=True,a=False))
+    scatter=wire(patch,n("LinearInterpolate",-1773,1005,const_a=.47,const_b=.85),"Alpha")
+    porch=wire(uv,n("Multiply",-2330,-96,const_b=.0058),"A")
+    turf=wire(uv,n("Multiply",-2330,-298,const_b=.00124),"A")
+    sod=wire(uv,n("Multiply",-2330,-610,const_b=.00336),"A")
+    def mix(a,b,mask,x,y):
+        result=wire(a,n("LinearInterpolate",x,y),"A","RGB" if isinstance(a,u.MaterialExpressionTextureSample) else "")
+        wire(b,result,"B","RGB")
+        return wire(mask,result,"Alpha")
+    def surface(suffix,y,kind):
+        def sample(path,coord,x):
+            scan=L.load_asset(FOLDER+"/"+path+suffix)
+            if not scan:raise RuntimeError("Missing ground material "+path+suffix)
+            return wire(coord,n("TextureSample",x,y,texture=scan,sampler_type=kind),"UVs")
+        gravel=sample("Meadow/grass",sod,-1950)
+        ground=sample("Thatch/moss",porch,-2290)
+        meadow=mix(gravel,ground,scatter,-1902,y-184)
+        cobble=sample("Cobble/paving",porch,-1570)
+        hill=sample("Bank/rock",turf,-1230)
+        return mix(mix(meadow,hill,banks,-936,y+28),cobble,path,-672,y)
+    st=u.MaterialSamplerType
+    base=surface("",-819,st.SAMPLERTYPE_COLOR)
+    detail=surface("-n",-388,st.SAMPLERTYPE_NORMAL)
+    arm=surface("-arm",42,st.SAMPLERTYPE_MASKS)
+    shade=wire(wear,n("LinearInterpolate",-712,-1086,const_a=.54,const_b=1.04),"Alpha")
+    field=wire(n("Constant3Vector",-1189,-1780,constant=u.LinearColor(.64,1.11,.63,1)),
+           n("LinearInterpolate",-909,-1675),"A")
+    wire(n("Constant3Vector",-1199,-1468,constant=u.LinearColor(.95,.99,1.09,1)),field,"B")
+    wire(path,field,"Alpha")
+    base=wire(field,wire(base,n("Multiply",-594,-1324),"A"),"B")
+    output(wire(shade,wire(base,n("Multiply",-383,-712),"A"),"B"),P.MP_BASE_COLOR)
+    output(wire(detail,n("Normalize",-293,-371)),P.MP_NORMAL)
+    damp=wire(path,n("LinearInterpolate",-613,433,const_a=.75,const_b=.32),"Alpha")
+    rough=wire(damp,n("LinearInterpolate",-290,297,const_b=.91),"A")
+    finish=wire(arm,n("ComponentMask",-612,205,r=False,g=True,b=False,a=False))
+    output(wire(finish,rough,"Alpha"),P.MP_ROUGHNESS)
+    output(wire(arm,n("ComponentMask",-282,554,r=True,g=False,b=False,a=False)),P.MP_AMBIENT_OCCLUSION)
+    output(n("Constant",-304,814,r=.26),P.MP_SPECULAR)
+    return save(m)
+
+
+def fairground_enamel(town):
+    # Only replace the flat swatches. Reuse the site's Metal Plate 02
+    # scan under the paint and its exposed areas. UV0 turns with each car.
+    m,n=graph("M_FairgroundEnamel")
+    st=u.MaterialSamplerType
+    def read(suffix,kind,y):
+        tex=L.load_asset(FOLDER+"/Rail/metal_plate_02"+suffix)
+        if not tex:raise RuntimeError("Missing metal plate scan")
+        return n("TextureSample",-1620,y,texture=tex,sampler_type=kind)
+    base=read("",st.SAMPLERTYPE_COLOR,-450)
+    arm=read("-arm",st.SAMPLERTYPE_MASKS,154)
+    detail=read("-n",st.SAMPLERTYPE_NORMAL,672)
+    channel=wire(arm,n("ComponentMask",-1326,138,r=False,g=True,b=False,a=False))
+    pigment=n("VectorParameter",-1059,-766,parameter_name="Pigment",default_value=u.LinearColor(.42,.32,.13,1))
+    shade=wire(base,n("Multiply",-1180,-354,const_b=4.7),"A","RGB")
+    shade=wire(shade,n("Add",-885,-312,const_b=.38),"A")
+    color=wire(shade,n("Multiply",-560,-390),"A")
+    wire(pigment,color,"B")
+    chipped=wire(channel,n("LinearInterpolate",-841,111,const_a=.27,const_b=.045),"Alpha")
+    surface=wire(color,n("LinearInterpolate",-257,-235),"A")
+    wire(base,surface,"B","RGB")
+    output(wire(chipped,surface,"Alpha"),P.MP_BASE_COLOR)
+    output(wire(channel,n("LinearInterpolate",-460,234,const_a=.30,const_b=.78),"Alpha"),P.MP_ROUGHNESS)
+    brushed=n("ScalarParameter",-811,432,parameter_name="Brass",default_value=.09)
+    metal=wire(brushed,n("LinearInterpolate",-411,449,const_b=.81),"A")
+    output(wire(chipped,metal,"Alpha"),P.MP_METALLIC)
+    face=n("Constant3Vector",-1130,888,constant=u.LinearColor(0,0,1,1))
+    normal=wire(face,n("LinearInterpolate",-708,791,const_alpha=.42),"A")
+    output(wire(wire(detail,normal,"B","RGB"),n("Normalize",-393,774)),P.MP_NORMAL)
+    output(wire(arm,n("ComponentMask",-691,1030,r=True,g=False,b=False,a=False)),P.MP_AMBIENT_OCCLUSION)
+    save(m)
+    tones={"p_teal":(.047,.18,.17),"p_cream":(.58,.46,.33),"p_green":(.07,.161,.085),
+           "p_pink":(.34,.076,.078),"p_blue":(.036,.086,.19),"gold":(.48,.245,.059),
+           "blue":(.029,.063,.137),"yellow":(.45,.204,.049)}
+    instances={}
+    for key in ("Roundabout","RideBase","FairWheel"):
+        mesh=town[key]
+        for index,slot in enumerate(mesh.get_editor_property("static_materials")):
+            name=str(slot.get_editor_property("imported_material_slot_name")).lower()
+            if name not in tones:continue
+            if name not in instances:
+                label="MI_Fairground_"+name
+                path=FOLDER+"/"+label
+                inst=L.load_asset(path) if L.does_asset_exist(path) else u.AssetToolsHelpers.get_asset_tools().create_asset(
+                    label,FOLDER,u.MaterialInstanceConstant,u.MaterialInstanceConstantFactoryNew())
+                E.set_material_instance_parent(inst,m)
+                E.set_material_instance_vector_parameter_value(inst,"Pigment",u.LinearColor(*tones[name],1))
+                E.set_material_instance_scalar_parameter_value(inst,"Brass",.64 if name=="gold" else .09)
+                E.update_material_instance(inst)
+                L.save_loaded_asset(inst,False)
+                instances[name]=inst
+            mesh.set_material(index,instances[name])
+        L.save_loaded_asset(mesh,False)
+    if set(instances)!=set(tones):raise RuntimeError("Missing enamel slots "+str(set(tones)-set(instances)))

@@ -73,12 +73,35 @@ assert all(2.<farm[k]["meters"][0]<2.1 for k in ("BarnLeft","BarnRight"))
 assert farm["BarnRight"]["meters"][1]<.14
 assert sum(farm[k]["triangles"] for k in ("BarnLeft","BarnRight","Barn"))==5598
 assert set(files["pasture"])=={"Mound","Tankhouse","Cask","DividerCloth"}
+town=files["town"]
+assert len(town)==48 and len({rec["original"] for rec in town.values()})==32
+for side in ("L","R"):
+    leg,arm=town["WoodLeg"+side],town["WoodArm"+side]
+    assert leg["original"]==arm["original"]==town["Uniform"]["original"]
+    assert .118<leg["meters"][2]<.122 and leg["pivot"][2]==.146 and arm["pivot"][2]==.234
+assert sum(v["triangles"] for v in town.values() if v["original"]==town["Uniform"]["original"])==96020
+assert town["Grille"]["original"]==town["Castle"]["original"]
+assert town["Grille"]["members"]==["portcullis_iron","portcullis_wood"]
+assert not set(town["Roundabout"]["members"]).intersection(town["RideBase"]["members"])
+assert len(town["Roundabout"]["members"]+town["RideBase"]["members"])==109
+for leg in ("FL","FR","RL","RR"):
+    assert town["Femur"+leg]["pivot"][2]==.5 and town["Shin"+leg]["pivot"][2]==.283
+hill=files["geometry"]["Hills"]
+raw=(folder/hill["file"]).read_bytes()
+gltf=json.loads(raw[20:20+struct.unpack_from("<I",raw,12)[0]])
+face=gltf["meshes"][0]["primitives"][0]
+assert {"POSITION","NORMAL","TEXCOORD_0","COLOR_0"}<=face["attributes"].keys()
+assert gltf["accessors"][face["indices"]]["count"]==hill["triangles"]*3
+import hills
+assert hills.height(16,-11)==0 and hills.height(27,11)==0 and hills.height(46,0)==2.4
+assert hills.path(7.5,0)==1 and hills.path(27,7)==1 and hills.path(30,13)==0
+assert max(abs(hills.height(x*.25,0)-hills.height(x*.25+.25,0)) for x in range(184))<.08
 assert set(files["optics"])=={"Reel","Cine","CageLight"}
-for key,record in {**garage,**power,**highway,**suburb,**farm,**files["pasture"]}.items():
-    original=(source if key in farm else project/"Scans")/record["originalPath"]
+for key,record in {**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+    original=(source if key in farm or key in town else project/"Scans")/record["originalPath"]
     cert=json.loads((original.parent/"sources.json").read_text())[original.name]
     assert record["source"]==cert["source"] and cert["license"]=="CC0-1.0"
-    if key not in farm:assert cert["source"] in (project.parents[1]/"CREDITS.md").read_text()
+    if key not in farm and key not in town:assert cert["source"] in (project.parents[1]/"CREDITS.md").read_text()
     assert cert["sha256"]==record["original"]==hashlib.sha256(original.read_bytes()).hexdigest()
     data=(folder/record["file"]).read_bytes()
     doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
@@ -86,6 +109,15 @@ for key,record in {**garage,**power,**highway,**suburb,**farm,**files["pasture"]
     assert len(doc["nodes"])==1
     for part in doc["meshes"][0]["primitives"]:
         assert "NORMAL" in part["attributes"] and (key=="Gauge" or "TEXCOORD_0" in part["attributes"]),key
+        if key in ("RideBase","Roundabout","FairWheel"):
+            paint=doc["materials"][part["material"]]["name"]
+            if paint in {"p_teal","p_cream","p_green","p_pink","p_blue","gold","blue","yellow"}:
+                uv=doc["accessors"][part["attributes"]["TEXCOORD_0"]]
+                view=doc["bufferViews"][uv["bufferView"]]
+                start=28+struct.unpack_from("<I",data,12)[0]+view.get("byteOffset",0)+uv.get("byteOffset",0)
+                assert uv["componentType"]==5126 and uv["type"]=="VEC2"
+                coords=[struct.unpack_from("<ff",data,start+j*view.get("byteStride",8)) for j in range(uv["count"])]
+                assert len(set(coords))>=4 and all(max(t)-min(t)>.01 for t in zip(*coords)),(key,paint)
     if key in power:
         assert not ({"translation","rotation","matrix","scale"} & doc["nodes"][0].keys()),key
         positions=[doc["accessors"][part["attributes"]["POSITION"]] for part in doc["meshes"][0]["primitives"]]
@@ -186,7 +218,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-5.2)<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -246,7 +278,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

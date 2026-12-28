@@ -7,10 +7,11 @@ from math import sin, cos, pi
 CAR_PAGE="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept"
 CAR_DIGEST="c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b"
 
-def bake(path,out,groups):
+def bake(path,out,groups,split=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(path))
     meshes=[m for m in bpy.context.scene.objects if m.type=="MESH"]
+    if split:meshes=split(meshes)
     result={}
     for name,accept,pivot in groups:
         source=[m for m in meshes if accept(m.name)]

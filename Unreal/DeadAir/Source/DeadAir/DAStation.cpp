@@ -21,6 +21,8 @@
 #include "TimerManager.h"
 #if WITH_EDITOR
 #include "AssetCompilingManager.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/TextureCube.h"
 #include "FilmMeasure.h"
 #include "UnrealClient.h"
 #endif
@@ -295,6 +297,13 @@ void ADADesk::BeginPlay() {
     Bell=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Bell.Bell"));
     Relay=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Relay.Relay"));
 #if WITH_EDITOR
+    // An uncooked HDR can still be a placeholder on the first frame of
+    // -game. UE 5.7's ambient pass requires a live sampler even before
+    // other streaming textures are ready. Wait only for the map's cube.
+    if (FApp::CanEverRender()) {
+        for (TActorIterator<APostProcessVolume> It(GetWorld());It;++It)
+            if (UTextureCube* Sky=It->Settings.AmbientCubemap) Sky->BlockOnAnyAsyncBuild();
+    }
     FFilmMeasure::Configure();
     if (FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")))
         GetWorldTimerManager().SetTimerForNextTick(this,&ADADesk::CheckStation);
@@ -318,12 +327,13 @@ void ADADesk::BeginPlay() {
     InPower=Map==TEXT("L003");
     InStreet=Map==TEXT("L009");
     InFarm=Map==TEXT("L010");
+    InTown=Map==TEXT("L094");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
-    if (RoomTone) UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
+    if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -331,6 +341,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InTown) {Show(Page::Play);StartTown();return;}
     if (InFarm) {Show(Page::Play);StartFarm();return;}
     if (OnRoad) {
         Show(Page::Play);
@@ -504,6 +515,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InTown) {UseTown(Target);return;}
     if (InFarm) {UseFarm(Target);return;}
     if (InStreet) {UseStreet(Target);return;}
     if (InPower) {UsePower(Target); return;}
@@ -577,6 +589,7 @@ void ADADesk::PlayerTick(float Dt) {
                 PlayerCameraManager->StartCameraFade(1.f,0.f,.43f,FLinearColor::Black,true,false);
                 Say(TEXT("返回上一个停车带。按 ")+KeyCaption(Binding(TEXT("Use")))+TEXT(" 点火。"),8);
             } else if (InFarm) TravelTo(TEXT("/Game/Generated/L010"));
+            else if (InTown) ResumeTown();
             else UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
         }
         return;
@@ -584,6 +597,7 @@ void ADADesk::PlayerTick(float Dt) {
 #if WITH_EDITOR
     if (Portrait) { Feedback.Reset();return; }
 #endif
+    if (InTown) {TickTown(Dt);return;}
     if (InFarm) {TickFarm(Dt);return;}
     if (InStreet) {TickStreet(Dt);if (Screen==Page::Play) TickHunt(Dt);return;}
     if (Motorway) {Motorway->TickDrive(Dt); return;}
@@ -604,6 +618,7 @@ void ADADesk::PlayerTick(float Dt) {
 }
 
 bool ADADesk::Hunted() const {
+    if (InTown) return Doll.Chase || Guard.Chase;
     if (InFarm) return Burrow.Mode==DAHarvest::Threat::Following || Burrow.Mode==DAHarvest::Threat::Strike;
     if (InPark) return Traffic.ContainsByPredicate([](const FDeckVehicle& V) {return V.Motion.Active();});
     return Hunter && Hunter->Pursuing();
@@ -828,7 +843,7 @@ void ADAScope::DrawHUD() {
         static int32 Stable=0;
         static bool Requested=false;
         if (Requested && !FScreenshotRequest::IsScreenshotRequested()) {
-            FPlatformMisc::RequestExit(false);
+            FFilmMeasure::EndCapture();
         } else if (!Requested) {
             if (FAssetCompilingManager::Get().GetNumRemainingAssets()>0) Stable=0;
             else if (++Stable>=48 && FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY)) {
@@ -866,7 +881,7 @@ void ADAScope::DrawHUD() {
             Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
             Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
         } else {
-            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 10   /   试播结束"):
+            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 94   /   试播结束"):
                 P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
             Label(Heading,Left,.162f*H,25,Paper,true);
         }
@@ -891,6 +906,7 @@ void ADAScope::DrawHUD() {
         if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
             ADADesk::ParkDevice(Focus)!=DAPark::Device::None || ADADesk::PowerDevice(Focus)!=DAPower::Device::None ||
             ADADesk::FarmDevice(Focus)!=DAHarvest::Device::None ||
+            ADADesk::TownDevice(Focus)!=DATown::Device::None || P->TakingPicture() ||
             P->IsStreetDoor(Focus) || ADADesk::StreetDevice(Focus)!=DASuburb::Device::None ||
             (P->Motorway && P->Motorway->IsExit(Focus)) || (Focus && Focus->ActorHasTag(TEXT("Torch"))))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  交互"),Paper,W*.5f-34*K,H*.56f,nullptr,1.3f*K);
