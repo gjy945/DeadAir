@@ -14,6 +14,7 @@ import surfaces
 import services
 import parking
 import power
+import highway
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -153,7 +154,7 @@ def spawn(cls,x,y,z,yaw=0,pitch=0):
 def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     a=spawn(u.StaticMeshActor,*pos,yaw,pitch)
     c=a.static_mesh_component
-    moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor")
+    moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -361,7 +362,7 @@ for key,entry in manifest["cast"].items():
     u.log(f"Dead Air: {key} height {bounds.box_extent.z*2:.1f} cm, {take.get_play_length():.2f}s")
 for key,entry in {**manifest["sounds"],**manifest["beds"]}.items():
     snd=load(transfer/entry["file"],"/Game/Imported/Audio",u.SoundWave)
-    if key in manifest["beds"]:
+    if key in manifest["beds"] or key=="Drive":
         snd.set_editor_property("looping",True)
         library.save_loaded_asset(snd,False)
     if snd.get_name()!=key:
@@ -413,7 +414,7 @@ for kind,category in [(k,"Props") for k in models]+[(k,"Kit") for k in kit]+[(k,
         if "/Materials/" in path:
             surfaces.grade_source(library.load_asset(path),kind)
 for key,mesh in cast.items():
-    surfaces.skin(mesh,key)
+    if key!="Passenger":surfaces.skin(mesh,key)
 master=surfaces.industrial_master(models["Barrel"].get_material(0),dirt)
 for key in ("Barrel","ToolCart","CabinetSwitch","RelayBox","Rack","Trolley","Toolbox","Generator","Compressor","Waste","Desk"):
     surfaces.industrial(models[key],key,master)
@@ -421,12 +422,28 @@ for key in ("Vessel","Boiler","Hoist","Junction","Manifold"):
     surfaces.industrial(plant[key],key,master)
 mats={k:material(k,v) for k,v in manifest["surfaces"].items() if k!="Wear"}
 mats["Fluorescent"]=material("Fluorescent",{})
+surfaces.passenger(cast["Passenger"],dirt)
+roads={k:load(transfer/v["file"],"/Game/Imported/Highway/"+k,u.StaticMesh) for k,v in manifest["highway"].items()}
+motor={k:load(transfer/v["file"],"/Game/Imported/Motor/"+k,u.StaticMesh) for k,v in manifest["motor"].items()}
+motor["ScreenGlass"].set_material(0,surfaces.windscreen(dirt))
+library.save_loaded_asset(motor["ScreenGlass"],False)
+if meshes.get_simple_collision_count(motor["Coach"])==0:
+    if meshes.add_simple_collisions(motor["Coach"],u.ScriptCollisionShapeType.BOX)<0:
+        raise RuntimeError("Missing parked vehicle collision")
+    library.save_loaded_asset(motor["Coach"],False)
+surfaces.motorway_materials([*roads.values(),*(garage[k] for k in ("Sedan","Burnt","RimLeft","RimRight"))])
+surfaces.retaining_wall(roads["Palisade"],dirt)
+u.DAMapAuthor.use_surface_collision(roads["Liner"])
+library.save_loaded_asset(roads["Liner"],False)
+roads["RoadBed"].set_material(0,surfaces.deck_surface(dirt,True))
+library.save_loaded_asset(roads["RoadBed"],False)
 paving=surfaces.deck_surface(dirt)
 for key in ("DeckBase","DeckSpan","DeckTop"):
     garage[key].set_material(0,paving)
     library.save_loaded_asset(garage[key],False)
 maps["L035"]=lambda: parking.assemble(spawn,body,box,models,kit,extras,garage,bay_light,manifest["garage"]["Sedan"]["hubs"])
 maps["L003"]=lambda: power.assemble(spawn,body,box,models,kit,extras,garage,plant,bay_light,cube,spill)
+maps["L069"]=lambda: highway.assemble(spawn,body,box,kit,garage,models,extras,roads,motor,cube,spill,bay_light,manifest["garage"]["Sedan"]["hubs"])
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -444,6 +461,10 @@ for code,author in maps.items():
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
     u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,extras["Sky"])
+    if code=="L069":
+        fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
+        fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.014,.021,.035,1))
+        fog.set_editor_property("fog_max_opacity",1.)
     if code=="L035":
         fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
         fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.007,.011,.018,1))

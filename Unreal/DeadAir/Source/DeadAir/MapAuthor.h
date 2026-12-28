@@ -11,6 +11,8 @@ class UDAMapAuthor : public UBlueprintFunctionLibrary {
     GENERATED_BODY()
 public:
     UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
+    static int32 BuildMotorway(UWorld* World,const TMap<FString,UStaticMesh*>& Parts,UMaterialInterface* Water,const TArray<FVector>& Hubs);
+    UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
     static int32 BatchStructure(UWorld* World,UStaticMesh* Block);
     UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
     static void UseSurfaceCollision(UStaticMesh* Mesh);

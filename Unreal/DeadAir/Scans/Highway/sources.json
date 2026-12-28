@@ -1,0 +1,82 @@
+{
+  "concrete-block-barricade.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/concrete-block-barricade/v1/lod0.glb",
+    "originalHash": "0eb24532c67470e27a60e7e8a4ec3231c22a8d1b354b785821574a3c9755dfbb",
+    "sha256": "87d00f81de5210814e957d05d8ae4c807eb8cae3673a77ff6354a98b5f743652",
+    "source": "https://tevy.dev/models/concrete-block-barricade",
+    "triangles": 509
+  },
+  "concrete-overpass.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/concrete-overpass/v1/lod0.glb",
+    "originalHash": "7698453cf6a8741d7f253bf581b177edf4d884afccd5230dda887ea9b9fa9e11",
+    "sha256": "a1ad338b9905f3864f88783f621739c94ad93386d44730a8df97a220fd3b531c",
+    "source": "https://tevy.dev/models/concrete-overpass",
+    "triangles": 5108
+  },
+  "concrete-wall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/concrete-wall/v1/lod0.glb",
+    "originalHash": "d7093c9327d379f5e431ae8ce2fdf65d11377248d50688e215ad8da00005d3a8",
+    "sha256": "d15251e93bf50531896d40d87c405140027113d74333671ae003af35cf0fdf42",
+    "source": "https://tevy.dev/models/concrete-wall",
+    "triangles": 704
+  },
+  "four-lane-city-road-12-m.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/four-lane-city-road-12-m/v1/lod0.glb",
+    "originalHash": "43842172aff99ac7498e87ea75b0d7d43a6085e036bd82dd9606b9cc082dbc72",
+    "sha256": "72fc0998ae9a44c4f71c47981e3599654da1fa7661188c447711706ba51efac8",
+    "source": "https://tevy.dev/models/four-lane-city-road-12-m",
+    "triangles": 68
+  },
+  "guardrail-end.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/guardrail-end/v1/lod0.glb",
+    "originalHash": "bd88bc5a9c6ee91d5b13c296abafe934d096841e47ef35b5eefcf24fabbeddb5",
+    "sha256": "4ce070ae0ffab45b3d0b938b044a29bb40c1fe9473d2811ead652305db46c68b",
+    "source": "https://tevy.dev/models/guardrail-end",
+    "triangles": 9524
+  },
+  "guardrail-section.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/guardrail-section/v1/lod0.glb",
+    "originalHash": "936d2ff9bbaacae92f394a61059b4cc1700686e0571813b60bf8077473f2b6a6",
+    "sha256": "a8e4cdc238028142d3e940c3a3d5dcba8906358885a37bdf523da4206e03b034",
+    "source": "https://tevy.dev/models/guardrail-section",
+    "triangles": 5772
+  },
+  "highway-street-light.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/highway-street-light/v1/lod0.glb",
+    "originalHash": "da9b31e10c1a28c54443f3deae78cf483147a4bfdc964de9f035eb14b1d3e625",
+    "sha256": "6ba325116a78f4b5290960c155f5f00d7aab4dd51d8c326f1b14af9e5b09d1b2",
+    "source": "https://tevy.dev/models/highway-street-light",
+    "triangles": 23862
+  },
+  "road-cutting.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/road-cutting/v1/lod0.glb",
+    "originalHash": "e569edcdeea60931eb8afb07496c1f9bdfa2b2ca57340a287016bca2c4e5db4f",
+    "sha256": "fdc381edcb1f00686addf7defdd7762198ce694b6028f05d72b95a829fe96ba7",
+    "source": "https://tevy.dev/models/road-cutting",
+    "triangles": 30000
+  },
+  "road-stud.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/road-stud/v1/lod0.glb",
+    "originalHash": "9de7d8530c6a344540d472581c09d551305c57fc382181b68f518ec29172aa10",
+    "sha256": "2209769700b297d5dd7d96b4bf31ea8b8778e99521913354648d9c961adf07bc",
+    "source": "https://tevy.dev/models/road-stud",
+    "triangles": 6720
+  },
+  "tunnel-portal.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tunnel-portal/v1/lod0.glb",
+    "originalHash": "9e0389f2a140095548eae6e228a62d85f9cd5b3abe8f04a8514075876b38ccf2",
+    "sha256": "9da270360d55f33094ba4ac6ea25d4219554869432c271ffc85541be545890d5",
+    "source": "https://tevy.dev/models/tunnel-portal",
+    "triangles": 6624
+  }
+}

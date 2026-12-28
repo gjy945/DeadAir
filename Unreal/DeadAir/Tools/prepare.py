@@ -9,6 +9,7 @@ from creatures import prepare_cast
 from equipment import equipment
 from karst import passage
 from garage import floors, sedan
+from motor import cabin,bake
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -50,7 +51,7 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models", members=None, pivot="base"):
-    base = project/"Scans" if target_set in ("garage","power") else public
+    base = project/"Scans" if target_set in ("garage","power","highway") else public
     path = base / group / (name + ".glb")
     if group=="models":
         url = "https://polyhaven.com/a/" + name
@@ -103,6 +104,7 @@ material("Paper", "Wallpaper6", [.92, .74, .38])
 material("Felt", "Carpet016", [.55, .46, .33])
 material("Ceiling", "OfficeCeiling001", [.91, .79, .50])
 material("Trim", "Metal032", [.42, .36, .28])
+poly_surface("Hide","brown_leather",[.10,.14,.21])
 poly_surface("Wear", "dirty_carpet", [1,1,1])
 poly_surface("BayFloor", "concrete_floor_worn_02", [.58,.69,.74], .74)
 poly_surface("Shutter", "rusty_metal_sheet", [.64,.68,.71])
@@ -184,6 +186,19 @@ for key,source,parts in (
     ("Radiator","pressed-steel-convector-radiator",None), ("Hoist","engine-hoist-stand",None),
     ("Junction","wall-cable-bundle-short",None)):
     mesh(key,source,"Power","power",parts,"center" if key=="Bleed" else "base")
+for key,name in (("WBeam","guardrail-section"),("EndCap","guardrail-end"),("Overpass","concrete-overpass"),
+                 ("RoadPin","road-stud"),("Divider","concrete-block-barricade"),("RoadBed","four-lane-city-road-12-m"),
+                 ("MotorLamp","highway-street-light"),("Cutting","road-cutting"),("Palisade","concrete-wall")):
+    mesh(key,name,"Highway","highway")
+mouth=project/"Scans/Highway/tunnel-portal.glb"
+identity=json.loads((mouth.parent/"sources.json").read_text())[mouth.name]
+assert identity["sha256"]==digest(mouth) and identity["license"]=="CC0-1.0"
+boring=bake(mouth,out,[("Portal",lambda n:n!="liner_section",(0,0,0)),
+                       ("Liner",lambda n:n=="liner_section",(0,1,0))])
+for key,item in boring.items():
+    item.update(source=identity["source"],original=digest(mouth),originalPath="Highway/"+mouth.name)
+    manifest["highway"][key]=item
+manifest["motor"]=cabin(public,out)
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -191,7 +206,9 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
                   "Stalker":"field/growl10", "Catch":"metal_03",
                   "Shriek":"field/cry0", "Rattle":"field/growl0",
                   "HoundBark":"field/cry1","HoundSnarl":"field/growl1","Paws":"field/dog",
-                  "BleedHiss":"field/hiss","SwitchArc":"field/shock","Stride":"field/stomp", "Crack":"field/bones","EngineCar":"field/cry3","ImpactCar":"metal_07"}.items():
+                  "BleedHiss":"field/hiss","SwitchArc":"field/shock","Stride":"field/stomp", "Crack":"field/bones","EngineCar":"field/cry3","ImpactCar":"metal_07",
+                  "Drive":"field/engine","GlassHit":"glass_01","Crank":"weapon_change",
+                  "Sluice":"field/splash","PassengerCry":"field/cry6","PassengerClose":"field/growl6"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
     subprocess.run([os.getenv("FFMPEG","ffmpeg"), "-loglevel","error","-y","-i",str(source),
@@ -202,10 +219,10 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3):
+for number in (0,1,35,3,69):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
-    assert rec["license"] in ("CC0","CC-BY 3.0") and rec["page"] in credits
+    assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits
     assert digest(source)==rec["renderedSha256"]
     key=f"Room{number:03d}"
     path=out/(key+".wav")

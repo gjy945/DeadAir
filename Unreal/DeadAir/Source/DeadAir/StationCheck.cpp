@@ -2,6 +2,9 @@
 
 #if WITH_EDITOR
 #include "Engine/World.h"
+#include "Highway.h"
+#include "Engine/StaticMesh.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/LightComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -148,10 +151,93 @@ void ADADesk::CheckTransfer() {
         Act(TEXT("Tie"));
         for (int I=0;I<26;++I) TickPower(.1f);
         Act(TEXT("Road"));
-        Valid&=Power.Finished && Screen==Page::End;
+        Valid&=Power.Finished;
+    } else if (Agent && Motorway) {
+        Valid&=Agent->Carrying() && !Agent->Equipped() && Screen==Page::Play;
+        Valid&=Motorway->Exercise() && Agent->Lit() && Agent->Equipped();
+        Use(Motorway->Phones[Motorway->Car.Station].Get());
+        Valid&=Motorway->Car.Finished && Screen==Page::End;
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InPower) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || Motorway) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+}
+
+bool ADADesk::CheckRoad() {
+    using namespace DAMotor;
+    auto* World=GetWorld();
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (!Motorway || !Motorway->Ready() || !Agent || !RoomTone || RoomTone->IsOneShot() ||
+            !CheckLook(World,DAFilm::Slot::Night)) return false;
+    // Check locations on the saved level, including every deliberate break
+    // in the guardrail, independently of the number of instance clusters.
+    TMap<FName,TSet<FIntPoint>> Points;
+    int Signs=0;
+    auto Key=[](double X,double Y) {return FIntPoint(FMath::RoundToInt(X),FMath::RoundToInt(Y));};
+    for (TActorIterator<AActor> It(World);It;++It) {
+        if (It->ActorHasTag(TEXT("Carrier"))) ++Signs;
+        if (!It->ActorHasTag(TEXT("HighwaySection"))) continue;
+        auto* Mesh=It->FindComponentByClass<UInstancedStaticMeshComponent>();
+        if (!Mesh || !Mesh->GetStaticMesh()) return false;
+        auto& Sites=Points.FindOrAdd(Mesh->GetStaticMesh()->GetFName());
+        for (int I=0;I<Mesh->GetInstanceCount();++I) {
+            FTransform T;
+            if (!Mesh->GetInstanceTransform(I,T,true)) return false;
+            Sites.Add(Key(T.GetLocation().X,T.GetLocation().Y));
+        }
+    }
+    for (auto Name:{TEXT("RoadBed"),TEXT("WBeam"),TEXT("Liner"),TEXT("Portal")})
+        if (!Points.Contains(Name)) return false;
+    const auto& Beds=Points.FindChecked(TEXT("RoadBed"));
+    const auto& Beams=Points.FindChecked(TEXT("WBeam"));
+    const auto& Bores=Points.FindChecked(TEXT("Liner"));
+    const auto& Entries=Points.FindChecked(TEXT("Portal"));
+    auto Close=[&](const TSet<FIntPoint>& Sites,Frame P) {
+        const auto K=Key(P.X*100,P.Y*100);
+        for (int X=-1;X<=1;++X) for (int Y=-1;Y<=1;++Y)
+            if (Sites.Contains(K+FIntPoint(X,Y))) return true;
+        return false;
+    };
+    bool Valid=Signs==3 && Entries.Num()==3;
+    int Missing=0;
+    for (int D=-216;D<=Last;D+=12) {
+        if (!Close(Beds,Road(D))) ++Missing;
+        for (int Side:{-1,1}) for (int J:{-4,0,4})
+            if (Close(Beams,Road(D+J,Side*7.28))!=(Gap(D+J,Side)<0)) ++Missing;
+    }
+    for (int I=0;I<3;++I) {
+        if (!Close(Entries,Tunnel(I,14))) ++Missing;
+        for (int D=14;D<=934;D+=10) if (!Close(Bores,Tunnel(I,D))) ++Missing;
+    }
+    int Sedans=0;
+    for (const auto& Ob:Beats) Sedans+=Ob.Type==Risk::Glare;
+    UE_LOG(LogTemp,Display,TEXT("MotorCheck beds=%d rails=%d bores=%d entries=%d signs=%d gaps=%d"),
+        Beds.Num(),Beams.Num(),Bores.Num(),Entries.Num(),Signs,Missing);
+    Valid&=Missing==0 && Points.FindRef(TEXT("RimLeft")).Num()==2*Sedans &&
+        Points.FindRef(TEXT("RimRight")).Num()==2*Sedans;
+    auto& Car=Motorway->Car;
+    for (int I=0;I<3;++I) {
+        Car={};Car.Station=I;
+        Agent->SetActorEnableCollision(false);
+        if (!Motorway->Exercise()) return false;
+        auto* Chosen=Motorway->Phones[I].Get();
+        const auto Area=ReachableFloor(World,Agent);
+        FVector Stand;
+        FRotator Aim;
+        const bool Reach=CanReach(World,Chosen,Agent,Area,&Stand,&Aim);
+        const bool Sealed=Motorway->TailDoors[I]->GetActorEnableCollision() &&
+            !Area.ContainsByPredicate([](const FVector& P){return FMath::Abs(P.Y)<81200 || FMath::Abs(P.Y)>90700;});
+        UE_LOG(LogTemp,Display,TEXT("MotorCheck exit=%d floor=%d reach=%d sealed=%d"),I,Area.Num(),int(Reach),int(Sealed));
+        Valid&=Reach && Sealed && Motorway->IsExit(Chosen) && !Motorway->IsExit(Motorway->Phones[(I+1)%3].Get());
+        if (!Reach) continue;
+        Agent->SetActorLocation(Stand);
+        Agent->Eye->SetWorldRotation(Aim);
+        Valid&=Agent->Aim()==Chosen;
+        if (I==2) {
+            Press(Binding(TEXT("Use")));
+            Valid&=Car.Finished && Screen==Page::End;
+        }
+    }
+    return Valid;
 }
 
 void ADADesk::CheckStation() {
@@ -174,6 +260,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (Motorway) {
+        const bool Valid=CheckRoad();
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L069 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }
@@ -245,7 +337,7 @@ void ADADesk::CheckStation() {
             UE_LOG(LogTemp,Display,TEXT("PowerCheck lift=%.1f road=%d"),Panel->GetActorLocation().Z,int(Reached));
             Valid&=Open.Num()>Area.Num() && Reached && Power.Open();
             Use(Devices.FindRef(TEXT("Road")));
-            Valid&=Power.Finished && Screen==Page::End;
+            Valid&=Power.Finished;
         } else Valid=false;
         UE_LOG(LogTemp,Display,TEXT("StationCheck L003 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);

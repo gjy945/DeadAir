@@ -102,7 +102,7 @@ void ADADesk::UsePower(AActor* Target) {
         Noise(TEXT("Chain"),{4782,1900,0},5000);
         Say(TEXT("卷闸开了。上那辆车。"));break;
     case E::Locked: Say(TEXT("卷闸还没升到顶。"),1.2f);break;
-    case E::Complete: Show(Page::End);break;
+    case E::Complete: TravelTo(TEXT("/Game/Generated/L069"));break;
     default:break;
     }
 }

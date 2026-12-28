@@ -1,5 +1,6 @@
 #include "DAStation.h"
 #include "DAPursuer.h"
+#include "Highway.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
@@ -60,7 +61,8 @@ const TArray<DAKey>& Defaults() {
         {TEXT("Run"),EKeys::LeftShift,TEXT("奔跑")}, {TEXT("Duck"),EKeys::LeftControl,TEXT("蹲下")},
         {TEXT("Jump"),EKeys::SpaceBar,TEXT("跳跃")}, {TEXT("Use"),EKeys::F,TEXT("交互")},
         {TEXT("LeanLeft"),EKeys::Q,TEXT("左探头")}, {TEXT("LeanRight"),EKeys::E,TEXT("右探头")},
-        {TEXT("Equip"),EKeys::One,TEXT("拿起或收起手电")},{TEXT("Switch"),EKeys::RightMouseButton,TEXT("手电开关")}
+        {TEXT("Equip"),EKeys::One,TEXT("拿起或收起手电")},{TEXT("Switch"),EKeys::RightMouseButton,TEXT("手电或车灯")},
+        {TEXT("Wipe"),EKeys::G,TEXT("雨刷")}
     };
     return List;
 }
@@ -161,18 +163,21 @@ void ADAOperator::SetupPlayerInputComponent(UInputComponent* Input) {
     Input->BindAxis(TEXT("LookX"),this,&ADAOperator::Turn);
     Input->BindAxis(TEXT("LookY"),this,&ADAOperator::Look);
 }
+bool ADADesk::Driving() const {return Motorway && Motorway->Car.Seated();}
 void ADAOperator::Turn(float Axis) {
     const auto* P=Cast<ADADesk>(Controller);
+    if (P && P->Screen==ADADesk::Page::Play && P->Driving()) {P->Motorway->Look(Axis*.24,0);return;}
     if (P && P->Screen==ADADesk::Page::Play) AddControllerYawInput(Axis*.16f);
 }
 void ADAOperator::Look(float Axis) {
     const auto* P=Cast<ADADesk>(Controller);
+    if (P && P->Screen==ADADesk::Page::Play && P->Driving()) {P->Motorway->Look(0,Axis*.24);return;}
     if (P && P->Screen==ADADesk::Page::Play) AddControllerPitchInput(Axis*.16f);
 }
 void ADAOperator::Tick(float Dt) {
     Super::Tick(Dt);
     ADADesk* P=Cast<ADADesk>(Controller);
-    if (!P || P->Screen!=ADADesk::Page::Play || P->Caught()) return;
+    if (!P || P->Screen!=ADADesk::Page::Play || P->Caught() || P->Driving()) return;
     auto* Movement=GetCharacterMovement();
     const float Front=float(P->Held(TEXT("Forward")))-float(P->Held(TEXT("Back")));
     const float Side=float(P->Held(TEXT("Right")))-float(P->Held(TEXT("Left")));
@@ -315,13 +320,24 @@ void ADADesk::BeginPlay() {
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
-    if ((InBay || InPark || InPower) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    const bool OnRoad=Map==TEXT("L069");
+    if ((InBay || InPark || InPower || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
             for (TActorIterator<AActor> It(GetWorld());It;++It)
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
+    }
+    if (OnRoad) {
+        Show(Page::Play);
+#if WITH_EDITOR
+        FString Still;
+        Portrait=FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Still);
+#endif
+        Motorway=GetWorld()->SpawnActor<ADAHighway>();
+        Motorway->BeginDrive(this);
+        return;
     }
     if (InPark) {
         Show(Page::Play);
@@ -479,6 +495,11 @@ void ADADesk::Use(AActor* Target) {
         }
         return;
     }
+    if (Motorway) {
+        if (Motorway->IsExit(Target) &&
+            Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) Show(Page::End);
+        return;
+    }
     if (InPower) {UsePower(Target); return;}
     if (InPark) {
         const auto D=ParkDevice(Target);
@@ -543,13 +564,20 @@ void ADADesk::PlayerTick(float Dt) {
     if (Screen!=Page::Play) return;
     if (Caught()) {
         if (GetWorld()->GetTimeSeconds()>=RetryAt) {
-            UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
+            if (Motorway) {
+                Motorway->Car.Restore(Motorway->Car.Check);
+                RetryAt=0;
+                Motorway->UpdatePose();
+                PlayerCameraManager->StartCameraFade(1.f,0.f,.43f,FLinearColor::Black,true,false);
+                Say(TEXT("返回上一个停车带。按 ")+KeyCaption(Binding(TEXT("Use")))+TEXT(" 点火。"),8);
+            } else UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
         }
         return;
     }
 #if WITH_EDITOR
     if (Portrait) { Feedback.Reset();return; }
 #endif
+    if (Motorway) {Motorway->TickDrive(Dt); return;}
     if (InPark) {TickPark(Dt);return;}
     if (InPower) {TickPower(Dt);TickHunt(Dt);return;}
     if (InBay) TickBay(Dt);
@@ -734,6 +762,7 @@ void ADADesk::Press(FKey Key) {
     if (Screen==Page::Play) {
         if (Caught()) return;
         if (Key==EKeys::Escape) { Show(Page::Title); return; }
+        if (Driving()) {Motorway->Input(Key);return;}
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             if (Key==Binding(TEXT("Jump"))) Operator->Jump();
             if (Key==Binding(TEXT("Use"))) Use(Operator->Aim());
@@ -827,7 +856,7 @@ void ADAScope::DrawHUD() {
             Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
             Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
         } else {
-            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 3   /   试播结束"):
+            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 69   /   试播结束"):
                 P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
             Label(Heading,Left,.162f*H,25,Paper,true);
         }
@@ -847,11 +876,11 @@ void ADAScope::DrawHUD() {
             P->Screen==Page::Controls?TEXT("Enter  改键      Esc  返回"):TEXT("↑ ↓  选择      Enter  确认");
         Label(P->Feedback.IsEmpty()?FString(Help):P->Feedback,Left,H*.89f,11,Soft);
     } else if (auto* Operator=Cast<ADAOperator>(P->GetPawn())) {
-        DrawRect(Paper,W*.5f-1,H*.5f-1,2,2);
-        AActor* Focus=Operator->Aim();
+        if (!P->Driving()) DrawRect(Paper,W*.5f-1,H*.5f-1,2,2);
+        AActor* Focus=P->Driving()?nullptr:Operator->Aim();
         if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
             ADADesk::ParkDevice(Focus)!=DAPark::Device::None || ADADesk::PowerDevice(Focus)!=DAPower::Device::None ||
-            (Focus && Focus->ActorHasTag(TEXT("Torch"))))
+            (P->Motorway && P->Motorway->IsExit(Focus)) || (Focus && Focus->ActorHasTag(TEXT("Torch"))))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  交互"),Paper,W*.5f-34*K,H*.56f,nullptr,1.3f*K);
         if (!P->Feedback.IsEmpty()) {
             float X,Y;

@@ -11,6 +11,7 @@ import json
 import bpy
 from mathutils import Matrix, Vector, Quaternion
 from hound import stride as hound_stride
+from motor import pursuit
 
 TAKES = ((0, 90), (93, 123), (126, 156))  # idle, walk, pursuit @ 30 Hz
 
@@ -69,7 +70,10 @@ def character(source, name, height, public, out):
     bones=list(old.pose.bones)
     ids={b.name:i for i,b in enumerate(bones)}
     parents=[ids[b.parent.name] if b.parent else None for b in bones]
-    if hound:
+    if source=="grin":
+        assert len(bones)==66 and len(parts)==2 and bones[6].name.endswith("Head_06")
+        assert [bones[i].name.split(":")[-1] for i in (9,33,56,61)]==["LeftArm_09","RightArm_033","LeftUpLeg_056","RightUpLeg_00"]
+    elif hound:
         assert len(bones)==67 and bones[7].name=="Head_11" and len(parts)==2
         assert [bones[i].name for i in (17,31,46,55)]==["Upper Arm.L_24","Upper Arm.R_38","Thigh.L_54","Thigh.R_63"]
     else:
@@ -92,6 +96,13 @@ def character(source, name, height, public, out):
     bpy.context.view_layer.objects.active=body
     if len(bodies)>1: bpy.ops.object.join()
     mesh=body.data
+    if source=="grin":
+        # Provide local UVs for the scanned coating. The original rig has
+        # uniform colour and no UV channels.
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(island_margin=.005)
+        bpy.ops.object.mode_set(mode="OBJECT")
     low=min(v.co.z for v in mesh.vertices)
     scale=height/(max(v.co.z for v in mesh.vertices)-low)
     origin=old.matrix_world @ bones[1].head
@@ -134,7 +145,9 @@ def character(source, name, height, public, out):
     for take,(first,last) in enumerate(TAKES):
         for frame in range(first,last+1):
             t=(frame-first)/(last-first)
-            if hound:
+            if source=="grin":
+                pose=pursuit(rest,parents,t,take)
+            elif hound:
                 pose=hound_stride(rest,t,take==2) if take else sample(1+58*t)
                 if not take and t>.91:
                     pose=[(p.lerp(a,(t-.91)/.09),q.slerp(b,(t-.91)/.09))
@@ -190,4 +203,4 @@ def character(source, name, height, public, out):
 
 def prepare_cast(public,out):
     return {name:character(source,name,height,public,out)
-            for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09))}
+            for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09),("grin","Passenger",2.39))}

@@ -244,6 +244,7 @@ def industrial(mesh,kind,master):
 
 def pool_water(spill=None):
     m,n=graph("M_DrainSpill" if spill else "M_FilterTank")
+    if spill:E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     m.set_editor_property("blend_mode",u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("translucency_lighting_mode",u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     m.set_editor_property("screen_space_reflections",True)
@@ -297,10 +298,12 @@ def pool_water(spill=None):
     return save(m)
 
 
-def deck_surface(dirt):
+def deck_surface(dirt,street=False):
     """Keep the imported stall markings, relief and AO over a metre-scale floor scan."""
-    src=L.load_asset("/Game/Imported/Parking/DeckBase/DeckBase/Materials/car_park")
-    m,n=graph("M_Deck")
+    src=L.load_asset("/Game/Imported/Highway/RoadBed/RoadBed/Materials/scramble" if street else
+                     "/Game/Imported/Parking/DeckBase/DeckBase/Materials/car_park")
+    m,n=graph("M_Express" if street else "M_Deck")
+    E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     m.set_editor_property("two_sided",True)
     samplers=u.MaterialSamplerType
     def read(key,y,kind):
@@ -321,7 +324,7 @@ def deck_surface(dirt):
     uv=wire(uv,n("Multiply",-2095,-130,const_b=.0031),"A")
 
     def scan(suffix,y,kind):
-        tex=L.load_asset(FOLDER+"/BayFloor/concrete_floor_worn_02"+suffix)
+        tex=L.load_asset(FOLDER+("/Asphalt/asphalt_02" if street else "/BayFloor/concrete_floor_worn_02")+suffix)
         return wire(uv,n("TextureSample",-1317,y,texture=tex,sampler_type=kind),"UVs")
     grain=scan("",-522,samplers.SAMPLERTYPE_COLOR)
     relief=scan("-n",89,samplers.SAMPLERTYPE_NORMAL)
@@ -331,7 +334,7 @@ def deck_surface(dirt):
     tint=wire(grain,n("Multiply",-938,-445),"A","RGB")
     wire(stain,tint,"B")
     # Headroom for the line paint. The atlas should survive the roughness pass.
-    patina=wire(tint,n("Add",-619,-455,const_b=.155),"A")
+    patina=wire(tint,n("Add",-619,-455,const_b=.23 if street else .155),"A")
     color=wire(atlas,n("Multiply",-315,-235),"A","RGB")
     output(wire(patina,color,"B"),P.MP_BASE_COLOR)
     detail=wire(original,n("LinearInterpolate",-654,294,const_alpha=.61),"A","RGB")
@@ -339,9 +342,130 @@ def deck_surface(dirt):
     output(wire(detail,n("Normalize",-350,318)),P.MP_NORMAL)
     damp=wire(tone,n("LinearInterpolate",-624,750,const_alpha=.32),"A")
     wire(wear,damp,"B","G")
-    polish=wire(damp,n("LinearInterpolate",-355,754,const_a=.26,const_b=.78),"Alpha")
+    polish=wire(damp,n("LinearInterpolate",-355,754,const_a=.25 if street else .26,const_b=.57 if street else .78),"Alpha")
     output(polish,P.MP_ROUGHNESS)
     output(arm,P.MP_METALLIC,"B")
     output(arm,P.MP_AMBIENT_OCCLUSION,"R")
     output(n("Constant",-94,870,r=.34),P.MP_SPECULAR)
     return save(m)
+
+
+def windscreen(dirt):
+    m,n=graph("M_Laminated")
+    m.set_editor_property("blend_mode",u.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("two_sided",True)
+    m.set_editor_property("translucency_lighting_mode",u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    output(n("Constant3Vector",-545,-480,constant=u.LinearColor(.048,.066,.075,1)),P.MP_BASE_COLOR)
+    output(n("Constant",-496,150,r=.24),P.MP_ROUGHNESS)
+    output(n("Constant",-496,485,r=.22),P.MP_SPECULAR)
+    rain=n("ScalarParameter",-1190,-200,parameter_name="Wet",default_value=0.)
+    drops=macro(n,dirt,0,True)
+    alpha=wire(drops,n("LinearInterpolate",-911,-180,const_a=.09,const_b=.63),"Alpha")
+    mask=wire(alpha,n("Multiply",-714,-190),"A")
+    wire(rain,mask,"B")
+    output(wire(mask,n("Add",-449,-203,const_b=.034),"A"),P.MP_OPACITY)
+    return save(m)
+
+
+def passenger(mesh,dirt):
+    # The rig was painted with two untextured colours. Keep the source
+    # face separate and use photographed grain on the new body UVs.
+    slots=mesh.get_editor_property("materials")
+    assert len(slots)==2
+    st=u.MaterialSamplerType
+    for i,slot in enumerate(slots):
+        m,n=graph("M_Witness" if i==0 else "M_Ivory")
+        E.set_material_usage(m,u.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+        m.set_editor_property("two_sided",True)
+        if i:
+            output(n("Constant3Vector",-440,-405,constant=u.LinearColor(.32,.27,.19,1)),P.MP_BASE_COLOR)
+            output(n("Constant3Vector",-443,-669,constant=u.LinearColor(.12,.079,.046,1)),P.MP_EMISSIVE_COLOR)
+            output(n("Constant",-463,78,r=.46),P.MP_ROUGHNESS)
+        else:
+            uv=n("TextureCoordinate",-2010,-287,u_tiling=4.6,v_tiling=4.6)
+            def read(suffix,y,kind):
+                tex=L.load_asset(FOLDER+"/Hide/brown_leather"+suffix)
+                return wire(uv,n("TextureSample",-1580,y,texture=tex,sampler_type=kind),"UVs")
+            albedo=read("",-816,st.SAMPLERTYPE_COLOR)
+            leather=read("-n",-280,st.SAMPLERTYPE_NORMAL)
+            wear=read("-arm",292,st.SAMPLERTYPE_MASKS)
+            shade=wire(albedo,n("Multiply",-815,-743),"A","R")
+            wire(n("Constant3Vector",-1260,-622,constant=u.LinearColor(.018,.022,.027,1)),shade,"B")
+            output(shade,P.MP_BASE_COLOR)
+            flat=n("Constant3Vector",-1252,-20,constant=u.LinearColor(0,0,1,1))
+            detail=wire(flat,n("LinearInterpolate",-845,-144,const_alpha=.34),"A")
+            wire(leather,detail,"B","RGB")
+            output(wire(detail,n("Normalize",-501,-149)),P.MP_NORMAL)
+            variation=wire(macro(n,dirt,0,True),n("LinearInterpolate",-808,447,const_alpha=.57),"A")
+            wire(wear,variation,"B","G")
+            output(wire(variation,n("LinearInterpolate",-424,454,const_a=.32,const_b=.64),"Alpha"),P.MP_ROUGHNESS)
+            output(wear,P.MP_AMBIENT_OCCLUSION,"R")
+        output(n("Constant",-551,223,r=.15 if not i else .31),P.MP_SPECULAR)
+        slot.set_editor_property("material_interface",save(m))
+    mesh.set_editor_property("materials",slots)
+    L.save_loaded_asset(mesh,False)
+
+
+def retaining_wall(mesh,dirt):
+    # The highway kit has racing stripes on its sill. Project the existing
+    # scanned concrete in metres over the curved sections, keeping the fence.
+    m,n=graph("M_Retaining")
+    E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+    st=u.MaterialSamplerType
+    world=n("WorldPosition",-2820,-290)
+    xz=wire(world,n("ComponentMask",-2570,-307,r=True,g=False,b=True,a=False))
+    uv=wire(xz,n("Multiply",-2260,-196),"A")
+    wire(n("Constant2Vector",-2590,45,r=.00279,g=-.00279),uv,"B")
+    def scan(suffix,y,kind):
+        tex=L.load_asset(FOLDER+"/Poured/concrete"+suffix)
+        return wire(uv,n("TextureSample",-1650,y,texture=tex,sampler_type=kind),"UVs")
+    grain=scan("",-520,st.SAMPLERTYPE_COLOR)
+    relief=scan("-n",157,st.SAMPLERTYPE_NORMAL)
+    wear=scan("-arm",748,st.SAMPLERTYPE_MASKS)
+    stain=wire(macro(n,dirt,957),n("LinearInterpolate",-890,42,const_a=.17,const_b=.62),"Alpha")
+    color=wire(grain,n("Multiply",-543,-212),"A","RGB")
+    output(wire(stain,color,"B"),P.MP_BASE_COLOR)
+    flat=n("Constant3Vector",-1042,380,constant=u.LinearColor(0,0,1,1))
+    normal=wire(flat,n("LinearInterpolate",-650,306,const_alpha=.54),"A")
+    wire(relief,normal,"B","RGB")
+    output(wire(normal,n("Normalize",-419,319)),P.MP_NORMAL)
+    output(wear,P.MP_AMBIENT_OCCLUSION,"R")
+    output(wire(wear,n("LinearInterpolate",-632,687,const_a=.75,const_b=.91),"Alpha","G"),P.MP_ROUGHNESS)
+    output(n("Constant",-477,97,r=.21),P.MP_SPECULAR)
+    slot=next(i for i,item in enumerate(mesh.get_editor_property("static_materials"))
+              if item.get_editor_property("material_interface").get_name() in ("concrete_wall","M_Retaining"))
+    mesh.set_material(slot,save(m))
+    L.save_loaded_asset(mesh,False)
+
+
+def motorway_materials(meshes):
+    # Interchange's stock glTF parents ship without the instancing permutation.
+    # Duplicate both levels of the parent chain inside this project. Reuse the
+    # imported child parameters, including cut-outs and transparent reflectors.
+    parents={}
+    def local(source):
+        origin=source.get_path_name()
+        if origin in parents:return parents[origin]
+        if origin.startswith(FOLDER+"/Road_"):return source
+        if not origin.startswith("/InterchangeAssets/"):
+            raise RuntimeError("Unexpected road shader "+origin)
+        name=FOLDER+"/Road_"+source.get_name()
+        copy=L.load_asset(name) if L.does_asset_exist(name) else L.duplicate_loaded_asset(source,name)
+        if isinstance(copy,u.Material):
+            E.set_material_usage(copy,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+            E.recompile_material(copy)
+        else:
+            E.set_material_instance_parent(copy,local(source.get_editor_property("parent")))
+            E.update_material_instance(copy)
+        L.save_loaded_asset(copy,False)
+        parents[origin]=copy
+        return copy
+    for model in meshes:
+        for slot in model.get_editor_property("static_materials"):
+            child=slot.get_editor_property("material_interface")
+            if not isinstance(child,u.MaterialInstanceConstant): continue
+            parent=child.get_editor_property("parent")
+            if not parent.get_path_name().startswith("/InterchangeAssets/"):continue
+            E.set_material_instance_parent(child,local(parent))
+            E.update_material_instance(child)
+            L.save_loaded_asset(child,False)

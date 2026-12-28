@@ -12,6 +12,7 @@
 #include "DAStation.generated.h"
 
 class ADAPursuer;
+class ADAHighway;
 class UCameraComponent;
 class UAudioComponent;
 class USpotLightComponent;
@@ -91,14 +92,18 @@ public:
     bool Hunted() const;
     bool Caught() const { return RetryAt>0; }
     void Footstep(bool Running);
+    bool Driving() const;
+    UPROPERTY() TObjectPtr<ADAHighway> Motorway;
     static DAPower::Device PowerDevice(const AActor* Target);
     static DAPark::Device ParkDevice(const AActor* Target);
     void Say(const FString& Message,float Duration=4.f);
 private:
 #if WITH_EDITOR
     void CheckStation();
+    bool CheckRoad();
     void CheckTransfer();
 #endif
+    friend class ADAHighway;
     void Show(Page Next);
     void ChangeSetting(int32 Direction);
     void Assign(int32 Index, FKey Key);

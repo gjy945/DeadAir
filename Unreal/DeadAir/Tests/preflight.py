@@ -50,7 +50,11 @@ garage=files["garage"]
 assert set(garage)=={"DeckBase","DeckSpan","DeckTop","EntryArm","ExitArm","Sedan","RimLeft","RimRight","Burnt","Pay","Mirror","Bollard","Cables"}
 power=files["power"]
 assert set(power)=={"Transformer","Switchyard","Boiler","Vessel","Bleed","Manifold","PipeTray","Exhaust","Chimney","Rails","Radiator","Hoist","Junction"}
-for key,record in {**garage,**power}.items():
+highway=files["highway"]
+assert set(highway)=={"Overpass","WBeam","EndCap","Cutting","Palisade","Liner","Portal","RoadPin","RoadBed","Divider","MotorLamp"}
+assert highway["Portal"]["original"]==highway["Liner"]["original"]
+assert abs(highway["RoadBed"]["meters"][1]-12)<.002 and highway["WBeam"]["meters"][0]>4
+for key,record in {**garage,**power,**highway}.items():
     original=project/"Scans"/record["originalPath"]
     cert=json.loads((original.parent/"sources.json").read_text())[original.name]
     assert record["source"]==cert["source"] and cert["license"]=="CC0-1.0"
@@ -116,7 +120,24 @@ for name, model in files["models"].items():
         assert {'POSITION','NORMAL','TEXCOORD_0'}<=part["attributes"].keys(),name
         assert doc["accessors"][part["indices"]]["count"]%3==0
     assert min(model["meters"])>0 and model["triangles"]>0
-assert set(files["cast"])=={"Wire","Keeper","Hound"}
+motor=files["motor"]
+assert set(motor)=={"Coach","Steering","ScreenGlass","Wiper"}
+original=hashlib.sha256((source/"vehicles/night-car.glb").read_bytes()).hexdigest()
+members=set()
+for name,entry in motor.items():
+    assert entry["original"]==original and entry["license"]=="CC BY 4.0"
+    assert entry["source"] in (project.parents[1]/"CREDITS.md").read_text()
+    assert members.isdisjoint(entry["members"]) and entry["members"]
+    members.update(entry["members"])
+    raw=(folder/entry["file"]).read_bytes()
+    gltf=json.loads(raw[20:20+struct.unpack_from("<I",raw,12)[0]])
+    assert len(gltf["meshes"])==1 and (name=="ScreenGlass" or gltf["images"])
+    if name=="Coach": assert "Dashboard" in {m["name"] for m in gltf["materials"]}
+    assert sum(gltf["accessors"][p["indices"]]["count"] for p in gltf["meshes"][0]["primitives"])==3*entry["triangles"]
+assert {"BodyWindshieldWipers","BodyWindshield","InteriorDashMid"}<=members
+assert not members.intersection({"License Plate","InteriorSteeringEmblem"})
+assert motor["Steering"]["pivot"]==[0,-.944,.65] and motor["Wiper"]["pivot"]==[.651,-1.427,.88]
+assert set(files["cast"])=={"Wire","Keeper","Hound","Passenger"}
 rights=json.loads((source/"cast/credits.txt").read_text(encoding="utf8"))
 for name,asset in files["cast"].items():
     cert=rights[asset["key"]]
@@ -126,19 +147,20 @@ for name,asset in files["cast"].items():
     raw=(folder/asset["file"]).read_bytes()
     doc=json.loads(raw[20:20+struct.unpack_from("<I",raw,12)[0]])
     assert len(doc["skins"])==len(doc["animations"])==1
-    assert len(doc["skins"][0]["joints"])==asset["joints"]==(67 if name=="Hound" else 69) and asset["triangles"]>=5500
+    assert len(doc["skins"][0]["joints"])==asset["joints"]=={"Passenger":66,"Hound":67}.get(name,69) and asset["triangles"]>=5500
     bounds=[]
     for primitive in doc["meshes"][0]["primitives"]:
         part=primitive["attributes"]
-        assert {"WEIGHTS_0","JOINTS_0","NORMAL","TEXCOORD_0"}<=part.keys() and len(doc["images"])>=3
+        assert {"WEIGHTS_0","JOINTS_0","NORMAL","TEXCOORD_0"}<=part.keys() and (name=="Passenger" or len(doc["images"])>=3)
         bounds.append(doc["accessors"][part["POSITION"]])
     assert abs(min(b["min"][1] for b in bounds))<.001 and abs(max(b["max"][1] for b in bounds)-asset["height"])<.001
+    if name=="Passenger":assert asset["triangles"]==8728 and len(doc["materials"])==2
     if name=="Hound":
         assert {m["name"] for m in doc["materials"]}=={"Hair","Dreadhound"} and asset["triangles"]==22102
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-5.2)<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -198,7 +220,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power"):
+    for suite in ("exchange","bay","film","parking","power","motor"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)
