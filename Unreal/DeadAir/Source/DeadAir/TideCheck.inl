@@ -133,6 +133,6 @@ bool ADADesk::CheckTide(bool Transfer) {
     Require(Tide.Drained && Tide.Door==1.,TEXT("gate lifted"));
     Flood(TEXT("ward"));
     Touch(TEXT("TidePhone"));
-    Require(Tide.Finished && Screen==Page::End,TEXT("ward boundary"));
+    Require(Tide.Finished && Screen==Page::Play,TEXT("ward transfer"));
     return Valid;
 }

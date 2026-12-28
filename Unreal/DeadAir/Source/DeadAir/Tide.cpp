@@ -114,7 +114,7 @@ void ADADesk::UseTide(AActor* Target) {
             Say(Tide.Dump?TEXT("水位在降。浮子要停在两道亮线之间。"):TEXT("开始补水了。"),2.8f);
         } else if (!Tide.Between()) Say(Tide.Water>Tide.Mark?TEXT("还高了点。"):TEXT("太低了，得补点水。"),1.9f);
         break;
-    case Wake::End:Show(Page::End);break;
+    case Wake::End:TravelTo(TEXT("/Game/Generated/L109"));break;
     default:break;
     }
     PoseTide();

@@ -204,3 +204,126 @@ bool ADAPursuer::Exercise() {
     return Valid;
 }
 #endif
+
+#if WITH_EDITOR
+bool ADAPursuer::CheckWardHunt(TFunctionRef<void(int,bool)> Door) {
+    if (!bClump || !Ready()) return false;
+    bool Valid=true;
+    auto Require=[&](bool Pass,const TCHAR* What) {
+        if (!Pass) UE_LOG(LogTemp,Error,TEXT("WardHunt failure %s"),What);
+        Valid&=Pass;
+    };
+    const FVector Den=Circuit[0],Outside(2800,-525,0);
+    auto At=[](FVector Feet) {return FPrey{Feet,Feet+FVector(0,0,160)};};
+    const FPrey Far=At({-549,0,0});
+    auto Reset=[&](FVector P,double Yaw) {
+        SetActorLocationAndRotation(P,FRotator(0,Yaw,0));
+        Reach={};Speed=Roused=TimeLeft=Replan=MoveWeight=RunWeight=ArmTake=0;
+        Mode=ETrack::Patrol;
+        Goal=Circuit[1];
+        Stop=1;bDirty=true;
+    };
+    Reset(Den,90);
+    TArray<FVector> Path;
+    Require(!Route.Path(Den,Outside,Path) && !Sees(At(Outside)),TEXT("closed room blocks sight and path"));
+    Provoke(Outside,2240);
+    Require(Investigating(),TEXT("ring behind door"));
+    for (int I=0;I<160;++I) Advance(.02f,At(Outside));
+    Require(GetActorLocation().Y<-857 && !Pursuing(),TEXT("cannot open doors"));
+    Door(6,true);
+    Require(Route.Path(Den,Outside,Path) && Sees(At(Outside)),TEXT("opening releases creature"));
+    Door(6,false);Door(8,true);Door(4,true);
+    bool Detour=Route.Path(Den,Outside,Path);
+    double Travel=0;
+    FVector Prev=Den;
+    for (const FVector& To:Path) {
+        Detour&=Route.Free(Prev,To);
+        Travel+=FVector::Dist(Prev,To); Prev=To;
+    }
+    UE_LOG(LogTemp,Display,TEXT("WardHunt detour %.1f cm"),Travel);
+    Require(Detour && Travel>2500 && Travel<4050 && Prev.Equals(Outside,2.),TEXT("escape via adjoining lab"));
+    Door(4,false);Door(8,false);
+    // Close a real sliding pair during the wind-up. Neither the wrist
+    // nor the damage test is allowed to pass through the closed leaves.
+    for (int Rate:{30,60,144}) {
+        Door(6,true);
+        Reset({2800,-918,0},90);
+        const auto Runner=At({2800,-685,0});
+        Provoke(Runner.Feet,1000);
+        Advance(1.f/Rate,Runner);
+        Require(Striking(),TEXT("wind-up at threshold"));
+        Door(6,false);
+        bool Safe=true;
+        double Furthest=-1000;
+        for (int I=0;I<Rate;++I) {
+            Safe&=!Advance(1.f/Rate,Runner);
+            Body->RefreshBoneTransforms();
+            Furthest=FMath::Max(Furthest,Body->GetBoneLocation(TEXT("IndexFinger3_L_71")).Y);
+        }
+        UE_LOG(LogTemp,Display,TEXT("WardHunt door rate=%d fingertip y=%.2f safe=%d"),Rate,Furthest,Safe);
+        Require(Safe && Furthest<-808,TEXT("closed threshold stops fingertips"));
+    }
+    const FVector Place(1690,-513,0);
+    const auto Front=At(Place+FVector(570,0,0));
+    for (int Hz:{30,60,144}) {
+        const float Dt=1.f/Hz;
+        Reset(Place,0);
+        Require(Sees(Front) && !Sees(At(Place-FVector(245,0,0))),TEXT("frontal sight"));
+        Advance(Dt,Front);
+        Require(!Wakeful() && !Pursuing() && GetActorLocation().Equals(Place,.01),TEXT("quiet passage"));
+        FPrey Beam=Front;
+        Beam.Lamp=true;
+        Beam.Look=(Place+FVector(0,0,91)-Beam.Eyes).GetSafeNormal();
+        Advance(Dt,Beam);
+        Require(Pursuing(),TEXT("direct beam provokes"));
+        for (int I=0;I<Hz*2 && !Striking();++I) {
+            const FVector Before=GetActorLocation();
+            Advance(Dt,Front);
+            Require(FVector::Dist(Before,GetActorLocation())<493*Dt+.1,TEXT("continuous pursuit"));
+        }
+        Require(Striking(),TEXT("commit at range"));
+        // The frame that committed the swing already advanced its clock.
+        const double Started=Reach.Time;
+        int Touches=0;
+        for (int I=1;I<=Hz;++I) if (Advance(Dt,Front)) {
+            ++Touches;
+            Require(Started+I*Dt>=.599 && Started+I*Dt<.601+Dt,TEXT("contact at extension"));
+        }
+        Require(Touches==1,TEXT("one contact"));
+        Reset(Place,0);
+        const auto Near=At(Place+FVector(199,0,0));
+        Provoke(Near.Feet,650);
+        Advance(Dt,Near);
+        Require(Striking(),TEXT("noise provokes"));
+        for (int I=0;I<Hz;++I)
+            Require(!Advance(Dt,At(Near.Feet+FVector(0,119,0))),TEXT("lateral dodge"));
+        Reset(Place,0);
+        Provoke(Front.Feet,830);
+        Advance(Dt,Front);
+        Advance(Dt,Far);
+        Require(Pursuing(),TEXT("last sight kept"));
+        for (int I=0;I<Hz*3 && Mode!=ETrack::Search;++I) Advance(Dt,Far);
+        Require(Mode==ETrack::Search,TEXT("search at last sight"));
+        for (int I=0;I<Hz*4;++I) Advance(Dt,Far);
+        Require(Mode==ETrack::Search,TEXT("four seconds at last sight"));
+        for (int I=0;I<Hz;++I) Advance(Dt,Far);
+        Require(Mode==ETrack::Retreat,TEXT("break search"));
+    }
+    // Read the actual skinned fingertip in actor space, independently of
+    // the hit corridor. A mirrored import would otherwise pass the AI test.
+    StrikeFrame(Place,0,.6);
+    bool Extended=false;
+    for (int I=0;I<Body->GetNumBones();++I) {
+        FName Joint=Body->GetBoneName(I);
+        FString Name=Joint.ToString();
+        if (!Name.EndsWith(TEXT("_71")) && !Name.EndsWith(TEXT("_90")) && !Name.EndsWith(TEXT("_30"))) continue;
+        const auto Local=GetActorTransform().InverseTransformPosition(Body->GetBoneLocation(Joint));
+        UE_LOG(LogTemp,Display,TEXT("WardHunt %s %s"),*Name,*Local.ToString());
+        Extended|=Name.EndsWith(TEXT("_71")) && Local.X>227. && Local.X<258. && FMath::Abs(Local.Y)<35 && FMath::Abs(Local.Z-90.)<28.;
+    }
+    Require(Extended,TEXT("fingertip at contact"));
+    Reset(Den,90);
+    UE_LOG(LogTemp,Display,TEXT("WardHunt rates 30/60/144 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
+    return Valid;
+}
+#endif

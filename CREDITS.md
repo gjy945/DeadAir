@@ -481,3 +481,20 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - [abandoned instrument trolley](https://tevy.dev/models/abandoned-instrument-trolley)
 - [oak plank bench](https://tevy.dev/models/oak-plank-bench)
 - [ship anchor](https://tevy.dev/models/ship-anchor)
+
+## UE5 · Level 109 霓虹医院
+
+[Level 109](https://backrooms-wiki.wikidot.com/level-109) 由 MyrandFox 改写自 Jord4546 的原作，[中文译本](https://backrooms-wiki-cn.wikidot.com/level-109)由 chara__the__dreemurr 翻译。[Entity 5](https://backrooms-wiki.wikidot.com/entity-5) 原作 Kekcroc，TrailmixNCocoa 重写。相关设定与改编按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。留观病床、双层底片、院内调度和通向城市的救护车道为游戏新增内容。
+
+肢团改编自 DM-913 的 [Lesser Cyclops Variant Rig](https://sketchfab.com/3d-models/40d31731af1b46b59addd81ed5750db0)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留原有皮肤、骨骼与潜伏动作，用原模型的双臂、手指和腿部骨骼制作撑地、折身与伸臂动作。
+
+阅片室与病区灯箱使用 Dr. Jochen Lengerke 的[手部影像](https://commons.wikimedia.org/wiki/File:Xray_hand.jpg)（作者释入公有领域）和 Stillwaterising 的[胸部影像](https://commons.wikimedia.org/wiki/File:Chest_Xray_PA_3-8-2010.png)（CC0）。保留两张原片，冷色透照、叠片和定位标记由 UE 材质和场景提供。
+
+以下 24 项为 Tevy 的 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 资产。下载最高细节的 GLB，解码网格及纹理。病房分出四张床、监护器、顶板和两扇门，接待台移除了背板。见[来源页、原件散列及解码后散列](Unreal/DeadAir/Scans/Ward/sources.json)。
+
+- [hospital ward](https://tevy.dev/models/hospital-ward)、[abandoned hospital set](https://tevy.dev/models/abandoned-hospital-set)、[ambulance](https://tevy.dev/models/ambulance)、[wrecked ambulance](https://tevy.dev/models/wrecked-ambulance)。
+- [hospital building](https://tevy.dev/models/hospital-building)、[reception desk](https://tevy.dev/models/reception-desk)、[lab sink bench](https://tevy.dev/models/lab-sink-bench)、[lab island bench](https://tevy.dev/models/lab-island-bench)。
+- [lab drawer bench](https://tevy.dev/models/lab-drawer-bench)、[office chair](https://tevy.dev/models/office-chair)、[office desk](https://tevy.dev/models/office-desk)、[office desk phone](https://tevy.dev/models/office-desk-phone)。
+- [office laser printer](https://tevy.dev/models/office-laser-printer)、[desktop monitor](https://tevy.dev/models/desktop-monitor)、[wall clock](https://tevy.dev/models/wall-clock)、[locker room tall lockers](https://tevy.dev/models/locker-room-tall-lockers)。
+- [stainless wall hand sink](https://tevy.dev/models/stainless-wall-hand-sink)、[torn hospital privacy screen](https://tevy.dev/models/torn-hospital-privacy-screen)、[compound microscope](https://tevy.dev/models/compound-microscope)、[specimen jar shelf](https://tevy.dev/models/specimen-jar-shelf)。
+- [lab chest freezer](https://tevy.dev/models/lab-chest-freezer)、[city bus](https://tevy.dev/models/city-bus)、[office tower](https://tevy.dev/models/office-tower)、[test tube rack](https://tevy.dev/models/test-tube-rack)。

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "HuntRoute.h"
+#include "WardRoute.h"
 #include "DAPursuer.generated.h"
 
 class UPoseableMeshComponent;
@@ -25,7 +26,12 @@ class ADAPursuer : public AActor {
     GENERATED_BODY()
 public:
     ADAPursuer();
-    bool Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre=false,bool Stair=false);
+    bool Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre=false,bool Stair=false,int32 Dispatch=-1);
+    void Reconsider() {bDirty=true;}
+    void Changing(const FBox& Area) {Route.Changing(Area);}
+    bool Striking() const {return Reach.Active;}
+    bool Wakeful() const {return Roused>0;}
+    void Provoke(FVector Sound,float Radius);
     bool Advance(float Dt,const FPrey& Visitor);
     void Hear(FVector Position,float Range);
     void BreakOff();
@@ -36,6 +42,8 @@ public:
     bool Ready() const {return bReady;}
 #if WITH_EDITOR
     bool Exercise();
+    bool CheckWardHunt(TFunctionRef<void(int,bool)> Door);
+    void StrikeFrame(FVector At,double Yaw,double Time);
     bool Investigating() const {return Mode==ETrack::Listen;}
     void Portrait(FVector At,FRotator Facing);
 #endif
@@ -58,6 +66,11 @@ private:
     float TimeLeft=0,Replan=0,RoarDelay=0,VoiceDelay=0,YawAtLoss=0;
     float Phase=0,Breath=0,Speed=0,MoveWeight=0,RunWeight=0;
     float CollisionRadius=0;
+    bool bClump=false;
+    float Roused=0;
+    DAWard::Snatch Reach;
+    float ArmTake=0;
+    bool AdvanceClump(float Dt,const FPrey& Visitor);
     bool bTheatre=false;
     bool bStair=false;
     float BankPitch=0;

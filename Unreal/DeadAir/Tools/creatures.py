@@ -13,6 +13,7 @@ from mathutils import Matrix, Vector, Quaternion
 from hound import stride as hound_stride
 from motor import pursuit
 import footlight
+import ward
 
 TAKES = ((0, 90), (93, 123), (126, 156))  # idle, walk, pursuit @ 30 Hz
 
@@ -74,7 +75,10 @@ def character(source, name, height, public, out):
     bones=list(old.pose.bones)
     ids={b.name:i for i,b in enumerate(bones)}
     parents=[ids[b.parent.name] if b.parent else None for b in bones]
-    if source=="stage":
+    if source=="limbs":
+        assert len(bones)==100 and len(parts)==1
+        assert [bones[i].name for i in (35,53,74)]==["Head_30","Hand.R_69","Hand.L_90"]
+    elif source=="stage":
         footlight.costume(public,credits,scene,parts,bones,extras)
     elif source=="suit":
         assert len(bones)==90 and len(parts)==14 and bones[87].name=="leg3.R_066"
@@ -117,6 +121,7 @@ def character(source, name, height, public, out):
     scale=height/(max(v.co.z for v in mesh.vertices)-low)
     origin=old.matrix_world @ bones[35 if source=="suit" else 1].head
     if hound: origin.y=-.18
+    if source=="limbs":origin.y=4.0
     origin.z=low
     mesh.transform(Matrix.Scale(scale,4) @ Matrix.Translation(-origin))
     mesh.update()
@@ -152,10 +157,13 @@ def character(source, name, height, public, out):
     body.modifiers.new("Skin","ARMATURE").object=rig
     new=[rig.pose.bones[b.name] for b in bones]
     prev=[Quaternion() for _ in bones]
-    for take,(first,last) in enumerate(TAKES):
+    takes=TAKES+((159,189),) if source=="limbs" else TAKES
+    for take,(first,last) in enumerate(takes):
         for frame in range(first,last+1):
             t=(frame-first)/(last-first)
-            if source=="stage":
+            if source=="limbs":
+                pose=ward.perform(rest,t,take,sample)
+            elif source=="stage":
                 pose=footlight.performance(rest,parents,t,take)
             elif source=="suit":
                 pose=footlight.seated(rest,t,take)
@@ -202,7 +210,7 @@ def character(source, name, height, public, out):
         if action!=rig.animation_data.action:
             bpy.data.actions.remove(action,do_unlink=True)
     scene.render.fps=30
-    scene.frame_start,scene.frame_end=0,TAKES[-1][-1]
+    scene.frame_start,scene.frame_end=0,takes[-1][-1]
     scene.frame_set(0)
     bpy.ops.object.select_all(action="DESELECT")
     body.select_set(True)
@@ -218,4 +226,4 @@ def character(source, name, height, public, out):
 def prepare_cast(public,out):
     return {name:character(source,name,height,public,out)
             for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09),("grin","Passenger",2.39),
-                                             ("stage","Understudy",1.91),("suit","Spectator",1.76))}
+                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16))}

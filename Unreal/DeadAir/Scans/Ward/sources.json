@@ -1,0 +1,194 @@
+{
+  "abandoned-hospital-set.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/abandoned-hospital-set/v1/lod0.glb",
+    "originalHash": "ba33bc0a22527207927ce66940f3240d9a8023636c185dd8728520acc7e3a92f",
+    "sha256": "651f5c96fe78eb78de836e3ba0b217be70ae34038b2aef98e34e76c681b62ad7",
+    "source": "https://tevy.dev/models/abandoned-hospital-set",
+    "triangles": 19702
+  },
+  "ambulance.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/ambulance/v1/lod0.glb",
+    "originalHash": "5d4ad6f2300a97c7cb16492880eb131096b91551911d6e20c4a12051214ff429",
+    "sha256": "2220c2079f77c69cdc57dc88509831bb1bfb9b84b9defe1b003c1fcb5562fdbd",
+    "source": "https://tevy.dev/models/ambulance",
+    "triangles": 34186
+  },
+  "city-bus.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/city-bus/v1/lod0.glb",
+    "originalHash": "179db489f1b35c6413f08a676385f86d37478ae4089f204ece1c3fbfd009841c",
+    "sha256": "2d9f2499d22ce78a8139a572a46465fd6f43ae130df53bf6710f9a234255601d",
+    "source": "https://tevy.dev/models/city-bus",
+    "triangles": 34909
+  },
+  "compound-microscope.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/compound-microscope/v1/lod0.glb",
+    "originalHash": "519da4f2fe039c55d4a433be9d5249ee1a06cce08d8bfd5dafbee50daa7342ad",
+    "sha256": "eaa0cde85639dd8bc9e9dacc65307bf5312e02fbe225ec43a7e141f8fa8d5e9b",
+    "source": "https://tevy.dev/models/compound-microscope",
+    "triangles": 3914
+  },
+  "desktop-monitor.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/desktop-monitor/v1/lod0.glb",
+    "originalHash": "9ebf01e10c083652f30c5e4bce298ebdeed0b46f846dcef7dae8b5827e9f09ac",
+    "sha256": "1c7c0699776569f33e02c95ecbed1485caea1277100fc54c06bdb33e1bcb9fb5",
+    "source": "https://tevy.dev/models/desktop-monitor",
+    "triangles": 13318
+  },
+  "hospital-building.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hospital-building/v2/lod0.glb",
+    "originalHash": "61963790c1bee8ee173889e39e157d473c101ebf0a14d5c1b93fd75ba3fab718",
+    "sha256": "22672bc8f9fbaf8127c1db3608e990733c002d27937cb6f1a24871282db1736c",
+    "source": "https://tevy.dev/models/hospital-building",
+    "triangles": 54078
+  },
+  "hospital-ward.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hospital-ward/v2/lod0.glb",
+    "originalHash": "673fcc743fcb84cb1fd01253526902b4067a4711f2b7e7a194d0cca4a1ecfcf2",
+    "sha256": "94a3d0142f97b57b9a534ffdb189774d73abdf7cb01e782d22ee22d75fd1c92f",
+    "source": "https://tevy.dev/models/hospital-ward",
+    "triangles": 40510
+  },
+  "lab-chest-freezer.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/lab-chest-freezer/v1/lod0.glb",
+    "originalHash": "761a34539c065b00798e9bdf8f59a1238b2b47c7dc42e20b206b168b91e028ec",
+    "sha256": "a632b7b2605197f72a7c4baba9eaeae6749f07dfa7b1881b4f96f02323d47c88",
+    "source": "https://tevy.dev/models/lab-chest-freezer",
+    "triangles": 968
+  },
+  "lab-drawer-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/lab-drawer-bench/v1/lod0.glb",
+    "originalHash": "ea52b4cc5630595fe188286fa2e17d0c22823cc7a00cbdd98e6bd7e2a947d308",
+    "sha256": "290175491cb5bd16295764ea2e6fd1a3f018a9ef5e2b951d7cde729f9f0b85c1",
+    "source": "https://tevy.dev/models/lab-drawer-bench",
+    "triangles": 1944
+  },
+  "lab-island-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/lab-island-bench/v1/lod0.glb",
+    "originalHash": "259022c1547485aa83404c81ab5147334cff8a1662873dfc7a16a951af5282d4",
+    "sha256": "dbc02ffaee8cc6159aa916c890167fc122609df54dba3a36aa17ee6a714d111a",
+    "source": "https://tevy.dev/models/lab-island-bench",
+    "triangles": 5012
+  },
+  "lab-sink-bench.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/lab-sink-bench/v1/lod0.glb",
+    "originalHash": "a52f88b6c4caae2d4877aee2532a27b4840607cf0778003edd7cd0fa22be5bfd",
+    "sha256": "8638a3113f32c84ae07d975ddb6025ddd64c5807e31f7a20395d5a80768bc89f",
+    "source": "https://tevy.dev/models/lab-sink-bench",
+    "triangles": 3168
+  },
+  "locker-room-tall-lockers.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/locker-room-tall-lockers/v1/lod0.glb",
+    "originalHash": "f349eac9ca0205e936c8306b957b5bf0eb264fb898e1a1f510a2f83e900120bb",
+    "sha256": "b701822a0fb61000ccd3ad9a110020bac1547ff8637c35273e7625ea8e6aff1d",
+    "source": "https://tevy.dev/models/locker-room-tall-lockers",
+    "triangles": 890
+  },
+  "office-chair.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/office-chair/v1/lod0.glb",
+    "originalHash": "afb893f580fc71bcec661f0da12e5899c04c40786ee5c877bc7ef7c8d4de4087",
+    "sha256": "b619a05f616d0b41486505317eb8a6fad22fb97124184ecc2022debf62923747",
+    "source": "https://tevy.dev/models/office-chair",
+    "triangles": 9287
+  },
+  "office-desk-phone.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/office-desk-phone/v1/lod0.glb",
+    "originalHash": "a13289868706e5f5fb4b68585c67fd38e7217503beb76f90f032cd284d9bba7e",
+    "sha256": "6c3b0c3d2cc3e2fa1749334985a32edfd9fc8567c1c125a78cf502909ffc14c9",
+    "source": "https://tevy.dev/models/office-desk-phone",
+    "triangles": 13476
+  },
+  "office-desk.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/office-desk/v2/lod0.glb",
+    "originalHash": "38f07e25dd2203823b25746d7761b0155c87a0049637beda513d11e023fda1ef",
+    "sha256": "e9372b2a0c6140e6dcd2088c8320f66f3997757b35ee4ec3d3b3d4821d7dff1c",
+    "source": "https://tevy.dev/models/office-desk",
+    "triangles": 9722
+  },
+  "office-laser-printer.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/office-laser-printer/v1/lod0.glb",
+    "originalHash": "3571ecf86570a0e4dc5effc1213ebe4f9765135309a096ea8ebc85c8d50ff5a0",
+    "sha256": "e264e38853b1dfb9990e03db09beff5c5cc62a044f0404f7cca03712c97a360b",
+    "source": "https://tevy.dev/models/office-laser-printer",
+    "triangles": 4754
+  },
+  "office-tower.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/office-tower/v2/lod0.glb",
+    "originalHash": "d097adfb71480ac1d730a8eb02afe7368643e6453c056004b7aaa29ec723a33e",
+    "sha256": "42efa8ca00c98c38a07ac6b8102b13b2e25c0ba6448848bfb655413bde041f38",
+    "source": "https://tevy.dev/models/office-tower",
+    "triangles": 55936
+  },
+  "reception-desk.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/reception-desk/v2/lod0.glb",
+    "originalHash": "6acac0516475b7ce5dc1b87f28fe62ea7e999b65978946c427663493ccb9abaa",
+    "sha256": "f5573376662401f4baa88947a57ced66fc02d350460903a20c8134c1e445123c",
+    "source": "https://tevy.dev/models/reception-desk",
+    "triangles": 32932
+  },
+  "specimen-jar-shelf.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/specimen-jar-shelf/v1/lod0.glb",
+    "originalHash": "5eb3f4dab2e5fd745cefda99aff0636a646fc8d026e219d996c28536a6d0c1f4",
+    "sha256": "05f8f758c4e62b21e9df8435489dd2ddfa1fe1842838645a083c85ee64a4c155",
+    "source": "https://tevy.dev/models/specimen-jar-shelf",
+    "triangles": 27718
+  },
+  "stainless-wall-hand-sink.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/stainless-wall-hand-sink/v1/lod0.glb",
+    "originalHash": "1ba3c56d869aee8b234b1df460ae6a440a116b5a50ec42901738f45752f7dde2",
+    "sha256": "e1688d7b6c3f461475116585e6e6fde37725e54d4cfccaed72ebb320f35d8ec2",
+    "source": "https://tevy.dev/models/stainless-wall-hand-sink",
+    "triangles": 1388
+  },
+  "test-tube-rack.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/test-tube-rack/v1/lod0.glb",
+    "originalHash": "b24643073b63b48c57212c5db7a6342f1657c8af1a343ee8211205a63ff00867",
+    "sha256": "45c463dabcfe2a676f53658410ec999bcac1b0048c43d826fcb13affbaa9fdd6",
+    "source": "https://tevy.dev/models/test-tube-rack",
+    "triangles": 4624
+  },
+  "torn-hospital-privacy-screen.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/torn-hospital-privacy-screen/v1/lod0.glb",
+    "originalHash": "065ab2aa1f136e5adeec7928c6606340aaa6b644a0ab72198221fe5ac80ba929",
+    "sha256": "ae766d1c963db5d0e4c12a8f59e21691d4399c0ed8a13a063603e3149fd2fd95",
+    "source": "https://tevy.dev/models/torn-hospital-privacy-screen",
+    "triangles": 9108
+  },
+  "wall-clock.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wall-clock/v1/lod0.glb",
+    "originalHash": "1e1bde1896d42d1653f8912726db7030cc4b11f12edd68d01e5ecba56ed26cfa",
+    "sha256": "fd3457b2c0f2104e99f59a05e51713f2393924f6407728bfa00055f69262d469",
+    "source": "https://tevy.dev/models/wall-clock",
+    "triangles": 3106
+  },
+  "wrecked-ambulance.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/wrecked-ambulance/v1/lod0.glb",
+    "originalHash": "af239fca28badac639cf37e426b5b8a1b22c0f44a03dae1176f8f4e9259eb3a6",
+    "sha256": "917e924ac7ccec29a91434ef3161f1681c80c958827f47febb1606fabfe337c1",
+    "source": "https://tevy.dev/models/wrecked-ambulance",
+    "triangles": 35962
+  }
+}

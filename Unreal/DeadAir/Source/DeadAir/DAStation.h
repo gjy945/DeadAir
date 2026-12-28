@@ -15,6 +15,7 @@
 #include "StageRoute.h"
 #include "HotelRoute.h"
 #include "TideRoute.h"
+#include "WardRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -121,6 +122,8 @@ public:
     void Footstep(bool Running,bool Landing=false);
     bool Driving() const;
     UPROPERTY() TObjectPtr<ADAHighway> Motorway;
+    const TCHAR* WardPrompt(const AActor* Focus) const;
+    static DAWard::Device WardDevice(const AActor* Target);
     static DATide::Device TideDevice(const AActor* Target);
     static DAHotel::Device HotelDevice(const AActor* Target);
     static DAStage::Device StageDevice(const AActor* Target);
@@ -143,6 +146,7 @@ private:
     bool CheckStage(bool Transfer);
     bool CheckHotel(bool Transfer);
     bool CheckTide(bool Transfer);
+    bool CheckWard(bool Transfer);
     void CheckTransfer();
 #endif
     friend class ADAHighway;
@@ -153,6 +157,18 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartWard();
+    void UseWard(AActor* Target);
+    void PoseWard(bool Mechanisms);
+    void TickWard(float Dt);
+    void ResetWard();
+    bool WardObstructed(int Index) const;
+    AActor* Clinic(FName Tag) const {return WardParts.FindRef(Tag).Get();}
+    TMap<FName,TWeakObjectPtr<AActor>> WardParts;
+    TMap<FName,FVector> WardOrigin;
+    DAWard::Route Ward;
+    bool InWard=false;
+    double NextScrape=2.,NextTone=1.;
     void StartTide();
     void UseTide(AActor* Target);
     void TickTide(float Dt);

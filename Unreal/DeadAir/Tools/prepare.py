@@ -15,6 +15,7 @@ import farm
 import motion
 import footlight
 import hotel
+import ward
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -56,7 +57,7 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models", members=None, pivot="base", clean=None):
-    base = project/"Scans" if target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide") else public
+    base = project/"Scans" if target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide","ward") else public
     path = base / group / (name + ".glb")
     if group=="models":
         url = "https://polyhaven.com/a/" + name
@@ -80,7 +81,7 @@ def mesh(key, name, group="models", target_set="models", members=None, pivot="ba
         # A standalone wheel can inherit the entire boiler room transform.
         # Bake the parent before centering; exporting it would move the handle
         # and its collision several metres away from the valve stem in UE.
-        if target_set=="tide":
+        if target_set in ("tide","ward"):
             # The cot back, left wheel and oar carry animated pivots. Join
             # their evaluated rest pose once, without the first part's node
             # transform being applied a second time when exporting.
@@ -138,6 +139,10 @@ for file in [*path_maps.values(),"cloud.hdr"]:
     assert mud[file]["license"]=="CC0-1.0" and mud[file]["sha256"]==digest(public/"field"/file)
 manifest["surfaces"]["Track"]=dict(source=mud["grass_path_2.jpg"]["source"],maps=path_maps,
     directory="../field",hashes={f:mud[f]["sha256"] for f in path_maps.values()},tint=[.67,.67,.54])
+poly_surface("Linoleum","old_linoleum_flooring_01",[.56,.69,.68])
+poly_surface("Chalk","painted_plaster_wall",[.77,.82,.76])
+poly_surface("WainscotTile","long_white_tiles",[.27,.57,.56])
+poly_surface("Acoustic","ceiling_interior",[.66,.72,.7])
 poly_surface("SaltOak","old_planks_02",[.64,.64,.57])
 poly_surface("Tread","stair_planks",[.32,.49,.52])
 poly_surface("Brine","peeling_painted_wall",[.42,.67,.77])
@@ -265,6 +270,7 @@ for key,name in (
         ("Mooring","ship-anchor"),
 ):
     mesh(key,name,"Tide","tide")
+ward.transfer(mesh)
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -279,7 +285,9 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
                   "Wind":"field/air","Runoff":"field/water","Dirt":"field/grit","Pages":"field/page",
                   "Sluice":"field/splash","PassengerCry":"field/cry6","PassengerClose":"field/growl6",
                   "Ovation":"field/claps","Lament":"field/ghost","Call":"field/cry8","Drape":"field/swish",
-                  "Wings":"field/wing","Rasp":"field/cry5","Elevator":"field/chime","Discard":"field/tile"}.items():
+                  "Wings":"field/wing","Rasp":"field/cry5","Elevator":"field/chime","Discard":"field/tile",
+                  "CallBell":"field/beat","ClumpCry":"field/cry4","ClumpThroat":"field/growl4",
+                  "ClumpPalm":"field/slime","ClumpHit":"field/smack"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
     subprocess.run([os.getenv("FFMPEG","ffmpeg"), "-loglevel","error","-y","-i",str(source),
@@ -290,7 +298,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69,9,10,94,74,5,54):
+for number in (0,1,35,3,69,9,10,94,74,5,54,109):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits

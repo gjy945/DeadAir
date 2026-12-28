@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import re
+from benchmark import Benchmark, CAMERAS
 
 project = Path(__file__).resolve().parents[1]
 uproject = project/"DeadAir.uproject"
@@ -14,6 +15,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument("--engine",default=os.environ.get("UE_ROOT"),help="UE installation containing Engine/")
 parser.add_argument("--regenerate",action="store_true",help="Back up generated maps and imports, then rebuild from Transfer")
 parser.add_argument("--stills",action="store_true",help="Render title and playable chapters from actual game cameras")
+parser.add_argument("--benchmark",action="store_true",help="Highest-quality native chapter samples and a fresh CSV; use --only to select views")
 parser.add_argument("--frames",type=int,default=0,help="Measure up to 3600 steady game frames per selected capture")
 parser.add_argument("--highest",action="store_true",help="Measure with maximum scalability and native resolution")
 parser.add_argument("--width",type=int,default=1600)
@@ -28,6 +30,11 @@ parser.add_argument("--transfer",action="store_true",help="Exercise map changes 
 parser.add_argument("--jobs",type=int,default=3,help="Max local C++ compile actions")
 parser.add_argument("--render-import",action="store_true",help="Enable GPU during asset import")
 args=parser.parse_args()
+if args.benchmark:
+    args.highest=True
+    args.frames=args.frames or 300
+    if not (args.only or args.stills or args.encounters or args.looks):
+        args.only=list(CAMERAS)
 if not 0<=args.frames<=3600 or min(args.width,args.height)<1:
     parser.error("Provide 0 to 3600 sample frames and positive viewport dimensions.")
 if not args.engine:
@@ -49,7 +56,7 @@ def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
 run(build,"DeadAirEditor",target,"Development","-Project="+str(uproject),"-WaitMutex",
     "-MaxParallelActions="+str(max(args.jobs,1)))
-maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","L054","ReviewBath","ReviewCave","ReviewNight")
+maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","ReviewBath","ReviewCave","ReviewNight")
 if args.regenerate:
     backups=project/"Saved/ImportBackups"
     backups.mkdir(parents=True,exist_ok=True)
@@ -97,15 +104,18 @@ if args.check or args.transfer:
 if args.stills or args.encounters or args.looks or args.only:
     shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver"),("L094","Green"),("L094","Pianola"),("L094","Belfry"),("L094","Dusk"),("L094","Fair"),("L094","Throne"),
            ("L074","Stalls"),("L074","Aisle"),("L074","Bow"),("L074","Flies"),("L074","Understage"),("L074","Landing"),("L005","Foyer"),("L005","Guest"),("L005","Suite"),("L005","Beverly"),("L005","Lift"),("L005","Linen"),("L005","Furnace"),("L005","Stairwell"),
-           ("L054","Descent"),("L054","Seaward"),("L054","Hoist"),("L054","Trestle"),("L054","Bilge"),("L054","Infirmary")] if args.stills or args.only else []
+           ("L054","Descent"),("L054","Seaward"),("L054","Hoist"),("L054","Trestle"),("L054","Bilge"),("L054","Infirmary"),
+           ("L109","Admit"),("L109","Infusion"),("L109","NightShift"),("L109","Lightbox"),("L109","Dispensary"),
+           ("L109","RedLine"),("L109","Ramp"),("L109","MotorCourt"),("L109","BusStop")] if args.stills or args.only else []
     if args.encounters or args.only:
-        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below")))
+        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach")))
     if args.looks or args.only:
         shots.extend((("ReviewBath","Bath"),("ReviewCave","Cave"),("ReviewNight","Night")))
     if args.only:
         unknown=set(args.only)-{name for code,name in shots}
         if unknown: parser.error("Unknown shot label: "+str(unknown))
         shots=[s for s in shots if s[1] in args.only]
+    bench=Benchmark(project/"Saved") if args.benchmark else None
     for code,label in shots:
         log=project/"Saved/Logs"/("Still-"+label+".log")
         log.unlink(missing_ok=True)
@@ -122,6 +132,7 @@ if args.stills or args.encounters or args.looks or args.only:
             sys.exit("Missing frame timing for "+label)
         if f'Tracing Screenshot "{label}" taken' not in capture:
             sys.exit("Missing viewport capture for "+label)
+        if bench: bench.add(code,label,capture,args.width,args.height,args.frames)
 if args.package:
     run(uat,"BuildCookRun","-project="+str(uproject),"-platform="+target,"-clientconfig=Development",
         "-nop4","-build","-cook","-stage","-pak","-archive","-archivedirectory="+str(project/"Saved/Builds"))
