@@ -100,7 +100,7 @@ def finish_surface(name,make,base,normal,mask,packed,dirt):
     shade=wire(tone,n("LinearInterpolate",-730,-710,const_a=.81 if dry else .62,const_b=1.045),"Alpha")
     color=wire(base,n("Multiply",-190,-210),"A")
     wire(shade,color,"B")
-    if name in ("Paper","Masonry","Poured"):
+    if name in ("Paper","Brocade","Masonry","Poured"):
         # Capillary staining follows the actual floor and feathers out over
         # 35-80 cm. The same world-space mask crosses the panel boundaries.
         height=wire(n("WorldPosition",-1840,-985),n("ComponentMask",-1630,-995,r=False,g=False,b=True,a=False))
@@ -131,7 +131,7 @@ def finish_surface(name,make,base,normal,mask,packed,dirt):
     if packed:
         if name!="Tile":output(mask,P.MP_AMBIENT_OCCLUSION,"R")
         output(mask,P.MP_METALLIC,"B")
-    output(n("Constant",-168,870,r=.105 if name=="Felt" else .21 if dry else .41),P.MP_SPECULAR)
+    output(n("Constant",-168,870,r=.105 if name in ("Felt","Pile") else .21 if dry else .41),P.MP_SPECULAR)
 
 
 def grade_source(inst,kind):
@@ -144,6 +144,10 @@ def grade_source(inst,kind):
     tex.set_editor_property("adjust_saturation",.48 if kind=="Inspection" else .72 if not creature else .67)
     tex.set_editor_property("adjust_brightness",.84 if not creature else (.94 if kind=="Wire" else .69))
     L.save_loaded_asset(tex)
+    if kind in ("Imago","ForeL","ForeR","HindL","HindR"):
+        E.set_material_instance_scalar_parameter_value(inst,"MetallicFactor",.015)
+        E.set_material_instance_scalar_parameter_value(inst,"RoughnessFactor",.88)
+        E.set_material_instance_vector_parameter_value(inst,"EmissiveFactor",u.LinearColor(0,0,0,1))
     if kind=="Velvet":
         E.set_material_instance_vector_parameter_value(inst,"BaseColorFactor",u.LinearColor(.37,.043,.039,1))
     if kind in ("Understudy","Spectator"):

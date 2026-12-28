@@ -96,11 +96,20 @@ import hills
 assert hills.height(16,-11)==0 and hills.height(27,11)==0 and hills.height(46,0)==2.4
 assert hills.path(7.5,0)==1 and hills.path(27,7)==1 and hills.path(30,13)==0
 assert max(abs(hills.height(x*.25,0)-hills.height(x*.25+.25,0)) for x in range(184))<.08
-assert set(files["optics"])=={"Reel","Cine","CageLight"}
+assert set(files["optics"])=={"Reel","Cine","CageLight","Pendant"}
 stage=files["stage"]
 assert set(stage)=={"Rigging","Velvet","Chair","Cordon","Wainscot","Runner","Cornice"}
 assert stage["Rigging"]["triangles"]==32584 and stage["Chair"]["triangles"]==816
-for key,record in {**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+hotel=files["hotel"]
+assert set(hotel)=={"CornicedBay","Coffer","Inlay","Flute","Marble","Taper","Passkey","Tulip","Crimson",
+                    "NightLamp","Linen","Medallion","Tiles","GuestFrame","GuestLeaf","LiftHall","CarL","CarR","Porter"}
+assert {a["originalPath"].split("/")[-1] for a in hotel.values()}==set(json.loads((project/"Scans/Hotel/sources.json").read_text()))
+assert hotel["Tiles"]["triangles"]==18136 and hotel["Porter"]["triangles"]==12728
+assert hotel["GuestFrame"]["triangles"]==948 and hotel["LiftHall"]["triangles"]==2018
+assert hotel["GuestLeaf"]["triangles"]==622 and hotel["GuestLeaf"]["pivot"]==[-.45,.025,0]
+assert hotel["CarL"]["pivot"]==hotel["CarR"]["pivot"]==[-1.2,.02,0]
+assert hotel["CarL"]["members"]!=hotel["CarR"]["members"]
+for key,record in {**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     original=(source if key in farm or key in town else project/"Scans")/record["originalPath"]
     cert=json.loads((original.parent/"sources.json").read_text())[original.name]
     assert record["source"]==cert["source"] and cert["license"]=="CC0-1.0"
@@ -218,6 +227,23 @@ assert not members.intersection({"License Plate","InteriorSteeringEmblem"})
 assert motor["Steering"]["pivot"]==[0,-.944,.65] and motor["Wiper"]["pivot"]==[.651,-1.427,.88]
 assert set(files["cast"])=={"Wire","Keeper","Hound","Passenger","Understudy","Spectator"}
 rights=json.loads((source/"cast/credits.txt").read_text(encoding="utf8"))
+wings=files["moth"]
+assert set(wings)=={"Imago","ForeL","ForeR","HindL","HindR"}
+assert len({member for piece in wings.values() for member in piece["members"]})==sum(len(piece["members"]) for piece in wings.values())
+moth_hash=hashlib.sha256((source/"cast/moth.glb").read_bytes()).hexdigest()
+for name,piece in wings.items():
+    cert=rights["moth"]
+    assert piece["license"]==cert["license"]=="CC BY 4.0" and piece["author"]==cert["author"]
+    assert piece["source"]==cert["page"] and piece["original"]==cert["sha256"]==moth_hash
+    assert piece["pivot"]==[.126,.21588,.54096]
+    raw=(folder/piece["file"]).read_bytes()
+    doc=json.loads(raw[20:20+struct.unpack_from("<I",raw,12)[0]])
+    assert len(doc["meshes"])==1 and doc["images"]
+    faces=0
+    for part in doc["meshes"][0]["primitives"]:
+        assert {"TEXCOORD_0","NORMAL","POSITION"}<=part["attributes"].keys()
+        faces+=doc["accessors"][part["indices"]]["count"]//3
+    assert faces==piece["triangles"]==(62521 if name=="Imago" else 3456)
 for name,asset in files["cast"].items():
     cert=rights[asset["key"]]
     mesh=source/"cast"/(asset["key"]+".glb")
@@ -245,7 +271,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-5.2)<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -305,7 +331,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

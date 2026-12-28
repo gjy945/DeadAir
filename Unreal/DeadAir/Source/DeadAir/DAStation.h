@@ -13,6 +13,7 @@
 #include "HarvestRoute.h"
 #include "TownRoute.h"
 #include "StageRoute.h"
+#include "HotelRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -23,6 +24,7 @@ class UCameraComponent;
 class UAudioComponent;
 class USpotLightComponent;
 class UPointLightComponent;
+class ULocalFogVolumeComponent;
 class USoundBase;
 class USoundAttenuation;
 class ULightComponent;
@@ -118,6 +120,7 @@ public:
     void Footstep(bool Running,bool Landing=false);
     bool Driving() const;
     UPROPERTY() TObjectPtr<ADAHighway> Motorway;
+    static DAHotel::Device HotelDevice(const AActor* Target);
     static DAStage::Device StageDevice(const AActor* Target);
     static DATown::Device TownDevice(const AActor* Target);
     bool AtFollowSpot() const;
@@ -136,6 +139,7 @@ private:
     bool CheckFarm(bool Transfer);
     bool CheckTown(bool Transfer);
     bool CheckStage(bool Transfer);
+    bool CheckHotel(bool Transfer);
     void CheckTransfer();
 #endif
     friend class ADAHighway;
@@ -146,6 +150,22 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartHotel();
+    void TickHotel(float Dt);
+    void UseHotel(AActor* Target);
+    void PoseHotel();
+    void FlyHotel(double Dt);
+    void ResetHotel();
+    void FailHotel(bool Steam);
+    bool InsideCar(int Car) const;
+    AActor* Inn(FName Name) const {return HotelPieces.FindRef(Name).Get();}
+    TMap<FName,TWeakObjectPtr<AActor>> HotelPieces;
+    UPROPERTY() TArray<TObjectPtr<ULocalFogVolumeComponent>> Plumes;
+    DAHotel::State Hotel;
+    DAHotel::Nest Brood;
+    FTownPatrol Matron;
+    bool InHotel=false;
+    double NextFlutter=0.,NextSteam=0.,NextChirp=0.,Heat=0.,LostPath=0.;
     void StartStage();
     void TickStage(float Dt);
     void PoseStage();

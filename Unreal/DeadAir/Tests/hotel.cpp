@@ -1,0 +1,84 @@
+#include "../Source/DeadAir/HotelRoute.h"
+#include <cassert>
+#include <cstdio>
+int main() {
+    using namespace DAHotel;
+    using D=Device;using R=Result;
+    int Count=0;
+    for(int Hz:{5,30,60,144}) for(int Guest:{0,1,2}) for(int Express:{0,1})
+    for(int Car:{0,1}) for(bool Beam:{false,true}) {
+        State S;
+        S.Guest=Guest;S.Express=Express;
+        const double Dt=1./Hz;
+        auto Run=[&](int Seconds,bool Target=false) {
+            for(int I=0;I<Seconds*Hz;++I)S.Tick(Dt,true,Target);
+        };
+        assert(S.Use(D::Receiver)==R::None && S.Use(D::CaseA)==R::NeedSlip);
+        assert(S.Use(D::Table)==R::NeedCase && S.Use(D::PanelR,true)==R::UseKey);
+        assert(S.Use(D::Ledger)==R::Slip && S.Use(D::Service)==R::Lie && S.Called);
+        assert(S.Use(D(int(D::CaseA)+(Guest+1)%3))==R::WrongRoom && !S.Delivered);
+        assert(S.Use(D(int(D::CaseA)+Guest))==R::Delivered);
+        assert(S.Checked==Guest && S.Latch>0.);
+        if (!Beam) assert(S.Use(D::SideLamp)==R::Light);
+        Run(6,Beam);
+        assert(S.Latch==0. && S.Use(D::Table)==R::Moth);
+        assert(S.Use(D::Piano)==R::Blackout);
+        Run(4,Beam);
+        assert(S.WingAway() && S.Use(D::Table)==R::Key);
+        const D Panel=Car?D::PanelR:D::PanelL;
+        Run(1);
+        assert(S.Door(1-Express)==1. && S.Door(Express)==0.);
+        Run(2);
+        assert(S.Use(Panel)==R::StandClear);
+        assert(S.Use(Panel,true)==(Car==Express?R::Ride:R::FalseStop));
+        S.Tick(.18);
+        assert(S.Door(Car)>0. && S.Door(Car)<1. && S.Door(1-Car)==1.);
+        S.Tick(.18,false);
+        assert(S.Phase==Lift::Waiting && S.Door(Car)==1. && S.Z()==0.);
+        S.Use(Panel,true);
+        assert(S.Use(Panel,true)==R::None && S.Use(Car?D::PanelL:D::PanelR,true)==R::None);
+        assert(S.Car==Car && S.Phase==Lift::Closing);
+        for(int I=0;I<7*Hz;++I) {
+            const double Last=S.Z();
+            S.Tick(Dt);
+            assert(S.Z()<=Last && Last-S.Z()<147.*Dt);
+            if(S.Z()<0)assert(S.Door(Car)==0);
+            if(S.Back>0)assert(S.Down() && S.Door(Car)==0.);
+            assert(S.Use(Panel,true)==R::None);
+        }
+        assert(S.Back==1. && S.Z()==(Car==Express?-620.:-300.));
+        assert(S.Use(D::Fan)==R::Steam && S.Alarm>0 && !S.Fan);
+        assert(S.Use(D::Bait)==R::Lure && S.Lure>0.);
+        State Trouble=S;
+        Trouble.Tick(15.);
+        assert(Trouble.Lure==0. && Trouble.Alarm==0. && Trouble.PipeOn());
+        assert(Trouble.Hot(-333.) && !Trouble.Hot(333.));
+        assert(S.Use(D::Bypass)==R::Divert && S.Hot(333.) && !S.Hot(-333.));
+        Run(7);
+        assert(S.CanSpin() && S.Use(D::Fan)==R::Draught && !S.PipeOn());
+        assert(S.Use(D::Receiver)==R::None);
+        Run(2);
+        assert(S.Use(D::Receiver)==R::End && S.Finished && S.Use(D::Receiver)==R::None);
+        Nest M;
+        assert(!M.Notice(false,true,true,true,false,true,1.));
+        assert(!M.Notice(true,false,true,true,false,false,4.));
+        assert(!M.Notice(true,true,false,false,true,false,3.));
+        assert(M.Notice(true,true,false,true,true,false,11.));
+        M.Tick(Dt,true,false,false,false,false);
+        for(int I=0;I<2*Hz;++I) M.Tick(Dt,false,false,false,false,false);
+        assert(M.Mode==Flight::Hunt);
+        M.Tick(Dt,false,false,false,true,false);
+        for(int I=0;I<4*Hz;++I) M.Tick(Dt,false,false,false,true,false);
+        assert(M.Mode==Flight::Search);
+        for(int I=0;I<Hz;++I) M.Tick(Dt,false,false,false,true,false);
+        assert(M.Mode==Flight::Return);
+        M.Tick(Dt,false,false,false,false,true);
+        assert(M.Mode==Flight::Watch);
+        M.Tick(Dt,true,true,false,false,false);
+        assert(M.Mode==Flight::Feeding);
+        M.Tick(Dt,true,true,true,false,false);
+        assert(M.Hunting());
+        ++Count;
+    }
+    std::printf("Hotel: %d luggage, moth, lift interlock, chute, pressure and escape sequences passed.\n",Count);
+}

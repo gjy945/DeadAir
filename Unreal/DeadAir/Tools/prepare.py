@@ -14,6 +14,7 @@ import suburb
 import farm
 import motion
 import footlight
+import hotel
 from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
@@ -55,7 +56,7 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models", members=None, pivot="base", clean=None):
-    base = project/"Scans" if target_set in ("garage","power","highway","suburb","pasture","stage") else public
+    base = project/"Scans" if target_set in ("garage","power","highway","suburb","pasture","stage","hotel") else public
     path = base / group / (name + ".glb")
     if group=="models":
         url = "https://polyhaven.com/a/" + name
@@ -105,6 +106,8 @@ def mesh(key, name, group="models", target_set="models", members=None, pivot="ba
                                     triangles=len(ob.data.loop_triangles), meters=list(ob.dimensions))
 
 
+material("Brocade","Wallpaper10",[.45,.16,.136])
+material("Pile","Carpet015",[.87,.71,.61])
 material("Paper", "Wallpaper6", [.92, .74, .38])
 material("Felt", "Carpet016", [.55, .46, .33])
 material("Ceiling", "OfficeCeiling001", [.91, .79, .50])
@@ -230,6 +233,7 @@ mesh("Rigging","concert-stage","Stage","stage",rig,clean=footlight.overhead)
 for key,name in (("Velvet","linen-curtains-closed"),("Chair","restaurant-chair"),("Cordon","brass-rope-barrier"),
                  ("Wainscot","hotel-corridor-wall"),("Runner","hotel-corridor-floor"),("Cornice","hotel-corridor-ceiling")):
     mesh(key,name,"Stage","stage")
+hotel.transfer(project,public,out,mesh,manifest)
 manifest["cast"]=prepare_cast(public,out)
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
@@ -243,7 +247,8 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
                   "DeckTape":"field/record","Tilt":"field/mech","Puddle":"splash_01","Buzz":"field/hum",
                   "Wind":"field/air","Runoff":"field/water","Dirt":"field/grit","Pages":"field/page",
                   "Sluice":"field/splash","PassengerCry":"field/cry6","PassengerClose":"field/growl6",
-                  "Ovation":"field/claps","Lament":"field/ghost","Call":"field/cry8","Drape":"field/swish"}.items():
+                  "Ovation":"field/claps","Lament":"field/ghost","Call":"field/cry8","Drape":"field/swish",
+                  "Wings":"field/wing","Rasp":"field/cry5","Elevator":"field/chime","Discard":"field/tile"}.items():
     source = public / "audio" / (name + ".ogg")
     path = out / (key + ".wav")
     subprocess.run([os.getenv("FFMPEG","ffmpeg"), "-loglevel","error","-y","-i",str(source),
@@ -254,7 +259,7 @@ for key, name in {"Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69,9,10,94,74):
+for number in (0,1,35,3,69,9,10,94,74,5):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits

@@ -177,9 +177,12 @@ void ADADesk::CheckTransfer() {
     } else if (Agent && InStage) {
         Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
         Valid&=CheckStage(true);
+    } else if (Agent && InHotel) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckHotel(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InStage) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InHotel) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -984,9 +987,11 @@ bool ADADesk::CheckStage(bool Transfer) {
     Area=Floor(Low);
     Require(!CanReach(World,Prop(TEXT("ShowLight")),Agent,Area),TEXT("separate service passage"));
     Operate(TEXT("ShowLanding"));
-    Require(Stage.Finished && Screen==Page::End,TEXT("hotel landing"));
+    Require(Stage.Finished && Screen==Page::Play,TEXT("hotel landing"));
     return Valid;
 }
+
+#include "HotelCheck.inl"
 
 void ADADesk::CheckStation() {
     UWorld* World=GetWorld();
@@ -1008,6 +1013,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InHotel) {
+        const bool Valid=CheckHotel(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L005 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }

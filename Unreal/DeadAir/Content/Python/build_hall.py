@@ -19,6 +19,7 @@ import neighborhood
 import harvest_map
 import town_map
 import stage_map
+import hotel_map
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -105,12 +106,12 @@ def material(name, obj):
         connect(node(u.MaterialExpressionConstant3Vector,-355,0,
                      constant=u.LinearColor(8.8,7.6,5.1,1)),prop.MP_EMISSIVE_COLOR)
     else:
-        paper=name=="Paper"
+        paper=name in ("Paper","Brocade")
         if paper:
             uv=node(u.MaterialExpressionTextureCoordinate,-1260,100,u_tiling=2.,v_tiling=2.8)
         if name=="Felt":
             uv=node(u.MaterialExpressionTextureCoordinate,-1260,100,u_tiling=1.41,v_tiling=1.41)
-        if "arm" in obj["maps"]:
+        if "arm" in obj["maps"] or name in ("Brocade","Pile"):
             # Preserve the physical repeat length on beams and walls of different sizes.
             coord=node(u.MaterialExpressionTextureCoordinate,-1650,-220)
             repeat=node(u.MaterialExpressionVectorParameter,-1690,80,
@@ -124,7 +125,7 @@ def material(name, obj):
         tint=node(u.MaterialExpressionConstant3Vector,-800,365,
                   constant=u.LinearColor(*obj["tint"],1))
         mul=node(u.MaterialExpressionMultiply,-415,0)
-        if paper:
+        if name=="Paper":
             # Keep the woven floral pattern faint and narrow, with aged yellow paper underneath.
             under=node(u.MaterialExpressionConstant3Vector,-790,-330,constant=u.LinearColor(.41,.37,.32,1))
             blend=node(u.MaterialExpressionLinearInterpolate,-575,-125,const_alpha=.20)
@@ -160,7 +161,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -176,10 +177,10 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
 instances={}
 def box(key,pos,size,tag=None,yaw=0,pitch=0):
     mat=mats[key]
-    if key in ("StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble"):
+    if key in ("Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble"):
         w,d,h=size
         a,b=(w,d) if h<=min(w,d) else (max(w,d),h)
-        repeat={"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210}[key]
+        repeat={"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210}[key]
         label=f"MI_{key}_{round(a)}_{round(b)}"
         if label not in instances:
             folder="/Game/Imported/Surfaces"
@@ -528,6 +529,20 @@ for key,model in stage.items():
 surfaces.motorway_materials([stage["Chair"]])
 maps["L074"]=lambda: stage_map.assemble(spawn,body,box,{**models,**kit,**houses,**home,**plant,**extras,**field,**town,**stage},
         bay_light,editor.get_editor_world(),glass_walk)
+hotel={k:load(transfer/v["file"],"/Game/Imported/Hotel/"+k,u.StaticMesh)
+       for group in ("hotel","moth") for k,v in manifest[group].items()}
+for key,model in hotel.items():
+    if key in ("GuestFrame","GuestLeaf","Porter"):
+        u.DAMapAuthor.use_surface_collision(model)
+    elif key not in manifest["moth"] and meshes.get_simple_collision_count(model)==0:
+        if meshes.add_simple_collisions(model,u.ScriptCollisionShapeType.BOX)<0:
+            raise RuntimeError("Missing hotel collision for "+key)
+    for slot in model.get_editor_property("static_materials"):
+        surfaces.grade_source(slot.get_editor_property("material_interface"),key)
+    library.save_loaded_asset(model,False)
+maps["L005"]=lambda: hotel_map.assemble(spawn,body,box,
+    {**models,**kit,**houses,**home,**plant,**extras,**field,**town,**stage,**hotel,"Cables":garage["Cables"]},
+    bay_light,glass_walk,spill,cube)
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():

@@ -1,0 +1,130 @@
+{
+  "bank-lobby-arched-window-wall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bank-lobby-arched-window-wall/v1/lod0.glb",
+    "originalHash": "0eea414332ba08a5ab8c3c923f33a1120040be62d2a123a8e5e7d4cd6f5a2faa",
+    "sha256": "b6f857365df10499ac2d8b952778a9f0e231e777884be06f5a706d26b157401b",
+    "source": "https://tevy.dev/models/bank-lobby-arched-window-wall",
+    "triangles": 8544
+  },
+  "bank-lobby-coffered-ceiling.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bank-lobby-coffered-ceiling/v1/lod0.glb",
+    "originalHash": "5cba4f6669443a7d27628379a2e685af66ff722f88e63b7bde5abea65c576fb0",
+    "sha256": "ab6f69b3d5891e972ae2e95561c8442efb5b282a73d9893e71c1c6a1595ee5dc",
+    "source": "https://tevy.dev/models/bank-lobby-coffered-ceiling",
+    "triangles": 11976
+  },
+  "bank-lobby-floor-tile.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bank-lobby-floor-tile/v1/lod0.glb",
+    "originalHash": "b17911f70912e9ba409412dbe3654afbced55a35e1972be1354fc2305dc13121",
+    "sha256": "70505774ba249d5ffe5a60fcc8bce2aa65d9ff292c39e06b38a9ec590e4d29ef",
+    "source": "https://tevy.dev/models/bank-lobby-floor-tile",
+    "triangles": 12
+  },
+  "bank-lobby-fluted-column.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bank-lobby-fluted-column/v1/lod0.glb",
+    "originalHash": "15e938c8d28b85a2da2004da5d74da6f703920d808ba1d28bf4c83e54cb15a28",
+    "sha256": "b52d1de09acda0fef09086d9cf8ae77a9a4d820e3d29beb0b26b0a4654c6536b",
+    "source": "https://tevy.dev/models/bank-lobby-fluted-column",
+    "triangles": 8696
+  },
+  "bank-lobby-marble-wall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bank-lobby-marble-wall/v1/lod0.glb",
+    "originalHash": "be5cbc0b1246714c4238c16df78a0b9d24759026f6cf295a3eb9700690ac5516",
+    "sha256": "c5f2adeea584282ad61ad00c70c98c7416bb7970b39834a00e9fec41eaa42ce0",
+    "source": "https://tevy.dev/models/bank-lobby-marble-wall",
+    "triangles": 5244
+  },
+  "brass-candelabra.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/brass-candelabra/v1/lod0.glb",
+    "originalHash": "5374cf7580a692d7b957eab11b1b5ed137d907a8d01c2d5daded8a9de292c081",
+    "sha256": "acbf81ef3096441b4e9f1fcd77e8d341cf473f8a48ac9e9be939346893403fb3",
+    "source": "https://tevy.dev/models/brass-candelabra",
+    "triangles": 2320
+  },
+  "brass-door-key-on-ring.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/brass-door-key-on-ring/v1/lod0.glb",
+    "originalHash": "51a0a13f9b48fac0fd43b6a754ec80aca60916f15d07367d8ee31285179c6f17",
+    "sha256": "f79f39a32062a623d94c4a750ca91f19bd97eebb68d6be35cc94bb520389345a",
+    "source": "https://tevy.dev/models/brass-door-key-on-ring",
+    "triangles": 3064
+  },
+  "brass-wall-sconce.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/brass-wall-sconce/v1/lod0.glb",
+    "originalHash": "426f615c5861ce7cf8e9c505d7aec7e064a6649770b34afa62dab5a6fd8e8c3e",
+    "sha256": "8a8d09b064895a2ceb98045a37a5c4aaaa641123d18d004d6c4710efdbc62406",
+    "source": "https://tevy.dev/models/brass-wall-sconce",
+    "triangles": 816
+  },
+  "crimson-runner-rug.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/crimson-runner-rug/v1/lod0.glb",
+    "originalHash": "dd9965e8960c71be29e7fd7c01f842b00e1bbfc7d9b1e584e1fe350798cfc5ff",
+    "sha256": "223f97685cbf321dcda6b1b83998aeb8aced6c04f1eef1a1dc57bec845020d95",
+    "source": "https://tevy.dev/models/crimson-runner-rug",
+    "triangles": 1304
+  },
+  "hotel-corridor-door-wall.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hotel-corridor-door-wall/v1/lod0.glb",
+    "originalHash": "e5eefe64f0828cfc2e0a29d7149cc266a7a7b12b771f40da9baaa26eff5e6c27",
+    "sha256": "c67e2e425d11ff5c59c49005d8fac6d5d3456f37b1a3eb57893c75271e2909fc",
+    "source": "https://tevy.dev/models/hotel-corridor-door-wall",
+    "triangles": 1604
+  },
+  "hotel-corridor-lift-lobby.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hotel-corridor-lift-lobby/v1/lod0.glb",
+    "originalHash": "201552adebe43eb6ec2ac9baf70fffe02eb5520548f1bb5440e946a9dbbfa8d5",
+    "sha256": "fd332b774979ba3ae8887d853fbcd25a93e3e217642aeee0c3d0f4fbd025af0e",
+    "source": "https://tevy.dev/models/hotel-corridor-lift-lobby",
+    "triangles": 2382
+  },
+  "hotel-corridor-wall-lamp.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/hotel-corridor-wall-lamp/v1/lod0.glb",
+    "originalHash": "7dbf6b819ca8a4dd02352879f75d3041df8dba29ad59697b213ab9da4e42e5b2",
+    "sha256": "2fd0b70ae91cf9e36902e41b1babf05365f217f4e2d9113b474c7435f188e39f",
+    "source": "https://tevy.dev/models/hotel-corridor-wall-lamp",
+    "triangles": 520
+  },
+  "laundry-basket.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/laundry-basket/v2/lod0.glb",
+    "originalHash": "2dbce6a811febee994f65fcf9f752fead01d11b0bdff880cc6fa7d880bfae8be",
+    "sha256": "7ed148286947a5affbe8f395083d7b239bdfd4da70e19ceb21b17c3870886749",
+    "source": "https://tevy.dev/models/laundry-basket",
+    "triangles": 14112
+  },
+  "mahjong-tile-set.glb": {
+    "license": "CC0-1.0",
+    "original": "https://grab3d.com/dl/mahjong-tile-set/mahjong-tile-set.glb",
+    "originalHash": "e3996783d7ea7300ebdc03c186e5bf172cbbb1fc8986065a2f6543be64ae07bb",
+    "sha256": "e3996783d7ea7300ebdc03c186e5bf172cbbb1fc8986065a2f6543be64ae07bb",
+    "source": "https://grab3d.com/models/toys/mahjong-tile-set/",
+    "triangles": 18136
+  },
+  "reception-desk.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/reception-desk/v2/lod0.glb",
+    "originalHash": "6acac0516475b7ce5dc1b87f28fe62ea7e999b65978946c427663493ccb9abaa",
+    "sha256": "f5573376662401f4baa88947a57ced66fc02d350460903a20c8134c1e445123c",
+    "source": "https://tevy.dev/models/reception-desk",
+    "triangles": 32932
+  },
+  "round-brass-mirror.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/round-brass-mirror/v1/lod0.glb",
+    "originalHash": "17bf65af6fdb0958079ae117cfba3356a4fdc1b6a59ed0324ea78019296d200d",
+    "sha256": "311d7d80dba91ae30c51abfd41a39a6700091c25cc10c6845fe9a09e6b921d00",
+    "source": "https://tevy.dev/models/round-brass-mirror",
+    "triangles": 764
+  }
+}

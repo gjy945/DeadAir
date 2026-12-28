@@ -229,7 +229,7 @@ void ADADesk::StageCue(DAStage::Event Event,FVector At) {
         BaySound(TEXT("Lift"),At);
         Say(TEXT("台板下沉了。底下有电话铃声。"));
         UGameplayStatics::PlaySoundAtLocation(this,Bell,{4751,0,-97},1.f,1.f,0.f,Machinery);break;
-    case SE::Finish: Show(Page::End);break;
+    case SE::Finish: TravelTo(TEXT("/Game/Generated/L005"));break;
     default:break;
     }
 }

@@ -329,12 +329,13 @@ void ADADesk::BeginPlay() {
     InFarm=Map==TEXT("L010");
     InTown=Map==TEXT("L094");
     InStage=Map==TEXT("L074");
+    InHotel=Map==TEXT("L005");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -342,6 +343,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InHotel) {Show(Page::Play);StartHotel();return;}
     if (InStage) {Show(Page::Play);StartStage();return;}
     if (InTown) {Show(Page::Play);StartTown();return;}
     if (InFarm) {Show(Page::Play);StartFarm();return;}
@@ -517,6 +519,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InHotel) {UseHotel(Target);return;}
     if (InStage) {UseStage(Target);return;}
     if (InTown) {UseTown(Target);return;}
     if (InFarm) {UseFarm(Target);return;}
@@ -594,6 +597,7 @@ void ADADesk::PlayerTick(float Dt) {
             } else if (InFarm) TravelTo(TEXT("/Game/Generated/L010"));
             else if (InTown) ResumeTown();
             else if (InStage) ResetShow();
+            else if (InHotel) ResetHotel();
             else UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
         }
         return;
@@ -601,6 +605,7 @@ void ADADesk::PlayerTick(float Dt) {
 #if WITH_EDITOR
     if (Portrait) { Feedback.Reset();return; }
 #endif
+    if (InHotel) {TickHotel(Dt);return;}
     if (InStage) {TickStage(Dt);return;}
     if (InTown) {TickTown(Dt);return;}
     if (InFarm) {TickFarm(Dt);return;}
@@ -623,6 +628,7 @@ void ADADesk::PlayerTick(float Dt) {
 }
 
 bool ADADesk::Hunted() const {
+    if (InHotel) return Brood.Hunting();
     if (InTown) return Doll.Chase || Guard.Chase;
     if (InFarm) return Burrow.Mode==DAHarvest::Threat::Following || Burrow.Mode==DAHarvest::Threat::Strike;
     if (InPark) return Traffic.ContainsByPredicate([](const FDeckVehicle& V) {return V.Motion.Active();});
@@ -647,6 +653,10 @@ void ADAOperator::Landed(const FHitResult& Hit) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (InHotel && Agent && !Caught() && Hotel.Down() && (Running || Landing) && Agent->GetActorLocation().X>6360) {
+        Hotel.Alarm=FMath::Max(Hotel.Alarm,Landing?2.3:1.2);
+        return;
+    }
     if (!Agent || !Hunter || Caught()) return;
     if (InStage) {
         if (Stage.Heard(Running,false,Landing))
@@ -896,7 +906,7 @@ void ADAScope::DrawHUD() {
             Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
             Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
         } else {
-            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 74   /   试播结束"):
+            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 5   /   试播结束"):
                 P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
             Label(Heading,Left,.162f*H,25,Paper,true);
         }
@@ -923,6 +933,7 @@ void ADAScope::DrawHUD() {
         else if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
             ADADesk::ParkDevice(Focus)!=DAPark::Device::None || ADADesk::PowerDevice(Focus)!=DAPower::Device::None ||
             ADADesk::FarmDevice(Focus)!=DAHarvest::Device::None ||
+            ADADesk::HotelDevice(Focus)!=DAHotel::Device::None ||
             ADADesk::StageDevice(Focus)!=DAStage::Device::None ||
             ADADesk::TownDevice(Focus)!=DATown::Device::None || P->TakingPicture() ||
             P->IsStreetDoor(Focus) || ADADesk::StreetDevice(Focus)!=DASuburb::Device::None ||
