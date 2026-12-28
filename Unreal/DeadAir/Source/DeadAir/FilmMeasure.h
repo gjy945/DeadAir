@@ -43,7 +43,7 @@ struct FFilmMeasure {
         }();
         return Frames;
     }
-    static bool Finished(const FString& Label,int32 Width,int32 Height,double CameraY) {
+    static bool Finished(const FString& Label,int32 Width,int32 Height,double Along) {
         const int32 Frames=Count();
         if (!Frames) return true;
         static double Previous=0;
@@ -54,7 +54,8 @@ struct FFilmMeasure {
         if (Previous>0) {
             const double Interval=(Now-Previous)*1000.;
             Intervals.Add(Interval);
-            if (Label==TEXT("CityRide")) Sections[CameraY<2400.?0:CameraY<6950.?1:2].Add(Interval);
+            if (Label==TEXT("CityRide")) Sections[Along<2400.?0:Along<6950.?1:2].Add(Interval);
+            if (Label==TEXT("CartRun")) Sections[Along<3020.?0:Along<4920.?1:2].Add(Interval);
             // RenderTimer exposes 32-bit cycle counts excluding idle time.
             auto Sample=[](TArray<double>& Values,uint32 Cycles) {
                 if (Cycles) Values.Add(FPlatformTime::ToMilliseconds(Cycles));
@@ -87,9 +88,9 @@ struct FFilmMeasure {
             const auto* Value=IConsoleManager::Get().FindConsoleVariable(Name);
             return Value ? Value->GetInt() : -1;
         };
-        if (Label==TEXT("CityRide")) for(int32 I=0;I<3;++I) {
+        if (Label==TEXT("CityRide") || Label==TEXT("CartRun")) for(int32 I=0;I<3;++I) {
             Sections[I].Sort();
-            UE_LOG(LogTemp,Display,TEXT("CitySpan %d n=%d p95=%.2f"),I,Sections[I].Num(),Quantile(Sections[I],.95));
+            UE_LOG(LogTemp,Display,TEXT("%sSpan %d n=%d p95=%.2f"),Label==TEXT("CityRide")?TEXT("City"):TEXT("Cart"),I,Sections[I].Num(),Quantile(Sections[I],.95));
         }
         UE_LOG(LogTemp,Display,TEXT("FilmMeasure %s %dx%d n=%d fps=%.2f median=%.2f p95=%.2f p99=%.2f gpuP95=%.2f textureMiB=%.2f low1=%.2f streamingMiB=%.2f poolMiB=%.2f poolOverMiB=%.2f integrated=%d LumenCapable=%d GI=%d reflection=%d fog=%d shadow=%d resolution=%d gameP95=%.2f renderP95=%.2f rhiP95=%.2f"),
             *Label,Width,Height,Frames,Frames*1000./Sum,Quantile(Intervals,.5),Quantile(Intervals,.95),Quantile(Intervals,.99),

@@ -350,12 +350,13 @@ void ADADesk::BeginPlay() {
     InWard=Map==TEXT("L109");
     InCity=Map==TEXT("L011");
     InDrain=Map==TEXT("L034");
+    InUtility=Map==TEXT("L002");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -363,6 +364,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InUtility) {Show(Page::Play);StartUtility();return;}
     if (InDrain) {Show(Page::Play);StartDrain();return;}
     if (InCity) {Show(Page::Play);StartCity();return;}
     if (InWard) {Show(Page::Play);StartWard();return;}
@@ -543,6 +545,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InUtility) {UseUtility(Target);return;}
     if (InDrain) {UseDrain(Target);return;}
     if (InCity) {UseCity(Target);return;}
     if (InWard) {UseWard(Target);return;}
@@ -629,6 +632,7 @@ void ADADesk::PlayerTick(float Dt) {
             else if (InTide) ResetTide();
             else if (InWard) ResetWard();
             else if (InCity) ResetCity();
+            else if (InUtility) ResetUtility();
             else if (InDrain) ResetDrain();
             else UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
         }
@@ -637,8 +641,13 @@ void ADADesk::PlayerTick(float Dt) {
 #if WITH_EDITOR
     if (Portrait) {
         if (RideSampleStep>0.f) {
-            if (City.BesideLight() && !City.Requested) Press(Binding(TEXT("Use")));
-            TickCity(RideSampleStep);
+            if (InUtility) {
+                TickUtility(RideSampleStep);
+                FollowTrolley();
+            } else {
+                if (City.BesideLight() && !City.Requested) Press(Binding(TEXT("Use")));
+                TickCity(RideSampleStep);
+            }
             RideSampleStep=0.f;
             ++RideSamples;
         }
@@ -646,6 +655,7 @@ void ADADesk::PlayerTick(float Dt) {
         return;
     }
 #endif
+    if (InUtility) {TickUtility(Dt);return;}
     if (InDrain) {TickDrain(Dt);return;}
     if (InCity) {TickCity(Dt);return;}
     if (InWard) {TickWard(Dt);return;}
@@ -673,6 +683,7 @@ void ADADesk::PlayerTick(float Dt) {
 }
 
 bool ADADesk::Hunted() const {
+    if (InUtility && SecondSmile && SecondSmile->Pursuing()) return true;
     if (InDrain && Drain.Teeth.Warning()) return true;
     if (InHotel) return Brood.Hunting();
     if (InTown) return Doll.Chase || Guard.Chase;
@@ -701,6 +712,12 @@ void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if (InHotel && Agent && !Caught() && Hotel.Down() && (Running || Landing) && Agent->GetActorLocation().X>6360) {
         Hotel.Alarm=FMath::Max(Hotel.Alarm,Landing?2.3:1.2);
+        return;
+    }
+    if (InUtility && Agent && !Caught()) {
+        const FVector Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        if (Running || Landing) for (auto* Smile:{Hunter.Get(),SecondSmile.Get()})
+            if (Smile) Smile->Hear(Feet,Landing?1870.f:1310.f);
         return;
     }
     if (InDrain && Agent && !Caught()) {
@@ -966,7 +983,10 @@ void ADAScope::DrawHUD() {
         } else if (!Requested) {
             if (Stable<48 && FAssetCompilingManager::Get().GetNumRemainingAssets()>0) Stable=0;
             else if (++Stable>=48) {
-                const bool Done=FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY,P->PlayerCameraManager->GetCameraLocation().Y);
+                const FVector Camera=P->PlayerCameraManager->GetCameraLocation();
+                const bool Cart=Still==TEXT("CartRun");
+                const bool Done=FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY,Cart?Camera.X:Camera.Y);
+                if (Cart) P->QueueCartSample(FFilmMeasure::Count(),Done);
                 if (Still==TEXT("CityRide")) P->QueueRideSample(FFilmMeasure::Count(),Done);
                 if (Done && (Still==TEXT("Below") || Still==TEXT("Sounding") || Still==TEXT("Guide") || Still==TEXT("Cistern")))
                     CheckHoundFrame(P,Still,Canvas->SizeX,Canvas->SizeY);
@@ -1006,7 +1026,7 @@ void ADAScope::DrawHUD() {
             Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
             Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
         } else {
-            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 34   /   试播结束"):
+            const TCHAR* Heading=P->Screen==Page::End?TEXT("Level 2   /   试播结束"):
                 P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
             Label(Heading,Left,.162f*H,25,Paper,true);
         }
@@ -1030,6 +1050,8 @@ void ADAScope::DrawHUD() {
         AActor* Focus=P->Driving()?nullptr:Operator->Aim();
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (const TCHAR* UtilityVerb=P->UtilityPrompt(Focus))
+            DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+UtilityVerb,Paper,W*.5f-45*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* DrainVerb=P->DrainPrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+DrainVerb,Paper,W*.5f-45*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* CityVerb=P->CityPrompt(Focus))

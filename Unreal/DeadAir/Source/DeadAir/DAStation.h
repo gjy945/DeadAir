@@ -18,6 +18,7 @@
 #include "WardRoute.h"
 #include "CityRoute.h"
 #include "CulvertRoute.h"
+#include "UtilityRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -134,7 +135,9 @@ public:
     bool RidingBus() const {return InCity && City.Inside();}
 #if WITH_EDITOR
     void QueueRideSample(int32 Count,bool Done);
+    void QueueCartSample(int32 Count,bool Done);
 #endif
+    const TCHAR* UtilityPrompt(const AActor* Focus) const;
     const TCHAR* DrainPrompt(const AActor* Focus) const;
     const TCHAR* CityPrompt(const AActor* Focus) const;
     const TCHAR* WardPrompt(const AActor* Focus) const;
@@ -163,7 +166,10 @@ private:
     bool CheckTide(bool Transfer);
     bool CheckWard(bool Transfer);
     bool CheckCity(bool Transfer);
+    bool CheckUtility(bool Transfer);
     bool CheckDrain(bool Transfer);
+    void FollowTrolley();
+    TWeakObjectPtr<AActor> Dolly;
     float RideSampleStep=0.f;
     int32 RideSamples=0;
     void CheckTransfer();
@@ -176,6 +182,20 @@ private:
     void Ring(FName Tag);
     void TickBay(float Dt);
     void TravelTo(const TCHAR* Path);
+    void StartUtility();
+    void PoseUtility();
+    void TickUtility(float Dt);
+    void ResetUtility();
+    void UseUtility(AActor* Target);
+    DAUtility::Key UtilityAction(const AActor* Target) const;
+    AActor* PlantPiece(FName Id) const {return UtilityParts.FindRef(Id).Get();}
+    TMap<FName,TWeakObjectPtr<AActor>> UtilityParts;
+    struct FMovingPart {TWeakObjectPtr<AActor> Actor; FTransform Rest;};
+    TArray<FMovingPart> Trolley,Span,Barrier,Carrier,OfficePanel[2];
+    UPROPERTY() TObjectPtr<ADAPursuer> SecondSmile;
+    DAUtility::Route Utility;
+    double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
+    bool InUtility=false,WarnedStare=false;
     void StartDrain();
     void TickDrain(float Dt);
     void ResetDrain();

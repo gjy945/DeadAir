@@ -1,0 +1,94 @@
+{
+  "cash-cart.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/cash-cart/v1/lod0.glb",
+    "originalHash": "5de08dc43e2ab8f22f3c8863526f2248be6df55859c17edaa9b8e03fa886d7a0",
+    "sha256": "ec6f8d2accdb954df17cecc835cb4df208036dc88a48da60543551e07bd4daac",
+    "source": "https://tevy.dev/models/cash-cart",
+    "triangles": 5264
+  },
+  "chalkwall-arm.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "f1a60edecc22e1f6d0937ce4b65203e54a4b5d9abc720e5587d834a474ec6fe8",
+    "source": "https://polyhaven.com/a/concrete_wall_006",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_006/concrete_wall_006_arm_2k.jpg"
+  },
+  "chalkwall-n.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "22bd9c17a6dfe3441f671cba1b40e2329767c79b6472004d1633aeac368d5210",
+    "source": "https://polyhaven.com/a/concrete_wall_006",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_006/concrete_wall_006_nor_gl_2k.jpg"
+  },
+  "chalkwall.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "daee26f5b5dae37e3fb2947c64f4045fd4e6d3b89884eb0d878ba6414746e8e8",
+    "source": "https://polyhaven.com/a/concrete_wall_006",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_006/concrete_wall_006_diff_2k.jpg"
+  },
+  "flaking-arm.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "500189e41e84d017937608171370b18e862d2c6d808c2b98963b8e23642b1cd4",
+    "source": "https://polyhaven.com/a/rusty_metal_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_02/rusty_metal_02_arm_2k.jpg"
+  },
+  "flaking-n.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "a7aa9c3e4b6859c723c8e9dc5b96d7ed6eed863271358a91641c727555da75ce",
+    "source": "https://polyhaven.com/a/rusty_metal_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_02/rusty_metal_02_nor_gl_2k.jpg"
+  },
+  "flaking.jpg": {
+    "license": "CC0-1.0",
+    "sha256": "4c887dd400ed8a5964377c65e20654262307d6888443eae85feb80cc6e72287a",
+    "source": "https://polyhaven.com/a/rusty_metal_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_02/rusty_metal_02_diff_2k.jpg"
+  },
+  "forklift.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/forklift/v1/lod0.glb",
+    "originalHash": "065b8ee36b15927fe25f38647d517b5ae53f36ac71fded7c999df588d60e465e",
+    "sha256": "910de34d320397653a91de9b5f9905a09782684d69fcbb80717c7a1fa672007c",
+    "source": "https://tevy.dev/models/forklift",
+    "triangles": 35888
+  },
+  "gas-tanks.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/gas-tanks/v2/lod0.glb",
+    "originalHash": "8e19faf5b217b5af97ab532ca2bc4a0d7c662953625ad59127d2d13903706184",
+    "sha256": "6df2b37fddfabe2c70da728c59e2b243e2e7dcda939b4190d74c44fd32ce482a",
+    "source": "https://tevy.dev/models/gas-tanks",
+    "triangles": 32022
+  },
+  "refinery-unit.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/refinery-unit/v2/lod0.glb",
+    "originalHash": "13e87cdacbc520af7ae6a3645af1279649724e3cc22b59f609036e461c129bae",
+    "sha256": "6ac5bd20b7758eb304afae8838ffde2585dc46bf40ab84a71e3477400b7f813a",
+    "source": "https://tevy.dev/models/refinery-unit",
+    "triangles": 45664
+  },
+  "scaffolding-boarded-lift.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/scaffolding-boarded-lift/v1/lod0.glb",
+    "originalHash": "57b6ebf66ba05d04830064067bbf9a505012753fb419b830ec45f60552b4d56e",
+    "sha256": "e55dd86510ff773069c71dffd36b25f9481df1835624ccae13d05645b249871b",
+    "source": "https://tevy.dev/models/scaffolding-boarded-lift",
+    "triangles": 3020
+  },
+  "scaffolding-ground-bay.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/scaffolding-ground-bay/v1/lod0.glb",
+    "originalHash": "fd5cddb20fa880330a48005ea256df1b8b88b0bcf1497ca7b541e4e98e0a6e8f",
+    "sha256": "f271ae8b33f319fad4d517775fb1b36e685632ec6bf9cf909b35c80614ce8595",
+    "source": "https://tevy.dev/models/scaffolding-ground-bay",
+    "triangles": 3368
+  },
+  "steam-stack.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/steam-stack/v1/lod0.glb",
+    "originalHash": "ca65e2e1814fb8005f5d42d9cbd2ba9534f8c6d54d8c318816ac75d1ec494153",
+    "sha256": "87cdbaf082fcbc5eab1c35bb488c78fa5f62db83ab73e1603c958e8f36de5384",
+    "source": "https://tevy.dev/models/steam-stack",
+    "triangles": 2544
+  }
+}

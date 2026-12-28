@@ -1,4 +1,4 @@
-"""Collect native-resolution fixed views and the moving shuttle benchmark."""
+"""Collect native-resolution fixed views and moving benchmark routes."""
 from datetime import datetime
 from pathlib import Path
 import csv
@@ -8,7 +8,7 @@ import tempfile
 
 # One view per playable map. Exclude the three look-development test scenes.
 CAMERAS = ("Hall", "Warehouse", "Deck", "Gallery", "Drive", "Verge", "Mill",
-           "Dusk", "Stalls", "Foyer", "Below", "NightShift", "RoadIsland", "LowArch")
+           "Dusk", "Stalls", "Foyer", "Below", "NightShift", "RoadIsland", "LowArch", "GantryView")
 
 
 def sample(code, label, log, width, height, frames):
@@ -34,13 +34,15 @@ def sample(code, label, log, width, height, frames):
         result[key+"Ms"]="" if value<0 else value
     stages=("departureP95Ms","towersP95Ms","terminalP95Ms")
     result.update(dict.fromkeys(stages,""))
-    if label=="CityRide":
-        spans=re.findall(r"CitySpan (\d+) n=(\d+) p95=([.\d]+)",log)
-        travel=re.findall(r"CityRide steps=(\d+) travel=([.\d]+) (\w+)",log)
-        if (code!="L011" or frames<32 or travel!=[(str(frames),"9070.0","PASS")] or
+    routes={"CityRide":("L011","CitySpan","9070.0"),"CartRun":("L002","CartSpan","4790.0")}
+    if label in routes:
+        level,tag,distance=routes[label]
+        spans=re.findall(tag+r" (\d+) n=(\d+) p95=([.\d]+)",log)
+        travel=re.findall(label+r" steps=(\d+) travel=([.\d]+) (\w+)",log)
+        if (code!=level or frames<32 or travel!=[(str(frames),distance,"PASS")] or
             [item[0] for item in spans]!=["0","1","2"] or sum(int(item[1]) for item in spans)!=frames or
             any(int(n)<1 or float(p)<=0 for _,n,p in spans)):
-            raise ValueError("Incomplete moving shuttle benchmark")
+            raise ValueError("Incomplete moving benchmark "+label)
         for key,(_,_,p95) in zip(stages,spans):
             result[key]=float(p95)
     # This is an allocator diagnostic, never a dedicated VRAM measurement.

@@ -56,10 +56,10 @@ def pelage(s,mesh):
     s.L.save_loaded_asset(mesh,False)
 
 
-def condensate(s):
+def condensate(s,leak=False):
     # Fractured edges, soft depth intersection and two speeds of photographed
     # dirt as density on the rising vapour. Does not touch the camera grade.
-    m,n=s.graph("M_Blowdown")
+    m,n=s.graph("M_OilMist" if leak else "M_Blowdown")
     m.set_editor_property("blend_mode",u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("two_sided",True)
@@ -72,12 +72,12 @@ def condensate(s):
     rim=s.wire(shape,n("Multiply",-1190,-120,const_b=-4.1),"A")
     taper=s.wire(s.wire(rim,n("Add",-960,-120,const_b=1.),"A"),n("Saturate",-720,-120))
     veil=s.wire(taper,n("Multiply",-480,-120),"A")
-    s.wire(n("DepthFade",-830,-365,fade_distance_default=24.,opacity_default=.62),veil,"B")
+    s.wire(n("DepthFade",-830,-365,fade_distance_default=52. if leak else 24.,opacity_default=.28 if leak else .62),veil,"B")
     for i in (0,1):
-        coord=n("TextureCoordinate",-1790,150+380*i,u_tiling=1.47+i*1.52,v_tiling=1.03+i*1.21)
-        flow=s.wire(coord,n("Panner",-1480,180+380*i,speed_x=.46-i*.28,speed_y=.36+i*.24))
+        coord=n("TextureCoordinate",-1790,150+380*i,u_tiling=.52+i*.4 if leak else 1.47+i*1.52,v_tiling=.39+i*.4 if leak else 1.03+i*1.21)
+        flow=s.wire(coord,n("Panner",-1480,180+380*i,speed_x=.06-i*.09 if leak else .46-i*.28,speed_y=.12+i*.08 if leak else .36+i*.24))
         field=s.wire(flow,n("TextureSample",-1160,160+380*i,texture=dirt,sampler_type=dirt_type),"UVs")
-        fog=s.wire(field,n("LinearInterpolate",-693,160+i*370,const_a=-.27,const_b=1.85),"Alpha","G")
+        fog=s.wire(field,n("LinearInterpolate",-693,160+i*370,const_a=.09 if leak else -.27,const_b=1.27 if leak else 1.85),"Alpha","G")
         veil=s.wire(veil,n("Multiply",-270+i*185,80+i*260),"A")
         s.wire(s.wire(fog,n("Saturate",-443,220+i*435)),veil,"B")
     s.output(s.wire(veil,n("Saturate",92,112)),s.P.MP_OPACITY)

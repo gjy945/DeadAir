@@ -522,3 +522,10 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - Tevy 的 [直段](https://tevy.dev/models/brick-sewer-tunnel-straight)、[转角](https://tevy.dev/models/brick-sewer-tunnel-corner)、[岔口](https://tevy.dev/models/brick-sewer-tunnel-t-junction)、[格栅端](https://tevy.dev/models/brick-sewer-tunnel-dead-end)、[管口](https://tevy.dev/models/brick-sewer-tunnel-pipe-outlet)、[梯井](https://tevy.dev/models/brick-sewer-tunnel-ladder-shaft) 均为 CC0 1.0。拆掉源水面，直段另做一版压低的砖拱。
 - 同为 Tevy CC0 1.0 的[扳手](https://tevy.dev/models/combination-wrench)、[沙袋](https://tevy.dev/models/sandbag-wall-straight)、[伸缩梯](https://tevy.dev/models/extension-ladder)、[小碎石堆](https://tevy.dev/models/rubble-heap-small)、[中碎石堆](https://tevy.dev/models/rubble-heap-medium)和[锅炉间](https://tevy.dev/models/boiler-room)。从锅炉房分离阀轮和炉体。
 - 复用动画镇的[垂苔](public/garden/sources.json)和[苔石](public/island/sources.json)，两件均为 CC0 1.0。沿漏水的井壁布置，保留原件贴图。
+
+## UE5 · Level 2 废弃公共带
+
+[中文档案](https://backrooms-wiki-cn.wikidot.com/level-2)与[英文档案](https://backrooms-wiki.wikidot.com/level-2)描述了停电后的管廊、检修车、笑魇和通往办公室的门。作品署名见[层级考据](docs/层级考据.md#层级与社区讨论)，设定改编依 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。[笑魇档案](https://backrooms-wiki.wikidot.com/entity-3)提供了灯光、目光和声音的行为参考。检修车掩护、配重桥和工作灯诱敌为《失频》的关卡设计。笑魇网格复用 [Tzapfron 的角色](https://sketchfab.com/3d-models/7986a34f78284cd1bab0be8a65a28f04)，CC BY 4.0，按本作比例和骨架动作重新绑定。音乐和音效沿用项目的已授权本地录音。
+
+- [原件清单和校验值](Unreal/DeadAir/Scans/Utility/sources.json)记录了下载地址、解码后的模型和纹理。Tevy 模型均为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，使用最高细节版本。分离[炼油装置](https://tevy.dev/models/refinery-unit)和[储气罐](https://tevy.dev/models/gas-tanks)的换热器、泵列、输送管架、风冷器和分离塔。沿用[叉车](https://tevy.dev/models/forklift)、[排汽管](https://tevy.dev/models/steam-stack)、[带板脚手架](https://tevy.dev/models/scaffolding-boarded-lift)、[落地支架](https://tevy.dev/models/scaffolding-ground-bay)、[带盖推车](https://tevy.dev/models/cash-cart)。
+- 墙面和钢构使用 Poly Haven 的 [Concrete Wall 006](https://polyhaven.com/a/concrete_wall_006) 与 [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02)，CC0 1.0。两套均保留 2K 原始颜色、法线与 ARM 贴图。移动检修车使用同一来源的[工业货车](https://polyhaven.com/a/industrial_storage_cart)，加装挡板和制动杆。

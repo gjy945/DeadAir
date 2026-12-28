@@ -1,0 +1,2 @@
+﻿level,camera,adapter,width,height,integrated,frames,fps,low1,medianMs,p95Ms,p99Ms,gpuP95Ms,textureMiB,streamingMiB,poolMiB,poolOverMiB,gameP95Ms,renderP95Ms,rhiP95Ms,departureP95Ms,towersP95Ms,terminalP95Ms,vulkanAllocatorPeakMB
+L002,CartRun,AMD Radeon Graphics (RADV RENOIR),1600,900,1,96,4.52,2.98,222.28,234.02,335.7,228.62,1652.35,166.07,3000.0,0.0,4.73,8.73,206.86,235.35,234.03,223.22,2169.38

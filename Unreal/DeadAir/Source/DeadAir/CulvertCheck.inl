@@ -223,6 +223,6 @@ bool ADADesk::CheckDrain(bool Transfer) {
     Check(Drain.Bypass==1. && Sewer(TEXT("DrainJet2_2"))->IsHidden(),TEXT("vent shut"));
     Walk({400,7260,-12},{400,8870,0},false,true,TEXT("steam race"));
     Touch(TEXT("DrainExit"));
-    Check(Drain.Finished && Screen==Page::End,TEXT("exit ladder"));
+    Check(Drain.Finished && Screen==Page::Play,TEXT("exit ladder"));
     return Valid;
 }

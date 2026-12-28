@@ -50,4 +50,11 @@ for bad in (ride.replace("n=20","n=19"),ride.replace("PASS","FAIL"),ride.replace
     try: sample("L011","CityRide",bad,*args)
     except ValueError: continue
     raise AssertionError("Incomplete trip accepted")
+cart=ride.replace("CityRide","CartRun").replace("CitySpan","CartSpan").replace("9070.0","4790.0")
+assert sample("L002","CartRun",cart,*args)["terminalP95Ms"]==16.51
+for bad in (cart.replace("n=23","n=0"),cart.replace("PASS","FAIL"),cart.replace("4790.0","9070.0"),
+            cart.replace("CartSpan 1","CitySpan 1"),cart.replace("steps=64","steps=62")):
+    try: sample("L002","CartRun",bad,*args)
+    except ValueError: continue
+    raise AssertionError("Incomplete inspection trolley trip accepted")
 print("Benchmark reader and rejected capture cases passed.")

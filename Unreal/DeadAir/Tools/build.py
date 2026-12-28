@@ -37,8 +37,9 @@ if args.benchmark:
         args.only=list(CAMERAS)
 if not 0<=args.frames<=3600 or min(args.width,args.height)<1:
     parser.error("Provide 0 to 3600 sample frames and positive viewport dimensions.")
-if args.only and "CityRide" in args.only and (not args.benchmark or args.frames<32):
-    parser.error("CityRide needs --benchmark and at least 32 frames")
+moving={"CityRide":"L011","CartRun":"L002"}
+if args.only and moving.keys() & set(args.only) and (not args.benchmark or args.frames<32):
+    parser.error("Moving captures need --benchmark and at least 32 frames")
 if not args.engine:
     parser.error("Set UE_ROOT or --engine to the extracted Unreal installation.")
 engine=Path(args.engine).expanduser().resolve()/"Engine"
@@ -58,7 +59,7 @@ def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
 run(build,"DeadAirEditor",target,"Development","-Project="+str(uproject),"-WaitMutex",
     "-MaxParallelActions="+str(max(args.jobs,1)))
-maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","ReviewBath","ReviewCave","ReviewNight")
+maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","ReviewBath","ReviewCave","ReviewNight")
 if args.regenerate:
     backups=project/"Saved/ImportBackups"
     backups.mkdir(parents=True,exist_ok=True)
@@ -112,14 +113,15 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L011","Aboard"),("L011","Timetable"),("L011","RoadIsland"),("L011","Interchange"),
            ("L011","Shuttle"),("L011","StopRequest"),("L011","TankFarm"),("L011","Runoff"),("L011","BelowGrade"),
            ("L034","DayHole"),("L034","Drift"),("L034","LowArch"),("L034","Bypass"),("L034","SluiceWheel"),
-           ("L034","Blowdown"),("L034","HotWell")] if args.stills or args.only else []
+           ("L034","Blowdown"),("L034","HotWell"),("L002","OilHouse"),("L002","ReturnDial"),("L002","Runaway"),
+           ("L002","GantryView"),("L002","Deadweight"),("L002","WireTurn"),("L002","OfficeGlass"),
+           ("L002","ReceiverRoom")] if args.stills or args.only else []
     if args.encounters or args.only:
-        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern")))
+        shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern"),("L002","LampChase"),("L002","PipeSmile")))
     if args.looks or args.only:
         shots.extend((("ReviewBath","Bath"),("ReviewCave","Cave"),("ReviewNight","Night")))
     if args.only:
-        if "CityRide" in args.only:
-            shots.append(("L011","CityRide"))
+        shots.extend((code,label) for label,code in moving.items() if label in args.only)
         unknown=set(args.only)-{name for code,name in shots}
         if unknown: parser.error("Unknown shot label: "+str(unknown))
         shots=[s for s in shots if s[1] in args.only]

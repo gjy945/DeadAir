@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "HuntRoute.h"
 #include "WardRoute.h"
+#include "UtilityRoute.h"
 #include "DAPursuer.generated.h"
 
 class UPoseableMeshComponent;
@@ -19,6 +20,8 @@ struct FPrey {
     bool Dark=false;
     FVector Look=FVector::ZeroVector;
     bool Lamp=false;
+    double TravelSpeed=0.;
+    FVector Relay=FVector::ZeroVector;
 };
 
 UCLASS()
@@ -28,6 +31,8 @@ public:
     ADAPursuer();
     bool Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre=false,bool Stair=false,int32 Dispatch=-1);
     bool StartCulvert(APawn* Player);
+    bool StartUtility(APawn* Player,bool RelayHall);
+    bool HoldingGaze() const {return Regard.Quiet>0.;}
     bool StartGuide(APawn* Player,FVector At);
     void GuideTo(FVector At,float Dt,bool Waiting,bool Sniffing);
     void Reconsider() {bDirty=true;}
@@ -71,7 +76,10 @@ private:
     float CollisionRadius=0;
     bool LoadCast(APawn* Player);
     bool StartCircuit(APawn* Player,int32 Dispatch);
-    bool GuideOnly=false,bCulvert=false;
+    bool GuideOnly=false,bCulvert=false,bUtility=false,bGallery=false;
+    DAUtility::Regard Regard;
+    FVector LastFeet=FVector::ZeroVector;
+    bool FaceOrDistract(float Dt,const FPrey& Visitor,bool& Seen);
     bool bClump=false;
     float Roused=0;
     DAWard::Snatch Reach;

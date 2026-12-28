@@ -161,7 +161,7 @@ void ADADesk::UseDrain(AActor* Target) {
         BaySound(TEXT("Tilt"),At); Say(TEXT("回汽阀关了。等白汽散开。"),3.1f);
         if (Hunter) Hunter->Hear(At,1980.f);
         break;
-    case PipeAction::Ladder:Show(Page::End);break;
+    case PipeAction::Ladder:TravelTo(TEXT("/Game/Generated/L002"));break;
     default:break;
     }
     PoseDrain();
