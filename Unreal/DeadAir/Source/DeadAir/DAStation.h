@@ -21,6 +21,7 @@
 #include "UtilityRoute.h"
 #include "OfficeRoute.h"
 #include "AirportRoute.h"
+#include "DesertRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -141,6 +142,7 @@ public:
     void QueueCartSample(int32 Count,bool Done);
 #endif
     bool InTerminal() const {return InAirport;}
+    const TCHAR* DesertPrompt(const AActor* Focus) const;
     const TCHAR* AirportPrompt(const AActor* Focus) const;
     const TCHAR* OfficePrompt(const AActor* Focus) const;
     const TCHAR* UtilityPrompt(const AActor* Focus) const;
@@ -173,6 +175,7 @@ private:
     bool CheckWard(bool Transfer);
     bool CheckCity(bool Transfer);
     bool CheckAirport(bool Transfer);
+    bool CheckDesert(bool Transfer);
     bool CheckOffice(bool Transfer);
     bool CheckUtility(bool Transfer);
     bool CheckDrain(bool Transfer);
@@ -204,6 +207,37 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartDesert();
+    void ResetDesert();
+    void TickDesert(float Dt);
+    void PoseDesert();
+    void UseDesert(AActor* Target);
+    void DesertNotice(DAErg::Reply Result,FVector Where);
+    DAErg::Use DesertAction(const AActor* Focus) const;
+    DAErg::Point DesertPosition() const;
+    AActor* Landmark(FName Tag) const {return ErgParts.FindRef(Tag).Actor.Get();}
+    TMap<FName,FMovingPart> ErgParts;
+    TMap<FName,DAErg::Use> ErgInputs;
+    TWeakObjectPtr<class UStaticMeshComponent> SandBed;
+    DAErg::Survey Erg;
+    bool InDesert=false;
+    UPROPERTY() TObjectPtr<UAudioComponent> DesertWind;
+    int32 FootOnSand=0;
+    double NextGust=0.,NextShadow=0.,LastDusk=-1.,SprayUntil=-1.;
+    bool Shaded=false;
+    struct FSpirit {
+        TWeakObjectPtr<USkeletalMeshComponent> Body;
+        FVector Home=FVector::ZeroVector,Feet=FVector::ZeroVector,Last=FVector::ZeroVector;
+        TArray<FVector> Trail;
+        double Rise=0.,Angle=0.,Stride=0.,Foot=0.,Search=0.,NextPath=0.,NextCry=0.;
+        bool Pursuit=false,Seen=false,Wet=false;
+    };
+    TArray<FSpirit> Spirits;
+    bool DuneHeight(FVector& Position) const;
+    bool SandEdge(FVector From,FVector To) const;
+    bool TraceWadi(FVector From,FVector To,TArray<FVector>& Waypoints) const;
+    void MoveSpirits(double Dt);
+    void PoseSpirit(FSpirit& Spirit);
     void StartAirport();
     void PoseAirport();
     void TickAirport(float Dt);

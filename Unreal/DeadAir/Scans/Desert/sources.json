@@ -1,0 +1,74 @@
+{
+  "agave-rosette.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/agave-rosette/v1/lod0.glb",
+    "originalHash": "c02cf94e5539eadc946f43b2d0d2bbb14abf122769c757fe58092a22d8150c04",
+    "sha256": "eedede9065a1ce8e7f4d667dc86b8bbe9b123190124f4c20498ff35e80828dda",
+    "source": "https://tevy.dev/models/agave-rosette",
+    "triangles": 3200
+  },
+  "canister-camp-stove.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/canister-camp-stove/v1/lod0.glb",
+    "originalHash": "204e8b95299f6fafa05d42b889f207a1f22b229eba9c512a0c06299eb6ad10d1",
+    "sha256": "aa45883435e27b3f3ed7bd41a27e58285573464aa37e0c078d8382c5c593d0ba",
+    "source": "https://tevy.dev/models/canister-camp-stove",
+    "triangles": 2438
+  },
+  "frontier-stone-well.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/frontier-stone-well/v1/lod0.glb",
+    "originalHash": "ca15f0814ad6ead2b7d08e744c4664f72b8b8ab48eb743748619bd7aa42616a1",
+    "sha256": "9c59b1997d4af0b9e4e94723ac3de0c60a8f6c6406458939a91920fbac6074f2",
+    "source": "https://tevy.dev/models/frontier-stone-well",
+    "triangles": 888
+  },
+  "open-parchment-scroll.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/open-parchment-scroll/v1/lod0.glb",
+    "originalHash": "78535612f644ddbb847a2226ce4143277e5282d85178d1f8372702f5b7f65ef4",
+    "sha256": "085861d5066526e3ca515291dd85e9ecbfc4648ed3ad96a976b0820b88b1d09d",
+    "source": "https://tevy.dev/models/open-parchment-scroll",
+    "triangles": 7772
+  },
+  "rolled-parchment-map.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/rolled-parchment-map/v1/lod0.glb",
+    "originalHash": "afbaed8f8460f967445f655b10124009268a7ba9e5cc8012b8b95993182444f7",
+    "sha256": "f1b399150806fc2d487b0357fe26e1b5b76f0d56efb9ba1677952bcdde4db43f",
+    "source": "https://tevy.dev/models/rolled-parchment-map",
+    "triangles": 8300
+  },
+  "sandstone-formation-set.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/sandstone-formation-set/v1/lod0.glb",
+    "originalHash": "06eb5e53afb396eee9b578e9b31c9643523bd784d1d422a512ffe43ef8aee0e4",
+    "sha256": "af8c4b982cce03a1dda500236acda7d8d6dbf6e5ad70859f3a4fe32a5bee06f5",
+    "source": "https://tevy.dev/models/sandstone-formation-set",
+    "triangles": 29998
+  },
+  "savanna-grass-patch.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/savanna-grass-patch/v1/lod0.glb",
+    "originalHash": "57c9243786e39d011f656354e842cdf2f97e0528d1b32ced7c2649e045b76114",
+    "sha256": "32f74c04b602ed6a1362fa9223ac8d334fdb88775604e0f5f2d7156df2b5f60b",
+    "source": "https://tevy.dev/models/savanna-grass-patch",
+    "triangles": 37696
+  },
+  "sedge-tuft.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/sedge-tuft/v1/lod0.glb",
+    "originalHash": "c05b65f1bdb760be3cc20be8bf48e80f9fe443f68c8e504def748681488498c1",
+    "sha256": "d09c43c8cd40f2088a1ab0af02fdc424bbce4d7a90eae87f62f3c9d4159b7b2c",
+    "source": "https://tevy.dev/models/sedge-tuft",
+    "triangles": 1764
+  },
+  "umbrella-acacia.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/umbrella-acacia/v1/lod0.glb",
+    "originalHash": "f7115bf5842f7e54ac953f0b118cdd460f184ab5c40e4084c588215b12cbccb8",
+    "sha256": "41b3e273131e6cc913638337438283ad938f405f24d7babb8617ed0f04eefb9f",
+    "source": "https://tevy.dev/models/umbrella-acacia",
+    "triangles": 42932
+  }
+}

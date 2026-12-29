@@ -204,9 +204,12 @@ void ADADesk::CheckTransfer() {
     } else if (Agent && InAirport) {
         Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
         Valid&=CheckAirport(true);
+    } else if (Agent && InDesert) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckDesert(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InAirport) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InDesert) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -1023,6 +1026,7 @@ bool ADADesk::CheckStage(bool Transfer) {
 #include "UtilityCheck.inl"
 #include "OfficeCheck.inl"
 #include "AirportCheck.inl"
+#include "DesertCheck.inl"
 
 void ADADesk::CheckStation() {
     UWorld* World=GetWorld();
@@ -1044,6 +1048,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InDesert) {
+        const bool Valid=CheckDesert(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L046 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }

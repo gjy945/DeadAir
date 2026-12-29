@@ -306,7 +306,7 @@ void ADADesk::AirportNotice(AirReply Event,FVector At) {
     case R::Lost:Sound(TEXT("Lift"));Info();break;
     case R::Call:Sound(TEXT("Relay"));Say(TEXT("M17 开始登机。"));break;
     case R::Missed:Sound(TEXT("DeckTape"));Say(TEXT("没赶上。原票顺延到下一班，还在 M17。"));break;
-    case R::Arrived:Show(Page::End);break;
+    case R::Arrived:TravelTo(TEXT("/Game/Generated/L046"));break;
     default:break;
     }
 }

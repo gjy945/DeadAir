@@ -1,0 +1,26 @@
+{
+  "default_sand_footstep.1.ogg": {
+    "author": "worthahep88",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/worthahep88/sounds/319224/",
+    "record": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_sand_footstep.1.ogg",
+    "sha256": "175ee186d26ccfef5e69645f02fab12e8e04daf68f86d0bfba4c5bcb5cf8f6a8"
+  },
+  "default_sand_footstep.2.ogg": {
+    "author": "worthahep88",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/worthahep88/sounds/319224/",
+    "record": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_sand_footstep.2.ogg",
+    "sha256": "ad7a89ee5b9950e731d4f13815c1053a336a392eebcaef9ec16ea0e31fc52746"
+  },
+  "default_sand_footstep.3.ogg": {
+    "author": "worthahep88",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/worthahep88/sounds/319224/",
+    "record": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_sand_footstep.3.ogg",
+    "sha256": "02bd63ae8bea844d58f18514b35dd7a0fa9da8317e1ad177fdda5a0fd000a4c4"
+  }
+}

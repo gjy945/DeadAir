@@ -15,6 +15,7 @@ sys.path.insert(0, str(project / "Content/Python"))
 import hall
 import bay
 import film
+import basin
 import re
 route=(project/"Route.md").read_text(encoding="utf8")
 listed={f"L{int(n):03d}" for n in re.findall(r"^\| Level (\d+) ",route,flags=re.M)}
@@ -175,8 +176,43 @@ drift=json.loads(drift_data[20:20+struct.unpack_from("<I",drift_data,12)[0]])
 primitive=drift["meshes"][0]["primitives"][0]
 assert drift["accessors"][primitive["indices"]]["count"]==3*bank["triangles"] and "TEXCOORD_0" in primitive["attributes"]
 assert {"TerminalTile","Apron","Dune"}<=files["surfaces"].keys() and files["skies"]["DuskAir"]["file"]=="airport/sky.hdr"
-for key,record in {**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+desert=files["desert"]
+assert len(desert)==len({record["original"] for record in desert.values()})==45
+assert sum(v["originalPath"].startswith("Desert/") for v in desert.values())==9
+# Keep the dioramas' ground and weeds off the raised instrument stands.
+worktops={"WaterJug":{"terracotta_amphora_upright"},"Drum":{"weathered_marble_drum"},
+          "JarRack":{"terracotta_amphora_rack","weathered_wood_amphora_rack"},
+          "StoveBowl":{"ash_and_charcoal_brazier","patinated_bronze_brazier","shadow_brazier"}}
+assert set(worktops)<=desert.keys()
+assert {"RoseDawn","Zenith","ColdSky"}<=files["skies"].keys()
+assert {"LeeSand","Gravel","SandRock","Dune","Drift"}<=files["surfaces"].keys()
+terrain=files["geometry"]["Erg"]
+data=(folder/terrain["file"]).read_bytes()
+doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
+part,=doc["meshes"][0]["primitives"]
+assert {"POSITION","COLOR_0","TEXCOORD_0","NORMAL"}<=part["attributes"].keys()
+assert doc["accessors"][part["indices"]]["count"]==3*terrain["triangles"] and terrain["triangles"]>700000
+# Validate the actual GLB, including Blender's Y-up export, against
+# surveyed ground. A stale import can otherwise pass the triangle count.
+position=doc["accessors"][part["attributes"]["POSITION"]]
+block=doc["bufferViews"][position["bufferView"]]
+assert position["componentType"]==5126 and position["type"]=="VEC3" and position["count"]==terrain["vertices"]
+origin=28+struct.unpack_from("<I",data,12)[0]+block.get("byteOffset",0)+position.get("byteOffset",0)
+for vertex in range(0,position["count"],193):
+    x,z,y=struct.unpack_from("<3f",data,origin+vertex*block.get("byteStride",12))
+    assert abs(z-basin.height(x,y))<.0002,(x,y,z)
+# The pass has no hidden shelf across the exit or behind the level seam.
+for x in range(166,247):
+    assert basin.height(x,-9)<6.7 and basin.height(x,-9)>-.5
+for start,end in (((159.,-9.),(169.,-9.)),((33.,-19.),(39.,-31.)),((51.,-32.),(65.,-28.)),((93.,21.),(112.,23.)),((133.,-11.),(150.,-9.))):
+    for i in range(101):
+        x,y=[a+(b-a)*i/100 for a,b in zip(start,end)]
+        dx=basin.height(x+.2,y)-basin.height(x-.2,y)
+        dy=basin.height(x,y+.2)-basin.height(x,y-.2)
+        assert dx*dx+dy*dy<(.4*.85)**2,(x,y)
+for key,record in {**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     shared=key in drains or key in farm or key in town or (key in city and "library" in city_sources[Path(record["originalPath"]).name])
+    shared|=key in desert and record["originalPath"].startswith(("desert/","coast/","summit/"))
     shared|=key in airport and record["originalPath"].startswith(("airport/","town/","desert/"))
     shared|=key in office and "library" in office_sources[Path(record["originalPath"]).name]
     original=(source if shared else project/"Scans")/record["originalPath"]
@@ -188,11 +224,14 @@ for key,record in {**airport,**office,**utility,**drains,**city,**ward,**tide,**
     doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
     assert len(doc["meshes"])==1 and (key=="Gauge" or key in leaves or doc["images"])
     assert len(doc["nodes"])==1
+    if key in worktops:
+        used={doc["materials"][p["material"]]["name"] for p in doc["meshes"][0]["primitives"]}
+        assert used==worktops[key],(key,used)
     if key.endswith("Vault"):
         assert {"WetArc","DrainStone","BlackSilt"}<={k["name"] for k in doc["materials"]}
         assert abs(record["meters"][1]-4)<.002
         assert all("TEXCOORD_0" in x["attributes"] for x in doc["meshes"][0]["primitives"])
-    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport:
+    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert:
         assert not {"matrix","translation","rotation","scale"}.intersection(doc["nodes"][0]),key
         floor=min(doc["accessors"][p["attributes"]["POSITION"]]["min"][1] for p in doc["meshes"][0]["primitives"])
         assert abs(floor+(.42 if key.startswith("ShuttleTyre") else record["meters"][2]*.5 if key=="ValveDrum" else 0.))<.0001,key
@@ -302,7 +341,7 @@ for name,entry in motor.items():
 assert {"BodyWindshieldWipers","BodyWindshield","InteriorDashMid"}<=members
 assert not members.intersection({"License Plate","InteriorSteeringEmblem"})
 assert motor["Steering"]["pivot"]==[0,-.944,.65] and motor["Wiper"]["pivot"]==[.651,-1.427,.88]
-assert set(files["cast"])=={"Wire","Keeper","Hound","Passenger","Understudy","Spectator","Clump","Whisker","Duller"}
+assert set(files["cast"])=={"Wire","Keeper","Hound","Passenger","Understudy","Spectator","Clump","Whisker","Duller","SandSpirit"}
 rights=json.loads((source/"cast/credits.txt").read_text(encoding="utf8"))
 wings=files["moth"]
 assert set(wings)=={"Imago","ForeL","ForeR","HindL","HindR"}
@@ -335,7 +374,7 @@ for name,asset in files["cast"].items():
     raw=(folder/asset["file"]).read_bytes()
     doc=json.loads(raw[20:20+struct.unpack_from("<I",raw,12)[0]])
     assert len(doc["skins"])==len(doc["animations"])==1
-    assert len(doc["skins"][0]["joints"])==asset["joints"]=={"Whisker":54,"Clump":100,"Understudy":66,"Spectator":90,"Passenger":66,"Hound":67}.get(name,69) and asset["triangles"]>=5500
+    assert len(doc["skins"][0]["joints"])==asset["joints"]=={"SandSpirit":138,"Whisker":54,"Clump":100,"Understudy":66,"Spectator":90,"Passenger":66,"Hound":67}.get(name,69) and asset["triangles"]>=5500
     bounds=[]
     for primitive in doc["meshes"][0]["primitives"]:
         part=primitive["attributes"]
@@ -348,6 +387,7 @@ for name,asset in files["cast"].items():
         assert asset["mask"]["original"]==rights["mask"]["sha256"]==hashlib.sha256((source/"cast/mask.glb").read_bytes()).hexdigest()
         assert asset["mask"]["source"]==rights["mask"]["page"]
     if name=="Spectator":assert asset["triangles"]==20813
+    if name=="SandSpirit":assert asset["triangles"]==33920 and len(doc["materials"])==4
     if name=="Duller":
         assert asset["triangles"]==7012 and asset["height"]==1.93 and len(doc["materials"])==1
     if name=="Passenger":assert asset["triangles"]==8728 and len(doc["materials"])==2
@@ -362,15 +402,26 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-(6.3 if name=="Clump" else 5.2))<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
         assert wav.getnchannels() in (1,2) and wav.getsampwidth()==2 and wav.getnframes()>wav.getframerate()
-for clip in files["sounds"].values():
-    assert hashlib.sha256((source/"audio"/(clip["source"]+".ogg")).read_bytes()).hexdigest()==clip["original"]
+steps={k for k in files["sounds"] if k.startswith("SandStep")}
+assert steps=={"SandStep1","SandStep2","SandStep3"}
+assert len({files["sounds"][k]["original"] for k in steps})==3
+for key,clip in files["sounds"].items():
+    original=source/"audio"/(clip["source"]+".ogg")
+    if key in steps:
+        assert clip["library"]=="Footfalls"
+        original=project/"Scans"/clip["library"]/clip["source"]
+        cert=json.loads((original.parent/"sources.json").read_text())[original.name]
+        assert cert["license"]=="CC0-1.0" and cert["sha256"]==clip["original"]
+        assert cert["source"] in (project.parents[1]/"CREDITS.md").read_text()
+    assert hashlib.sha256(original.read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
         assert wav.getnchannels()==1 and wav.getsampwidth()==2 and wav.getnframes()>0
+        if key in steps:assert .18<=wav.getnframes()/wav.getframerate()<=.241
 
 # Conservative rectangle clearance, 20cm grid with capsule radius plus 2cm.
 # Evaluate both exit states. UE collision and the screen-centre trace still need PIE tests.
@@ -422,7 +473,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","budget"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

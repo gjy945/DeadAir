@@ -175,12 +175,12 @@ bool ADADesk::CheckAirport(bool Transfer) {
         }
     }
     UE_LOG(LogTemp,Display,TEXT("AirportCheck walking route side=%d %.2f m to scanner bypass"),Side,Distance*.01);
-    for (int I=0;I<540 && Screen==Page::Play;++I) {
+    for (int I=0;I<540 && Air.Step!=P::End;++I) {
         Move->MaxWalkSpeed=360.f;
         Agent->AddMovementInput(FVector(1,0,0),1.f,true);
         Frame();
     }
     UE_LOG(LogTemp,Display,TEXT("AirportCheck boarded at %s"),*Agent->GetActorLocation().ToString());
-    Check(Air.Step==P::End && Screen==Page::End,TEXT("walk to sand"));
+    Check(Air.Step==P::End && Screen==Page::Play,TEXT("walk to sand"));
     return Valid;
 }

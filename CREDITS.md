@@ -545,3 +545,67 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - 复用的 Tevy 机场设备包括[conveyor-roller-straight](https://tevy.dev/models/conveyor-roller-straight)、[conveyor-roller-curve](https://tevy.dev/models/conveyor-roller-curve)、[conveyor-belt-transfer](https://tevy.dev/models/conveyor-belt-transfer)、[metro-platform-bench](https://tevy.dev/models/metro-platform-bench)、[metro-platform-column](https://tevy.dev/models/metro-platform-column)、[empty-mall-skylight-ceiling](https://tevy.dev/models/empty-mall-skylight-ceiling)、[leather-banquette-bench](https://tevy.dev/models/leather-banquette-bench)、[coffee-bar-counter](https://tevy.dev/models/coffee-bar-counter)、[data-terminal](https://tevy.dev/models/data-terminal)、[ticket-gate-row](https://tevy.dev/models/ticket-gate-row)、[atm-kiosk](https://tevy.dev/models/atm-kiosk)、[floodlight-mast](https://tevy.dev/models/floodlight-mast)、[empty-mall-planter](https://tevy.dev/models/empty-mall-planter)、[blue-hand-trolley](https://tevy.dev/models/blue-hand-trolley)、[glass-table-display-case](https://tevy.dev/models/glass-table-display-case)、[jet-bridge](https://tevy.dev/models/jet-bridge)、[narrowbody-airliner](https://tevy.dev/models/narrowbody-airliner)、[business-jet](https://tevy.dev/models/business-jet)、[aircraft-hangar](https://tevy.dev/models/aircraft-hangar)、[empty-mall-bench](https://tevy.dev/models/empty-mall-bench)和[reception-desk](https://tevy.dev/models/reception-desk)。
 - 候机钟与活动长针沿用 Tevy 的 [Wall Clock](https://tevy.dev/models/wall-clock)，复用仓库里的原模型，单独导出表盘和带配重的指针。
 - 廊桥尽头的沙地取自 Poly Haven [Sand 03](https://polyhaven.com/a/sand_03)。断柱、陶罐和小石块沿用[沙漠素材](public/desert/sources.json)里的 Tevy [Broken Doric Column](https://tevy.dev/models/broken-doric-column)、[Broken Amphora](https://tevy.dev/models/broken-amphora)、[Small Sandstone Pebble](https://tevy.dev/models/small-sandstone-pebble)与 [Red Sandstone Fallen Slabs](https://tevy.dev/models/red-sandstone-fallen-slabs)，均为 CC0 1.0。
+
+## UE5 · Level 46 阿拉伯沙漠
+
+沙漠营地、风化石柱、量水器具、绿洲植被及雪线使用 Tevy 的 CC0 模型。原有模型沿用仓库沙漠、海岸及雪山素材登记，新增九件保留原始下载地址、摘要与解码后摘要，见 [新增素材清单](Unreal/DeadAir/Scans/Desert/sources.json)。模型按实物尺寸复核，合并静态网格，调整落地轴心。下列为本章首次登记的来源。
+
+- [SpringJar](https://tevy.dev/models/painted-terracotta-amphora)
+- [WaterJug](https://tevy.dev/models/standing-amphora)
+- [SpillJug](https://tevy.dev/models/lying-amphora)
+- [Pump](https://tevy.dev/models/pump-water-filter)
+- [Bottle](https://tevy.dev/models/steel-canteen)
+- [OilLamp](https://tevy.dev/models/clay-oil-lamp)
+- [JarRack](https://tevy.dev/models/wooden-amphora-rack)
+- [DuneArch](https://tevy.dev/models/red-sandstone-arch)
+- [Mesa](https://tevy.dev/models/red-sandstone-mesa)
+- [Hoodoo](https://tevy.dev/models/red-sandstone-hoodoo)
+- [Ruins](https://tevy.dev/models/ruined-colonnade)
+- [Drum](https://tevy.dev/models/fluted-doric-column-drum)
+- [BrokenBase](https://tevy.dev/models/broken-statue-plinth)
+- [Shaft](https://tevy.dev/models/fallen-doric-column)
+- [Thorns](https://tevy.dev/models/savanna-thornbush)
+- [Brush](https://tevy.dev/models/spreading-thornbush)
+- [Withered](https://tevy.dev/models/dead-thornbush)
+- [CampMast](https://tevy.dev/models/radio-mast-camp)
+- [FieldTruck](https://tevy.dev/models/military-utility-vehicle)
+- [Flysheet](https://tevy.dev/models/camping-tent)
+- [Rucksack](https://tevy.dev/models/canvas-backpack-bedroll)
+- [FirePit](https://tevy.dev/models/campfire-ring)
+- [StoveBowl](https://tevy.dev/models/bronze-tripod-brazier)
+- [Bedroll](https://tevy.dev/models/rolled-sleeping-bag)
+- [WaterCan](https://tevy.dev/models/jerry-can)
+- [Gunny](https://tevy.dev/models/sandbag-wall-curved)
+- [WreckedCrate](https://tevy.dev/models/pine-supply-crate-broken)
+- [DesertScope](https://tevy.dev/models/roof-prism-binoculars)
+- [Compass](https://tevy.dev/models/baseplate-compass)
+- [Platter](https://tevy.dev/models/ancient-coin-tray)
+- [CreekStone](https://tevy.dev/models/sandstone-river-stone)
+- [Acacia](https://tevy.dev/models/umbrella-acacia)
+- [Agave](https://tevy.dev/models/agave-rosette)
+- [DryTuft](https://tevy.dev/models/savanna-grass-patch)
+- [Rush](https://tevy.dev/models/sedge-tuft)
+- [SurveySheet](https://tevy.dev/models/open-parchment-scroll)
+- [SurveyRoll](https://tevy.dev/models/rolled-parchment-map)
+- [Butte](https://tevy.dev/models/sandstone-formation-set)
+- [FieldStove](https://tevy.dev/models/canister-camp-stove)
+- [SpringWell](https://tevy.dev/models/frontier-stone-well)
+- [Kilim](https://tevy.dev/models/flatweave-kilim-rug)
+- [Moraine](https://tevy.dev/models/snowy-boulder)
+- [Snowbank](https://tevy.dev/models/snowbank)
+- [FrostRidge](https://tevy.dev/models/mountain-ridge)
+
+Poly Haven 的实拍天空与地表扫描使用 CC0 授权。地形另行建模，按沙丘堆积、裸岩和水线混合。
+
+- [RoseDawn](https://polyhaven.com/a/qwantani_sunrise_puresky)
+- [Zenith](https://polyhaven.com/a/qwantani_noon_puresky)
+- [LeeSand](https://polyhaven.com/a/red_sand)
+- [Gravel](https://polyhaven.com/a/sandy_gravel_02)
+- [SandRock](https://polyhaven.com/a/sandstone_cracks)
+- [Drift · Snow 02](https://polyhaven.com/a/snow_02) 用于山口由砂砾到积雪的过渡，三张 2K 贴图见[雪山素材来源](public/summit/sources.json)。
+
+沙灵沿用 CatBYTE Studio 的 [Zombie The Burnt](https://sketchfab.com/3d-models/263514e15f3c4ef792796399876ca8a8)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。重新调整比例，整理骨骼动画并适配沙尘材质。关卡音乐沿用项目先前登记的 Kevin MacLeod《Gathering Darkness》及其授权。
+
+关卡参考 [The Backrooms 中文维基的 Level 46 条目及修订记录](https://backrooms-wiki-cn.wikidot.com/level-46)，沿用其气候、避难及沙灵遇水退避设定，场景、量水和观测路线为本作重新设计。条目遵循 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。
+
+沙地单步录音来自 [worthahep88](https://freesound.org/people/worthahep88/sounds/319224/)，CC0 1.0。使用 [Luanti 的 Minetest Game 素材库](https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md)分出的三次落脚，UE 导入时转为单声道并淡出尾音。[原始文件与摘要](Unreal/DeadAir/Scans/Footfalls/sources.json)

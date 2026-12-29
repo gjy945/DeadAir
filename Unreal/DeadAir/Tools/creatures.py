@@ -85,6 +85,8 @@ def character(source, name, height, public, out):
     if source=="limbs":
         assert len(bones)==100 and len(parts)==1
         assert [bones[i].name for i in (35,53,74)]==["Head_30","Hand.R_69","Hand.L_90"]
+    elif source=="burnt":
+        assert len(bones)==138 and len(parts)==4 and bones[64].name=="head_zombie_maleskel"
     elif source=="duller":
         assert len(bones)==69 and len(parts)==1 and bones[63].name=="head_062"
     elif source=="rat":
@@ -175,6 +177,17 @@ def character(source, name, height, public, out):
             t=(frame-first)/(last-first)
             if source=="limbs":
                 pose=ward.perform(rest,t,take,sample)
+            elif source=="burnt":
+                # CatBYTE's 22-frame lunge stays in place. Close the cycle
+                # at the planted foot, retaining the head and shoulder swing.
+                pose=sample(1.0001+21.9998*t)
+                if t>.91:
+                    w=(t-.91)/.09
+                    pose=[(p.lerp(a,w),q.slerp(b,w)) for (p,q),(a,b) in zip(pose,rest)]
+                if take!=2:
+                    # A half-buried figure barely heaves until it sees someone.
+                    blend=.72 if take else .08
+                    pose=[(a.lerp(p,blend),b.slerp(q,blend)) for (p,q),(a,b) in zip(pose,rest)]
             elif source=="duller":
                 # The source take contains a jump, fall and recovery as well
                 # as two translating gait cycles. Keep the sway; the swept
@@ -256,4 +269,4 @@ def character(source, name, height, public, out):
 def prepare_cast(public,out):
     return {name:character(source,name,height,public,out)
             for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09),("grin","Passenger",2.39),
-                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16),("rat","Whisker",.225),("duller","Duller",1.93))}
+                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16),("rat","Whisker",.225),("duller","Duller",1.93),("burnt","SandSpirit",2.14))}
