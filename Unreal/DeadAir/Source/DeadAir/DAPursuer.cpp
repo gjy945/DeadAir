@@ -121,6 +121,13 @@ bool ADAPursuer::StartGuide(APawn* Player,FVector At) {
     return true;
 }
 
+void ADAPursuer::ClimbTo(FVector At,FRotator Slope,float Dt) {
+    if (!GuideOnly || !bReady)return;
+    const auto Before=GetActorLocation();
+    SetActorLocationAndRotation(At,Slope);
+    Animate(Dt,FVector::Dist2D(Before,At));
+}
+
 void ADAPursuer::GuideTo(FVector At,float Dt,bool Waiting,bool Sniffing) {
     if (!GuideOnly || !bReady) return;
     const auto Before=GetActorLocation();
@@ -212,7 +219,8 @@ void ADAPursuer::Animate(float Dt,float Distance) {
     RunWeight=FMath::FInterpTo(RunWeight,FMath::SmoothStep(195.f,395.f,Amount),Dt,10);
     Phase=FMath::Fmod(Phase+Distance/FMath::Lerp(Pace,Rush,RunWeight),1.f);
     if (Distance>0 && (Phase<Previous || (Previous<.5f && Phase>=.5f))) {
-        Voice(Foot,10,Pursuing()?.98f:.57f,(Phase>.5f?.94f:1.03f)*(Pursuing()?1.05f:.92f));
+        const bool Running=Pursuing() || (GuideOnly && Amount>320.f);
+        Voice(Foot,10,Running?.98f:.57f,(Phase>.5f?.94f:1.03f)*(Running?1.05f:.92f));
         if (Pursuing() && !bKeeper && !bHound) Voice(Weight,14,.44f,1.22f);
     }
     TArray<FTransform>& Bones=Body->BoneSpaceTransforms;

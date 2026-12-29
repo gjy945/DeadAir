@@ -29,6 +29,8 @@ import office_map
 import airport_map
 import erg_surfaces
 import desert_map
+import summit_map
+import alpine_surfaces
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -186,7 +188,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -634,6 +636,13 @@ sands=erg_surfaces.sand(dirt)
 sand_sky=erg_surfaces.heavens(desert_skies)
 maps["L046"]=lambda:desert_map.assemble(spawn,body,{**models,**kit,**town,**terminal,**erg},
     ward_lamps,bay_light,liquid,desert_skies[0],sand_sky,sands,windblown,editor.get_editor_world())
+alpine=alpine_surfaces.import_slope(load,manifest,transfer,meshes)
+summit_skies=[load(project.parents[1]/"public"/manifest["skies"][k]["file"],"/Game/Imported/Sets/"+k,u.TextureCube)
+              for k in ("FrostSky","Squall")]
+snowpack=alpine_surfaces.snow()
+northlight=alpine_surfaces.cloudlight(summit_skies)
+maps["L093"]=lambda:summit_map.assemble(spawn,body,{**extras,**models,**kit,**home,**town,**erg,**alpine},
+    ward_lamps,bay_light,northlight,summit_skies[0],snowpack,mats["Ice"],editor.get_editor_world())
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -650,8 +659,15 @@ for code,author in maps.items():
     u.log(f"Dead Air: {code} batching removed {saved} static actors, all instances retained")
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
-    environment={"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
+    environment={"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
     u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,environment)
+    if code=="L093":
+        settings=volume.get_editor_property("settings")
+        settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.64,.77,.92,1))
+        volume.set_editor_property("settings",settings)
+        fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
+        fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.58,.68,.82,1))
+        fog.set_editor_property("fog_max_opacity",.78)
     if code=="L011":
         settings=volume.get_editor_property("settings")
         settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.84,.80,.74,1))

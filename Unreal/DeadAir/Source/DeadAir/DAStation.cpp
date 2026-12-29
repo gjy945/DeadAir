@@ -168,7 +168,7 @@ void ADAOperator::SetupPlayerInputComponent(UInputComponent* Input) {
     Hand->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Imported/Kit/Glove/Glove/StaticMeshes/Glove.Glove")));
     Lamp->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Imported/Kit/Inspection/Inspection/StaticMeshes/Inspection.Inspection")));
     Click=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Snap.Snap"));
-    if (UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L046"))
+    if (UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L046") && UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L093"))
         Footfall=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Boots.Boots"));
     Input->BindAxis(TEXT("LookX"),this,&ADAOperator::Turn);
     Input->BindAxis(TEXT("LookY"),this,&ADAOperator::Look);
@@ -202,8 +202,9 @@ void ADAOperator::Tick(float Dt) {
     const float Side=float(P->Held(TEXT("Right")))-float(P->Held(TEXT("Left")));
     if (!P->Held(TEXT("Jump"))) StopJumping();
     if (P->Held(TEXT("Duck"))) Crouch(); else UnCrouch();
-    const bool Run=P->Held(TEXT("Run")) && (Front||Side) && !bIsCrouched && (P->Hunted() || Stamina>0);
-    Movement->MaxWalkSpeed=Run ? 537 : 298;
+    const bool Run=P->Held(TEXT("Run")) && (Front||Side) && !bIsCrouched && (P->Hunted() || (Stamina>0 && !P->ThinAir()));
+    Movement->MaxWalkSpeed=P->Tethered()?85:Run?537:298;
+    Movement->MaxWalkSpeedCrouched=P->Tethered()?85:158;
     AddMovementInput(GetActorForwardVector(),Front);
     AddMovementInput(GetActorRightVector(),Side);
     const bool Ground=Movement->IsMovingOnGround();
@@ -355,12 +356,13 @@ void ADADesk::BeginPlay() {
     InOffice=Map==TEXT("L004");
     InAirport=Map==TEXT("L036");
     InDesert=Map==TEXT("L046");
+    InSummit=Map==TEXT("L093");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -368,6 +370,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InSummit) {Show(Page::Play);StartSummit();return;}
     if (InDesert) {Show(Page::Play);StartDesert();return;}
     if (InAirport) {Show(Page::Play);StartAirport();return;}
     if (InOffice) {Show(Page::Play);StartOffice();return;}
@@ -552,6 +555,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InSummit) {UseSummit(Target);return;}
     if (InDesert) {UseDesert(Target);return;}
     if (InAirport) {UseAirport(Target);return;}
     if (InOffice) {UseOffice(Target);return;}
@@ -642,6 +646,7 @@ void ADADesk::PlayerTick(float Dt) {
             else if (InTide) ResetTide();
             else if (InWard) ResetWard();
             else if (InCity) ResetCity();
+            else if (InSummit) ResetSummit();
             else if (InDesert) ResetDesert();
             else if (InOffice) ResetOffice();
             else if (InUtility) ResetUtility();
@@ -669,6 +674,7 @@ void ADADesk::PlayerTick(float Dt) {
         return;
     }
 #endif
+    if (InSummit) {TickSummit(Dt);return;}
     if (InDesert) {TickDesert(Dt);return;}
     if (InAirport) {TickAirport(Dt);return;}
     if (InOffice) {TickOffice(Dt);return;}
@@ -702,6 +708,7 @@ void ADADesk::PlayerTick(float Dt) {
 bool ADADesk::Hunted() const {
     if (InUtility && SecondSmile && SecondSmile->Pursuing()) return true;
     if (InDrain && Drain.Teeth.Warning()) return true;
+    if (InSummit) return Rescue.HoundAwake() && SnowDog.Pursuit;
     if (InDesert) return Spirits.ContainsByPredicate([](const FSpirit& S){return S.Pursuit;});
     if (InHotel) return Brood.Hunting();
     if (InTown) return Doll.Chase || Guard.Chase;
@@ -728,6 +735,18 @@ void ADAOperator::Landed(const FHitResult& Hit) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (InSummit && Agent && !Caught()) {
+        const auto Here=Climber();
+        const bool Boards=DASummit::OnBridge(Here.Feet) || Here.Feet.X>222.;
+        const bool Ice=DASummit::InIce(Here.Feet);
+        const FName Snow[]={TEXT("SnowStep1"),TEXT("SnowStep2"),TEXT("SnowStep3")};
+        const FName Glass[]={TEXT("IceStep1"),TEXT("IceStep2"),TEXT("IceStep3")};
+        const int32 Index=Landing?2:FootOnSand;
+        BaySound(Boards?FName(TEXT("Boots")):Ice?Glass[Index]:Snow[Index],Agent->GetActorLocation()-FVector(0,0,82),
+                 Landing?.68f:Running?.50f:.32f);
+        if (!Landing)FootOnSand=1-FootOnSand;
+        return;
+    }
     if (InDesert && Agent && !Caught()) {
         const FName Tread[]={TEXT("SandStep1"),TEXT("SandStep2"),TEXT("SandStep3")};
         const auto Feet=Agent->GetActorLocation()-FVector(0,0,85);
@@ -927,7 +946,7 @@ void ADADesk::Press(FKey Key) {
         if (Key==EKeys::Escape) { Show(Page::Title); return; }
         if (Driving()) {Motorway->Input(Key);return;}
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
-            if (!RidingBus() && Key==Binding(TEXT("Jump"))) Operator->Jump();
+            if (!RidingBus() && !Tethered() && Key==Binding(TEXT("Jump"))) Operator->Jump();
             if (Key==Binding(TEXT("Use"))) Use(Operator->Aim());
             if (Key==Binding(TEXT("Switch"))) Operator->ToggleTorch();
             if (Key==Binding(TEXT("Equip"))) Operator->Holster();
@@ -1034,6 +1053,13 @@ void ADAScope::DrawHUD() {
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Min(W/1600.f,H/900.f);
     const FLinearColor Paper(.96f,.87f,.68f),Soft(.68f,.64f,.55f),Red(.97f,.16f,.07f);
     using Page=ADADesk::Page;
+    auto Label=[&](const FString& Caption,float X,float Y,float Points,FLinearColor Color,bool Heavy=false) {
+        const FSlateFontInfo Font(GEngine->GetMediumFont(),FMath::Max(8.f,Points*K),Heavy?TEXT("Bold"):TEXT("Regular"));
+        FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X),FMath::RoundToFloat(Y)),
+                             FText::FromString(Caption),Font,Color);
+        Item.EnableShadow(FLinearColor(0,0,0,.75f),FVector2D(1,1));
+        Canvas->DrawItem(Item);
+    };
     if (P->Screen!=Page::Play) {
         // Live scene under a graduated edge, keeping the ringing telephone visible.
         const bool Title=P->Screen==Page::Title;
@@ -1045,13 +1071,6 @@ void ADAScope::DrawHUD() {
             const float NextX=FMath::RoundToFloat(FadeWidth*(I+1)/96.f);
             DrawRect(FLinearColor(.003f,.003f,.002f,.91f*Alpha),X,0,NextX-X,H);
         }
-        auto Label=[&](const FString& Caption,float X,float Y,float Points,FLinearColor Color,bool Heavy=false) {
-            const FSlateFontInfo Font(GEngine->GetMediumFont(),FMath::Max(8.f,Points*K),Heavy?TEXT("Bold"):TEXT("Regular"));
-            FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X),FMath::RoundToFloat(Y)),
-                                 FText::FromString(Caption),Font,Color);
-            Item.EnableShadow(FLinearColor(0,0,0,.75f),FVector2D(1,1));
-            Canvas->DrawItem(Item);
-        };
         const float Top=H*.103f;
         DrawRect(Red,Left,Top+5*K,8*K,8*K);
         Label(TEXT("REC     00:17:00      SP"),Left+18*K,Top,11,Soft);
@@ -1082,8 +1101,12 @@ void ADAScope::DrawHUD() {
     } else if (auto* Operator=Cast<ADAOperator>(P->GetPawn())) {
         if (!P->Driving()) DrawRect(Paper,W*.5f-1,H*.5f-1,2,2);
         AActor* Focus=P->Driving()?nullptr:Operator->Aim();
+        const auto Frequency=P->SummitDial();
+        if (!Frequency.IsEmpty())Label(Frequency,W*.078f,H*.785f,13,Paper);
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (const TCHAR* SnowVerb=P->SummitPrompt(Focus))
+            DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+SnowVerb,Paper,W*.5f-45*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* SandVerb=P->DesertPrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+SandVerb,Paper,W*.5f-45*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* AirVerb=P->AirportPrompt(Focus))

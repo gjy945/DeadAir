@@ -22,6 +22,7 @@
 #include "OfficeRoute.h"
 #include "AirportRoute.h"
 #include "DesertRoute.h"
+#include "SummitRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -142,6 +143,10 @@ public:
     void QueueCartSample(int32 Count,bool Done);
 #endif
     bool InTerminal() const {return InAirport;}
+    bool Tethered() const {return InSummit && Rescue.Arrest>0.;}
+    bool ThinAir() const {return InSummit && Rescue.ShortBreath && Rescue.Hypoxia>.85;}
+    const TCHAR* SummitPrompt(const AActor* Focus) const;
+    FString SummitDial() const;
     const TCHAR* DesertPrompt(const AActor* Focus) const;
     const TCHAR* AirportPrompt(const AActor* Focus) const;
     const TCHAR* OfficePrompt(const AActor* Focus) const;
@@ -176,6 +181,7 @@ private:
     bool CheckCity(bool Transfer);
     bool CheckAirport(bool Transfer);
     bool CheckDesert(bool Transfer);
+    bool CheckSummit(bool Transfer);
     bool CheckOffice(bool Transfer);
     bool CheckUtility(bool Transfer);
     bool CheckDrain(bool Transfer);
@@ -207,6 +213,20 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartSummit();
+    void TickSummit(float Dt);
+    void PoseSummit();
+    void ResetSummit();
+    void UseSummit(AActor* Focus);
+    void SummitNotice(DASummit::Event What);
+    DASummit::Use SummitAction(const AActor* Focus) const;
+    DASummit::Walker Climber() const;
+    void SnowHound(float Dt);
+    DASummit::Rescue Rescue;
+    bool InSummit=false;
+    TMap<FName,DASummit::Use> SnowInputs;
+    double NextPulse=0.,LastMist=-1.,DialStart=0.,BeamUntil=-1.,RetreatUntil=-1.;
+    bool PreviousBeam=false;
     void StartDesert();
     void ResetDesert();
     void TickDesert(float Dt);
@@ -233,6 +253,7 @@ private:
         bool Pursuit=false,Seen=false,Wet=false;
     };
     TArray<FSpirit> Spirits;
+    FSpirit SnowDog;
     bool DuneHeight(FVector& Position) const;
     bool SandEdge(FVector From,FVector To) const;
     bool TraceWadi(FVector From,FVector To,TArray<FVector>& Waypoints) const;

@@ -279,7 +279,7 @@ void ADADesk::DesertNotice(ErgReply Result,FVector Where) {
         PlayerCameraManager->StartCameraFade(0.f,1.f,.38f,FLinearColor::Black,true,true);
         Say(Result==R::Cold?TEXT("夜里失温了。"):TEXT("在烈日下倒下了。"),2.);
         break;
-    case R::Exit:Show(Page::End);break;
+    case R::Exit:TravelTo(TEXT("/Game/Generated/L093"));break;
     default:break;
     }
 }

@@ -3,6 +3,7 @@
 #if WITH_EDITOR
 #include <initializer_list>
 #include "Engine/World.h"
+#include "Engine/Engine.h"
 #include "Highway.h"
 #include "Engine/StaticMesh.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -11,6 +12,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/LightComponent.h"
+#include "Components/LocalFogVolumeComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Components/SpotLightComponent.h"
 #include "DAPursuer.h"
@@ -207,9 +209,12 @@ void ADADesk::CheckTransfer() {
     } else if (Agent && InDesert) {
         Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
         Valid&=CheckDesert(true);
+    } else if (Agent && InSummit) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckSummit(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InDesert) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InSummit) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -1027,6 +1032,7 @@ bool ADADesk::CheckStage(bool Transfer) {
 #include "OfficeCheck.inl"
 #include "AirportCheck.inl"
 #include "DesertCheck.inl"
+#include "SummitCheck.inl"
 
 void ADADesk::CheckStation() {
     UWorld* World=GetWorld();
@@ -1048,6 +1054,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InSummit) {
+        const bool Valid=CheckSummit(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L093 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }

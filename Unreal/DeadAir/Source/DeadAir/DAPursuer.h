@@ -35,6 +35,7 @@ public:
     bool StartUtility(APawn* Player,bool RelayHall);
     bool HoldingGaze() const {return Regard.Quiet>0.;}
     bool StartGuide(APawn* Player,FVector At);
+    void ClimbTo(FVector At,FRotator Slope,float Dt);
     void GuideTo(FVector At,float Dt,bool Waiting,bool Sniffing);
     void Reconsider() {bDirty=true;}
     void Changing(const FBox& Area) {Route.Changing(Area);}

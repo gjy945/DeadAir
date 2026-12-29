@@ -1,0 +1,12 @@
+{
+  "source": "https://ambientcg.com/view?id=Ice003",
+  "license": "CC0-1.0",
+  "licenseURL": "https://docs.ambientcg.com/license/",
+  "url": "https://ambientcg.com/get?file=Ice003_2K-JPG.zip",
+  "archiveSha256": "7e46df58180500ce8d7aae37a5ae64c96d484b00107a4afd3c658240bb18446d",
+  "files": {
+    "Ice003_2K-JPG_Color.jpg": "a5cdfc4237fc9c4d0200daa7715f553e6938ee202d1e4eaa2acaf12c3626626b",
+    "Ice003_2K-JPG_NormalGL.jpg": "3194c255600bca13ebe20f66963b2454304429ac79cbd9ba5aef36d1fe22ad5d",
+    "Ice003_2K-JPG_Roughness.jpg": "2921af9a0cd4fc8cdc778ab7ea54634b16b675afd8559da2834eb1912aff803e"
+  }
+}

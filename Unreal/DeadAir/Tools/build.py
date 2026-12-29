@@ -59,7 +59,7 @@ def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
 run(build,"DeadAirEditor",target,"Development","-Project="+str(uproject),"-WaitMutex",
     "-MaxParallelActions="+str(max(args.jobs,1)))
-maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","ReviewBath","ReviewCave","ReviewNight")
+maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","ReviewBath","ReviewCave","ReviewNight")
 if args.regenerate:
     backups=project/"Saved/ImportBackups"
     backups.mkdir(parents=True,exist_ok=True)
@@ -122,7 +122,9 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L036","Walkway"),("L036","Boarding"),("L036","JetBridge"),("L036","Sandfall"),
            ("L046","RoseCamp"),("L046","Bluff"),("L046","Oasis"),("L046","Vessels"),
            ("L046","Meridian"),("L046","Windward"),("L046","DustWall"),("L046","Observatory"),
-           ("L046","FrostPass")] if args.stills or args.only else []
+           ("L046","FrostPass"),("L093","TreeLine"),("L093","SnowSearch"),("L093","RopeSpan"),
+           ("L093","PowderRun"),("L093","RedTent"),("L093","IceChute"),("L093","AlpineRadio"),
+           ("L093","CloudWalk")] if args.stills or args.only else []
     if args.encounters or args.only:
         shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern"),("L002","LampChase"),("L002","PipeSmile"),("L004","Duller")))
     if args.looks or args.only:

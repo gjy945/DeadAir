@@ -609,3 +609,18 @@ Poly Haven 的实拍天空与地表扫描使用 CC0 授权。地形另行建模�
 关卡参考 [The Backrooms 中文维基的 Level 46 条目及修订记录](https://backrooms-wiki-cn.wikidot.com/level-46)，沿用其气候、避难及沙灵遇水退避设定，场景、量水和观测路线为本作重新设计。条目遵循 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。
 
 沙地单步录音来自 [worthahep88](https://freesound.org/people/worthahep88/sounds/319224/)，CC0 1.0。使用 [Luanti 的 Minetest Game 素材库](https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md)分出的三次落脚，UE 导入时转为单声道并淡出尾音。[原始文件与摘要](Unreal/DeadAir/Scans/Footfalls/sources.json)
+
+## UE5 · Level 93 顶峰
+
+本章采用 [TheAntarctic 的原作及 OWQzd3Rn_Neow 的中译](https://backrooms-wiki-cn.wikidot.com/level-93)，层级设定及改编依照 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。搜救线路、保护绳、双冰道、中继台和通往木桥的出口由本作设计。
+
+树线、露营器材和索桥使用 [Tevy](https://tevy.dev/) 的 CC0 模型，沿用沙漠中的雪岩、雪堆、山脊和帐篷。下列模型的源文件、下载地址和摘要见[顶峰清单](public/summit/sources.json)和[木桥清单](public/aerie/sources.json)。导入时合并静态子网格，调整朝向、轴心和帐篷颜色。另将雪堆模型的平切边压低，按坡面铺设，保留原始纹理、凹凸和雪痕。
+
+- [snowy pine](https://tevy.dev/models/snowy-pine)、[snowy spruce](https://tevy.dev/models/snowy-spruce)、[dead spruce](https://tevy.dev/models/dead-spruce)、[snow marker pole](https://tevy.dev/models/snow-marker-pole)、[bowed snow marker pole](https://tevy.dev/models/bowed-snow-marker-pole)、[snow poles](https://tevy.dev/models/snow-poles)
+- [mountain peak](https://tevy.dev/models/mountain-peak)、[rope bridge](https://tevy.dev/models/rope-bridge)、[storm lantern](https://tevy.dev/models/storm-lantern)、[snow shovel](https://tevy.dev/models/snow-shovel)、[skis in snow](https://tevy.dev/models/skis-in-snow)、[ski poles](https://tevy.dev/models/ski-poles)
+- [hiking backpack](https://tevy.dev/models/hiking-backpack)、[propane cylinder](https://tevy.dev/models/propane-cylinder)、[first aid kit](https://tevy.dev/models/first-aid-kit)、[rooftop satellite dish small](https://tevy.dev/models/rooftop-satellite-dish-small)
+- [frontier boardwalk section](https://tevy.dev/models/frontier-boardwalk-section)、[covered wooden bridge](https://tevy.dev/models/covered-wooden-bridge)、[white paper lantern string](https://tevy.dev/models/white-paper-lantern-string)、[red wooden house porch railing](https://tevy.dev/models/red-wooden-house-porch-railing)
+
+山坡使用 Poly Haven 的 [Snow 01](https://polyhaven.com/a/snow_01)、[Snow 02](https://polyhaven.com/a/snow_02)、[Snow Field Aerial](https://polyhaven.com/a/snow_field_aerial) 和 [Dark Rock 02](https://polyhaven.com/a/dark_rock_02)，天气使用 [Snow Field Pure Sky](https://polyhaven.com/a/snow_field_puresky) 与 [Kloofendal Overcast Pure Sky](https://polyhaven.com/a/kloofendal_overcast_puresky)，均为 CC0。冰川使用 ambientCG [Ice003](https://ambientcg.com/view?id=Ice003) 原始 2K 底色、法线与粗糙度扫描，遵循 [CC0 1.0](https://docs.ambientcg.com/license/)，见[素材记录](Unreal/DeadAir/Scans/Ice003/source.json)。
+
+雪地录音由 [Ryding](https://freesound.org/people/Ryding/sounds/94337/) 提供，CC0 1.0。冰面录音由 [InspectorJ](https://freesound.org/people/InspectorJ/sounds/416967/) 提供，遵循 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。六段素材取自 [Luanti 的 Minetest Game 声音库](https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md)，导入时混为单声道、截取一次落脚并淡出。[来源及原件摘要](Unreal/DeadAir/Scans/AlpineSteps/sources.json)。关卡音乐沿用项目已登记的 Kevin MacLeod《Ice Demon》授权版本。

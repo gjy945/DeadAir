@@ -223,7 +223,7 @@ bool ADADesk::CheckDesert(bool Transfer) {
              {14480,-961},{15396,-902},{16168,-925},{16632,-907}};
     for (const auto& P:Route)if (!Walk(P.X,P.Y))return false;
     TickDesert(1.f/60);
-    Check(Erg.At==S::End && Screen==Page::End,TEXT("continuous walk across the snow line"));
+    Check(Erg.At==S::End && GEngine->GetWorldContextFromWorldChecked(GetWorld()).TravelURL.Contains(TEXT("L093")),TEXT("continuous walk across the snow line"));
     UE_LOG(LogTemp,Display,TEXT("DesertCheck %.1f m, water, 4 dens, direct sight, search, retreat, stars and pass"),Metres);
     return Valid;
 }

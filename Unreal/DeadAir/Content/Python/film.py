@@ -5,12 +5,14 @@ GROUPS = {
     BATH: (7, 27, 37, 48),
     WORKS: (1, 2, 3, 35, 54, 74, 109),
     CAVE: (6, 8, 23, 34),
-    DAY: (11, 46),
-    NIGHT: (9, 10, 63, 69, 93, 97),
+    DAY: (11, 46, 93),
+    NIGHT: (9, 10, 63, 69, 97),
 }
 SLOTS={f"L{number:03d}":slot for slot,levels in GROUPS.items() for number in levels}
 # minimum, maximum perceptual roughness, normal strength, world-scale stain (cm)
 SURFACES={
+    "Snowprint": (.75,.92,.71,516), "Firn": (.79,.92,.51,766),
+    "Basalt": (.75,.90,.75,628), "Ice": (.27,.58,.59,521),
     "LeeSand": (.76,.92,.63,689), "Gravel": (.76,.89,.67,534), "SandRock": (.77,.91,.72,764),
     "Dune": (.78,.92,.65,613), "Drift": (.75,.91,.71,528),
     "TerminalTile": (.25,.54,.33,713), "Apron": (.76,.90,.53,850),

@@ -16,6 +16,7 @@ import hall
 import bay
 import film
 import basin
+import north_slope
 import re
 route=(project/"Route.md").read_text(encoding="utf8")
 listed={f"L{int(n):03d}" for n in re.findall(r"^\| Level (\d+) ",route,flags=re.M)}
@@ -210,8 +211,41 @@ for start,end in (((159.,-9.),(169.,-9.)),((33.,-19.),(39.,-31.)),((51.,-32.),(6
         dx=basin.height(x+.2,y)-basin.height(x-.2,y)
         dy=basin.height(x,y+.2)-basin.height(x,y-.2)
         assert dx*dx+dy*dy<(.4*.85)**2,(x,y)
-for key,record in {**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+summit=files["summit"]
+assert len(summit)==21 and len({rec["original"] for rec in summit.values()})==21
+assert summit["WindSlab"]["original"]==desert["Snowbank"]["original"]
+assert {"Firn","Snowprint","Ice","Basalt","Drift"}<=files["surfaces"].keys()
+assert {"FrostSky","Squall"}<=files["skies"].keys()
+assert 20.06<summit["CrevasseBridge"]["meters"][0]<20.08
+face=files["geometry"]["NorthFace"]
+data=(folder/face["file"]).read_bytes()
+doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
+part,=doc["meshes"][0]["primitives"]
+assert {"POSITION","COLOR_0","TEXCOORD_0","NORMAL"}<=part["attributes"].keys()
+xs,ys=north_slope.axes()
+assert doc["accessors"][part["indices"]]["count"]==6*(len(xs)-1)*(len(ys)-1)==3*face["triangles"]
+position=doc["accessors"][part["attributes"]["POSITION"]]
+block=doc["bufferViews"][position["bufferView"]]
+assert position["componentType"]==5126 and position["type"]=="VEC3" and position["count"]==len(xs)*len(ys)==face["vertices"]
+origin=28+struct.unpack_from("<I",data,12)[0]+block.get("byteOffset",0)+position.get("byteOffset",0)
+for vertex in range(0,face["vertices"],317):
+    x,z,y=struct.unpack_from("<3f",data,origin+vertex*block.get("byteStride",12))
+    assert abs(z-north_slope.height(x,y))<.0004,(x,y,z)
+for x in (57.32,72.68):
+    assert x in xs and abs(north_slope.height(x,8)-north_slope.plank(x))<.01
+assert north_slope.height(65,8)<-7.
+path=north_slope.staged_path()
+for (a,b),(c,d) in list(zip(path,path[1:]))+[( (150.,-12.2),(166.,-12.2))]:
+    if a==57.32: continue
+    for j in range(101):
+        x=a+(c-a)*j/100
+        y=b+(d-b)*j/100
+        dx=north_slope.height(x+.16,y)-north_slope.height(x-.16,y)
+        dy=north_slope.height(x,y+.16)-north_slope.height(x,y-.16)
+        assert dx*dx+dy*dy<(.32*.85)**2,(x,y)
+for key,record in {**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     shared=key in drains or key in farm or key in town or (key in city and "library" in city_sources[Path(record["originalPath"]).name])
+    shared|=key in summit and record["originalPath"].startswith(("summit/","aerie/"))
     shared|=key in desert and record["originalPath"].startswith(("desert/","coast/","summit/"))
     shared|=key in airport and record["originalPath"].startswith(("airport/","town/","desert/"))
     shared|=key in office and "library" in office_sources[Path(record["originalPath"]).name]
@@ -231,7 +265,7 @@ for key,record in {**desert,**airport,**office,**utility,**drains,**city,**ward,
         assert {"WetArc","DrainStone","BlackSilt"}<={k["name"] for k in doc["materials"]}
         assert abs(record["meters"][1]-4)<.002
         assert all("TEXCOORD_0" in x["attributes"] for x in doc["meshes"][0]["primitives"])
-    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert:
+    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert or key in summit:
         assert not {"matrix","translation","rotation","scale"}.intersection(doc["nodes"][0]),key
         floor=min(doc["accessors"][p["attributes"]["POSITION"]]["min"][1] for p in doc["meshes"][0]["primitives"])
         assert abs(floor+(.42 if key.startswith("ShuttleTyre") else record["meters"][2]*.5 if key=="ValveDrum" else 0.))<.0001,key
@@ -293,7 +327,11 @@ for mat in files["surfaces"].values():
     hd='hashes' in mat
     if hd:
         assert mat["source"] in (project.parents[1]/"CREDITS.md").read_text()
-        assert set(mat["maps"])=={"arm","normalgl","color"}
+        if mat.get("scan")=="Ice003":
+            assert set(mat["maps"])=={"roughness","normalgl","color"}
+            ice=json.loads((project/"Scans/Ice003/source.json").read_text())
+            assert ice["license"]=="CC0-1.0" and ice["files"]==mat["hashes"] and ice["source"]==mat["source"]
+        else:assert set(mat["maps"])=={"arm","normalgl","color"}
         hashes=mat["hashes"]
     else:
         hashes=next(record for record in licenses.values() if record["source"] == mat["source"])["files"]
@@ -402,21 +440,21 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-(6.3 if name=="Clump" else 5.2))<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
         assert wav.getnchannels() in (1,2) and wav.getsampwidth()==2 and wav.getnframes()>wav.getframerate()
-steps={k for k in files["sounds"] if k.startswith("SandStep")}
-assert steps=={"SandStep1","SandStep2","SandStep3"}
-assert len({files["sounds"][k]["original"] for k in steps})==3
+steps={k for k in files["sounds"] if k.startswith(("SandStep","SnowStep","IceStep"))}
+assert steps=={ground+"Step"+str(i) for ground in ("Sand","Snow","Ice") for i in range(1,4)}
+assert len({files["sounds"][k]["original"] for k in steps})==9
 for key,clip in files["sounds"].items():
     original=source/"audio"/(clip["source"]+".ogg")
     if key in steps:
-        assert clip["library"]=="Footfalls"
+        assert clip["library"]==("Footfalls" if key.startswith("Sand") else "AlpineSteps")
         original=project/"Scans"/clip["library"]/clip["source"]
         cert=json.loads((original.parent/"sources.json").read_text())[original.name]
-        assert cert["license"]=="CC0-1.0" and cert["sha256"]==clip["original"]
+        assert cert["license"]==("CC-BY-3.0" if key.startswith("Ice") else "CC0-1.0") and cert["sha256"]==clip["original"]
         assert cert["source"] in (project.parents[1]/"CREDITS.md").read_text()
     assert hashlib.sha256(original.read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -473,7 +511,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","budget"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

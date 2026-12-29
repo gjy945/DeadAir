@@ -1,0 +1,50 @@
+{
+  "default_ice_footstep.1.ogg": {
+    "author": "InspectorJ",
+    "license": "CC-BY-3.0",
+    "source": "https://freesound.org/people/InspectorJ/sounds/416967/",
+    "record": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_ice_footstep.1.ogg",
+    "sha256": "0358a591975c68106d52a072e88837e4442d448336ef12491df7d2674f5f52ef"
+  },
+  "default_ice_footstep.2.ogg": {
+    "author": "InspectorJ",
+    "license": "CC-BY-3.0",
+    "source": "https://freesound.org/people/InspectorJ/sounds/416967/",
+    "record": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_ice_footstep.2.ogg",
+    "sha256": "02f95430c5245b7d4ea0931656f0bd22bab0b2ef6eefefafeef0c8d1bb195fb5"
+  },
+  "default_ice_footstep.3.ogg": {
+    "author": "InspectorJ",
+    "license": "CC-BY-3.0",
+    "source": "https://freesound.org/people/InspectorJ/sounds/416967/",
+    "record": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_ice_footstep.3.ogg",
+    "sha256": "d925e7dddccb3b01a38d580c04ee048f38406e24d6663624a19bc71bf7d119fb"
+  },
+  "default_snow_footstep.1.ogg": {
+    "author": "Ryding",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/Ryding/sounds/94337/",
+    "record": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_snow_footstep.1.ogg",
+    "sha256": "db0e8d254c09b99a72f6f23951a179bcb0e120f3693c0832d3cdd237fd1ba8b5"
+  },
+  "default_snow_footstep.2.ogg": {
+    "author": "Ryding",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/Ryding/sounds/94337/",
+    "record": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_snow_footstep.2.ogg",
+    "sha256": "e522df1e1108b9ce4d26e48211eac73575d23c386d96f1d2a7c6bdf1052ad086"
+  },
+  "default_snow_footstep.3.ogg": {
+    "author": "Ryding",
+    "license": "CC0-1.0",
+    "source": "https://freesound.org/people/Ryding/sounds/94337/",
+    "record": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_snow_footstep.3.ogg",
+    "sha256": "a5f95310d6a27549a2ec98bbb40f916cdcdbbd7f9836556aeffed3bf498cd206"
+  }
+}
