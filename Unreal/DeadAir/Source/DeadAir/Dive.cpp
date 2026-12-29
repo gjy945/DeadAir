@@ -217,7 +217,7 @@ void ADADesk::DiveEvent(DiveResult Value) {
         RetryAt=GetWorld()->GetTimeSeconds()+1.85f;
         Play(Value==R::Drown?TEXT("DullerBreath"):TEXT("ClumpHit"),NAME_None);
         PlayerCameraManager->StartCameraFade(0.f,1.f,.47f,FLinearColor::Black,true,true);break;
-    case R::Escape:Play(TEXT("Runoff"),NAME_None);Show(Page::End);break;
+    case R::Escape:Play(TEXT("Runoff"),NAME_None);TravelTo(TEXT("/Game/Generated/L008"));break;
     default:break;
     }
 }

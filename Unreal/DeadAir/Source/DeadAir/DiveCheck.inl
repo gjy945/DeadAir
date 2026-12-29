@@ -137,7 +137,7 @@ bool ADADesk::CheckDive(bool Transfer) {
     if (!Check(Dive.Set,TEXT("throw lamp")) || !Wait(14.) ||
         !Check(Dive.Torn && !Dive.Set,TEXT("snare tears")) ||
         !Go({6.,10.,-48.8}) || !Go({2.1,9.2,-52.4}) || !Go({-5.,-.7,-58.4}) || !Go({-10.,-6.,-63.5}) ||
-        !Go({-17.86,-6.,-64.1}) || !Check(Dive.Done && Screen==Page::End,TEXT("through hollow")))return false;
+        !Go({-17.86,-6.,-64.1}) || !Check(Dive.Done && Screen==Page::Play,TEXT("through hollow")))return false;
     UE_LOG(LogTemp,Display,TEXT("DiveCheck %s %.2f m %.2f s closest Tiny %.2f m giant %.2f m reserve %.1f bar"),
         Transfer?TEXT("harpoon"):TEXT("bell"),Metres,Dive.Time,Nearest,Jaw,Dive.Breath*2.08);
     return true;

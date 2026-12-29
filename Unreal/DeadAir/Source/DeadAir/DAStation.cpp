@@ -362,13 +362,14 @@ void ADADesk::BeginPlay() {
     InStrand=Map==TEXT("L048");
     InBeacon=Map==TEXT("L097");
     InDive=Map==TEXT("L007");
+    InKarst=Map==TEXT("L008");
     InAerie=Map==TEXT("L063");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -376,6 +377,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InKarst) {Show(Page::Play);StartKarst();return;}
     if (InDive) {Show(Page::Play);StartDive();return;}
     if (InBeacon) {Show(Page::Play);StartBeacon();return;}
     if (InStrand) {Show(Page::Play);StartStrand();return;}
@@ -567,6 +569,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InKarst) {UseKarst(Target);return;}
     if (InDive) {UseDive(Target);return;}
     if (InBeacon) {UseBeacon(Target);return;}
     if (InStrand) {UseStrand(Target);return;}
@@ -648,6 +651,8 @@ void ADADesk::TravelTo(const TCHAR* Path) {
 void ADADesk::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
     if (Screen!=Page::Play) return;
+    // Every chapter returns independently below. Expire short field notes first.
+    if (!Feedback.IsEmpty() && GetWorld()->GetTimeSeconds()>=Until) Feedback.Reset();
     if (Caught()) {
         if (GetWorld()->GetTimeSeconds()>=RetryAt) {
             if (Motorway) {
@@ -657,6 +662,7 @@ void ADADesk::PlayerTick(float Dt) {
                 PlayerCameraManager->StartCameraFade(1.f,0.f,.43f,FLinearColor::Black,true,false);
                 Say(TEXT("返回上一个停车带。按 ")+KeyCaption(Binding(TEXT("Use")))+TEXT(" 点火。"),8);
             } else if (InFarm) TravelTo(TEXT("/Game/Generated/L010"));
+            else if (InKarst) ResetKarst();
             else if (InDive) ResetDive();
             else if (InBeacon) ResetBeacon();
             else if (InTown) ResumeTown();
@@ -695,6 +701,7 @@ void ADADesk::PlayerTick(float Dt) {
         return;
     }
 #endif
+    if (InKarst) {TickKarst(Dt);return;}
     if (InDive) {TickDive(Dt);return;}
     if (InBeacon) {TickBeacon(Dt);return;}
     if (InStrand) {TickStrand(Dt);return;}
@@ -728,10 +735,10 @@ void ADADesk::PlayerTick(float Dt) {
         static const FName First(TEXT("Call")), Last(TEXT("Seam"));
         Ring(Line.Patched?Last:First);
     }
-    if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
 }
 
 bool ADADesk::Hunted() const {
+    if (InKarst) return Karst.Hunting();
     if (InBeacon) return Ghouls.ContainsByPredicate([](const FCastaway& S){return S.Pursuit && !S.Bait;});
     if (InUtility && SecondSmile && SecondSmile->Pursuing()) return true;
     if (InDrain && Drain.Teeth.Warning()) return true;
@@ -763,6 +770,16 @@ void ADAOperator::Landed(const FHitResult& Hit) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (InKarst && Agent && !Caught() && !Bridging()) {
+        const FVector P=Agent->GetActorLocation();
+        const bool Boards=Karst.OnBoards(P.X*.01,P.Y*.01);
+        const FName Clip=Boards?(FootOnSand?TEXT("OakStep1"):TEXT("OakStep2")):
+            Karst.Tar>0.?TEXT("Puddle"):(FootOnSand?TEXT("Dirt"):TEXT("Boots"));
+        FootOnSand=!FootOnSand;
+        BaySound(Clip,P-FVector(0,0,85),Landing?.68f:Running?.49f:.28f);
+        if (Boards && (Running || Landing))Clack=Karst.Time+.72;
+        return;
+    }
     if ((InStrand || InBeacon) && Agent && !Caught()) {
         if(Bridging())return;
         const auto Here=Agent->GetActorLocation();
@@ -918,7 +935,6 @@ void ADADesk::BayEvent(DABay::Result Event) {
 }
 void ADADesk::TickBay(float Dt) {
     const float Now=GetWorld()->GetTimeSeconds();
-    if (Now>Until) Feedback.Reset();
     if (!GetPawn()) return;
     const FVector Here=GetPawn()->GetActorLocation();
     const float Before=Bay.TravelCm;
@@ -1173,6 +1189,8 @@ void ADAScope::DrawHUD() {
         }
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (const TCHAR* CaveVerb=P->KarstPrompt(Focus))
+            DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+CaveVerb,Paper,W*.5f-48*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* DiveVerb=P->DivePrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+DiveVerb,Paper,W*.5f-46*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* CapeVerb=P->BeaconPrompt(Focus))
