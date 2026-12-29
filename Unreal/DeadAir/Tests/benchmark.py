@@ -64,6 +64,13 @@ for bad in (steps.replace("n=23","n=21"),steps.replace("PASS","FAIL"),steps.repl
     try: sample("L036","StepRide",bad,*args)
     except ValueError: continue
     raise AssertionError("Incomplete escalator travel accepted")
+coast=ride.replace("CityRide","CoastRun").replace("CitySpan","CoastSpan").replace("9070.0","31552.8")
+assert sample("L048","CoastRun",coast,*args)["towersP95Ms"]==18.02
+for bad in (coast.replace("PASS","FAIL"),coast.replace("31552.8","3155.2"),
+            coast.replace("CoastSpan 1","CoastSpan 2"),coast.replace("steps=64","steps=63")):
+    try: sample("L048","CoastRun",bad,*args)
+    except ValueError: continue
+    raise AssertionError("Incomplete pilot run accepted")
 assert row["localPeakMiB"]=="" and row["localLeastFreeMiB"]==""
 dxgi="VideoBudget Hall reads=14 over=2 usedPeakMiB=3503.20 minBudgetMiB=3200.00 leastFreeMiB=-66.00\n"
 dx=sample("L000","Hall",log+dxgi+"FilmAdapter Graphics 4GB\n",*args)

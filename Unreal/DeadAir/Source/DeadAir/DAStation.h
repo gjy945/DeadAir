@@ -25,6 +25,7 @@
 #include "SummitRoute.h"
 #include "AerieRoute.h"
 #include "CourtRoute.h"
+#include "StrandRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -142,12 +143,18 @@ public:
 #if WITH_EDITOR
     void QueueRideSample(int32 Count,bool Done);
     void QueueStepSample(int32 Count,bool Done);
+    void QueueCoastSample(int32 Count,bool Done);
     void QueueCartSample(int32 Count,bool Done);
 #endif
+    bool OnCoast() const {return InStrand;}
+    bool Sighted() const {return InStrand && Strand.Aiming();}
+    FVector StrandLens() const {return FVector(-8181.,-750.,273.);}
+    float CoastPace() const {return InStrand?WadeSpeed:1.f;}
+    const TCHAR* StrandPrompt(const AActor* Target) const;
     FVector CourtOptics() const;
     bool ViewingCourt() const {return InCourt && Yard.Mode!=DACourt::View::Walk;}
-    bool Bridging() const {return ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
-    bool Binoculars() const {return (InAerie && CloudRide==DAAerie::Ride::Glass) || (InCourt && Yard.Mode==DACourt::View::Clock);}
+    bool Bridging() const {return (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
+    bool Binoculars() const {return Sighted() || (InAerie && CloudRide==DAAerie::Ride::Glass) || (InCourt && Yard.Mode==DACourt::View::Clock);}
     float ViewDrop() const {return SeatDrop;}
     const TCHAR* CourtPrompt(const AActor* Target) const;
     UTexture* CourtPrint() const;
@@ -193,6 +200,7 @@ private:
     bool CheckSummit(bool Transfer);
     bool CheckAerie(bool Transfer);
     bool CheckCourt(bool Transfer);
+    bool CheckStrand(bool Transfer);
     bool CheckOffice(bool Transfer);
     bool CheckUtility(bool Transfer);
     bool CheckDrain(bool Transfer);
@@ -200,6 +208,8 @@ private:
     TWeakObjectPtr<AActor> Dolly;
     float RideSampleStep=0.f;
     int32 RideSamples=0;
+    int32 CoastTick=0,CoastLeg=0;
+    void SailSample(int32 Count);
     void CheckTransfer();
 #endif
     friend class ADAHighway;
@@ -224,6 +234,21 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartStrand();
+    void UseStrand(AActor* Target);
+    void TickStrand(float Dt);
+    void AdvanceStrand(float Dt,double Drive,double Rudder);
+    void PoseStrand();
+    void ShoreView(bool Active);
+    void StrandEvent(DAStrand::Result What);
+    DAStrand::Passage Strand;
+    bool InStrand=false,SightReady=false,FlowWarning=false,DockNotice=false,NetNotice=false;
+    bool BarNotice=false,EngineNotice=false,BridgeNotice=false;
+    double WashAt=0.,WaterStep=0.,SteerView=0.,Cockpit=0.,BoatFoot=0.;
+    float WadeSpeed=1.f;
+    FRotator LandAim=FRotator::ZeroRotator;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> OceanSkin;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SandSkin;
     void StartCourt();
     void UseCourt(AActor* Target);
     void TickCourt(float Dt);

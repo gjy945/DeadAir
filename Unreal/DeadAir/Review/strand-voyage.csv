@@ -1,0 +1,2 @@
+﻿level,camera,adapter,width,height,integrated,frames,fps,low1,medianMs,p95Ms,p99Ms,gpuP95Ms,textureMiB,streamingMiB,poolMiB,poolOverMiB,gameP95Ms,renderP95Ms,rhiP95Ms,departureP95Ms,towersP95Ms,terminalP95Ms,localReads,localOverBudgetReads,localPeakMiB,localMinBudgetMiB,localLeastFreeMiB,vulkanAllocatorPeakMB
+L048,CoastRun,AMD Radeon Graphics (RADV RENOIR),1600,900,1,180,5.58,5.14,178.07,188.38,194.53,187.34,1703.02,237.74,3000.0,0.0,3.38,5.67,178.86,182.83,192.28,187.83,,,,,,2345.92

@@ -8,7 +8,7 @@ import tempfile
 
 # One view per playable map. Exclude the three look-development test scenes.
 CAMERAS = ("Hall", "Warehouse", "Deck", "Gallery", "Drive", "Verge", "Mill",
-           "Dusk", "Stalls", "Foyer", "Below", "NightShift", "RoadIsland", "LowArch", "GantryView", "Reception", "ClaimHall", "RoseCamp", "TreeLine", "StillAir", "AtriumRain")
+           "Dusk", "Stalls", "Foyer", "Below", "NightShift", "RoadIsland", "LowArch", "GantryView", "Reception", "ClaimHall", "RoseCamp", "TreeLine", "StillAir", "AtriumRain", "SaltGlass")
 
 
 def sample(code, label, log, width, height, frames):
@@ -36,7 +36,7 @@ def sample(code, label, log, width, height, frames):
     stages=("departureP95Ms","towersP95Ms","terminalP95Ms")
     result.update(dict.fromkeys(stages,""))
     routes={"CityRide":("L011","CitySpan","9070.0"),"CartRun":("L002","CartSpan","4790.0"),
-            "StepRide":("L036","StepSpan","1240.0")}
+            "StepRide":("L036","StepSpan","1240.0"),"CoastRun":("L048","CoastSpan","31552.8")}
     if label in routes:
         level,tag,distance=routes[label]
         spans=re.findall(tag+r" (\d+) n=(\d+) p95=([.\d]+)",log)

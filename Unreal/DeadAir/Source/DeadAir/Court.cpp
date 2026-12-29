@@ -302,7 +302,7 @@ void ADADesk::CourtEvent(YEvent Result) {
     case E::Swap:BaySound(TEXT("Drape"),PicturePoint(Yard.Flip),.88f);break;
     case E::WrongPane:Play(TEXT("Pages"));Say(TEXT("这扇窗跟照片上一样。"),2.);break;
     case E::Opened:Play(TEXT("Drape"));Say(TEXT("走廊尽头的帘子卷起来了。能听见海浪。"));break;
-    case E::Exit:Show(Page::End);break;
+    case E::Exit:TravelTo(TEXT("/Game/Generated/L048"));break;
     case E::Knock:
         BaySound(TEXT("GlassHit"),BehindGlass->GetActorLocation(),.95f);Say(TEXT("玻璃在响。看着它，往后退。"),1.75);break;
     case E::Retreat:BaySound(TEXT("DullerBreath"),BehindGlass->GetActorLocation(),.91f);break;

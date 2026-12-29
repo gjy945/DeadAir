@@ -1,0 +1,115 @@
+#include "../Source/DeadAir/StrandTrial.h"
+#include <cassert>
+#include <cstdio>
+#include <iterator>
+
+using namespace DAStrand;
+namespace {
+void Check(int rate,int rope,int gate,int phase,bool mirror) {
+    Passage s;
+    const double dt=1./rate;
+    s.Mark=gate*34.;s.Loaded=rope;s.Offset=phase;
+    const double start=s.Level();
+    assert(s.Interact(Action::Boat)==Result::SetBrake);
+    assert(s.Interact(Action::Clutch)==Result::SignalFirst);
+    assert(s.Interact(Action::Stand)==Result::NoKit);
+    assert(s.Interact(Action::Radio)==Result::SignalFirst);
+    if(mirror) {
+        assert(s.Interact(Action::Mirror)==Result::Kit);
+        assert(s.Interact(Action::Stand)==Result::Sighting);
+        assert(s.Interact(Action::Shutter,67.,1.)==Result::Miss && s.Aiming());
+        s.LeaveScope();
+        assert(s.Interact(Action::Stand)==Result::Sighting);
+        assert(s.Interact(Action::Shutter,68.+360.,6.15)==Result::Answered && !s.Aiming());
+    }
+    assert(s.Interact(rope?Action::LeftLine:Action::RightLine)==Result::Slack && !s.Rescue);
+    assert(s.Interact(rope?Action::RightLine:Action::LeftLine)==Result::Free && s.Rescue);
+    if(!mirror)assert(s.Interact(Action::Radio)==Result::RadioContact);
+    assert(s.Contact && !s.Done);
+    assert(s.Interact(Action::Brake)==Result::Hauling);
+    int hits=0;
+    for(int j=0;j<rate*56;++j) {
+        hits+=s.Tick(dt)==Result::Spanned;
+        assert(s.Level()>=-.562 && s.Level()<=.792);
+        assert(s.Raise>=0 && s.Raise<=1);
+    }
+    assert(hits==1 && s.Raise==1. && std::abs(s.Level()-start)<1e-6);
+    assert(s.Interact(Action::Clutch)==Result::RunDrum);
+    s.Tick(dt);
+    assert(s.Interact(Action::Clutch)==Result::BrakeSlip);
+    for(int i=0;i<rate*4 && !s.Matched();++i)s.Tick(dt);
+    assert(s.Interact(Action::Clutch)==Result::Launch);
+    assert(s.Interact(Action::Boat)==Result::SetBrake);
+    s.Tick(3.26);
+    assert(s.Interact(Action::Boat)==Result::Board);
+    assert(s.Interact(Action::Call)==Result::Fix && !s.Done);
+    auto steer=[&](double X,double Y) {
+        for(int i=0;i<rate*34 && std::hypot(X-s.X,Y-s.Y)>2.1;++i) {
+            const double err=Wrap(std::atan2(Y-s.Y,X-s.X)/Rad-s.Heading);
+            const double x=s.X,y=s.Y;
+            s.Tick(dt,std::abs(err)<30?1.:0.,std::clamp(err/15.-s.Rudder*.31,-1.,1.));
+            assert(std::hypot(s.X-x,s.Y-y)<=4.7*dt);
+        }
+        if(std::hypot(X-s.X,Y-s.Y)>2.1 || s.Strikes) {
+            std::fprintf(stderr,"Boat at %.1f,%.1f misses %.1f,%.1f (contacts %d, tide %d, rate %d)\n",
+                         s.X,s.Y,X,Y,s.Strikes,phase,rate);
+            assert(false);
+        }
+    };
+    steer(79,17);steer(72,52);steer(68,70);steer(95,94);steer(96,132);
+    steer(94,151);steer(125,176);steer(134,216);steer(126,235);steer(132,258);steer(148,281);steer(148,286);
+    assert(s.AtPier() && s.Haze()>.99 && s.Distance>284.);
+    assert(s.Interact(Action::Call)==Result::Moored && s.Done);
+}
+}
+int main() {
+    int n=0;
+    for(int rate:{15,30,60,144})for(int phase:{0,7,14,21,28,35,42,49})
+        for(int line:{0,1})for(int mark=-2;mark<=2;++mark)for(bool mirror:{false,true}) {
+            Check(rate,line,mark,phase,mirror);++n;
+        }
+    for(const auto& r:Rocks) {
+        Passage p;p.Current=Mode::Pilot;p.X=r.X;p.Y=r.Y-r.Radius-2.5;
+        p.Tick(1.25,1.);
+        assert(p.Strikes && std::hypot(p.X-r.X,p.Y-r.Y)>=r.Radius+1.57);
+        const double y=p.Y;
+        p.Tick(1.,-1.);
+        assert(p.Y<y-.62);
+    }
+    for(int frames:{32,64,180,300,3600}) {
+        using namespace DAStrandTrial;
+        Passage s;s.Current=Mode::Pilot;s.Time=Start;
+        int leg=0,ticks=0;
+        double throttle=0.,helm=0.;
+        for(int i=1;i<=frames;++i) {
+            while(ticks<i*Ticks/frames) {
+                assert(Drive(s,leg,throttle,helm));
+                s.Tick(Step,throttle,helm);
+                ++ticks;
+            }
+        }
+        assert(!Drive(s,leg,throttle,helm) && !s.Strikes && leg==Legs && s.AtPier());
+        assert(std::abs(s.Distance*100.-TravelCm)<.05 && s.Haze()>.99);
+    }
+    Passage port;port.Current=Mode::Pilot;
+    port.Tick(2.,0.,1.);
+    assert(port.Heading==90. && port.Y==3.82 && port.TowerBearing()<0.);
+    port.X=62.;port.Y=22.;
+    assert(port.ReefAhead());
+    port.Heading=-90.;
+    assert(!port.ReefAhead() && std::abs(port.TowerBearing())>145.);
+    // Test returning to the beach well outside both harbour walls. A boundary
+    // contact may hold the keel offshore, but must not move it to the dock.
+    for(double x:{28.,63.,75.,79.,82.,94.,168.,209.})for(double steer:{-1.,0.,1.}) {
+        Passage s;s.Current=Mode::Pilot;s.X=x;s.Y=12.2;s.Heading=90.;
+        assert(s.Interact(Action::Call)==Result::Fix);
+        assert(s.Interact(Action::Call)==Result::None);
+        for(int i=0;i<320;++i) {
+            const double a=s.X,b=s.Y;
+            s.Tick(1./60.,-1.,steer);
+            assert(std::hypot(s.X-a,s.Y-b)<2.3/60.);
+            assert(s.Y>=3.82);
+        }
+    }
+    std::printf("Strand: %d launches, two signals, tide, hoist, brake, steering and landfall. %zu collision recovery checks.\n",n,std::size(Rocks));
+}

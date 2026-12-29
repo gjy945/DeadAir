@@ -37,7 +37,7 @@ if args.benchmark:
         args.only=list(CAMERAS)
 if not 0<=args.frames<=3600 or min(args.width,args.height)<1:
     parser.error("Provide 0 to 3600 sample frames and positive viewport dimensions.")
-moving={"CityRide":"L011","CartRun":"L002","StepRide":"L036"}
+moving={"CityRide":"L011","CartRun":"L002","StepRide":"L036","CoastRun":"L048"}
 if args.only and moving.keys() & set(args.only) and (not args.benchmark or args.frames<32):
     parser.error("Moving captures need --benchmark and at least 32 frames")
 if not args.engine:
@@ -59,7 +59,7 @@ def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
 run(build,"DeadAirEditor",target,"Development","-Project="+str(uproject),"-WaitMutex",
     "-MaxParallelActions="+str(max(args.jobs,1)))
-maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","ReviewBath","ReviewCave","ReviewNight")
+maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","L048","ReviewBath","ReviewCave","ReviewNight")
 if args.regenerate:
     backups=project/"Saved/ImportBackups"
     backups.mkdir(parents=True,exist_ok=True)
@@ -128,7 +128,10 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L063","OakKeys"),("L063","Turning"),("L063","Overhand"),("L063","Underpass"),("L063","WindowWell"),
            ("L188","AtriumRain"),("L188","CloudPrint"),("L188","CallRoom"),("L188","WardStairs"),
            ("L188","GlassWalk"),("L188","BorrowedTime"),("L188","Visitors"),("L188","WardRed"),
-           ("L188","MissingPane"),("L188","EveningTide")] if args.stills or args.only else []
+           ("L188","MissingPane"),("L188","EveningTide"),
+           ("L048","Verandah"),("L048","SaltGlass"),("L048","Undertow"),("L048","ShellLine"),
+           ("L048","TidalRoad"),("L048","CableSpan"),("L048","WinchHouse"),("L048","Slipway"),
+           ("L048","Soundings"),("L048","Lightfall")] if args.stills or args.only else []
     if args.encounters or args.only:
         shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern"),("L002","LampChase"),("L002","PipeSmile"),("L004","Duller")))
     if args.looks or args.only:

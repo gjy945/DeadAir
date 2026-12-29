@@ -35,6 +35,8 @@ import aerie_light
 import aerie_map
 import court_map
 import court_light
+import strand_light
+import strand_map
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -192,7 +194,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag) or strand_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -658,6 +660,12 @@ yard,yard_glass=court_light.assets(load,manifest["court"],transfer,meshes,summit
 maps["L188"]=lambda:court_map.assemble(spawn,body,box,{**models,**kit,**houses,**home,**plant,**extras,**field,**town,
     **stage,**hotel,**tide,**ward,**office,**terminal,**erg,**alpine,**grove,**yard},mats,ward_lamps,bay_light,glass_walk,
     yard_glass,prints,editor.get_editor_world(),rain_hdr)
+sunset=[load(project.parents[1]/"public"/manifest["skies"][k]["file"],"/Game/Imported/Sets/"+k,u.TextureCube)
+        for k in ("Afterglow","WestLight")]
+littoral,tideline=strand_light.assets(load,manifest,transfer,meshes,sunset,project)
+maps["L048"]=lambda:strand_map.assemble(spawn,body,box,{**models,**kit,**houses,**home,**plant,**extras,**field,
+    **town,**stage,**hotel,**tide,**ward,**office,**terminal,**erg,**alpine,**grove,**yard,**drain_kit,**littoral},
+    mats,ward_lamps,bay_light,tideline,sunset[0],editor.get_editor_world())
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -674,8 +682,15 @@ for code,author in maps.items():
     u.log(f"Dead Air: {code} batching removed {saved} static actors, all instances retained")
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
-    environment={"L188":rain_hdr,"L063":open_air[0],"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
+    environment={"L048":sunset[1],"L188":rain_hdr,"L063":open_air[0],"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
     u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,environment)
+    if code=="L048":
+        settings=volume.get_editor_property("settings")
+        settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.57,.59,.67,1))
+        volume.set_editor_property("settings",settings)
+        fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
+        fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.48,.41,.36,1))
+        fog.set_editor_property("fog_max_opacity",.68)
     if code=="L188":
         settings=volume.get_editor_property("settings")
         settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.52,.62,.69,1))

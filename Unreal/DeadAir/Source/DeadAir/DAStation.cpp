@@ -193,7 +193,7 @@ void ADAOperator::Tick(float Dt) {
         // Preserve free look and equipment when carried by a bus, ladder or handrail.
         StepDistance=0;
         LastStep=GetActorLocation();
-        Eye->SetWorldLocation(P->ViewingCourt()?P->CourtOptics():
+        Eye->SetWorldLocation(P->Sighted()?P->StrandLens():P->ViewingCourt()?P->CourtOptics():
             LastStep+FVector(0,0,(bIsCrouched?47:70)-P->ViewDrop()));
         Carry(Dt);
         return;
@@ -203,8 +203,8 @@ void ADAOperator::Tick(float Dt) {
     if (!P->Held(TEXT("Jump"))) StopJumping();
     if (P->Held(TEXT("Duck"))) Crouch(); else UnCrouch();
     const bool Run=P->Held(TEXT("Run")) && (Front||Side) && !bIsCrouched && (P->Hunted() || (Stamina>0 && !P->ThinAir()));
-    Movement->MaxWalkSpeed=P->Tethered()?85:Run?537:298;
-    Movement->MaxWalkSpeedCrouched=P->Tethered()?85:158;
+    Movement->MaxWalkSpeed=P->Tethered()?85:(Run?537:298)*P->CoastPace();
+    Movement->MaxWalkSpeedCrouched=P->Tethered()?85:158*P->CoastPace();
     AddMovementInput(GetActorForwardVector(),Front);
     AddMovementInput(GetActorRightVector(),Side);
     const bool Ground=Movement->IsMovingOnGround();
@@ -226,7 +226,7 @@ void ADAOperator::Tick(float Dt) {
     if (StepDistance>(Run ? 138.f : 104.f)) {
         StepDistance=0;
         P->Footstep(Run);
-        if (Footfall)
+        if (Footfall && !P->OnCoast())
             UGameplayStatics::PlaySoundAtLocation(this,Footfall,Here,Run?.46f:.26f,Run?1.08f:.94f);
     }
 }
@@ -358,13 +358,14 @@ void ADADesk::BeginPlay() {
     InDesert=Map==TEXT("L046");
     InSummit=Map==TEXT("L093");
     InCourt=Map==TEXT("L188");
+    InStrand=Map==TEXT("L048");
     InAerie=Map==TEXT("L063");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -372,6 +373,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InStrand) {Show(Page::Play);StartStrand();return;}
     if (InCourt) {Show(Page::Play);StartCourt();return;}
     if (InAerie) {Show(Page::Play);StartAerie();return;}
     if (InSummit) {Show(Page::Play);StartSummit();return;}
@@ -559,6 +561,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InStrand) {UseStrand(Target);return;}
     if (InCourt) {UseCourt(Target);return;}
     if (InAerie) {UseAerie(Target);return;}
     if (InSummit) {UseSummit(Target);return;}
@@ -664,7 +667,9 @@ void ADADesk::PlayerTick(float Dt) {
 #if WITH_EDITOR
     if (Portrait) {
         if (RideSampleStep>0.f) {
-            if (InAirport) {
+            if (InStrand) {
+                SailSample(FFilmMeasure::Count());
+            } else if (InAirport) {
                 TickAirport(RideSampleStep);
             } else if (InUtility) {
                 TickUtility(RideSampleStep);
@@ -680,6 +685,7 @@ void ADADesk::PlayerTick(float Dt) {
         return;
     }
 #endif
+    if (InStrand) {TickStrand(Dt);return;}
     if (InCourt) {TickCourt(Dt);return;}
     if (InAerie) {TickAerie(Dt);return;}
     if (InSummit) {TickSummit(Dt);return;}
@@ -744,6 +750,21 @@ void ADAOperator::Landed(const FHitResult& Hit) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (InStrand && Agent && !Caught()) {
+        if(Bridging())return;
+        const auto Here=Agent->GetActorLocation();
+        const FVector Feet=Here-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        const bool Wood=(FMath::Abs(Feet.X)<900 && FMath::Abs(Feet.Y+2400)<150 && Feet.Z>730) ||
+            (FMath::Abs(Feet.X-7900)<280 && Feet.Y>-565 && Feet.Y<550) ||
+            (FMath::Abs(Feet.X+9200)<745 && FMath::Abs(Feet.Y+3000)<580) ||
+            (FMath::Abs(Feet.X-6800)<745 && FMath::Abs(Feet.Y+2700)<580);
+        const bool Soaked=!Wood && Feet.Z<Strand.Level()*100.+9.;
+        const auto Cue=Soaked?TEXT("Puddle"):Wood?(FootOnSand?TEXT("OakStep1"):TEXT("OakStep2")):
+            Landing?TEXT("SandStep3"):FootOnSand?TEXT("SandStep1"):TEXT("SandStep2");
+        FootOnSand=1-FootOnSand;
+        BaySound(Cue,Feet,(Landing?.79f:Running?.55f:.33f)*(Soaked?.61f:1.f));
+        return;
+    }
     if (InCourt && Agent && !Caught()) {
         const FVector Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
         // Runoff gathers along the four grates. Only a planted step or
@@ -1061,6 +1082,7 @@ void ADAScope::DrawHUD() {
                 const bool Cart=Still==TEXT("CartRun");
                 const bool Stair=Still==TEXT("StepRide");
                 const bool Done=FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY,Cart||Stair?Camera.X:Camera.Y);
+                if (Still==TEXT("CoastRun")) P->QueueCoastSample(FFilmMeasure::Count(),Done);
                 if (Stair) P->QueueStepSample(FFilmMeasure::Count(),Done);
                 if (Cart) P->QueueCartSample(FFilmMeasure::Count(),Done);
                 if (Still==TEXT("CityRide")) P->QueueRideSample(FFilmMeasure::Count(),Done);
@@ -1134,6 +1156,8 @@ void ADAScope::DrawHUD() {
         }
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (const TCHAR* ShoreVerb=P->StrandPrompt(Focus))
+            DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+ShoreVerb,Paper,W*.5f-46*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* CourtVerb=P->CourtPrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+CourtVerb,Paper,W*.5f-45*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* OakVerb=P->AeriePrompt(Focus))

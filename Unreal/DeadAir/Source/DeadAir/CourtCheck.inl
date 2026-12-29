@@ -160,7 +160,7 @@ bool ADADesk::CheckCourt(bool Transfer) {
     if(!Choose((Yard.Flip+1)%3) || !Check(!Yard.Solved,TEXT("wrong projection")) || !Choose(Yard.Flip) ||
        !Check(Yard.Solved && !ViewingCourt(),TEXT("matched aperture")) || !Walk(-1200,-2480) ||
        !Walk(-1273,-2940) || !Tap(TEXT("YSeaWindow")) ||
-       !Check(Yard.Done && Screen==Page::End,TEXT("open shore")))return false;
+       !Check(Yard.Done && Screen==Page::Play,TEXT("open shore")))return false;
     UE_LOG(LogTemp,Display,TEXT("CourtCheck %.1f m, %.2f s, %s, phone %d, hour %d, pane %d, %s"),
         Distance,Duration,Transfer?TEXT("spare"):TEXT("camera"),Yard.Phone,Yard.Hour,Yard.Flip,
         Transfer?TEXT("recoil"):TEXT("trolley"));
