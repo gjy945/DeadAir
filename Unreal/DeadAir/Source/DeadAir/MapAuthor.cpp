@@ -51,7 +51,10 @@ int32 UDAMapAuthor::BatchStructure(UWorld* World,UStaticMesh* Block) {
     TMap<FGroup,TArray<AStaticMeshActor*>> Cells;
     for (TActorIterator<AStaticMeshActor> It(World);It;++It) {
         UStaticMeshComponent* Piece=It->GetStaticMeshComponent();
-        if (Piece->GetStaticMesh()!=Block || !It->Tags.IsEmpty() || !It->GetActorEnableCollision() ||
+        // A hidden collision ribbon has no surface. Batching it as a visible
+        // cube would put the engine checkerboard above the walking mesh.
+        if (It->IsHidden() || !Piece->IsVisible() || Piece->bHiddenInGame ||
+            Piece->GetStaticMesh()!=Block || !It->Tags.IsEmpty() || !It->GetActorEnableCollision() ||
             Piece->Mobility!=EComponentMobility::Static || Piece->GetCollisionProfileName()!=TEXT("BlockAll")) continue;
         const FVector Pos=It->GetActorLocation();
         const FIntPoint Cell(FMath::FloorToInt(Pos.X/1600.),FMath::FloorToInt(Pos.Y/1600.));

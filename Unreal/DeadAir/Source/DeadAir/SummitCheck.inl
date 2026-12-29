@@ -194,7 +194,7 @@ bool ADADesk::CheckSummit(bool Transfer) {
     Rescue.Time=31.8+7.5*Lane;PoseSummit();
     for (const auto& P:Route)if (!Walk(P.X,P.Y))return false;
     TickSummit(1.f/60);
-    Check(Rescue.At==S::End && Screen==Page::End,TEXT("cloud pier"));
+    Check(Rescue.At==S::End && Screen==Page::Play,TEXT("cloud pier"));
     UE_LOG(LogTemp,Display,TEXT("SummitCheck %.1f m, real aim, slide cover, ice lane %d, hound and radio"),Metres,Lane);
     return Valid;
 }

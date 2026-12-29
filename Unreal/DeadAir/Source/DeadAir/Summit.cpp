@@ -243,7 +243,7 @@ void ADADesk::SummitNotice(SnowEvent What) {
         Say(Rescue.Dial!=Rescue.Channel?FString::Printf(TEXT("队员卡上写的是 CH %d。"),Rescue.Channel):
             FString(TEXT("听不清，再转一点天线。")));break;
     case E::Reply:Sound(TEXT("Static"),.34f);Say(TEXT("“09 收到。我们在云里的木桥上。”"),4.5f);break;
-    case E::Exit:Show(Page::End);break;
+    case E::Exit:TravelTo(TEXT("/Game/Generated/L063"));break;
     case E::Attack:case E::Squeezed:case E::Unclipped:case E::Buried:case E::Fall:
         if (Caught())break;
         RetryAt=GetWorld()->GetTimeSeconds()+2.1f;

@@ -23,6 +23,7 @@
 #include "AirportRoute.h"
 #include "DesertRoute.h"
 #include "SummitRoute.h"
+#include "AerieRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -143,6 +144,11 @@ public:
     void QueueCartSample(int32 Count,bool Done);
 #endif
     bool InTerminal() const {return InAirport;}
+    bool OnOak() const {return InAerie;}
+    bool Bridging() const {return InAerie && CloudRide!=DAAerie::Ride::Free;}
+    bool Binoculars() const {return InAerie && CloudRide==DAAerie::Ride::Glass;}
+    float ViewDrop() const {return SeatDrop;}
+    const TCHAR* AeriePrompt(const AActor* Target) const;
     bool Tethered() const {return InSummit && Rescue.Arrest>0.;}
     bool ThinAir() const {return InSummit && Rescue.ShortBreath && Rescue.Hypoxia>.85;}
     const TCHAR* SummitPrompt(const AActor* Focus) const;
@@ -182,6 +188,7 @@ private:
     bool CheckAirport(bool Transfer);
     bool CheckDesert(bool Transfer);
     bool CheckSummit(bool Transfer);
+    bool CheckAerie(bool Transfer);
     bool CheckOffice(bool Transfer);
     bool CheckUtility(bool Transfer);
     bool CheckDrain(bool Transfer);
@@ -213,6 +220,21 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartAerie();
+    void TickAerie(float Dt);
+    void PoseAerie();
+    void UseAerie(AActor* Target);
+    void AerieFeedback(DAAerie::Event What);
+    void StopTraverse();
+    DAAerie::Journey Crossing;
+    DAAerie::Ride CloudRide=DAAerie::Ride::Free;
+    bool InAerie=false,Returning=false,WindNotice=false,ScopeNotice=false,HoistNotice=false,LandingNotice=false;
+    FVector RideStart=FVector::ZeroVector;
+    FVector SafePlank=FVector::ZeroVector;
+    double SeatAge=0.,NextRustle=0.,NextWater=0.,LastDock=-2.;
+    float SeatDrop=0.f;
+    TArray<FMovingPart> Turntable;
+    UPROPERTY() TObjectPtr<UAudioComponent> AirStream;
     void StartSummit();
     void TickSummit(float Dt);
     void PoseSummit();

@@ -1,0 +1,37 @@
+{
+  "default_wood_footstep.1.ogg": {
+    "author": "Mito551",
+    "license": "CC-BY-SA-3.0",
+    "source": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md#sounds",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_wood_footstep.1.ogg",
+    "sha256": "1ac7bde043be8df7eaf79c360e23b144e2bbafe01c97651d47cb636b6fcf1226"
+  },
+  "default_wood_footstep.2.ogg": {
+    "author": "Mito551",
+    "license": "CC-BY-SA-3.0",
+    "source": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md#sounds",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_wood_footstep.2.ogg",
+    "sha256": "8491394c7da391793467ccb971d76c6be336904d1a8f951f95a8171207644386"
+  },
+  "default_grass_footstep.1.ogg": {
+    "author": "Mito551",
+    "license": "CC-BY-SA-3.0",
+    "source": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md#sounds",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_grass_footstep.1.ogg",
+    "sha256": "a7aff197983b4c098bded8f6421ab6b22661cc11489181488e82b685b85be1d0"
+  },
+  "default_grass_footstep.2.ogg": {
+    "author": "Mito551",
+    "license": "CC-BY-SA-3.0",
+    "source": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md#sounds",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_grass_footstep.2.ogg",
+    "sha256": "d2f8d4bdb632ab038341c502b3b5887bb916714ea20604207c50aca3e25caa5a"
+  },
+  "default_grass_footstep.3.ogg": {
+    "author": "Mito551",
+    "license": "CC-BY-SA-3.0",
+    "source": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md#sounds",
+    "url": "https://raw.githubusercontent.com/luanti-org/minetest_game/master/mods/default/sounds/default_grass_footstep.3.ogg",
+    "sha256": "6a8358e4e65ea571b03701d5f4515d5e7582db96633263fced5b7368f1a136f7"
+  }
+}
