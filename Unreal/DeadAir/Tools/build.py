@@ -11,6 +11,11 @@ from benchmark import Benchmark, CAMERAS
 
 project = Path(__file__).resolve().parents[1]
 uproject = project/"DeadAir.uproject"
+config=(project/"Config/DefaultGame.ini").read_text(encoding="utf8")
+playable=tuple(re.findall(r'^\+MapsToCook=\(FilePath="/Game/Generated/(L\d{3})"\)\s*$',config,re.M))
+if not playable or playable[0]!="L000" or len(set(playable))!=len(playable):
+    sys.exit("Invalid playable map list in DefaultGame.ini.")
+maps=playable+("ReviewBath","ReviewCave","ReviewNight")
 parser=argparse.ArgumentParser()
 parser.add_argument("--engine",default=os.environ.get("UE_ROOT"),help="UE installation containing Engine/")
 parser.add_argument("--regenerate",action="store_true",help="Back up generated maps and imports, then rebuild from Transfer")
@@ -25,11 +30,15 @@ parser.add_argument("--looks",action="store_true",help="Render water, cave and n
 parser.add_argument("--encounters",action="store_true",help="Capture the encounters with fixed review cameras")
 parser.add_argument("--package",action="store_true")
 parser.add_argument("--launch",action="store_true")
+parser.add_argument("--level",type=int,choices=[int(key[1:]) for key in playable],
+                    help="Start --launch at a playable Level number, e.g. 7. Does not change saved progress.")
 parser.add_argument("--check",action="store_true",help="Check the playable maps and the three lighting sets in UE")
 parser.add_argument("--transfer",action="store_true",help="Exercise map changes and held gear in a single game session")
 parser.add_argument("--jobs",type=int,default=3,help="Max local C++ compile actions")
 parser.add_argument("--render-import",action="store_true",help="Enable GPU during asset import")
 args=parser.parse_args()
+if args.level is not None and not args.launch:
+    parser.error("--level selects a starting map for --launch")
 if args.benchmark:
     args.highest=True
     args.frames=args.frames or 300
@@ -59,7 +68,6 @@ def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
 run(build,"DeadAirEditor",target,"Development","-Project="+str(uproject),"-WaitMutex",
     "-MaxParallelActions="+str(max(args.jobs,1)))
-maps=("L000","L001","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","L048","L097","ReviewBath","ReviewCave","ReviewNight")
 if args.regenerate:
     backups=project/"Saved/ImportBackups"
     backups.mkdir(parents=True,exist_ok=True)
@@ -102,7 +110,7 @@ if args.check or args.transfer:
                    "-unattended","-nosplash","-stdout","-DATransferCheck","-abslog="+str(log)))),
                    cwd=project,check=True,start_new_session=not win,timeout=180)
     passed=re.findall(r"TransferCheck (L[0-9]+) PASS",log.read_text(encoding="utf8",errors="replace"))
-    if passed!=[code for code in maps if code.startswith("L")]:
+    if passed!=list(playable):
         sys.exit("Incomplete map transfer: "+str(passed))
 if args.stills or args.encounters or args.looks or args.only:
     shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver"),("L094","Green"),("L094","Pianola"),("L094","Belfry"),("L094","Dusk"),("L094","Fair"),("L094","Throne"),
@@ -133,7 +141,9 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L048","TidalRoad"),("L048","CableSpan"),("L048","WinchHouse"),("L048","Slipway"),
            ("L048","Soundings"),("L048","Lightfall"),
            ("L097","CastOff"),("L097","SignalHill"),("L097","Seventeen"),("L097","SeaWatch"),
-           ("L097","DeadLine"),("L097","LastWatch"),("L097","LowMoon")] if args.stills or args.only else []
+           ("L097","DeadLine"),("L097","LastWatch"),("L097","LowMoon"),
+           ("L007","SideRoom"),("L007","Sill"),("L007","Flotsam"),("L007","SoundLine"),("L007","Tiny"),
+           ("L007","Wreck"),("L007","DepthBell"),("L007","LongJaw"),("L007","IntoChalk")] if args.stills or args.only else []
     if args.encounters or args.only:
         shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern"),("L002","LampChase"),("L002","PipeSmile"),("L004","Duller")))
     if args.looks or args.only:
@@ -165,4 +175,4 @@ if args.package:
     run(uat,"BuildCookRun","-project="+str(uproject),"-platform="+target,"-clientconfig=Development",
         "-nop4","-build","-cook","-stage","-pak","-archive","-archivedirectory="+str(project/"Saved/Builds"))
 if args.launch:
-    run(editor.with_name("UnrealEditor.exe") if win else editor,uproject,"/Game/Generated/L000","-game","-log")
+    run(editor.with_name("UnrealEditor.exe") if win else editor,uproject,f"/Game/Generated/L{args.level or 0:03d}","-game","-log")

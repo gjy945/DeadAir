@@ -39,6 +39,8 @@ import strand_light
 import strand_map
 import beacon_map
 import beacon_light
+import dive_map
+import dive_light
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -196,7 +198,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag) or strand_map.moving(tag) or beacon_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag) or strand_map.moving(tag) or beacon_map.moving(tag) or dive_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -456,7 +458,8 @@ for kind,category in [(k,"Props") for k in models]+[(k,"Kit") for k in kit]+[(k,
         if "/Materials/" in path:
             surfaces.grade_source(library.load_asset(path),kind)
 for key,mesh in cast.items():
-    if key in ("Hound","Wire","Keeper","Clump","Duller","Castaway"):surfaces.skin(mesh,key)
+    if key in ("Hound","Wire","Keeper","Clump","Duller","Castaway","Spearfisher"):surfaces.skin(mesh,key)
+    if key=="Agnathan":dive_light.eel(mesh)
 master=surfaces.industrial_master(models["Barrel"].get_material(0),dirt)
 for key in ("Barrel","ToolCart","CabinetSwitch","RelayBox","Rack","Trolley","Toolbox","Generator","Compressor","Waste","Desk"):
     surfaces.industrial(models[key],key,master)
@@ -671,6 +674,10 @@ maps["L048"]=lambda:strand_map.assemble(spawn,body,box,{**models,**kit,**houses,
 isle,nocturne=beacon_light.assets(load,manifest,transfer,meshes,extras["Sky"],project,littoral)
 maps["L097"]=lambda:beacon_map.assemble(spawn,body,box,{**models,**kit,**home,**plant,**extras,**field,**tide,**ward,
     **office,**erg,**hotel,**town,**littoral,**isle},mats,ward_lamps,bay_light,nocturne,extras["Sky"],editor.get_editor_world())
+deep,soundings=dive_light.assets(load,manifest,transfer,meshes,summit_skies[1])
+maps["L007"]=lambda:dive_map.assemble(spawn,body,box,{**models,**kit,**houses,**home,**plant,**extras,**field,
+    **town,**stage,**hotel,**tide,**ward,**office,**erg,**alpine,**drain_kit,**yard,**littoral,**isle,**deep},
+    mats,ward_lamps,bay_light,(*soundings,breaker),summit_skies[1],editor.get_editor_world())
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -687,7 +694,7 @@ for code,author in maps.items():
     u.log(f"Dead Air: {code} batching removed {saved} static actors, all instances retained")
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
-    environment={"L048":sunset[1],"L188":rain_hdr,"L063":open_air[0],"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
+    environment={"L007":summit_skies[1],"L048":sunset[1],"L188":rain_hdr,"L063":open_air[0],"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
     u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,environment)
     if code=="L097":
         settings=volume.get_editor_property("settings")

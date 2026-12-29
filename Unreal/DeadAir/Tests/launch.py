@@ -1,0 +1,57 @@
+"""Check build.py's generated launch commands without starting the editor."""
+from contextlib import redirect_stderr
+from io import StringIO
+from pathlib import Path
+import re
+import runpy
+import shutil
+import sys
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+project=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(project/"Tools"))
+
+with TemporaryDirectory() as temp:
+    root=Path(temp)/"Dead Air"
+    engine=Path(temp)/"UE 5.7"
+    for relative in ("Tools","Config","Content/Generated","Saved/Transfer"):
+        (root/relative).mkdir(parents=True)
+    build=root/"Tools/build.py"
+    config=root/"Config/DefaultGame.ini"
+    shutil.copyfile(project/"Tools/build.py",build)
+    shutil.copyfile(project/"Config/DefaultGame.ini",config)
+    maps=re.findall(r'FilePath="/Game/Generated/(L\d{3})"',config.read_text(encoding="utf8"))
+    (root/"Saved/Transfer/assets.json").write_text("{}")
+    for code in maps+["ReviewBath","ReviewCave","ReviewNight"]:
+        (root/"Content/Generated"/(code+".umap")).touch()
+        (root/"Saved/Transfer"/(code+".ready")).write_text("/Game/Generated/"+code)
+    for path in ("Build/BatchFiles/Linux/Build.sh","Build/BatchFiles/Build.bat",
+                 "Build/BatchFiles/RunUAT.sh","Build/BatchFiles/RunUAT.bat",
+                 "Binaries/Win64/UnrealEditor-Cmd.exe","Binaries/Linux/UnrealEditor"):
+        exe=engine/"Engine"/path
+        exe.parent.mkdir(parents=True,exist_ok=True)
+        exe.touch()
+
+    def command(system,args,want):
+        argv=[str(build),"--engine",str(engine),*args]
+        with patch.object(sys,"argv",argv),patch("platform.system",return_value=system), \
+             patch("subprocess.run") as run,redirect_stderr(StringIO()):
+            try:
+                runpy.run_path(str(build),run_name="__main__")
+            except SystemExit as error:
+                assert want is None and error.code==2 and not run.called,(args,error)
+                return
+            assert want is not None and run.call_count==2
+            launch=run.call_args.args[0]
+            editor="UnrealEditor.exe" if system=="Windows" else "UnrealEditor"
+            assert Path(launch[0]).name==editor
+            assert launch[2:]==["/Game/Generated/"+want,"-game","-log"],launch
+
+    for os_name in ("Linux","Windows"):
+        command(os_name,["--launch"],"L000")
+        command(os_name,["--launch","--level","7"],"L007")
+        command(os_name,["--launch","--level",str(int(maps[-1][1:]))],maps[-1])
+        command(os_name,["--level","7"],None)
+        command(os_name,["--launch","--level","999"],None)
+print("Launch arguments: default, level number, last map and invalid input passed for both platforms.")

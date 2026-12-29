@@ -126,7 +126,7 @@ bool ADADesk::CheckBeacon(bool Transfer) {
         !Check(Watch.Full,TEXT("air supply")) || !Walk(-39.,-27.) || !Walk(-44.,-18.) ||
         !Walk(-52.,-12.44) || !Walk(-55.,-5.) || !Walk(-62.7,.14) || !Walk(-74.,.14) ||
         !Walk(-77.,.14) || !Walk(-79.,.14) || !Walk(-80.61,-.79) || !Tap(TEXT("CapeDive")) ||
-        !Check(Watch.Done && Screen==Page::End,TEXT("return to dive bag")))return false;
+        !Check(Watch.Done && Screen==Page::Play,TEXT("return to dive bag")))return false;
     UE_LOG(LogTemp,Display,TEXT("BeaconCheck %.2f m, %.2f s, grave %d, earth %d, leak %d, closest %.2f m, escaped %d, recording tries %d, wall %d ticks"),
         Walked,Watch.Time,Marker,int(Transfer),Watch.Leak,Nearest*.01,Releases,Attempts,Covered);
     return true;

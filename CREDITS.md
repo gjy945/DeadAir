@@ -390,7 +390,7 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 - Kevin MacLeod (incompetech.com) 的 [Deep Noise](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deep%20Noise.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。完整原曲仅更改文件名。水声、呼吸、引擎、金属碰撞和追击声沿用上文的授权采样，按距离、深度和速度混音。
 - sciamop 的 [Goonch Catfishman](https://sketchfab.com/3d-models/goonch-catfishman-319bd7aaefc849119148e6bffeb455a3) 与 marvelmaster 的 [Old Fishing Spear](https://sketchfab.com/3d-models/old-fishing-spear-f016c0c0f5314847956cd31964c3f6e4)，均为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。游戏调整朝向、材质、动作和握持点，作为「小小」的形象改编。
 - MTSUichthyology 的 [Lamprey - Ichthyomyzon sp.](https://sketchfab.com/3d-models/lamprey-ichthyomyzon-sp-e4a0c1df4050428694b0cd0f35268d2e)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。以上三份 GLB 由 Objaverse 分发。游戏放大标本并改用湿润暗色表皮，沿脊轴驱动游动，表现「七层之物」露出的一段。
-- Tevy 的洞口、卷管器、礁石、蒸汽管、钢桶、潜水器和沉船船艏，均为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。各作品地址及解码前后摘要见模型表。客厅及航线复用本项目已署名的 Poly Haven 材质、家具、渔船、锚、书和提灯。
+- Tevy 的[洞口](https://tevy.dev/models/cave-entrance)、[卷管器](https://tevy.dev/models/hose-reel)、[礁石](https://tevy.dev/models/reef-rocks)、[蒸汽管](https://tevy.dev/models/steam-pipe-run)、[钢桶](https://tevy.dev/models/steel-drum-yellow)、[潜水器](https://tevy.dev/models/submersible)、[沉船船艏](https://tevy.dev/models/shipwreck-bow)，均为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。UE5 版保留模型贴图及细节，重新布置碰撞、航线、舱灯，给七层之物的标本绑定了 24 节脊轴。各作品解码前后摘要见模型表。客厅及航线复用本项目已署名的 Poly Haven 材质、家具、渔船、锚、书和提灯。
 
 ## Level 8 · 岩洞系统
 

@@ -145,7 +145,7 @@ def grade_source(inst,kind):
     if not isinstance(inst,u.MaterialInstanceConstant): return
     tex=E.get_material_instance_texture_parameter_value(inst,"BaseColorTexture")
     if not tex or not tex.get_path_name().startswith("/Game/Imported/"): return
-    creature=kind in ("Wire","Keeper","Clump","Understudy","Spectator","Whisker","Duller","Castaway")
+    creature=kind in ("Wire","Keeper","Clump","Understudy","Spectator","Whisker","Duller","Castaway","Spearfisher","Agnathan")
     tex.set_editor_property("adjust_saturation",.48 if kind=="Inspection" else .72 if not creature else .67)
     tex.set_editor_property("adjust_brightness",.84 if not creature else (.94 if kind=="Wire" else .69))
     L.save_loaded_asset(tex)
@@ -175,6 +175,7 @@ def skin(mesh,kind):
     # no roughness scan, so use his concave folds to retain local moisture.
     slots=mesh.get_editor_property("materials")
     hound=kind=="Hound"
+    packed=kind in ("Clump","Spearfisher")
     assert len(slots)==(2 if hound else 1),kind
     label="M_Skin_"+kind
     # Keep the imported, alpha-tested fur cards in their own material slot.
@@ -191,15 +192,15 @@ def skin(mesh,kind):
     st=u.MaterialSamplerType
     albedo=sample("BaseColorTexture",-595,st.SAMPLERTYPE_COLOR)
     detail=sample("NormalTexture",-120,st.SAMPLERTYPE_NORMAL)
-    mask=sample("MetallicRoughnessTexture" if hound or kind=="Clump" else "OcclusionTexture",384,st.SAMPLERTYPE_LINEAR_COLOR)
+    mask=sample("MetallicRoughnessTexture" if hound or packed else "OcclusionTexture",384,st.SAMPLERTYPE_LINEAR_COLOR)
     wire_skin=kind=="Wire"
-    value=wire(albedo,n("Multiply",-712,-592,const_b=1.18 if wire_skin else .79),"A","RGB")
+    value=wire(albedo,n("Multiply",-712,-592,const_b=1.18 if wire_skin else 1.47 if kind=="Spearfisher" else .79),"A","RGB")
     output(value,P.MP_BASE_COLOR)
     output(detail,P.MP_NORMAL,"RGB")
-    ao=n("Constant",-730,410,r=.94) if hound or kind=="Clump" else wire(mask,n("LinearInterpolate",-730,410,const_a=.31,const_b=1.),"Alpha","R")
+    ao=n("Constant",-730,410,r=.94) if hound or packed else wire(mask,n("LinearInterpolate",-730,410,const_a=.31,const_b=1.),"Alpha","R")
     output(ao,P.MP_AMBIENT_OCCLUSION)
     gloss=wire(mask,n("LinearInterpolate",-694,627,const_a=.28 if kind=="Castaway" else .55 if wire_skin else .35 if kind=="Clump" else .40 if hound else .45,
-                      const_b=.59 if kind=="Castaway" else .79 if wire_skin else .66 if kind=="Clump" else .75 if hound else .78),"Alpha","G" if wire_skin or kind=="Duller" or hound or kind=="Clump" else "R")
+                      const_b=.59 if kind=="Castaway" else .79 if wire_skin else .66 if kind=="Clump" else .75 if hound else .78),"Alpha","G" if wire_skin or kind=="Duller" or hound or packed else "R")
     output(gloss,P.MP_ROUGHNESS)
     output(n("Constant",-531,115,r=.23 if wire_skin else .28),P.MP_SPECULAR)
     body.set_editor_property("material_interface",save(m))
@@ -493,6 +494,7 @@ def tidal_window(cube):
     # Look out through a genuine opening. A distant headland stays on the
     # horizon while the shutters, sill and water drops have near parallax.
     m,n=graph("M_TidalWindow")
+    E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     m.set_editor_property("two_sided",True)
     m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
     direction=wire(n("CameraVectorWS",-983,0),n("Multiply",-760,0,const_b=-1.),"A")

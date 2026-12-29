@@ -15,6 +15,7 @@ from motor import pursuit
 import footlight
 import ward
 import culvert
+import submerged
 
 TAKES = ((0, 90), (93, 123), (126, 156))  # idle, walk, pursuit @ 30 Hz
 
@@ -61,7 +62,11 @@ def wire_stride(pose, rest, phase, fast):
 def character(source, name, height, public, out):
     path=public/"cast"/(source+".glb")
     credits=json.loads((public/"cast/credits.txt").read_text(encoding="utf8"))
-    if source=="rat":
+    if source=="tiny":
+        path=public/"deep/tiny.glb"
+        cert=json.loads((path.parent/"sources.json").read_text())[path.name]
+        cert=dict(cert,page=cert["source"])
+    elif source=="rat":
         path=public/"sewer/rat.glb"
         record=json.loads((path.parent/"sources.json").read_text(encoding="utf8"))[path.name]
         assert record["license"]=="CC-BY-4.0"
@@ -82,7 +87,9 @@ def character(source, name, height, public, out):
     bones=list(old.pose.bones)
     ids={b.name:i for i,b in enumerate(bones)}
     parents=[ids[b.parent.name] if b.parent else None for b in bones]
-    if source=="drowned":
+    if source=="tiny":
+        assert len(bones)==34 and len(parts)==4 and bones[19].name.endswith("RightHand_019")
+    elif source=="drowned":
         assert len(bones)==79 and bones[6].name.endswith("Head_06") and len(parts)==1
         # The FBX facial shape targets in this conversion use centimetres on a
         # decimetre armature. Retain the weighted jaw, discard the broken morphs.
@@ -183,7 +190,9 @@ def character(source, name, height, public, out):
     for take,(first,last) in enumerate(takes):
         for frame in range(first,last+1):
             t=(frame-first)/(last-first)
-            if source=="drowned":
+            if source=="tiny":
+                pose=submerged.stroke(rest,parents,t,take,sample)
+            elif source=="drowned":
                 # Keep the whole slow crawl in the middle take. Its playback rate,
                 # not frame dropping, sets the pace. The last take recoils on release.
                 action=actions[0 if not take else 2 if take==3 else 1]
@@ -288,4 +297,4 @@ def character(source, name, height, public, out):
 def prepare_cast(public,out):
     return {name:character(source,name,height,public,out)
             for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09),("grin","Passenger",2.39),
-                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16),("rat","Whisker",.225),("duller","Duller",1.93),("burnt","SandSpirit",2.14),("drowned","Castaway",.88))}
+                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16),("rat","Whisker",.225),("duller","Duller",1.93),("burnt","SandSpirit",2.14),("drowned","Castaway",.88),("tiny","Spearfisher",2.44))}

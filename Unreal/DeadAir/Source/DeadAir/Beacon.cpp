@@ -224,7 +224,7 @@ void ADADesk::BeaconEvent(DABeacon::Event Event,FVector At) {
     case E::Closed:case E::Turned:Play(TEXT("Crank"));Say(Watch.Running && Watch.Shut[Watch.Leak] && !Watch.Shut[1-Watch.Leak]?
         TEXT("漏气声停了。瓶里有压力了。"):Event==E::Closed?TEXT("阀门关上了。"):TEXT("阀门开了。"));break;
     case E::Air:Play(TEXT("Snap"));Say(Watch.Off?TEXT("气瓶满了。回船取潜水袋。"):TEXT("气瓶满了。下水前还得切掉塔灯。"),5.f);break;
-    case E::Depart:Play(TEXT("Puddle"));Show(Page::End);break;
+    case E::Depart:Play(TEXT("Puddle"));TravelTo(TEXT("/Game/Generated/L007"));break;
     case E::Burn:
         if (Caught())return;
         GetPawn()->GetMovementComponent()->StopMovementImmediately();

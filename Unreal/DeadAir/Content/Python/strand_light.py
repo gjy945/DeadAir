@@ -112,8 +112,8 @@ return float2(smoothstep(.32,2.84,p.z-.4*vein),vein);""",Pos=pos)
     output(call(n,-496,199,1,"return lerp(.17,.51,W.x)+R*.29;",R=(arm,"G"),W=weather),P.MP_ROUGHNESS)
     return save(m)
 
-def sea(sky,ripples,moon_glint=None):
-    m,n=graph("M_LunarSea" if moon_glint else "M_RunningSea")
+def sea(sky,ripples,moon_glint=None,name=None,sky_projection=None):
+    m,n=graph(name or ("M_LunarSea" if moon_glint else "M_RunningSea"))
     m.set_editor_property("two_sided",True)
     clock=dial(n,"SurfTime",240)
     tide=dial(n,"SeaLevel",537)
@@ -144,6 +144,8 @@ return normalize(float3(d*lerp(.74,1.,smoothstep(0.,1.,Tide-Bed.x)),1.));""",
     output(normal,P.MP_NORMAL)
     reflected=call(n,-1484,-800,3,"""float3 R=reflect(-V,N);
 return normalize(float3(-.532*R.x+.8467*R.y,-.8467*R.x-.532*R.y,abs(R.z)));""",V=v,N=normal)
+    if sky_projection:
+        reflected=sky_projection(n,reflected,-1297,-1195)
     panorama=image(n,-1162,-826,sky,reflected,HDR)
     rim=call(n,-1411,454,3,"""float h=max(0.,Pos.z*.01-Bed.x);
 float k=sin(Pos.x*.019+Pos.y*.027+T*1.8);

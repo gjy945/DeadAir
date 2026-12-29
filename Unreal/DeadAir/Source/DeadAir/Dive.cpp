@@ -1,0 +1,484 @@
+#include "DAStation.h"
+#include "Animation/AnimSequence.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/SkeletalMesh.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundBase.h"
+
+namespace {
+using DiveResult=DADive::Result;
+FName DiveTag(const AActor* A) {return A && !A->Tags.IsEmpty()?A->Tags[0]:NAME_None;}
+const FVector LampBase(7.47,6.13,-49.1);
+const FVector Snare(-12.,-6.,-63.);
+const FVector ValveBank(17.,9.,-40.);
+FQuat RoomAxis(double Fraction) {return FRotator(-90.*Fraction,0.,0.).Quaternion();}
+}
+
+void ADADesk::PlaceDiveEye() {
+    if (auto* Agent=Cast<ADAOperator>(GetPawn()))
+        Agent->Eye->SetWorldLocationAndRotation(Agent->GetActorLocation(),RoomAxis(Dive.Tilt())*GetControlRotation().Quaternion());
+}
+
+void ADADesk::StartDive() {
+    auto* Agent=CastChecked<ADAOperator>(GetPawn());
+    Agent->GetCharacterMovement()->DisableMovement();
+    Agent->bUseControllerRotationYaw=false;
+    Agent->Eye->bUsePawnControlRotation=false;
+    Agent->GetCapsuleComponent()->SetCapsuleSize(32,34);
+    Agent->SetActorLocation(FVector(0,8,1112));
+    SetControlRotation(FRotator(-8.,0.,0.));
+    Machinery=NewObject<USoundAttenuation>(this);
+    auto& Att=Machinery->Attenuation;
+    Att.bSpatialize=true;
+    Att.AttenuationShapeExtents.X=235.f;
+    Att.FalloffDistance=3840.f;
+    Att.bEnableOcclusion=true;
+    Att.OcclusionLowPassFilterFrequency=1250.f;
+    Att.OcclusionVolumeAttenuation=.56f;
+    for (const auto Cue:{TEXT("Surf"),TEXT("Puddle"),TEXT("Runoff"),TEXT("Chain"),TEXT("Crank"),TEXT("Bell"),
+            TEXT("Snap"),TEXT("Sluice"),TEXT("OakStep1"),TEXT("OakStep2"),TEXT("BleedHiss"),TEXT("OakCreak"),
+            TEXT("Rasp"),TEXT("ClumpThroat"),TEXT("ClumpHit"),TEXT("DullerBreath"),TEXT("DullerCry")}) {
+        const auto Path=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue);
+        BayClips.Add(FName(Cue),LoadObject<USoundBase>(nullptr,*Path));
+    }
+    for (TActorIterator<AActor> It(GetWorld());It;++It) {
+        FName Id=DiveTag(*It);
+        if (It->IsA<AExponentialHeightFog>())Id=TEXT("DiveFog");
+        if (It->IsA<APostProcessVolume>())Id=TEXT("DiveGrade");
+        if (Id!=TEXT("Torch") && !Id.ToString().StartsWith(TEXT("Dive")))continue;
+        ErgParts.Add(Id,{*It,It->GetActorTransform()});
+        if (Id==TEXT("DiveWater"))
+            OceanSkin=It->FindComponentByClass<UStaticMeshComponent>()->CreateDynamicMaterialInstance(0);
+    }
+    auto* Host=GetWorld()->SpawnActor<AActor>();
+    auto* Root=NewObject<USceneComponent>(Host);
+    Host->SetRootComponent(Root);
+    Root->RegisterComponent();
+    auto Creature=[&](const FString& Name)->USkeletalMeshComponent* {
+        const FString Path=TEXT("/Game/Imported/Creatures/")+Name+TEXT("/")+Name+TEXT("/SkeletalMeshes/")+Name;
+        auto* Skin=LoadObject<USkeletalMesh>(nullptr,*(Path+TEXT(".")+Name));
+        auto* Take=LoadObject<UAnimSequence>(nullptr,*(Path+TEXT("_Anim.")+Name+TEXT("_Anim")));
+        if (!Skin || !Take || Take->GetSkeleton()!=Skin->GetSkeleton()) {
+            UE_LOG(LogTemp,Error,TEXT("Missing swimming performance for %s"),*Name);return nullptr;
+        }
+        auto* Body=NewObject<USkeletalMeshComponent>(Host);
+        Body->SetupAttachment(Root);
+        Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Body->SetGenerateOverlapEvents(false);
+        Body->SetSkeletalMesh(Skin);
+        Body->SetBoundsScale(1.43f);
+        Body->RegisterComponent();
+        Body->PlayAnimation(Take,false);
+        Body->SetPlayRate(0);
+        Body->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+        return Body;
+    };
+    SpearBody=Creature(TEXT("Spearfisher"));
+    DarkBody=Creature(TEXT("Agnathan"));
+#if WITH_EDITOR
+    FString Shot;
+    Portrait=FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Shot);
+    if (Portrait) {
+        Dive.Time=12.7;
+        auto View=[&](FVector From,FVector To) {
+            Agent->SetActorLocation(From*100.);
+            SetControlRotation(RoomAxis(Dive.Tilt()).UnrotateVector(To-From).Rotation());
+        };
+        if (Shot!=TEXT("SideRoom")){Dive.Tied=Dive.Open=true;Dive.Fall=3.;}
+        if (Shot!=TEXT("Sill") && Shot!=TEXT("SideRoom"))Dive.Where=DADive::Stage::Ocean;
+        if (Shot==TEXT("Sill"))View({.13,-.39,6.15},{1.26,.65,1.2});
+        if (Shot==TEXT("Flotsam"))View({10.,-5.,1.38},{19.,-12.,2.26});
+        if (Shot==TEXT("SoundLine"))View({39.,8.5,1.13},{32.,1.,.75});
+        if (Shot==TEXT("Tiny")) {
+            DiverFish={29.,6.,-7.};DiverFace=FRotator(4.,-143.,0.);
+            Dive.Track=1.;View({25.8,3.1,-7.61},DiverFish);
+        }
+        if (Shot==TEXT("Wreck"))View({29.,1.,-16.2},{41.,9.,-23.6});
+        if (Shot==TEXT("DepthBell")) {
+            Dive.Clear=true;View({10.6,11.2,-47.5},{5.85,4.76,-50.1});
+        }
+        if (Shot==TEXT("LongJaw")) {
+            DarkFish={-5.,2.,-55.};DarkFace=FRotator(5.,-12.,0.);
+            View({2.4,6.,-55.5},DarkFish+FVector(-1.7,0.,-.51));
+        }
+        if (Shot==TEXT("IntoChalk")) {Dive.Torn=true;View({-9.,-4.7,-62.3},{-17.,-6.,-63.8});}
+    }
+#endif
+    PlaceDiveEye();
+    PoseDive();
+}
+
+FString ADADesk::DiveDial() const {
+    if (!Dive.Swimming())return {};
+    const double Z=GetPawn()->GetActorLocation().Z*.01;
+    if (Z>-.18 && Dive.Breath>=95.)return {};
+    return FString::Printf(TEXT("%02.0f m    %.0f bar"),FMath::Max(0.,-Z),Dive.Breath*2.08);
+}
+const TCHAR* ADADesk::DivePrompt(const AActor* Target) const {
+    if (!InDive || Dive.Moving() || Dive.Done)return nullptr;
+    if (Dive.Aiming)return TEXT("放出诱灯");
+    const FName Id=DiveTag(Target);
+    if (Id==TEXT("DiveReel") && !Dive.Tied)return TEXT("系好安全绳");
+    if ((Id==TEXT("DiveDoor") || Id==TEXT("DiveRight")) && !Dive.Open)return TEXT("推开门");
+    if (Id==TEXT("DiveGrip") && Dive.Ready() && !Dive.Swimming())return TEXT("沿绳下水");
+    if (Id==TEXT("DiveFoot") && Dive.Swimming())return TEXT("爬回客厅");
+    if (Id==TEXT("DiveSpear") && !Dive.Spear && !Dive.Clear)return TEXT("拿鱼叉");
+    if (Id==TEXT("DiveGong") && Dive.Echo<=0.)return TEXT("敲响铜管");
+    if (Id==TEXT("DiveWinch") && !Dive.Clear)return Dive.Spear&&!Dive.Loose?TEXT("割开渔网"):TEXT("收起绞索");
+    if (Id==TEXT("DiveAir") && Dive.Winded<=0.)return TEXT("接上备用气瓶");
+    if (Id==TEXT("DiveAim") && !Dive.Set && !Dive.Torn)return TEXT("转动探灯");
+    if (Dive.Spear && Dive.Track>0.) {
+        const FVector Ray=DiverFish-GetPawn()->GetActorLocation()*.01;
+        if (Dive.CanStrike(Ray.Size(),FVector::DotProduct(GetControlRotation().Vector(),Ray.GetSafeNormal())))
+            return TEXT("用鱼叉敲气瓶");
+    }
+    return nullptr;
+}
+
+void ADADesk::UseDive(AActor* Target) {
+    if (!DivePrompt(Target))return;
+    const FName Id=DiveTag(Target);
+    if (Dive.Aiming) {
+        const FVector Forward=GetControlRotation().Vector();
+        const FVector Start=LampBase+Forward*1.6;
+        const FVector End=LampBase+Forward*18.;
+        FHitResult Hit;
+        const bool Blocked=GetWorld()->LineTraceSingleByChannel(Hit,Start*100.,End*100.,ECC_Visibility,
+            FCollisionQueryParams(NAME_None,true,GetPawn()));
+        GlowEnd=Blocked?Hit.ImpactPoint*.01-Forward*.58:End;
+        const bool Good=FVector::Dist(GlowEnd,LampBase)>10. && FVector::Dist(GlowEnd,Snare)>26. &&
+                        GlowEnd.Z< -39. && GlowEnd.Z> -65.;
+        DiveEvent(Dive.Throw(Good));
+    } else if (Id==TEXT("DiveReel"))DiveEvent(Dive.Tie());
+    else if (Id==TEXT("DiveDoor") || Id==TEXT("DiveRight"))DiveEvent(Dive.Door());
+    else if (Id==TEXT("DiveGrip") || Id==TEXT("DiveFoot")) {
+        DiveFrom=GetPawn()->GetActorLocation()*.01;DiveEvent(Dive.Rope());
+    } else if (Id==TEXT("DiveSpear"))DiveEvent(Dive.Salvage());
+    else if (Id==TEXT("DiveGong"))DiveEvent(Dive.Sound());
+    else if (Id==TEXT("DiveWinch"))DiveEvent(Dive.Winch());
+    else if (Id==TEXT("DiveAir"))DiveEvent(Dive.Bottle());
+    else if (Id==TEXT("DiveAim"))DiveEvent(Dive.Project());
+    else {
+        const FVector Ray=DiverFish-GetPawn()->GetActorLocation()*.01;
+        DiveEvent(Dive.Strike(Ray.Size(),FVector::DotProduct(GetControlRotation().Vector(),Ray.GetSafeNormal())));
+    }
+    PoseDive();
+}
+
+void ADADesk::DiveEvent(DiveResult Value) {
+    using R=DiveResult;
+    auto Play=[&](FName Cue,FName Id,float Gain=1.f) {
+        const auto* Source=Landmark(Id);
+        BaySound(Cue,Source?Source->GetActorLocation():GetPawn()->GetActorLocation(),Gain);
+    };
+    switch (Value) {
+    case R::Rig:Play(TEXT("Crank"),TEXT("DiveReel"));Say(TEXT("绳子系牢了。"),2.f);break;
+    case R::Slip:Say(TEXT("门外没地板。茶几上有卷绳子。"));break;
+    case R::Unlatch:Play(TEXT("OakCreak"),TEXT("DiveDoor"));break;
+    case R::Up:
+    case R::Down:Play(TEXT("Chain"),TEXT("DiveGrip"));break;
+    case R::Water:
+        Play(TEXT("Puddle"),TEXT("DiveFoot"));
+        Say(Binding(TEXT("Jump")).GetDisplayName().ToString()+TEXT(" 上浮    ")+
+            Binding(TEXT("Duck")).GetDisplayName().ToString()+TEXT(" 下潜。浮标下面拴着东西。"),6.f);break;
+    case R::Inside:Play(TEXT("OakStep1"),TEXT("DiveGrip"));break;
+    case R::Barbed:Play(TEXT("Snap"),TEXT("DiveSpear"));Say(TEXT("叉尖能割网。它追近了，就对着它敲气瓶。"),5.f);break;
+    case R::Repel:Play(TEXT("Chain"),NAME_None);Play(TEXT("BleedHiss"),NAME_None);Say(TEXT("它退了。气瓶漏了点气。"),2.f);break;
+    case R::Ring:
+        Play(TEXT("Bell"),TEXT("DiveGong"));
+        if (FVector::Dist(DiverFish,FVector(33.,2.,0.))<23.)Dive.Tar=3.3;
+        Say(TEXT("铜管一响，它就退了。浮标底下的绳子松开了。"));break;
+    case R::Snag:Play(TEXT("Chain"),TEXT("DiveWinch"));Say(TEXT("渔网绷得太紧。去浮标上松绳，或找利器割开。"));break;
+    case R::Quiet:
+    case R::Freed:Play(Value==R::Quiet?TEXT("Snap"):TEXT("Crank"),TEXT("DiveWinch"));
+        Say(TEXT("绞索松了。下面那艘潜艇的灯亮了。"));break;
+    case R::Refill:Play(TEXT("BleedHiss"),TEXT("DiveAir"));Say(TEXT("气瓶充满。这里有备用呼吸器。"));break;
+    case R::Empty:Say(TEXT("灯线卡在沉船边的绞盘里。"));break;
+    case R::Hook:Play(TEXT("Crank"),TEXT("DiveAim"));Say(TEXT("把灯投向开阔的深水，离洞口远点。"),5.f);break;
+    case R::LineShort:Say(TEXT("这里绳子拉不直。朝深水里再放一次。"));break;
+    case R::Cast:Play(TEXT("Chain"),TEXT("DiveAim"));Say(TEXT("诱灯和网拴在一起。别站在绳子中间。"));break;
+    case R::Strike:Play(TEXT("Snap"),TEXT("DiveFlash"));Play(TEXT("Sluice"),TEXT("DiveShelf"));
+        Say(TEXT("洞口的网被扯开了。跟着黄灯走。"),5.f);break;
+    case R::Miss:Play(TEXT("Crank"),TEXT("DiveAim"));Say(TEXT("线收回来了，换个方向。"));break;
+    case R::Low:Play(TEXT("DullerBreath"),NAME_None,.62f);Say(TEXT("气压快见底了。蓝灯旁有备用气瓶。"));break;
+    case R::Drown:
+    case R::Taken:
+        if (Caught())break;
+        RetryAt=GetWorld()->GetTimeSeconds()+1.85f;
+        Play(Value==R::Drown?TEXT("DullerBreath"):TEXT("ClumpHit"),NAME_None);
+        PlayerCameraManager->StartCameraFade(0.f,1.f,.47f,FLinearColor::Black,true,true);break;
+    case R::Escape:Play(TEXT("Runoff"),NAME_None);Show(Page::End);break;
+    default:break;
+    }
+}
+
+void ADADesk::ResetDive() {
+    Dive.Restart();
+    RetryAt=0.;
+    const FVector Respawn=Dive.Charged?FVector(16.,8.23,-39.18):FVector(0.,0.,.48);
+    GetPawn()->SetActorLocation(Respawn*100.,false,nullptr,ETeleportType::TeleportPhysics);
+    SetControlRotation(Dive.Charged?FRotator(-38.,-156.,0.):FRotator(-6.,2.,0.));
+    PlaceDiveEye();
+    PoseDive();
+    PlayerCameraManager->StartCameraFade(1.f,0.f,.42f,FLinearColor::Black,true,false);
+    Say(Dive.Charged?TEXT("回到蓝灯旁。") : TEXT("回到客厅下的绳子旁。"),2.7f);
+}
+
+void ADADesk::TickDive(float Dt) {
+    const auto Axis=[&](FName A,FName B){return double(Held(A))-double(Held(B));};
+    const FRotator Yaw(0.,GetControlRotation().Yaw,0.);
+    FVector Wish=(Dive.Swimming()?GetControlRotation():Yaw).Vector()*Axis(TEXT("Forward"),TEXT("Back"))+
+                 Yaw.RotateVector(FVector::RightVector)*Axis(TEXT("Right"),TEXT("Left"));
+    if (Dive.Swimming())Wish.Z+=Axis(TEXT("Jump"),TEXT("Duck"));
+    if (!Dive.Swimming())Wish=RoomAxis(1.).RotateVector(Wish);
+    const int Count=FMath::Max(1,FMath::CeilToInt(Dt*60.f));
+    for (int I=0;I<Count && Screen==Page::Play && !Caught();++I)
+        Swim(Dt/Count,Wish.GetClampedToMaxSize(1.),Held(TEXT("Run")));
+    PlaceDiveEye();
+    PoseDive();
+}
+
+void ADADesk::Swim(double Dt,FVector Input,bool Boost) {
+    if (Caught() || Dive.Done)return;
+    auto* Agent=CastChecked<ADAOperator>(GetPawn());
+    const auto Before=Agent->GetActorLocation()*.01;
+    const bool Stroke=!Input.IsNearlyZero() && !Dive.Moving() && !Dive.Aiming;
+    const bool Fast=Stroke && Boost;
+    const bool Sliding=Dive.Moving();
+    const double Previous=Dive.Fall;
+    const auto Result=Dive.Step(Dt,Before.Z,Fast);
+    DiveEvent(Result);
+    if (Caught())return;
+    if (Previous<1.47 && Dive.Fall>=1.47)BaySound(TEXT("Puddle"),FVector(11,42,5));
+    if (Sliding) {
+        const bool Down=Dive.Where==DADive::Stage::Descending || Dive.Swimming();
+        const FVector End(0.,0.,Down?.48:5.83);
+        Agent->SetActorLocation(FMath::Lerp(DiveFrom,End,Down?1.-Dive.Tilt():Dive.Tilt())*100.);
+        return;
+    }
+    if (Stroke) {
+        const bool Ocean=Dive.Swimming();
+        const double Speed=Ocean?(Fast?3.67:1.86)*(Dive.Tar>0.?.58:1.):(Fast?3.56:1.8);
+        FVector To=Before+Input.GetClampedToMaxSize(1.)*Speed*Dt;
+        if (Ocean) {
+            // The crown is a real sloped mesh. Blend eye height over the
+            // lip so the swimmer can climb onto the washed-up furniture.
+            const double R=FMath::Sqrt(FMath::Square((To.X-19.)*.84)+FMath::Square((To.Y+12.)*1.16));
+            const double Bank=1.-FMath::SmoothStep(4.76,6.45,R);
+            if (Before.Z>-.23 && Bank>0.)To.Z=FMath::Max(To.Z,.39+Bank*2.31);
+            if (Before.Z>-.19 && Input.Z>=-.01)To.Z=FMath::Min(.48+Bank*2.31,To.Z+Dt*1.16);
+            To.Z=FMath::Clamp(To.Z,-74.,.48+Bank*2.31);
+            // A lateral surge crosses the suspended cable. The lee of the
+            // bow is calm. At the cable the current reverses twice a cycle.
+            const double Eddy=1.-FMath::SmoothStep(1.7,5.4,FMath::Abs(To.Z+14.));
+            if (To.X>27. && To.X<37. && To.Y<7.5)To.Y+=Dt*1.48*Eddy*FMath::Sin(Dive.Time*.55);
+            if (!Dive.Torn && To.X< -11.6 && To.X> -12.42 && FMath::Abs(To.Y+6.)<3.36 &&
+                To.Z< -60.1 && To.Z> -67.)To.X=Before.X;
+        } else {
+            To.Z=FMath::Clamp(To.Z,5.04,12.27);
+            To.Y=FMath::Clamp(To.Y,-3.12,3.12);
+            To.X=Held(TEXT("Duck"))?FMath::Max(-.42,Before.X-1.8*Dt):FMath::Min(0.,Before.X+1.8*Dt);
+        }
+        FHitResult Hit;
+        Agent->SetActorLocation(To*100.,true,&Hit);
+        if (Hit.IsValidBlockingHit()) {
+            const FVector Remaining=To*100.-Agent->GetActorLocation();
+            Agent->AddActorWorldOffset(FVector::VectorPlaneProject(Remaining,Hit.Normal),true);
+        }
+    }
+    const FVector Here=Agent->GetActorLocation()*.01;
+    const double Travelled=FVector::Dist(Here,Before);
+    const bool Moving=Travelled>Dt*.07;
+    if (Moving && (SeaStep+=Travelled)>(Dive.Swimming()?1.86:1.26)) {
+        if (!Dive.Swimming() || Here.Z>1.3)
+            BaySound(FMath::Sin(Dive.Time*4.)<0.?TEXT("OakStep1"):TEXT("OakStep2"),Here*100.,.33f);
+        else BaySound(Here.Z<-.35?TEXT("Runoff"):TEXT("Puddle"),Here*100.,Here.Z<-.35?.18f:.47f);
+        SeaStep=0.;
+    }
+    if (!Dive.Swimming())return;
+    if (!DiveAdvice && Here.Z< -4.) {
+        DiveAdvice=true;Say(TEXT("踩水动静太大，它会循声过来。"),3.f);
+    }
+    if (!DeepAdvice && Here.Z< -35.) {
+        DeepAdvice=true;Say(TEXT("深处那条长影，一直跟着灯光。"),4.f);
+    }
+    if (!BellAdvice && Here.Z< -45. && FVector::Dist(Here,LampBase)<6.) {
+        BellAdvice=true;Say(TEXT("潜艇顶上有盏探灯，线一直通到洞口。"),4.f);
+    }
+    HuntDive(Dt,Here,Moving && Fast,Moving);
+    if (!Caught() && Here.X< -17.25 && Here.X> -22. && FMath::Abs(Here.Y+6.)<1.62 &&
+        Here.Z< -62.1 && Here.Z> -65.8)DiveEvent(Dive.Leave());
+}
+
+void ADADesk::HuntDive(double Dt,FVector Here,bool Fast,bool Stroke) {
+    const auto* Agent=CastChecked<ADAOperator>(GetPawn());
+    const FCollisionQueryParams Params(NAME_None,true,Agent);
+    auto Clear=[&](FVector A,FVector B) {
+        return !GetWorld()->LineTraceTestByChannel(A*100.,B*100.,ECC_Visibility,Params);
+    };
+    auto Pursue=[&](FVector& At,FRotator& Face,FVector To,double Speed,double Radius) {
+        const FVector Delta=To-At;
+        if (Delta.SizeSquared()<.01)return;
+        // Probe in front of the head. Slide along the reef when a turn would
+        // put the head under the sea floor. No relocation to a hidden player.
+        const FVector Path=Delta.GetClampedToMaxSize(Speed*Dt);
+        FHitResult Hit;
+        const auto Body=FCollisionShape::MakeSphere(float(Radius*100.));
+        auto Blocked=[&](FVector Move) {
+            return GetWorld()->SweepSingleByChannel(Hit,At*100.,(At+Move)*100.,FQuat::Identity,ECC_Visibility,Body,Params);
+        };
+        FVector Move=Path;
+        if (Blocked(Path)) {
+            const FVector Normal=Hit.Normal;
+            const FVector Tangent=FVector::VectorPlaneProject(Path.GetSafeNormal(),Normal);
+            // Along an overhang, bias away from the hit plane. An upward
+            // bias alone would pin a hunter to the underside of the hull.
+            FVector Across,Other;
+            Normal.FindBestAxisVectors(Across,Other);
+            bool Found=false;
+            for (FVector Axis:{Tangent,Across,Other,-Across,-Other,Normal}) {
+                if (Axis.IsNearlyZero())continue;
+                Move=(Axis.GetSafeNormal()+Normal*.24).GetSafeNormal()*Path.Size();
+                if (!Blocked(Move)) {Found=true;break;}
+            }
+            if (!Found)return;
+        }
+        Face=FMath::RInterpConstantTo(Face,Move.Rotation(),Dt,Radius<1.?168.:64.);
+        At+=Move;
+    };
+    const double Time=Dive.Time;
+    const double Near=FVector::Dist(DiverFish,Here);
+    if (Dive.Hears(Near,Fast,Stroke,Here.Z) && Clear(DiverFish,Here)) {
+        if (!Dive.Track)BaySound(TEXT("Rasp"),DiverFish*100.,.93f);
+        Dive.Track=4.36;
+        DiverLast=Here;
+        DiverLast.Z=FMath::Min(-.87,Here.Z);
+    }
+    const bool Flee=Dive.Echo>0.;
+    const FVector Patrol(23.+10.*FMath::Cos(Time*.123),9.+5.*FMath::Sin(Time*.123),-6.+3.*FMath::Cos(Time*.24));
+    FVector Goal=Flee?FVector(46.,19.,-13.):Dive.Track>0.?DiverLast:Patrol;
+    if (Dive.Track>0. && Dive.Track<3.6 && Near>2.)Goal+=FVector(1.8*FMath::Sin(Time),1.8*FMath::Cos(Time),0.);
+    Pursue(DiverFish,DiverFace,Goal,Flee?5.45:Dive.Track>0.?3.26:1.47,.49);
+    if (Dive.Track>0. && Time>NextFin) {
+        BaySound(TEXT("ClumpThroat"),DiverFish*100.,.67f);NextFin=Time+2.44;
+    }
+    const double Gap=FVector::Dist(DarkFish,Here);
+    if (Dive.Sees(Gap,Agent->Lit(),Here.Z) && Clear(DarkFish,Here)) {
+        if (!Dive.Gleam)BaySound(TEXT("DullerCry"),DarkFish*100.,.94f);
+        Dive.Gleam=4.69;DarkLast=Here;
+    }
+    const FVector Loop(-4.+12.3*FMath::Cos(Time*.095),9.+10.8*FMath::Sin(Time*.095),-55.+3.2*FMath::Sin(Time*.17));
+    const FVector Chum=Dive.Set?FMath::Lerp(LampBase,GlowEnd,FMath::Clamp((19.-Dive.Lure)*.63,0.,1.)):LampBase;
+    const FVector Target=Dive.Set?Chum:Dive.Cold>0.?FVector(7.,29.,-58.):Dive.Gleam>0.?DarkLast:Loop;
+    Pursue(DarkFish,DarkFace,Target,Dive.Set?5.56:Dive.Gleam>0.?4.05:1.83,1.35);
+    if (Dive.Set && Dive.Lure<17.4 && FVector::Dist(DarkFish,GlowEnd)<2.45)DiveEvent(Dive.Break());
+    const bool Deep=Here.Z< -34.;
+    if (Deep && Gap<21. && Time>DiveCall) {
+        BaySound(TEXT("DullerBreath"),DarkFish*100.,.68f);DiveCall=Time+3.34;
+    }
+    const bool Visible=Deep?(Dive.Gleam>0. && Gap<2.5 && Clear(DarkFish,Here)):
+                            (Dive.Track>0. && Near<1.6 && Here.Z<.88 && Clear(DiverFish,Here));
+    DiveEvent(Dive.Contact(Dt,Deep?Gap:Near,Visible,Deep));
+}
+
+void ADADesk::PoseDive() {
+    if (OceanSkin)OceanSkin->SetScalarParameterValue(TEXT("SurfTime"),Dive.Time);
+    const double Z=GetPawn()->GetActorLocation().Z*.01;
+    if (auto* Body=SpearBody.Get()) {
+        const bool Strike=Dive.Track>0. && FVector::Dist(DiverFish,DiverLast)<2.4;
+        Body->SetWorldLocationAndRotation((DiverFish-FVector(0.,0.,1.17))*100.,
+            DiverFace.Quaternion()*FRotator(0.,-90.,0.).Quaternion());
+        Body->SetPosition(Strike?4.2+FMath::Frac(Dive.Time*1.3):
+            Dive.Echo>0. || Dive.Track>0.?3.1+FMath::Frac(Dive.Time*1.26):FMath::Fmod(Dive.Time*.81,3.),false);
+    }
+    // The two-sided ocean is opaque. Above the highest crest the
+    // submerged 600k-triangle specimen cannot contribute to the image.
+    if (auto* Body=DarkBody.Get();Body && Body->IsVisible()!=(Z<.38))Body->SetVisibility(Z<.38);
+    if (auto* Body=DarkBody.Get();Body && Body->IsVisible()) {
+        const FQuat Aim=DarkFace.Quaternion();
+        Body->SetWorldLocationAndRotation((DarkFish-Aim.RotateVector(FVector(0.,0.,3.155)))*100.,
+            Aim*FRotator(0.,90.,0.).Quaternion());
+        Body->SetPosition(FMath::Fmod(Dive.Time,5.2),false);
+    }
+    auto Hide=[&](FName Id,bool Hidden,bool Solid=false) {
+        if (auto* A=Landmark(Id)) {
+            if (A->IsHidden()!=Hidden)A->SetActorHiddenInGame(Hidden);
+            if (Solid && A->GetActorEnableCollision()==Hidden)A->SetActorEnableCollision(!Hidden);
+        }
+    };
+    auto Light=[&](FName Id,bool On) {
+        if (auto* A=Landmark(Id)) {
+            auto* Lamp=A->FindComponentByClass<UPointLightComponent>();
+            if (Lamp && Lamp->IsVisible()!=On)Lamp->SetVisibility(On);
+        }
+    };
+    Hide(TEXT("DiveRope"),!Dive.Open);
+    Hide(TEXT("DiveGrip"),!Dive.Ready(),true);
+    Hide(TEXT("DiveFoot"),!Dive.Ready(),true);
+    Hide(TEXT("DiveSpear"),Dive.Spear,true);
+    if (Dive.Open) {
+        auto Shift=[&](FName Id,FVector Offset,FRotator Spin) {
+            if (auto* A=Landmark(Id)) {
+                const auto& Base=ErgParts[Id].Rest;
+                A->SetActorLocationAndRotation(Base.GetLocation()+Offset,Spin.Quaternion()*Base.GetRotation());
+            }
+        };
+        const double Door=FMath::SmoothStep(0.,.57,Dive.Fall);
+        Shift(TEXT("DiveDoor"),FVector(0.,-117.*Door,0.),FRotator::ZeroRotator);
+        Shift(TEXT("DiveRight"),FVector(0.,117.*Door,0.),FRotator::ZeroRotator);
+        const double Tip=FMath::SmoothStep(.38,1.46,Dive.Fall);
+        Shift(TEXT("DiveChair"),FVector(106.*Tip,-118.*Tip,-563.*Tip+7.*Tip*FMath::Sin(Dive.Time)),
+              FRotator(35.*Tip,16.*Tip,62.*Tip));
+    }
+    Light(TEXT("DiveBell"),Dive.Clear);
+    Light(TEXT("DiveControl"),Dive.Clear);
+    Hide(TEXT("DiveControlGlass"),!Dive.Clear);
+    Light(TEXT("DiveFlash"),Dive.Aiming || Dive.Set);
+    Hide(TEXT("DiveBait"),!Dive.Aiming && !Dive.Set);
+    if (Dive.Aiming || Dive.Set) {
+        const FVector At=Dive.Aiming?LampBase+GetControlRotation().Vector()*2.13:
+            FMath::Lerp(LampBase,GlowEnd,FMath::Clamp((19.-Dive.Lure)*.63,0.,1.));
+        for (const auto* Key:{TEXT("DiveBait"),TEXT("DiveFlash")})
+            if (auto* A=Landmark(Key))A->SetActorLocation(At*100.);
+    }
+    if (Dive.Torn) {
+        for (int I=0;I<25;++I) {
+            const FName Id(*FString::Printf(TEXT("DiveNet%d"),I));
+            if (auto* A=Landmark(Id);A && !A->IsHidden())A->SetActorHiddenInGame(true);
+        }
+    }
+    const double Depth=FMath::Clamp(-Z,0.,75.);
+    const double Water=FMath::SmoothStep(-.21,.44,-Z);
+    const float Midnight=FMath::SmoothStep(21.,58.,Depth);
+    const double Black=Dive.Tar>0.?FMath::SmoothStep(0.,1.74,Dive.Tar):0.;
+    if (FMath::Abs(Z-LastDepth)<.018 && !Black)return;
+    LastDepth=Black?100.:Z;
+    if (auto* Mist=Cast<AExponentialHeightFog>(Landmark(TEXT("DiveFog")))) {
+        auto* Fog=Mist->GetComponent();
+        Fog->SetFogHeightFalloff(.013f);
+        Fog->SetFogDensity(.023f+Water*(.114f+.066f*Midnight+Black*.31f));
+        Fog->SetStartDistance(282.-Water*196.);
+        Fog->SetFogMaxOpacity(.74+.213*Water);
+        Fog->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.35,.46,.51),
+            FMath::Lerp(FLinearColor(.028,.147,.18),FLinearColor(.012,.047,.078),Midnight),float(Water)));
+        Fog->SetVolumetricFogExtinctionScale(.91+Water*.67);
+        Fog->SetVolumetricFogAlbedo(FColor(201-96*Water,216-28*Water,222-12*Water));
+    }
+    if (auto* Grade=Cast<APostProcessVolume>(Landmark(TEXT("DiveGrade")))) {
+        auto& S=Grade->Settings;
+        S.AmbientCubemapTint=FMath::Lerp(FLinearColor(.67,.83,1.),FLinearColor(.22,.54,.74),float(Water));
+        S.AmbientCubemapIntensity=.52f-Water*(.18+.22*Midnight);
+        S.bOverride_ColorGain=true;
+        S.ColorGain=FVector4(1.-Water*(.29+.14*Midnight),1.-Water*.067,1.+Water*.06,1.);
+    }
+}

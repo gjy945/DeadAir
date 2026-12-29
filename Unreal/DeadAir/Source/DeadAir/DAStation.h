@@ -27,6 +27,7 @@
 #include "CourtRoute.h"
 #include "StrandRoute.h"
 #include "BeaconRoute.h"
+#include "DiveRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -147,6 +148,10 @@ public:
     void QueueCoastSample(int32 Count,bool Done);
     void QueueCartSample(int32 Count,bool Done);
 #endif
+    bool Diving() const {return InDive;}
+    void PlaceDiveEye();
+    const TCHAR* DivePrompt(const AActor* Target) const;
+    FString DiveDial() const;
     bool OnCoast() const {return InStrand || InBeacon;}
     const TCHAR* BeaconPrompt(const AActor* Target) const;
     bool Sighted() const {return InStrand && Strand.Aiming();}
@@ -204,6 +209,7 @@ private:
     bool CheckCourt(bool Transfer);
     bool CheckStrand(bool Transfer);
     bool CheckBeacon(bool Transfer);
+    bool CheckDive(bool Transfer);
     bool CheckOffice(bool Transfer);
     bool CheckUtility(bool Transfer);
     bool CheckDrain(bool Transfer);
@@ -237,7 +243,24 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartDive();
+    void UseDive(AActor* Target);
+    void ResetDive();
+    void TickDive(float Dt);
+    void Swim(double Dt,FVector Input,bool Boost);
+    void PoseDive();
+    void HuntDive(double Dt,FVector Here,bool Fast,bool Stroke);
+    void DiveEvent(DADive::Result Value);
     void StartBeacon();
+    DADive::Descent Dive;
+    bool InDive=false;
+    FVector DiveFrom=FVector::ZeroVector,GlowEnd=FVector::ZeroVector;
+    FVector DiverFish=FVector(23,11,-4),DiverLast=FVector::ZeroVector,DarkFish=FVector(-10,9,-54),DarkLast=FVector::ZeroVector;
+    FRotator DiverFace=FRotator(0,-165,0),DarkFace=FRotator(0,38,0);
+    TWeakObjectPtr<USkeletalMeshComponent> SpearBody,DarkBody;
+    double SeaStep=0.,LastDepth=100.,DiveCall=0.,NextFin=0.;
+    bool DiveAdvice=false,DeepAdvice=false,BellAdvice=false;
+
     void TickBeacon(float Dt);
     void UseBeacon(AActor* Target);
     void PoseBeacon();

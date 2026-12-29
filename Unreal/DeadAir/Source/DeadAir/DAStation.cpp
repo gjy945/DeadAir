@@ -189,6 +189,7 @@ void ADAOperator::Tick(float Dt) {
     ADADesk* P=Cast<ADADesk>(Controller);
     if (!P || P->Screen!=ADADesk::Page::Play || P->Caught() || P->Driving()) return;
     auto* Movement=GetCharacterMovement();
+    if (P->Diving()) {P->PlaceDiveEye();Carry(Dt);return;}
     if (P->RidingBus() || P->Bridging()) {
         // Preserve free look and equipment when carried by a bus, ladder or handrail.
         StepDistance=0;
@@ -360,13 +361,14 @@ void ADADesk::BeginPlay() {
     InCourt=Map==TEXT("L188");
     InStrand=Map==TEXT("L048");
     InBeacon=Map==TEXT("L097");
+    InDive=Map==TEXT("L007");
     InAerie=Map==TEXT("L063");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -374,6 +376,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InDive) {Show(Page::Play);StartDive();return;}
     if (InBeacon) {Show(Page::Play);StartBeacon();return;}
     if (InStrand) {Show(Page::Play);StartStrand();return;}
     if (InCourt) {Show(Page::Play);StartCourt();return;}
@@ -564,6 +567,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InDive) {UseDive(Target);return;}
     if (InBeacon) {UseBeacon(Target);return;}
     if (InStrand) {UseStrand(Target);return;}
     if (InCourt) {UseCourt(Target);return;}
@@ -653,6 +657,7 @@ void ADADesk::PlayerTick(float Dt) {
                 PlayerCameraManager->StartCameraFade(1.f,0.f,.43f,FLinearColor::Black,true,false);
                 Say(TEXT("返回上一个停车带。按 ")+KeyCaption(Binding(TEXT("Use")))+TEXT(" 点火。"),8);
             } else if (InFarm) TravelTo(TEXT("/Game/Generated/L010"));
+            else if (InDive) ResetDive();
             else if (InBeacon) ResetBeacon();
             else if (InTown) ResumeTown();
             else if (InStage) ResetShow();
@@ -690,6 +695,7 @@ void ADADesk::PlayerTick(float Dt) {
         return;
     }
 #endif
+    if (InDive) {TickDive(Dt);return;}
     if (InBeacon) {TickBeacon(Dt);return;}
     if (InStrand) {TickStrand(Dt);return;}
     if (InCourt) {TickCourt(Dt);return;}
@@ -998,7 +1004,7 @@ void ADADesk::Press(FKey Key) {
         if (Key==EKeys::Escape) { Show(Page::Title); return; }
         if (Driving()) {Motorway->Input(Key);return;}
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
-            if (!RidingBus() && !Bridging() && !Tethered() && Key==Binding(TEXT("Jump"))) Operator->Jump();
+            if (!InDive && !RidingBus() && !Bridging() && !Tethered() && Key==Binding(TEXT("Jump"))) Operator->Jump();
             if (Key==Binding(TEXT("Use"))) Use(Bridging()?nullptr:Operator->Aim());
             if (Key==Binding(TEXT("Switch"))) Operator->ToggleTorch();
             if (Key==Binding(TEXT("Equip"))) Operator->Holster();
@@ -1161,8 +1167,14 @@ void ADAScope::DrawHUD() {
             DrawRect(Paper,W*.058f-4*K,H*.085f-4*K,PW+8*K,PW*.40f+8*K);
             DrawTexture(Print,W*.058f,H*.085f,PW,PW*.4f,0.f,.18f,1.f,.64f,FLinearColor(1.26,1.21,1.06,1.));
         }
+        if (P->Diving()) {
+            const FString Dial=P->DiveDial();
+            if (!Dial.IsEmpty())Label(Dial,W*.063f,H*.862f,14.f,Paper);
+        }
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (const TCHAR* DiveVerb=P->DivePrompt(Focus))
+            DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+DiveVerb,Paper,W*.5f-46*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* CapeVerb=P->BeaconPrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+CapeVerb,Paper,W*.5f-46*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* ShoreVerb=P->StrandPrompt(Focus))

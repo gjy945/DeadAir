@@ -224,9 +224,12 @@ void ADADesk::CheckTransfer() {
     } else if (Agent && InBeacon) {
         Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
         Valid&=CheckBeacon(true);
+    } else if (Agent && InDive) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckDive(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InBeacon) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InDive) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -1050,6 +1053,7 @@ bool ADADesk::CheckStage(bool Transfer) {
 #include "StrandTrial.h"
 #include "StrandCheck.inl"
 #include "BeaconCheck.inl"
+#include "DiveCheck.inl"
 
 void ADADesk::CheckStation() {
     UWorld* World=GetWorld();
@@ -1071,6 +1075,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InDive) {
+        const bool Valid=CheckDive(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L007 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }

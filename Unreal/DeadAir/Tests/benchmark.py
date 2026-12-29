@@ -1,5 +1,6 @@
 """Exercise the benchmark reader without requiring a GPU or UE installation."""
 import csv
+import re
 from contextlib import redirect_stdout
 from io import StringIO
 import sys
@@ -11,8 +12,11 @@ sys.path.insert(0, str(project / "Tools"))
 from benchmark import Benchmark, CAMERAS, sample
 
 assert len(CAMERAS) == len(set(CAMERAS))
-level_count = (project / "Config/DefaultGame.ini").read_text().count('MapsToCook=(FilePath="/Game/Generated/L')
-assert len(CAMERAS) == level_count
+config=(project/"Config/DefaultGame.ini").read_text(encoding="utf8")
+cooked=re.findall(r'^\+MapsToCook=\(FilePath="/Game/Generated/(L\d{3})"\)\s*$',config,re.M)
+order=[f"L{int(n):03d}" for n in re.findall(r"^\| Level (\d+) ",(project/"Route.md").read_text(encoding="utf8"),re.M)]
+assert len(CAMERAS)==len(cooked) and cooked==order[:len(cooked)]
+assert config.count('MapsToCook=(FilePath="/Game/Generated/L')==len(cooked)
 log = """LogRHI:             Name: Test adapter
 LogTemp: Display: FilmMeasure Hall 1600x900 n=64 fps=60.81 median=16.16 p95=17.02 p99=20.61 gpuP95=-1.00 textureMiB=1820.21 low1=48.51 streamingMiB=320.12 poolMiB=3000.00 poolOverMiB=0.00 integrated=0 LumenCapable=1 GI=1 reflection=1 fog=1 shadow=4 resolution=100
 LogCore: Display: Tracing Screenshot "Hall" taken with size: 1600 x 900
