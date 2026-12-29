@@ -26,6 +26,7 @@
 #include "AerieRoute.h"
 #include "CourtRoute.h"
 #include "StrandRoute.h"
+#include "BeaconRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -146,14 +147,15 @@ public:
     void QueueCoastSample(int32 Count,bool Done);
     void QueueCartSample(int32 Count,bool Done);
 #endif
-    bool OnCoast() const {return InStrand;}
+    bool OnCoast() const {return InStrand || InBeacon;}
+    const TCHAR* BeaconPrompt(const AActor* Target) const;
     bool Sighted() const {return InStrand && Strand.Aiming();}
     FVector StrandLens() const {return FVector(-8181.,-750.,273.);}
     float CoastPace() const {return InStrand?WadeSpeed:1.f;}
     const TCHAR* StrandPrompt(const AActor* Target) const;
     FVector CourtOptics() const;
     bool ViewingCourt() const {return InCourt && Yard.Mode!=DACourt::View::Walk;}
-    bool Bridging() const {return (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
+    bool Bridging() const {return (InBeacon && Watch.Held()) || (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
     bool Binoculars() const {return Sighted() || (InAerie && CloudRide==DAAerie::Ride::Glass) || (InCourt && Yard.Mode==DACourt::View::Clock);}
     float ViewDrop() const {return SeatDrop;}
     const TCHAR* CourtPrompt(const AActor* Target) const;
@@ -201,6 +203,7 @@ private:
     bool CheckAerie(bool Transfer);
     bool CheckCourt(bool Transfer);
     bool CheckStrand(bool Transfer);
+    bool CheckBeacon(bool Transfer);
     bool CheckOffice(bool Transfer);
     bool CheckUtility(bool Transfer);
     bool CheckDrain(bool Transfer);
@@ -234,6 +237,20 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartBeacon();
+    void TickBeacon(float Dt);
+    void UseBeacon(AActor* Target);
+    void PoseBeacon();
+    void BeaconEvent(DABeacon::Event Event,FVector At);
+    void ResetBeacon();
+    bool BeaconLit(FVector At) const;
+    void MoveCastaways(double Dt);
+    void PoseCastaways();
+    DABeacon::Night Watch;
+    bool InBeacon=false,LightAlarm=false,OnDeck=true;
+    FVector DeckStart=FVector::ZeroVector;
+    double NextKnock=0.,NextLeak=0.,WarningAt=0.,QuietSea=0.;
+    int LastKnock=-1;
     void StartStrand();
     void UseStrand(AActor* Target);
     void TickStrand(float Dt);
@@ -321,6 +338,11 @@ private:
         double Rise=0.,Angle=0.,Stride=0.,Foot=0.,Search=0.,NextPath=0.,NextCry=0.;
         bool Pursuit=false,Seen=false,Wet=false;
     };
+    struct FCastaway : FSpirit {
+        double Stunned=0.,Memory=0.,Listen=0.;
+        bool Bait=false;
+    };
+    TArray<FCastaway> Ghouls;
     TArray<FSpirit> Spirits;
     FSpirit SnowDog;
     bool DuneHeight(FVector& Position) const;

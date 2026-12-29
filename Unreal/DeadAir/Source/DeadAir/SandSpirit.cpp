@@ -18,8 +18,8 @@ bool ADADesk::DuneHeight(FVector& Position) const {
 bool ADADesk::SandEdge(FVector From,FVector To) const {
     const int Count=FMath::Max(1,FMath::CeilToInt(FVector::Dist2D(From,To)/66.));
     FVector Prev=From;
-    const FVector Lift(0,0,109);
-    const auto Body=FCollisionShape::MakeCapsule(33.f,96.f);
+    const FVector Lift(0,0,InBeacon?58:109);
+    const auto Body=FCollisionShape::MakeCapsule(InBeacon?46.f:33.f,InBeacon?46.f:96.f);
     const FCollisionQueryParams Test(NAME_None,false,GetPawn());
     for (int I=1;I<=Count;++I) {
         auto Next=FMath::Lerp(From,To,double(I)/Count);

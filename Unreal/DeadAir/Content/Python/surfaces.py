@@ -145,7 +145,7 @@ def grade_source(inst,kind):
     if not isinstance(inst,u.MaterialInstanceConstant): return
     tex=E.get_material_instance_texture_parameter_value(inst,"BaseColorTexture")
     if not tex or not tex.get_path_name().startswith("/Game/Imported/"): return
-    creature=kind in ("Wire","Keeper","Clump","Understudy","Spectator","Whisker","Duller")
+    creature=kind in ("Wire","Keeper","Clump","Understudy","Spectator","Whisker","Duller","Castaway")
     tex.set_editor_property("adjust_saturation",.48 if kind=="Inspection" else .72 if not creature else .67)
     tex.set_editor_property("adjust_brightness",.84 if not creature else (.94 if kind=="Wire" else .69))
     L.save_loaded_asset(tex)
@@ -198,8 +198,8 @@ def skin(mesh,kind):
     output(detail,P.MP_NORMAL,"RGB")
     ao=n("Constant",-730,410,r=.94) if hound or kind=="Clump" else wire(mask,n("LinearInterpolate",-730,410,const_a=.31,const_b=1.),"Alpha","R")
     output(ao,P.MP_AMBIENT_OCCLUSION)
-    gloss=wire(mask,n("LinearInterpolate",-694,627,const_a=.55 if wire_skin else .35 if kind=="Clump" else .40 if hound else .45,
-                      const_b=.79 if wire_skin else .66 if kind=="Clump" else .75 if hound else .78),"Alpha","G" if wire_skin or kind=="Duller" or hound or kind=="Clump" else "R")
+    gloss=wire(mask,n("LinearInterpolate",-694,627,const_a=.28 if kind=="Castaway" else .55 if wire_skin else .35 if kind=="Clump" else .40 if hound else .45,
+                      const_b=.59 if kind=="Castaway" else .79 if wire_skin else .66 if kind=="Clump" else .75 if hound else .78),"Alpha","G" if wire_skin or kind=="Duller" or hound or kind=="Clump" else "R")
     output(gloss,P.MP_ROUGHNESS)
     output(n("Constant",-531,115,r=.23 if wire_skin else .28),P.MP_SPECULAR)
     body.set_editor_property("material_interface",save(m))

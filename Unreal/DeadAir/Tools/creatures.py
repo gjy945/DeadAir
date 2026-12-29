@@ -82,7 +82,14 @@ def character(source, name, height, public, out):
     bones=list(old.pose.bones)
     ids={b.name:i for i,b in enumerate(bones)}
     parents=[ids[b.parent.name] if b.parent else None for b in bones]
-    if source=="limbs":
+    if source=="drowned":
+        assert len(bones)==79 and bones[6].name.endswith("Head_06") and len(parts)==1
+        # The FBX facial shape targets in this conversion use centimetres on a
+        # decimetre armature. Retain the weighted jaw, discard the broken morphs.
+        parts[0].shape_key_clear()
+        actions=[bpy.data.actions["Armature|"+take+"_"+old.name] for take in ("Idle","Crawl","Death")]
+        scene.frame_set(0)
+    elif source=="limbs":
         assert len(bones)==100 and len(parts)==1
         assert [bones[i].name for i in (35,53,74)]==["Head_30","Hand.R_69","Hand.L_90"]
     elif source=="burnt":
@@ -136,6 +143,7 @@ def character(source, name, height, public, out):
     origin=old.matrix_world @ bones[35 if source=="suit" else 1].head
     if hound: origin.y=-.18
     if source=="limbs":origin.y=4.0
+    if source=="drowned":origin.y=60.
     origin.z=low
     mesh.transform(Matrix.Scale(scale,4) @ Matrix.Translation(-origin))
     mesh.update()
@@ -171,11 +179,22 @@ def character(source, name, height, public, out):
     body.modifiers.new("Skin","ARMATURE").object=rig
     new=[rig.pose.bones[b.name] for b in bones]
     prev=[Quaternion() for _ in bones]
-    takes=TAKES+((159,189),) if source=="limbs" else TAKES
+    takes=TAKES+((159,189),) if source in ("limbs","drowned") else TAKES
     for take,(first,last) in enumerate(takes):
         for frame in range(first,last+1):
             t=(frame-first)/(last-first)
-            if source=="limbs":
+            if source=="drowned":
+                # Keep the whole slow crawl in the middle take. Its playback rate,
+                # not frame dropping, sets the pace. The last take recoils on release.
+                action=actions[0 if not take else 2 if take==3 else 1]
+                old.animation_data.action=action
+                phase=t if take!=2 else (.71+.24*sin(pi*t))
+                pose=sample(phase*action.frame_range.y)
+                if take:
+                    # Crawl and recoil were authored on a different contact plane.
+                    dz=(128 if take!=3 else 126)*scale
+                    pose=[(p+Vector((0,-131*scale,dz)),q) for p,q in pose]
+            elif source=="limbs":
                 pose=ward.perform(rest,t,take,sample)
             elif source=="burnt":
                 # CatBYTE's 22-frame lunge stays in place. Close the cycle
@@ -269,4 +288,4 @@ def character(source, name, height, public, out):
 def prepare_cast(public,out):
     return {name:character(source,name,height,public,out)
             for source,name,height in (("wire","Wire",2.11),("store","Keeper",2.06),("hound","Hound",1.09),("grin","Passenger",2.39),
-                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16),("rat","Whisker",.225),("duller","Duller",1.93),("burnt","SandSpirit",2.14))}
+                                             ("stage","Understudy",1.91),("suit","Spectator",1.76),("limbs","Clump",1.16),("rat","Whisker",.225),("duller","Duller",1.93),("burnt","SandSpirit",2.14),("drowned","Castaway",.88))}

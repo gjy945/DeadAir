@@ -112,8 +112,8 @@ return float2(smoothstep(.32,2.84,p.z-.4*vein),vein);""",Pos=pos)
     output(call(n,-496,199,1,"return lerp(.17,.51,W.x)+R*.29;",R=(arm,"G"),W=weather),P.MP_ROUGHNESS)
     return save(m)
 
-def sea(sky,ripples):
-    m,n=graph("M_RunningSea")
+def sea(sky,ripples,moon_glint=None):
+    m,n=graph("M_LunarSea" if moon_glint else "M_RunningSea")
     m.set_editor_property("two_sided",True)
     clock=dial(n,"SurfTime",240)
     tide=dial(n,"SeaLevel",537)
@@ -155,7 +155,7 @@ return float3(saturate(foam),smoothstep(.05,2.85,h),saturate(.099+.081*A.x+.042*
     color=call(n,-665,147,3,"""float3 tint=lerp(float3(.021,.108,.115),float3(.004,.026,.039),F.y);
 tint=lerp(tint,S*float3(.64,.82,.76),.61*(1.-F.y)*saturate(V.z*2.));
 return lerp(tint,float3(.37,.43,.43),F.x);""",V=v,F=rim,S=(sand,"RGB"))
-    reflected_color=call(n,-546,-479,3,"""// Default Lit already reflects the captured sky. Only add a restrained
+    reflected_color=call(n,-546,-479,3,moon_glint or """// Default Lit already reflects the captured sky. Only add a restrained
 // directional sky tint and the narrow solar reflection lost to cube mips.
 float fres=.021+.93*pow(1.-saturate(dot(V,N)),5.);
 float3 solar=normalize(float3(.37245,.92185,.10713));
@@ -184,8 +184,16 @@ def assets(load,manifest,transfer,meshes,skies,project):
         for slot in model.get_editor_property("static_materials"):
             grade_source(slot.get_editor_property("material_interface"),k)
         L.save_loaded_asset(model,False)
-    for k in ("TidalFlat","SeaSheet"):
-        model=result[k]=load(transfer/manifest["geometry"][k]["file"],"/Game/Imported/Strand/"+k,u.StaticMesh)
+    survey_meshes(load,manifest,transfer,meshes,result,"Strand","TidalFlat","SeaSheet")
+    r=load(project/"Scans/Swell/waternormals.jpg","/Game/Imported/Strand/Ripples",u.Texture2D)
+    r.set_editor_property("srgb",False)
+    r.set_editor_property("compression_settings",u.TextureCompressionSettings.TC_NORMALMAP)
+    L.save_loaded_asset(r,False)
+    return result,(firmament(skies),sea(skies[0],r),littoral())
+
+def survey_meshes(load,manifest,transfer,meshes,result,folder,land,water):
+    for k in (land,water):
+        model=result[k]=load(transfer/manifest["geometry"][k]["file"],"/Game/Imported/"+folder+"/"+k,u.StaticMesh)
         settings=meshes.get_nanite_settings(model)
         rebuild=settings.get_editor_property("enabled") or settings.get_editor_property("fallback_target")!=u.NaniteFallbackTarget.PERCENT_TRIANGLES
         settings.set_editor_property("fallback_target",u.NaniteFallbackTarget.PERCENT_TRIANGLES)
@@ -195,10 +203,5 @@ def assets(load,manifest,transfer,meshes,skies,project):
         # original triangulation, independent of the Nanite fallback budget.
         settings.set_editor_property("enabled",False)
         if rebuild:meshes.set_nanite_settings(model,settings,True)
-        if k=="TidalFlat":u.DAMapAuthor.use_surface_collision(model)
+        if k==land:u.DAMapAuthor.use_surface_collision(model)
         L.save_loaded_asset(model,False)
-    r=load(project/"Scans/Swell/waternormals.jpg","/Game/Imported/Strand/Ripples",u.Texture2D)
-    r.set_editor_property("srgb",False)
-    r.set_editor_property("compression_settings",u.TextureCompressionSettings.TC_NORMALMAP)
-    L.save_loaded_asset(r,False)
-    return result,(firmament(skies),sea(skies[0],r),littoral())

@@ -21,15 +21,16 @@ ISLE={"WhiteTower":"lighthouse","Anchor":"ship-anchor","SaltCask":"wooden-barrel
 BANK={"Wrack":"bank","CoconutBark":"bark","RoseSand":"dry","Mangrove":"leaf",
       "BasaltReef":"reef","Strand":"sand","Littoral":"shore","Foreshore":"tide"}
 
-def export(out,name,ocean):
+def export(out,name,ocean,survey=None):
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"Content/Python"))
     import strand
-    xs,ys=strand.grid(ocean)
+    survey=survey or strand
+    xs,ys=survey.grid(ocean)
     w=len(xs)
     # Store the bed on UV0. Interchange can repack UV1 for lightmaps.
     # The distance to the bottom varies under every wave
     # and costs no texture lookup or screen-space depth read.
-    points=[(x,-y,strand.height(x,y)) for y in ys for x in xs]
+    points=[(x,-y,survey.height(x,y)) for y in ys for x in xs]
     faces=[(i,i+w,i+w+1,i+1) for j in range(len(ys)-1) for i in range(j*w,j*w+w-1)]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     geo=bpy.data.meshes.new(name)

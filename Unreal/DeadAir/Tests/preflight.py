@@ -18,6 +18,7 @@ import film
 import basin
 import north_slope
 import strand
+import skerry
 import re
 route=(project/"Route.md").read_text(encoding="utf8")
 listed={f"L{int(n):03d}" for n in re.findall(r"^\| Level (\d+) ",route,flags=re.M)}
@@ -276,11 +277,40 @@ swell=project/"Scans/Swell"
 ripples=json.loads((swell/"sources.json").read_text())["waternormals.jpg"]
 assert ripples==files["waterNormal"] and ripples["license"]=="MIT" and ripples["source"] in credits
 assert (swell/"LICENSE").is_file() and hashlib.sha256((swell/"waternormals.jpg").read_bytes()).hexdigest()==ripples["sha256"]
+isle=files["island"]
+assert isle["CapeHull"]["original"]==littoral["TallShip"]["original"]
+assert isle["CapeHull"]["triangles"]+6888==littoral["TallShip"]["triangles"]
+for close,distant in zip(isle["CapeHull"]["meters"],littoral["TallShip"]["meters"]):assert abs(close-distant)<.001
+hull=(folder/isle["CapeHull"]["file"]).read_bytes()
+gltf=json.loads(hull[20:20+struct.unpack_from("<I",hull,12)[0]])
+slots={gltf["materials"][p["material"]]["name"] for p in gltf["meshes"][0]["primitives"]
+       if "TEXCOORD_0" in p["attributes"]}
+assert {"PlankDeck","PlankSides","rope","sail","window"}<=slots
+assert len(isle)==13 and {"StoneCross","SeaMoss","Bones","GableGrave","Ledger","DeckGun"}<=isle.keys()
+assert {"StingingGrass","Tarnish","Scree","Washout","GraveMoss","Dike","TombSlate"}<=files["surfaces"].keys()
+grass=files["grass"]
+assert set(grass)=={"BentGrass","SeaOats","Hairgrass","MeadowCut"}
+grass_hash=hashlib.sha256((source/"models/grass_medium_01.glb").read_bytes()).hexdigest()
+for name,part in grass.items():
+    assert part["original"]==grass_hash and part["source"]=="https://polyhaven.com/a/grass_medium_01"
+    assert part["source"] in credits and part["triangles"]>200 and .08<part["meters"][2]<.4
+    data=(folder/part["file"]).read_bytes()
+    doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
+    assert len(doc["meshes"])==1 and doc["images"]
+    assert all("TEXCOORD_0" in part["attributes"] for part in doc["meshes"][0]["primitives"])
+isle_art=json.loads((source/"island/sources.json").read_text())
+for filename,cert in isle_art.items():
+    assert cert["source"] in credits and hashlib.sha256((source/"island"/filename).read_bytes()).hexdigest()==cert["sha256"]
+    if filename=="lroc.jpg":
+        assert cert["license"]=="NASA media guidelines" and cert["sha256"]==files["moon"]["original"]
+    else:assert cert["license"]=="CC0-1.0"
+    if filename.endswith(".glb"):assert cert["sha256"] in {v["original"] for v in {**isle,**littoral}.values()}
 # Compare Blender's real vertex buffers with the survey. Water U stores the
 # bed height, independent of generated lightmap coordinates and vertex order.
-for ocean,key in enumerate(("TidalFlat","SeaSheet")):
+for ocean,key,survey in ((False,"TidalFlat",strand),(True,"SeaSheet",strand),
+                         (False,"BlackIsle",skerry),(True,"Atlantic",skerry)):
     profile=files["geometry"][key]
-    xs,ys=strand.grid(ocean)
+    xs,ys=survey.grid(ocean)
     data=(folder/profile["file"]).read_bytes()
     length=struct.unpack_from("<I",data,12)[0]
     doc=json.loads(data[20:20+length])
@@ -298,12 +328,13 @@ for ocean,key in enumerate(("TidalFlat","SeaSheet")):
         x,z,y=vertex(i)
         if ocean:assert abs(z)<1.e-6
         bed=uv(i)[0] if ocean else z
-        assert abs(bed-strand.height(x,y))<.0004,(key,x,y,bed,strand.height(x,y))
+        assert abs(bed-survey.height(x,y))<.0004,(key,x,y,bed,survey.height(x,y))
 assert max(strand.height(x,3.82) for x in (78.15,79.,79.85))<-1.45
-for key,record in {**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+assert skerry.height(-79.,0.)< -6. and skerry.height(-63.,-2.)==1.45
+for key,record in {**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     shared=key in drains or key in farm or key in town or (key in city and "library" in city_sources[Path(record["originalPath"]).name])
     shared|=key in littoral and record["originalPath"].startswith(("coast/","island/"))
-    shared|=key in court
+    shared|=key in isle or key in court
     shared|=key in aerie and record["originalPath"].startswith(("aerie/","court/"))
     shared|=key in summit and record["originalPath"].startswith(("summit/","aerie/"))
     shared|=key in desert and record["originalPath"].startswith(("desert/","coast/","summit/"))
@@ -325,7 +356,7 @@ for key,record in {**littoral,**court,**aerie,**summit,**desert,**airport,**offi
         assert {"WetArc","DrainStone","BlackSilt"}<={k["name"] for k in doc["materials"]}
         assert abs(record["meters"][1]-4)<.002
         assert all("TEXCOORD_0" in x["attributes"] for x in doc["meshes"][0]["primitives"])
-    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert or key in summit or key in aerie or key in court or key in littoral:
+    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert or key in summit or key in aerie or key in court or key in littoral or key in isle:
         assert not {"matrix","translation","rotation","scale"}.intersection(doc["nodes"][0]),key
         floor=min(doc["accessors"][p["attributes"]["POSITION"]]["min"][1] for p in doc["meshes"][0]["primitives"])
         assert abs(floor+(.42 if key.startswith("ShuttleTyre") else record["meters"][2]*.5 if key=="ValveDrum" else 0.))<.0001,key
@@ -365,7 +396,7 @@ for key,record in {**littoral,**court,**aerie,**summit,**desert,**airport,**offi
             lo=min(a["min"][axis] for a in positions)
             hi=max(a["max"][axis] for a in positions)
             assert abs(lo if axis==1 and key!="Bleed" else lo+hi)<.001,key
-    if key.startswith("Deck"):assert len(doc["materials"])==2
+    if key in garage and key.startswith("Deck"):assert len(doc["materials"])==2
 assert abs(garage["DeckSpan"]["meters"][2]-3)<.0001
 assert garage["Sedan"]["triangles"]+sum(2*garage[k]["triangles"] for k in ("RimLeft","RimRight"))==149996
 assert len(garage["Sedan"]["hubs"])==4
@@ -439,7 +470,7 @@ for name,entry in motor.items():
 assert {"BodyWindshieldWipers","BodyWindshield","InteriorDashMid"}<=members
 assert not members.intersection({"License Plate","InteriorSteeringEmblem"})
 assert motor["Steering"]["pivot"]==[0,-.944,.65] and motor["Wiper"]["pivot"]==[.651,-1.427,.88]
-assert set(files["cast"])=={"Wire","Keeper","Hound","Passenger","Understudy","Spectator","Clump","Whisker","Duller","SandSpirit"}
+assert set(files["cast"])=={"Wire","Keeper","Hound","Passenger","Understudy","Spectator","Clump","Whisker","Duller","SandSpirit","Castaway"}
 rights=json.loads((source/"cast/credits.txt").read_text(encoding="utf8"))
 wings=files["moth"]
 assert set(wings)=={"Imago","ForeL","ForeR","HindL","HindR"}
@@ -472,7 +503,9 @@ for name,asset in files["cast"].items():
     raw=(folder/asset["file"]).read_bytes()
     doc=json.loads(raw[20:20+struct.unpack_from("<I",raw,12)[0]])
     assert len(doc["skins"])==len(doc["animations"])==1
-    assert len(doc["skins"][0]["joints"])==asset["joints"]=={"SandSpirit":138,"Whisker":54,"Clump":100,"Understudy":66,"Spectator":90,"Passenger":66,"Hound":67}.get(name,69) and asset["triangles"]>=5500
+    assert len(doc["skins"][0]["joints"])==asset["joints"]=={"Castaway":79,"SandSpirit":138,"Whisker":54,"Clump":100,"Understudy":66,"Spectator":90,"Passenger":66,"Hound":67}.get(name,69)
+    if name=="Castaway":assert asset["triangles"]==5344 and not doc["meshes"][0].get("weights")
+    else:assert asset["triangles"]>=5500
     bounds=[]
     for primitive in doc["meshes"][0]["primitives"]:
         part=primitive["attributes"]
@@ -499,8 +532,8 @@ for name,asset in files["cast"].items():
         assert {m["name"] for m in doc["materials"]}=={"Hair","Dreadhound"} and asset["triangles"]==22102
     take=doc["animations"][0]
     for sampler in take["samplers"]:
-        assert abs(doc["accessors"][sampler["input"]]["max"][0]-(6.3 if name=="Clump" else 5.2))<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188","Room048"}
+        assert abs(doc["accessors"][sampler["input"]]["max"][0]-(6.3 if name in ("Clump","Castaway") else 5.2))<.001
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188","Room048","Room097"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -578,7 +611,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","budget"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

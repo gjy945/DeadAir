@@ -230,7 +230,7 @@ void ADADesk::StrandEvent(CoastResult What) {
         break;
     }
     case R::Beacon:if(!DockNotice){Say(TEXT("船底碰到缆绳了。可以靠岸。"),3.f);DockNotice=true;}break;
-    case R::Moored:Play(TEXT("Chain"));Show(Page::End);break;
+    case R::Moored:Play(TEXT("Chain"));TravelTo(TEXT("/Game/Generated/L097"));break;
     default:break;
     }
 }

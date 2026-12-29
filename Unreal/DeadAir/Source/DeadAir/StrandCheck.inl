@@ -126,7 +126,7 @@ bool ADADesk::CheckStrand(bool Transfer) {
     if(!Check(Leg==DAStrandTrial::Legs && !Strand.Strikes && Strand.AtPier() &&
               Strand.Haze()>.99,TEXT("safe channel and dock")))return false;
     Press(Binding(TEXT("Use")));
-    if(!Check(Strand.Done && Screen==Page::End,TEXT("landfall")))return false;
+    if(!Check(Strand.Done && Screen==Page::Play,TEXT("landfall")))return false;
     UE_LOG(LogTemp,Display,TEXT("StrandCheck %.1f m on foot, %.1f m afloat, %.2f s, tide wait %.2f s, %s, line %d, mark %.0f"),
         Walked,Strand.Distance,Strand.Time,Idle,Transfer?TEXT("bridge radio"):TEXT("shoal mirror"),Strand.Loaded,Strand.Mark);
     return true;
