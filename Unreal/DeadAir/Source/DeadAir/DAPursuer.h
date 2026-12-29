@@ -32,6 +32,8 @@ public:
     bool Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre=false,bool Stair=false,int32 Dispatch=-1);
     bool StartCulvert(APawn* Player);
     bool StartOffice(APawn* Player);
+    bool StartReflection(APawn* Player,FVector At,FRotator Facing);
+    void InGlass(FVector At,FRotator Facing,float Dt);
     bool StartUtility(APawn* Player,bool RelayHall);
     bool HoldingGaze() const {return Regard.Quiet>0.;}
     bool StartGuide(APawn* Player,FVector At);

@@ -24,6 +24,7 @@
 #include "DesertRoute.h"
 #include "SummitRoute.h"
 #include "AerieRoute.h"
+#include "CourtRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -143,11 +144,13 @@ public:
     void QueueStepSample(int32 Count,bool Done);
     void QueueCartSample(int32 Count,bool Done);
 #endif
-    bool InTerminal() const {return InAirport;}
-    bool OnOak() const {return InAerie;}
-    bool Bridging() const {return InAerie && CloudRide!=DAAerie::Ride::Free;}
-    bool Binoculars() const {return InAerie && CloudRide==DAAerie::Ride::Glass;}
+    FVector CourtOptics() const;
+    bool ViewingCourt() const {return InCourt && Yard.Mode!=DACourt::View::Walk;}
+    bool Bridging() const {return ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
+    bool Binoculars() const {return (InAerie && CloudRide==DAAerie::Ride::Glass) || (InCourt && Yard.Mode==DACourt::View::Clock);}
     float ViewDrop() const {return SeatDrop;}
+    const TCHAR* CourtPrompt(const AActor* Target) const;
+    UTexture* CourtPrint() const;
     const TCHAR* AeriePrompt(const AActor* Target) const;
     bool Tethered() const {return InSummit && Rescue.Arrest>0.;}
     bool ThinAir() const {return InSummit && Rescue.ShortBreath && Rescue.Hypoxia>.85;}
@@ -189,6 +192,7 @@ private:
     bool CheckDesert(bool Transfer);
     bool CheckSummit(bool Transfer);
     bool CheckAerie(bool Transfer);
+    bool CheckCourt(bool Transfer);
     bool CheckOffice(bool Transfer);
     bool CheckUtility(bool Transfer);
     bool CheckDrain(bool Transfer);
@@ -220,6 +224,24 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartCourt();
+    void UseCourt(AActor* Target);
+    void TickCourt(float Dt);
+    void PoseCourt(float Dt);
+    void CaptureCourt();
+    void CourtEvent(DACourt::Event Event);
+    void CourtView(DACourt::View Next);
+    bool CourtFrame() const;
+    int CourtPane() const;
+    int CourtHour() const;
+    DACourt::Passage Yard;
+    DACourt::Visitor PaneVisitor;
+    bool InCourt=false,ClockNotice=false,ScreenNotice=false,CompareNotice=false;
+    double CourtRing=0.,NextSqueak=0.,StepBeat=0.;
+    FRotator CourtReturnAim=FRotator::ZeroRotator;
+    bool CourtMoveReady=false;
+    UPROPERTY() TObjectPtr<ADAPursuer> BehindGlass;
+    UPROPERTY() TObjectPtr<ADAPursuer> Witness;
     void StartAerie();
     void TickAerie(float Dt);
     void PoseAerie();

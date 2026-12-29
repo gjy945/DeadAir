@@ -21,6 +21,9 @@ def lenses(s,films):
                     "Red":(3.1,.084,.023),"Apricot":(2.94,1.27,.19),"Milk":(.37,.65,.64),
                     "Black":(.003,.012,.02)}.items():
         m,n=s.graph("M_Ward_"+key)
+        # Level 188 batches the fluorescent tubes in the facing wards.
+        if key in ("OldTube","Red","Opal"):
+            s.E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
         edge=n("Fresnel",-676,68,exponent=3.,base_reflect_fraction=.04)
         fade=s.wire(edge,n("LinearInterpolate",-471,-36,const_a=.87,const_b=1.25),"Alpha")
         tint=n("Constant3Vector",-445,175,constant=u.LinearColor(*rgb,1))

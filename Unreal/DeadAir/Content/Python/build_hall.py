@@ -33,6 +33,8 @@ import summit_map
 import alpine_surfaces
 import aerie_light
 import aerie_map
+import court_map
+import court_light
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -190,7 +192,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -206,10 +208,10 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
 instances={}
 def box(key,pos,size,tag=None,yaw=0,pitch=0):
     mat=mats[key]
-    if key in ("Linoleum","WainscotTile","Chalk","Acoustic","Brine","Tread","Flake","Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble","Sidewalk","WetArc","DrainStone","BlackSilt","Limewash","Oxide","CarbonPile","SmokePaint","TerminalTile","Apron"):
+    if key in ("Linoleum","WainscotTile","Chalk","Acoustic","Brine","Tread","Flake","Brocade","Pile","StageOak","BayFloor","Rail","Poured","Shutter","Masonry","Asphalt","Tile","Verge","Shingle","Track","Canvas","Cobble","Sidewalk","WetArc","DrainStone","BlackSilt","Limewash","Oxide","CarbonPile","SmokePaint","TerminalTile","Apron") or key in court_light.SCALE:
         w,d,h=size
         a,b=(w,d) if h<=min(w,d) else (max(w,d),h)
-        repeat={"Linoleum":307,"WainscotTile":258,"Chalk":377,"Acoustic":496,"Brine":316,"Flake":237,"Tread":276,"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210,"Sidewalk":260,"WetArc":200,"DrainStone":200,"BlackSilt":200,"Limewash":280,"Oxide":180,"CarbonPile":319,"SmokePaint":307,"TerminalTile":365,"Apron":1040}[key]
+        repeat={"Linoleum":307,"WainscotTile":258,"Chalk":377,"Acoustic":496,"Brine":316,"Flake":237,"Tread":276,"Brocade":154,"Pile":188,"StageOak":282,"BayFloor":300,"Rail":160,"Poured":320,"Shutter":310,"Masonry":138,"Tile":223,"Asphalt":430,"Verge":493,"Shingle":276,"Track":428,"Canvas":255,"Cobble":210,"Sidewalk":260,"WetArc":200,"DrainStone":200,"BlackSilt":200,"Limewash":280,"Oxide":180,"CarbonPile":319,"SmokePaint":307,"TerminalTile":365,"Apron":1040,**court_light.SCALE}[key]
         label=f"MI_{key}_{round(a)}_{round(b)}"
         if label not in instances:
             folder="/Game/Imported/Surfaces"
@@ -651,6 +653,11 @@ open_air=[load(project.parents[1]/"public"/manifest["skies"][k]["file"],"/Game/I
 undercast=aerie_light.air(open_air)
 maps["L063"]=lambda:aerie_map.assemble(spawn,body,{**kit,**town,**tide,**office,**drain_kit,**erg,**alpine,**grove},
     mats,bay_light,undercast,open_air[0],editor.get_editor_world())
+rain_hdr=load(project.parents[1]/"public"/manifest["skies"]["RainCourt"]["file"],"/Game/Imported/Sets/RainCourt",u.TextureCube)
+yard,yard_glass=court_light.assets(load,manifest["court"],transfer,meshes,summit_skies[1],open_air[0],coast,desert_skies[0],dirt)
+maps["L188"]=lambda:court_map.assemble(spawn,body,box,{**models,**kit,**houses,**home,**plant,**extras,**field,**town,
+    **stage,**hotel,**tide,**ward,**office,**terminal,**erg,**alpine,**grove,**yard},mats,ward_lamps,bay_light,glass_walk,
+    yard_glass,prints,editor.get_editor_world(),rain_hdr)
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -667,8 +674,15 @@ for code,author in maps.items():
     u.log(f"Dead Air: {code} batching removed {saved} static actors, all instances retained")
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
-    environment={"L063":open_air[0],"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
+    environment={"L188":rain_hdr,"L063":open_air[0],"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
     u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,environment)
+    if code=="L188":
+        settings=volume.get_editor_property("settings")
+        settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.52,.62,.69,1))
+        volume.set_editor_property("settings",settings)
+        fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
+        fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.33,.435,.505,1))
+        fog.set_editor_property("fog_max_opacity",.72)
     if code=="L063":
         settings=volume.get_editor_property("settings")
         settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.72,.79,.87,1))

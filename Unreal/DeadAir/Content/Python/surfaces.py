@@ -219,6 +219,8 @@ def industrial_master(inst,dirt):
         textures[key]=value
     source=textures.__getitem__
     m,n=graph("M_Workshop")
+    # Carriers and cable assemblies share this shader with standalone gear.
+    E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     diffuse=n("TextureSampleParameter2D",-1650,-120,parameter_name="Paint",texture=source("BaseColorTexture"))
     normals=n("TextureSampleParameter2D",-1140,440,parameter_name="Detail",texture=source("NormalTexture"),
               sampler_type=u.MaterialSamplerType.SAMPLERTYPE_NORMAL)

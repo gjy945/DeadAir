@@ -250,8 +250,20 @@ for k,width in (("OakSpan",2.73),("ListeningDisc",4.)):
     m=aerie[k]
     assert m["original"]==summit["CloudPier"]["original"] and m["triangles"]>2100
     assert all(abs(a-b)<.014 for a,b in zip(m["meters"],(4,width,.411)))
-for key,record in {**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+court=files["court"]
+assert set(court)=={"YardLeaf","YardFrame","BudVase","LiBooks","SeaPrint","CastIronPlant"}
+assert court["YardLeaf"]["original"]==court["YardFrame"]["original"]
+assert .90<court["YardLeaf"]["meters"][0]<.93 and court["YardFrame"]["meters"][2]>2.18
+assert {"LimeStucco","PoolPlaster","FountainWalk","StormRunoff","MossLawn","RingCurb","NursesTile","MapleDrum"}<=files["surfaces"].keys()
+assert "RainCourt" in files["skies"]
+library=json.loads((source/"court/sources.json").read_text())
+conditioned={v["original"] for key in ("sets","aerie","ward","tide","town","office","hotel","court") for v in files[key].values()}
+for filename,cert in library.items():
+    assert cert["license"]=="CC0-1.0" and hashlib.sha256((source/"court"/filename).read_bytes()).hexdigest()==cert["sha256"]
+    if filename.endswith(".glb"):assert cert["sha256"] in conditioned,filename
+for key,record in {**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     shared=key in drains or key in farm or key in town or (key in city and "library" in city_sources[Path(record["originalPath"]).name])
+    shared|=key in court
     shared|=key in aerie and record["originalPath"].startswith(("aerie/","court/"))
     shared|=key in summit and record["originalPath"].startswith(("summit/","aerie/"))
     shared|=key in desert and record["originalPath"].startswith(("desert/","coast/","summit/"))
@@ -273,7 +285,7 @@ for key,record in {**aerie,**summit,**desert,**airport,**office,**utility,**drai
         assert {"WetArc","DrainStone","BlackSilt"}<={k["name"] for k in doc["materials"]}
         assert abs(record["meters"][1]-4)<.002
         assert all("TEXCOORD_0" in x["attributes"] for x in doc["meshes"][0]["primitives"])
-    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert or key in summit or key in aerie:
+    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert or key in summit or key in aerie or key in court:
         assert not {"matrix","translation","rotation","scale"}.intersection(doc["nodes"][0]),key
         floor=min(doc["accessors"][p["attributes"]["POSITION"]]["min"][1] for p in doc["meshes"][0]["primitives"])
         assert abs(floor+(.42 if key.startswith("ShuttleTyre") else record["meters"][2]*.5 if key=="ValveDrum" else 0.))<.0001,key
@@ -448,7 +460,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-(6.3 if name=="Clump" else 5.2))<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -526,7 +538,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","budget"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

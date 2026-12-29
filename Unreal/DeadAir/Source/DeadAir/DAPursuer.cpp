@@ -73,6 +73,27 @@ bool ADAPursuer::LoadCast(APawn* Player) {
     return true;
 }
 
+// Entity 2 stays behind the glass. Reuse the licensed figure and pose
+// library without spawning an office patrol or letting it enter the ward.
+bool ADAPursuer::StartReflection(APawn* Player,FVector At,FRotator Facing) {
+    Subject=Player;
+    bDuller=true;
+    if(!LoadCast(Player))return false;
+    // The existing foot-plant phase drives one sound per actual step.
+    // Give it a distinct, muffled recording instead of the player's boots.
+    Foot=Weight;
+    SetActorLocationAndRotation(At,Facing);
+    Animate(.19f,0.f);
+    Body->RefreshBoneTransforms();
+    bReady=true;
+    return true;
+}
+void ADAPursuer::InGlass(FVector At,FRotator Facing,float Dt) {
+    const float Step=FVector::Distance(GetActorLocation(),At);
+    SetActorLocationAndRotation(At,Facing);
+    Animate(Dt,Dt>0.f?FMath::Min(Step,Dt*440.f):0.f);
+}
+
 bool ADAPursuer::StartOffice(APawn* Player) {
     Subject=Player;
     bDuller=true;

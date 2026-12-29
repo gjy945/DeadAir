@@ -148,7 +148,7 @@ bool ADADesk::CheckAerie(bool Transfer) {
         Agent->AddMovementInput(FVector::ForwardVector,1.f,true);
         if(!Frame())return false;
     }
-    if(!Check(Crossing.Done && Screen==Page::End,TEXT("fall to the courtyard")))return false;
+    if(!Check(Crossing.Done && Screen==Page::Play,TEXT("fall to the courtyard")))return false;
     UE_LOG(LogTemp,Display,TEXT("AerieCheck %.1f m, %.2f s, side %d, pattern %d, %s, well %d"),
         Distance,Crossing.Time,Crossing.Calm,Crossing.Order,Transfer?TEXT("covered"):TEXT("overhand"),Crossing.Outlet);
     return true;

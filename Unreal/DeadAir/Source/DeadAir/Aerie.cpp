@@ -227,7 +227,7 @@ void ADADesk::AerieFeedback(OakEvent What) {
         Say(Here.X>12300.?TEXT("风又把我送回来了。得找有水声的那一头。"):TEXT("又站回桥上了。"),2.9);
         break;
     }
-    case E::Exit:Show(Page::End);break;
+    case E::Exit:TravelTo(TEXT("/Game/Generated/L188"));break;
     }
 }
 
