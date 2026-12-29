@@ -29,6 +29,7 @@ import littoral
 import beacon
 import submerged
 import pothole
+import canopy
 import sand_steps
 from mathutils import Vector
 
@@ -96,7 +97,7 @@ def mesh(key, name, group="models", target_set="models", members=None, pivot="ba
         # A standalone wheel can inherit the entire boiler room transform.
         # Bake the parent before centering; exporting it would move the handle
         # and its collision several metres away from the valve stem in UE.
-        if target_set in ("tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","littoral","island","grass","submerged","sink"):
+        if target_set in ("tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","littoral","island","grass","submerged","sink","arboretum"):
             # The cot back, left wheel and oar carry animated pivots. Join
             # their evaluated rest pose once, without the first part's node
             # transform being applied a second time when exporting.
@@ -304,6 +305,8 @@ beacon.transfer(mesh,manifest,public,digest,out)
 manifest["cast"]=prepare_cast(public,out)
 submerged.transfer(mesh,manifest,public,out)
 pothole.transfer(mesh,manifest,public,out,face/"rock_face_03-height.jpg")
+canopy.transfer(mesh,manifest,project/"Scans/Garden",digest)
+manifest["geometry"].update(canopy.landforms(out,project/"Scans/Garden"))
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Surf":"field/surf","Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
                   "Chain":"field/clank", "Lift":"machine_02", "Alarm":"field/cry10",
@@ -331,7 +334,7 @@ sand_steps.import_steps(project/'Scans',out,manifest['sounds'])
 records={}
 for catalog in ("sources.txt","bonus-sources.txt"):
     records.update(json.loads((public/"audio"/catalog).read_text(encoding="utf8")))
-for number in (0,1,35,3,69,9,10,94,74,5,54,109,11,34,2,4,36,46,93,63,188,48,97,7,8):
+for number in (0,1,35,3,69,9,10,94,74,5,54,109,11,34,2,4,36,46,93,63,188,48,97,7,8,23):
     rec=records[f"level-{number}"]
     source=public/"audio"/rec["file"]
     assert rec["license"] in ("CC0","CC-BY 3.0","CC BY 4.0") and rec["page"] in credits

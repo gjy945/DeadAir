@@ -169,7 +169,7 @@ void ADADesk::KarstEvent(KEvent E) {
         RetryAt=GetWorld()->GetTimeSeconds()+1.67f;
         Hear(E==KEvent::Taken?TEXT("ClumpHit"):E==KEvent::Sting?TEXT("Rasp"):TEXT("Sluice"));
         PlayerCameraManager->StartCameraFade(0.f,1.f,.5f,FLinearColor::Black,true,true);break;
-    case KEvent::End:Hear(TEXT("Runoff"),.5f);Show(Page::End);break;
+    case KEvent::End:Hear(TEXT("Runoff"),.5f);TravelTo(TEXT("/Game/Generated/L023"));break;
     default:break;
     }
 }

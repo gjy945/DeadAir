@@ -43,6 +43,8 @@ import dive_map
 import dive_light
 import karst_map
 import karst_light
+import canopy_light
+import canopy_map
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -200,7 +202,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag) or strand_map.moving(tag) or beacon_map.moving(tag) or dive_map.moving(tag) or karst_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag) or strand_map.moving(tag) or beacon_map.moving(tag) or dive_map.moving(tag) or karst_map.moving(tag) or canopy_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -683,6 +685,10 @@ maps["L007"]=lambda:dive_map.assemble(spawn,body,box,{**models,**kit,**houses,**
 sink,chasm=karst_light.assets(load,manifest,transfer,meshes)
 maps["L008"]=lambda:karst_map.assemble(spawn,body,{**models,**kit,**extras,**hotel,**tide,**erg,**alpine,
     **littoral,**isle,**deep,**drain_kit,**sink,"MossDrape":town["MossDrape"]},mats,ward_lamps,bay_light,chasm,summit_skies[1],editor.get_editor_world())
+arbour,woodland=canopy_light.assets(load,manifest,transfer,meshes)
+maps["L023"]=lambda:canopy_map.assemble(spawn,body,{**models,**kit,**home,**extras,**town,**tide,
+    **terminal,**erg,**alpine,**grove,**yard,**littoral,**isle,**drain_kit,**sink,**arbour},
+    mats,ward_lamps,bay_light,(*woodland,silver),chasm,vapour,undercast,open_air[0],editor.get_editor_world())
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():
@@ -699,8 +705,16 @@ for code,author in maps.items():
     u.log(f"Dead Air: {code} batching removed {saved} static actors, all instances retained")
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
-    environment={"L008":summit_skies[1],"L007":summit_skies[1],"L048":sunset[1],"L188":rain_hdr,"L063":open_air[0],"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
+    environment={"L023":open_air[0],"L008":summit_skies[1],"L007":summit_skies[1],"L048":sunset[1],"L188":rain_hdr,"L063":open_air[0],"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
     u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,environment)
+    if code=="L023":
+        settings=volume.get_editor_property("settings")
+        settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.066,.113,.084,1))
+        volume.set_editor_property("settings",settings)
+        fog=atmosphere.get_component_by_class(u.ExponentialHeightFogComponent)
+        fog.set_editor_property("fog_density",.028)
+        fog.set_editor_property("fog_inscattering_luminance",u.LinearColor(.027,.054,.049,1))
+        fog.set_editor_property("fog_max_opacity",.69)
     if code=="L008":
         settings=volume.get_editor_property("settings")
         settings.set_editor_property("ambient_cubemap_tint",u.LinearColor(.047,.072,.097,1))

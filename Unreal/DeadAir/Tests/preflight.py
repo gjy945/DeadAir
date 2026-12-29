@@ -362,10 +362,34 @@ for name in (*shells,"GripCast"):
     elif name=="CalcareousGate":
         assert v["max"][0]>161. and v["min"][1]<-67.6
 assert sum(files["geometry"][key]["triangles"] for key in shells)>1000000
-for key,record in {**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+trees=files["arboretum"]
+assert set(trees)=={"SilverPoplar","KneeCypress","SnagTree","WaterCourt","RainDrum","RainPass","RainFoot","RainWing","ScoopPail"}
+botany=json.loads((source/"garden/sources.json").read_text())
+seen=[v["original"] for group in (trees,sink,town,files["sets"]) for v in group.values() if "original" in v]
+assert len(botany)==16 and all(seen.count(obj["sha256"])==1 for obj in botany.values())
+for layer,width in (("GiantBark",1.94),("ClutchRoots",1.67),("WetDuff",2.35)):
+    r=files["surfaces"][layer]
+    assert r["scan"]=="Garden" and r["metres"]==width
+    atlas=project/"Scans/Garden"
+    scans=json.loads((atlas/"sources.json").read_text())
+    for name,value in {**r["hashes"],r["heightSource"]:r["heightHash"]}.items():
+        assert scans[name]["sha256"]==value==hashlib.sha256((atlas/name).read_bytes()).hexdigest()
+        assert scans[name]["license"]=="CC0-1.0" and scans[name]["source"]==r["source"]
+for name in ("WetBed","CrownBank","ArchRoots","Spillway","Pillars","VaultLeaf","Boughs","Heartwood","Scarp"):
+    r=files["geometry"][name]
+    data=(folder/r["file"]).read_bytes()
+    mesh=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
+    part,=mesh["meshes"][0]["primitives"]
+    assert mesh["accessors"][part["indices"]]["count"]==3*r["triangles"]
+    bounds=mesh["accessors"][part["attributes"]["POSITION"]]
+    assert {"POSITION","TEXCOORD_0","NORMAL"}<=part["attributes"].keys()
+    if name=="CrownBank":assert 18.8<bounds["min"][1]<19.
+    if name=="ArchRoots":assert bounds["max"][1]>=19. and bounds["min"][1]<0.
+    if name=="Spillway":assert bounds["max"][0]>54. and bounds["min"][0]<28.
+for key,record in {**trees,**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     shared=key in drains or key in farm or key in town or (key in city and "library" in city_sources[Path(record["originalPath"]).name])
     shared|=key in littoral and record["originalPath"].startswith(("coast/","island/"))
-    shared|=key in diving or key in isle or key in court or key in sink
+    shared|=key in diving or key in isle or key in court or key in sink or key in trees
     shared|=key in aerie and record["originalPath"].startswith(("aerie/","court/"))
     shared|=key in summit and record["originalPath"].startswith(("summit/","aerie/"))
     shared|=key in desert and record["originalPath"].startswith(("desert/","coast/","summit/"))
@@ -387,7 +411,7 @@ for key,record in {**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**
         assert {"WetArc","DrainStone","BlackSilt"}<={k["name"] for k in doc["materials"]}
         assert abs(record["meters"][1]-4)<.002
         assert all("TEXCOORD_0" in x["attributes"] for x in doc["meshes"][0]["primitives"])
-    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert or key in summit or key in aerie or key in court or key in littoral or key in isle or key in diving or key in sink:
+    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert or key in summit or key in aerie or key in court or key in littoral or key in isle or key in diving or key in sink or key in trees:
         assert not {"matrix","translation","rotation","scale"}.intersection(doc["nodes"][0]),key
         floor=min(doc["accessors"][p["attributes"]["POSITION"]]["min"][1] for p in doc["meshes"][0]["primitives"])
         assert abs(floor+(.42 if key.startswith("ShuttleTyre") else record["meters"][2]*.5 if key=="ValveDrum" else 0.))<.0001,key
@@ -571,7 +595,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-(6.3 if name in ("Clump","Castaway") else 5.2))<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188","Room048","Room097","Room007","Room008"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188","Room048","Room097","Room007","Room008","Room023"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -649,7 +673,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","budget"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

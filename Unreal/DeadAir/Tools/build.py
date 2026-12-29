@@ -146,7 +146,10 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L007","Wreck"),("L007","DepthBell"),("L007","LongJaw"),("L007","IntoChalk"),
            ("L008","Watermark"),("L008","ForkEcho"),("L008","AnchorLip"),("L008","DescentLine"),
            ("L008","SurveyCamp"),("L008","SlateSpan"),("L008","TarShelf"),("L008","MothNest"),
-           ("L008","SumpLift"),("L008","RootWindow")] if args.stills or args.only else []
+           ("L008","SumpLift"),("L008","RootWindow"),
+           ("L023","FernGrotto"),("L023","PollenDock"),("L023","CrownRide"),("L023","RootWalk"),
+           ("L023","TapedVoices"),("L023","SapDial"),("L023","HollowDog"),("L023","RainJar"),
+           ("L023","HeartRun"),("L023","WarmRift")] if args.stills or args.only else []
     if args.encounters or args.only:
         shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern"),("L002","LampChase"),("L002","PipeSmile"),("L004","Duller")))
     if args.looks or args.only:

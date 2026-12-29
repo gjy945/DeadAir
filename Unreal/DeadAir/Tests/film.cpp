@@ -13,5 +13,6 @@ int main() {
     assert(Get(Slot::Works).Bounce>=.45f && Get(Slot::Works).Bounce<=.55f);
     assert(Get(Slot::Cave).Bounce<.25f && Get(Slot::Night).Density>Get(Slot::Bath).Density);
     assert(Get(Slot::Day).Ev>3.f && Get(Slot::Day).Density<Get(Slot::Night).Density);
-    puts("Film: all six optics, bounce and fog profiles passed.");
+    assert(Get(Slot::Grove).Density<Get(Slot::Cave).Density && Get(Slot::Grove).ReachCm>=7000.f);
+    puts("Film: all seven optics, bounce and fog profiles passed.");
 }

@@ -1,16 +1,18 @@
 """Each stage chooses one look. The values themselves live in FilmLook.h."""
-HALL, BATH, WORKS, CAVE, NIGHT, DAY = range(6)
+HALL, BATH, WORKS, CAVE, NIGHT, DAY, GROVE = range(7)
 GROUPS = {
     HALL: (0, 4, 5, 36, 94, 115, 188),
     BATH: (7, 27, 37, 48),
     WORKS: (1, 2, 3, 35, 54, 74, 109),
-    CAVE: (6, 8, 23, 34),
+    CAVE: (6, 8, 34),
+    GROVE: (23,),
     DAY: (11, 46, 93, 63),
     NIGHT: (9, 10, 69, 97),
 }
 SLOTS={f"L{number:03d}":slot for slot,levels in GROUPS.items() for number in levels}
 # minimum, maximum perceptual roughness, normal strength, world-scale stain (cm)
 SURFACES={
+    "GiantBark":(.75,.85,.76,576),"ClutchRoots":(.76,.86,.66,532),"WetDuff":(.27,.63,.74,604),
     "StingingGrass":(.75,.92,.77,523),"Scree":(.33,.64,.65,610),"Washout":(.42,.63,.72,530),
     "GraveMoss":(.75,.87,.75,510),"Dike":(.75,.85,.71,672),"Tarnish":(.43,.65,.76,564),
     "TombSlate":(.38,.64,.74,550),

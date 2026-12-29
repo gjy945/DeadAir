@@ -403,7 +403,9 @@ UE5 的井壁采用 Poly Haven 的 [Rock Face 03](https://polyhaven.com/a/rock_f
 
 ## Level 23 · 石化花园
 
+- UE5 新增的树心、根桥和林地采用 Poly Haven 的 [Metasequoia Bark](https://polyhaven.com/a/metasequoia_bark)（Charlotte Baglioni）、[Roots](https://polyhaven.com/a/roots)（Dario Barresi、Dimitrios Savva）和 [Mud Forest](https://polyhaven.com/a/mud_forest)（eye-candy.xyz）。三组均为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，原始 2K 底色、法线、ARM 和位移文件的[来源、署名和摘要](Unreal/DeadAir/Scans/Garden/sources.json)随工程提供。位移参与地形和树干造型。
 - [Level 23](https://backrooms-wiki.wikidot.com/level-23) 原作 Beep Bot、Kitty Rika，[中译](https://backrooms-wiki-cn.wikidot.com/level-23) w4js。层级设定及[改编说明](docs/层级考据.md)按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 署名、相同方式共享。
+- UE5 本关首次导入 Tevy 的[山杨](https://tevy.dev/models/aspen)、[落羽杉](https://tevy.dev/models/bald-cypress)、[枯树](https://tevy.dev/models/spooky-tree)、[祭坛](https://tevy.dev/models/jungle-temple-altar)、[断柱](https://tevy.dev/models/jungle-temple-ruin-column-broken)、[石门](https://tevy.dev/models/jungle-temple-ruin-doorway)、[台阶](https://tevy.dev/models/jungle-temple-ruin-steps)、[残墙](https://tevy.dev/models/jungle-temple-ruin-wall-broken)和[提桶](https://tevy.dev/models/old-oak-bucket)。原有的欧洲山毛榉、蕨叶、盘根、枯枝、朽木、垂苔和蘑菇沿用同一批导入文件。
 - Tevy 的 16 件树木、橡木桶、枯枝、苔藓、蕨类、朽木、蘑菇和石造遗迹使用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。[原作、原始下载与解码后摘要](public/garden/sources.json)。复用已署名的猎犬、工具、陶器、藤蔓和 Poly Haven 树皮、苔石、泥地、天空贴图。
 - Kevin MacLeod (incompetech.com) 的 [Deep Haze](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deep%20Haze.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，原曲仅重命名。虫翅、耳语、尖叫、猎犬、木板和滴水沿用已署名的在线录音。
 

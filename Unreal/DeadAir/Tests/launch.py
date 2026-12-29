@@ -53,6 +53,7 @@ with TemporaryDirectory() as temp:
         command(os_name,["--launch","--level","7"],"L007")
         command(os_name,["--launch","--level",str(int(maps[-1][1:]))],maps[-1])
         command(os_name,["--launch","--level","8"],"L008")
+        command(os_name,["--launch","--level","23"],"L023")
         command(os_name,["--level","7"],None)
         command(os_name,["--launch","--level","999"],None)
 print("Launch arguments: default, level number, last map and invalid input passed for both platforms.")

@@ -29,6 +29,7 @@
 #include "BeaconRoute.h"
 #include "DiveRoute.h"
 #include "KarstRoute.h"
+#include "CanopyRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -149,12 +150,13 @@ public:
     void QueueCoastSample(int32 Count,bool Done);
     void QueueCartSample(int32 Count,bool Done);
 #endif
+    const TCHAR* GrovePrompt(const AActor* Target) const;
     const TCHAR* KarstPrompt(const AActor* Target) const;
     bool Diving() const {return InDive;}
     void PlaceDiveEye();
     const TCHAR* DivePrompt(const AActor* Target) const;
     FString DiveDial() const;
-    bool OnCoast() const {return InStrand || InBeacon || InKarst;}
+    bool OnCoast() const {return InStrand || InBeacon || InKarst || InGrove;}
     const TCHAR* BeaconPrompt(const AActor* Target) const;
     bool Sighted() const {return InStrand && Strand.Aiming();}
     FVector StrandLens() const {return FVector(-8181.,-750.,273.);}
@@ -162,7 +164,7 @@ public:
     const TCHAR* StrandPrompt(const AActor* Target) const;
     FVector CourtOptics() const;
     bool ViewingCourt() const {return InCourt && Yard.Mode!=DACourt::View::Walk;}
-    bool Bridging() const {return (InKarst && Karst.Busy()) || (InBeacon && Watch.Held()) || (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
+    bool Bridging() const {return (InGrove && Grove.Heavy()) || (InKarst && Karst.Busy()) || (InBeacon && Watch.Held()) || (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
     bool Binoculars() const {return Sighted() || (InAerie && CloudRide==DAAerie::Ride::Glass) || (InCourt && Yard.Mode==DACourt::View::Clock);}
     float ViewDrop() const {return SeatDrop;}
     const TCHAR* CourtPrompt(const AActor* Target) const;
@@ -211,6 +213,7 @@ private:
     bool CheckCourt(bool Transfer);
     bool CheckStrand(bool Transfer);
     bool CheckBeacon(bool Transfer);
+    bool CheckGrove(bool Transfer);
     bool CheckKarst(bool Transfer);
     bool CheckDive(bool Transfer);
     bool CheckOffice(bool Transfer);
@@ -246,6 +249,19 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartGrove();
+    void ResetGrove();
+    void UseGrove(AActor* Target);
+    void GroveEvent(DACanopy::Call Action);
+    void TickGrove(float Dt);
+    void StepGrove(double Dt,double Along,double Across);
+    void PoseGrove();
+    void GroveHunt(double Dt,FVector Here);
+    DACanopy::Water Grove;
+    bool InGrove=false,HighCamp=false;
+    double NextWhisper=0.,NextPail=0.,Protection=0.,LastHeat=0.;
+    int32 GroveShelter=0,RoamIndex=0;
+    FVector RideOffset=FVector::ZeroVector;
     void StartKarst();
     void UseKarst(AActor* Target);
     void ResetKarst();

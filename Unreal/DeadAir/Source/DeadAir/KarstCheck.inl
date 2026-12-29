@@ -131,7 +131,7 @@ bool ADADesk::CheckKarst(bool Transfer) {
     Press(Binding(TEXT("Use")));
     if (!Wait(39) || !Check(Karst.Moored && Move->IsMovingOnGround(),TEXT("top landing")) ||
         !Walk(137.,0.) || !Walk(152.,-1.) || !Walk(162.,0.) ||
-        !Check(Karst.Done && Screen==Page::End,TEXT("exit at 74")))return false;
+        !Check(Karst.Done && Screen==Page::Play,TEXT("exit at 74")))return false;
     UE_LOG(LogTemp,Display,TEXT("KarstCheck %s %.2f m %.2f s height %.2f m closest moth %.2f m"),
         Transfer?TEXT("bridge"):TEXT("tar"),Walked,Karst.Time,Height,Nearest);
     return true;
