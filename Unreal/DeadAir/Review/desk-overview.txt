@@ -1,0 +1,13 @@
+﻿AMD Radeon Graphics (RADV RENOIR)   1600 × 900   每项 64 帧
+固定机位 3 个，移动路线 0 条。原始数据见 desk-benchmark.csv。
+
+固定机位
+帧时间 P95 最高    Level 0 / Title    218.4 ms
+帧时间 P99 最高    Level 0 / Title    218.89 ms
+1% low 最低    Level 0 / Title    4.57 FPS
+
+显存与纹理
+采样时纹理流送池未超额。
+当前为集成显卡。没有 DXGI 本地显存读数。纹理池和 Vulkan 分配量不能代替独显实测。
+
+各机位独立启动。采样间隙、连续换关、多人游戏和长时间游玩仍可能出现峰值。
