@@ -19,7 +19,7 @@ bool ADADesk::CheckArchive(bool Transfer) {
         if(!Check(Landmark(Id)!=nullptr,Id))return false;
     if(!Check(FileBays.Num()>12 && Landmark(TEXT("FileTruck"))->GetActorEnableCollision() &&
         Landmark(TEXT("FileLeaf"))->GetActorEnableCollision(),TEXT("moving parts")))return false;
-    const int Side=Transfer?1:-1;
+    const int Side=Transfer && !FParse::Param(FCommandLine::Get(),TEXT("DAArchiveLeft"))?1:-1;
     Records.Original=Side;
     constexpr float Dt=.02f;
     double Distance=0.,Highest=0.,Lowest=9999.,PeakRisk=0.;
@@ -159,7 +159,7 @@ bool ADADesk::CheckArchive(bool Transfer) {
         Agent->AddMovementInput(FVector::ForwardVector,1.f,true);
         if(!Frame())return false;
     }
-    if(!Check(Records.Done && Screen==Page::End && Highest-Lowest<68.,TEXT("fire escape")))return false;
+    if(!Check(Records.Done && Screen==Page::Play && Highest-Lowest<68.,TEXT("fire escape")))return false;
     UE_LOG(LogTemp,Display,TEXT("ArchiveCheck %s %.2f m %.2f s peak %.2f tape %.2f crates %d"),
         Transfer?TEXT("isolated"):TEXT("live"),Distance,Records.Time,PeakRisk,Records.Tape,FileBays.Num()-1);
     return true;

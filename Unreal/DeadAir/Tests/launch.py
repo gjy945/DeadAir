@@ -60,7 +60,32 @@ with TemporaryDirectory() as temp:
             assert Path(launch[0]).name==editor
             assert launch[2:]==["/Game/Generated/"+want,"-game","-log"],launch
 
+    def campaign(system):
+        from benchmark import campaign_views
+        expected=campaign_views(maps)
+        visited=[]
+        def stub(args, **kwargs):
+            if "-game" not in args:
+                return
+            assert "-DAHighest" in args and "-DAFrames=300" in args and "-ForceRes" in args
+            assert "-ResX=1920" in args and "-ResY=1080" in args
+            name=next(x[9:] for x in args if x.startswith("-DAStill="))
+            visited.append((args[2].split("/")[-1],name))
+            target=Path(next(x[8:] for x in args if x.startswith("-abslog=")))
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_text(f'HoundFrame {name} visible PASS\\nFilmMeasure {name} test\\nTracing Screenshot "{name}" taken')
+        argv=[str(build),"--engine",str(engine),"--campaign","--width","1920","--height","1080"]
+        with patch.object(sys,"argv",argv), patch("platform.system",return_value=system), \
+             patch("subprocess.run",side_effect=stub), patch("benchmark.Benchmark") as suite:
+            runpy.run_path(str(build),run_name="__main__")
+            assert visited==expected and len(visited)==34
+            assert suite.return_value.add.call_count==len(visited)
+            suite.return_value.finish.assert_called_once_with(expected)
+
     for os_name in ("Linux","Windows"):
+        campaign(os_name)
+        command(os_name,["--campaign","--only","Hall"],None)
+        command(os_name,["--campaign","--frames","31"],None)
         command(os_name,["--launch"],"L000")
         command(os_name,["--launch","--level","7"],"L007")
         command(os_name,["--launch","--level",str(int(maps[-1][1:]))],maps[-1])
@@ -69,6 +94,7 @@ with TemporaryDirectory() as temp:
         command(os_name,["--launch","--level","27"],"L027")
         command(os_name,["--launch","--level","37"],"L037")
         command(os_name,["--launch","--level","115"],"L115")
+        command(os_name,["--launch","--level","6"],"L006")
         command(os_name,["--level","7"],None)
         command(os_name,["--launch","--level","999"],None)
-print("Launch arguments: default, level number, last map and invalid input passed for both platforms.")
+print("Launch arguments: default, level, full campaign and invalid input passed for both platforms.")

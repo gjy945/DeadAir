@@ -65,7 +65,7 @@ const TArray<DAKey>& Defaults() {
         {TEXT("Jump"),EKeys::SpaceBar,TEXT("跳跃")}, {TEXT("Use"),EKeys::F,TEXT("交互")},
         {TEXT("LeanLeft"),EKeys::Q,TEXT("左探头")}, {TEXT("LeanRight"),EKeys::E,TEXT("右探头")},
         {TEXT("Equip"),EKeys::One,TEXT("拿起或收起手电")},{TEXT("Switch"),EKeys::RightMouseButton,TEXT("手电或车灯")},
-        {TEXT("Wipe"),EKeys::G,TEXT("雨刷")}
+        {TEXT("Wipe"),EKeys::G,TEXT("雨刷")}, {TEXT("Echo"),EKeys::T,TEXT("回声测距")}
     };
     return List;
 }
@@ -235,12 +235,17 @@ bool ADAOperator::KitReady() const {
     return Hand->GetStaticMesh() && Lamp->GetStaticMesh() && Click && Beam->CastShadows && Penumbra->CastShadows;
 }
 bool ADAOperator::Lit() const {return Beam->IsVisible();}
+void ADAOperator::AbsorbLight(bool Suppress) {
+    if(UnlitZone==Suppress)return;
+    UnlitZone=Suppress;
+    RefreshGrip();
+}
 void ADAOperator::RefreshGrip() {
     Hand->SetVisibility(Wearing);
     Lamp->SetVisibility(Wearing);
-    Beam->SetVisibility(Wearing && Switched);
-    Penumbra->SetVisibility(Wearing && Switched);
-    GlassSpill->SetVisibility(Wearing && Switched);
+    Beam->SetVisibility(Wearing && Switched && !UnlitZone);
+    Penumbra->SetVisibility(Wearing && Switched && !UnlitZone);
+    GlassSpill->SetVisibility(Wearing && Switched && !UnlitZone);
 }
 void ADAOperator::CollectTorch(bool On) {
     OwnsLamp=Wearing=true;
@@ -309,6 +314,13 @@ void ADADesk::BeginPlay() {
         FString Saved;
         GConfig->GetString(Section,*D.Action.ToString(),Saved,GGameUserSettingsIni);
         FKey Key=Saved.IsEmpty()? D.Key : FKey(FName(*Saved));
+        // Older profiles may already use T. Keep the player's layout intact.
+        if(D.Action==TEXT("Echo") && Saved.IsEmpty() && Keys.Contains(Key)) {
+            for(const auto& Candidate:Defaults())if(!Keys.Contains(Candidate.Key)) {
+                Key=Candidate.Key;
+                break;
+            }
+        }
         Corrupt|=!Key.IsValid() || Key==EKeys::Escape || Keys.Contains(Key);
         Actions.Add(D.Action); Keys.Add(Key); Names.Add(D.Title);
     }
@@ -367,13 +379,14 @@ void ADADesk::BeginPlay() {
     InSpring=Map==TEXT("L027");
     InBath=Map==TEXT("L037");
     InArchive=Map==TEXT("L115");
+    InEcho=Map==TEXT("L006");
     InAerie=Map==TEXT("L063");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || InSpring || InBath || InArchive || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || InSpring || InBath || InArchive || InEcho || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -381,6 +394,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InEcho) {Show(Page::Play);StartEcho();return;}
     if (InArchive) {Show(Page::Play);StartArchive();return;}
     if (InBath) {Show(Page::Play);StartBath();return;}
     if (InSpring) {Show(Page::Play);StartThermal();return;}
@@ -577,6 +591,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InEcho) {UseEcho(Target);return;}
     if (InArchive) {UseArchive(Target);return;}
     if (InBath) {UseBath(Target);return;}
     if (InSpring) {UseThermal(Target);return;}
@@ -658,6 +673,10 @@ void ADADesk::TravelTo(const TCHAR* Path) {
         if (Agent->LampSwitchOn()) Options+=TEXT("?Lit");
         if (!Agent->Equipped()) Options+=TEXT("?Packed");
     }
+    if(InArchive && Records.Copied) {
+        if(!Options.IsEmpty())Options+=TEXT("?");
+        Options+=Records.Original<0?TEXT("MasterLeft"):TEXT("MasterRight");
+    }
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::PlayerTick(float Dt) {
@@ -717,6 +736,7 @@ void ADADesk::PlayerTick(float Dt) {
         return;
     }
 #endif
+    if (InEcho) {TickEcho(Dt);return;}
     if (InArchive) {TickArchive(Dt);return;}
     if (InBath) {TickBath(Dt);return;}
     if (InSpring) {TickThermal(Dt);return;}
@@ -798,6 +818,7 @@ void ADAOperator::Landed(const FHitResult& Hit) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (InEcho && Agent) {EchoStep(Running,Landing);return;}
     if (InArchive && Agent && !Caught()) {
         if(!Bridging())BaySound(TEXT("Boots"),Agent->GetActorLocation()-FVector(0,0,74),Landing?.71f:Running?.39f:.22f);
         return;
@@ -1076,6 +1097,7 @@ void ADADesk::Press(FKey Key) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             if (!InDive && !RidingBus() && !Bridging() && !Tethered() && Key==Binding(TEXT("Jump"))) Operator->Jump();
             if (Key==Binding(TEXT("Use"))) Use(Bridging()?nullptr:Operator->Aim());
+            if (InEcho && Key==Binding(TEXT("Echo"))) EchoEvent(Booth.Toggle());
             if (Key==Binding(TEXT("Switch"))) Operator->ToggleTorch();
             if (Key==Binding(TEXT("Equip"))) Operator->Holster();
         }
@@ -1208,7 +1230,7 @@ void ADAScope::DrawHUD() {
             Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
         } else {
             const FString Heading=P->Screen==Page::End?
-                FString::Printf(TEXT("Level %d   /   试播结束"),FCString::Atoi(*UGameplayStatics::GetCurrentLevelName(P).Mid(1))):
+                P->ReelTitle():
                 P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
             Label(Heading,Left,.162f*H,25,Paper,true);
         }
@@ -1243,6 +1265,8 @@ void ADAScope::DrawHUD() {
         }
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (const TCHAR* EchoVerb=P->EchoPrompt(Focus))
+            DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+EchoVerb,Paper,W*.5f-48*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* FileVerb=P->ArchivePrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+FileVerb,Paper,W*.5f-48*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* BathVerb=P->BathPrompt(Focus))

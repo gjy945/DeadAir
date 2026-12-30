@@ -23,6 +23,7 @@
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/TextureCube.h"
 #include "GameFramework/PlayerStart.h"
+#include "GameFramework/GameModeBase.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -242,9 +243,12 @@ void ADADesk::CheckTransfer() {
     } else if (Agent && InArchive) {
         Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
         Valid&=CheckArchive(true);
+    } else if (Agent && InEcho) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckEcho(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InArchive) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InEcho) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -1074,6 +1078,7 @@ bool ADADesk::CheckStage(bool Transfer) {
 #include "ThermalCheck.inl"
 #include "BathCheck.inl"
 #include "ArchiveCheck.inl"
+#include "EchoCheck.inl"
 
 void ADADesk::CheckStation() {
     UWorld* World=GetWorld();
@@ -1095,6 +1100,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InEcho) {
+        const bool Valid=CheckEcho(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L006 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }

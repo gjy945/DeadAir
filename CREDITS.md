@@ -311,6 +311,12 @@ UE 版使用 Tevy 的[充气沙滩球](https://tevy.dev/models/inflatable-beach-
 
 另复用工程里已有的 Poly Haven 录音机、旧货架、带罩壁灯和 Tevy 的电话、打印机、手推车、音箱、锅炉房阀轮及两种碎石堆。转录机的金属卷盘沿用下文 Level 10 所列 Jan De Nef 的 [16mm film reel 24cm](https://www.thingiverse.com/thing:5626561)，保留署名与 CC BY 4.0 许可，另调整直径并改用轴心旋转。房间底声使用上表的 Echoes of the Past。左右声道取自项目已有的机械、脚步、门闩和纸张现场录音。
 
+## Level 6 · 熄灯之时
+
+使用 Tevy 的[混凝土地堡组件](https://tevy.dev/models/bunker-corridor-kit)和[包耳式耳机](https://tevy.dev/models/over-ear-headphones)，均为 CC0 1.0。将第一件资产的原始 LOD 0 拆为直道、弯道、岔路、楼梯、控制室、门框、厚门板和手轮。耳机保留线缆。[原始下载地址和校验值](Unreal/DeadAir/Scans/Echo/sources.json)同时记录转码前后的 SHA-256。
+
+入口、墙边开关、终点电话和磁带机沿用本作已署名的 Poly Haven 和 Tevy 物件。房间录音使用上表的 Abandoned Passages。脚步、喘息、继电器、海浪和关门声均取自现有授权录音。耳机起伏的回波和两种录音结局由本作实现。设定出处及改编见[层级考据](docs/层级考据.md#level-6--熄灯之时)。
+
 ### Level 35 · 回转道
 
 轮胎、旧轮毂使用上表所列 Poly Haven CC0 扫描模型，保留原始 1K 贴图并将 glTF 封装为离线 GLB。车身沿用 Leandro Andrade 的 Abandoned Car，调整朝向、离地高度和轮距，加装滚动轮组及车灯。维修处使用 Tool Cart 和 Metal Toolbox。湿地坪、模板混凝土、施工缝与锈蚀层使用上表已有的混凝土和金属贴图。引擎、点火和碰撞沿用已列出的授权录音。

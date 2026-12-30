@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 project = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project / "Tools"))
-from benchmark import Benchmark, CAMERAS, sample
+from benchmark import Benchmark, CAMERAS, sample, campaign_views
 
 assert len(CAMERAS) == len(set(CAMERAS))
 config=(project/"Config/DefaultGame.ini").read_text(encoding="utf8")
@@ -86,4 +86,32 @@ for bad in (log+dxgi*2,log+dxgi.replace("over=2","over=15"),log+dxgi.replace("ov
     try: sample("L000","Hall",bad,*args)
     except ValueError: continue
     raise AssertionError("Invalid DXGI sampling accepted")
-print("Benchmark reader and rejected capture cases passed.")
+with TemporaryDirectory() as temp, redirect_stdout(StringIO()):
+    plan=campaign_views(cooked)
+    suite=Benchmark(Path(temp))
+    for level, name in plan[:len(cooked)]:
+        record=log.replace("Hall",name)
+        if name=="Hall":
+            record+=dxgi
+        if name=="ReturnWave":
+            record=record.replace("p95=17.02","p95=19.17").replace("low1=48.51","low1=27.34")
+        suite.add(level,name,record,*args)
+    for malformed in (plan,plan[:30][::-1]):
+        try: suite.finish(malformed)
+        except ValueError: pass
+        else: raise AssertionError("Partial or reordered run received a summary")
+        assert not (suite.folder/"overview.txt").exists()
+    for (level, name), record in zip(plan[len(cooked):], (ride,cart,steps,coast), strict=True):
+        suite.add(level,name,record,*args)
+    summary=suite.finish(plan).read_text(encoding="utf-8-sig")
+    assert "固定机位 30 个，移动路线 4 条" in summary and "Level 6 / ReturnWave    19.17 ms" in summary
+    assert "27.34 FPS" in summary and "Level 11 / CityRide" in summary
+    assert "1/34" in summary and "-66.0 MiB" in summary and "部分机位缺少 DXGI" in summary
+    suite=Benchmark(Path(temp))
+    suite.add("L000","Hall",log.replace("integrated=0","integrated=1"),*args)
+    assert "集成显卡" in suite.finish(plan[:1]).read_text(encoding="utf-8-sig")
+    suite.add("L001","Warehouse",log.replace("Hall","Warehouse"),*args)
+    try: suite.finish(plan[:2])
+    except ValueError: pass
+    else: raise AssertionError("Mixed adapters received a summary")
+print("Benchmark reader, campaign report and rejected capture cases passed.")

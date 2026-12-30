@@ -1,0 +1,16 @@
+{
+  "bunker-corridor-kit.glb": {
+    "source": "https://tevy.dev/models/bunker-corridor-kit",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/bunker-corridor-kit/v1/lod0.glb",
+    "originalHash": "07f908a6eac5f03a82cd225ba7ead85c50b03ee97598cf4c6d5d0cb0960cf8df",
+    "sha256": "285b804eb9f30cd5ddbb939dd033c149322ad631de2fec7fb32b2d5a432d9201"
+  },
+  "over-ear-headphones.glb": {
+    "source": "https://tevy.dev/models/over-ear-headphones",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/over-ear-headphones/v1/lod0.glb",
+    "originalHash": "9f9c16fca0be3bb07f5beb25c96b745451abb7ea3b1f49ffeac6ed7dba84cc3d",
+    "sha256": "baeb7c7b7d1fea5c2cccca431655ecd65145664a93b6a9802359af94fe3361f9"
+  }
+}

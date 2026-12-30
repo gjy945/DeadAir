@@ -33,6 +33,7 @@
 #include "ThermalRoute.h"
 #include "BathRoute.h"
 #include "ArchiveRoute.h"
+#include "EchoRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -98,6 +99,7 @@ public:
     bool Carrying() const {return OwnsLamp;}
     bool Equipped() const {return Wearing;}
     bool Lit() const;
+    void AbsorbLight(bool Suppress);
     bool LampSwitchOn() const {return Switched;}
     bool KitReady() const;
 private:
@@ -113,7 +115,7 @@ private:
     FRotator PrevAim=FRotator::ZeroRotator;
     FVector Sway=FVector::ZeroVector;
     float Raise=0,PressDepth=0;
-    bool OwnsLamp=false,Wearing=false,Switched=false;
+    bool OwnsLamp=false,Wearing=false,Switched=false,UnlitZone=false;
     void Turn(float Axis);
     void Look(float Axis);
     UPROPERTY() TObjectPtr<USoundBase> Footfall;
@@ -154,6 +156,8 @@ public:
     void QueueCoastSample(int32 Count,bool Done);
     void QueueCartSample(int32 Count,bool Done);
 #endif
+    const TCHAR* EchoPrompt(const AActor* Target) const;
+    FString ReelTitle() const;
     const TCHAR* ArchivePrompt(const AActor* Target) const;
     const TCHAR* BathPrompt(const AActor* Target) const;
     const TCHAR* SpringPrompt(const AActor* Target) const;
@@ -163,7 +167,7 @@ public:
     void PlaceDiveEye();
     const TCHAR* DivePrompt(const AActor* Target) const;
     FString DiveDial() const;
-    bool OnCoast() const {return InStrand || InBeacon || InKarst || InGrove || InSpring || InBath || InArchive;}
+    bool OnCoast() const {return InStrand || InBeacon || InKarst || InGrove || InSpring || InBath || InArchive || InEcho;}
     const TCHAR* BeaconPrompt(const AActor* Target) const;
     bool Sighted() const {return InStrand && Strand.Aiming();}
     FVector StrandLens() const {return FVector(-8181.,-750.,273.);}
@@ -221,6 +225,7 @@ private:
     bool CheckStrand(bool Transfer);
     bool CheckBeacon(bool Transfer);
     bool CheckArchive(bool Transfer);
+    bool CheckEcho(bool Transfer);
     bool CheckBath(bool Transfer);
     bool CheckThermal(bool Transfer);
     bool CheckGrove(bool Transfer);
@@ -260,12 +265,22 @@ private:
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
     void StartArchive();
+    void StartEcho();
+    void UseEcho(AActor* Target);
+    void EchoEvent(DAEcho::Cue Cue);
+    void TickEcho(float Dt);
+    void PoseEcho();
+    void EchoStep(bool Running,bool Landing);
     void UseArchive(AActor* Target);
     void TickArchive(float Dt);
     void StepArchive(double Dt,double Along,double Across);
     void FileEvent(DAArchive::Cue State);
     void PoseArchive();
     void ResetArchive();
+    DAEcho::Booth Booth;
+    bool InEcho=false,EchoReminder=false;
+    double NextSurf=0.;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> EchoGlass;
     DAArchive::Store Records;
     TArray<FMovingPart> FileBays;
     bool InArchive=false;

@@ -405,6 +405,14 @@ for name,at_least in (("Thermocline",800000),("Rivulet",33000),("SecondFall",160
     assert doc["accessors"][part["indices"]]["count"]==r["triangles"]*3>=at_least*3
     box=doc["accessors"][part["attributes"]["POSITION"]]
     if name=="Thermocline":assert box["min"][1]<.1 and box["max"][1]>18.9 and box["max"][0]>95.
+hush=files["echo"]
+assert set(hush)=={"HushTube","HushElbow","HushSplit","HushStudio","HushSteps","HushBaffle",
+                   "HushSteel","HushWheel","HushPhones"}
+assert {v["original"] for k,v in hush.items() if k!="HushPhones"}=={hush["HushSteps"]["original"]}
+assert sum(v["triangles"] for k,v in hush.items() if k!="HushPhones")==37778
+for name in ("HushTube","HushElbow","HushSplit","HushStudio","HushSteps","HushBaffle"):
+    assert all(abs(a-4.)<.002 for a in hush[name]["meters"][:2])
+assert hush["HushPhones"]["triangles"]==36580
 filing=files["archive"]
 assert set(filing)=={"IndexRack","IndexCartons","IndexParcel","IndexSafe","IndexFire",
                      "IndexStair","IndexDesk","IndexDoor","IndexFrame"}
@@ -636,7 +644,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-(6.3 if name in ("Clump","Castaway") else 5.2))<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188","Room048","Room097","Room007","Room008","Room023","Room027","Room037","Room115"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188","Room048","Room097","Room007","Room008","Room023","Room027","Room037","Room115","Room006"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -714,7 +722,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","bath","archive","budget"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","bath","archive","echo","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

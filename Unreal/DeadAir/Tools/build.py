@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 import re
-from benchmark import Benchmark, CAMERAS
+from benchmark import Benchmark, CAMERAS, ROUTES, campaign_views
 
 project = Path(__file__).resolve().parents[1]
 uproject = project/"DeadAir.uproject"
@@ -21,6 +21,7 @@ parser.add_argument("--engine",default=os.environ.get("UE_ROOT"),help="UE instal
 parser.add_argument("--regenerate",action="store_true",help="Back up generated maps and imports, then rebuild from Transfer")
 parser.add_argument("--stills",action="store_true",help="Render title and playable chapters from actual game cameras")
 parser.add_argument("--benchmark",action="store_true",help="Highest-quality native chapter samples and a fresh CSV; use --only to select views")
+parser.add_argument("--campaign",action="store_true",help="Benchmark every chapter and all four moving routes at maximum quality")
 parser.add_argument("--frames",type=int,default=0,help="Measure up to 3600 steady game frames per selected capture")
 parser.add_argument("--highest",action="store_true",help="Measure with maximum scalability and native resolution")
 parser.add_argument("--width",type=int,default=1600)
@@ -39,6 +40,11 @@ parser.add_argument("--render-import",action="store_true",help="Enable GPU durin
 args=parser.parse_args()
 if args.level is not None and not args.launch:
     parser.error("--level selects a starting map for --launch")
+if args.campaign:
+    if args.only or args.stills or args.looks or args.encounters:
+        parser.error("--campaign selects its own fixed views and moving routes")
+    args.benchmark=True
+    args.only=[label for code,label in campaign_views(playable)]
 if args.benchmark:
     args.highest=True
     args.frames=args.frames or 300
@@ -46,7 +52,7 @@ if args.benchmark:
         args.only=list(CAMERAS)
 if not 0<=args.frames<=3600 or min(args.width,args.height)<1:
     parser.error("Provide 0 to 3600 sample frames and positive viewport dimensions.")
-moving={"CityRide":"L011","CartRun":"L002","StepRide":"L036","CoastRun":"L048"}
+moving={label:info[0] for label,info in ROUTES.items()}
 if args.only and moving.keys() & set(args.only) and (not args.benchmark or args.frames<32):
     parser.error("Moving captures need --benchmark and at least 32 frames")
 if not args.engine:
@@ -112,6 +118,17 @@ if args.check or args.transfer:
     passed=re.findall(r"TransferCheck (L[0-9]+) PASS",log.read_text(encoding="utf8",errors="replace"))
     if passed!=list(playable):
         sys.exit("Incomplete map transfer: "+str(passed))
+    # The full run covers the right master. Re-enter at the archive to also
+    # exercise the other tape and the actual OpenLevel handoff into the finale.
+    left=project/"Saved/Logs/Left-channel-check.log"
+    left.unlink(missing_ok=True)
+    subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L115?Torch=1","-game","-NullRHI","-notraceserver",
+                   "-nowrite","-unattended","-nosplash","-DATransferCheck","-DAArchiveLeft","-abslog="+str(left)))),
+                   cwd=project,check=True,start_new_session=not win,timeout=120)
+    handoff=left.read_text(encoding="utf8",errors="replace")
+    if re.findall(r"TransferCheck (L[0-9]+) PASS",handoff)!=["L115","L006"] or not re.search(r"EchoCheck erase .* track -1",handoff):
+        sys.exit("Missing left master at the recording booth. See "+str(left))
+    print("Left master retained through the archive and recording booth.")
 if args.stills or args.encounters or args.looks or args.only:
     shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver"),("L094","Green"),("L094","Pianola"),("L094","Belfry"),("L094","Dusk"),("L094","Fair"),("L094","Throne"),
            ("L074","Stalls"),("L074","Aisle"),("L074","Bow"),("L074","Flies"),("L074","Understage"),("L074","Landing"),("L005","Foyer"),("L005","Guest"),("L005","Suite"),("L005","Beverly"),("L005","Lift"),("L005","Linen"),("L005","Furnace"),("L005","Stairwell"),
@@ -158,7 +175,9 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L037","Backwash"),("L037","ArchiveSill"),
            ("L115","DryShelf"),("L115","IndexHall"),("L115","FileTrack"),("L115","CopyDesk"),
            ("L115","Cutout"),("L115","BurntBay"),("L115","FuseOut"),("L115","SpliceRoom"),
-           ("L115","Capstan"),("L115","FireExit")] if args.stills or args.only else []
+           ("L115","Capstan"),("L115","FireExit"),("L006","ThresholdRoom"),("L006","Headset"),
+           ("L006","ReturnWave"),("L006","BorrowedSteps"),("L006","QuietSwitch"),("L006","BlankLanding"),
+           ("L006","PitStairs"),("L006","SilenceDoor"),("L006","Wavefront"),("L006","LastTrack")] if args.stills or args.only else []
     if args.encounters or args.only:
         shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern"),("L002","LampChase"),("L002","PipeSmile"),("L004","Duller")))
     if args.looks or args.only:
@@ -171,6 +190,11 @@ if args.stills or args.encounters or args.looks or args.only:
     # Each label owns a single Still-*.log and a single PNG across all levels.
     if len({name.casefold() for _,name in shots})!=len(shots):
         parser.error("Capture labels must be unique across maps")
+    if args.campaign:
+        plan=campaign_views(playable)
+        if set(shots)!=set(plan):
+            parser.error("Chapter, camera or travel route does not match the campaign")
+        shots=plan
     bench=Benchmark(project/"Saved") if args.benchmark else None
     for code,label in shots:
         log=project/"Saved/Logs"/("Still-"+label+".log")
@@ -189,6 +213,7 @@ if args.stills or args.encounters or args.looks or args.only:
         if f'Tracing Screenshot "{label}" taken' not in capture:
             sys.exit("Missing viewport capture for "+label)
         if bench: bench.add(code,label,capture,args.width,args.height,args.frames)
+    if bench: bench.finish(shots)
 if args.package:
     run(uat,"BuildCookRun","-project="+str(uproject),"-platform="+target,"-clientconfig=Development",
         "-nop4","-build","-cook","-stage","-pak","-archive","-archivedirectory="+str(project/"Saved/Builds"))

@@ -175,7 +175,7 @@ void ADADesk::FileEvent(FCue115 State) {
         BaySound(TEXT("Static"),Here,.88f);
         PlayerCameraManager->StartCameraFade(0.f,1.f,.54f,FLinearColor::Black,true,true);break;
     case FCue115::Door:BaySound(TEXT("OpenLatch"),Here);break;
-    case FCue115::Exit:BaySound(TEXT("Drape"),Here);Show(Page::End);break;
+    case FCue115::Exit:BaySound(TEXT("Drape"),Here);TravelTo(TEXT("/Game/Generated/L006"));break;
     default:break;
     }
 }
