@@ -413,6 +413,7 @@ UE5 的井壁采用 Poly Haven 的 [Rock Face 03](https://polyhaven.com/a/rock_f
 
 - [Level 27](https://backrooms-wiki.wikidot.com/level-27) 原作 Kitty Rika，[中译](https://backrooms-wiki-cn.wikidot.com/level-27) XD42。层级及[改编说明](docs/层级考据.md)按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。
 - Tevy 的玄武岩、石灰岩、石阶、瓷砖拱门和地坪、水壶、咖啡杯碟和搪瓷杯经离线解码。[授权、来源与文件摘要](public/springs/sources.json)。Poly Haven 提供 [Marble Cliff 03](https://polyhaven.com/a/marble_cliff_03)、[River Small Rocks](https://polyhaven.com/a/river_small_rocks)、[Rock Face 03](https://polyhaven.com/a/rock_face_03) 共九张 2K 贴图。以上素材为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。复用已署名的岩石、浴巾、相机、桌椅、绳索和照明设备。
+- UE 版沿用 Tevy 的 [玄武岩柱](https://tevy.dev/models/basalt-columns)、[石灰岩组](https://tevy.dev/models/limestone-boulder-set)、[水下石阶](https://tevy.dev/models/dungeon-stone-stairs)、[白瓷拱](https://tevy.dev/models/tiled-pool-room-arched-wall)、[池畔瓷砖](https://tevy.dev/models/tiled-pool-room-floor)、[军用水壶](https://tevy.dev/models/steel-canteen)、[咖啡杯碟](https://tevy.dev/models/cappuccino-cup-and-saucer)、[搪瓷杯](https://tevy.dev/models/white-enamel-mug)（CC0）。白瓷拱和水壶沿用前面章节导入的网格。两组 2K 岩石扫描补入与原图匹配的高度场，详见[作者、原始下载地址与 SHA-256](Unreal/DeadAir/Scans/Springs/sources.json)。
 - Kevin MacLeod (incompetech.com) 的 [Meditation Impromptu 01](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Meditation%20Impromptu%2001.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，原曲仅改名。水声、风、石屑、脚步与器材声均来自现有已署名录音。
 
 ## Level 34 · 下水道

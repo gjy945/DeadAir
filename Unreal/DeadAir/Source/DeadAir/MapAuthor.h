@@ -11,6 +11,8 @@ class UDAMapAuthor : public UBlueprintFunctionLibrary {
     GENERATED_BODY()
 public:
     UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
+    static float GroundAt(AActor* Surface,FVector From,float Reach);
+    UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
     static int32 Plant(UWorld* World,UStaticMesh* Mesh,UMaterialInterface* Grain,const TArray<FTransform>& Transforms,bool Solid);
     UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
     static int32 BuildMotorway(UWorld* World,const TMap<FString,UStaticMesh*>& Parts,UMaterialInterface* Water,const TArray<FVector>& Hubs);

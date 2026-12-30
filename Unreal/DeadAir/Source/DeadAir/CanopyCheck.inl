@@ -129,7 +129,7 @@ bool ADADesk::CheckGrove(bool Transfer) {
        !Check(Followed,TEXT("follow tape before it runs down")) ||
        !Walk(25.23,-.47) || !Tap(TEXT("BudHeart")) ||
        !Walk(26.07,-3.54) || !Walk(32.27,-4.02) || !Walk(38.,-1.99) || !Walk(42.,.04) ||
-       !Tap(TEXT("BudWell")) || !Check(Grove.Complete && Screen==Page::End && Lowest<0. && PursuerDistance>8.,TEXT("spring")))return false;
+       !Tap(TEXT("BudWell")) || !Check(Grove.Complete && Screen==Page::Play && Lowest<0. && PursuerDistance>8.,TEXT("spring")))return false;
     UE_LOG(LogTemp,Display,TEXT("CanopyCheck %s %.2f m %.2f s climb %.2f m hound %.2f m nearest %.2f m repel=%d diversion=%d"),
         Transfer?TEXT("root"):TEXT("basket"),Distance,Grove.Time,(Highest-Lowest)*.01,PursuerDistance,Near,int(Repelled),int(Followed));
     return true;

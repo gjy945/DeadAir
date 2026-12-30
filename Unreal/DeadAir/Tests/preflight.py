@@ -386,10 +386,29 @@ for name in ("WetBed","CrownBank","ArchRoots","Spillway","Pillars","VaultLeaf","
     if name=="CrownBank":assert 18.8<bounds["min"][1]<19.
     if name=="ArchRoots":assert bounds["max"][1]>=19. and bounds["min"][1]<0.
     if name=="Spillway":assert bounds["max"][0]>54. and bounds["min"][0]<28.
-for key,record in {**trees,**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+springs=files["thermal"]
+assert set(springs)=={"ColumnJoint","ChalkSet","BathStair","BathPaver","ColdCoffee","TinMug"}
+rocks=project/"Scans/Springs"
+for name,width in (("Sinter",5.748),("ScreePool",2.9)):
+    r=files["surfaces"][name]
+    assert r["metres"]==width and len(r["hashes"])==3
+    for f,digest in {**r["hashes"],r["heightSource"]:r["heightHash"]}.items():
+        directory=rocks if f==r["heightSource"] else source/"springs"
+        rec=json.loads((directory/"sources.json").read_text())[f]
+        assert rec["license"]=="CC0-1.0" and rec["source"]==r["source"]
+        assert rec["sha256"]==digest==hashlib.sha256((directory/f).read_bytes()).hexdigest()
+for name,at_least in (("Thermocline",800000),("Rivulet",33000),("SecondFall",16000),("FirstFall",16000)):
+    r=files["geometry"][name]
+    data=(folder/r["file"]).read_bytes()
+    doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
+    part,=doc["meshes"][0]["primitives"]
+    assert doc["accessors"][part["indices"]]["count"]==r["triangles"]*3>=at_least*3
+    box=doc["accessors"][part["attributes"]["POSITION"]]
+    if name=="Thermocline":assert box["min"][1]<.1 and box["max"][1]>18.9 and box["max"][0]>95.
+for key,record in {**springs,**trees,**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     shared=key in drains or key in farm or key in town or (key in city and "library" in city_sources[Path(record["originalPath"]).name])
     shared|=key in littoral and record["originalPath"].startswith(("coast/","island/"))
-    shared|=key in diving or key in isle or key in court or key in sink or key in trees
+    shared|=key in diving or key in isle or key in court or key in sink or key in trees or key in springs
     shared|=key in aerie and record["originalPath"].startswith(("aerie/","court/"))
     shared|=key in summit and record["originalPath"].startswith(("summit/","aerie/"))
     shared|=key in desert and record["originalPath"].startswith(("desert/","coast/","summit/"))
@@ -595,7 +614,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-(6.3 if name in ("Clump","Castaway") else 5.2))<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188","Room048","Room097","Room007","Room008","Room023"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188","Room048","Room097","Room007","Room008","Room023","Room027"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -673,7 +692,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","budget"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

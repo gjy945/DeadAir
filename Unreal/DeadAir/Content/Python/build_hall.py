@@ -45,6 +45,8 @@ import karst_map
 import karst_light
 import canopy_light
 import canopy_map
+import thermal_map
+import thermal_light
 
 transfer = project / "Saved/Transfer"
 manifest = json.loads((transfer / "assets.json").read_text(encoding="utf8"))
@@ -202,7 +204,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag) or strand_map.moving(tag) or beacon_map.moving(tag) or dive_map.moving(tag) or karst_map.moving(tag) or canopy_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag) or strand_map.moving(tag) or beacon_map.moving(tag) or dive_map.moving(tag) or karst_map.moving(tag) or canopy_map.moving(tag) or thermal_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -686,6 +688,10 @@ sink,chasm=karst_light.assets(load,manifest,transfer,meshes)
 maps["L008"]=lambda:karst_map.assemble(spawn,body,{**models,**kit,**extras,**hotel,**tide,**erg,**alpine,
     **littoral,**isle,**deep,**drain_kit,**sink,"MossDrape":town["MossDrape"]},mats,ward_lamps,bay_light,chasm,summit_skies[1],editor.get_editor_world())
 arbour,woodland=canopy_light.assets(load,manifest,transfer,meshes)
+springs,thermal_look=thermal_light.assets(load,manifest,transfer,meshes,summit_skies[1])
+maps["L027"]=lambda:thermal_map.assemble(spawn,body,{**models,**kit,**home,**extras,**town,**stage,**tide,**office,
+    **terminal,**erg,**alpine,**grove,**yard,**littoral,**isle,**drain_kit,**sink,**arbour,**springs},
+    mats,ward_lamps,bay_light,thermal_look,vapour,summit_skies[1],editor.get_editor_world())
 maps["L023"]=lambda:canopy_map.assemble(spawn,body,{**models,**kit,**home,**extras,**town,**tide,
     **terminal,**erg,**alpine,**grove,**yard,**littoral,**isle,**drain_kit,**sink,**arbour},
     mats,ward_lamps,bay_light,(*woodland,silver),chasm,vapour,undercast,open_air[0],editor.get_editor_world())
@@ -705,7 +711,7 @@ for code,author in maps.items():
     u.log(f"Dead Air: {code} batching removed {saved} static actors, all instances retained")
     volume=spawn(u.PostProcessVolume,0,0,0)
     atmosphere=spawn(u.ExponentialHeightFog,0,0,0)
-    environment={"L023":open_air[0],"L008":summit_skies[1],"L007":summit_skies[1],"L048":sunset[1],"L188":rain_hdr,"L063":open_air[0],"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
+    environment={"L027":summit_skies[1],"L023":open_air[0],"L008":summit_skies[1],"L007":summit_skies[1],"L048":sunset[1],"L188":rain_hdr,"L063":open_air[0],"L093":summit_skies[0],"L046":desert_skies[0],"L036":dusk_air,"L054":coast,"L094":day,"L011":rooftop,"L010":cloud}.get(code,extras["Sky"])
     u.DAMapAuthor.apply_film(volume,atmosphere,(look_stages.LOOKS[code] if code in look_stages.LOOKS else film.SLOTS[code]),glass,environment)
     if code=="L023":
         settings=volume.get_editor_property("settings")

@@ -91,7 +91,7 @@ def field(scan):
     return data
 
 
-def net(data):
+def net(data,origin=ORIGIN,spacing=STEP):
     positive = data>=0
     def corner(d):
         return tuple(slice(i,i-1 or None) for i in d)
@@ -122,7 +122,7 @@ def net(data):
                 quads[reverse]=quads[reverse,::-1]
                 faces.append(quads)
     assert np.all(count)
-    return (cells+total/count)*STEP+ORIGIN,np.concatenate(faces)
+    return (cells+total/count)*spacing+origin,np.concatenate(faces)
 
 
 def write_mesh(out,name,points,faces):

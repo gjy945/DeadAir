@@ -60,6 +60,7 @@ def condensate(s,leak=False):
     # Fractured edges, soft depth intersection and two speeds of photographed
     # dirt as density on the rising vapour. Does not touch the camera grade.
     m,n=s.graph("M_OilMist" if leak else "M_Blowdown")
+    if not leak:s.E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     m.set_editor_property("blend_mode",u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("two_sided",True)

@@ -1,0 +1,128 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+
+namespace DAThermal {
+struct Point { double X,Y,Z; };
+inline double Smooth(double A) {
+    const double U=std::clamp(A,0.,1.);
+    return U*U*(3.-2.*U);
+}
+inline double Span(Point A,Point B) {
+    return std::hypot(A.X-B.X,A.Y-B.Y,A.Z-B.Z);
+}
+inline double Channel(double X) {
+    return .67+1.24*std::sin((X-6.2)*.39)*Smooth((X-5.)/2.)*(1.-Smooth((X-18.)/5.));
+}
+inline double Shoal(double X) {
+    const double T=std::clamp((X-22.)/29.,0.,1.);
+    return .67+2.33*Smooth(T)-4.63*std::sin(2.*3.141592653589793*T)*std::sin(3.141592653589793*T);
+}
+inline double Ridge(double X) {
+    return 5.18+2.37*Smooth((X-23.)/22.);
+}
+
+// The first fall feeds the bath. Partially diverting it beyond the crest
+// sends the second fall down the drain, leaving its uphill feeder exposed.
+// At natural low flow there is also time to get both hands on the rock.
+enum class Cue { None, Dial, Released, Hush, Surge, Grip, Dip, Upstream,
+    Exposed, Shade, ReadBack, Developed, Hot, Recovered, Lift, Sky, Closed,
+    Play, Coffee, Rim, Through };
+enum class Hold { Free, Wheel, Climb, Ascend };
+struct Spring {
+    Hold Mode=Hold::Free;
+    double Time=0.,Flow=0.,Valve=0.,SetPoint=.44,Grip=0.,Steam=0.,Charge=0.;
+    bool Diverted=false,Upstream=false,Film=false,Recording=false;
+    bool Outside=false,Sealed=false,Coffee=false,Arch=false,Complete=false;
+    bool Busy() const {return Mode!=Hold::Free;}
+    double Temperature() const {return 32.2+(SetPoint-Valve)*10.8;}
+    double Pulse() const {return .5+.5*std::cos((Time+Flow)*.71);}
+    bool Slack() const {return Diverted || Pulse()<.22;}
+    Cue Handle() {
+        if (Mode==Hold::Wheel) {Mode=Hold::Free;return Cue::Released;}
+        if (Busy() || Upstream || Diverted)return Cue::None;
+        Mode=Hold::Wheel;return Cue::Dial;
+    }
+    Cue Fall() {
+        if(Busy() || Upstream)return Cue::None;
+        if(!Slack())return Cue::Surge;
+        // A successful press hooks the ledge before the flow changes.
+        Mode=Hold::Climb;Grip=0.;return Cue::Grip;
+    }
+    Cue Read() {
+        if(Busy() || Recording)return Cue::None;
+        Recording=true;return Cue::Play;
+    }
+    Cue Plate() {
+        if(Busy() || Outside || !Upstream)return Cue::None;
+        if(!Film) {Film=true;return Cue::Exposed;}
+        return Cue::ReadBack;
+    }
+    Cue Rescue() {
+        if(Busy() || !Upstream || Outside)return Cue::None;
+        // Following the cord through the glare also works without the plate.
+        Mode=Hold::Ascend;Grip=0.;return Cue::Lift;
+    }
+    Cue Turn(double Distance,bool FacingOpening) {
+        if(!Outside || Sealed || Distance<5.6 || FacingOpening)return Cue::None;
+        Sealed=true;return Cue::Closed;
+    }
+    Cue Cup() {
+        if(!Outside || Busy() || Coffee)return Cue::None;
+        Coffee=true;return Cue::Coffee;
+    }
+    Cue Develop(bool Looking, double Distance) {
+        if(!Coffee || !Sealed || Arch || Looking || Distance<4.5)return Cue::None;
+        Arch=true;return Cue::Developed;
+    }
+    Cue Cross() {
+        if(Complete || !Outside || !Arch || Busy())return Cue::None;
+        Complete=true;return Cue::Through;
+    }
+    Point Hands(bool Short) const {
+        const double U=Smooth(Grip/.74),V=Smooth((Grip-.74)/.26);
+        if(Short)return {1.12+2.53*V,.67,.135+3.27*U};
+        return {50.7+8.23*V,3.,7.71+11.51*U};
+    }
+    Point Hands() const {return Hands(Mode==Hold::Climb);}
+    // Two fissures out of phase leave an open shoulder on the other side
+    // of the crest. A warning plume appears before the water is hot.
+    double Plume(int Side) const {
+        return Smooth((Side*std::sin(Time*1.27)-.08)*1.42);
+    }
+    Cue Exposure(double Dt,Point Feet) {
+        if(!Upstream || Busy() || Outside)return Cue::None;
+        const int Side=Feet.Y<Shoal(Feet.X)?-1:1;
+        const bool Wet=Feet.X>=33.6 && Feet.X<=38.4;
+        const double Old=Steam;
+        Steam=std::clamp(Steam+Dt*(Wet && Plume(Side)>.62?1.16:-.94),0.,1.);
+        if(Steam>=1.)return Cue::Hot;
+        if(Steam>=.18 && Old<.18)return Cue::Shade;
+        if(!Steam && Old>0.)return Cue::Recovered;
+        return Cue::None;
+    }
+    Cue Tick(double Dt,double Along,double Across) {
+        Time+=Dt;
+        if(Mode==Hold::Wheel) {
+            Valve=std::clamp(Valve+Across*Dt*.34,0.,1.);
+            Charge=std::clamp(Charge+Dt*(std::abs(Temperature()-32.2)<.54?1.9:-3.),0.,1.);
+            if(Charge>=1.) {
+                Diverted=true;Mode=Hold::Free;return Cue::Hush;
+            }
+        } else if(Mode==Hold::Climb || Mode==Hold::Ascend) {
+            const bool Short=Mode==Hold::Climb;
+            Grip=std::clamp(Grip+Along*Dt/(Short?4.75:12.6),0.,1.);
+            if(Grip<=0. && Along<0.) {Mode=Hold::Free;return Short?Cue::Dip:Cue::Rim;}
+            if(Grip>=1.) {
+                Mode=Hold::Free;
+                if(Short) {Upstream=true;return Cue::Upstream;}
+                Outside=true;return Cue::Sky;
+            }
+        }
+        return Cue::None;
+    }
+    void Restore() {
+        Mode=Hold::Free;Steam=Charge=Grip=0.;
+    }
+};
+}

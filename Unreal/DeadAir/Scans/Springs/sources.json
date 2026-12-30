@@ -1,0 +1,23 @@
+{
+  "marble_cliff_03-height.jpg": {
+    "source": "https://polyhaven.com/a/marble_cliff_03",
+    "license": "CC0-1.0",
+    "authors": {
+      "Amal Kumar": "All"
+    },
+    "width_m": 5.748,
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_cliff_03/marble_cliff_03_disp_2k.jpg",
+    "sha256": "d743e3d9d0472f3b1060b18f71f52e35f959588c7241b5bab690aa54387b1cfc"
+  },
+  "river_small_rocks-height.jpg": {
+    "source": "https://polyhaven.com/a/river_small_rocks",
+    "license": "CC0-1.0",
+    "authors": {
+      "Rob Tuytel": "Photography, Processing",
+      "Rico Cilliers": "Minor adjustment"
+    },
+    "width_m": 2.9,
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_disp_2k.jpg",
+    "sha256": "1291b6956b5c58ed094e094a8b9ed1ae4badd0cd7fc0fbe5ed2e64b138c6c332"
+  }
+}

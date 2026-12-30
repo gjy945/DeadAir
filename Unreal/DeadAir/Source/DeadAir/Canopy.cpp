@@ -196,7 +196,7 @@ void ADADesk::GroveEvent(GCall Action) {
     case GCall::Pour:
         BaySound(TEXT("Runoff"),Here);Say(TEXT("缠住泉眼的根松开了。"));break;
     case GCall::Full:BaySound(TEXT("BleedHiss"),FVector(4280.,0.,0.));break;
-    case GCall::Spring:BaySound(TEXT("Sluice"),Here,.64f);Show(Page::End);break;
+    case GCall::Spring:BaySound(TEXT("Sluice"),Here,.64f);TravelTo(TEXT("/Game/Generated/L027"));break;
     case GCall::Scald:
         if(Caught())return;
         RetryAt=GetWorld()->GetTimeSeconds()+1.72f;

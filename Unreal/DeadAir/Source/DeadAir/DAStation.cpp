@@ -202,7 +202,7 @@ void ADAOperator::Tick(float Dt) {
     const float Front=float(P->Held(TEXT("Forward")))-float(P->Held(TEXT("Back")));
     const float Side=float(P->Held(TEXT("Right")))-float(P->Held(TEXT("Left")));
     if (!P->Held(TEXT("Jump"))) StopJumping();
-    if (P->Held(TEXT("Duck"))) Crouch(); else UnCrouch();
+    HoldCrouch(P->Held(TEXT("Duck")));
     const bool Run=P->Held(TEXT("Run")) && (Front||Side) && !bIsCrouched && (P->Hunted() || (Stamina>0 && !P->ThinAir()));
     Movement->MaxWalkSpeed=P->Tethered()?85:(Run?537:298)*P->CoastPace();
     Movement->MaxWalkSpeedCrouched=P->Tethered()?85:158*P->CoastPace();
@@ -364,13 +364,14 @@ void ADADesk::BeginPlay() {
     InDive=Map==TEXT("L007");
     InKarst=Map==TEXT("L008");
     InGrove=Map==TEXT("L023");
+    InSpring=Map==TEXT("L027");
     InAerie=Map==TEXT("L063");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || InSpring || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -378,6 +379,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InSpring) {Show(Page::Play);StartThermal();return;}
     if (InGrove) {Show(Page::Play);StartGrove();return;}
     if (InKarst) {Show(Page::Play);StartKarst();return;}
     if (InDive) {Show(Page::Play);StartDive();return;}
@@ -571,6 +573,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InSpring) {UseThermal(Target);return;}
     if (InGrove) {UseGrove(Target);return;}
     if (InKarst) {UseKarst(Target);return;}
     if (InDive) {UseDive(Target);return;}
@@ -665,6 +668,7 @@ void ADADesk::PlayerTick(float Dt) {
                 PlayerCameraManager->StartCameraFade(1.f,0.f,.43f,FLinearColor::Black,true,false);
                 Say(TEXT("返回上一个停车带。按 ")+KeyCaption(Binding(TEXT("Use")))+TEXT(" 点火。"),8);
             } else if (InFarm) TravelTo(TEXT("/Game/Generated/L010"));
+            else if (InSpring) ResetThermal();
             else if (InGrove) ResetGrove();
             else if (InKarst) ResetKarst();
             else if (InDive) ResetDive();
@@ -705,6 +709,7 @@ void ADADesk::PlayerTick(float Dt) {
         return;
     }
 #endif
+    if (InSpring) {TickThermal(Dt);return;}
     if (InGrove) {TickGrove(Dt);return;}
     if (InKarst) {TickKarst(Dt);return;}
     if (InDive) {TickDive(Dt);return;}
@@ -770,12 +775,25 @@ bool ADADesk::InAmber(FVector Here) const {
     const auto Load=Bay.Load();
     return Reaches(FVector(Load.X,Load.Y,284),290);
 }
+void ADAOperator::HoldCrouch(bool Down) {
+    // After a failed stand-up under a low ceiling the capsule is still
+    // crouched, but ACharacter::Crouch() ignores a second press in that pose.
+    if(!Down)UnCrouch();
+    else if(bIsCrouched)GetCharacterMovement()->bWantsToCrouch=true;
+    else Crouch();
+}
 void ADAOperator::Landed(const FHitResult& Hit) {
     Super::Landed(Hit);
     if (auto* Desk=Cast<ADADesk>(Controller);Desk && GetVelocity().Z<-345.) Desk->Footstep(false,true);
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (InSpring && Agent && !Caught()) {
+        if(Bridging())return;
+        const auto Feet=Agent->GetActorLocation()-FVector(0,0,Agent->bIsCrouched?40:90);
+        BaySound(Feet.Z<568.?TEXT("Puddle"):TEXT("Boots"),Feet,Landing?.71f:Running?.5f:.28f);
+        return;
+    }
     if (InGrove && Agent && !Caught()) {
         if(Bridging())return;
         const auto Feet=Agent->GetActorLocation()-FVector(0,0,89);
@@ -1204,6 +1222,8 @@ void ADAScope::DrawHUD() {
         }
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (const TCHAR* WarmVerb=P->SpringPrompt(Focus))
+            DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+WarmVerb,Paper,W*.5f-48*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* GroveVerb=P->GrovePrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+GroveVerb,Paper,W*.5f-48*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* CaveVerb=P->KarstPrompt(Focus))
