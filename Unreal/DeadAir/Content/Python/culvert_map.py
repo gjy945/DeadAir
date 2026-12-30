@@ -50,10 +50,9 @@ def pelage(s,mesh):
     s.output(s.wire(normal,n("Normalize",-224,360)),s.P.MP_NORMAL)
     s.output(s.wire(coat,n("LinearInterpolate",-372,24,const_a=.41,const_b=.86),"Alpha","R"),s.P.MP_ROUGHNESS)
     s.output(n("Constant",-329,671,r=.105),s.P.MP_SPECULAR)
-    slots=mesh.get_editor_property("materials")
+    slots=list(mesh.get_editor_property("materials"))
     slots[0].set_editor_property("material_interface",s.save(m))
-    mesh.set_editor_property("materials",slots)
-    s.L.save_loaded_asset(mesh,False)
+    s.bind_skin(mesh,slots)
 
 
 def condensate(s,leak=False):

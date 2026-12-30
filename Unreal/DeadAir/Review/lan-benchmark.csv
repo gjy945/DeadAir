@@ -1,0 +1,4 @@
+﻿level,camera,adapter,width,height,integrated,frames,fps,low1,medianMs,p95Ms,p99Ms,gpuP95Ms,textureMiB,streamingMiB,poolMiB,poolOverMiB,gameP95Ms,renderP95Ms,rhiP95Ms,departureP95Ms,towersP95Ms,terminalP95Ms,localReads,localOverBudgetReads,localPeakMiB,localMinBudgetMiB,localLeastFreeMiB,vulkanAllocatorPeakMB
+L003,Hound,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,4.49,4.15,221.95,228.54,240.79,225.86,1623.67,141.38,3000.0,0.0,3.84,6.72,216.56,,,,,,,,,2457.38
+L069,Passenger,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,4.88,4.55,204.5,209.67,219.69,207.16,1651.34,177.3,3000.0,0.0,3.52,6.35,200.29,,,,,,,,,2290.38
+L069,RoadRun,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,4.76,4.47,209.33,217.75,223.51,215.74,1667.67,193.04,3000.0,0.0,3.82,7.33,205.51,214.09,218.51,212.62,,,,,,2298.38

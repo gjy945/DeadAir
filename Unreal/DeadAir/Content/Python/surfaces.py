@@ -169,11 +169,22 @@ def grade_source(inst,kind):
     L.save_loaded_asset(inst)
 
 
+def bind_skin(mesh,slots):
+    # UE returns a new SkeletalMaterial struct each time a TArray element is
+    # read. Write back the edited Python list, then verify the real mesh.
+    def paths(items):
+        return [v.get_editor_property("material_interface").get_path_name() for v in items]
+    expected=paths(slots)
+    mesh.set_editor_property("materials",slots)
+    if paths(mesh.get_editor_property("materials"))!=expected or not L.save_loaded_asset(mesh,False):
+        raise RuntimeError("Could not persist material slots on "+mesh.get_path_name())
+
+
 def skin(mesh,kind):
     # A scalar multiplier in the stock glTF material can leave black roughness
     # pixels mirror-smooth. Remap the measured range explicitly. The keeper has
     # no roughness scan, so use his concave folds to retain local moisture.
-    slots=mesh.get_editor_property("materials")
+    slots=list(mesh.get_editor_property("materials"))
     hound=kind=="Hound"
     packed=kind in ("Clump","Spearfisher")
     assert len(slots)==(2 if hound else 1),kind
@@ -204,8 +215,7 @@ def skin(mesh,kind):
     output(gloss,P.MP_ROUGHNESS)
     output(n("Constant",-531,115,r=.23 if wire_skin else .28),P.MP_SPECULAR)
     body.set_editor_property("material_interface",save(m))
-    mesh.set_editor_property("materials",slots)
-    L.save_loaded_asset(mesh,False)
+    bind_skin(mesh,slots)
 
 
 def industrial_master(inst,dirt):
@@ -389,7 +399,7 @@ def windscreen(dirt):
 def passenger(mesh,dirt):
     # The rig was painted with two untextured colours. Keep the source
     # face separate and use photographed grain on the new body UVs.
-    slots=mesh.get_editor_property("materials")
+    slots=list(mesh.get_editor_property("materials"))
     assert len(slots)==2
     st=u.MaterialSamplerType
     for i,slot in enumerate(slots):
@@ -398,7 +408,7 @@ def passenger(mesh,dirt):
         m.set_editor_property("two_sided",True)
         if i:
             output(n("Constant3Vector",-440,-405,constant=u.LinearColor(.32,.27,.19,1)),P.MP_BASE_COLOR)
-            output(n("Constant3Vector",-443,-669,constant=u.LinearColor(.12,.079,.046,1)),P.MP_EMISSIVE_COLOR)
+            output(n("Constant3Vector",-443,-669,constant=u.LinearColor(.032,.021,.013,1)),P.MP_EMISSIVE_COLOR)
             output(n("Constant",-463,78,r=.46),P.MP_ROUGHNESS)
         else:
             uv=n("TextureCoordinate",-2010,-287,u_tiling=4.6,v_tiling=4.6)
@@ -409,7 +419,7 @@ def passenger(mesh,dirt):
             leather=read("-n",-280,st.SAMPLERTYPE_NORMAL)
             wear=read("-arm",292,st.SAMPLERTYPE_MASKS)
             shade=wire(albedo,n("Multiply",-815,-743),"A","R")
-            wire(n("Constant3Vector",-1260,-622,constant=u.LinearColor(.018,.022,.027,1)),shade,"B")
+            wire(n("Constant3Vector",-1260,-622,constant=u.LinearColor(.084,.096,.108,1)),shade,"B")
             output(shade,P.MP_BASE_COLOR)
             flat=n("Constant3Vector",-1252,-20,constant=u.LinearColor(0,0,1,1))
             detail=wire(flat,n("LinearInterpolate",-845,-144,const_alpha=.34),"A")
@@ -421,8 +431,7 @@ def passenger(mesh,dirt):
             output(wear,P.MP_AMBIENT_OCCLUSION,"R")
         output(n("Constant",-551,223,r=.15 if not i else .31),P.MP_SPECULAR)
         slot.set_editor_property("material_interface",save(m))
-    mesh.set_editor_property("materials",slots)
-    L.save_loaded_asset(mesh,False)
+    bind_skin(mesh,slots)
 
 
 def retaining_wall(mesh,dirt):

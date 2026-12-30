@@ -56,7 +56,7 @@ struct FStreetDoor {
     TWeakObjectPtr<AActor> Body;
     FRotator Shut;
     float Angle=0,Goal=0;
-    void Swing(float Dt,const FVector& Player,const FVector& Hound);
+    void Swing(float Dt,const FVector& Player,const FVector& Hound,TConstArrayView<FVector> Others={});
 };
 
 struct FTownPatrol {
@@ -97,6 +97,8 @@ public:
     UFUNCTION() void FallDown();
     void ShowCrew(float Dt);
     void StandIn();
+    void Ride(bool Seated);
+    bool InCar=false;
     FDASuit Joints;
     bool Dashing()const;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
@@ -294,12 +296,23 @@ private:
     double FlashTime=-20.;
     FVector LampDirection=FVector::ZeroVector;
     bool AtTrialEnd=false;
+    TWeakObjectPtr<AActor> RecentUse;
     float RecentStation=-20.f,NextReport=0,WipeAt=0,FollowExposure=0;
     uint16 Claimed=0;
     void CrewBegin();
     void CrewTick(float Dt);
     void UpdateHost(float Dt);
     void UpdateGuest(float Dt);
+    bool OnRoad=false;
+    uint8 RoadSeat=0;
+    void SettleRoad();
+    UFUNCTION(Server,Reliable) void ServerCabin(uint8 Request);
+    void RelayRoad(uint8 Action);
+    void SaveStreet(FDAWatchFrame& Frame);
+    void ReceiveStreet(float Dt);
+    void PresentStreet(const DASuburb::Route& Before);
+    UFUNCTION(Client,Reliable) void ClientStreet(uint8 Action,FVector_NetQuantize Where);
+    UFUNCTION(Client,Unreliable) void ClientSplash(FVector_NetQuantize Where,bool Running);
     void SavePark(FDAWatchFrame& Frame);
     void ReceivePark(float Dt);
     void ShiftPower(float Dt);
@@ -755,7 +768,7 @@ private:
     void PreviewFarmSound(const FVector& Here);
     double HeadYaw=0;
     void StartStreet();
-    void UseStreet(AActor* Target);
+    void UseStreet(AActor* Target,APawn* Caller=nullptr);
     void TickStreet(float Dt);
     void StreetEvent(DASuburb::Event Result,FVector Where);
     void UpdateStreetLights();

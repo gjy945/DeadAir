@@ -1,4 +1,4 @@
-#include "../Source/DeadAir/MotorRoute.h"
+#include "../Source/DeadAir/MotorCheck.h"
 #include <cassert>
 #include <cstdio>
 using namespace DAMotor;
@@ -61,6 +61,19 @@ int main() {
         P.Restore(2);P.Use();P.Tick(1.6,{false,true});
         assert(P.Visible && P.FromRear && P.EnemyD<P.D-9);
         P.Tick(5,{true});assert(!P.Visible && !P.Dead);
+    }
+    for(int Frames:{32,45,64,143,300,3600}) {
+        Drive Rain;
+        RainRun::Setup(Rain);
+        bool Wet=false,Overlap=false,Slipped=false;
+        for(int I=0;I<Frames;++I) {
+            RainRun::Sample(Rain,I,Frames,[](Event){});
+            Wet|=Rain.Wet>.5 && !Rain.Charging && Rain.Sweep==0;
+            Overlap|=Rain.Wet>0 && Rain.Sweep>0 && Rain.Charging && Rain.Visible;
+            Slipped|=Rain.Visible && !Rain.High && !Rain.Charging && Rain.Wet==0 && Rain.Sweep==0;
+        }
+        assert(Wet && Overlap && Slipped && !Rain.Dead && Rain.Next==10);
+        assert(std::abs((Rain.D-RainRun::Start)*100.-12121.34)<.05);
     }
     std::printf("Motor: 12 drives at 5/30/60/144 Hz, %.1f to %.1f s, impact, water, beam, carrier and restart passed.\n",Fast,Slow);
 }

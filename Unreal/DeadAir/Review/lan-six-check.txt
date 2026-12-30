@@ -1,0 +1,269 @@
+Dead Air / UE 5.7.4 / Linux / 2026-12-31 CST
+Selected lines, local UDP, private per-process saves, NullRHI, no audio.
+Accelerated vehicles and preselected test positions. No human completion times.
+
+$ python3 Tests/crew.py --alarm
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+guest CrewCheck client kit PASS
+host CrewCheck replicated movement PASS
+host CrewCheck crouch PASS
+host CrewCheck shared hall PASS
+host CrewCheck server travel PASS
+guest CrewCheck shared hall PASS
+guest CrewCheck server travel PASS
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+host CrewCheck team restore PASS
+host CrewCheck shared bay PASS
+guest CrewCheck team restore PASS
+guest CrewCheck shared bay PASS
+host CrewCheck shared park PASS
+guest CrewCheck shared park PASS
+host CrewCheck partner flash PASS
+host CrewCheck shared power PASS
+guest CrewCheck shared power PASS
+host CrewCheck passenger switches PASS
+guest CrewCheck passenger switches PASS
+host CrewCheck service bay PASS
+guest CrewCheck service bay PASS
+host CrewCheck shared road PASS
+guest CrewCheck shared road PASS
+host CrewCheck street arrival PASS
+guest CrewCheck street arrival PASS
+host CrewCheck shared hinges PASS
+guest CrewCheck shared hinges PASS
+host CrewCheck street tuning PASS
+guest CrewCheck street tuning PASS
+host CrewCheck shared tape PASS
+guest CrewCheck shared tape PASS
+host CrewCheck shared suburb PASS
+guest CrewCheck shared suburb PASS
+
+$ python3 Tests/crew.py --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+guest CrewCheck client kit PASS
+host CrewCheck replicated movement PASS
+host CrewCheck crouch PASS
+host CrewCheck shared hall PASS
+host CrewCheck server travel PASS
+guest CrewCheck shared hall PASS
+guest CrewCheck server travel PASS
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+host CrewCheck team restore PASS
+host CrewCheck shared bay PASS
+guest CrewCheck team restore PASS
+guest CrewCheck shared bay PASS
+host CrewCheck shared park PASS
+guest CrewCheck shared park PASS
+host CrewCheck partner flash PASS
+host CrewCheck shared power PASS
+guest CrewCheck shared power PASS
+host CrewCheck passenger switches PASS
+guest CrewCheck passenger switches PASS
+host CrewCheck service bay PASS
+guest CrewCheck service bay PASS
+host CrewCheck shared road PASS
+guest CrewCheck shared road PASS
+host CrewCheck street arrival PASS
+guest CrewCheck street arrival PASS
+host CrewCheck shared hinges PASS
+guest CrewCheck shared hinges PASS
+host CrewCheck street tuning PASS
+guest CrewCheck street tuning PASS
+host CrewCheck shared tape PASS
+guest CrewCheck shared tape PASS
+host CrewCheck shared suburb PASS
+guest CrewCheck shared suburb PASS
+
+$ python3 Tests/crew.py --alarm --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+guest CrewCheck client kit PASS
+host CrewCheck replicated movement PASS
+host CrewCheck crouch PASS
+host CrewCheck shared hall PASS
+host CrewCheck server travel PASS
+guest CrewCheck shared hall PASS
+guest CrewCheck server travel PASS
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+host CrewCheck team restore PASS
+host CrewCheck shared bay PASS
+guest CrewCheck team restore PASS
+guest CrewCheck shared bay PASS
+host CrewCheck shared park PASS
+guest CrewCheck shared park PASS
+host CrewCheck partner flash PASS
+host CrewCheck shared power PASS
+guest CrewCheck shared power PASS
+host CrewCheck passenger switches PASS
+guest CrewCheck passenger switches PASS
+host CrewCheck service bay PASS
+guest CrewCheck service bay PASS
+host CrewCheck shared road PASS
+guest CrewCheck shared road PASS
+host CrewCheck street arrival PASS
+guest CrewCheck street arrival PASS
+host CrewCheck shared hinges PASS
+guest CrewCheck shared hinges PASS
+host CrewCheck street tuning PASS
+guest CrewCheck street tuning PASS
+host CrewCheck shared tape PASS
+guest CrewCheck shared tape PASS
+host CrewCheck shared suburb PASS
+guest CrewCheck shared suburb PASS
+
+$ python3 Tests/crew.py --rejoin --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck cabin rejoin PASS
+guest CrewCheck cabin rejoin PASS
+host CrewCheck passenger switches PASS
+guest CrewCheck passenger switches PASS
+host CrewCheck service bay PASS
+guest CrewCheck service bay PASS
+host CrewCheck shared road PASS
+guest CrewCheck shared road PASS
+host CrewCheck street arrival PASS
+guest CrewCheck street arrival PASS
+host CrewCheck shared hinges PASS
+guest CrewCheck shared hinges PASS
+host CrewCheck street tuning PASS
+guest CrewCheck street tuning PASS
+host CrewCheck shared tape PASS
+guest CrewCheck shared tape PASS
+host CrewCheck shared suburb PASS
+guest CrewCheck shared suburb PASS
+
+$ python3 Tests/crew.py --convoy --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck four exits PASS
+host seat=0 radio=864
+guest CrewCheck four exits PASS
+guest seat=1 radio=864
+third CrewCheck four exits PASS
+third seat=3 radio=864
+fourth CrewCheck four exits PASS
+fourth seat=2 radio=864
+host CrewCheck four street PASS
+guest CrewCheck four street PASS
+third CrewCheck four street PASS
+fourth CrewCheck four street PASS
+
+$ python3 Tests/crew.py --convoy --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck four exits PASS
+host seat=0 radio=927
+guest CrewCheck four exits PASS
+guest seat=1 radio=927
+third CrewCheck four exits PASS
+third seat=3 radio=927
+fourth CrewCheck four exits PASS
+fourth seat=2 radio=927
+host CrewCheck four street PASS
+guest CrewCheck four street PASS
+third CrewCheck four street PASS
+fourth CrewCheck four street PASS
+
+$ python3 Tests/crew.py --four --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck first claim PASS
+host CrewCheck full room PASS
+guest CrewCheck full room PASS
+third CrewCheck full room PASS
+fourth CrewCheck full room PASS
+extra CrewCheck no vacancy PASS
+guest CrewCheck returned to menu PASS
+host CrewCheck departure loot PASS
+third CrewCheck departure loot PASS
+fourth CrewCheck departure loot PASS
+
+$ python3 Tools/build.py --check (before the material repair)
+StationCheck 33 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006 ReviewBath ReviewCave ReviewNight
+ArrivalCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+PackCheck L000 PASS
+DeskCheck L000 PASS
+DeskCheck L006 PASS
+DeskCheck L001 PASS
+EchoCheck erase 69.71 m 38.50 s drop 2.20 m pings 20 track 1
+EchoCheck erase 69.71 m 38.31 s drop 2.20 m pings 20 track -1
+
+CastBindings – before repair / saved assets opened in a new editor
+Wire ['thing'] -> ['M_Skin_Wire']
+Keeper ['material'] -> ['M_Skin_Keeper']
+Hound ['Dreadhound', 'Hair'] -> ['M_Skin_Hound', 'Hair']
+Clump ['Cyclops2_Material'] -> ['M_Skin_Clump']
+Duller ['material'] -> ['M_Skin_Duller']
+Castaway ['Material_002'] -> ['M_Skin_Castaway']
+Spearfisher ['Scene_-_Root'] -> ['M_Skin_Spearfisher']
+Passenger ['Material_003', 'Material_004'] -> ['M_Witness', 'M_Ivory']
+Whisker ['Material_0'] -> ['M_Whisker']
+Agnathan ['material_0'] -> ['M_Branchial']
+SandSpirit ['teethMaterial_001', 'tongue01Material_001', 'Eye_brown_001', 'old_caucasian_male_001'] -> ['teethMaterial_001', 'tongue01Material_001', 'Eye_brown_001', 'M_Eroded']
+DAConfirm all 11 persisted PASS
+
+Additional station checks after repair
+StationCheck L069 PASS
+StationCheck L003 PASS
+StationCheck L034 PASS
+StationCheck L002 PASS
+StationCheck L000 PASS
+StationCheck L001 PASS
+StationCheck L004 PASS
+StationCheck L046 PASS
+StationCheck L109 PASS
+StationCheck L007 PASS
+StationCheck L074 PASS
+StationCheck L097 PASS
+
+Linux Development native game target (compile/link only)
+Result: Succeeded
+Total execution time: 156.87 seconds
+
+Level 69 real rendered driving probe, 1600 x 900, maximum settings
+RoadRun steps=64 travel=12121.3 PASS
+RoadRun effects=7 gap=8.70
+
+$ npm test
+# tests 428
+# pass 428
+# fail 0
+# skipped 0

@@ -127,7 +127,7 @@ void ADADesk::PopulatePack() {
 void ADADesk::SyncPack(bool Animate) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if(!Agent)return;
-    const K HeldItem=Satchel.Held();
+    const K HeldItem=Agent->InCar?K::Empty:Satchel.Held();
     Agent->Gesture=0.f;
     Agent->OwnsLamp=Satchel.Find(K::Lamp)>=0;
     Agent->Wearing=HeldItem==K::Lamp;

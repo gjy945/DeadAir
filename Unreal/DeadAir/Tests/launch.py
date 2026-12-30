@@ -59,6 +59,45 @@ with TemporaryDirectory() as temp:
         exe.parent.mkdir(parents=True,exist_ok=True)
         exe.touch()
 
+    import cast_bindings as cast
+    for name in cast.EXPECTED:
+        model=root/"Content"/(cast.mesh_path(name)+".uasset")
+        model.parent.mkdir(parents=True)
+        model.touch()
+    cast.stamp(root).write_text(cast.signature(root))
+
+    def bindings(system):
+        argv=[str(build),"--engine",str(engine),"--launch"]
+        model=root/"Content"/(cast.mesh_path("Passenger")+".uasset")
+        model.write_bytes(model.read_bytes()+b"reimport")
+        assert not cast.ready(root)
+        with patch.object(sys,"argv",argv),patch("platform.system",return_value=system),patch("subprocess.run") as run:
+            try:
+                runpy.run_path(str(build),run_name="__main__")
+            except SystemExit as error:
+                assert str(error).startswith("Creature materials incomplete") and run.call_count==2
+                assert "-ExecutePythonScript="+str(root/"Tools/cast_bindings.py") in run.call_args.args[0]
+            else:
+                raise AssertionError("Game launched despite a failed material repair")
+        cast.stamp(root).write_text(cast.signature(root))
+        assert cast.ready(root)
+
+    def check_package(system):
+        # Emulate an old checkout, then verify repair, a fresh read and only
+        # then RunUAT. Repeated launches with the same assets skip the repair.
+        cast.stamp(root).unlink()
+        argv=[str(build),"--engine",str(engine),"--package"]
+        def stub(args,**kwargs):
+            if "-ExecutePythonScript="+str(root/"Tools/cast_bindings.py") in args:
+                cast.stamp(root).write_text(cast.signature(root))
+        with patch.object(sys,"argv",argv),patch("platform.system",return_value=system), \
+             patch("subprocess.run",side_effect=stub) as run:
+            runpy.run_path(str(build),run_name="__main__")
+            assert run.call_count==4
+            for call in run.call_args_list[1:3]:
+                assert "-ExecutePythonScript="+str(root/"Tools/cast_bindings.py") in call.args[0]
+            assert "BuildCookRun" in run.call_args.args[0]
+
     def command(system,args,want):
         argv=[str(build),"--engine",str(engine),*args]
         with patch.object(sys,"argv",argv),patch("platform.system",return_value=system), \
@@ -92,7 +131,7 @@ with TemporaryDirectory() as temp:
         with patch.object(sys,"argv",argv), patch("platform.system",return_value=system), \
              patch("subprocess.run",side_effect=stub), patch("benchmark.Benchmark") as suite:
             runpy.run_path(str(build),run_name="__main__")
-            assert visited==expected and len(visited)==34
+            assert visited==expected and len(visited)==35 and ("L069","RoadRun") in visited
             assert suite.return_value.add.call_count==len(visited)
             suite.return_value.finish.assert_called_once_with(expected)
 
@@ -149,6 +188,8 @@ with TemporaryDirectory() as temp:
         asset.touch()
 
     for os_name in ("Linux","Windows"):
+        bindings(os_name)
+        check_package(os_name)
         missing_asset(os_name,transfer/"Orchard.glb",True)
         missing_asset(os_name,transfer/"WaterSip.wav",True)
         missing_asset(os_name,kit/"Pictures/PackApple.uasset",False)

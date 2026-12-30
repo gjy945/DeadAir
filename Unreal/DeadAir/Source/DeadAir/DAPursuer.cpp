@@ -393,7 +393,7 @@ bool ADAPursuer::CanFlash(const FPrey& Visitor) const {
     return Ray.SizeSquared()<1350.*1350. && (Ray.GetSafeNormal()|Visitor.Look)>.963 && Visible(Visitor.Eyes,Eye);
 }
 bool ADAPursuer::HoundResponse(float Dt,const FPrey& Visitor,bool Seen) {
-    const bool Flash=Visitor.Lamp && !PreviousLight;
+    const bool Flash=GetNetMode()==NM_Standalone && Visitor.Lamp && !PreviousLight;
     PreviousLight=Visitor.Lamp;
     FlashWindow-=Dt;
     Resolve-=Dt;

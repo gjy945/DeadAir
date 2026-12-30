@@ -242,7 +242,7 @@ void ADADesk::PawnLeavingGame() {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(Shift && GetNetMode()==NM_ListenServer && !Shift->Moving && !Shift->Closing && !GetWorld()->bIsTearingDown) {
         if(auto* Lead=FloorDesk();Lead && Lead!=this)
-            if(auto* Agent=Cast<ADAOperator>(GetPawn());Agent && !Agent->Fallen)Lead->Spill(this,Agent);
+            if(auto* Agent=Cast<ADAOperator>(GetPawn());Agent && !Agent->Fallen && !Lead->Driving())Lead->Spill(this,Agent);
     }
     Super::PawnLeavingGame();
 }
@@ -251,7 +251,9 @@ void ADAStationMode::Logout(AController* Exiting) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(Person && Shift && GetNetMode()==NM_ListenServer && !Shift->Moving && !Shift->Closing && !GetWorld()->bIsTearingDown) {
         if(auto* Lead=Person->FloorDesk();Lead && Lead!=Person) {
-            Shift->Checkpoint.Remove(Person->CrewTicket);
+            // No luggage can be collected from a moving car. Reserve it
+            // until the traveller returns or the crew disembarks.
+            if(!Lead->Driving())Shift->Checkpoint.Remove(Person->CrewTicket);
             Lead->Announce(TEXT("一名队友离线了。"));
         }
     }

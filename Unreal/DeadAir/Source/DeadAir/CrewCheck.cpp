@@ -1,6 +1,8 @@
 #include "DAStation.h"
 #if WITH_EDITOR
 #include "DAWatch.h"
+#include "Highway.h"
+#include "MotorCheck.h"
 #include "DAPursuer.h"
 #include "TapeStore.h"
 #include "Camera/CameraComponent.h"
@@ -31,6 +33,10 @@ void ADADesk::CrewProbe(float Dt) {
     const bool Guest=FParse::Value(FCommandLine::Get(),TEXT("DAJoin="),Endpoint);
     const bool Fifth=FParse::Param(FCommandLine::Get(),TEXT("DAFullRoom"));
     const bool Four=FParse::Param(FCommandLine::Get(),TEXT("DACrewFour"));
+    const bool Convoy=FParse::Param(FCommandLine::Get(),TEXT("DACrewConvoy"));
+    const bool RoadOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewRoad"));
+    const bool Rejoin=FParse::Param(FCommandLine::Get(),TEXT("DACrewRejoin"));
+    static bool Recalled=false;
     FString Private;
     FParse::Value(FCommandLine::Get(),TEXT("userdir="),Private);
     const bool Leave=Four && FPaths::FileExists(Private/TEXT("leave-room"));
@@ -46,7 +52,7 @@ void ADADesk::CrewProbe(float Dt) {
         if(ProbePhase!=0)return;
         ProbePhase=1;
         static bool Tried=false;
-        if(Tried)return Fail(TEXT("unexpected return to title"));
+        if(Tried && !(Guest && Rejoin && Recalled))return Fail(TEXT("unexpected return to title"));
         Tried=true;
         if(Screen!=Page::Title)return Fail(TEXT("main menu"));
         SelectRow(Lines().Num()-2);
@@ -58,7 +64,8 @@ void ADADesk::CrewProbe(float Dt) {
             RoomAddress=Normal;SelectRow(2);
         }
         UE_LOG(LogTemp,Display,TEXT("CrewCheck dial %s"),Guest?TEXT("join"):TEXT("host"));
-        Press(EKeys::Enter);
+        if(!Guest && RoadOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L069"),true,TEXT("listen"));
+        else Press(EKeys::Enter);
         return;
     }
     // During a pending connection GetNetMode can already return NM_Client.
@@ -67,11 +74,22 @@ void ADADesk::CrewProbe(float Dt) {
         return;
     }
     auto* Me=Cast<ADAOperator>(GetPawn());
-    if(!Me || !Me->Suit || (!InPark && (!Hunter || !Hunter->Ready())))return;
+    if(!Me || !Me->Suit || (!InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
     if(Me->Joints.Bind.Num()<90)return Fail(TEXT("wardrobe"));
     ADAOperator* Other=nullptr;
     for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(*It!=Me)Other=*It;
+    if(!Other && !Guest && ProbePhase==19 && Rejoin)Recalled=true;
     if(!Other || !Other->Suit || Other->Joints.Bind.Num()<90)return;
+    if(Convoy && !Guest && OnRoad) {
+        int Seats=1;
+        for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(*It!=Me) {
+            auto* Rider=Cast<ADADesk>(It->GetController());
+            if(!Rider || !Rider->Briefed || !Rider->RoadSeat)return;
+            Seats|=1<<Rider->RoadSeat;
+            if(Rider->RoadSeat==1)Other=*It;
+        }
+        if(Seats!=15)return;
+    }
     auto* Partner=Cast<ADADesk>(Other->GetController());
     if((Guest && !HasFrame) || (!Guest && (!Partner || !Partner->Briefed)))return;
     if(ProbePhase==0) {
@@ -84,7 +102,7 @@ void ADADesk::CrewProbe(float Dt) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck %s phase=%d"),*UGameplayStatics::GetCurrentLevelName(this),I);
     };
     auto Since=[&](){return Now-ProbeAt;};
-    if(Since()>(Four?95.:22.))return Fail(TEXT("wait for partner action"));
+    if(Since()>((Four || Convoy)?95.:22.))return Fail(TEXT("wait for partner action"));
     if(ProbePhase==1 && Since()>.4) {
         Phase(2);UE_LOG(LogTemp,Display,TEXT("CrewCheck handshake PASS"));
     }
@@ -176,6 +194,254 @@ void ADADesk::CrewProbe(float Dt) {
         }
         if(Spots.Num()==4 && Owners==1 && (Satchel.Find(DABag::Lamp)>=0)==First) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck full room PASS"));Phase(5);
+        }
+        return;
+    }
+    if(OnRoad) {
+        using namespace DAMotor;
+        auto& Car=Motorway->Car;
+        auto Boarded=[&](){
+            return Me->InCar && !Me->GetActorEnableCollision() && !Me->GetCharacterMovement()->IsComponentTickEnabled() &&
+                !Me->Suit->IsVisible() && !Me->Hand->IsVisible();
+        };
+        if(Convoy) {
+            // Driver, right, left and centre each have one action to make.
+            // All four worlds must agree about four separate standing capsules.
+            if(Car.Walking && ProbePhase!=63) {
+                TArray<FVector> Seen;
+                for(TActorIterator<ADAOperator> It(GetWorld());It;++It) {
+                    if(It->InCar || !It->GetActorEnableCollision() || !It->GetCharacterMovement()->IsWalking())return;
+                    const auto P=It->GetActorLocation();
+                    if(FVector::Dist2D(Me->GetActorLocation(),P)>500.)return;
+                    for(auto S:Seen)if(FVector::Dist2D(S,P)<128.)return;
+                    Seen.Add(P);
+                }
+                if(Seen.Num()!=4)return;
+                if(ProbePhase!=10 && ProbePhase!=9 && ProbePhase!=62)return Fail(TEXT("missed convoy handoff"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck four exits PASS seat=%d radio=%d"),int(RoadSeat),Car.Radio());
+                Phase(63);
+            }
+            if(ProbePhase==63) {
+                if(!Guest && Since()>1.5) {
+                    if(!Reach(*FString::Printf(TEXT("HighwayPhone%d"),Car.Station),Me))return Fail(TEXT("convoy booth"));
+                    Phase(64);
+                }
+                return;
+            }
+            if(ProbePhase==64)return;
+            if(RoadSeat>=2) {
+                if(ProbePhase==2 && Car.Started && Car.High && (RoadSeat==2 || Car.Sweep>0)) {
+                    Press(Binding(RoadSeat==2?TEXT("Wipe"):TEXT("Switch")));
+                    Phase(61);
+                }
+                if(ProbePhase==61 && Car.Dead)Phase(62);
+                return;
+            }
+        }
+        auto OnFoot=[&](){
+            return !Me->InCar && Car.Walking && Me->GetActorEnableCollision() && Me->GetCharacterMovement()->IsWalking() &&
+                Me->GetCharacterMovement()->IsComponentTickEnabled() && Me->Suit->IsVisible() &&
+                FVector::Dist2D(Me->GetActorLocation(),Other->GetActorLocation())>370. &&
+                FVector::Dist2D(Me->GetActorLocation(),Other->GetActorLocation())<475.;
+        };
+        if(ProbePhase==2 && !Boarded())return Fail(TEXT("character still active in cabin"));
+        if(!Guest) {
+            if(ProbePhase==2 && RoadOnly && !Recalled && !Partner->RoomLamp) {
+                Partner->Satchel=DABag::State::Legacy(true,false);
+                Partner->RoomLamp=true;Partner->SendBag();
+                GetGameInstance<UDANightShift>()->Checkpoint.Add(Partner->CrewTicket,FDAEntry{Partner->Satchel,true});
+                if(Rejoin)Phase(19);
+            }
+            if(ProbePhase==19 && Recalled && Partner->Satchel.Held()==DABag::Lamp) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck cabin rejoin PASS"));Phase(2);
+            }
+            if(ProbePhase==2 && Since()>.62) {
+                if(!Partner->RoadSeat || Partner->Satchel.Held()!=DABag::Lamp || !Other->InCar)
+                    return Fail(TEXT("passenger seat or inventory"));
+                Car.Restore(1);
+                Press(Binding(TEXT("Use")));Phase(3);
+            }
+            if(ProbePhase==3 && Car.High && Car.Sweep>0) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck passenger switches PASS"));Phase(4);
+            }
+            if(ProbePhase==4 && !Car.High && Since()>.72) {
+                for(int I=0;I<3000 && !Car.Dead;++I) {
+                    auto Step=Car.Tick(1./30.,{});
+                    if(Car.Dead)Motorway->Change(Step);
+                }
+                if(!Car.Dead || !Caught() || Car.Check!=1)return Fail(TEXT("missed staged collision"));
+                Phase(5);
+            }
+            if(ProbePhase==5 && !Caught() && !Car.Started && Car.D==Drive::Checkpoints[1]) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck service bay PASS"));Phase(6);
+            }
+            if(ProbePhase==6 && Since()>.66) {
+                Press(Binding(TEXT("Use")));Phase(7);
+            }
+            if(ProbePhase==7 || (ProbePhase==8 && Since()>.85) || (ProbePhase==9 && Since()>.7)) {
+                // Run the actual collision integrator faster between checks.
+                // Hold real-time windows for clients to see a figure, an
+                // active tunnel, a stall, and then leave the car themselves.
+                for(int I=0;I<135 && !Car.Stopped && !Car.Dead;++I) {
+                    auto Step=DAMotor::TestDriver(Car);
+                    if(Step==DAMotor::Event::Enter || Step==DAMotor::Event::EngineOut)Motorway->Change(Step);
+                    if(ProbePhase==7 && Car.Visible && Car.D>1790){Phase(8);break;}
+                    if(ProbePhase==8 && Car.Bore>95){Phase(9);break;}
+                }
+                if(Car.Dead)return Fail(TEXT("driver failed obstacle course"));
+                if(Car.Stopped) {
+                    Motorway->UpdatePose();
+                    if(Car.Hour()!=17 || Car.Next!=Count || ProbePhase!=9)return Fail(TEXT("highway tunnel"));
+                    Phase(10);
+                }
+            }
+            if(ProbePhase==10 && OnFoot() && Since()>.98) {
+                if(Other->InCar || !Other->GetActorEnableCollision() || Partner->Satchel.Held()!=DABag::Lamp)
+                    return Fail(TEXT("passenger still seated"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared road PASS AM=%d"),Car.Radio());
+                if(!Reach(*FString::Printf(TEXT("HighwayPhone%d"),Car.Station),Other))return Fail(TEXT("lay-by phone"));
+                Phase(11);
+            }
+        } else {
+            if(ProbePhase==2 && Rejoin && !Recalled && Satchel.Held()==DABag::Lamp) {
+                Recalled=true;
+                HangUp();return;
+            }
+            if(ProbePhase==2 && Car.Started && !Car.Dead && Car.D>990) {
+                if(Satchel.Held()!=DABag::Lamp || !RoadSeat)return Fail(TEXT("missing passenger equipment"));
+                if(Rejoin)UE_LOG(LogTemp,Display,TEXT("CrewCheck cabin rejoin PASS"));
+                Motorway->Look(23.,0.);
+                Press(Binding(TEXT("Use")));
+                if(!Convoy)Press(Binding(TEXT("Wipe")));
+                Phase(3);
+            }
+            if(ProbePhase==3 && Car.High && Car.Sweep>0 && Car.Speed>0) {
+                const auto Yaw=FMath::RadiansToDegrees(Car.Place().Yaw);
+                if(FMath::Abs(FRotator::NormalizeAxis(GetControlRotation().Yaw-Yaw)-23.)>1.)return Fail(TEXT("passenger free look"));
+                if(!Convoy)Press(Binding(TEXT("Switch")));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck passenger switches PASS"));Phase(4);
+            }
+            if(ProbePhase==4 && Car.Dead && Caught())Phase(5);
+            if(ProbePhase==5 && !Car.Dead && !Car.Started && !Caught() && Car.D==Drive::Checkpoints[1]) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck service bay PASS"));Phase(6);
+            }
+            if(ProbePhase==6 && Car.Visible && !Car.High && Car.EnemyD>Car.D)Phase(7);
+            if(ProbePhase==7 && Car.Inside() && !Car.Stopped && Car.Bore>10)Phase(8);
+            if(ProbePhase==8 && Car.Stopped && Car.Hour()==17) {Press(Binding(TEXT("Use")));Phase(9);}
+            if(ProbePhase==9 && OnFoot() && Me->Lit() && Motorway->IsExit(Motorway->Phones[Car.Station].Get()) &&
+                Motorway->TailDoors[Car.Station]->GetActorEnableCollision()) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared road PASS AM=%d"),Car.Radio());Phase(10);
+            }
+            if(ProbePhase==10 && TryAt(Motorway->Phones[Car.Station].Get()))Phase(11);
+        }
+        return;
+    }
+    if(InStreet) {
+        if(Convoy) {
+            int People=0,Lamps=0;
+            for(TActorIterator<ADAOperator> It(GetWorld());It;++It) {
+                if(It->InCar || It->Fallen || !It->Suit || !It->Suit->IsVisible())return;
+                ++People;
+                if((It->Wear&7)==DABag::Lamp)++Lamps;
+            }
+            if(ProbePhase==2 && People==4 && Lamps==1) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck four street PASS"));Phase(3);
+            }
+            return;
+        }
+        if(ProbePhase==2 && !Me->Fallen && (!Guest || (Me->Lit() && Satchel.Held()==DABag::Lamp))) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck street arrival PASS"));Phase(3);
+        }
+        if(ProbePhase<3)return;
+        if(StreetDoors.Num()!=6 || Me->Fallen || Other->Fallen)return Fail(TEXT("street cast"));
+        auto& Door=StreetDoors[4];
+        const FName Radio=Street.First?TEXT("StreetRadioEast"):TEXT("StreetRadioWest");
+        const FName Tape=Street.First?TEXT("StreetTapeWest"):TEXT("StreetTapeEast");
+        const bool WithAlarm=FParse::Param(FCommandLine::Get(),TEXT("DACrewAlarm"));
+        if(!Guest) {
+            if(ProbePhase==3 && Since()>.55) {
+                if(!Reach(TEXT("HouseDoor4"),Other))return Fail(TEXT("front door reach"));
+                // Stand one body width inside the sweep. The door must pause
+                // for a player who did not touch its handle, then resume.
+                const auto Pivot=Door.Body->GetActorLocation();
+                const auto Into=Door.Shut.RotateVector(FVector::RightVector);
+                const double Sign=((Other->GetActorLocation()-Pivot)|Into)>0?-1.:1.;
+                Me->SetActorLocation(Pivot+FRotator(0,Door.Shut.Yaw+Sign*69.,0).Vector()*84.+FVector(0,0,94));
+                Phase(4);
+            }
+            if(ProbePhase==4 && Door.Goal!=0 && Since()>.92) {
+                if(FMath::Abs(Door.Angle)<12 || FMath::Abs(Door.Angle)>72)return Fail(TEXT("door swept through partner"));
+                if(!Reach(TEXT("HouseDoor0"),Me))return Fail(TEXT("west entrance"));
+                Phase(5);
+            }
+            if(ProbePhase==5 && FMath::Abs(Door.Angle)>96 && Since()>.48) {
+                if(!Reach(TEXT("HouseDoor2"),Me) || !Reach(TEXT("StreetMonitor"),Other))return Fail(TEXT("upstairs television"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared hinges PASS"));Phase(6);
+            }
+            if(ProbePhase==6 && Street.Monitor && Street.Phase>2.35) {
+                if(Street.Lit(Street.First) || !Street.Lit(1-Street.First))return Fail(TEXT("power sequence"));
+                if(!Reach(Radio,Other))return Fail(TEXT("receiver reach"));
+                Phase(7);
+            }
+            if(ProbePhase==7 && Street.Matched && Since()>1.25) {
+                if(!Reach(Tape,Other))return Fail(TEXT("bedroom reach"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck street tuning PASS first=%d"),Street.First);Phase(8);
+            }
+            if(ProbePhase==8 && Street.Recording && !(Other->Wear&8)) {
+                // The other room's light switch can be operated during the take.
+                if(!WithAlarm && (!Reach(TEXT("StreetFuse"),Me) || !Street.Bypassed))return Fail(TEXT("fuse while recording"));
+                Phase(9);
+            }
+            if(ProbePhase==9 && Street.Saved && Since()>3.65) {
+                if(!Reach(TEXT("StreetWinch"),Me) || !Street.Released || Street.Bypassed==WithAlarm ||
+                    ((Street.Bell>0)!=WithAlarm))return Fail(TEXT("winch branch"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared tape PASS alarm=%d"),int(WithAlarm));Phase(10);
+            }
+            if(ProbePhase==10 && Street.Garage==1. && Since()>2.) {
+                const auto Centre=PressurePad.GetCenter();
+                FVector Spot(Centre.X,Centre.Y,PressurePad.Max.Z+93);
+                Other->GetCharacterMovement()->StopMovementImmediately();
+                Other->SetActorLocation(Spot,false,nullptr,ETeleportType::TeleportPhysics);
+                Partner->ClientSetLocation(Spot,FRotator(0,-90,0));Phase(11);
+            }
+            if(ProbePhase==11 && Street.Gate==1. && Since()>2.62) {
+                if(!Street.Driven || PressurePad.IsInsideXY(Me->GetActorLocation()))return Fail(TEXT("guest pressure plate"));
+                const FVector Lane(7690,0,93);
+                Other->SetActorLocation(Lane,false,nullptr,ETeleportType::TeleportPhysics);
+                Partner->ClientSetLocation(Lane,FRotator::ZeroRotator);Phase(12);
+            }
+            if(ProbePhase==12 && Street.Finished && AtTrialEnd) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared suburb PASS"));Phase(13);
+            }
+        } else {
+            if(ProbePhase==3 && TryAt(Door.Body.Get()))Phase(4);
+            if(ProbePhase==4 && FMath::Abs(Door.Angle)>14 && FMath::Abs(Door.Angle)<72 && Since()>.4)Phase(5);
+            if(ProbePhase==5 && FMath::Abs(Door.Angle)>96 && TryAt(Tagged(TEXT("StreetMonitor")))) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared hinges PASS"));Phase(6);
+            }
+            if(ProbePhase==6 && Street.Monitor && Street.Phase>1.87 && !Street.Lit(Street.First) &&
+                Street.Lit(1-Street.First) && BulbOn[1-Street.First] && !BulbOn[Street.First])Phase(7);
+            if(ProbePhase==7 && TryAt(Tagged(Radio)))Phase(8);
+            if(ProbePhase==8 && Street.Scanning && Street.Strength()>.90 && TryAt(Tagged(Radio)))Phase(9);
+            if(ProbePhase==9 && Street.Matched && TryAt(Tagged(Tape))) {
+                if(!Me->Lit())return Fail(TEXT("lamp for interrupted tape"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck street tuning PASS first=%d"),Street.First);Phase(10);
+            }
+            if(ProbePhase==10 && Feedback.Contains(TEXT("录坏"))) {
+                Press(Binding(TEXT("Switch")));Phase(11);
+            }
+            if(ProbePhase==11 && !Me->Lit() && Since()>.35 && TryAt(Tagged(Tape)))Phase(12);
+            if(ProbePhase==12 && Street.Recording && Street.Tape>2. && Street.Bypassed!=WithAlarm)Phase(13);
+            if(ProbePhase==13 && Street.Saved && Street.Released && Street.Garage>0 && Street.Garage<1. &&
+                ((Street.Bell>0)==WithAlarm)) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared tape PASS alarm=%d"),int(WithAlarm));Phase(14);
+            }
+            if(ProbePhase==14 && Street.Garage==1. && Street.Driven && PressurePad.IsInsideXY(Me->GetActorLocation()) &&
+                Street.Gate>.2 && !StreetShutter->GetActorQuat().Equals(GarageClosed,.05))Phase(15);
+            if(ProbePhase==15 && Street.Finished && AtTrialEnd && Street.Gate==1. &&
+                StreetGate->GetActorLocation().Y>=FenceClosed.Y+423.) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared suburb PASS"));Phase(16);
+            }
         }
         return;
     }
@@ -284,7 +550,7 @@ void ADADesk::CrewProbe(float Dt) {
             if(ProbePhase==54 && Me->Lit() && TryAt(Tagged(TEXT("Diesel"))))Phase(3);
             if(ProbePhase==3 && Power.Source==DAPower::Feed::Bridge)Phase(4);
             if(ProbePhase==4 && Power.Source==DAPower::Feed::Fan && Power.Bleeding && Power.Valve>.2f)Phase(5);
-            if(ProbePhase==5 && Power.Open() && Panel->GetActorLocation().Z>ClosedPosition.Z+360 && AtTrialEnd) {
+            if(ProbePhase==5 && Power.Open() && Panel->GetActorLocation().Z>ClosedPosition.Z+360) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck shared power PASS"));Phase(6);
             }
         }

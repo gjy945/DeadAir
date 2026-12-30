@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import re
+import cast_bindings
 from benchmark import Benchmark, CAMERAS, ROUTES, campaign_views
 
 project = Path(__file__).resolve().parents[1]
@@ -21,7 +22,7 @@ parser.add_argument("--engine",default=os.environ.get("UE_ROOT"),help="UE instal
 parser.add_argument("--regenerate",action="store_true",help="Back up generated maps and imports, then rebuild from Transfer")
 parser.add_argument("--stills",action="store_true",help="Render title and playable chapters from actual game cameras")
 parser.add_argument("--benchmark",action="store_true",help="Highest-quality native chapter samples and a fresh CSV; use --only to select views")
-parser.add_argument("--campaign",action="store_true",help="Benchmark every chapter and all four moving routes at maximum quality")
+parser.add_argument("--campaign",action="store_true",help="Benchmark every chapter and all five moving routes at maximum quality")
 parser.add_argument("--frames",type=int,default=0,help="Measure up to 3600 steady game frames per selected capture")
 parser.add_argument("--highest",action="store_true",help="Measure with maximum scalability and native resolution")
 parser.add_argument("--width",type=int,default=1600)
@@ -108,6 +109,18 @@ if not all(map(complete,maps)) or not gear_ready():
         *([] if args.render_import else ["-NullRHI"]))
 if not all(map(complete,maps)) or not gear_ready():
     sys.exit("Map import incomplete. See Saved/Logs/DeadAir.log; do not cook a partial import.")
+# Older imports can contain every graph but still point at the glTF defaults.
+def check_cast():
+    script=project/"Tools/cast_bindings.py"
+    run(editor,uproject,"-ExecutePythonScript="+str(script),"-notraceserver","-nowrite","-unattended",
+        "-nosplash","-stdout","-FullStdOutLogOutput","-NoLiveCoding","-NullRHI")
+    if not cast_bindings.ready(project):
+        sys.exit("Creature materials incomplete. See Saved/Logs/DeadAir.log.")
+if not cast_bindings.ready(project):
+    check_cast()
+if args.check or args.package:
+    # Re-open from disk in a fresh editor before a release or map regression.
+    check_cast()
 if args.check:
     desk=project/"Saved/Logs/Desk-check.log"
     desk.unlink(missing_ok=True)
@@ -158,7 +171,7 @@ if args.check or args.transfer:
     print("Left master retained through the archive and recording booth.")
 if args.stills or args.encounters or args.looks or args.only:
     shots=[("L000","Title"),("L000","LocalRoom"),("L000","Partner"),("L000","PartnerLow"),("L000","Backpack"),("L000","HeldClock"),("L000","HeldSignal"),("L000","HeldWater"),("L000","HeldApple"),("L000","TitleResume"),("L000","Recordings"),("L000","PictureMenu"),
-           ("L000","KeyMenu"),("L000","KeyListening"),("L000","DeskTape"),("L000","PauseDesk"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver"),("L094","Green"),("L094","Pianola"),("L094","Belfry"),("L094","Dusk"),("L094","Fair"),("L094","Throne"),
+           ("L000","KeyMenu"),("L000","KeyListening"),("L000","DeskTape"),("L000","PauseDesk"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Navigator"),("L069","LeftSeat"),("L069","BackSeat"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver"),("L094","Green"),("L094","Pianola"),("L094","Belfry"),("L094","Dusk"),("L094","Fair"),("L094","Throne"),
            ("L074","Stalls"),("L074","Aisle"),("L074","Bow"),("L074","Flies"),("L074","Understage"),("L074","Landing"),("L005","Foyer"),("L005","Guest"),("L005","Suite"),("L005","Beverly"),("L005","Lift"),("L005","Linen"),("L005","Furnace"),("L005","Stairwell"),
            ("L054","Descent"),("L054","Seaward"),("L054","Hoist"),("L054","Trestle"),("L054","Bilge"),("L054","Infirmary"),
            ("L109","Admit"),("L109","Infusion"),("L109","NightShift"),("L109","Lightbox"),("L109","Dispensary"),

@@ -1,6 +1,6 @@
 """Dark water over a surveyed reef. Two-sided return through the wave normals."""
 import unreal as u
-from surfaces import L,P,graph,output,save,grade_source
+from surfaces import bind_skin,L,P,graph,output,save,grade_source
 from strand_light import SC,SN,SM,HDR,call,image,sample,channel,sea,survey_meshes
 
 def squall_ray(n,rotated,x,y):
@@ -155,7 +155,6 @@ def eel(mesh):
     output(call(n,-1047,-428,3,"return min(C*float3(.94,1.08,1.04)+.009,.76);",C=(color,"RGB")),P.MP_BASE_COLOR)
     output(call(n,-969,118,1,"return lerp(.57,.26,smoothstep(.014,.38,C));",C=(color,"G")),P.MP_ROUGHNESS)
     output(n("Constant",-591,349,r=.34),P.MP_SPECULAR)
-    slots=mesh.get_editor_property("materials")
+    slots=list(mesh.get_editor_property("materials"))
     slots[0].set_editor_property("material_interface",save(m))
-    mesh.set_editor_property("materials",slots)
-    L.save_loaded_asset(mesh,False)
+    bind_skin(mesh,slots)

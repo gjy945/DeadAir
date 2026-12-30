@@ -1,6 +1,6 @@
 """Level 46. The same dune, waterline and sky from the camp to the frost line."""
 import unreal as u
-from surfaces import E,L,P,FOLDER,graph,wire,output,save,macro,ports,grade_source
+from surfaces import bind_skin,E,L,P,FOLDER,graph,wire,output,save,macro,ports,grade_source
 
 def sandstone(model,key):
     # Keep the UVs for the large sediment bands, but break up the repeated
@@ -174,7 +174,7 @@ return float2(axis*.31+.023*sin(3.*p.z),p.z*.31+.06*sin(axis*.86));""")
     return save(m)
 
 def spirit(mesh):
-    slots=mesh.get_editor_property("materials")
+    slots=list(mesh.get_editor_property("materials"))
     assert len(slots)==4
     name="M_Eroded"
     for slot in slots:
@@ -205,7 +205,6 @@ def spirit(mesh):
         output(ao,P.MP_AMBIENT_OCCLUSION,"R")
         output(n("Constant",-498,322,r=.21),P.MP_SPECULAR)
         slot.set_editor_property("material_interface",save(m))
-        mesh.set_editor_property("materials",slots)
-        L.save_loaded_asset(mesh,False)
+        bind_skin(mesh,slots)
         return
     raise RuntimeError("Unidentified spirit skin slot")

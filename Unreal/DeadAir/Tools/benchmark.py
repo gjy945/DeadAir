@@ -16,6 +16,7 @@ ROUTES = {
     "CartRun": ("L002", "CartSpan", "4790.0"),
     "StepRide": ("L036", "StepSpan", "1240.0"),
     "CoastRun": ("L048", "CoastSpan", "31552.8"),
+    "RoadRun": ("L069", "RoadSpan", "12121.3"),
 }
 
 

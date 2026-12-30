@@ -7,11 +7,36 @@
 #include "PackRoute.h"
 #include "DAWatch.generated.h"
 
+// Road coordinates fit in centimetres at the end of the 6.5 km motorway.
+// A passenger only presents these samples. Collision, driving and the
+// choice of tunnel stay on the listen server.
+USTRUCT()
+struct FDARoadFrame {
+    GENERATED_BODY()
+    UPROPERTY() int32 Cm=0;
+    UPROPERTY() int32 Figure=0;
+    UPROPERTY() int32 Tunnel=-1;
+    UPROPERTY() int16 Offset=0;
+    UPROPERTY() int16 Mouth=0;
+    UPROPERTY() int16 Slip=0;
+    UPROPERTY() int16 Shadow=0;
+    UPROPERTY() uint16 Speed=0;
+    UPROPERTY() uint16 Flags=0;
+    UPROPERTY() uint8 Wheel=127;
+    UPROPERTY() uint8 Glass=0;
+    UPROPERTY() uint8 Wiper=0;
+    UPROPERTY() uint8 Stride=0;
+    UPROPERTY() uint8 Next=0;
+    UPROPERTY() uint8 Check=0;
+    UPROPERTY() uint8 Crash=0;
+};
+
 // These fields cross the network only on the owning controller. The server
 // resolves all interactions against its own scene and sends the resulting state.
 USTRUCT()
 struct FDAWatchFrame {
     GENERATED_BODY()
+    UPROPERTY() FDARoadFrame Road;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;
     UPROPERTY() uint16 Travel=0;

@@ -1,4 +1,5 @@
 #include "DAStation.h"
+#include "Highway.h"
 #include "DAPursuer.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -130,7 +131,7 @@ void ADADesk::RoomPress(uint8 Action,int A,int B) {
 
 void ADADesk::ServerKit_Implementation(uint8 Action,uint8 A,uint8 B,FVector_NetQuantizeNormal Direction) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
-    if(GetGameInstance<UDANightShift>()->Moving || !Agent || Agent->Fallen || !Briefed || A>=DABag::Slots || B>=DABag::Slots)return;
+    if(GetGameInstance<UDANightShift>()->Moving || !Agent || Agent->InCar || Agent->Fallen || !Briefed || A>=DABag::Slots || B>=DABag::Slots)return;
     if(Action==0 && Satchel.Select(A))SendBag(1);
     if(Action==1 && Satchel.Move(A,B))SendBag(1);
     if(Action==2 && (Satchel.Hand==A && A<3?Satchel.Select(A):Satchel.Equip(A)))SendBag(1);
@@ -167,11 +168,9 @@ void ADADesk::ServerReach_Implementation(FVector_NetQuantizeNormal Direction,int
 void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
     auto* Host=FloorDesk();
     auto* Agent=Cast<ADAOperator>(GetPawn());
-    if(!Host || !HasAuthority() || GetGameInstance<UDANightShift>()->Moving || !Agent || Agent->Fallen || !Briefed || Direction.ContainsNaN() ||
+    if(!Host || !HasAuthority() || Host->Driving() || GetGameInstance<UDANightShift>()->Moving || !Agent || Agent->Fallen || !Briefed || Direction.ContainsNaN() ||
         !FMath::IsNearlyEqual(Direction.SizeSquared(),1.,.02) || Lean<-1 || Lean>1)return;
     const float Now=GetWorld()->GetTimeSeconds();
-    if(Now-RecentStation<.065f)return;
-    RecentStation=Now;
     // Resolve the key-down ray using authoritative capsule position. The
     // direction was sampled before a possible mouse turn, never at RPC arrival.
     auto EyeAt=Agent->GetActorLocation()+FVector(0,0,Agent->bIsCrouched?47:70);
@@ -186,7 +185,12 @@ void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
     GetWorld()->LineTraceSingleByChannel(Wall,EyeAt,EyeAt+Direction*246.,ECC_Visibility,Query);
     auto* Target=Host->NearbyGear(EyeAt,Direction,Wall);
     if(!Target)Target=Wall.GetActor();
-    if(Target && !Target->IsHidden())Host->CrewUse(this,Target);
+    if(!Target || Target->IsHidden())return;
+    // A nearby second switch is a new intent, even in the same net update.
+    if(Target==RecentUse.Get() && Now-RecentStation<.065f)return;
+    RecentUse=Target;
+    RecentStation=Now;
+    Host->CrewUse(this,Target);
 }
 void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
     if(!Caller || !Target || !Caller->GetPawn())return;
@@ -206,6 +210,14 @@ void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
             if(Slot>=0 && Slot<16)Claimed|=1<<Slot;
         }
         Caller->SendBag(10+I);
+        return;
+    }
+    if(Motorway) {
+        if(Motorway->IsExit(Target))Use(Target);
+        return;
+    }
+    if(InStreet) {
+        if(IsStreetDoor(Target) || StreetDevice(Target)!=DASuburb::Device::None)UseStreet(Target,Caller->GetPawn());
         return;
     }
     const bool Deck=Target->ActorHasTag(TEXT("ShiftPlayer"));

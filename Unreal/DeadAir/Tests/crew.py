@@ -14,13 +14,21 @@ def main():
     args.add_argument("--engine",type=Path,default=os.environ.get("UE_ROOT"))
     args.add_argument("--four",action="store_true",help="join two late guests and check a fifth player cannot enter")
     args.add_argument("--lag",action="store_true",help="simulate 35–55 ms per outgoing link and 1%% packet loss")
+    args.add_argument("--road",action="store_true",help="start the paired probe at the motorway")
+    args.add_argument("--rejoin",action="store_true",help="leave the cabin and rejoin with the same local player")
+    args.add_argument("--alarm",action="store_true",help="leave the street alarm connected")
+    args.add_argument("--convoy",action="store_true",help="four people in the same car, continue to the street")
     opt=args.parse_args()
+    if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
+    if opt.convoy:opt.road=True
+    if opt.rejoin:opt.road=True
+    if opt.road and opt.four:args.error("Use --road or --four separately")
     if not opt.engine:args.error("Set UE_ROOT or pass --engine")
     editor=opt.engine/"Engine/Binaries"/("Win64/UnrealEditor.exe" if os.name=="nt" else "Linux/UnrealEditor")
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    prefix="Crew-"+("Four-" if opt.four else "")+("Lag-" if opt.lag else "")
+    prefix="Crew-"+("Four-" if opt.four else "Convoy-" if opt.convoy else "Rejoin-" if opt.rejoin else "Road-" if opt.road else "")+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
         probe.bind(("127.0.0.1",0))
         port=probe.getsockname()[1]
@@ -34,6 +42,10 @@ def main():
                 "-NullRHI","-unattended","-nosplash","-notraceserver","-NoLiveCoding","-NoAnalytics","-NoSound",
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
+            if opt.road:flags.append("-DACrewRoad")
+            if opt.convoy:flags.append("-DACrewConvoy")
+            if opt.alarm:flags.append("-DACrewAlarm")
+            if opt.rejoin:flags.append("-DACrewRejoin")
             if opt.four:flags.append("-DACrewFour")
             if opt.lag:flags.extend(["-PktLagMin=35","-PktLagMax=55","-PktLoss=1"])
             with log.open("wb") as target:
@@ -64,6 +76,23 @@ def main():
                 for role in ("host","guest"):
                     for setting in ("PktLoss set to 1","PktLagMin set to 35","PktLagMax set to 55"):
                         wait_for(role,setting)
+            if opt.convoy:
+                start("third",endpoint)
+                start("fourth",endpoint)
+                seats,radios=set(),set()
+                for name in ("host","guest","third","fourth"):
+                    wait_for(name,"CrewCheck four exits PASS")
+                    lines=running[name][1].read_text(encoding="utf8",errors="replace").splitlines()
+                    marker=next(line for line in lines if "CrewCheck four exits PASS" in line)
+                    seat,radio=marker.split()[-2:]
+                    seats.add(seat)
+                    radios.add(radio)
+                    print(name,seat,radio)
+                if seats!={"seat=0","seat=1","seat=2","seat=3"} or len(radios)!=1:
+                    raise RuntimeError("Different tunnels or overlapping seats")
+                for name in ("host","guest","third","fourth"):
+                    wait_for(name,"CrewCheck four street PASS")
+                return
             if opt.four:
                 wait_for("guest","CrewCheck first claim PASS")
                 start("third",endpoint,"-DALate")
@@ -79,20 +108,13 @@ def main():
                 return
             for name in ("host","guest"):
                 wait_for(name,"CrewCheck handshake PASS")
-            wait_for("guest","CrewCheck client kit PASS")
-            wait_for("host","CrewCheck replicated movement PASS")
-            wait_for("host","CrewCheck crouch PASS")
-            for name in ("host","guest"):
-                wait_for(name,"CrewCheck shared hall PASS")
-                wait_for(name,"CrewCheck server travel PASS")
-            wait_for("guest","CrewCheck spectate PASS")
-            wait_for("host","CrewCheck recovered loot PASS")
-            for name in ("host","guest"):
-                wait_for(name,"CrewCheck team restore PASS")
-                wait_for(name,"CrewCheck shared bay PASS")
-            for name in ("host","guest"):wait_for(name,"CrewCheck shared park PASS")
-            wait_for("host","CrewCheck partner flash PASS")
-            for name in ("host","guest"):wait_for(name,"CrewCheck shared power PASS")
+            if not opt.road:
+                hall_checks(wait_for)
+            if opt.rejoin:
+                for name in ("host","guest"):wait_for(name,"CrewCheck cabin rejoin PASS")
+            for check in ("passenger switches","service bay","shared road","street arrival",
+                          "shared hinges","street tuning","shared tape","shared suburb"):
+                for name in ("host","guest"):wait_for(name,"CrewCheck "+check+" PASS")
         finally:
             for child,_ in running.values():
                 if child.poll() is None:child.terminate()
@@ -101,4 +123,21 @@ def main():
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait()
+
+def hall_checks(wait_for):
+    wait_for("guest","CrewCheck client kit PASS")
+    wait_for("host","CrewCheck replicated movement PASS")
+    wait_for("host","CrewCheck crouch PASS")
+    for name in ("host","guest"):
+        wait_for(name,"CrewCheck shared hall PASS")
+        wait_for(name,"CrewCheck server travel PASS")
+    wait_for("guest","CrewCheck spectate PASS")
+    wait_for("host","CrewCheck recovered loot PASS")
+    for name in ("host","guest"):
+        wait_for(name,"CrewCheck team restore PASS")
+        wait_for(name,"CrewCheck shared bay PASS")
+    for name in ("host","guest"):wait_for(name,"CrewCheck shared park PASS")
+    wait_for("host","CrewCheck partner flash PASS")
+    for name in ("host","guest"):wait_for(name,"CrewCheck shared power PASS")
+
 if __name__=="__main__":main()

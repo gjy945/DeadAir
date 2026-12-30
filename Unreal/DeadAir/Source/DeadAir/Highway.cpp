@@ -1,4 +1,7 @@
 #include "Highway.h"
+#if WITH_EDITOR
+#include "MotorCheck.h"
+#endif
 #include "DAStation.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -85,19 +88,25 @@ void ADAHighway::BeginDrive(ADADesk* Driver) {
     LightRig();
     if (!Ready()) {UE_LOG(LogTemp,Error,TEXT("Failed to load driving rig"));return;}
     StashedHand=Desk->Satchel.Hand;
-    Desk->Satchel.Hand=DABag::Quick;
+    if(!Desk->InCrew())Desk->Satchel.Hand=DABag::Quick;
     Desk->SyncPack(false);
     Agent->GetCharacterMovement()->DisableMovement();
     Agent->SetActorEnableCollision(false);
     Car.Station=FMath::RandRange(0,2);
-    Desk->Say(TEXT("Level 69    苦难之路    /    ")+Desk->Binding(TEXT("Use")).GetDisplayName().ToString()+TEXT(" 点火"),8);
+    if(Desk->HasAuthority())
+        Desk->Say(TEXT("Level 69    苦难之路    /    ")+Desk->Binding(TEXT("Use")).GetDisplayName().ToString()+TEXT(" 点火"),8);
+    else Desk->Say(TEXT("等驾驶员点火。你可以帮忙照路和刮水。"),8);
 #if WITH_EDITOR
     FString Label;
     if (FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Label)) {
         Car.Station=1;
         Car.Started=true;
         Car.Speed=12.;
-        if (Label==TEXT("Drive")) {Car.D=53;Car.X=-1.4;Car.High=true;}
+        if (Label==TEXT("RoadRun"))DAMotor::RainRun::Setup(Car);
+        if (Label==TEXT("Drive") || Label==TEXT("Navigator") || Label==TEXT("LeftSeat") || Label==TEXT("BackSeat")) {
+            Car.D=53;Car.X=-1.4;Car.High=true;
+            SeatView=Label==TEXT("Navigator")?1:Label==TEXT("LeftSeat")?2:Label==TEXT("BackSeat")?3:0;
+        }
         if (Label==TEXT("Passenger")) {Car.D=1910;Car.X=1.4;Time=.45;}
         if (Label==TEXT("Exit")) {Car.D=6116;Car.X=3.4;Car.High=true;Glance.Yaw=8;}
         if (Label==TEXT("Bore")) {Car.Bore=427;Car.EnterX=4.6;}
@@ -223,7 +232,8 @@ void ADAHighway::UpdatePose() {
     if (!Car.Walking) {
         const FRotator Camera=Turn+Glance+FRotator(-4,0,0);
         Desk->SetControlRotation(Camera);
-        Agent->SetActorLocation(Base+Turn.RotateVector({32,0,54.6}));
+        static const FVector Seats[]={{32,0,54.6},{18,42,53},{18,-42,53},{19,0,52}};
+        Agent->SetActorLocation(Base+Turn.RotateVector(Seats[SeatView]));
         Agent->Eye->SetWorldRotation(Camera);
     }
     Witness->SetVisibility(Car.Visible);
@@ -233,9 +243,14 @@ void ADAHighway::UpdatePose() {
         const FVector At=Metres(P,0);
         const double Relative=Car.EnemyD-Car.D;
         const double HeadTurn=FMath::RadiansToDegrees(std::atan2(Car.EnemyX-Car.X,FMath::Max(1.,FMath::Abs(Relative))));
-        const double Facing=Car.FromRear?-90-HeadTurn:90+HeadTurn;
+        // Under dipped beams the witness plants a foot and turns toward
+        // the verge. Its gait follows displacement, even on the clients.
+        const double Sidestep=Car.Charging?0.:Car.AvoidSide*FMath::SmoothStep(0.,1.,(23.-Relative)/7.);
+        const double Facing=Car.FromRear?-90-HeadTurn:90+HeadTurn*(1.-FMath::Abs(Sidestep))-64.*Sidestep;
+        const double Phase=std::fmod(Car.Stride,.997);
+        const double Pose=Car.Charging?4.2+Phase:Car.AvoidSide?3.1+Phase:std::fmod(Time,2.995);
         Witness->SetWorldLocationAndRotation(At,FRotator(0,Degrees(P)+Facing,0));
-        Witness->SetPosition(Car.Charging?4.2+std::fmod(Car.Stride,.997):std::fmod(Time,2.995),false);
+        Witness->SetPosition(Pose,false);
         Bounce[2]->SetWorldLocation(At+FVector(-65,27,176));
         Bounce[2]->SetIntensity(8);
     }
@@ -252,14 +267,11 @@ void ADAHighway::Leave() {
     TailDoors[Car.Station]->SetActorEnableCollision(true);
     Coach->SetActorEnableCollision(true);
     if (auto* Body=Coach->FindComponentByClass<UStaticMeshComponent>()) Body->SetCollisionProfileName(TEXT("BlockAllDynamic"));
-    const auto P=Car.Place();
-    const FRotator Yaw(0,Degrees(P),0);
-    const auto Seat=Metres(P,95)+Yaw.RotateVector({0,-224,0});
-    Agent->SetActorLocationAndRotation(Seat,Yaw,false,nullptr,ETeleportType::TeleportPhysics);
-    Desk->SetControlRotation(Yaw);
-    Agent->SetActorEnableCollision(true);
-    Agent->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-    Desk->Satchel.Hand=StashedHand;
+    if(Desk->InCrew())Desk->SettleRoad();
+    else {
+        Board(Desk);
+        Desk->Satchel.Hand=StashedHand;
+    }
     Desk->SyncPack();
     Sound(TEXT("Crank"),.56f);
     Desk->Say(TEXT("从前面那盏黄灯下，传来了电话声。"));
@@ -273,9 +285,17 @@ bool ADAHighway::IsExit(AActor* Target) const {
 
 void ADAHighway::Input(FKey Key) {
     if (Car.Dead) return;
+    if(!Desk->HasAuthority()) {
+        if(!Car.Started)return;
+        if(Car.Stopped) {
+            if(Key==Desk->Binding(TEXT("Use")))Desk->ServerCabin(3);
+        } else if(Key==Desk->Binding(TEXT("Use")) || Key==Desk->Binding(TEXT("Switch")))Desk->ServerCabin(Car.High?0:1);
+        else if(Key==Desk->Binding(TEXT("Wipe")))Desk->ServerCabin(2);
+        return;
+    }
     if (Key==Desk->Binding(TEXT("Use")) || (Car.Started && !Car.Stopped && Key==Desk->Binding(TEXT("Switch"))))
-        Event(Car.Use());
-    else if (Key==Desk->Binding(TEXT("Wipe"))) Event(Car.Wipe());
+        Change(Car.Use());
+    else if (Key==Desk->Binding(TEXT("Wipe"))) Change(Car.Wipe());
 }
 
 void ADAHighway::Look(double Yaw,double Pitch) {
@@ -291,6 +311,10 @@ void ADAHighway::Event(DAMotor::Event Action) {
     case E::Ignition:
         Sound(TEXT("Crank"),.75f);
         Motor=UGameplayStatics::SpawnSound2D(this,Clips.FindRef(TEXT("Drive")),.27f);
+        if(!Desk->HasAuthority()) {
+            Desk->Say(Key(TEXT("Use"))+TEXT(" 切远近光    ")+Key(TEXT("Wipe"))+TEXT(" 刮水    帮驾驶员留意隧道编号。"),6);
+            break;
+        }
         Desk->Say(Key(TEXT("Forward"))+TEXT(" 加速    ")+Key(TEXT("Back"))+TEXT(" 刹车    ")+
             Key(TEXT("Left"))+TEXT(" / ")+Key(TEXT("Right"))+TEXT(" 转向    ")+Key(TEXT("Use"))+TEXT(" 切远近光"),5.f);break;
     case E::High: case E::Low:
@@ -356,7 +380,11 @@ void ADAHighway::TickDrive(float Dt) {
     const double Previous=Car.D;
     const auto Step=Car.Tick(Dt,Keys);
     UpdatePose();
-    Event(Step);
+    Change(Step);
+    Roadside(Previous);
+}
+
+void ADAHighway::Roadside(double Previous) {
     if (!RadioOn && Car.D>=5750 && !Car.Dead) {
         RadioOn=true;
         Desk->Say(FString::Printf(TEXT("AM %d。找同号的隧道，提前靠到路边。"),Car.Radio()),6.5f);
@@ -369,6 +397,24 @@ void ADAHighway::TickDrive(float Dt) {
 }
 
 #if WITH_EDITOR
+void ADAHighway::SampleRain(int32 Index,int32 Samples) {
+    DAMotor::RainRun::Sample(Car,Index,Samples,[this](DAMotor::Event Action){Event(Action);});
+    Time=(Index+1)*10./Samples;
+    UpdatePose();
+    if(Car.Wet>.5 && !Car.Charging && Car.Sweep==0)RainSeen|=1;
+    if(Car.Wet>0 && Car.Sweep>0 && Car.Charging && Witness->IsVisible())RainSeen|=2;
+    if(!Car.High && !Car.Charging && Car.Visible && Car.Sweep==0 && Car.Wet==0)RainSeen|=4;
+}
+void ADAHighway::QueueRain(int32 Samples,bool Done) {
+    if(!Done && Samples>0){Desk->RideSampleStep=10.f/Samples;return;}
+    const auto Travel=(Car.D-DAMotor::RainRun::Start)*100.;
+    const auto Camera=Desk->PlayerCameraManager->GetCameraLocation();
+    const bool Pass=Desk->RideSamples==Samples && Samples>=32 && RainSeen==7 && !Car.Dead &&
+        Car.EnemyD-Car.D>8. && Car.EnemyD-Car.D<9. && Car.Next==10 &&
+        FMath::Abs(Travel-12121.34)<.05 && FVector::Dist(Camera,Agent->Eye->GetComponentLocation())<1.;
+    UE_LOG(LogTemp,Display,TEXT("RoadRun steps=%d travel=%.1f %s"),Desk->RideSamples,Travel,Pass?TEXT("PASS"):TEXT("FAIL"));
+    UE_LOG(LogTemp,Display,TEXT("RoadRun effects=%d gap=%.2f"),int(RainSeen),Car.EnemyD-Car.D);
+}
 bool ADAHighway::Exercise() {
     using namespace DAMotor;
     if (!Ready() || Car.Started || !Desk->Driving() || Agent->GetActorEnableCollision()) return false;
@@ -382,14 +428,7 @@ bool ADAHighway::Exercise() {
     bool InBore=false,WasStopped=false;
     int Frames=0;
     for (;Frames<24000 && !Car.Stopped && !Car.Dead;++Frames) {
-        double Aim=0;
-        bool Brake=false;
-        if (Car.Next<DAMotor::Count) {
-            const auto& Ob=Beats[Car.Next];
-            Aim=Ob.Type==Risk::Debris?4.*Ob.Lane:Ob.Lane==0?-4.:0.;
-            Brake=Ob.Type==Risk::Flood && Car.Remaining()<28 && Car.Speed>9.7;
-        } else if (Gates[Car.Station].At-Car.D<120) Aim=Gates[Car.Station].Side*4.6;
-        const auto Action=Car.Tick(1./30.,{false,Brake,std::clamp((Aim-Car.X)*.84,-1.,1.)});
+        const auto Action=DAMotor::TestDriver(Car);
         if (Action!=DAMotor::Event::None || Frames%15==0) UpdatePose();
         if (Action==DAMotor::Event::Enter) InBore=true;
         if (Action==DAMotor::Event::EngineOut) WasStopped=true;

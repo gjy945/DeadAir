@@ -192,6 +192,7 @@ void ADAOperator::Look(float Axis) {
 }
 void ADAOperator::Tick(float Dt) {
     Super::Tick(Dt);
+    if(InCar)return;
     if(Suit)ShowCrew(Dt);
     if(GetNetMode()!=NM_Standalone && (!IsLocallyControlled() || Fallen))return;
     ADADesk* P=Cast<ADADesk>(Controller);
@@ -426,7 +427,7 @@ void ADADesk::BeginPlay() {
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
-    const bool OnRoad=Map==TEXT("L069");
+    OnRoad=Map==TEXT("L069");
     if (!InCrew() && Session && Satchel.Find(DABag::Lamp)>=0) {
         if (auto* Agent=Cast<ADAOperator>(GetPawn()))
             Agent->Switched=UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit"));
@@ -465,8 +466,10 @@ void ADADesk::BeginPlay() {
         FString Still;
         Portrait=FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Still);
 #endif
-        Motorway=GetWorld()->SpawnActor<ADAHighway>();
-        Motorway->BeginDrive(this);
+        if(GetPawn()) {
+            Motorway=GetWorld()->SpawnActor<ADAHighway>();
+            Motorway->BeginDrive(this);
+        }
         return;
     }
     if (InPark) {
@@ -747,11 +750,7 @@ void ADADesk::PlayerTick(float Dt) {
     if (Caught()) {
         if (GetWorld()->GetTimeSeconds()>=RetryAt) {
             if (Motorway) {
-                Motorway->Car.Restore(Motorway->Car.Check);
-                RetryAt=0;
-                Motorway->UpdatePose();
-                PlayerCameraManager->StartCameraFade(1.f,0.f,.43f,FLinearColor::Black,true,false);
-                Say(TEXT("返回上一个停车带。按 ")+KeyCaption(Binding(TEXT("Use")))+TEXT(" 点火。"),8);
+                Motorway->Restore();
             } else if (InFarm) TravelTo(TEXT("/Game/Generated/L010"));
             else if (InArchive) ResetArchive();
             else if (InBath) ResetBath();
@@ -779,7 +778,9 @@ void ADADesk::PlayerTick(float Dt) {
 #if WITH_EDITOR
     if (Portrait) {
         if (RideSampleStep>0.f) {
-            if (InStrand) {
+            if (Motorway) {
+                Motorway->SampleRain(RideSamples,FFilmMeasure::Count());
+            } else if (InStrand) {
                 SailSample(FFilmMeasure::Count());
             } else if (InAirport) {
                 TickAirport(RideSampleStep);
@@ -887,6 +888,7 @@ void ADADesk::Footstep(bool Running,bool Landing) {
         auto* Lead=FloorDesk();
         if(HasAuthority() && Lead && Agent && !Agent->Fallen && !Agent->bIsCrouched && Lead->Hunter) {
             const auto Here=Agent->GetActorLocation();
+            if(Lead->InStreet && Lead->StreetSplash(Here,Running || Landing))return;
             if(!Lead->InAmber(Here))Lead->Hunter->Hear(Here-FVector(0,0,90),
                 Landing?1340.f:Running?(Lead->InBay?1320.f:1830.f):(Lead->InBay?245.f:365.f));
         }
@@ -1160,6 +1162,7 @@ void ADADesk::Press(FKey Key) {
         }
         if (Caught()) return;
         if (Driving()) {Motorway->Input(Key);return;}
+        if (OnRoad && !Motorway)return;
         if (Key==Binding(TEXT("Pack"))) {
             PackFrom=-1;DraggingPack=false;
             PackFocus=Satchel.Hand<DABag::Quick?Satchel.Hand:0;
@@ -1240,7 +1243,9 @@ void ADAScope::DrawHUD() {
                 const FVector Camera=P->PlayerCameraManager->GetCameraLocation();
                 const bool Cart=Still==TEXT("CartRun");
                 const bool Stair=Still==TEXT("StepRide");
-                const bool Done=FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY,Cart||Stair?Camera.X:Camera.Y);
+                const bool Road=Still==TEXT("RoadRun");
+                const bool Done=FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY,Cart||Stair||Road?Camera.X:Camera.Y);
+                if (Road && P->Motorway) P->Motorway->QueueRain(FFilmMeasure::Count(),Done);
                 if (Still==TEXT("CoastRun")) P->QueueCoastSample(FFilmMeasure::Count(),Done);
                 if (Stair) P->QueueStepSample(FFilmMeasure::Count(),Done);
                 if (Cart) P->QueueCartSample(FFilmMeasure::Count(),Done);

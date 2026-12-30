@@ -5,6 +5,7 @@
 #include "MotorRoute.h"
 #include "Highway.generated.h"
 
+struct FDARoadFrame;
 class ADADesk;
 class ADAOperator;
 class UAudioComponent;
@@ -25,6 +26,12 @@ public:
     ADAHighway();
     void BeginDrive(ADADesk* Driver);
     void Input(FKey Key);
+    void SaveRide(FDARoadFrame& Sample,uint8 Place)const;
+    void Follow(const FDARoadFrame& Sample,float Dt);
+    void Board(ADADesk* Rider);
+    void Restore();
+    void Roadside(double Previous);
+    void Change(DAMotor::Event Action);
     void TickDrive(float Dt);
     void Look(double Yaw,double Pitch);
     void UpdatePose();
@@ -35,6 +42,9 @@ public:
     TWeakObjectPtr<AActor> Phones[3],TailDoors[3];
 #if WITH_EDITOR
     bool Exercise();
+    void SampleRain(int32 Index,int32 Samples);
+    void QueueRain(int32 Samples,bool Done);
+    uint8 RainSeen=0;
 #endif
 private:
     UPROPERTY() TObjectPtr<ADADesk> Desk;
@@ -51,6 +61,10 @@ private:
     FRotator Glance=FRotator::ZeroRotator;
     double Time=0;
     int LastSpeed=-1,LastCode=-1;
+    double Age=0;
+    int32 PriorCm=-1,PriorTunnel=-1;
+    uint8 Crash=0,SeatView=0;
+    bool FirstFrame=true;
     uint8 StashedHand=3;
     bool LowWarning=false,RadioOn=false;
     void LightRig();

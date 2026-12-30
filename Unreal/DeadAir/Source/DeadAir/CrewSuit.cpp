@@ -1,5 +1,7 @@
 #include "DAStation.h"
+#include "Highway.h"
 #include "Camera/CameraComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PoseableMeshComponent.h"
@@ -34,6 +36,35 @@ void ADAOperator::BeginPlay() {
     SetNetUpdateFrequency(50);
     bAlwaysRelevant=true;
     StandIn();
+    if(UGameplayStatics::GetCurrentLevelName(this)==TEXT("L069")) {
+        auto* Lead=Cast<ADADesk>(GetWorld()->GetFirstPlayerController());
+        if(!Lead || !Lead->Motorway || !Lead->Motorway->Car.Walking)Ride(true);
+    }
+}
+void ADAOperator::Ride(bool Seated) {
+    if(InCar==Seated)return;
+    InCar=Seated;
+    auto* Move=GetCharacterMovement();
+    Move->StopMovementImmediately();
+    if(Seated) Move->DisableMovement();
+    Move->SetComponentTickEnabled(!Seated);
+    if(HasAuthority())SetReplicateMovement(!Seated);
+    SetActorEnableCollision(!Seated);
+    if(Suit) {
+        Suit->SetVisibility(!Seated);
+        Suit->SetCastShadow(!Seated);
+    }
+    if(Seated) {
+        Tool->SetVisibility(false);
+        Hand->SetVisibility(false);
+        Lamp->SetVisibility(false);
+        Prop->SetVisibility(false);
+        Beam->SetVisibility(false);Penumbra->SetVisibility(false);GlassSpill->SetVisibility(false);
+    } else {
+        Move->SetMovementMode(MOVE_Walking);
+        Joints.Last=LastStep=GetActorLocation();
+        StepDistance=0;
+    }
 }
 void ADAOperator::StandIn() {
     if(Suit)return;

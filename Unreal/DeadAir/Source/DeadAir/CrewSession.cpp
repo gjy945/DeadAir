@@ -1,4 +1,5 @@
 #include "DAStation.h"
+#include "Highway.h"
 #include "DAPursuer.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -70,7 +71,15 @@ void ADADesk::ServerPresent_Implementation() {
     GearAudio=Lead->GearAudio;
     Bell=Lead->Bell;
     Hunter=Lead->Hunter;
-    InBay=Lead->InBay;InPark=Lead->InPark;InPower=Lead->InPower;
+    InBay=Lead->InBay;InPark=Lead->InPark;InPower=Lead->InPower;InStreet=Lead->InStreet;OnRoad=Lead->OnRoad;
+    if(Lead->Motorway) {
+        uint8 Occupied=1;
+        CrewList(GetWorld(),[&](ADADesk* Peer){
+            if(Peer!=this && Peer->Briefed)Occupied|=1<<Peer->RoadSeat;
+        });
+        for(uint8 I=1;I<4;++I)if(!(Occupied&(1<<I))){RoadSeat=I;break;}
+        Lead->Motorway->Board(this);
+    }
     SendBag();
     Lead->Publish(this);
     Lead->Announce(TEXT("队友已接入。"),2);
@@ -86,6 +95,7 @@ void ADADesk::Announce(const FString& Text,float Duration) {
 }
 void ADADesk::ClientPulse_Implementation(uint8 Source,uint8 Action) {
     if(HasAuthority())return;
+    if(Motorway){Motorway->Event(DAMotor::Event(Action));return;}
     if(InPark) {
         if(DAPark::Event(Action)!=DAPark::Event::Complete)ParkEvent(DAPark::Event(Action));
         return;
@@ -125,6 +135,8 @@ void ADADesk::Publish(ADADesk* Reader) {
         Frame.Threat=Hunter->GetActorLocation();
         Frame.Facing=FRotator::CompressAxisToByte(Hunter->GetActorRotation().Yaw);
     }
+    if(Motorway){Motorway->SaveRide(Frame.Road,Reader->RoadSeat);return;}
+    if(InStreet){SaveStreet(Frame);return;}
     if(InPark){SavePark(Frame);return;}
     if(InPower) {
         Frame.Panel=uint16(Power.Source) | Power.Matched<<2 | Power.Bleeding<<3 | Power.Connected<<4 | Power.Finished<<5;
@@ -163,8 +175,8 @@ void ADADesk::UpdateGuest(float Dt) {
         }
         return;
     }
-    if(!Hunter && !InPark)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if(Hunter)Hunter->Mirror(GetPawn(),InBay,InPower,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),Shared.Flags&2,Dt);
+    if(!Hunter && !InPark && !OnRoad)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if(Hunter)Hunter->Mirror(GetPawn(),InBay,InPower || InStreet,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),Shared.Flags&2,Dt);
     if(Claimed!=Shared.Removed) {
         Claimed=Shared.Removed;
         for(int I=0;I<FixedKit.Num();++I)if(Claimed&(1<<I))
@@ -177,7 +189,9 @@ void ADADesk::UpdateGuest(float Dt) {
     const int Bits=Shared.Panel;
     const float Opened=Shared.Door/255.f;
     if(Progress<Opened-.12f || !HasFrame)Progress=FMath::Min(Opened,.999f);
-    if(InPark)ReceivePark(Dt);
+    if(Motorway)Motorway->Follow(Shared.Road,Dt);
+    else if(InStreet)ReceiveStreet(Dt);
+    else if(InPark)ReceivePark(Dt);
     else if(InPower) {
         const float PriorLift=Power.Lift,PriorValve=Power.Valve;
         Power.Source=DAPower::Feed(Bits&3);
@@ -215,7 +229,12 @@ void ADADesk::UpdateGuest(float Dt) {
 void ADADesk::UpdateHost(float Dt) {
     if(GetGameInstance<UDANightShift>()->Moving)return;
     if(!AtTrialEnd) {
-        if(InPark)TickPark(Dt);
+        if(Motorway) {
+            if(Caught()) {
+                if(GetWorld()->GetTimeSeconds()>=RetryAt)Motorway->Restore();
+            } else Motorway->TickDrive(Dt);
+        } else if(InStreet)TickStreet(Dt);
+        else if(InPark)TickPark(Dt);
         else if(InPower)ShiftPower(Dt);
         else if(InBay)TickBay(Dt);
         else ApplyPanel(Dt);
@@ -242,6 +261,10 @@ void ADADesk::UpdateHost(float Dt) {
 void ADADesk::CrewTick(float Dt) {
     if(!Feedback.IsEmpty() && GetWorld()->GetTimeSeconds()>=Until)Feedback.Reset();
     if(!GetPawn())return;
+    if(OnRoad && !Motorway) {
+        Motorway=GetWorld()->SpawnActor<ADAHighway>();
+        Motorway->BeginDrive(this);
+    }
     TickGear(Dt);
     if(HasAuthority())UpdateHost(Dt);
     else UpdateGuest(Dt);
@@ -249,7 +272,7 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("公路已经通电。联机试玩到此结束。");
+        Feedback=TEXT("去麦田的路通了。联机试玩到此结束。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -271,14 +294,14 @@ void ADADesk::HuntCrew(float Dt) {
         const auto Eyes=Reader==this?Who->Eye->GetComponentLocation():Here+FVector(0,0,Who->bIsCrouched?47:70);
         const bool JustLit=GetWorld()->GetTimeSeconds()-Reader->FlashTime<.18;
         const bool Lit=bool(Who->Wear&8);
-        FPrey Query{Feet,Eyes,InAmber(Here),InBay && Bay.Dark(),JustLit?Reader->LampDirection:Who->GetBaseAimRotation().Vector(),Lit};
-        if(InPower) {
+        FPrey Query{Feet,Eyes,InAmber(Here),InStreet?StreetDark(Here):InBay && Bay.Dark(),JustLit?Reader->LampDirection:Who->GetBaseAimRotation().Vector(),Lit};
+        if(InPower || InStreet) {
             const bool Facing=Hunter->CanFlash(Query);
             GroupEyes|=Facing;
             Flash|=Facing && Lit && !Reader->LastFlash && JustLit;
             Reader->LastFlash=Lit;
-            // Count rising edges per torch, never per change of prey.
-            Query.Lamp=false;
+            // Keep the real light in the visibility calculation. Only the
+            // per-operator edges can dazzle a hound when targets change.
         }
         // Never choose a hidden nearer player over a visible one. Keep
         // tracking the last sighting when the entire team breaks sight.
@@ -341,7 +364,7 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L069"))) {
+    if(Level.EndsWith(TEXT("L010"))) {
         AtTrialEnd=true;return;
     }
     if(!Retry) {
