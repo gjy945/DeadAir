@@ -44,7 +44,8 @@ DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks
 # Keep the motorway, the warehouse slab and the deep-sea brickwork on
 # their own finishes. Only instances authored for the interchange change.
 FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py",
-              "crossing_finish.py","erg_surfaces.py","strand_light.py")
+              "crossing_finish.py","erg_surfaces.py","strand_light.py",
+              "alpine_finish.py","alpine_surfaces.py","aerie_light.py")
 TRANSIT={
     "TransitRed":"Rail/metal_plate_02",
     "TransitBody":"Oxide/flaking", "TransitHandle":"Rail/metal_plate_02",
@@ -89,6 +90,9 @@ TERMINAL={
     "TerminalPlaster":("Limewash/chalkwall","3970_380"),
 }
 CROSSING=("PaneOpacity","PaneNormalDX","SaltationOpacity","SaltationNormalDX")
+ALPINE=("PowderDisplacement","PowderNormalDX","TracksColor","TracksNormalDX","TracksRoughness")
+ALPINE_MASTERS=("M_NorthFace","M_Ice","M_SpanOak","M_SilverRail","M_WindSlab","M_HoistRungs")
+VINES={"Ivy":"ivy","DrapeVine":"vine_curtain","RunnerVine":"vine_long","Tassel":"vine_short","Garland":"vine_swag"}
 CROSSING_MASTERS=("M_ConcourseGlass","M_MovingTread","M_AttentionTread")
 PROPS={
     "StairPan":("Airport","escalator","M_BrushedStep"),
@@ -138,6 +142,24 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for key in ALPINE:
+        yield "Imported/Surfaces/Alpine/"+key
+    for name in ALPINE_MASTERS:
+        yield "Imported/Surfaces/"+name
+    for key,atlas in VINES.items():
+        yield "Imported/Surfaces/M_Bower_"+key
+        yield f"Imported/Aerie/{key}/{key}/StaticMeshes/{key}"
+        for suffix in ("color","normal"):
+            yield f"Imported/Aerie/{key}/{key}/Textures/{atlas}_{suffix}"
+    for folder,key,mat in (("Summit","WindSlab","snowbank_lod0"),("Aerie","SkyLadder","ladder_wood_0")):
+        root=f"Imported/{folder}/{key}/{key}"
+        yield root+"/StaticMeshes/"+key
+        yield root+"/Materials/"+mat
+    for key in ("SilverRail/rail","QuayOak/deck","WakeOak/weathered","MossBeam/lichen","Drift/drift","Snowprint/print","Firn/wind","Basalt/rock"):
+        for suffix in ("","-arm","-n"):
+            yield "Imported/Surfaces/"+key+suffix
+    for channel in ("Color","NormalGL","Roughness"):
+        yield "Imported/Surfaces/Ice/Ice003_2K-JPG_"+channel
     for key,slots in STRATA.items():
         yield formation(key)+"/StaticMeshes/"+key
         for i,name in enumerate(slots):
@@ -202,7 +224,9 @@ def signature(project):
     from hashlib import sha256
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
-    return json.dumps([8,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    sources.update({"Alpine/"+key:sha256((project/"Scans/Alpine"/key).read_bytes()).hexdigest()
+                    for key in ("sources.json",*(stem+".jpg" for stem in ALPINE))})
+    return json.dumps([9,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -282,6 +306,8 @@ def check_or_repair():
     crossing_finish.apply(project,TERMINAL,terminal_instances(),CROSSING,CROSSING_MASTERS,PROPS,fix,load)
     for key,slots in STRATA.items():
         crossing_finish.formation(key,formation(key),slots,fix,load)
+    import alpine_finish
+    alpine_finish.apply(project,ALPINE,ALPINE_MASTERS,VINES,fix,load)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

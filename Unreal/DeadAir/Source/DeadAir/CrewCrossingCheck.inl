@@ -318,8 +318,5 @@ if(InDesert) {
     if(ProbePhase==17 && !Guest && Since()>.55) {
         Place(Other,Ground(16640,-900));Phase(18);
     }
-    if(ProbePhase==(Guest?17:18) && Erg.At==S::End && AtTrialEnd && Screen==Page::End) {
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck snow line PASS"));Phase(19);
-    }
     return;
 }

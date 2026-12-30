@@ -74,6 +74,10 @@ with TemporaryDirectory() as temp:
     photos.mkdir(parents=True)
     for name in cast.crossing_sources():
         (photos/name).touch()
+    snow=root/"Scans/Alpine"
+    snow.mkdir(parents=True)
+    for name in ("sources.json",*(k+".jpg" for k in cast.ALPINE)):
+        (snow/name).touch()
     shader=root/"Content/Python/infirmary_finish.py"
     shader.parent.mkdir(parents=True,exist_ok=True)
     for filename in cast.FINISH_FILES:
@@ -83,11 +87,11 @@ with TemporaryDirectory() as temp:
         model.parent.mkdir(parents=True,exist_ok=True)
         model.touch()
     cast.stamp(root).write_text(cast.signature(root))
-    sample=photos/(cast.CROSSING[0]+".jpg")
-    sample.write_bytes(b"new scan")
-    assert not cast.ready(root)
-    sample.write_bytes(b"")
-    assert cast.ready(root)
+    for sample in (photos/(cast.CROSSING[0]+".jpg"),snow/"TracksColor.jpg",snow/"sources.json"):
+        sample.write_bytes(b"new scan")
+        assert not cast.ready(root)
+        sample.write_bytes(b"")
+        assert cast.ready(root)
 
     for filename in cast.FINISH_FILES:
         current=shader.parent/filename
@@ -231,6 +235,8 @@ with TemporaryDirectory() as temp:
                     cast.sewer_asset("BarrelVault"),"Imported/Surfaces/M_TransitSeat",
                     "Imported/Surfaces/MI_Asphalt_1600_9280","Imported/Surfaces/WetArc/soot-n",
                     "Imported/Surfaces/Crossing/PaneNormalDX","Imported/Surfaces/M_Sandbar",
+                    "Imported/Surfaces/Alpine/PowderNormalDX","Imported/Surfaces/M_NorthFace",
+                    "Imported/Surfaces/M_SpanOak","Imported/Surfaces/M_SilverRail","Imported/Surfaces/M_Bower_Ivy",
                     "Imported/Desert/Flysheet/Flysheet/StaticMeshes/Flysheet"):
             bindings(os_name,key)
         check_package(os_name)

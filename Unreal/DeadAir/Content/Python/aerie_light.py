@@ -1,5 +1,6 @@
 """Leaf cards, wind deformation and an endless daylight sky for the bridges."""
 import unreal as u
+from strand_light import call,image,sample,SM
 from surfaces import E,L,P,graph,wire,output,save,ports,grade_source,motorway_materials
 
 LEAVES={"Ivy":"ivy","DrapeVine":"vine_curtain","RunnerVine":"vine_long",
@@ -18,13 +19,24 @@ def fronds(key):
     if not albedo or not normal:raise ValueError(base)
     pixel=n("TextureSample",-1390,-200,texture=albedo,sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR)
     bump=n("TextureSample",-1392,230,texture=normal,sampler_type=u.MaterialSamplerType.SAMPLERTYPE_NORMAL)
-    tint=wire(pixel,n("Multiply",-740,-330),"A","RGB")
-    wire(n("Constant3Vector",-1070,-518,constant=u.LinearColor(.47,.46,.29,1)),tint,"B")
+    pos=n("WorldPosition",-2110,-1101)
+    uv=call(n,-1780,-1100,2,"return W.xy*float2(.00073,.00059)+W.z*float2(.00028,.00167);",W=pos)
+    growth=sample(n,-1413,-1153,"MossBeam/lichen-arm",uv,SM)
+    # Long drapes are independent pieces of scanned vine. Vary colour by
+    # position within the canopy, without cutting away the signalling leaves.
+    tint=call(n,-765,-455,3,"""float3 p=W.xyz*.01;
+float luma=dot(C,float3(.233,.688,.079));
+float age=smoothstep(.24,.88,.40*Oxide+.37+.18*cos(.28*p.x+.52*p.y)+.12*sin(.427*p.z-.18*p.x));
+float3 newLeaf=lerp(C,luma.xxx,.29)*float3(.43,.421,.349);
+float3 deadLeaf=luma*float3(.641,.483,.227);
+return lerp(newLeaf,deadLeaf,age*age*.82)*(.86+.31*Oxide);""",
+              C=(pixel,"RGB"),Oxide=(growth,"G"),W=pos)
     output(tint,P.MP_BASE_COLOR)
     output(pixel,P.MP_OPACITY_MASK,"A")
-    output(wire(pixel,n("Multiply",-655,-96,const_b=.31),"A","RGB"),P.MP_SUBSURFACE_COLOR)
+    output(wire(tint,n("Multiply",-401,-98,const_b=.52),"A"),P.MP_SUBSURFACE_COLOR)
     output(bump,P.MP_NORMAL,"RGB")
-    output(n("Constant",-391,222,r=.72),P.MP_ROUGHNESS)
+    output(call(n,-501,193,1,"return .365+.328*Dust;",Dust=(growth,"G")),P.MP_ROUGHNESS)
+    output(growth,P.MP_AMBIENT_OCCLUSION,"R")
     output(n("Constant",-395,351,r=.22),P.MP_SPECULAR)
     if key!="Ivy":
         bend=n("Custom",-640,573,inputs=ports("Where","Age"),description="Leaf flutter and slow change of silhouette",
@@ -86,7 +98,7 @@ return normalize(float3(c*r.x+s*r.y,c*r.y-s*r.x,.035+sqrt(r.z*r.z+.001)*.87));""
     output(mix,P.MP_EMISSIVE_COLOR)
     return save(m)
 
-def worn_oak():
+def worn_oak(residue=None):
     """Keep abrasion and paired fasteners in plank space, even on the pivot."""
     m,n=graph("M_SpanOak")
     E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
@@ -118,6 +130,12 @@ return float2(UV.x*1.33+.24*salt,UV.y*1.93+.36*salt);""","2",
     thick=read(green,"-arm",damp,420)
     face=read(oak,"-n",uv,857)
     scar=read(old,"-n",grain,1240)
+    # A wet plank rotates with the bridge. Sample the wood and the residue
+    # in board space. The two readings per plank do not share an orientation.
+    film=custom("""return float2(.693*V.x+.157*V.y,.737*V.y-.173*V.x);""","2",
+        {"V":(uv,"")},-3170,1390,"Thin residue on exposed oak")
+    # The first map build precedes the import of the terminal's condensation scan.
+    drops=image(n,-2650,1680,residue,film,SM) if residue else wear_arm
     layer=custom("""float r=saturate(abs(UV.x)*2.);
 float rim=smoothstep(.55,.94,r+.27*(Lichen.g-.55));
 float t=(1.-UV.y)*14.28;
@@ -126,27 +144,31 @@ float y=(t-k)*.190476;
 float offset=frac(76.15*sin(14.1+k*3.49));
 float nail=length(float2(abs(UV.x*2.72)-1.116-.011*offset,abs(y)-.047));
 float metal=1.-smoothstep(.0055,.0097,nail);
-float soak=.5+.5*sin(.008*Where.x+.0048*Where.y+.0065*Where.z);
+float soak=saturate(.35+.28*sin(.006*Where.x+.0024*Where.y+.0055*Where.z)+.46*Patina);
 float edge=smoothstep(.072,.095,abs(y));
-float brightness=(.78+.32*offset)*(1.-.18*rim-.32*edge);
+float brightness=(.83+.31*offset)*(1.-.21*rim-.43*edge);
 brightness*=.66+.34*smoothstep(.003,.029,nail);
-float age=clamp(.27+.27*soak+.11*offset+.14*rim+.29*(Wear.g-.53),.18,.84);
+float age=clamp(.36+.27*soak+.10*offset+.13*rim+.37*(Wear.g-.53),.23,.88);
 return float4(age,rim*(.11+.57*smoothstep(.41,.83,Lichen.g+soak*.15)),brightness,metal);""","4",
         {"UV":(uv,""),"Where":(n("WorldPosition",-2652,-2119),""),
-         "Wear":(wear_arm,"RGB"),"Lichen":(thick,"RGB")},-1770,-795,"Fasteners, runoff and exposed edges")
-    colour=custom("""float3 fibre=lerp(Base*float3(.74,.58,.48),Wear*float3(.61,.57,.53),Blend.x);
-float3 growth=Moss*float3(.43,.39,.34);
-return lerp(lerp(fibre,growth,Blend.y)*Blend.z,float3(.087,.063,.042),Blend.w);""","3",
-        {"Base":(boards,"RGB"),"Wear":(wear,"RGB"),"Moss":(moss,"RGB"),"Blend":(layer,"")},-910,-1243,"Oak, weathered end grain and moss")
+         "Wear":(wear_arm,"RGB"),"Lichen":(thick,"RGB"),"Patina":(drops,"R")},-1770,-795,"Fasteners, runoff and exposed edges")
+    wet=custom("""float film=smoothstep(.43,.81,.54*Stain+.4*Grain+.23*Blend.x);
+return saturate((.16+.8*film)*(1.-.75*Blend.y)*(1.-Blend.w));""","1",
+        {"Stain":(drops,"R"),"Grain":(wear_arm,"G"),"Blend":(layer,"")},-1310,622,"Condensation in worn grain")
+    colour=custom("""float3 fibre=lerp(Base*float3(.76,.614,.52),Wear*float3(.704,.672,.62),Blend.x);
+float3 growth=Moss*float3(.45,.46,.329);
+float3 wetWood=lerp(fibre,growth,Blend.y)*Blend.z*(1.-.31*Slick);
+return lerp(wetWood,float3(.107,.081,.057),Blend.w);""","3",
+        {"Base":(boards,"RGB"),"Wear":(wear,"RGB"),"Moss":(moss,"RGB"),"Blend":(layer,""),"Slick":(wet,"")},-910,-1243,"Oak, weathered end grain and moss")
     output(colour,P.MP_BASE_COLOR)
     masks=custom("""float3 a=lerp(lerp(NewOak,OldOak,Blend.x),Dirt,Blend.y);
-return float3(a.r,saturate(.255+.48*a.g+.08*Blend.y-.21*Blend.w),.83*Blend.w);""","3",
-        {"NewOak":(grain_arm,"RGB"),"OldOak":(wear_arm,"RGB"),"Dirt":(thick,"RGB"),"Blend":(layer,"")},
+return float3(a.r,clamp(.226+.459*a.g+.138*Blend.y-.21*Blend.w-.328*Slick,.18,.87),.83*Blend.w);""","3",
+        {"NewOak":(grain_arm,"RGB"),"OldOak":(wear_arm,"RGB"),"Dirt":(thick,"RGB"),"Blend":(layer,""),"Slick":(wet,"")},
         -874,-450,"Porous wood, polished nails")
     for i,target in enumerate((P.MP_AMBIENT_OCCLUSION,P.MP_ROUGHNESS,P.MP_METALLIC)):
         output(wire(masks,n("ComponentMask",-394,-410+i*172,r=i==0,g=i==1,b=i==2,a=False)),target)
     norm=custom("""float3 bump=lerp(NewBump,OldBump,Blend.x);
-return normalize(float3(.82*bump.xy,bump.z));""","3",
+return normalize(float3(1.06*bump.xy,bump.z));""","3",
         {"NewBump":(face,"RGB"),"OldBump":(scar,"RGB"),"Blend":(layer,"")},-876,398,"Shallow grain")
     output(norm,P.MP_NORMAL)
     output(n("Constant",-335,346,r=.29),P.MP_SPECULAR)

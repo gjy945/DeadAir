@@ -1,6 +1,7 @@
 """Material graphs for the north face. The weather follows the game clock."""
 import unreal as u
 from surfaces import E,L,P,FOLDER,graph,wire,output,save,ports,grade_source
+from strand_light import call,image,SC,SN,SM
 
 def needles(mesh,key):
     # Preserve the alpha channel of the actual glTF needles at distance.
@@ -78,7 +79,7 @@ def cloudlight(skies):
     output(blends,P.MP_EMISSIVE_COLOR)
     return save(m)
 
-def snow():
+def snow(scans=None):
     m,n=graph("M_NorthFace")
     st=u.MaterialSamplerType
     pos=n("WorldPosition",-3320,1150)
@@ -91,17 +92,21 @@ float facing=dot(Up.xyz, float3(-.63,.31,0.));
 float stone=1.-smoothstep(.55,.85,abs(Up.z)+r*.105+facing*.065);
 float cracks=smoothstep(55.,60.,p.x)*(1.-smoothstep(70.,75.,p.x))*(1.-smoothstep(8.,15.7,p.z));
 float wind=saturate(Deposit.r*.75+r*.35+.1+.2*facing);
-float pack=saturate(Deposit.g*.88+.09+.19*r);
+float pack=saturate(Deposit.g*.83+.035+.081*r);
 return float4(wind,pack,stone,max(Deposit.b*.44,cracks*.83));""")
     wire(pos,packed,"Where")
     wire(normal,packed,"Up")
     wire(n("VertexColor",-3100,849),packed,"Deposit")
     wind,track,rock,blue=[wire(packed,n("ComponentMask",-2090,801+i*150,r=i==0,g=i==1,b=i==2,a=i==3)) for i in range(4)]
-    coords=[n("TextureCoordinate",-3320+480*i,-1670,u_tiling=t,v_tiling=t) for i,t in enumerate((.97,.21,1.62))]
+    coords=[n("TextureCoordinate",-3320+480*i,-1670,u_tiling=t,v_tiling=t) for i,t in enumerate((.78,.16,.53))]
     vertical=n("Custom",-1830,-1610,inputs=ports("Where"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT2,
         code="""float3 p=Where.xyz*.01;
-return float2(.19*p.x+.176*p.y+.065*sin(.52*p.z),p.z*.236+.028*sin(.88*p.y));""")
+return float2(.249*p.x+.043*sin(.52*p.z),p.z*.241+.029*sin(.88*p.y));""")
     coords.append(wire(pos,vertical,"Where"))
+    # A single XY projection smears across the near-vertical walls between
+    # the ice lanes. Switch gradually between the two cliff projections.
+    opposing=call(n,-1760,-1820,2,"return float2(.00273*W.y+.00033*W.z,.00221*W.z);",W=pos)
+    profile=call(n,-1710,-2030,1,"return smoothstep(.27,.87,abs(U.x));",U=normal)
     def blend(a,b,amount,x,y):
         v=n("LinearInterpolate",x,y)
         for src,pin in ((a,"A"),(b,"B")):
@@ -117,7 +122,9 @@ return float2(.19*p.x+.176*p.y+.065*sin(.52*p.z),p.z*.236+.028*sin(.88*p.y));"""
                         sampler_source=u.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS),"UVs"))
         a,b,c,d=items
         snowpack=blend(blend(a,b,wind,-2170,y-141),c,track,-1810,y-129)
-        return blend(snowpack,d,rock,-1406,y)
+        side=wire(opposing,n("TextureSample",-2280,y+174,texture=tex,sampler_type=kind,
+                         sampler_source=u.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS),"UVs")
+        return blend(snowpack,blend(d,side,profile,-1724,y+156),rock,-1406,y)
     color=layer("",st.SAMPLERTYPE_COLOR,-1100)
     bump=layer("-n",st.SAMPLERTYPE_NORMAL,-500)
     arm=layer("-arm",st.SAMPLERTYPE_MASKS,134)
@@ -125,15 +132,52 @@ return float2(.19*p.x+.176*p.y+.065*sin(.52*p.z),p.z*.236+.028*sin(.88*p.y));"""
                n("Constant3Vector",-1170,-1206,constant=u.LinearColor(.19,.44,.56,1)),blue,-862,-1210)
     value=wire(color,n("Multiply",-445,-863),"A")
     wire(tint,value,"B")
-    output(value,P.MP_BASE_COLOR)
     flat=n("Constant3Vector",-1036,-308,constant=u.LinearColor(0,0,1,1))
-    grain=wire(flat,n("LinearInterpolate",-820,-356,const_alpha=.76),"A")
+    grain=wire(flat,n("LinearInterpolate",-820,-356,const_alpha=.63),"A")
     wire(bump,grain,"B")
-    output(wire(grain,n("Normalize",-417,-332)),P.MP_NORMAL)
     rough=wire(arm,n("ComponentMask",-1155,110,r=False,g=True,b=False,a=False))
-    powder=wire(rough,n("LinearInterpolate",-885,115,const_a=.67,const_b=.94),"Alpha")
-    output(blend(powder,n("Constant",-851,318,r=.33),blue,-422,219),P.MP_ROUGHNESS)
+    powder=wire(rough,n("LinearInterpolate",-885,115,const_a=.65,const_b=.91),"Alpha")
+    finish=blend(powder,n("Constant",-851,318,r=.33),blue,-422,219)
     ao=wire(arm,n("ComponentMask",-785,507,r=True,g=False,b=False,a=False))
+    if scans:
+        uv=call(n,-2920,2160,2,"""float2 p=W.xy*.00346;
+return float2(.958*p.x-.286*p.y,.286*p.x+.958*p.y)+float2(.048*sin(.37*p.y),.062*cos(.83*p.x));""",W=pos)
+        softuv=call(n,-2910,2580,2,"return W.xy*.00284+W.z*float2(.0016,-.00112);",W=pos)
+        def read(key,xy,kind,y):
+            tex=image(n,-2390,y,scans[key],xy,kind)
+            tex.set_editor_property("sampler_source",u.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+            return tex
+        tracks=read("TracksColor",uv,SC,1980)
+        pressed=read("TracksNormalDX",uv,SN,2390)
+        rime=read("TracksRoughness",uv,SM,2800)
+        fresh=read("PowderNormalDX",softuv,SN,3210)
+        snowline=read("PowderDisplacement",softuv,SM,3620)
+        # A packed apron around each tent and rope anchor. The search field
+        # stays unmarked so footprints cannot reveal the random buried buckle.
+        mask=call(n,-1260,1910,4,"""float3 p=W.xyz*.01;
+float campsite=min(length((p.xy-float2(4.4,-.3))*float2(.57,.83)),
+                     length((p.xy-float2(127.4,10.))*float2(.64,.81)));
+float shelter=min(campsite,length((p.xy-float2(199.8,14.))*float2(.51,.84)));
+float apron=1.-smoothstep(.71,3.8,shelter+2.5*(H-.52));
+float foot=smoothstep(.15,.94,max(apron,Path*.924)+.41*(.52-H));
+float powder=1.-smoothstep(.35,.84,Stone+.27*(H-.51));
+float crust=smoothstep(.38,.73,H);
+return float4(foot*powder,powder,crust,saturate(.34+1.5*(H-.38)));""",
+                  W=pos,Path=track,Stone=rock,H=(snowline,"R"))
+        value=call(n,180,-802,3,"""float3 bank=C*(.91+.12*Mix.z);
+float3 compact=Trail*float3(1.02,1.006,.98);
+float3 exposed=C*float3(1.09,1.07,1.02)+float3(.024,.033,.041)*Mix.w;
+float3 frost=lerp(exposed,bank,Mix.y);
+return lerp(frost,compact,.78*Mix.x);""",C=value,Trail=(tracks,"RGB"),Mix=mask)
+        grain=call(n,177,-330,3,"""float3 relief=lerp(A,A+B*float3(1.02,1.02,0.),Mix.y);
+return normalize(lerp(relief,D*float3(1.26,1.26,1.),Mix.x*.89));""",
+                   A=grain,B=(fresh,"RGB"),D=(pressed,"RGB"),Mix=mask)
+        finish=call(n,190,124,1,"return clamp(lerp(R,.194+.91*T,Mix.x)+.091*(Mix.z-.48),.23,.945);",
+                    R=finish,T=(rime,"R"),Mix=mask)
+        ao=call(n,199,352,1,"return A*(.83+.17*Mix.w);",A=ao,Mix=mask)
+    output(value,P.MP_BASE_COLOR)
+    output(wire(grain,n("Normalize",607,-332)),P.MP_NORMAL)
+    output(finish,P.MP_ROUGHNESS)
     output(ao,P.MP_AMBIENT_OCCLUSION)
-    output(n("Constant",-451,427,r=.29),P.MP_SPECULAR)
+    output(n("Constant",575,472,r=.29),P.MP_SPECULAR)
     return save(m)

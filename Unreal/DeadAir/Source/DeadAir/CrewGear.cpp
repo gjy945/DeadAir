@@ -132,6 +132,7 @@ void ADADesk::RoomPress(uint8 Action,int A,int B) {
 void ADADesk::ServerKit_Implementation(uint8 Action,uint8 A,uint8 B,FVector_NetQuantizeNormal Direction) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if(GetGameInstance<UDANightShift>()->Moving || !Agent || Agent->InCar || Agent->Fallen || !Briefed || A>=DABag::Slots || B>=DABag::Slots)return;
+    if(Bridging() || Tethered())return;
     if(Action==0 && Satchel.Select(A))SendBag(1);
     if(Action==1 && Satchel.Move(A,B))SendBag(1);
     if(Action==2 && (Satchel.Hand==A && A<3?Satchel.Select(A):Satchel.Equip(A)))SendBag(1);
@@ -156,6 +157,7 @@ void ADADesk::ServerKit_Implementation(uint8 Action,uint8 A,uint8 B,FVector_NetQ
             return;
         }
     }
+    if(Type==DABag::Water && InSummit)Rescue.Hypoxia=FMath::Max(0.,Rescue.Hypoxia-.72);
     if(Type==DABag::Apple)Fed=25;
     if(Type==DABag::Apple || Type==DABag::Water)Agent->Stamina=1;
     Satchel.Spend();
@@ -200,9 +202,9 @@ void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
     if(!Target)Target=Wall.GetActor();
     // A scope or splash can reach past the hand trace. Keep the ray sampled
     // on key-down and resolve it against the server's own scene.
-    if((Host->InAirport || Host->InDesert) && (!Target ||
+    if((Host->InAirport || Host->InDesert || Host->InSummit || Host->InAerie) && (!Target ||
        (!Target->ActorHasTag(TEXT("Torch")) && !Host->Supplies.Contains(Target)) ||
-       Air.Viewing || Erg.Viewing)) {
+       Air.Viewing || Erg.Viewing || Bridging() || Host->Hauler.Get()==this || Host->DishHand.Get()==this)) {
         if(Target && Target==RecentUse.Get() && Now-RecentStation<.065f)return;
         RecentUse=Target;RecentStation=Now;
         Host->JourneyRay(this,Target,EyeAt,Direction);

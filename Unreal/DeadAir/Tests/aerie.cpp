@@ -23,6 +23,20 @@ int main() {
             assert(rig.Haul({32.,4.,3.6})==Event::ReturnLine && rig.HeldLine<0);
         }
     }
+    for(int index=0;index<6;++index) {
+        Journey crew;
+        crew.Order=index;
+        const unsigned a=1u<<crew.Mark(0),b=1u<<crew.Mark(1),c=1u<<crew.Mark(2);
+        assert(crew.Footfall(a|b)==Event::Slip && !crew.Progress);
+        assert(crew.Footfall(0)==Event::Idle);
+        assert(crew.Footfall(a)==Event::Step && crew.Footfall(a)==Event::Idle);
+        assert(crew.Footfall(a|b)==Event::Step && crew.Footfall(b)==Event::Idle);
+        assert(crew.Footfall(b|c)==Event::Released && crew.Freed());
+        assert(crew.Untie()==Event::Turning);
+        crew.AdvanceBridge(.2);
+        for(int i=0;i<4;++i)assert(crew.Landing({60,0,10},true)==Event::Idle);
+        assert(crew.TurnTime==.2 && crew.Time==.2);
+    }
     std::set<int> orders;
     for (int hz:{5,30,60,144})for (int side:{-1,1})for (int index=0;index<6;++index)
     for (int end=0;end<3;++end)for (bool glass:{true,false}) {

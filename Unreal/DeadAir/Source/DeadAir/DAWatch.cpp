@@ -295,6 +295,12 @@ void UDAStride::UpdateFromCompressedFlags(uint8 Flags) {
     if(GetNetMode()==NM_Standalone)return;
     const auto* Agent=Cast<ADAOperator>(CharacterOwner);
     Sprint=(Flags&FSavedMove_Character::FLAG_Custom_0) && Agent && Agent->Dashing();
+    const auto* Reader=Agent?Cast<ADADesk>(Agent->GetController()):nullptr;
+    if(Reader && Reader->InSummit) {
+        if(Reader->ThinAir() && !Reader->Hunted())Sprint=false;
+        MaxWalkSpeedCrouched=Reader->Tethered()?85.f:158.f;
+        if(Reader->Tethered()){MaxWalkSpeed=85.f;return;}
+    }
     MaxWalkSpeed=Sprint?537.f:298.f;
 }
 
@@ -305,9 +311,18 @@ void UDAStride::PhysWalking(float DeltaTime,int32 Iterations) {
     if(!CharacterOwner || !UpdatedComponent || !IsMovingOnGround() ||
        CharacterOwner->GetLocalRole()==ROLE_SimulatedProxy || GetNetMode()==NM_Standalone)return;
     const auto* Reader=Cast<ADADesk>(CharacterOwner->GetController());
-    if(!Reader || (!Reader->InOffice && !Reader->InAirport) || Reader->Fallen())return;
+    if(!Reader || (!Reader->InOffice && !Reader->InAirport && !Reader->InAerie) || Reader->Fallen())return;
     const auto* Lead=Reader->HasAuthority()?Reader->FloorDesk():Reader;
     const auto At=UpdatedComponent->GetComponentLocation();
+    if(Lead && Reader->InAerie) {
+        const double Half=CharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        const double Wind=Lead->Crossing.Wind({At.X*.01,At.Y*.01,(At.Z-Half)*.01},CharacterOwner->bIsCrouched);
+        if(Wind!=0. && !Reader->Bridging()) {
+            FHitResult Hit;
+            SafeMoveUpdatedComponent(FVector(0,Wind*DeltaTime*100.,0),UpdatedComponent->GetComponentQuat(),true,Hit);
+        }
+        return;
+    }
     if(Lead && Reader->InAirport) {
         const double Half=CharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
         const int Steps=FMath::Max(1,FMath::CeilToInt(DeltaTime*32.));

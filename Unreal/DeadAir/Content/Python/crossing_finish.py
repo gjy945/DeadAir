@@ -73,8 +73,10 @@ return float4(lerp(Diffuse*float3(.96,.85,.72),grey*float3(1.29,1.08,.757),.31+.
 }
 
 
-def import_scans(project,keys,repair,load):
-    root=project/"Scans/Crossing"
+def import_scans(project,keys,repair,load,folder="Crossing"):
+    root=project/"Scans"/folder
+    group=s.FOLDER+"/"+folder
+    tag=folder+"SHA256"
     sources=json.loads((root/"sources.json").read_text(encoding="utf8"))
     textures={}
     for name in keys:
@@ -82,26 +84,28 @@ def import_scans(project,keys,repair,load):
         digest=sha256(src.read_bytes()).hexdigest()
         if digest!=sources[src.name]["sha256"]:
             raise RuntimeError("Unverified surface "+name)
-        path=GROUP+"/"+name
-        kind=u.TextureCompressionSettings.TC_NORMALMAP if name.endswith("NormalDX") else u.TextureCompressionSettings.TC_MASKS
-        if repair and (not L.does_asset_exist(path) or L.get_metadata_tag(L.load_asset(path),"CrossingSHA256")!=digest):
+        path=group+"/"+name
+        color=name.endswith("Color")
+        kind=(u.TextureCompressionSettings.TC_DEFAULT if color else u.TextureCompressionSettings.TC_NORMALMAP
+              if name.endswith("NormalDX") else u.TextureCompressionSettings.TC_MASKS)
+        if repair and (not L.does_asset_exist(path) or L.get_metadata_tag(L.load_asset(path),tag)!=digest):
             task=u.AssetImportTask()
-            for key,value in (("filename",str(src)),("destination_path",GROUP),("replace_existing",True),
+            for key,value in (("filename",str(src)),("destination_path",group),("replace_existing",True),
                               ("automated",True),("save",True)):
                 task.set_editor_property(key,value)
             u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
             tex=L.load_asset(path)
             if not tex:raise RuntimeError("Import failed for "+name)
-            tex.set_editor_property("srgb",False)
+            tex.set_editor_property("srgb",color)
             tex.set_editor_property("compression_settings",kind)
             tex.set_editor_property("flip_green_channel",False)
-            L.set_metadata_tag(tex,"CrossingSHA256",digest)
+            L.set_metadata_tag(tex,tag,digest)
             L.save_loaded_asset(tex,False)
-        tex=textures[name]=load("Imported/Surfaces/Crossing/"+name)
-        if (tex.get_editor_property("compression_settings")!=kind or tex.get_editor_property("srgb")
-            or tex.get_editor_property("flip_green_channel") or L.get_metadata_tag(tex,"CrossingSHA256")!=digest):
-            raise RuntimeError("Incorrect linear texture import "+name)
-        u.log("CrossingSource "+name+" PASS")
+        tex=textures[name]=load("Imported/Surfaces/"+folder+"/"+name)
+        if (tex.get_editor_property("compression_settings")!=kind or tex.get_editor_property("srgb")!=color
+            or tex.get_editor_property("flip_green_channel") or L.get_metadata_tag(tex,tag)!=digest):
+            raise RuntimeError("Incorrect texture import "+name)
+        u.log(folder+"Source "+name+" PASS")
     return textures
 
 

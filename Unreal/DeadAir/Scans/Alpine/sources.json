@@ -1,0 +1,47 @@
+{
+  "TracksColor.jpg": {
+    "source": "https://ambientcg.com/a/Snow013",
+    "license": "CC0-1.0",
+    "licensePage": "https://docs.ambientcg.com/license/",
+    "archive": "https://ambientcg.com/get?file=Snow013_2K-JPG.zip",
+    "archiveSHA256": "7719610cde85e63f8bf75e1400e027d02c0ed121b459d48178400798d191502c",
+    "member": "Snow013_2K-JPG_Color.jpg",
+    "sha256": "8249529ee910a58d2fec4331cd8e028b01a6bab6f66709758e939b99f38322f8"
+  },
+  "TracksNormalDX.jpg": {
+    "source": "https://ambientcg.com/a/Snow013",
+    "license": "CC0-1.0",
+    "licensePage": "https://docs.ambientcg.com/license/",
+    "archive": "https://ambientcg.com/get?file=Snow013_2K-JPG.zip",
+    "archiveSHA256": "7719610cde85e63f8bf75e1400e027d02c0ed121b459d48178400798d191502c",
+    "member": "Snow013_2K-JPG_NormalDX.jpg",
+    "sha256": "c4278f2d959a5e0b82ce634ab355988f2eee5495a8424d20858174d370db6866"
+  },
+  "TracksRoughness.jpg": {
+    "source": "https://ambientcg.com/a/Snow013",
+    "license": "CC0-1.0",
+    "licensePage": "https://docs.ambientcg.com/license/",
+    "archive": "https://ambientcg.com/get?file=Snow013_2K-JPG.zip",
+    "archiveSHA256": "7719610cde85e63f8bf75e1400e027d02c0ed121b459d48178400798d191502c",
+    "member": "Snow013_2K-JPG_Roughness.jpg",
+    "sha256": "5850b27011f40c046ce7e2c480a17697c9addce88487923e13dc0f42df231e98"
+  },
+  "PowderNormalDX.jpg": {
+    "source": "https://ambientcg.com/a/Snow014",
+    "license": "CC0-1.0",
+    "licensePage": "https://docs.ambientcg.com/license/",
+    "archive": "https://ambientcg.com/get?file=Snow014_2K-JPG.zip",
+    "archiveSHA256": "363ceceed3287d14e8d7f7c118a6c9f76370cd3e9930e7ff5cb7bef477ef5330",
+    "member": "Snow014_2K-JPG_NormalDX.jpg",
+    "sha256": "311a4b08051bca51783972262b901b5e5c2f31df70f9eaa44b3a7923d6ad9c2c"
+  },
+  "PowderDisplacement.jpg": {
+    "source": "https://ambientcg.com/a/Snow014",
+    "license": "CC0-1.0",
+    "licensePage": "https://docs.ambientcg.com/license/",
+    "archive": "https://ambientcg.com/get?file=Snow014_2K-JPG.zip",
+    "archiveSHA256": "363ceceed3287d14e8d7f7c118a6c9f76370cd3e9930e7ff5cb7bef477ef5330",
+    "member": "Snow014_2K-JPG_Displacement.jpg",
+    "sha256": "1ba460b46c9ff06dc0d72a95188319972b2019e1d6c353964fd5cee737718f97"
+  }
+}

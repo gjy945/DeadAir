@@ -656,6 +656,8 @@ Poly Haven 的实拍天空与地表扫描使用 CC0 授权。地形另行建模�
 
 山坡使用 Poly Haven 的 [Snow 01](https://polyhaven.com/a/snow_01)、[Snow 02](https://polyhaven.com/a/snow_02)、[Snow Field Aerial](https://polyhaven.com/a/snow_field_aerial) 和 [Dark Rock 02](https://polyhaven.com/a/dark_rock_02)，天气使用 [Snow Field Pure Sky](https://polyhaven.com/a/snow_field_puresky) 与 [Kloofendal Overcast Pure Sky](https://polyhaven.com/a/kloofendal_overcast_puresky)，均为 CC0。冰川使用 ambientCG [Ice003](https://ambientcg.com/view?id=Ice003) 原始 2K 底色、法线与粗糙度扫描，遵循 [CC0 1.0](https://docs.ambientcg.com/license/)，见[素材记录](Unreal/DeadAir/Scans/Ice003/source.json)。
 
+Level 93 的营地、绳桥和山路补入 ambientCG 的 [Snow 013](https://ambientcg.com/a/Snow013) 踩痕和 [Snow 014](https://ambientcg.com/a/Snow014) 松雪。两套均为实地摄影测量素材，按 [CC0 1.0](https://docs.ambientcg.com/license/) 使用。[原始文件、通道与校验值](Unreal/DeadAir/Scans/Alpine/sources.json)。Level 63 的桥面另用上文 Surface Imperfections 013 表现受潮痕迹。
+
 雪地录音由 [Ryding](https://freesound.org/people/Ryding/sounds/94337/) 提供，CC0 1.0。冰面录音由 [InspectorJ](https://freesound.org/people/InspectorJ/sounds/416967/) 提供，遵循 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。六段素材取自 [Luanti 的 Minetest Game 声音库](https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md)，导入时混为单声道、截取一次落脚并淡出。[来源及原件摘要](Unreal/DeadAir/Scans/AlpineSteps/sources.json)。关卡音乐沿用项目已登记的 Kevin MacLeod《Ice Demon》授权版本。
 
 ## UE5 · Level 63 宁静

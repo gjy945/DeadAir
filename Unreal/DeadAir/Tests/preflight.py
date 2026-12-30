@@ -184,6 +184,15 @@ for name,item in panel_sources.items():
     assert item["license"]=="CC0-1.0" and item["source"].startswith("https://ambientcg.com/a/")
     assert item["member"].endswith("_2K-JPG_"+("NormalDX" if "Normal" in name else "Opacity")+".jpg")
     assert hashlib.sha256((crossing/name).read_bytes()).hexdigest()==item["sha256"],name
+alpine=project/"Scans/Alpine"
+snow_sources=json.loads((alpine/"sources.json").read_text())
+assert set(snow_sources)=={stem+".jpg" for stem in imported_materials.ALPINE}
+for name,item in snow_sources.items():
+    asset,label=("Snow013","Tracks") if name.startswith("Tracks") else ("Snow014","Powder")
+    assert item["license"]=="CC0-1.0" and item["source"]=="https://ambientcg.com/a/"+asset
+    assert item["member"]==asset+"_2K-JPG_"+name[len(label):]
+    assert hashlib.sha256((alpine/name).read_bytes()).hexdigest()==item["sha256"],name
+print("Snow cover: five ambientCG scans verified.")
 for name,cert in office_sources.items():
     assert cert["license"]=="CC0-1.0"
     if cert.get("library"):

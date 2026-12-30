@@ -113,33 +113,48 @@ struct Rescue {
         default:return E::None;
         }
     }
-    Event Advance(double dt,const Walker& w) {
-        using S=Stage;using E=Event;
-        if (At==S::End || dt<=0.)return E::None;
-        const auto p=w.Feet;
+    // Advance one front, then test every walker against the same swept
+    // interval. Finish the slide only after the last person has been tested.
+    bool Weather(double dt) {
         Time+=dt;
-        Arrest=std::max(0.,Arrest-dt);
         Grace=std::max(0.,Grace-dt);
+        if(At==Stage::Slide)SlideAge+=dt;
         const bool dog=HoundAwake();
-        if (dog)HoundAge=std::min(15.,HoundAge+dt);
+        if(dog)HoundAge=std::min(15.,HoundAge+dt);
+        return dog && !HoundAwake();
+    }
+    bool Settle() {
+        if(At!=Stage::Slide || SlideAge<11.4)return false;
+        At=Stage::CampTwo;
+        return true;
+    }
+    Event Advance(double dt,const Walker& w) {
+        if(At==Stage::End || dt<=0.)return Event::None;
+        const bool frozen=Weather(dt);
+        const auto hit=Assess(dt,w,*this);
+        if(hit!=Event::None)return hit;
+        return Settle()?Event::Clear:frozen?Event::Frozen:Event::None;
+    }
+    Event Assess(double dt,const Walker& w,Rescue& person) {
+        using S=Stage;using E=Event;
+        const auto p=w.Feet;
+        person.Arrest=std::max(0.,person.Arrest-dt);
         const bool on=OnBridge(p);
         // A climber can also slip below a landing or off the cloud pier.
         if ((std::abs(p.X-BridgeX)<Lip+1.6 && w.Height<Deck-5.) ||
             (p.X>221. && w.Height<44.) || w.Height<-8.)return E::Fall;
         if (on && At<S::Crossing)return E::Unclipped;
-        if (on && !w.Braced && (w.Running || w.Airborne) && Gust(Time)>.43 && Arrest<=0.) {
-            Arrest=1.4;return E::Arrested;
+        if (on && !w.Braced && (w.Running || w.Airborne) && Gust(Time)>.43 && person.Arrest<=0.) {
+            person.Arrest=1.4;return E::Arrested;
         }
         if (At==S::Crossing && p.X>BridgeX+Lip && std::abs(p.Y-BridgeY)<2.8 && !w.Airborne) {
             At=S::Release;return E::Across;
         }
         if (At==S::Slide) {
             // Sweep the whole interval. A long frame cannot skip the front.
-            const double before=Front(SlideAge);
-            SlideAge+=dt;
+            const double before=Front(SlideAge-dt);
             if (p.X>76. && p.X<122. && p.Y>-27. && p.Y<20. && p.X>=Front(SlideAge)
                 && p.X<=before+10. && !(Lee(p) && w.Occluded))return E::Buried;
-            if (SlideAge>=11.4) {At=S::CampTwo;return E::Clear;}
         }
         if (InIce(p) && Crushed(p,Time))return E::Squeezed;
         if (At==S::Glacier && p.X>165. && p.X<171. && std::abs(p.Y+8.)<7.8) {
@@ -150,10 +165,9 @@ struct Rescue {
             Disturbed=true;
             if (Occupied)return E::Bark;
         }
-        if (dog && !HoundAwake())return E::Frozen;
-        Hypoxia=std::clamp(Hypoxia+dt*((p.X>134. && w.Running)?(.052+.003*Phase(Time)):-.114),0.,1.);
-        if (Hypoxia>.7 && !ShortBreath) {ShortBreath=true;return E::Breath;}
-        if (Hypoxia<.23 && ShortBreath) {ShortBreath=false;return E::Air;}
+        person.Hypoxia=std::clamp(person.Hypoxia+dt*((p.X>134. && w.Running)?(.052+.003*Phase(Time)):-.114),0.,1.);
+        if (person.Hypoxia>.7 && !person.ShortBreath) {person.ShortBreath=true;return E::Breath;}
+        if (person.Hypoxia<.23 && person.ShortBreath) {person.ShortBreath=false;return E::Air;}
         return E::None;
     }
     void Recover() {

@@ -34,6 +34,10 @@ def itinerary(opt):
                             "aircraft photo","scanner reverse","low crossing","boarding gate","jet bridge")),
         ("desert","L046",("canteens","bearing and water","well rope","signal gust","private scope","ridge group",
                            "raised stone","snow line")),
+        ("summit","L093",("shared beacon","secured rope","belay crossing","moving snow","tent card","ice crossing",
+                           "dish operator","radio reply","cloud pier")),
+        ("aerie","L063",("rope operator","ladder locked","private ascent","lantern sight","three boards",
+                         "bridge brake","shared landing","private bars","listening post","courtyard drop")),
     ]
     first=next((i for i,(name,_,_) in enumerate(route) if getattr(opt,name,False)),0)
     return route[first:]
@@ -89,7 +93,16 @@ def main():
     hills.add_argument("--heatwave",action="store_true",help="lose the host to exposure, continue alone, then restart")
     hills.add_argument("--caravan",action="store_true",help="two late arrivals take over the compass and well rope")
     hills.add_argument("--sandfall",action="store_true",help="repel a sand spirit without spending the partner's water")
+    hills.add_argument("--summit",action="store_true",help="cross the snow line and continue on the cloud piers")
+    hills.add_argument("--aerie",action="store_true",help="start on the windward boardwalk")
+    hills.add_argument("--avalanche",action="store_true",help="shelter one climber, lose the other and retry after a wipe")
+    hills.add_argument("--snowdog",action="store_true",help="test sight, pursuit and two different lights at camp")
+    hills.add_argument("--riggers",action="store_true",help="two late joiners, disconnect the line holder, finish the haul")
+    hills.add_argument("--linecut",action="store_true",help="lose the hoist client without sending a leave request")
     opt=args.parse_args()
+    if opt.linecut:opt.riggers=True
+    if opt.riggers:opt.aerie=True
+    if opt.avalanche or opt.snowdog:opt.summit=True
     if opt.layover:opt.airport=True
     if opt.sandfall or opt.heatwave or opt.caravan:opt.desert=True
     if opt.duet:opt.utility=True
@@ -100,7 +113,7 @@ def main():
     if opt.swipe:opt.ward=True
     if opt.boiler:opt.hotel=True
     if opt.soil:opt.field=True
-    if (opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
+    if (opt.summit or opt.aerie or opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
         args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
     if opt.convoy:opt.road=True
@@ -111,7 +124,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
+    scenario=next((key.title()+"-" for key in ("linecut","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
         "convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -119,6 +132,7 @@ def main():
         port=probe.getsockname()[1]
     with tempfile.TemporaryDirectory(prefix="dead-air-crew-") as home:
         running={}
+        disconnected=set()
         def start(role,*extra):
             log=output/(prefix+role+".log")
             path=Path(home)/role
@@ -128,7 +142,7 @@ def main():
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
-            for flag in ("caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
+            for flag in ("riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
@@ -149,6 +163,7 @@ def main():
             until=time.monotonic()+seconds
             while time.monotonic()<until:
                 for name,(child,log) in running.items():
+                    if name in disconnected:continue
                     data=log.read_text(encoding="utf8",errors="replace")
                     if "CrewCheck failed" in data or "Fatal error:" in data or "Assertion failed:" in data:
                         raise RuntimeError("CrewCheck error in "+str(log))
@@ -171,6 +186,50 @@ def main():
                 for role in ("host","guest"):
                     for setting in ("PktLoss set to 1","PktLagMin set to 35","PktLagMax set to 55"):
                         wait_for(role,setting)
+            if opt.riggers:
+                roles=("host","guest","third","fourth")
+                for role in roles[:2]:wait_for(role,"CrewCheck occupied hoist PASS")
+                for role in roles[2:]:start(role,endpoint,"-DALateRigger")
+                seeds=set()
+                for role in roles:
+                    wait_for(role,"CrewCheck occupied hoist PASS")
+                    if opt.lag:
+                        for option in ("PktLoss set to 1","PktLagMin set to 35","PktLagMax set to 55"):
+                            wait_for(role,option)
+                    log=running[role][1].read_text(encoding="utf8",errors="replace")
+                    state=re.search(r"CrewCheck occupied hoist PASS held=(\d) order=(\d) outlet=(\d) mine=(\d)",log)
+                    if not state or int(state[4])!=int(role=="guest"):raise RuntimeError("Wrong grip on "+role)
+                    seeds.add(state.group(1,2,3))
+                if len(seeds)!=1:raise RuntimeError(f"Different cloud bridges: {seeds}")
+                if opt.linecut:
+                    # Stop only the client we spawned. No in-game leave message
+                    # or modified net driver timeouts are used in this case.
+                    holder,holder_log=running["guest"]
+                    verify_trip(holder_log,itinerary(opt))
+                    if holder.poll() is not None:raise RuntimeError("The holder left before the cut")
+                    lost=time.monotonic()
+                    holder.kill()
+                    holder.wait(timeout=12)
+                    disconnected.add("guest")
+                    print("guest hoist client stopped without leave",flush=True)
+                else:
+                    (Path(home)/"guest/leave-room").touch()
+                    wait_for("guest","CrewCheck returned to menu PASS")
+                for role in ("host","third","fourth"):wait_for(role,"CrewCheck released hoist PASS")
+                if opt.linecut:
+                    elapsed=time.monotonic()-lost
+                    print(f"hoist released on all survivors after {elapsed:.2f}s")
+                    if elapsed>8:raise RuntimeError("Rope remained locked after the holder stopped sending packets")
+                (Path(home)/"host/hoist-ready").touch()
+                for role in ("host","third","fourth"):wait_for(role,"CrewCheck hoist handover PASS")
+                pulled=[]
+                for role in roles:
+                    path=running[role][1]
+                    verify_trip(path,itinerary(opt))
+                    if "CrewCheck new rigger PASS" in path.read_text(encoding="utf8",errors="replace"):pulled.append(role)
+                if len(pulled)!=1 or pulled[0] not in roles[2:]:raise RuntimeError(f"Wrong new rigger: {pulled}")
+                print("hoist",next(iter(seeds)),"pulled by",pulled[0])
+                return
             if opt.caravan:
                 roles=("host","guest","third","fourth")
                 for name in roles[:2]:wait_for(name,"CrewCheck measured camp PASS")
@@ -186,7 +245,7 @@ def main():
                 for name in roles:
                     wait_for(name,"CrewCheck camp relay PASS")
                     path=running[name][1]
-                    verify_trip(path,itinerary(opt))
+                    verify_trip(path,itinerary(opt)[:1])
                     data=path.read_text(encoding="utf8",errors="replace")
                     result=re.search(r"CrewCheck measured camp PASS key=(\d) star=(\d) late=(\d)",data)
                     if not result or int(result[3])!=int(name in roles[2:]):raise RuntimeError("Bad entry for "+name)
@@ -269,6 +328,12 @@ def main():
                 return
             if opt.backwash:
                 both("one washed away","culvert restart")
+                return
+            if opt.avalanche:
+                both("slide survivor","survivor card","snow restart")
+                return
+            if opt.snowdog:
+                both("snow pursuit","two lights")
                 return
             if opt.heatwave:
                 both("separate heat","survivor compass","camp restart")

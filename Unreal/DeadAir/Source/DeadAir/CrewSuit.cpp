@@ -179,8 +179,14 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
     if(Walk && D>.02f && (Phase<Old || (Old<.5f && Phase>=.5f)) && !P->IsLocallyControlled()) {
         if(auto* Lead=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Lead && Lead->HasAuthority())
             if(auto* Q=Cast<ADADesk>(P->GetController()))Q->Footstep(Run>.5f);
-        if(auto* Desert=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Desert && Desert->InDesert) {
-            Desert->BaySound(Phase<.5f?TEXT("SandStep1"):TEXT("SandStep2"),Here-FVector(0,0,85),
+        if(auto* Desert=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Desert && (Desert->InDesert || Desert->InSummit || Desert->InAerie)) {
+            const DASummit::Point Feet{Here.X*.01,Here.Y*.01};
+            const bool Board=DASummit::OnBridge(Feet) || Feet.X>222.;
+            const FName Sound=Desert->InDesert?(Phase<.5f?TEXT("SandStep1"):TEXT("SandStep2")):
+                Desert->InAerie?(Phase<.5f?TEXT("OakStep1"):TEXT("OakStep2")):
+                Board?TEXT("Boots"):DASummit::InIce(Feet)?(Phase<.5f?TEXT("IceStep1"):TEXT("IceStep2")):
+                (Phase<.5f?TEXT("SnowStep1"):TEXT("SnowStep2"));
+            Desert->BaySound(Sound,Here-FVector(0,0,85),
                 P->bIsCrouched?.08f:Run>.5f?.48f:.29f);
         } else if(P->Footfall) {
             auto* Att=NewObject<USoundAttenuation>(P);

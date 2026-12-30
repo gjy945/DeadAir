@@ -899,7 +899,8 @@ void ADADesk::LowerFootstep(ADAOperator* Agent,bool Running,bool Landing) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
-    if(InCrew()) {
+    if(InCrew() && (InSummit || InAerie) && (!Agent || !Agent->IsLocallyControlled()))return;
+    if(InCrew() && !InSummit && !InAerie) {
         auto* Lead=FloorDesk();
         if(Lead && Lead->InDesert && Agent && !Agent->Fallen) {
             if(Agent->IsLocallyControlled() || Landing) {

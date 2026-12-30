@@ -116,8 +116,7 @@ struct Journey {
         Swinging=true;
         return Event::Turning;
     }
-    Event Tick(double dt,Point p,bool grounded) {
-        if (Done)return Event::Idle;
+    void AdvanceBridge(double dt) {
         Time+=dt;
         if (Swinging) {
             const double drag=std::min(dt,Friction);
@@ -128,6 +127,8 @@ struct Journey {
             const double amplitude=.19+.81*std::exp(-.081*TurnTime);
             Rotation=1.-amplitude*std::cos(TurnTime*.374);
         }
+    }
+    Event Landing(Point p,bool grounded) {
         if (!Across && Docked() && grounded && p.X>81.75 && p.Z>=9.9) {
             Across=true;
             return Event::Across;
@@ -137,6 +138,24 @@ struct Journey {
             return Event::Exit;
         }
         if (!grounded && (p.Z< -5.5 || (p.X>35.4 && p.Z<2.8)))return Event::Miss;
+        return Event::Idle;
+    }
+    // A board is a mechanical contact. A second pair of boots arriving on
+    // a depressed board, or somebody stepping off another one, is silent.
+    unsigned Occupied=0;
+    Event Footfall(unsigned boards) {
+        const unsigned arrivals=boards&~Occupied;
+        Occupied=boards;
+        if(!arrivals || Freed())return Event::Idle;
+        if(arrivals&(arrivals-1)) {Progress=0;return Event::Slip;}
+        Contact=-1;
+        return StepOn(arrivals==1?0:arrivals==2?1:2);
+    }
+    Event Tick(double dt,Point p,bool grounded) {
+        if (Done)return Event::Idle;
+        AdvanceBridge(dt);
+        const auto e=Landing(p,grounded);
+        if(e!=Event::Idle)return e;
         if(HeldLine>=0)return Haul(p);
         return StepOn(grounded?Plate(p):-1);
     }

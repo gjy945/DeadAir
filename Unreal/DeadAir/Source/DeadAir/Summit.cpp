@@ -26,7 +26,7 @@ FName AlpTag(const TCHAR* What,int32 Number) {
 }
 
 void ADADesk::StartSummit() {
-    auto* Agent=CastChecked<ADAOperator>(GetPawn());
+    auto* Agent=Cast<ADAOperator>(GetPawn());
     Rescue.Pocket=FMath::RandRange(0,2);
     Rescue.GoodAnchor=FMath::RandRange(0,1);
     Rescue.Channel=FMath::RandRange(140,148);
@@ -82,7 +82,7 @@ void ADADesk::StartSummit() {
     DuneHeight(SnowDog.Home);
     SnowDog.Feet=SnowDog.Home;SnowDog.Angle=-114.;
     Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if (Hunter) {
+    if (Hunter && Agent) {
         Hunter->StartGuide(Agent,SnowDog.Home);
         Hunter->SetActorHiddenInGame(true);
     }
@@ -94,7 +94,7 @@ void ADADesk::StartSummit() {
         Rescue.Pocket=Transfer?2:1;Rescue.GoodAnchor=Transfer?1:0;
         Rescue.Channel=Transfer?141:147;Rescue.Azimuth=Transfer?34:-31;Rescue.Occupied=true;
     }
-    if (Portrait) {
+    if (Portrait && Agent) {
         auto View=[&](FVector Eye,double Pitch,double Yaw,SnowStage Phase,double Time) {
             Agent->SetActorLocation(Eye-FVector(0,0,70));
             Agent->GetCharacterMovement()->DisableMovement();
@@ -121,8 +121,8 @@ void ADADesk::StartSummit() {
     PoseSummit();
 }
 
-DASummit::Walker ADADesk::Climber() const {
-    const auto* Agent=CastChecked<ADAOperator>(GetPawn());
+DASummit::Walker ADADesk::Climber(const ADADesk* Reader) const {
+    const auto* Agent=CastChecked<ADAOperator>(Reader?Reader->GetPawn():GetPawn());
     const auto Here=Agent->GetActorLocation();
     DASummit::Walker W;
     W.Feet={Here.X*.01,Here.Y*.01};
@@ -139,9 +139,13 @@ DASummit::Walker ADADesk::Climber() const {
     return W;
 }
 
-DASummit::Use ADADesk::SummitAction(const AActor* Focus) const {
-    if (!InSummit || Caught())return {};
-    if (Rescue.Aiming)return {SnowItem::Dish};
+bool ADADesk::HoldingDish()const {
+    return Rescue.Aiming && (!InCrew() || !HasAuthority() || DishHand.Get()==this);
+}
+DASummit::Use ADADesk::SummitAction(const AActor* Focus,const ADADesk* Reader) const {
+    if (!Reader)Reader=this;
+    if (!InSummit || Reader->Caught())return {};
+    if (Rescue.Aiming && (InCrew() && HasAuthority()?DishHand.Get()==Reader:HoldingDish()))return {SnowItem::Dish};
     if (!Focus || Focus->IsHidden() || Focus->Tags.IsEmpty())return {};
     const auto Action=SnowInputs.FindRef(Focus->Tags[0]);
     using I=SnowItem;using S=SnowStage;
@@ -162,7 +166,7 @@ const TCHAR* ADADesk::SummitPrompt(const AActor* Focus) const {
     case I::Anchor:return TEXT("挂上保护绳");
     case I::Lanyard:return TEXT("拉掉引雪索");
     case I::Tag:return TEXT("翻看队员卡");
-    case I::Dish:return Rescue.Aiming?TEXT("固定天线"):TEXT("转动天线");
+    case I::Dish:return HoldingDish()?TEXT("固定天线"):TEXT("转动天线");
     case I::Send:return TEXT("呼叫 09 队");
     case I::Down:return TEXT("调低频率");
     case I::Up:return TEXT("调高频率");
@@ -185,67 +189,89 @@ FString ADADesk::SummitDial() const {
             (360+FMath::RoundToInt(Rescue.DishYaw))%360,FMath::RoundToInt(Rescue.Reception()*100.));
     return {};
 }
-void ADADesk::UseSummit(AActor* Focus) {
-    const auto Action=SummitAction(Focus);
+void ADADesk::UseSummit(AActor* Focus,ADADesk* Reader) {
+    if(!Reader)Reader=this;
+    const auto Action=SummitAction(Focus,Reader);
     if (Action.Id==SnowItem::Nothing)return;
+    if(Action.Id==SnowItem::Dish && Rescue.Aiming && DishHand.Get()!=Reader) {
+        Reader->ClientInfo(TEXT("有人在转天线。旁边能调频。"),2.f);
+        return;
+    }
     const auto Event=Rescue.Act(Action);
-    SummitNotice(Event);
+    if(Event==SnowEvent::Aim)DishHand=Reader;
+    if(!Rescue.Aiming)DishHand.Reset();
+    SummitNotice(Event,Reader);
     PoseSummit();
 }
 
-void ADADesk::SummitNotice(SnowEvent What) {
+void ADADesk::SummitNotice(SnowEvent What,ADADesk* Reader) {
     using E=SnowEvent;
     using S=SnowStage;
-    const auto Here=GetPawn()->GetActorLocation();
-    auto Sound=[&](FName Cue,float Volume=.65f){BaySound(Cue,Here,Volume);};
+    if(!Reader)Reader=this;
+    const auto Here=Reader->GetPawn()->GetActorLocation();
+    auto Sound=[&](FName Cue,float Volume=.65f){JourneySound(Cue,Here,Volume);};
+    const bool Share=What==E::Picked || What==E::Buckle || What==E::Tied || What==E::Rumble ||
+        What==E::Clear || What==E::Read || What==E::Reply;
+    auto Tell=[&](const FString& Words,float Duration=3.f) {
+        if(!InCrew())Say(Words,Duration);
+        else if(Share)Announce(Words,Duration);
+        else Reader->ClientInfo(Words,Duration);
+    };
     auto Card=[&](){
-        Say(FString::Printf(TEXT("09 队    CH %d    冰缝合拢前只够过一趟。等它张开再走。"),Rescue.Channel),6.f);
+        Tell(FString::Printf(TEXT("09 队    CH %d    冰缝合拢前只够过一趟。等它张开再走。"),Rescue.Channel),6.f);
     };
     switch(What) {
     case E::Hint:
         switch(Rescue.At) {
-        case S::Camp:Say(TEXT("山脚的木箱上有台接收机。"));break;
-        case S::Search:Say(TEXT("跟着接收机走。雪铲旁边埋着东西。"));break;
-        case S::Rig:Say(TEXT("桥头有两捆绳，找桩子没歪的那捆。"));break;
-        case S::Crossing:Say(TEXT("绳扣还在。慢慢过桥。"));break;
-        case S::Release:Say(TEXT("去三脚架旁拉引雪索。先看好哪块大石头能挡住雪。"),5);break;
-        case S::CampTwo:Say(TEXT("去红帐篷旁边找队员卡。脚步放轻。"));break;
+        case S::Camp:Tell(TEXT("山脚的木箱上有台接收机。"));break;
+        case S::Search:Tell(TEXT("跟着接收机走。雪铲旁边埋着东西。"));break;
+        case S::Rig:Tell(TEXT("桥头有两捆绳，找桩子没歪的那捆。"));break;
+        case S::Crossing:Tell(TEXT("绳扣还在。慢慢过桥。"));break;
+        case S::Release:Tell(TEXT("去三脚架旁拉引雪索。先看好哪块大石头能挡住雪。"),5);break;
+        case S::CampTwo:Tell(TEXT("去红帐篷旁边找队员卡。脚步放轻。"));break;
         case S::Glacier:Card();break;
-        case S::Relay:Say(FString::Printf(TEXT("山顶电台调到 CH %d。转动天线，信号稳了再呼叫。"),Rescue.Channel),5);break;
-        case S::Escape:Say(TEXT("沿木桥进云里。"));break;
+        case S::Relay:Tell(FString::Printf(TEXT("山顶电台调到 CH %d。转动天线，信号稳了再呼叫。"),Rescue.Channel),5);break;
+        case S::Escape:Tell(TEXT("沿木桥进云里。"));break;
         default:break;
         }
         break;
-    case E::Picked:Sound(TEXT("Snap"));Say(TEXT("接收机响了。09 队的信号在上坡，看看雪铲边上。"),5);break;
-    case E::Rock:Sound(TEXT("SnowStep3"));Say(TEXT("底下只有石头。"));break;
-    case E::Buckle:Sound(TEXT("Chain"));Say(TEXT("挖出一个绳扣。去桥头找没歪的绳桩。"),5);break;
-    case E::Weak:Sound(TEXT("Crack"));Say(TEXT("桩子一拉就松了。"));break;
-    case E::Tied:Sound(TEXT("Snap"));Say(TEXT("绳扣锁好了。桥上风大，别跑。"));break;
-    case E::Arrested:Sound(TEXT("Chain"));Say(TEXT("绳子绷住了！"),1.1f);break;
-    case E::Across:SummitNotice(E::Hint);break;
-    case E::Rumble:Sound(TEXT("Crack"),1.f);Say(TEXT("雪下来了！躲在大石头下坡那一侧！"),4);break;
-    case E::Clear:Say(TEXT("雪停了。红帐篷旁边有张队员卡，轻点走。"),5);break;
-    case E::Bark:BaySound(TEXT("HoundBark"),SnowDog.Home+FVector(0,0,59),1.f);break;
-    case E::Frozen:BaySound(TEXT("Crack"),SnowDog.Feet);break;
+    case E::Picked:Sound(TEXT("Snap"));Tell(TEXT("接收机响了。09 队的信号在上坡，看看雪铲边上。"),5);break;
+    case E::Rock:Sound(TEXT("SnowStep3"));Tell(TEXT("底下只有石头。"));break;
+    case E::Buckle:Sound(TEXT("Chain"));Tell(TEXT("挖出一个绳扣。去桥头找没歪的绳桩。"),5);break;
+    case E::Weak:Sound(TEXT("Crack"));Tell(TEXT("桩子一拉就松了。"));break;
+    case E::Tied:Sound(TEXT("Snap"));Tell(InCrew()?TEXT("绳扣锁好了。有人在桥头蹲下拉住绳，其他人就能跑过去。"):TEXT("绳扣锁好了。桥上风大，别跑。"),4.f);break;
+    case E::Arrested:Sound(TEXT("Chain"));Tell(TEXT("绳子绷住了！"),1.1f);break;
+    case E::Across:SummitNotice(E::Hint,Reader);break;
+    case E::Rumble:Sound(TEXT("Crack"),1.f);Tell(TEXT("雪下来了！躲在大石头下坡那一侧！"),4);break;
+    case E::Clear:Tell(TEXT("雪停了。红帐篷旁边有张队员卡，轻点走。"),5);break;
+    case E::Bark:JourneySound(TEXT("HoundBark"),SnowDog.Home+FVector(0,0,59),1.f);break;
+    case E::Frozen:JourneySound(TEXT("Crack"),SnowDog.Feet,.72f);break;
     case E::Read:Sound(TEXT("Pages"));Card();break;
-    case E::Ridge:SummitNotice(E::Hint);break;
-    case E::Breath:Sound(TEXT("DullerBreath"));Say(TEXT("喘不上气了。慢点走。"),2.5f);break;
-    case E::Air:Say(TEXT("呼吸稳了。"),1.3f);break;
+    case E::Ridge:SummitNotice(E::Hint,Reader);break;
+    case E::Breath:Sound(TEXT("DullerBreath"));Tell(TEXT("喘不上气了。慢点走。"),2.5f);break;
+    case E::Air:Tell(TEXT("呼吸稳了。"),1.3f);break;
     case E::Tuning:Sound(TEXT("Snap"),.41f);break;
     case E::Aim:
-        DialStart=GetControlRotation().Yaw-Rescue.DishYaw;
+        DialStart=Reader->GetControlRotation().Yaw-Rescue.DishYaw;
         Sound(TEXT("Crank"));
-        Say(TEXT("左右转动天线。信号到九成就能发报。"),3.5f);
+        Tell(TEXT("左右转动天线。信号到九成就能发报。"),3.5f);
         break;
-    case E::Lost:Sound(TEXT("Snap"));Say(TEXT("天线固定了。"),1.4f);break;
+    case E::Lost:Sound(TEXT("Snap"));Tell(TEXT("天线固定了。"),1.4f);break;
     case E::Static:
         Sound(TEXT("Static"),.54f);
-        Say(Rescue.Dial!=Rescue.Channel?FString::Printf(TEXT("队员卡上写的是 CH %d。"),Rescue.Channel):
+        Tell(Rescue.Dial!=Rescue.Channel?FString::Printf(TEXT("队员卡上写的是 CH %d。"),Rescue.Channel):
             FString(TEXT("听不清，再转一点天线。")));break;
-    case E::Reply:Sound(TEXT("Static"),.34f);Say(TEXT("“09 收到。我们在云里的木桥上。”"),4.5f);break;
+    case E::Reply:Sound(TEXT("Static"),.34f);Tell(TEXT("“09 收到。我们在云里的木桥上。”"),4.5f);break;
     case E::Exit:TravelTo(TEXT("/Game/Generated/L063"));break;
     case E::Attack:case E::Squeezed:case E::Unclipped:case E::Buried:case E::Fall:
-        if (Caught())break;
+        if (Reader->Caught())break;
+        if(InCrew()) {
+            Sound(What==E::Attack?TEXT("HoundSnarl"):What==E::Buried?TEXT("SnowStep3"):TEXT("Crack"),.94f);
+            DieHere(CastChecked<ADAOperator>(Reader->GetPawn()));
+            Reader->ClientInfo(What==E::Unclipped?TEXT("没挂保护绳。"):What==E::Fall?TEXT("脚下踩空了。"):
+                What==E::Squeezed?TEXT("冰缝合上了。"):What==E::Buried?TEXT("被雪埋住了。"):TEXT("猎犬追上来了。"),2.f);
+            break;
+        }
         RetryAt=GetWorld()->GetTimeSeconds()+2.1f;
         CastChecked<ADAOperator>(GetPawn())->GetCharacterMovement()->StopMovementImmediately();
         PlayerCameraManager->StartCameraFade(0.f,1.f,.38f,FLinearColor::Black,true,true);
@@ -339,52 +365,66 @@ void ADADesk::SnowHound(float Dt) {
         SnowDog.Trail.Reset();
         return;
     }
-    auto* Agent=CastChecked<ADAOperator>(GetPawn());
-    const auto Here=Agent->GetActorLocation(),Eyes=Agent->Eye->GetComponentLocation();
     const FVector Head=SnowDog.Feet+FVector(0,0,57);
-    const FVector Difference=Here-SnowDog.Feet;
-    const double Range=Difference.Size2D();
     const auto Forward=FRotator(0,SnowDog.Angle,0).Vector();
-    const FCollisionQueryParams Test(NAME_None,true,Agent);
-    auto Open=[&](const FVector& End) {return !GetWorld()->LineTraceTestByChannel(Head,End,ECC_Visibility,Test);};
-    const bool Seen=Range<1820. && Forward.Dot(Difference.GetSafeNormal2D())>.24 &&
-        (Open(Here+FVector(0,0,19)) || Open(Eyes));
-    const bool Flash=Agent->Lit() && !PreviousBeam;
-    PreviousBeam=Agent->Lit();
-    if (Rescue.Time>=RetreatUntil && Flash && Seen && Range<1350. &&
-        (Head-Eyes).GetSafeNormal().Dot(Agent->Eye->GetForwardVector())>.963 && Open(Eyes)) {
-        if (Rescue.Time<BeamUntil) {
-            RetreatUntil=Rescue.Time+4.;
-            BeamUntil=-1.;
-            SnowDog.Seen=SnowDog.Pursuit=false;
-            SnowDog.Trail.Reset();
-            const auto Away=(SnowDog.Feet-Here).GetSafeNormal2D();
-            for (double Offset:{0.,-42.,42.,-83.,83.}) {
-                const auto Target=SnowDog.Feet+Away.RotateAngleAxis(Offset,FVector::UpVector)*1320.;
-                if (TraceWadi(SnowDog.Feet,Target,SnowDog.Trail))break;
-            }
-            BaySound(TEXT("HoundSnarl"),Head,.68f);
-        } else BeamUntil=Rescue.Time+4.5;
+    double Best=DBL_MAX;
+    bool Seen=false,Audible=false;
+    FVector Here=FVector::ZeroVector;
+    ADADesk* Victim=nullptr;
+    for(auto* Reader:LivingReaders()) {
+        auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
+        const auto Chest=Agent->GetActorLocation();
+        const auto Eyes=Reader==this?Agent->Eye->GetComponentLocation():Chest+FVector(0,0,Agent->bIsCrouched?47:70);
+        const FVector Difference=Chest-SnowDog.Feet;
+        const double Range=Difference.Size2D();
+        const FCollisionQueryParams Test(NAME_None,true,Agent);
+        auto Open=[&](const FVector& End) {return !GetWorld()->LineTraceTestByChannel(Head,End,ECC_Visibility,Test);};
+        const bool Visible=Range<1820. && Forward.Dot(Difference.GetSafeNormal2D())>.24 &&
+            (Open(Chest+FVector(0,0,19)) || Open(Eyes));
+        const bool Lit=InCrew()?bool(Agent->Wear&8):Agent->Lit();
+        const bool Flash=Lit && !Reader->PreviousBeam && (!InCrew() || GetWorld()->GetTimeSeconds()-Reader->FlashTime<.18);
+        Reader->PreviousBeam=Lit;
+        const FVector Beam=InCrew()?Reader->LampDirection:Agent->Eye->GetForwardVector();
+        // Two distinct switches may come from two climbers. Changing target
+        // or keeping a light on must never create another flash.
+        if (Rescue.Time>=RetreatUntil && Flash && Visible && Range<1350. &&
+            (Head-Eyes).GetSafeNormal().Dot(Beam)>.963 && Open(Eyes)) {
+            if (Rescue.Time<BeamUntil) {
+                RetreatUntil=Rescue.Time+4.;
+                BeamUntil=-1.;
+                SnowDog.Seen=SnowDog.Pursuit=false;
+                SnowDog.Trail.Reset();
+                const auto Away=(SnowDog.Feet-Chest).GetSafeNormal2D();
+                for (double Offset:{0.,-42.,42.,-83.,83.}) {
+                    const auto Target=SnowDog.Feet+Away.RotateAngleAxis(Offset,FVector::UpVector)*1320.;
+                    if (TraceWadi(SnowDog.Feet,Target,SnowDog.Trail))break;
+                }
+                JourneySound(TEXT("HoundSnarl"),Head,.68f);
+            } else BeamUntil=Rescue.Time+4.5;
+        }
+        const bool Heard=Agent->GetVelocity().Size2D()>332. && Agent->GetCharacterMovement()->IsMovingOnGround() &&
+            Range<1150. && (Range<580. || Open(Chest));
+        if(!Visible && !Heard)continue;
+        const double Score=Range+(Visible?0.:2000.);
+        if(Score>=Best)continue;
+        Best=Score;Seen=Visible;Audible=Heard;Here=Chest;
+        Victim=Visible && Range<109. && FMath::Abs(Difference.Z-91.)<103. && Open(Chest)?Reader:nullptr;
     }
     const bool Retreat=Rescue.Time<RetreatUntil;
     if (!Retreat) {
-        // Running behind the animal gives away a position, never a sight
-        // ray or a bite through the tent. Crouched walkers can pass silently.
-        const bool Audible=Agent->GetVelocity().Size2D()>332. && Agent->GetCharacterMovement()->IsMovingOnGround() &&
-            Range<(Open(Here)?1150.:580.);
         if (Seen || Audible) {
             if (!SnowDog.Pursuit || (Seen && !SnowDog.Seen))SnowDog.NextPath=0.;
             SnowDog.Pursuit=true;
             SnowDog.Last=Here;
             SnowDog.Search=4.;
-            if (Seen && Range<109. && FMath::Abs(Difference.Z-91.)<103. && Open(Here)) {
-                SummitNotice(SnowEvent::Attack);
+            if (Victim) {
+                SummitNotice(SnowEvent::Attack,Victim);
                 return;
             }
         }
         SnowDog.Seen=Seen;
         if (SnowDog.Pursuit && Rescue.Time>=SnowDog.NextCry) {
-            BaySound(TEXT("HoundSnarl"),Head,.81f);
+            JourneySound(TEXT("HoundSnarl"),Head,.81f);
             SnowDog.NextCry=Rescue.Time+2.98;
         }
         const bool Search=SnowDog.Pursuit && !Seen && !Audible && (FVector::Dist2D(SnowDog.Last,SnowDog.Feet)<103. ||
@@ -423,37 +463,68 @@ void ADADesk::SnowHound(float Dt) {
 }
 
 void ADADesk::TickSummit(float Dt) {
-    if (!GetPawn() || Caught() || Dt<=0.f || Rescue.At==SnowStage::End)return;
-    auto W=Climber();
+    if (!GetPawn() || (!InCrew() && Caught()) || Dt<=0.f || Rescue.At==SnowStage::End)return;
+    const auto Team=LivingReaders();
     if (Rescue.Aiming) {
-        if (DASummit::Distance(W.Feet,{201.31,15.68})>3.7) {
+        auto* Operator=DishHand.Get();
+        if (!Operator || !Team.Contains(Operator) || !Operator->CanHoldEquipment() ||
+            DASummit::Distance(Climber(Operator).Feet,{201.31,15.68})>3.7) {
             Rescue.Aiming=false;
-            SummitNotice(SnowEvent::Lost);
-        } else Rescue.DishYaw=FRotator::NormalizeAxis(GetControlRotation().Yaw-DialStart);
+            DishHand.Reset();
+            if(Operator && Team.Contains(Operator))SummitNotice(SnowEvent::Lost,Operator);
+        } else Rescue.DishYaw=FRotator::NormalizeAxis(Operator->GetControlRotation().Yaw-DialStart);
     }
     const int Before=DASummit::Phase(Rescue.Time);
-    const auto What=Rescue.Advance(Dt,W);
-    if (What==SnowEvent::None && !Rescue.HoundAwake() && Rescue.At!=SnowStage::Slide) {
-        if (W.Feet.X>143. && Rescue.At==SnowStage::CampTwo && !Rescue.MissedCard) {
-            Rescue.MissedCard=true;
-            Say(TEXT("没记下搜救队的频道。队员卡在红帐篷外，紧挨着背包。"),5.f);
-        } else if (W.Feet.X>215. && Rescue.At==SnowStage::Relay && !Rescue.MissedCall) {
-            Rescue.MissedCall=true;
-            SummitNotice(SnowEvent::Hint);
-        } else if (Before!=DASummit::Phase(Rescue.Time)) {
-            Say(FString::Printf(TEXT("温度计降到了 %d °C。"),DASummit::Temperature(Rescue.Time)),3.f);
+    const bool Frozen=Rescue.Weather(Dt);
+    bool Supported=false;
+    TArray<DASummit::Walker,TInlineAllocator<4>> Walkers;
+    for(auto* Reader:Team) {
+        const auto W=Climber(Reader);
+        Walkers.Add(W);
+        const bool Brace=Rescue.At>=SnowStage::Crossing && !W.Airborne && W.Height>14. &&
+            W.Height<17.7 && DASummit::Brace(W.Feet,W.Low);
+        if(Brace && !Reader->Belaying && InCrew())Reader->ClientInfo(TEXT("绳子拉紧了。等队友过桥再松手。"),2.5f);
+        Reader->Belaying=Brace;
+        Supported|=Brace;
+    }
+    for(int I=0;I<Team.Num();++I) {
+        auto* Reader=Team[I];
+        auto& W=Walkers[I];
+        W.Braced=Supported && !Reader->Belaying;
+        const auto What=Rescue.Assess(Dt,W,Reader->Rescue);
+        if (What==SnowEvent::None && !Rescue.HoundAwake() && Rescue.At!=SnowStage::Slide) {
+            if (W.Feet.X>143. && Rescue.At==SnowStage::CampTwo && !Reader->Rescue.MissedCard) {
+                Reader->Rescue.MissedCard=true;
+                Reader->ClientInfo(TEXT("没记下搜救队的频道。队员卡在红帐篷外，紧挨着背包。"),5.f);
+            } else if (W.Feet.X>215. && Rescue.At==SnowStage::Relay && !Reader->Rescue.MissedCall) {
+                Reader->Rescue.MissedCall=true;
+                SummitNotice(SnowEvent::Hint,Reader);
+            } else if (Before!=DASummit::Phase(Rescue.Time)) {
+                Reader->ClientInfo(FString::Printf(TEXT("温度计降到了 %d °C。"),DASummit::Temperature(Rescue.Time)),3.f);
+            }
         }
+        if (What==SnowEvent::Bark) {
+            SnowDog.NextCry=Rescue.Time+1.94;
+            SnowDog.Last=Reader->GetPawn()->GetActorLocation();
+            SnowDog.Pursuit=true;
+            SnowDog.Search=4.;
+            for(auto* Member:Team) {
+                const auto* Who=CastChecked<ADAOperator>(Member->GetPawn());
+                Member->PreviousBeam=InCrew()?bool(Who->Wear&8):Who->Lit();
+            }
+        }
+        if(What!=SnowEvent::None)SummitNotice(What,Reader);
+        if ((!InCrew() && Caught()) || Rescue.At==SnowStage::End)return;
     }
-    if (What==SnowEvent::Bark) {
-        SnowDog.NextCry=Rescue.Time+1.94;
-        SnowDog.Last=GetPawn()->GetActorLocation();
-        SnowDog.Pursuit=true;
-        SnowDog.Search=4.;
-        PreviousBeam=CastChecked<ADAOperator>(GetPawn())->Lit();
-    }
-    SummitNotice(What);
-    if (Caught() || Rescue.At==SnowStage::End)return;
+    if(Rescue.Settle())SummitNotice(SnowEvent::Clear);
+    if(Frozen)SummitNotice(SnowEvent::Frozen);
+    SnowHound(Dt);
+    SummitAmbience();
+}
+
+void ADADesk::SummitAmbience() {
     const auto Here=GetPawn()->GetActorLocation();
+    const auto W=Climber();
     if (Rescue.Time>=NextGust && (!IsValid(DesertWind) || !DesertWind->IsPlaying())) {
         DesertWind=UGameplayStatics::SpawnSound2D(this,BayClips.FindRef(TEXT("Wind")),.13f);
         NextGust=Rescue.Time+.5;
@@ -465,7 +536,7 @@ void ADADesk::TickSummit(float Dt) {
             const double Strength=Rescue.Signal(W.Feet);
             BaySound(TEXT("Static"),Here,.052+.23*Strength);
             NextPulse=Rescue.Time+1.83-1.29*Strength;
-        } else if (Rescue.Aiming) {
+        } else if (HoldingDish()) {
             BaySound(TEXT("Static"),Here,.25-.22*Rescue.Reception());
             NextPulse=Rescue.Time+.87;
         } else if (W.Feet.X>143. && W.Feet.X<171.) {
@@ -474,7 +545,6 @@ void ADADesk::TickSummit(float Dt) {
             NextPulse=Rescue.Time+1.62;
         }
     }
-    SnowHound(Dt);
     PoseSummit();
 }
 

@@ -239,6 +239,31 @@ struct FDAErgFrame {
 };
 
 USTRUCT()
+struct FDAAlpineFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() uint32 State=0;
+    UPROPERTY() uint16 Slide=0;
+    UPROPERTY() uint16 Bearing=0;
+    UPROPERTY() uint8 DogAge=0;
+    UPROPERTY() uint8 Arrest=0;
+    UPROPERTY() uint8 Air=0;
+};
+
+USTRUCT()
+struct FDAAerieFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() uint32 State=0;
+    UPROPERTY() uint16 Travel=0;
+    UPROPERTY() uint16 Elapsed=0;
+    UPROPERTY() uint8 Pull=0;
+    UPROPERTY() uint8 Landing=0;
+    UPROPERTY() FVector_NetQuantize10 Grip=FVector::ZeroVector;
+    UPROPERTY() FVector_NetQuantize10 Origin=FVector::ZeroVector;
+};
+
+USTRUCT()
 struct FDAWatchFrame {
     GENERATED_BODY()
     UPROPERTY() FDARoadFrame Road;
@@ -254,6 +279,8 @@ struct FDAWatchFrame {
     UPROPERTY() FDALabFrame Lab;
     UPROPERTY() FDAFlightFrame Flight;
     UPROPERTY() FDAErgFrame Erg;
+    UPROPERTY() FDAAlpineFrame Alpine;
+    UPROPERTY() FDAAerieFrame Aerie;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;

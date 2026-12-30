@@ -11,6 +11,33 @@ int main() {
     assert(PlankHeight(65.)==Deck-1.04 && std::abs(PlankHeight(72.68)-Deck)<.001);
     assert(!Brace({65,8},true) && !Brace({55.5,8},false) && Brace({74.45,8},true));
     assert(Lee({87,-15}) && Lee({90,6}) && !Lee({95,6}) && !Lee({87,-9}));
+    // A single gust and one avalanche front are sampled by four climbers.
+    for(int count:{2,3,4}) {
+        Rescue peak,member[4];
+        peak.At=S::Crossing;
+        peak.Weather(.12);
+        for(int i=0;i<count;++i) {
+            Walker w{{65,8},15.2,true,false,false,i>0};
+            assert(peak.Assess(.12,w,member[i])==(i==0?E::Arrested:E::None));
+            assert((member[i].Arrest>0.)==(i==0));
+        }
+        assert(peak.Time==.12);
+        peak.At=S::Slide;
+        peak.Weather(12.);
+        for(int i=0;i<count;++i) {
+            Walker w{{87,-15},21.};
+            w.Occluded=i%2;
+            assert(peak.Assess(12.,w,member[i])==(i%2?E::None:E::Buried));
+        }
+        assert(peak.Settle() && !peak.Settle() && peak.SlideAge==12.);
+        peak.At=S::Glacier;
+        peak.Weather(17.);
+        for(int i=0;i<count;++i) {
+            Walker w{{147,-9},34.,i==0};
+            assert(peak.Assess(17.,w,member[i])==(i==0?E::Breath:E::None));
+            assert(member[i].ShortBreath==(i==0));
+        }
+    }
     int routes=0;
     for(int hz:{5,30,60,144})for(int drift=0;drift<3;++drift)for(int anchor=0;anchor<2;++anchor)
     for(int channel=140;channel<=148;++channel)for(int lane:{0,1})for(bool dog:{true,false}) {
