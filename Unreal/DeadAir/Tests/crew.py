@@ -30,6 +30,10 @@ def itinerary(opt):
         ("utility","L002",("pressure drop","occupied rail","counterweight","carrier switch","shared relay","switchboard arrival")),
         ("office","L004",("contact plate","open pouch","safe loading","darkroom shade","developed sheet",
                           "ringing line","broken tape","shared boarding pass","reverse walk","office departure")),
+        ("airport","L036",("bag receipt","shared manifest","escalator ascent","clock brake","private lens",
+                            "aircraft photo","scanner reverse","low crossing","boarding gate","jet bridge")),
+        ("desert","L046",("canteens","bearing and water","well rope","signal gust","private scope","ridge group",
+                           "raised stone","snow line")),
     ]
     first=next((i for i,(name,_,_) in enumerate(route) if getattr(opt,name,False)),0)
     return route[first:]
@@ -79,7 +83,15 @@ def main():
     hills.add_argument("--office",action="store_true",help="start at the registration windows")
     hills.add_argument("--duet",action="store_true",help="split patrols between partners and lose the host at the bridge")
     hills.add_argument("--afterprint",action="store_true",help="join after the host has exposed a plate")
+    hills.add_argument("--airport",action="store_true",help="start with the belt, stairs and boarding pass")
+    hills.add_argument("--desert",action="store_true",help="start at the survey camp")
+    hills.add_argument("--layover",action="store_true",help="join after baggage is recovered at lost property")
+    hills.add_argument("--heatwave",action="store_true",help="lose the host to exposure, continue alone, then restart")
+    hills.add_argument("--caravan",action="store_true",help="two late arrivals take over the compass and well rope")
+    hills.add_argument("--sandfall",action="store_true",help="repel a sand spirit without spending the partner's water")
     opt=args.parse_args()
+    if opt.layover:opt.airport=True
+    if opt.sandfall or opt.heatwave or opt.caravan:opt.desert=True
     if opt.duet:opt.utility=True
     if opt.afterprint:opt.office=True
     if opt.busload or opt.latebell or opt.crosswalk:opt.city=True
@@ -88,7 +100,7 @@ def main():
     if opt.swipe:opt.ward=True
     if opt.boiler:opt.hotel=True
     if opt.soil:opt.field=True
-    if (opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
+    if (opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
         args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
     if opt.convoy:opt.road=True
@@ -99,7 +111,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
+    scenario=next((key.title()+"-" for key in ("caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
         "convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -116,7 +128,7 @@ def main():
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
-            for flag in ("duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
+            for flag in ("caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
@@ -152,12 +164,41 @@ def main():
             start("host",f"-port={port}")
             wait_for("host",f"IpNetDriver listening on port {port}")
             endpoint=f"-DAJoin=127.0.0.1:{port}"
+            if opt.layover:wait_for("host","CrewCheck bag before join PASS")
             if opt.afterprint:wait_for("host","CrewCheck printed before join PASS")
             start("guest",endpoint)
             if opt.lag:
                 for role in ("host","guest"):
                     for setting in ("PktLoss set to 1","PktLagMin set to 35","PktLagMax set to 55"):
                         wait_for(role,setting)
+            if opt.caravan:
+                roles=("host","guest","third","fourth")
+                for name in roles[:2]:wait_for(name,"CrewCheck measured camp PASS")
+                for name in roles[2:]:start(name,endpoint,"-DALateSurveyor")
+                for name in roles[2:]:
+                    if opt.lag:
+                        for setting in ("PktLoss set to 1","PktLagMin set to 35","PktLagMax set to 55"):
+                            wait_for(name,setting)
+                    wait_for(name,"CrewCheck measured camp PASS")
+                (Path(home)/"host/camp-ready").touch()
+                surveys=set()
+                operators={}
+                for name in roles:
+                    wait_for(name,"CrewCheck camp relay PASS")
+                    path=running[name][1]
+                    verify_trip(path,itinerary(opt))
+                    data=path.read_text(encoding="utf8",errors="replace")
+                    result=re.search(r"CrewCheck measured camp PASS key=(\d) star=(\d) late=(\d)",data)
+                    if not result or int(result[3])!=int(name in roles[2:]):raise RuntimeError("Bad entry for "+name)
+                    surveys.add(result.group(1,2))
+                    for tool in ("compass","rope"):
+                        if "CrewCheck joined "+tool+" PASS" in data:
+                            if tool in operators:raise RuntimeError("Duplicate action "+tool)
+                            operators[tool]=name
+                if len(surveys)!=1 or set(operators.values())!=set(roles[2:]):
+                    raise RuntimeError(f"Camp mismatch: {surveys}, {operators}")
+                print("camp",next(iter(surveys)),operators,flush=True)
+                return
             if opt.busload:
                 # Preload the menu on both extra clients. Connect only once
                 # the first pair has left the stop, even on a slow editor.
@@ -228,6 +269,12 @@ def main():
                 return
             if opt.backwash:
                 both("one washed away","culvert restart")
+                return
+            if opt.heatwave:
+                both("separate heat","survivor compass","camp restart")
+                return
+            if opt.sandfall:
+                both("storm contact","water rescue","individual refill")
                 return
             if opt.duet:
                 both("separate passengers","pipe loss","partner vent")

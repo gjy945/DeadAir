@@ -66,7 +66,14 @@ with TemporaryDirectory() as temp:
         finishes[path]=key
     assert set(finishes.values())==set(cast.PIPEWORK)
     assert not set(finishes).intersection(path for _,path in cast.city_instances())
+    for key,path in cast.terminal_instances():
+        assert path not in finishes and path not in dict((p,k) for k,p in cast.city_instances())
+        finishes[path]=key
     assert set(finishes)<=set(cast.assets())
+    photos=root/"Scans/Crossing"
+    photos.mkdir(parents=True)
+    for name in cast.crossing_sources():
+        (photos/name).touch()
     shader=root/"Content/Python/infirmary_finish.py"
     shader.parent.mkdir(parents=True,exist_ok=True)
     for filename in cast.FINISH_FILES:
@@ -76,6 +83,11 @@ with TemporaryDirectory() as temp:
         model.parent.mkdir(parents=True,exist_ok=True)
         model.touch()
     cast.stamp(root).write_text(cast.signature(root))
+    sample=photos/(cast.CROSSING[0]+".jpg")
+    sample.write_bytes(b"new scan")
+    assert not cast.ready(root)
+    sample.write_bytes(b"")
+    assert cast.ready(root)
 
     for filename in cast.FINISH_FILES:
         current=shader.parent/filename
@@ -217,7 +229,9 @@ with TemporaryDirectory() as temp:
         for key in (cast.mesh_path("Passenger"),cast.ATLAS,"Imported/Surfaces/M_Orchard",
                     "Imported/Surfaces/M_Linoleum","Imported/Tide/Pier/Pier/StaticMeshes/Pier",
                     cast.sewer_asset("BarrelVault"),"Imported/Surfaces/M_TransitSeat",
-                    "Imported/Surfaces/MI_Asphalt_1600_9280","Imported/Surfaces/WetArc/soot-n"):
+                    "Imported/Surfaces/MI_Asphalt_1600_9280","Imported/Surfaces/WetArc/soot-n",
+                    "Imported/Surfaces/Crossing/PaneNormalDX","Imported/Surfaces/M_Sandbar",
+                    "Imported/Desert/Flysheet/Flysheet/StaticMeshes/Flysheet"):
             bindings(os_name,key)
         check_package(os_name)
         missing_asset(os_name,transfer/"Orchard.glb",True)

@@ -43,7 +43,8 @@ DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks
 
 # Keep the motorway, the warehouse slab and the deep-sea brickwork on
 # their own finishes. Only instances authored for the interchange change.
-FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py")
+FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py",
+              "crossing_finish.py","erg_surfaces.py","strand_light.py")
 TRANSIT={
     "TransitRed":"Rail/metal_plate_02",
     "TransitBody":"Oxide/flaking", "TransitHandle":"Rail/metal_plate_02",
@@ -77,6 +78,47 @@ PIPEWORK={
     "RegistryPost":("Chalk/painted_plaster_wall","184_350 95_350"),
 }
 
+# Only these slabs belong to L036. Other maps reuse the underlying scans.
+TERMINAL={
+    "ConcourseStone":("TerminalTile/stone","3950_4400 1474_6560 1700_6560 1360_2000"),
+    "RampConcrete":("Apron/runway","44000_56000"),
+    "Soffit":("Acoustic/ceiling_interior","4950_1080 4534_2296"),
+    "BoardingRails":("Rail/metal_plate_02","3280_49 4400_49 3072_78 1840_102"),
+    "SkybridgeOak":("Tread/stair_planks","2460_422"),
+    "Cladding":("Shutter/rusty_metal_sheet","2460_94 2460_442 242_342"),
+    "TerminalPlaster":("Limewash/chalkwall","3970_380"),
+}
+CROSSING=("PaneOpacity","PaneNormalDX","SaltationOpacity","SaltationNormalDX")
+CROSSING_MASTERS=("M_ConcourseGlass","M_MovingTread","M_AttentionTread")
+PROPS={
+    "StairPan":("Airport","escalator","M_BrushedStep"),
+    "CreekStone":("Desert","river_stones_lod0","M_TumbledStone"),
+    "Drum":("Desert","weathered_marble_drum","M_SaltRim"),
+    "Flysheet":("Desert","tent_0","M_SunbleachedTwill"),
+}
+
+STRATA={
+    "DuneArch":("sandstone_arch_lod0",),
+    "Hoodoo":("sandstone_hoodoo_lod0",),
+    "Mesa":("sandstone_mesa_lod0",),
+    "Butte":("sandstone_arch_lod0","sandstone_fallen_slabs_lod0","sandstone_hoodoo_lod0","sandstone_mesa_lod0"),
+    "DuneRock":("sandstone_fallen_slabs_lod0",),
+}
+
+def formation(key):
+    folder="Airport" if key=="DuneRock" else "Desert"
+    return f"Imported/{folder}/{key}/{key}"
+
+def terminal_instances():
+    for key,(scan,shapes) in TERMINAL.items():
+        for size in shapes.split():
+            yield key,f"Imported/Surfaces/MI_{scan.split('/')[0]}_{size}"
+
+def crossing_sources():
+    yield "sources.json"
+    for name in CROSSING:
+        yield name+".jpg"
+
 def pipe_instances():
     for key,(scan,shapes) in PIPEWORK.items():
         # These two finishes share the imported photo with an older master.
@@ -96,6 +138,23 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for key,slots in STRATA.items():
+        yield formation(key)+"/StaticMeshes/"+key
+        for i,name in enumerate(slots):
+            yield formation(key)+"/Materials/"+name
+            yield f"Imported/Surfaces/M_Strata_{key}_{i}"
+    for key in (*CROSSING,*CROSSING_MASTERS):
+        yield "Imported/Surfaces/Crossing/"+key
+    for key,path in terminal_instances():
+        yield path
+    for key in (*TERMINAL,"Sandbar","Eroded"):
+        yield "Imported/Surfaces/M_"+key
+    yield "Imported/Creatures/SandSpirit/SandSpirit/Materials/old_caucasian_male_001"
+    for key,(group,instance,material) in PROPS.items():
+        root=f"Imported/{group}/{key}/{key}"
+        yield root+"/StaticMeshes/"+key
+        yield root+"/Materials/"+instance
+        yield "Imported/Surfaces/"+material
     for suffix in ("","-n","-arm"):
         yield "Imported/Surfaces/Hide/brown_leather"+suffix
     for key,path in pipe_instances():
@@ -108,7 +167,7 @@ def assets():
         yield path
     for key in TRANSIT:
         yield "Imported/Surfaces/M_"+key
-    for path in sorted(set(TRANSIT.values())|{v[0] for v in PIPEWORK.values()}):
+    for path in sorted(set(TRANSIT.values())|{v[0] for group in (PIPEWORK,TERMINAL) for v in group.values()}):
         for suffix in ("","-n","-arm"):
             yield "Imported/Surfaces/"+path+suffix
     for key,(source,label) in PIER.items():
@@ -142,7 +201,9 @@ def signature(project):
         records[name]=(stat.st_size,stat.st_mtime_ns)
     from hashlib import sha256
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
-    return json.dumps([7,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,shaders,records],sort_keys=True)
+    sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
+    return json.dumps([8,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+                       sources,shaders,records],sort_keys=True)
 
 def ready(project):
     try:
@@ -158,7 +219,9 @@ def check_or_repair():
     import culvert_map,erg_surfaces,dive_light
     marker=stamp(project)
     fix=not ready(project)
-    if fix:marker.unlink(missing_ok=True)
+    # Some editor versions return zero even when the Python script aborts.
+    # Never leave an old stamp in place across a failed reload check.
+    marker.unlink(missing_ok=True)
     u.log("CastBindings mode="+("repair" if fix else "reload"))
     for name,expected in EXPECTED.items():
         mesh=s.L.load_asset("/Game/"+mesh_path(name))
@@ -215,7 +278,11 @@ def check_or_repair():
     transit_finish.apply(TRANSIT,city_instances(),[sewer_asset(k) for k in SEWERS],fix,load)
     import pipework_finish
     pipework_finish.apply(PIPEWORK,pipe_instances(),fix,load)
-    if fix:marker.write_text(signature(project),encoding="utf8")
+    import crossing_finish
+    crossing_finish.apply(project,TERMINAL,terminal_instances(),CROSSING,CROSSING_MASTERS,PROPS,fix,load)
+    for key,slots in STRATA.items():
+        crossing_finish.formation(key,formation(key),slots,fix,load)
+    marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":
     check_or_repair()

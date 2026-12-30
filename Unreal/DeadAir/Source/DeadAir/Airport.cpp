@@ -1,9 +1,12 @@
 #include "DAStation.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Engine/ExponentialHeightFog.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "EngineUtils.h"
+#include "Materials/MaterialInterface.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
@@ -30,18 +33,19 @@ DAAir::Place ADADesk::AirportPosition() const {
 }
 
 DAAir::Action ADADesk::AirportAction(const AActor* Target) const {
-    if (!InAirport)return {};
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (!InAirport || !Agent)return {};
+    return TerminalRay(Target,Agent,Air.Viewing,Agent->Eye->GetComponentLocation(),Agent->Eye->GetForwardVector());
+}
+
+DAAir::Action ADADesk::TerminalRay(const AActor* Target,ADAOperator* Agent,bool Viewing,FVector From,FVector Look)const {
     if (Target && !Target->IsHidden() && !Target->Tags.IsEmpty()) {
         const auto Act=AirInputs.FindRef(Target->Tags[0]);
-        if (!Air.Viewing || Act.Key==AirKey::Scope)return Act;
+        if (!Viewing || Act.Key==AirKey::Scope)return Act;
     }
     // The second exposure traces beyond ordinary reach. The glass blocks
     // the capsule, but the boarding bridge and building can occlude a photo.
-    if (!Air.Viewing)return {};
-    const auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent)return {};
-    const auto From=Agent->Eye->GetComponentLocation();
-    const auto Look=Agent->Eye->GetForwardVector();
+    if (!Viewing)return {};
     for (int I=0;I<3;++I) {
         auto* Plate=AirPart(AirId(TEXT("Tail"),I));
         if (!Plate)continue;
@@ -93,13 +97,36 @@ void ADADesk::StartAirport() {
     if (Portrait || FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")))Air.Seed(1,2,0,1,3);
     if (FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck")))Air.Seed(5,0,1,0,4);
 #endif
+    // Window and conveyor pieces originally shared materials with other
+    // maps. Give only the airport's tagged parts the terminal finishes.
+    auto* Pane=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Imported/Surfaces/Crossing/M_ConcourseGlass.M_ConcourseGlass"));
+    auto* Conveyor=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Imported/Surfaces/Crossing/M_MovingTread.M_MovingTread"));
+    auto* Caution=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Imported/Surfaces/Crossing/M_AttentionTread.M_AttentionTread"));
     for (TActorIterator<AActor> It(GetWorld());It;++It) {
+        // Extend the skylight shafts across the gallery. Keep the local
+        // ground-level air clear enough to read the small baggage labels.
+        if(auto* Haze=Cast<AExponentialHeightFog>(*It)) {
+            auto* Mist=Haze->GetComponent();
+            Mist->SetFogDensity(.032f);
+            Mist->SetFogHeightFalloff(.121f);
+            Mist->SetStartDistance(515.f);
+            Mist->SetVolumetricFogStartDistance(98.f);
+            Mist->SetVolumetricFogNearFadeInDistance(277.f);
+            Mist->SetVolumetricFogDistance(11900.f);
+            Mist->SetVolumetricFogExtinctionScale(1.29f);
+            Mist->SetVolumetricFogScatteringDistribution(.434f);
+            Mist->SetVolumetricFogAlbedo(FColor(216,209,196));
+            Mist->SetFogMaxOpacity(.68f);
+            Mist->SetFogInscatteringColor(FLinearColor(.641,.549,.44));
+        }
         if (It->Tags.IsEmpty())continue;
         const FName Tag=It->Tags[0];
         auto Key=Tag.ToString();
         if (Key.StartsWith(TEXT("AirWindow"))) {
-            if (auto* Glass=It->FindComponentByClass<UStaticMeshComponent>())
+            if (auto* Glass=It->FindComponentByClass<UStaticMeshComponent>()) {
                 Glass->SetCollisionResponseToChannel(ECC_Visibility,ECR_Ignore);
+                if(Pane)Glass->SetMaterial(0,Pane);
+            }
         } else if (Key.StartsWith(TEXT("Air")) || Key==TEXT("Torch"))
             AirParts.Add(Tag,FMovingPart{*It,It->GetActorTransform()});
     }
@@ -133,16 +160,15 @@ void ADADesk::StartAirport() {
     Type(TEXT("AirPanel0"),TEXT("<   LOST + FOUND"),17,180,{-10,0,0});
     Type(TEXT("AirPanel1"),TEXT("CHECK-IN   >"),20,180,{-10,0,0});
     Type(TEXT("AirLeft"),TEXT("LOST + FOUND"),26,90,{0,8,0});
-    Type(TEXT("AirDirectory"),FString::Printf(TEXT("DA %d      DA %d\nDA %d     /    03"),
-        Air.Flight(0),Air.Flight(1),Air.Flight(2)),36,153,{-8,4,0});
+    DirectorySign=Type(TEXT("AirDirectory"),TEXT(""),36,153,{-8,4,0});
     Type(TEXT("AirUp"),TEXT("DEPARTURES     2F"),39);
-    Type(TEXT("AirStub"),FString::Printf(TEXT("03   %s%02d"),StrapMark(Air.Bag),DAAir::Number(Air.Bag)),8,71,{0,0,2},FColor(34,29,18),90);
+    StubSign=Type(TEXT("AirStub"),TEXT(""),8,71,{0,0,2},FColor(34,29,18),90);
     WingSign=Type(TEXT("AirFlip"),TEXT("C         /         W"),58);
     Type(TEXT("AirM17"),TEXT("M 17"),82);
     BoardSign=Type(TEXT("AirTime"),TEXT("- - - -"),36,180,{-13,0,0});
-    StampSign=Type(TEXT("AirPlate"),AirLetter(Air.Code()),177,90,{0,0,3},FColor(255,204,118),90);
+    StampSign=Type(TEXT("AirPlate"),TEXT(""),177,90,{0,0,3},FColor(255,204,118),90);
     for (int I=0;I<3;++I) {
-        Type(AirId(TEXT("Flight"),I),FString::Printf(TEXT("0%d    DA %d"),I+1,Air.Flight(I)),43,-90,{0,-8,0});
+        DeskSigns[I]=Type(AirId(TEXT("Flight"),I),TEXT(""),43,-90,{0,-8,0});
         Type(AirId(TEXT("Tail"),I),AirTail(I),130,180,{-21,0,0});
         AirInputs.Add(AirId(TEXT("Check"),I),{AirKey::CheckIn,I});
     }
@@ -165,9 +191,14 @@ void ADADesk::StartAirport() {
             FString::Printf(TEXT("%s %d"),StrapMark(I),DAAir::Number(I)),17,J?-90:90,{0,J?-2.:2.,0});
     }
     for (int I=0;I<64;++I)Treads.Add(AirPart(AirId(TEXT("Step"),I)));
-    for (int I=0;I<53;++I)WalkTiles.Add(AirPart(AirId(TEXT("Walk"),I)));
-    Say(FString::Printf(TEXT("Level 36    永恒机场    /    3 号转盘，%s，尾号 %02d。"),
-        Strap(Air.Bag),DAAir::Number(Air.Bag)),7.f);
+    for(int I=0;I<53;++I) {
+        auto* Plate=AirPart(AirId(TEXT("Walk"),I));
+        WalkTiles.Add(Plate);
+        if(I<16 || !Plate || !Conveyor || !Caution)continue;
+        if(auto* Tile=Plate->FindComponentByClass<UStaticMeshComponent>())
+            Tile->SetMaterial(0,(I-16)%5?Conveyor:Caution);
+    }
+    if(HasAuthority())FlightSigns();
 #if WITH_EDITOR
     if (Portrait) {
         auto View=[&](FVector Eye,double Pitch,double Yaw) {
@@ -198,6 +229,21 @@ void ADADesk::StartAirport() {
     }
 #endif
     PoseAirport();
+}
+
+void ADADesk::FlightSigns() {
+    if(DirectorySign.IsValid())DirectorySign->SetText(FText::FromString(FString::Printf(
+        TEXT("DA %d      DA %d\nDA %d     /    03"),Air.Flight(0),Air.Flight(1),Air.Flight(2))));
+    if(StubSign.IsValid())StubSign->SetText(FText::FromString(FString::Printf(
+        TEXT("03   %s%02d"),StrapMark(Air.Bag),DAAir::Number(Air.Bag))));
+    if(StampSign.IsValid())StampSign->SetText(FText::FromString(AirLetter(Air.Code())));
+    for(int I=0;I<3;++I)if(DeskSigns[I].IsValid())
+        DeskSigns[I]->SetText(FText::FromString(FString::Printf(TEXT("0%d    DA %d"),I+1,Air.Flight(I))));
+    if(Air.Step==AirStage::Claim && !Air.InLost)
+        Say(FString::Printf(TEXT("Level 36    永恒机场    /    3 号转盘，%s，尾号 %02d。"),
+            Strap(Air.Bag),DAAir::Number(Air.Bag)),7.f);
+    else if(Air.Step<AirStage::Tunnel)AirportNotice(AirReply::Need,GetPawn()->GetActorLocation(),this);
+    else Say(TEXT("登机口 M17 已开放。廊桥里有沙子。"));
 }
 
 void ADADesk::PoseAirport() {
@@ -261,51 +307,59 @@ void ADADesk::PoseAirport() {
     }
 }
 
-void ADADesk::AirportNotice(AirReply Event,FVector At) {
+void ADADesk::AirportNotice(AirReply Event,FVector At,ADADesk* Reader) {
     using R=AirReply;
-    auto Sound=[&](const TCHAR* Name){BaySound(Name,At,.83f);};
+    const bool Private=Reader && (Event==R::Need || Event==R::Stub || Event==R::OtherBag ||
+        Event==R::WrongFlight || Event==R::Empty || Event==R::WrongWing || Event==R::Clock ||
+        Event==R::Observe || Event==R::Cancel || Event==R::WrongTail || Event==R::WrongStamp);
+    auto Tell=[&](const FString& Text,float Seconds=4.f) {
+        if(!InCrew() || !HasAuthority())Say(Text,Seconds);
+        else if(Private)Reader->ClientInfo(Text,Seconds);
+        else Announce(Text,Seconds);
+    };
+    auto Sound=[&](const TCHAR* Name){JourneySound(Name,At,.83f);};
     auto Info=[&]() {
         switch(Air.Step) {
         case AirStage::Claim:
-            if (Air.InLost)Say(TEXT("行李已送到转盘尽头的失物招领柜。"));
-            else Say(FString::Printf(TEXT("三号转盘    /    %s %s，尾号 %02d。"),Strap(Air.Bag),StrapMark(Air.Bag),DAAir::Number(Air.Bag)));
+            if (Air.InLost)Tell(TEXT("行李已送到转盘尽头的失物招领柜。"));
+            else Tell(FString::Printf(TEXT("三号转盘    /    %s %s，尾号 %02d。"),Strap(Air.Bag),StrapMark(Air.Bag),DAAir::Number(Air.Bag)));
             break;
-        case AirStage::Directory:Say(TEXT("箱扣里夹着一张改签单。去长柜台查行李去向。"));break;
-        case AirStage::CheckIn:Say(FString::Printf(TEXT("行李票尾号 %02d，和航班的末两位一样。"),DAAir::Number(Air.Bag)));break;
-        case AirStage::Ascent:Say(TEXT("到二楼看改签牌。"));break;
-        case AirStage::Meeting:Say(FString::Printf(TEXT("改到 %s 区。分针过 %02d 分时，按一下钟下的开关。"),AirSide(Air.Wing),Air.Minute*10+5),6);break;
-        case AirStage::Survey:Say(FString::Printf(TEXT("%s 区窗边有取景器。找 %s，别看错了。"),AirSide(Air.Wing),AirTail(Air.Tail)),6);break;
-        case AirStage::Cross:Say(TEXT("步道正中有块玻璃，改签章印在下面。红灯亮时低头过。"),6);break;
-        case AirStage::Endorse:Say(FString::Printf(TEXT("去 %s 区盖章。对照步道中段玻璃下的字母。"),AirSide(1-Air.Wing)),5);break;
-        case AirStage::Depart:Say(TEXT("登机口 M17，在两排窗户中间。"));break;
+        case AirStage::Directory:Tell(TEXT("箱扣里夹着一张改签单。去长柜台查行李去向。"));break;
+        case AirStage::CheckIn:Tell(FString::Printf(TEXT("行李票尾号 %02d，和航班的末两位一样。"),DAAir::Number(Air.Bag)));break;
+        case AirStage::Ascent:Tell(TEXT("到二楼看改签牌。"));break;
+        case AirStage::Meeting:Tell(FString::Printf(TEXT("改到 %s 区。分针过 %02d 分时，按一下钟下的开关。"),AirSide(Air.Wing),Air.Minute*10+5),6);break;
+        case AirStage::Survey:Tell(FString::Printf(TEXT("%s 区窗边有取景器。找 %s，别看错了。"),AirSide(Air.Wing),AirTail(Air.Tail)),6);break;
+        case AirStage::Cross:Tell(TEXT("步道正中有块玻璃，改签章印在下面。红灯亮时低头过。"),6);break;
+        case AirStage::Endorse:Tell(FString::Printf(TEXT("去 %s 区盖章。对照步道中段玻璃下的字母。"),AirSide(1-Air.Wing)),5);break;
+        case AirStage::Depart:Tell(TEXT("登机口 M17，在两排窗户中间。"));break;
         default:break;
         }
     };
     switch(Event) {
     case R::Need:case R::WrongWing:case R::OtherBag:Info();break;
     case R::Stub:case R::Manifest:Sound(TEXT("Pages"));Info();break;
-    case R::Empty:Say(TEXT("寄存柜是空的。还没转够十圈。"));break;
+    case R::Empty:Tell(TEXT("寄存柜是空的。还没转够十圈。"));break;
     case R::Luggage:Sound(TEXT("Catch"));Info();break;
     case R::WrongFlight:Sound(TEXT("ShutLatch"));Info();break;
-    case R::Pass:Sound(TEXT("DeckTape"));Say(FString::Printf(TEXT("DA %d 已值机。票面写着 %s 区，楼上有块改签牌。"),
+    case R::Pass:Sound(TEXT("DeckTape"));Tell(FString::Printf(TEXT("DA %d 已值机。票面写着 %s 区，楼上有块改签牌。"),
         Air.Flight(Air.Row),AirSide(1-Air.Wing)),6);break;
     case R::Directions:Sound(TEXT("Relay"));Info();break;
-    case R::Clock:Sound(TEXT("Catch"));Say(FString::Printf(TEXT("还没对上 %02d 分。站到黑垫上，分针会慢下来。"),Air.Minute*10+5));break;
+    case R::Clock:Sound(TEXT("Catch"));Tell(FString::Printf(TEXT("还没对上 %02d 分。站到黑垫上，分针会慢下来。"),Air.Minute*10+5));break;
     case R::Hold:Sound(TEXT("Crank"));Info();break;
-    case R::Observe:Sound(TEXT("Relay"));Say(FString::Printf(TEXT("对准停机位上方的 %s，再拍一次。"),AirTail(Air.Tail)),5);break;
-    case R::Cancel:Say(TEXT("取景器已放下。"),1.5f);break;
-    case R::WrongTail:Sound(TEXT("Snap"));Say(FString::Printf(TEXT("照片上看不清 %s。"),AirTail(Air.Tail)));break;
+    case R::Observe:Sound(TEXT("Relay"));Tell(FString::Printf(TEXT("对准停机位上方的 %s，再拍一次。"),AirTail(Air.Tail)),5);break;
+    case R::Cancel:Tell(TEXT("取景器已放下。"),1.5f);break;
+    case R::WrongTail:Sound(TEXT("Snap"));Tell(FString::Printf(TEXT("照片上看不清 %s。"),AirTail(Air.Tail)));break;
     case R::Rebook:Sound(TEXT("Snap"));Info();break;
-    case R::Dropped:Sound(TEXT("ShutLatch"));Say(TEXT("步道倒转了。等灯变蓝，或者蹲着通过。"));break;
-    case R::Reverse:Sound(TEXT("Lift"));Say(FString::Printf(TEXT("步道换向，开往 %s 区。"),AirSide(Air.Direction>0)),2.8f);break;
+    case R::Dropped:Sound(TEXT("ShutLatch"));Tell(TEXT("步道倒转了。等灯变蓝，或者蹲着通过。"));break;
+    case R::Reverse:Sound(TEXT("Lift"));Tell(FString::Printf(TEXT("步道换向，开往 %s 区。"),AirSide(Air.Direction>0)),2.8f);break;
     case R::Message:Sound(TEXT("Relay"));Info();break;
-    case R::WrongStamp:Sound(TEXT("Catch"));Say(TEXT("章不对。去步道中段再看一眼。"));break;
+    case R::WrongStamp:Sound(TEXT("Catch"));Tell(TEXT("章不对。去步道中段再看一眼。"));break;
     case R::Stamped:Sound(TEXT("Catch"));Info();break;
-    case R::Boarding:Sound(TEXT("DeckTape"));Say(TEXT("航班提前了。现在可以验票。"));break;
-    case R::Admit:Sound(TEXT("OpenLatch"));Say(TEXT("M17 打开了。廊桥尽头全是沙子。"));break;
+    case R::Boarding:Sound(TEXT("DeckTape"));Tell(TEXT("航班提前了。现在可以验票。"));break;
+    case R::Admit:Sound(TEXT("OpenLatch"));Tell(TEXT("M17 打开了。廊桥尽头全是沙子。"));break;
     case R::Lost:Sound(TEXT("Lift"));Info();break;
-    case R::Call:Sound(TEXT("Relay"));Say(TEXT("M17 开始登机。"));break;
-    case R::Missed:Sound(TEXT("DeckTape"));Say(TEXT("没赶上。原票顺延到下一班，还在 M17。"));break;
+    case R::Call:Sound(TEXT("Relay"));Tell(TEXT("M17 开始登机。"));break;
+    case R::Missed:Sound(TEXT("DeckTape"));Tell(TEXT("没赶上。原票顺延到下一班，还在 M17。"));break;
     case R::Arrived:TravelTo(TEXT("/Game/Generated/L046"));break;
     default:break;
     }
@@ -314,14 +368,36 @@ void ADADesk::AirportNotice(AirReply Event,FVector At) {
 void ADADesk::UseAirport(AActor* Target) {
     const auto Act=AirportAction(Target);
     if (Act.Key==AirKey::None)return;
-    const auto Result=Air.Use(Act,AirportPosition());
-    AirportNotice(Result,Target?Target->GetActorLocation():GetPawn()->GetActorLocation());
+    AirportOperate(Act,this,Target?Target->GetActorLocation():GetPawn()->GetActorLocation());
+}
+
+void ADADesk::AirportOperate(DAAir::Action Act,ADADesk* Reader,FVector At) {
+    if(Act.Key==AirKey::None)return;
+    const auto Result=Air.Operate(Act,Reader->AirportPosition(),Reader->Air.Viewing);
+    if(Result==AirReply::Rebook)for(auto* Person:LivingReaders())Person->Air.Viewing=false;
+    AirportNotice(Result,At,Reader);
     PoseAirport();
 }
 
 void ADADesk::TickAirport(float Dt) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if (!Agent || !(Dt>0) || Air.Step==AirStage::End)return;
+    if(InCrew()) {
+        TArray<DAAir::Traveller,TInlineAllocator<4>> Seats;
+        for(auto* Reader:LivingReaders()) {
+            const auto Feet=Reader->AirportPosition();
+            if(Reader->Air.Viewing && !Air.AtScope(Feet)) {
+                Reader->Air.Viewing=false;
+                AirportNotice(AirReply::Cancel,Reader->GetPawn()->GetActorLocation(),Reader);
+            }
+            Seats.Add({Feet,CastChecked<ADAOperator>(Reader->GetPawn())->bIsCrouched!=0});
+        }
+        const auto Status=Air.AdvanceParty(Dt,Seats.GetData(),Seats.Num());
+        if(Status!=AirReply::None)AirportNotice(Status,Status==AirReply::Dropped?
+            FVector(7270,DAAir::Sector(Air.Wing)*1120.,600):FVector(8040,0,630));
+        AirportAmbience(Dt);
+        return;
+    }
     auto* Movement=Agent->GetCharacterMovement();
     // Apply platform motion in short swept steps. Airborne players keep
     // their own trajectory, and the view never borrows the stair pitch.
@@ -340,6 +416,11 @@ void ADADesk::TickAirport(float Dt) {
         } else if (DAAir::OnWalk(P))
             Agent->AddActorWorldOffset({0,Air.Direction*DAAir::CrossSpeed*Delta,0},true);
     }
+    AirportAmbience(Dt);
+}
+
+void ADADesk::AirportAmbience(float Dt) {
+    auto* Agent=CastChecked<ADAOperator>(GetPawn());
     if (Air.Time>NextRoller) {
         NextRoller=Air.Time+4.2;
         const auto P=AirportPosition();

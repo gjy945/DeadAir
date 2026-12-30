@@ -198,6 +198,16 @@ void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
     GetWorld()->LineTraceSingleByChannel(Wall,EyeAt,EyeAt+Direction*246.,ECC_Visibility,Query);
     auto* Target=Host->NearbyGear(EyeAt,Direction,Wall);
     if(!Target)Target=Wall.GetActor();
+    // A scope or splash can reach past the hand trace. Keep the ray sampled
+    // on key-down and resolve it against the server's own scene.
+    if((Host->InAirport || Host->InDesert) && (!Target ||
+       (!Target->ActorHasTag(TEXT("Torch")) && !Host->Supplies.Contains(Target)) ||
+       Air.Viewing || Erg.Viewing)) {
+        if(Target && Target==RecentUse.Get() && Now-RecentStation<.065f)return;
+        RecentUse=Target;RecentStation=Now;
+        Host->JourneyRay(this,Target,EyeAt,Direction);
+        return;
+    }
     if(!Target)return;
     // The rungs are part of the well mesh. Only its dedicated, invisible
     // hit volume below the rim is actionable, after the physical lid clears.

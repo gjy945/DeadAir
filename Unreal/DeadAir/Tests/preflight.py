@@ -166,16 +166,24 @@ for key,shared in (("CarbonPile","Wear"),("SmokePaint","Chalk")):
 # textures from before the office began sharing carpet and plaster scans.
 sys.path.insert(0,str(project/"Tools"))
 import imported_materials
-def check_pipework_scans():
-    for recipe,path in imported_materials.pipe_instances():
+def check_surface_scans(recipes,instances):
+    for recipe,path in instances:
         original=path.split("MI_")[1].split("_")[0]
         surface=files["surfaces"][original]
         folder=surface.get("textureGroup",original)
-        atlas=imported_materials.PIPEWORK[recipe][0]
+        atlas=recipes[recipe][0]
         for channel,suffix in (("color",""),("normalgl","-n"),("arm","-arm")):
             assert folder+"/"+Path(surface["maps"][channel]).stem==atlas+suffix,(recipe,channel)
-    print("Pipework: clean-import bindings for",len(list(imported_materials.pipe_instances())),"instances PASS.")
-check_pipework_scans()
+    print("Clean-import bindings for",len(instances),"instances PASS.")
+check_surface_scans(imported_materials.PIPEWORK,list(imported_materials.pipe_instances()))
+check_surface_scans(imported_materials.TERMINAL,list(imported_materials.terminal_instances()))
+crossing=project/"Scans/Crossing"
+panel_sources=json.loads((crossing/"sources.json").read_text())
+assert set(panel_sources)=={stem+".jpg" for stem in imported_materials.CROSSING}
+for name,item in panel_sources.items():
+    assert item["license"]=="CC0-1.0" and item["source"].startswith("https://ambientcg.com/a/")
+    assert item["member"].endswith("_2K-JPG_"+("NormalDX" if "Normal" in name else "Opacity")+".jpg")
+    assert hashlib.sha256((crossing/name).read_bytes()).hexdigest()==item["sha256"],name
 for name,cert in office_sources.items():
     assert cert["license"]=="CC0-1.0"
     if cert.get("library"):
@@ -197,6 +205,13 @@ assert {"TerminalTile","Apron","Dune"}<=files["surfaces"].keys() and files["skie
 desert=files["desert"]
 assert len(desert)==len({record["original"] for record in desert.values()})==45
 assert sum(v["originalPath"].startswith("Desert/") for v in desert.values())==9
+for key,slots in imported_materials.STRATA.items():
+    entry=airport[key] if key=="DuneRock" else desert[key]
+    data=(folder/entry["file"]).read_bytes()
+    doc=json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
+    assert tuple(mat["name"] for mat in doc["materials"])==slots,key
+    assert all(mat["doubleSided"] and "normalTexture" in mat for mat in doc["materials"]),key
+print("Sandstone: 8 double-sided material slots across 5 imported meshes PASS.")
 # Keep the dioramas' ground and weeds off the raised instrument stands.
 worktops={"WaterJug":{"terracotta_amphora_upright"},"Drum":{"weathered_marble_drum"},
           "JarRack":{"terracotta_amphora_rack","weathered_wood_amphora_rack"},

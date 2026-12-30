@@ -5,7 +5,35 @@ using namespace DAErg;
 using R=Reply;
 using D=Thing;
 using S=Step;
+static void group(int count) {
+    Survey world;
+    Walker players[4]{};
+    auto& last=players[count-1];
+    const Point rock{3000.,-1600.},shade{13290.,-1120.};
+    assert(world.Operate({D::Bottle},rock,last)==R::Kit);
+    for(int i=0;i<count;++i)assert(world.Operate({D::Refill},rock,players[i])==R::Full);
+    assert(world.Operate({D::Splash},rock,last)==R::Scatter);
+    world.Time=89.;
+    for(int tick=0;tick<10;++tick) {
+        world.AdvanceSky(.1);
+        for(int i=0;i<count;++i)world.Expose(.1,rock,i!=count-1,players[i]);
+    }
+    assert(std::abs(world.Time-90.)<1.e-7 && last.Heat>0. && last.Water==2);
+    for(int i=0;i<count-1;++i)assert(players[i].Heat==0. && players[i].Water==3);
+    assert(world.Operate({D::Refill},rock,last)==R::Full && last.Heat==0. && last.Water==3);
+    world.At=S::Stars;
+    assert(world.Operate({D::Scope},shade,last)==R::Focus && !players[0].Viewing);
+    assert(world.Operate({D::Beacon},shade,players[0])==R::None);
+    assert(world.Operate({D::Scope},shade,players[0])==R::Focus);
+    assert(world.Operate({D::Beacon},shade,last)==R::Found && !last.Viewing);
+    assert(world.Expose(.1,shade,false,players[0])==R::Away && !players[0].Viewing);
+    assert(world.Operate({D::Catch},shade,players[0])==R::Open);
+    world.AdvanceSky(2.);
+    assert(world.Expose(.1,{16610,-900},false,last)==R::Exit);
+    assert(world.Expose(.1,{16610,-900},false,players[0])==R::None);
+}
 int main() {
+    for(int n=2;n<=4;++n)group(n);
     const Point scope{13290,-1120}, edge{16610,-900}, bluff{3000,-1600};
     assert(Refuge(scope) && !Refuge(bluff) && Refuge({4680,-4100}));
     assert(!Sees(-1,20,true,false) && !Sees(.9,100,false,false));

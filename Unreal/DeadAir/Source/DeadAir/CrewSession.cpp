@@ -77,6 +77,8 @@ void ADADesk::ServerPresent_Implementation() {
     InTide=Lead->InTide;InWard=Lead->InWard;
     InCity=Lead->InCity;InDrain=Lead->InDrain;
     InUtility=Lead->InUtility;InOffice=Lead->InOffice;
+    InAirport=Lead->InAirport;InDesert=Lead->InDesert;
+    if(InDesert && Lead->Erg.At!=DAErg::Step::Camp)Erg.Water=3;
     if(InCity)Lead->JoinShuttle(this);
     if(InCity || InDrain)PreviousFeet=GetPawn()->GetActorLocation();
     // Anyone connecting after dispatch starts at the safe lower landing.
@@ -155,6 +157,8 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InHotel){SaveHotel(Frame);return;}
     if(InTide){SaveTide(Frame);return;}
     if(InWard){SaveWard(Frame);return;}
+    if(InAirport){SaveFlight(Frame,Reader);return;}
+    if(InDesert){SaveErg(Frame,Reader);return;}
     if(InUtility){SaveUtility(Frame);return;}
     if(InOffice){SaveOffice(Frame);return;}
     if(InCity){SaveCity(Frame);return;}
@@ -200,7 +204,7 @@ void ADADesk::UpdateGuest(float Dt) {
         }
         return;
     }
-    if(!Hunter && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if(!Hunter && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     if(Hunter && !InCity) {
         const auto Role=InUtility?ECastRole::Passenger:InOffice?ECastRole::Duller:
             InWard?ECastRole::Clump:InTide?ECastRole::StairHound:
@@ -226,6 +230,8 @@ void ADADesk::UpdateGuest(float Dt) {
     else if(InHotel)ReceiveHotel(Dt);
     else if(InTide)ReceiveTide();
     else if(InWard)ReceiveWard();
+    else if(InAirport)ReceiveFlight(Dt);
+    else if(InDesert)ReceiveErg(Dt);
     else if(InUtility)ReceiveUtility(Dt);
     else if(InOffice)ReceiveOffice(Dt);
     else if(InCity)ReceiveCity(Dt);
@@ -279,6 +285,8 @@ void ADADesk::UpdateHost(float Dt) {
         else if(InHotel)TickHotel(Dt);
         else if(InTide)TickTide(Dt);
         else if(InWard)TickWard(Dt);
+        else if(InAirport)TickAirport(Dt);
+        else if(InDesert)TickDesert(Dt);
         else if(InUtility)TickUtility(Dt);
         else if(InOffice)TickOffice(Dt);
         else if(InCity)TickCity(Dt);
@@ -296,7 +304,7 @@ void ADADesk::UpdateHost(float Dt) {
             Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
                 GetPawn()->GetVelocity().SizeSquared2D()>100.;
         }
-        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice)GroupWipe(!LivingReaders().IsEmpty());
+        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert)GroupWipe(!LivingReaders().IsEmpty());
         else if(Introduced)HuntCrew(Dt);
     }
     CrewList(GetWorld(),[&](ADADesk* Reader) {
@@ -325,7 +333,7 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("已通过登机口。联机试玩到此结束。");
+        Feedback=TEXT("越过山口，前面是雪线。联机试玩到此结束。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -394,6 +402,7 @@ void ADADesk::DieHere(ADAOperator* Who) {
     auto* Victim=Cast<ADADesk>(Who->GetController());
     if(!Victim)return;
     Who->Fallen=true;
+    Victim->Erg.Viewing=Victim->Air.Viewing=false;
     Spill(Victim,Who);
     Who->FallDown();
     // Publish the impact and the recovery frames even if the first hit is
@@ -434,7 +443,7 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L036"))) {
+    if(Level.EndsWith(TEXT("L093"))) {
         AtTrialEnd=true;return;
     }
     if(!Retry) {

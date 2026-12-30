@@ -8,10 +8,10 @@ P=u.MaterialProperty
 FOLDER="/Game/Imported/Surfaces"
 
 
-def graph(name):
-    path=FOLDER+"/"+name
+def graph(name,folder=FOLDER):
+    path=folder+"/"+name
     m=L.load_asset(path) if L.does_asset_exist(path) else u.AssetToolsHelpers.get_asset_tools().create_asset(
-        name,FOLDER,u.Material,u.MaterialFactoryNew())
+        name,folder,u.Material,u.MaterialFactoryNew())
     E.delete_all_material_expressions(m)
     def node(kind,x,y,**props):
         n=E.create_material_expression(m,getattr(u,"MaterialExpression"+kind),x,y)

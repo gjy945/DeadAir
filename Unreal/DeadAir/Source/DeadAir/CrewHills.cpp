@@ -19,6 +19,7 @@ void ADADesk::SceneCue(uint8 Device,uint8 Event,const FVector& Where) {
 }
 
 void ADADesk::ClientScene_Implementation(uint8 Device,uint8 Event,FVector_NetQuantize Where) {
+    if(InDesert && Device==254){SandSpray(Where);return;}
     if(InUtility && Device==255) {
         BaySound(Event?TEXT("PassengerClose"):TEXT("ImpactCar"),Where);
         Say(Event?TEXT("关灯，盯住它，慢慢退。"):TEXT("等桥面放平再走。"),2.1f);

@@ -4,7 +4,7 @@ bool ADADesk::CheckAirport(bool Transfer) {
     using P=DAAir::Phase;
     auto* Agent=Cast<ADAOperator>(GetPawn());
     auto* World=GetWorld();
-    if (!Agent || Hunter || !RoomTone || RoomTone->IsOneShot() || !CheckLook(World,DAFilm::Slot::Hall))return false;
+    if (!Agent || Hunter || !RoomTone || RoomTone->IsOneShot() || !CheckLook(World,DAFilm::Slot::Hall,.032f))return false;
     bool Valid=true;
     auto Check=[&](bool Good,const TCHAR* Label) {
         if (!Good)UE_LOG(LogTemp,Error,TEXT("AirportCheck failed: %s"),Label);
@@ -15,7 +15,21 @@ bool ADADesk::CheckAirport(bool Transfer) {
     for (const auto& Pair:AirInputs)Check(AirPart(Pair.Key)!=nullptr,*Pair.Key.ToString());
     Check(WingSign.IsValid() && StampSign.IsValid() && BoardSign.IsValid(),TEXT("readouts"));
     for (auto& Step:Treads)Check(Step.IsValid(),TEXT("chain of steps"));
-    for (auto& MovingTile:WalkTiles)Check(MovingTile.IsValid(),TEXT("belt"));
+    for(int I=0;I<WalkTiles.Num();++I) {
+        Check(WalkTiles[I].IsValid(),TEXT("belt"));
+        if(I<16 || !WalkTiles[I].IsValid())continue;
+        auto* Plate=WalkTiles[I]->FindComponentByClass<UStaticMeshComponent>();
+        Check(Plate && Plate->GetMaterial(0) && Plate->GetMaterial(0)->GetFName()==
+            ((I-16)%5?FName(TEXT("M_MovingTread")):FName(TEXT("M_AttentionTread"))),TEXT("belt materials"));
+    }
+    int Glazed=0;
+    for(TActorIterator<AActor> It(World);It;++It)if(It->Tags.Num() && It->Tags[0].ToString().StartsWith(TEXT("AirWindow"))) {
+        auto* Window=It->FindComponentByClass<UStaticMeshComponent>();
+        Check(Window && Window->GetMaterial(0) && Window->GetMaterial(0)->GetFName()==TEXT("M_ConcourseGlass") &&
+            Window->GetCollisionResponseToChannel(ECC_Visibility)==ECR_Ignore,TEXT("scuffed glass is transparent to photos"));
+        ++Glazed;
+    }
+    Check(Glazed==13,TEXT("terminal glazing"));
     auto Id=[](const TCHAR* Type,int I){return FName(FString::Printf(TEXT("Air%s%d"),Type,I));};
     for (auto Sign:{TEXT("AirPanel0"),TEXT("AirPanel1"),TEXT("AirBeltNo"),TEXT("AirDirectory"),TEXT("AirUp"),TEXT("AirLeft"),
                     TEXT("AirFlight0"),TEXT("AirFlight1"),TEXT("AirFlight2"),TEXT("AirM17"),TEXT("AirWing0"),TEXT("AirWing1")}) {

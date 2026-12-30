@@ -10,6 +10,7 @@ enum class Result { None, Need, Stub, OtherBag, Empty, Luggage, Manifest, WrongF
     WrongWing, Clock, Hold, Observe, Cancel, WrongTail, Rebook, WrongStamp, Stamped, Boarding, Admit,
     Reverse, Dropped, Lost, Call, Missed, Message, Arrived };
 struct Place { double X=0.,Y=0.,Z=0.; };
+struct Traveller {Place Feet;bool Low=false;};
 struct Load { double X,Y,Yaw; };
 constexpr double Cycle=26., Collect=Cycle*10., HalfTrack=600., Bend=120., Rise=500., Run=866.0254;
 constexpr double CentreX=670., CentreY=-230., Foot=3000., Top=Foot+Run;
@@ -62,7 +63,9 @@ struct Route {
     // The hood on each scanner is solid above a crouched player. The light
     // only diverts exposed passengers travelling on its narrow service lane.
     bool Sweeping() const {return std::fmod(Time,7.)<3.85;}
-    Result Use(Action a,Place p={}) {
+    Result Use(Action a,Place p={}) {return Operate(a,p,Viewing);}
+    // Lenses belong to individual observers, the timetable is shared.
+    Result Operate(Action a,Place p,bool& lens) {
         const int i=a.Index;
         using D=Device;
         using R=Result;
@@ -94,11 +97,11 @@ struct Route {
             if (Step!=Phase::Survey)return R::Need;
             if (i!=Wing)return R::WrongWing;
             if (!AtScope(p))return R::Need;
-            Viewing=!Viewing;return Viewing?R::Observe:R::Cancel;
+            lens=!lens;return lens?R::Observe:R::Cancel;
         case D::Photo:
-            if (!Viewing || Step!=Phase::Survey || !AtScope(p))return R::None;
+            if (!lens || Step!=Phase::Survey || !AtScope(p))return R::None;
             if (i!=Tail)return R::WrongTail;
-            Viewing=false;Step=Phase::Cross;Direction=-Sector(Wing);return R::Rebook;
+            lens=false;Step=Phase::Cross;Direction=-Sector(Wing);return R::Rebook;
         case D::Reverse:
             Direction=-Direction;return R::Reverse;
         case D::Press:
@@ -114,22 +117,36 @@ struct Route {
         }
     }
     Result Advance(double dt,Place p,bool low=false) {
+        const Traveller solo{p,low};
+        const auto result=AdvanceParty(dt,&solo,1);
+        if (Viewing && !AtScope(p)) {Viewing=false;return Result::Cancel;}
+        return result;
+    }
+    Result AdvanceParty(double dt,const Traveller* party,int count) {
         using R=Result;
         if (!(dt>0.) || Step==Phase::End)return R::None;
+        auto any=[&](auto predicate) {
+            for(int i=0;i<count;++i)if(predicate(party[i].Feet,party[i].Low))return true;
+            return false;
+        };
         Time+=dt;
         Seal=std::max(0.,Seal-dt*1.8);
         Walk=std::fmod(Walk+CrossSpeed*dt*Direction+4440.,4440.);
         Camera=std::max(0.,Camera-dt);
         if (Step==Phase::Claim && !InLost && Time>=Collect) {InLost=true;return R::Lost;}
-        if (Step==Phase::Ascent && p.Z>470 && p.X>4060.) {Step=Phase::Meeting;return R::Directions;}
-        if (Step==Phase::Meeting)Arm=std::fmod(Arm+dt*(Slow(p)?.38:.87),6.);
-        if (Viewing && !AtScope(p)) {Viewing=false;return R::Cancel;}
+        if (Step==Phase::Ascent && any([](Place p,bool){return p.Z>470 && p.X>4060.;})) {Step=Phase::Meeting;return R::Directions;}
+        if (Step==Phase::Meeting) {
+            const bool slow=any([&](Place p,bool){return Slow(p);});
+            Arm=std::fmod(Arm+dt*(slow?.38:.87),6.);
+        }
         if (Step==Phase::Cross || Step==Phase::Endorse) {
-            if (OnWalk(p) && !low && Sweeping() && Camera<=0. &&
-                std::abs(p.Y-Sector(Wing)*1120.)<94. && Direction==-Sector(Wing)) {
+            if (Sweeping() && Camera<=0. && Direction==-Sector(Wing) &&
+                any([&](Place p,bool low){return OnWalk(p) && !low && std::abs(p.Y-Sector(Wing)*1120.)<94.;})) {
                 Direction=Sector(Wing); Camera=2.4; return R::Dropped;
             }
-            if (Step==Phase::Cross && p.X>6730. && p.X<8240. && p.Z>470. && std::abs(p.Y)<516.) {
+            if (Step==Phase::Cross && any([](Place p,bool){
+                return p.X>6730. && p.X<8240. && p.Z>470. && std::abs(p.Y)<516.;
+            })) {
                 Step=Phase::Endorse;Revealed=true;return R::Message;
             }
         }
@@ -141,7 +158,7 @@ struct Route {
         }
         if (Step==Phase::Tunnel) {
             Open=std::min(1.,Open+dt*1.38);
-            if (Open==1. && p.X>10510 && std::abs(p.Y)<207. && p.Z>460 && p.Z<660) {
+            if (Open==1. && any([](Place p,bool){return p.X>10510 && std::abs(p.Y)<207. && p.Z>460 && p.Z<660;})) {
                 Step=Phase::End;return R::Arrived;
             }
         }

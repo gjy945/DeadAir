@@ -179,7 +179,10 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
     if(Walk && D>.02f && (Phase<Old || (Old<.5f && Phase>=.5f)) && !P->IsLocallyControlled()) {
         if(auto* Lead=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Lead && Lead->HasAuthority())
             if(auto* Q=Cast<ADADesk>(P->GetController()))Q->Footstep(Run>.5f);
-        if(P->Footfall) {
+        if(auto* Desert=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Desert && Desert->InDesert) {
+            Desert->BaySound(Phase<.5f?TEXT("SandStep1"):TEXT("SandStep2"),Here-FVector(0,0,85),
+                P->bIsCrouched?.08f:Run>.5f?.48f:.29f);
+        } else if(P->Footfall) {
             auto* Att=NewObject<USoundAttenuation>(P);
             auto& A=Att->Attenuation;
             A.bSpatialize=true;A.bEnableOcclusion=true;A.OcclusionVolumeAttenuation=.32f;

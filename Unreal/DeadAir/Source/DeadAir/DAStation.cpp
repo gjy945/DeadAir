@@ -901,6 +901,14 @@ void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if(InCrew()) {
         auto* Lead=FloorDesk();
+        if(Lead && Lead->InDesert && Agent && !Agent->Fallen) {
+            if(Agent->IsLocallyControlled() || Landing) {
+                const FName Tread[]={TEXT("SandStep1"),TEXT("SandStep2"),TEXT("SandStep3")};
+                Lead->BaySound(Tread[Landing?2:FootOnSand],Agent->GetActorLocation()-FVector(0,0,85),Landing?.78f:Running?.51f:.32f);
+                if(!Landing)FootOnSand=1-FootOnSand;
+            }
+            return;
+        }
         if(!HasAuthority() || !Lead || !Agent || Agent->Fallen)return;
         if(Lead->InCity)return;
         if(Lead->InUtility || Lead->InOffice) {

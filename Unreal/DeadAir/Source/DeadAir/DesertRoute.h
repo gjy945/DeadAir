@@ -34,17 +34,23 @@ inline bool Sees(double dot,double distance,bool clear,bool safe) {
     return clear && !safe && distance<3970. && dot>.17;
 }
 
-struct Survey {
+struct Walker {
+    int Water=0;
+    bool Viewing=false,Warned=false;
+    double Heat=0.,Grace=0.;
+};
+struct Survey : Walker {
     Step At=Step::Camp;
-    int Key=0,Star=0,Water=0,Large=0,Small=0;
-    bool Measured=false,Aligned=false,Viewing=false,Warned=false,InStorm=false;
-    double Time=0.,Heat=0.,Bolt=0.,Float=0.,Flag=0.,Plume=0.,Grace=0.,Rock=0.;
+    int Key=0,Star=0,Large=0,Small=0;
+    bool Measured=false,Aligned=false,InStorm=false;
+    double Time=0.,Bolt=0.,Float=0.,Flag=0.,Plume=0.,Rock=0.;
     Weather Now() const {
         return Sky(Time,Blend(Plume,0.,6.)*(1.-Blend(Plume,26.,33.)));
     }
     bool Looking(Point p) const {return Within(p,13390,-1120,310);}
     int Checkpoint() const {return At>=Step::Door?3:At>=Step::Signal?2:Measured?1:0;}
-    Reply Act(Use item,Point p={}) {
+    Reply Act(Use item,Point p={}) {return Operate(item,p,*this);}
+    Reply Operate(Use item,Point p,Walker& actor) {
         using D=Thing;
         using R=Reply;
         if (At==Step::End) return R::None;
@@ -53,10 +59,10 @@ struct Survey {
         case D::Chart:return R::Hint;
         case D::Bottle:
             if (At!=Step::Camp)return R::None;
-            At=Step::Survey;Water=3;return R::Kit;
+            At=Step::Survey;actor.Water=3;return R::Kit;
         case D::Refill:
             if (At==Step::Camp)return R::Hint;
-            Water=3;Heat=0.;return R::Full;
+            actor.Water=3;actor.Heat=0.;return R::Full;
         case D::Bearing:
             if (At!=Step::Survey)return R::Hint;
             Aligned=true;
@@ -71,7 +77,7 @@ struct Survey {
                 Large-=amount;Small+=amount;
             }
             if (Large!=4)return R::Measure;
-            Measured=true;Water=3;
+            Measured=true;actor.Water=3;
             if (!Aligned)return R::Balanced;
             At=Step::Court;return R::Both;
         }
@@ -88,45 +94,55 @@ struct Survey {
             At=Step::Stars;Plume=33.;return R::Rising;
         case D::Scope:
             if (At!=Step::Stars || !Looking(p))return R::Hint;
-            Viewing=!Viewing;return Viewing?R::Focus:R::Away;
+            actor.Viewing=!actor.Viewing;return actor.Viewing?R::Focus:R::Away;
         case D::Beacon:
-            if (At!=Step::Stars || !Viewing || !Looking(p))return R::None;
+            if (At!=Step::Stars || !actor.Viewing || !Looking(p))return R::None;
             if (Star!=n)return R::Wrong;
-            Viewing=false;At=Step::Door;return R::Found;
+            actor.Viewing=false;At=Step::Door;return R::Found;
         case D::Catch:
             if (At!=Step::Door)return R::Hint;
             At=Step::Pass;return R::Open;
         case D::Splash:
-            if (!Water)return R::Dry;
-            --Water;return R::Scatter;
+            if (!actor.Water)return R::Dry;
+            --actor.Water;return R::Scatter;
         default:return R::None;
         }
     }
     Reply Advance(double dt,Point p,bool shade=false) {
+        const auto weather=AdvanceSky(dt);
+        const auto personal=Expose(dt,p,shade,*this);
+        return personal==Reply::None?weather:personal;
+    }
+    Reply AdvanceSky(double dt) {
         using R=Reply;
         if (At==Step::End || dt<=0.)return R::None;
         Time+=dt;
-        Grace=std::max(0.,Grace-dt);
         Plume=std::max(0.,Plume-dt);
         if (At>=Step::Rope)Float=std::min(1.,Float+dt*.84);
         if (At>=Step::Stars)Flag=std::min(1.,Flag+dt*.65);
         if (Measured)Rock=std::min(1.,Rock+dt*.64);
         if (At==Step::Pass) {
             Bolt=std::min(1.,Bolt+dt*.61);
-            if (Bolt==1. && p.X>=16600 && std::abs(p.Y+900)<210.) {At=Step::End;return R::Exit;}
         }
-        if (Viewing && !Looking(p)) {Viewing=false;return R::Away;}
-        const auto air=Now();
-        const bool safe=Refuge(p) || Grace>0. || At==Step::Camp;
-        const bool sandy=air.Storm>.19 && At!=Step::Camp;
+        const bool sandy=Now().Storm>.19 && At!=Step::Camp;
         const bool arriving=sandy && !InStorm;
         InStorm=sandy;
-        Heat=std::clamp(Heat+dt*(safe?-.29:air.Storm*.014+air.Sun*(shade?-.072:.024)
-            +air.Moon*.021-(1.-air.Sun-air.Moon)*.022),0.,1.);
-        if (Heat>=1.)return air.Moon>.48?R::Cold:R::Heat;
-        if (Warned && Heat<.20) {Warned=false;return R::Recover;}
-        if (!Warned && Heat>=.58) {Warned=true;return R::Shelter;}
         return arriving?R::Dust:R::None;
+    }
+    Reply Expose(double dt,Point p,bool shade,Walker& who) {
+        using R=Reply;
+        if (At==Step::End || dt<=0.)return R::None;
+        who.Grace=std::max(0.,who.Grace-dt);
+        if (At==Step::Pass && Bolt==1. && p.X>=16600 && std::abs(p.Y+900)<210.) {At=Step::End;return R::Exit;}
+        if (who.Viewing && (!Looking(p) || At!=Step::Stars)) {who.Viewing=false;return R::Away;}
+        const auto air=Now();
+        const bool safe=Refuge(p) || who.Grace>0. || At==Step::Camp;
+        who.Heat=std::clamp(who.Heat+dt*(safe?-.29:air.Storm*.014+air.Sun*(shade?-.072:.024)
+            +air.Moon*.021-(1.-air.Sun-air.Moon)*.022),0.,1.);
+        if (who.Heat>=1.)return air.Moon>.48?R::Cold:R::Heat;
+        if (who.Warned && who.Heat<.20) {who.Warned=false;return R::Recover;}
+        if (!who.Warned && who.Heat>=.58) {who.Warned=true;return R::Shelter;}
+        return R::None;
     }
     void Recover() {
         Heat=0.;Warned=false;Grace=7.;Viewing=false;Water=std::max(Water,2);

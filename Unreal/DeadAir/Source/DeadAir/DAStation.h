@@ -209,7 +209,7 @@ public:
     void PlaceDiveEye();
     const TCHAR* DivePrompt(const AActor* Target) const;
     FString DiveDial() const;
-    bool OnCoast() const {return InStrand || InBeacon || InKarst || InGrove || InSpring || InBath || InArchive || InEcho;}
+    bool OnCoast() const {return InDesert || InStrand || InBeacon || InKarst || InGrove || InSpring || InBath || InArchive || InEcho;}
     const TCHAR* BeaconPrompt(const AActor* Target) const;
     bool Sighted() const {return InStrand && Strand.Aiming();}
     FVector StrandLens() const {return FVector(-8181.,-750.,273.);}
@@ -218,7 +218,7 @@ public:
     FVector CourtOptics() const;
     bool ViewingCourt() const {return InCourt && Yard.Mode!=DACourt::View::Walk;}
     bool Bridging() const {return (InArchive && Records.Hands()) || (InBath && Pool.Busy()) || (InSpring && Spring.Busy()) || (InGrove && Grove.Heavy()) || (InKarst && Karst.Busy()) || (InBeacon && Watch.Held()) || (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
-    bool Binoculars() const {return Sighted() || (InAerie && CloudRide==DAAerie::Ride::Glass) || (InCourt && Yard.Mode==DACourt::View::Clock);}
+    bool Binoculars() const {return (InAirport && Air.Viewing) || (InDesert && Erg.Viewing) || Sighted() || (InAerie && CloudRide==DAAerie::Ride::Glass) || (InCourt && Yard.Mode==DACourt::View::Clock);}
     float ViewDrop() const {return SeatDrop;}
     const TCHAR* CourtPrompt(const AActor* Target) const;
     UTexture* CourtPrint() const;
@@ -601,7 +601,15 @@ private:
     void TickDesert(float Dt);
     void PoseDesert();
     void UseDesert(AActor* Target);
-    void DesertNotice(DAErg::Reply Result,FVector Where);
+    void DesertOperate(DAErg::Use Act,ADADesk* Reader,FVector At);
+    DAErg::Use SandRay(const AActor* Target,ADAOperator* Who,bool Viewing,FVector Eye,FVector Sight)const;
+    void SaveErg(FDAWatchFrame& Frame,const ADADesk* Reader)const;
+    void ReceiveErg(float Dt);
+    void DesertAmbience(float Dt);
+    void SandSpray(FVector Where);
+    void JourneySound(FName Sound,FVector At,float Volume);
+    UFUNCTION(Client,Unreliable) void ClientJourneySound(FName Sound,FVector_NetQuantize At,float Volume);
+    void DesertNotice(DAErg::Reply Result,FVector Where,ADADesk* Reader=nullptr);
     DAErg::Use DesertAction(const AActor* Focus) const;
     DAErg::Point DesertPosition() const;
     AActor* Landmark(FName Tag) const {return ErgParts.FindRef(Tag).Actor.Get();}
@@ -619,7 +627,8 @@ private:
         FVector Home=FVector::ZeroVector,Feet=FVector::ZeroVector,Last=FVector::ZeroVector;
         TArray<FVector> Trail;
         double Rise=0.,Angle=0.,Stride=0.,Foot=0.,Search=0.,NextPath=0.,NextCry=0.;
-        bool Pursuit=false,Seen=false,Wet=false;
+        bool Pursuit=false,Seen=false,Wet=false,MirroredWalk=false;
+        TWeakObjectPtr<ADAOperator> Quarry;
     };
     struct FCastaway : FSpirit {
         double Stunned=0.,Memory=0.,Listen=0.;
@@ -637,13 +646,20 @@ private:
     void PoseAirport();
     void TickAirport(float Dt);
     void UseAirport(AActor* Target);
-    void AirportNotice(DAAir::Result Event,FVector At);
+    void AirportOperate(DAAir::Action Act,ADADesk* Reader,FVector At);
+    DAAir::Action TerminalRay(const AActor* Target,ADAOperator* Who,bool Viewing,FVector Eye,FVector Sight)const;
+    void SaveFlight(FDAWatchFrame& Frame,const ADADesk* Reader)const;
+    void ReceiveFlight(float Dt);
+    void AirportAmbience(float Dt);
+    void FlightSigns();
+    void JourneyRay(ADADesk* Reader,AActor* Target,FVector Eye,FVector Sight);
+    void AirportNotice(DAAir::Result Event,FVector At,ADADesk* Reader=nullptr);
     DAAir::Action AirportAction(const AActor* Target) const;
     DAAir::Place AirportPosition() const;
     AActor* AirPart(FName Name) const {return AirParts.FindRef(Name).Actor.Get();}
     TMap<FName,FMovingPart> AirParts;
     TMap<FName,DAAir::Action> AirInputs;
-    TWeakObjectPtr<class UTextRenderComponent> WingSign,BoardSign,StampSign;
+    TWeakObjectPtr<class UTextRenderComponent> WingSign,BoardSign,StampSign,DirectorySign,StubSign,DeskSigns[3];
     TArray<TWeakObjectPtr<AActor>> Treads,WalkTiles;
     DAAir::Route Air;
     bool InAirport=false,AirBoardFlipped=false;

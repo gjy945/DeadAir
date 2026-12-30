@@ -305,9 +305,27 @@ void UDAStride::PhysWalking(float DeltaTime,int32 Iterations) {
     if(!CharacterOwner || !UpdatedComponent || !IsMovingOnGround() ||
        CharacterOwner->GetLocalRole()==ROLE_SimulatedProxy || GetNetMode()==NM_Standalone)return;
     const auto* Reader=Cast<ADADesk>(CharacterOwner->GetController());
-    if(!Reader || !Reader->InOffice || Reader->Fallen())return;
+    if(!Reader || (!Reader->InOffice && !Reader->InAirport) || Reader->Fallen())return;
     const auto* Lead=Reader->HasAuthority()?Reader->FloorDesk():Reader;
     const auto At=UpdatedComponent->GetComponentLocation();
+    if(Lead && Reader->InAirport) {
+        const double Half=CharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        const int Steps=FMath::Max(1,FMath::CeilToInt(DeltaTime*32.));
+        for(int I=0;I<Steps;++I) {
+            const auto Here=UpdatedComponent->GetComponentLocation();
+            const DAAir::Place Feet{Here.X,Here.Y,Here.Z-Half};
+            FVector Delta=FVector::ZeroVector;
+            if(const int Lane=DAAir::Escalator(Feet)) {
+                Delta.X=Lane*DAAir::Speed*DeltaTime/Steps;
+                Delta.Z=DAAir::Deck(Feet.X+9.+Delta.X)-DAAir::Deck(Feet.X+9.);
+            } else if(DAAir::OnWalk(Feet))Delta.Y=Lead->Air.Direction*DAAir::CrossSpeed*DeltaTime/Steps;
+            else break;
+            FHitResult Hit;
+            SafeMoveUpdatedComponent(Delta,UpdatedComponent->GetComponentQuat(),true,Hit);
+            bForceNextFloorCheck=true;
+        }
+        return;
+    }
     if(Lead && Lead->Lab.Gate>.1 && DAOffice::OnWalk(At.X,At.Y)) {
         FHitResult Hit;
         SafeMoveUpdatedComponent(FVector(-115.*DeltaTime,0,0),UpdatedComponent->GetComponentQuat(),true,Hit);

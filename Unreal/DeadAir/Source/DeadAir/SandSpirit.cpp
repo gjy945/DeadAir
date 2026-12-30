@@ -93,18 +93,15 @@ void ADADesk::PoseSpirit(FSpirit& S) {
     if (S.Rise<=.015)return;
     const double Emergence=DAErg::Blend(S.Rise,0.,1.);
     Body->SetWorldLocationAndRotation(S.Feet-FVector(0,0,219.*(1.-Emergence)),FRotator(0,S.Angle-90,0));
-    const bool Still=S.Trail.IsEmpty() && !S.Pursuit;
+    const bool Still=S.Trail.IsEmpty() && !S.Pursuit && !S.MirroredWalk;
     Body->SetPosition(Still?FMath::Fmod(Erg.Time,3.):(S.Pursuit?4.2:3.1)+FMath::Frac(S.Stride),false);
 }
 
 void ADADesk::MoveSpirits(double Dt) {
-    auto* Agent=CastChecked<ADAOperator>(GetPawn());
-    const FVector Here=Agent->GetActorLocation();
-    const bool Safe=DAErg::Refuge(DesertPosition()) || Erg.Grace>0.;
-    const FCollisionQueryParams Test(NAME_None,true,Agent);
+    const auto People=LivingReaders();
     for (auto& S:Spirits) {
         if (!Erg.InStorm || S.Wet) {
-            S.Pursuit=S.Seen=false;
+            S.Pursuit=S.Seen=false;S.Quarry.Reset();
             S.Search=0.;S.Trail.Reset();
             S.Rise=FMath::Max(0.,S.Rise-Dt*(S.Wet?2.81:.78));
             if (S.Rise==0 && !Erg.InStorm) {
@@ -114,36 +111,60 @@ void ADADesk::MoveSpirits(double Dt) {
             PoseSpirit(S);
             continue;
         }
-        if (S.Rise==0 && FVector::Dist2D(S.Home,Here)<505.)continue;
+        if(S.Rise==0 && People.ContainsByPredicate([&](const ADADesk* Player) {
+            return !Player->Fallen() && FVector::Dist2D(S.Home,Player->GetPawn()->GetActorLocation())<505.;
+        }))continue;
         S.Rise=FMath::Min(1.,S.Rise+Dt*.98);
         if (S.Rise<.69) {PoseSpirit(S);continue;}
-        const FVector Offset=Here-S.Feet;
-        const double Range=Offset.Size2D();
-        const double Dot=FRotator(0,S.Angle,0).Vector().Dot(Offset.GetSafeNormal2D());
         const FVector Eyes=S.Feet+FVector(0,0,176);
-        // A waist-high crate cannot hide a standing player's head. A wall
-        // blocking both rays prevents acquisition and *also* blocks damage.
-        const bool Sees=DAErg::Sees(Dot,Range,true,Safe) &&
-            (!GetWorld()->LineTraceTestByChannel(Eyes,Agent->Eye->GetComponentLocation(),ECC_Visibility,Test) ||
-             !GetWorld()->LineTraceTestByChannel(Eyes,Here+FVector(0,0,29),ECC_Visibility,Test));
-        if (Sees) {
+        const auto Forward=FRotator(0,S.Angle,0).Vector();
+        ADAOperator* Agent=nullptr;
+        double Best=DBL_MAX;
+        for(auto* Reader:People) {
+            auto* Who=CastChecked<ADAOperator>(Reader->GetPawn());
+            if(Who->Fallen)continue;
+            const FVector At=Who->GetActorLocation();
+            const auto Gap=At-S.Feet;
+            const double Distance=Gap.Size2D();
+            const bool Safe=DAErg::Refuge({At.X,At.Y}) || Reader->Erg.Grace>0.;
+            if(!DAErg::Sees(Forward.Dot(Gap.GetSafeNormal2D()),Distance,true,Safe))continue;
+            const auto Head=Who->IsLocallyControlled()?Who->Eye->GetComponentLocation():
+                At+FVector(0,0,Who->bIsCrouched?47.:70.);
+            const FCollisionQueryParams Test(NAME_None,true,Who);
+            if(GetWorld()->LineTraceTestByChannel(Eyes,Head,ECC_Visibility,Test) &&
+               GetWorld()->LineTraceTestByChannel(Eyes,At+FVector(0,0,29),ECC_Visibility,Test))continue;
+            const double Score=Distance-(S.Quarry.Get()==Who?144.:0.)-(Distance<114.?500.:0.);
+            if(Score<Best) {Best=Score;Agent=Who;}
+        }
+        const bool Sees=Agent!=nullptr;
+        if (Agent) {
+            const auto Here=Agent->GetActorLocation();
+            const auto Offset=Here-S.Feet;
+            const double Range=Offset.Size2D();
             if (!S.Pursuit) {
-                BaySound(TEXT("Lament"),Eyes,1.f);
+                JourneySound(TEXT("Lament"),Eyes,1.f);
                 S.NextCry=Erg.Time+4.7;
             }
-            if (!S.Seen)S.NextPath=0.;
+            if (!S.Seen || S.Quarry.Get()!=Agent)S.NextPath=0.;
+            S.Quarry=Agent;
             S.Seen=S.Pursuit=true;
             S.Last=Here;
             S.Search=4.23;
             if (Range<114. && FMath::Abs(Offset.Z-90.)<120.) {
-                BaySound(TEXT("Rasp"),Here,1.f);
+                JourneySound(TEXT("Rasp"),Here,1.f);
+                if(InCrew()) {
+                    DieHere(Agent);
+                    S.Quarry.Reset();S.Pursuit=S.Seen=false;
+                    S.NextPath=0.;S.Trail.Reset();PoseSpirit(S);
+                    continue;
+                }
                 RetryAt=GetWorld()->GetTimeSeconds()+2.22f;
                 Agent->GetCharacterMovement()->StopMovementImmediately();
                 PlayerCameraManager->StartCameraFade(0.f,1.f,.33f,FLinearColor::Black,true,true);
                 Say(TEXT("等它靠近，瞄准它泼水。帐篷和井边能补水。"),2.f);
                 return;
             }
-            if (Erg.Time>=S.NextCry) {S.NextCry=Erg.Time+5.25;BaySound(TEXT("Rasp"),Eyes,.71f);}
+            if (Erg.Time>=S.NextCry) {S.NextCry=Erg.Time+5.25;JourneySound(TEXT("Rasp"),Eyes,.71f);}
         } else {
             S.Seen=false;
             if (S.Pursuit && (FVector::Dist2D(S.Last,S.Feet)<142. || (S.Trail.IsEmpty() && S.NextPath>Erg.Time))) {
@@ -181,7 +202,7 @@ void ADADesk::MoveSpirits(double Dt) {
             S.Stride+=Advance/(S.Pursuit?238.:142.);
             S.Foot+=Advance;
             if (S.Foot>(S.Pursuit?119.:71.)) {
-                BaySound(S.Pursuit?TEXT("Stride"):TEXT("SandStep3"),S.Feet,S.Pursuit?.94f:.47f);
+                JourneySound(S.Pursuit?TEXT("Stride"):TEXT("SandStep3"),S.Feet,S.Pursuit?.94f:.47f);
                 S.Foot=0.;
             }
             if (FVector::DistSquared2D(Next,S.Trail[0])<.25)S.Trail.RemoveAt(0,1,EAllowShrinking::No);

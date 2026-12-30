@@ -32,7 +32,6 @@ DAErg::Point ADADesk::DesertPosition() const {
 }
 
 void ADADesk::StartDesert() {
-    auto* Agent=CastChecked<ADAOperator>(GetPawn());
     Erg.Key=FMath::RandRange(0,2);
     Erg.Star=FMath::RandRange(0,2);
     Machinery=NewObject<USoundAttenuation>(this);
@@ -132,6 +131,7 @@ void ADADesk::StartDesert() {
     if (Portrait || FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck"))) {Erg.Key=1;Erg.Star=2;}
     if (FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck"))) {Erg.Key=2;Erg.Star=0;}
     if (Portrait) {
+        auto* Agent=CastChecked<ADAOperator>(GetPawn());
         auto View=[&](FVector Here,double Pitch,double Yaw,double Time) {
             Agent->SetActorLocation(Here-FVector(0,0,70));
             Agent->GetCharacterMovement()->DisableMovement();
@@ -161,15 +161,17 @@ void ADADesk::StartDesert() {
 }
 
 DAErg::Use ADADesk::DesertAction(const AActor* Focus) const {
-    const auto* Agent=Cast<ADAOperator>(GetPawn());
+    auto* Agent=Cast<ADAOperator>(GetPawn());
     if (!InDesert || !Agent)return {};
+    return SandRay(Focus,Agent,Erg.Viewing,Agent->Eye->GetComponentLocation(),Agent->Eye->GetForwardVector());
+}
+
+DAErg::Use ADADesk::SandRay(const AActor* Focus,ADAOperator* Agent,bool Viewing,FVector Eye,FVector Sight)const {
     using D=ErgThing;
     DAErg::Use Nearby;
     if (Focus && !Focus->IsHidden() && !Focus->Tags.IsEmpty())Nearby=ErgInputs.FindRef(Focus->Tags[0]);
-    const auto Eye=Agent->Eye->GetComponentLocation();
-    const auto Sight=Agent->Eye->GetForwardVector();
     const FCollisionQueryParams Trace(NAME_None,true,Agent);
-    if (Erg.Viewing) {
+    if (Viewing) {
         if (Nearby.Id==D::Scope)return Nearby;
         for (int I=0;I<3;++I) if (AActor* Star=Landmark(ErgMark(TEXT("Star"),I))) {
             const auto P=Star->GetActorLocation();
@@ -195,7 +197,7 @@ const TCHAR* ADADesk::DesertPrompt(const AActor* Focus) const {
     if (!InDesert)return nullptr;
     using D=ErgThing;
     switch (DesertAction(Focus).Id) {
-    case D::Bottle:return TEXT("拿水壶");
+    case D::Bottle:return Erg.At==ErgStep::Camp?TEXT("拿水壶"):nullptr;
     case D::Chart:return TEXT("读测绘记录");
     case D::Bearing:return TEXT("校准罗盘");
     case D::Refill:return TEXT("补满水壶");
@@ -216,68 +218,96 @@ const TCHAR* ADADesk::DesertPrompt(const AActor* Focus) const {
 void ADADesk::UseDesert(AActor* Target) {
     const auto Act=DesertAction(Target);
     if (Act.Id==ErgThing::None)return;
-    const ErgReply Result=Erg.Act(Act,DesertPosition());
-    FVector At=Target?Target->GetActorLocation():GetPawn()->GetActorLocation();
+    DesertOperate(Act,this,Target?Target->GetActorLocation():GetPawn()->GetActorLocation());
+}
+
+void ADADesk::SandSpray(FVector Where) {
+    SprayUntil=Erg.Time+.31;
+    if (AActor* Spray=Landmark(TEXT("ErgSpray")))Spray->SetActorLocation(Where);
+}
+
+void ADADesk::DesertOperate(DAErg::Use Act,ADADesk* Reader,FVector At) {
+    if(Act.Id==ErgThing::None)return;
+    const ErgReply Result=Erg.Operate(Act,Reader->DesertPosition(),Reader->Erg);
+    if(InCrew() && (Result==ErgReply::Kit || Result==ErgReply::Found)) {
+        for(auto* Person:LivingReaders()) {
+            if(Result==ErgReply::Kit)Person->Erg.Water=3;
+            else Person->Erg.Viewing=false;
+        }
+    }
     if (Result==ErgReply::Scatter && Spirits.IsValidIndex(Act.N)) {
         auto& S=Spirits[Act.N];
         S.Wet=true;S.Pursuit=false;S.Seen=false;S.Trail.Reset();
         At=S.Feet+FVector(0,0,128);
-        SprayUntil=Erg.Time+.31;
-        if (AActor* Spray=Landmark(TEXT("ErgSpray")))Spray->SetActorLocation(At);
+        SandSpray(At);
+        SceneCue(254,0,At);
     }
-    DesertNotice(Result,At);
+    DesertNotice(Result,At,Reader);
     PoseDesert();
 }
 
-void ADADesk::DesertNotice(ErgReply Result,FVector Where) {
+void ADADesk::DesertNotice(ErgReply Result,FVector Where,ADADesk* Reader) {
     using R=ErgReply;
     using S=ErgStep;
-    auto Sound=[&](FName Cue,float Gain=.72f) {BaySound(Cue,Where,Gain);};
+    const bool Private=Reader && (Result==R::Hint || Result==R::Focus || Result==R::Away || Result==R::Wrong ||
+        Result==R::Dry || Result==R::Full || Result==R::Scatter || Result==R::Short || Result==R::Loose ||
+        Result==R::Shelter || Result==R::Recover || Result==R::Heat || Result==R::Cold);
+    auto Tell=[&](const FString& Text,float Seconds=4.f) {
+        if(!InCrew() || !HasAuthority())Say(Text,Seconds);
+        else if(Private)Reader->ClientInfo(Text,Seconds);
+        else Announce(Text,Seconds);
+    };
+    auto Sound=[&](FName Cue,float Gain=.72f) {JourneySound(Cue,Where,Gain);};
     auto Bearings=[&]() {
         switch (Erg.At) {
-        case S::Camp:Say(TEXT("先带上石墩上的水壶。沙子里有东西，怕水。"));break;
+        case S::Camp:Tell(TEXT("先带上石墩上的水壶。沙子里有东西，怕水。"));break;
         case S::Survey:
-            if (Erg.Measured)Say(TEXT("水够了。罗盘留在营地和绿洲之间的坡顶。"));
-            else if (Erg.Aligned)Say(TEXT("绿洲边有一大一小两个罐。大罐里得正好留下四升。"));
-            else Say(TEXT("坡顶校罗盘，绿洲量四升水。往营地左前方走。"),5);
+            if (Erg.Measured)Tell(TEXT("水够了。罗盘留在营地和绿洲之间的坡顶。"));
+            else if (Erg.Aligned)Tell(TEXT("绿洲边有一大一小两个罐。大罐里得正好留下四升。"));
+            else Tell(TEXT("坡顶校罗盘，绿洲量四升水。往营地左前方走。"),5);
             break;
-        case S::Court:Say(TEXT("到两排石柱中间。挑影子最短的那根，按下底座的铜盘。"),5);break;
-        case S::Rope:Say(TEXT("东南边的井里进水了，绳圈浮上来了。"));break;
-        case S::Signal:Say(TEXT("高地上那座铁塔还在晃。等绳子吃上风再松。"));break;
-        case S::Stars:Say(FString::Printf(TEXT("观测台的记录上画了 %d 盏灯。用望远镜找同样的灯组。"),Erg.Star+1),5);break;
-        case S::Door:Say(TEXT("山口的绞盘解锁了。沿着雪线走。"));break;
-        case S::Pass:Say(TEXT("石门升起来了。穿过积雪的山口。"));break;
+        case S::Court:Tell(TEXT("到两排石柱中间。挑影子最短的那根，按下底座的铜盘。"),5);break;
+        case S::Rope:Tell(TEXT("东南边的井里进水了，绳圈浮上来了。"));break;
+        case S::Signal:Tell(TEXT("高地上那座铁塔还在晃。等绳子吃上风再松。"));break;
+        case S::Stars:Tell(FString::Printf(TEXT("观测台的记录上画了 %d 盏灯。用望远镜找同样的灯组。"),Erg.Star+1),5);break;
+        case S::Door:Tell(TEXT("山口的绞盘解锁了。沿着雪线走。"));break;
+        case S::Pass:Tell(TEXT("石门升起来了。穿过积雪的山口。"));break;
         default:break;
         }
     };
     switch (Result) {
     case R::Hint:Sound(TEXT("Pages"));Bearings();break;
-    case R::Kit:Sound(TEXT("Catch"));Say(TEXT("还有三口水。沙暴里有东西靠近，瞄准它泼水。坡顶和绿洲都得去。"),7);break;
+    case R::Kit:Sound(TEXT("Catch"));Tell(TEXT("水壶装满了，能泼三次。沙暴里有东西靠近，瞄准它泼水。坡顶和绿洲都得去。"),7);break;
     case R::Compass:Sound(TEXT("Snap"));Bearings();break;
-    case R::Measure:Sound(TEXT("Runoff"));Say(FString::Printf(TEXT("大罐  %d / 5 升     小罐  %d / 3 升     砝码刻着 4 升"),Erg.Large,Erg.Small),4.6f);break;
+    case R::Measure:Sound(TEXT("Runoff"));Tell(FString::Printf(TEXT("大罐  %d / 5 升     小罐  %d / 3 升     砝码刻着 4 升"),Erg.Large,Erg.Small),4.6f);break;
     case R::Balanced:case R::Both:Sound(TEXT("Crank"));Bearings();break;
-    case R::Short:Sound(TEXT("Catch"));Say(TEXT("铜盘弹回来了。再比比三根石柱的高度。"));break;
+    case R::Short:Sound(TEXT("Catch"));Tell(TEXT("铜盘弹回来了。再比比三根石柱的高度。"));break;
     case R::Tide:Sound(TEXT("Sluice"));Bearings();break;
     case R::Rig:Sound(TEXT("Drape"));Bearings();break;
-    case R::Loose:Sound(TEXT("Drape"));Say(TEXT("绳子还松着。等风把它拉直。"),1.4f);break;
+    case R::Loose:Sound(TEXT("Drape"));Tell(TEXT("绳子还松着。等风把它拉直。"),1.4f);break;
     case R::Rising:Sound(TEXT("Lift"));Bearings();break;
     case R::Focus:Sound(TEXT("Snap"));Bearings();break;
-    case R::Away:Say(TEXT("放下了望远镜。"),1.3f);break;
-    case R::Wrong:Sound(TEXT("Snap"));Say(FString::Printf(TEXT("没对上。找一组亮着 %d 盏灯的石峰。"),Erg.Star+1));break;
+    case R::Away:Tell(TEXT("放下了望远镜。"),1.3f);break;
+    case R::Wrong:Sound(TEXT("Snap"));Tell(FString::Printf(TEXT("没对上。找一组亮着 %d 盏灯的石峰。"),Erg.Star+1));break;
     case R::Found:Sound(TEXT("Catch"));Bearings();break;
     case R::Open:Sound(TEXT("Chain"));Bearings();break;
-    case R::Full:Sound(TEXT("Runoff"));Say(TEXT("水壶满了，还能泼三次。"),2.4f);break;
-    case R::Dry:Say(TEXT("一滴也没了。帐篷边有备用水。"));break;
-    case R::Scatter:Sound(TEXT("Puddle"),1.f);Say(FString::Printf(TEXT("它缩回沙里了。还能泼 %d 次。"),Erg.Water),2.4f);break;
-    case R::Dust:Say(TEXT("起沙了。往帐篷或绿洲靠。"),2.6f);break;
-    case R::Shelter:Say(Erg.Now().Moon>.48?TEXT("手已经冻僵了。去火盆边暖一暖。"):TEXT("晒得头晕，先去柱子底下躲躲。"));break;
-    case R::Recover:Say(TEXT("缓过来了。"),1.2f);break;
+    case R::Full:Sound(TEXT("Runoff"));Tell(TEXT("水壶满了，还能泼三次。"),2.4f);break;
+    case R::Dry:Tell(TEXT("一滴也没了。帐篷边有备用水。"));break;
+    case R::Scatter:Sound(TEXT("Puddle"),1.f);Tell(FString::Printf(TEXT("它缩回沙里了。还能泼 %d 次。"),Reader?Reader->Erg.Water:Erg.Water),2.4f);break;
+    case R::Dust:Tell(TEXT("起沙了。往帐篷或绿洲靠。"),2.6f);break;
+    case R::Shelter:Tell(Erg.Now().Moon>.48?TEXT("手已经冻僵了。去火盆边暖一暖。"):TEXT("晒得头晕，先去柱子底下躲躲。"));break;
+    case R::Recover:Tell(TEXT("缓过来了。"),1.2f);break;
     case R::Cold:case R::Heat:
+        if(InCrew() && Reader) {
+            DieHere(Cast<ADAOperator>(Reader->GetPawn()));
+            Tell(Result==R::Cold?TEXT("夜里失温了。"):TEXT("在烈日下倒下了。"),2.f);
+            break;
+        }
         if (Caught())break;
         RetryAt=GetWorld()->GetTimeSeconds()+2.1f;
         CastChecked<ADAOperator>(GetPawn())->GetCharacterMovement()->StopMovementImmediately();
         PlayerCameraManager->StartCameraFade(0.f,1.f,.38f,FLinearColor::Black,true,true);
-        Say(Result==R::Cold?TEXT("夜里失温了。"):TEXT("在烈日下倒下了。"),2.);
+        Tell(Result==R::Cold?TEXT("夜里失温了。"):TEXT("在烈日下倒下了。"),2.);
         break;
     case R::Exit:TravelTo(TEXT("/Game/Generated/L093"));break;
     default:break;
@@ -346,11 +376,17 @@ void ADADesk::PoseDesert() {
         Settings.AutoExposureMaxBrightness=Settings.AutoExposureMinBrightness+.34;
     }
     if (auto* Fog=Cast<AExponentialHeightFog>(Landmark(TEXT("ErgFog")))) {
-        const auto AirHue=FMath::Lerp(FLinearColor(.48,.42,.36),FLinearColor(.068,.097,.169),W.Moon);
+        // Sunlit dust separates the dunes from the distant table rock. At
+        // night retain both the silhouette and the three signal clusters.
+        const auto AirHue=FMath::Lerp(FLinearColor(.75,.593,.432),FLinearColor(.091,.134,.216),W.Moon);
+        const double Clear=.047-.012*W.Moon;
+        Fog->GetComponent()->SetFogHeightFalloff(.093f);
+        Fog->GetComponent()->SetVolumetricFogDistance(19500.f);
+        Fog->GetComponent()->SetVolumetricFogNearFadeInDistance(338.f);
         Fog->GetComponent()->SetFogInscatteringColor(FMath::Lerp(AirHue,FLinearColor(.55,.32,.159),W.Storm));
-        Fog->GetComponent()->SetFogDensity(.019+.238*W.Storm);
-        Fog->GetComponent()->SetVolumetricFogExtinctionScale(1.04+1.23*W.Storm);
-        Fog->GetComponent()->SetVolumetricFogAlbedo(FMath::Lerp(FLinearColor(.73,.77,.81),FLinearColor(.87,.48,.23),W.Storm).ToFColor(true));
+        Fog->GetComponent()->SetFogDensity(FMath::Lerp(Clear,.257,W.Storm));
+        Fog->GetComponent()->SetVolumetricFogExtinctionScale(1.46+.81*W.Storm);
+        Fog->GetComponent()->SetVolumetricFogAlbedo(FMath::Lerp(FLinearColor(.88,.81,.72),FLinearColor(.87,.48,.23),W.Storm).ToFColor(true));
         Fog->GetComponent()->SetFogMaxOpacity(.74+.23*W.Storm);
     }
     for (int I=0;I<10;++I) if (AActor* Bowl=Landmark(ErgMark(TEXT("Lamp"),I)))
@@ -363,18 +399,28 @@ void ADADesk::PoseDesert() {
 }
 
 void ADADesk::TickDesert(float Dt) {
-    auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent || Caught() || Dt<=0 || Erg.At==ErgStep::End)return;
-    const FVector Here=Agent->GetActorLocation();
-    if (Erg.Time>=NextShadow) {
-        NextShadow=Erg.Time+.143;
-        if (auto* Sun=Landmark(TEXT("ErgSun")))
-            Shaded=GetWorld()->LineTraceTestByChannel(Here,Here-18000*Sun->GetActorForwardVector(),
-                ECC_Visibility,FCollisionQueryParams(NAME_None,true,Agent));
+    if(!GetPawn() || (!InCrew() && Caught()) || Dt<=0 || Erg.At==ErgStep::End)return;
+    const auto Weather=Erg.AdvanceSky(Dt);
+    if(Weather!=ErgReply::None)DesertNotice(Weather,GetPawn()->GetActorLocation());
+    for(auto* Reader:LivingReaders()) {
+        auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
+        const FVector Here=Agent->GetActorLocation();
+        if(Erg.Time>=Reader->NextShadow) {
+            Reader->NextShadow=Erg.Time+.143;
+            if(auto* Sun=Landmark(TEXT("ErgSun")))
+                Reader->Shaded=GetWorld()->LineTraceTestByChannel(Here,Here-18000*Sun->GetActorForwardVector(),
+                    ECC_Visibility,FCollisionQueryParams(NAME_None,true,Agent));
+        }
+        const auto Event=Erg.Expose(Dt,Reader->DesertPosition(),Reader->Shaded,Reader->Erg);
+        if(Event!=ErgReply::None)DesertNotice(Event,Here,Reader);
+        if(Erg.At==ErgStep::End || (!InCrew() && Caught()))return;
     }
-    const auto Event=Erg.Advance(Dt,DesertPosition(),Shaded);
-    if (Event!=ErgReply::None)DesertNotice(Event,Here);
-    if (Caught() || Erg.At==ErgStep::End)return;
+    MoveSpirits(Dt);
+    DesertAmbience(Dt);
+}
+
+void ADADesk::DesertAmbience(float Dt) {
+    auto* Agent=CastChecked<ADAOperator>(GetPawn());
     // Keep one wind recording alive across changes in weather. Replaying
     // this 14-second take per gust would stack four copies in a storm.
     if (Erg.Time>=NextGust && (!IsValid(DesertWind) || !DesertWind->IsPlaying())) {
@@ -382,7 +428,6 @@ void ADADesk::TickDesert(float Dt) {
         NextGust=Erg.Time+.5;
     }
     if (IsValid(DesertWind))DesertWind->SetVolumeMultiplier(.12f+.37f*Erg.Now().Storm);
-    MoveSpirits(Dt);
     Agent->Eye->SetFieldOfView(FMath::FInterpTo(Agent->Eye->FieldOfView,Erg.Viewing?34.f:83.f,Dt,8.f));
     PoseDesert();
 }

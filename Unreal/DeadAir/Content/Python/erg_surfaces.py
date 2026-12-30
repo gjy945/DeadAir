@@ -2,21 +2,28 @@
 import unreal as u
 from surfaces import bind_skin,E,L,P,FOLDER,graph,wire,output,save,macro,ports,grade_source
 
-def sandstone(model,key):
+def sandstone(model,key,originals=None):
     # Keep the UVs for the large sediment bands, but break up the repeated
     # silhouettes with a second, metre-scale scan fixed in world space.
     for i,slot in enumerate(model.get_editor_property("static_materials")):
         name="M_Strata_"+key+"_"+str(i)
-        src=slot.get_editor_property("material_interface")
+        src=originals[i] if originals else slot.get_editor_property("material_interface")
         if src.get_name()==name:continue
         m,n=graph(name)
+        # The photogrammetry meshes are open on the inside of the arches.
+        # Preserve doubleSided from the source glTF when replacing its PBR.
+        m.set_editor_property("two_sided",True)
         E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
         st=u.MaterialSamplerType
         uv=n("Custom",-1830,223,inputs=ports("Pos"),
              output_type=u.CustomMaterialOutputType.CMOT_FLOAT2,
              code="""float3 q=Pos.xyz*.0031;
 return float2(q.x+.63*q.y+.12*sin(q.z),q.z+.39*q.y-.44*q.x+.09*sin(q.y));""")
-        wire(n("WorldPosition",-2070,194),uv,"Pos")
+        pos=n("WorldPosition",-2810,194)
+        if key=="DuneRock":
+            pos=wire(pos,n("Subtract",-2370,191),"A")
+            wire(n("ObjectPositionWS",-2810,434),pos,"B")
+        wire(pos,uv,"Pos")
         def read(suffix,kind,y):
             t=L.load_asset(FOLDER+"/SandRock/rock"+suffix)
             if not t:raise RuntimeError("Missing sandstone scan "+suffix)
@@ -30,8 +37,18 @@ return float2(q.x+.63*q.y+.12*sin(q.z),q.z+.39*q.y-.44*q.x+.09*sin(q.y));""")
         paint=combine("BaseColorTexture","",st.SAMPLERTYPE_COLOR,-590,.37)
         detail=combine("NormalTexture","-n",st.SAMPLERTYPE_NORMAL,-37,.41)
         arm=read("-arm",st.SAMPLERTYPE_MASKS,511)
-        output(wire(paint,n("Multiply",-442,-562,const_b=.84),"A"),P.MP_BASE_COLOR)
-        output(wire(detail,n("Normalize",-474,-67)),P.MP_NORMAL)
+        from strand_light import call, sample, SN, SM
+        chip=call(n,-1890,1169,2,"return float2(P.x+.45*P.y,P.z-.52*P.y+.21*P.x)/83.;",P=pos)
+        faces=sample(n,-1420,969,"Gravel/grit-n",chip,SN)
+        dust=sample(n,-1420,1382,"Gravel/grit-arm",chip,SM)
+        output(call(n,-570,-761,3,"""
+float grey=dot(Base,float3(.21,.715,.075));
+float deposit=smoothstep(.36,.87,.63*R+.38*D);
+float3 oxide=grey*float3(1.255,.921,.682);
+return lerp(Base,oxide,.42+.30*deposit)*(.604+.236*D+.17*R+.117*deposit);""",
+                    Base=paint,R=(arm,"G"),D=(dust,"G")),P.MP_BASE_COLOR)
+        output(call(n,-512,-71,3,"return normalize(float3(S.xy*1.26+B.xy*.231,max(.55,S.z)));",
+                    S=detail,B=(faces,"RGB")),P.MP_NORMAL)
         output(wire(arm,n("LinearInterpolate",-560,308,const_a=.73,const_b=.93),"Alpha","G"),P.MP_ROUGHNESS)
         output(arm,P.MP_AMBIENT_OCCLUSION,"R")
         output(n("Constant",-489,729,r=.24),P.MP_SPECULAR)
@@ -89,7 +106,7 @@ def heavens(skies):
     output(sand,P.MP_EMISSIVE_COLOR)
     return save(m)
 
-def sand(dirt):
+def sand(dirt,scans=None):
     m,n=graph("M_Sandbar")
     st=u.MaterialSamplerType
     # The shore and deposit colours were baked alongside the collision mesh.
@@ -134,7 +151,7 @@ return edge*uphill*smoothstep(.42,.86,abs(Up.z)+.075*crust)*(1.-smoothstep(3.7,8
     wire(up,frost,"Up")
     wire(n("WorldPosition",-2260,1335),frost,"Pos")
     wire(macro(n,dirt,1960),frost,"Grain")
-    scans=("Dune/sand","LeeSand/red","Gravel/grit","SandRock/rock","Drift/drift")
+    strata=("Dune/sand","LeeSand/red","Gravel/grit","SandRock/rock","Drift/drift")
     coords=[n("TextureCoordinate",-2990+i*428,-1350,u_tiling=t,v_tiling=t) for i,t in enumerate((1.,.634,1.87,.55,1.39))]
     # At the escarpment the horizontal UV would stretch across the whole
     # cliff. Project the exposed layer along height and along the rim.
@@ -146,7 +163,7 @@ return float2(axis*.31+.023*sin(3.*p.z),p.z*.31+.06*sin(axis*.86));""")
     coords[3]=wire(n("WorldPosition",-2000,-1610),cliff,"Pos")
     def layer(suffix,ty,y):
         reads=[]
-        for i,key in enumerate(scans):
+        for i,key in enumerate(strata):
             t=L.load_asset(FOLDER+"/"+key+suffix)
             if not t:raise RuntimeError("Missing scan "+key+suffix)
             reads.append(wire(coords[i],n("TextureSample",-2960+i*376,y,texture=t,sampler_type=ty,
@@ -160,15 +177,52 @@ return float2(axis*.31+.023*sin(3.*p.z),p.z*.31+.06*sin(axis*.86));""")
     damp=wire(wet,n("LinearInterpolate",-900,-1210,const_a=.91,const_b=.32),"Alpha")
     value=wire(colour,n("Multiply",-671,-918),"A")
     wire(damp,value,"B")
-    output(value,P.MP_BASE_COLOR)
     flat=n("Constant3Vector",-843,-258,constant=u.LinearColor(0,0,1,1))
     grain=wire(flat,n("LinearInterpolate",-622,-487,const_alpha=.68),"A")
     wire(normal,grain,"B")
-    output(wire(grain,n("Normalize",-341,-486)),P.MP_NORMAL)
+    grain=wire(grain,n("Normalize",-341,-486))
     ao=wire(arm,n("ComponentMask",-758,66,r=True,g=False,b=False,a=False))
     rough=wire(arm,n("ComponentMask",-805,255,r=False,g=True,b=False,a=False))
     dry=wire(rough,n("LinearInterpolate",-515,303,const_a=.75,const_b=.92),"Alpha")
-    output(mix(dry,n("Constant",-512,510,r=.31),wet,-269,233),P.MP_ROUGHNESS)
+    finish=mix(dry,n("Constant",-512,510,r=.31),wet,-269,233)
+    if scans:
+        # Two rotations of the same real dust deposit give the windward
+        # crust and the fine surface relief different physical scales.
+        from strand_light import call, image, SN, SM
+        pos=n("WorldPosition",-3668,2178)
+        fine=call(n,-3294,2049,2,"return float2(.83*P.x+.557*P.y,.83*P.y-.557*P.x)/117.;",P=pos)
+        wide=call(n,-3294,2772,2,"return float2(.93*P.x-.368*P.y,.93*P.y+.368*P.x)/863.;",P=pos)
+        dust=image(n,-2725,1809,scans["SaltationOpacity"],fine,SM)
+        speck=image(n,-2725,2212,scans["SaltationNormalDX"],fine,SN)
+        mantle=image(n,-2725,2700,scans["SaltationOpacity"],wide,SM)
+        relief=call(n,-2134,2296,4,"""
+float2 p=(Pos.xy-float2(680.,-520.))*.01;
+float2 lane=float2(.899*p.x+.438*p.y,.899*p.y-.438*p.x);
+float road=abs(abs(lane.y-.49*sin(.43*lane.x))-.893);
+float wheels=(1.-smoothstep(.085,.175,road))*(1.-smoothstep(3.,11.,abs(lane.x+2.8)));
+float2 q=Pos.xy*.01;
+float wave=32.4*(q.x*.38+q.y*.91)+1.67*sin(q.x*2.8+1.97*q.y)+.63*sin(q.y*5.3);
+float ridges=(1.-smoothstep(.32,2.72,fwidth(wave)))*(.57+.43*W)*(1.-Wet);
+float height=.5+.5*cos(wave);
+float slope=sin(wave)*(.32+height)*ridges;
+float dry=(1.-Cliff)*(1.-Frost);
+float trampled=wheels*(.61+.52*D)*(1.-Wet);
+float crust=.72+.37*W+.329*D+.18*height*ridges-.324*trampled;
+return float4(dry,slope,crust,trampled);""",
+                    Pos=pos,D=(dust,"R"),W=(mantle,"R"),Wet=wet,Cliff=rock,Frost=frost)
+        value=call(n,-1143,1848,3,"""
+float3 oxide=lerp(float3(1.11,.96,.842),float3(1.165,1.129,1.067),W);
+return lerp(Base,Base*oxide*L.z+float3(.045,.025,.008)*D,L.x);""",
+                   Base=value,W=(mantle,"R"),L=relief,D=(dust,"R"))
+        grain=call(n,-1052,2252,3,"""
+float2 grit=float2(.83*N.x-.557*N.y,.557*N.x+.83*N.y);
+return normalize(float3(B.xy*(1.+.47*L.x)+L.x*(grit*.49+float2(.078,.191)*L.y),max(.55,B.z)));""",
+                   B=grain,N=(speck,"RGB"),L=relief)
+        finish=call(n,-1021,2716,1,"return clamp(R+(.135*D-.067-.08*L.w)*L.x,.23,.958);",
+                    R=finish,D=(dust,"R"),L=relief)
+    output(value,P.MP_BASE_COLOR)
+    output(grain,P.MP_NORMAL)
+    output(finish,P.MP_ROUGHNESS)
     output(ao,P.MP_AMBIENT_OCCLUSION)
     output(n("Constant",-378,690,r=.26),P.MP_SPECULAR)
     return save(m)
@@ -179,7 +233,9 @@ def spirit(mesh):
     name="M_Eroded"
     for slot in slots:
         src=slot.get_editor_property("material_interface")
-        if src.get_name()==name:return
+        if src.get_name()==name:
+            src=L.load_asset("/Game/Imported/Creatures/SandSpirit/SandSpirit/Materials/old_caucasian_male_001")
+            if not src:raise RuntimeError("Missing source for the eroded skin")
         if "caucasian" not in src.get_name().lower():continue
         original=E.get_material_instance_texture_parameter_value(src,"BaseColorTexture")
         if not original:raise RuntimeError("Spirit albedo missing")
@@ -194,16 +250,22 @@ def spirit(mesh):
         grains=read("",-382,st.SAMPLERTYPE_COLOR)
         stone=read("-n",51,st.SAMPLERTYPE_NORMAL)
         ao=read("-arm",462,st.SAMPLERTYPE_MASKS)
-        shade=wire(body,n("LinearInterpolate",-737,-658,const_alpha=.17),"A","RGB")
-        wire(grains,shade,"B","RGB")
+        from strand_light import call
+        shade=call(n,-749,-671,3,"""
+float tone=dot(Skin,float3(.24,.67,.09));
+float fill=smoothstep(.12,.76,dot(Mineral,float3(.31,.49,.2))+.38*Pores);
+float3 ash=lerp(Skin,tone*float3(1.19,.887,.664),.78);
+float3 salt=Mineral*float3(.74,.525,.30)*(.55+tone);
+return lerp(ash,salt,.085+.43*fill)*(.77+.21*Pores);""",
+                   Skin=(body,"RGB"),Mineral=(grains,"RGB"),Pores=(ao,"R"))
         output(shade,P.MP_BASE_COLOR)
         flat=n("Constant3Vector",-947,275,constant=u.LinearColor(0,0,1,1))
         relief=wire(flat,n("LinearInterpolate",-618,53,const_alpha=.38),"A")
         wire(stone,relief,"B","RGB")
         output(wire(relief,n("Normalize",-338,54)),P.MP_NORMAL)
-        output(wire(ao,n("LinearInterpolate",-573,542,const_a=.44,const_b=.86),"Alpha","G"),P.MP_ROUGHNESS)
+        output(wire(ao,n("LinearInterpolate",-573,542,const_a=.614,const_b=.938),"Alpha","G"),P.MP_ROUGHNESS)
         output(ao,P.MP_AMBIENT_OCCLUSION,"R")
-        output(n("Constant",-498,322,r=.21),P.MP_SPECULAR)
+        output(n("Constant",-498,322,r=.148),P.MP_SPECULAR)
         slot.set_editor_property("material_interface",save(m))
         bind_skin(mesh,slots)
         return

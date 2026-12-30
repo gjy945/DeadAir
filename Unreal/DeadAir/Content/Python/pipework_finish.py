@@ -89,14 +89,14 @@ return float4(plaster*(.79+.326*Patch-.36*kicked),.52+.197*ORM.g+.087*Wear-.153*
 }
 
 
-def apply(scans,instances,repair,load):
-    if scans.keys()!=LAYERS.keys():
-        raise RuntimeError("Pipework and office finish register incomplete")
+def apply(scans,instances,repair,load,*,layers=LAYERS,chapter="Pipework"):
+    if scans.keys()!=layers.keys():
+        raise RuntimeError(f"{chapter} finish register incomplete")
     materials={}
     for key,(base,_) in scans.items():
         label="M_"+key
         if repair:
-            normal,micro,metal,grain,body=LAYERS[key]
+            normal,micro,metal,grain,body=layers[key]
             build(key,label,load,body,(normal,micro),atlas=base,metal=metal,grain_cm=grain,
                   stain_cm=372. if metal else 563.,local=key in ("ReturnGate","TrolleyShield"),
                   grain="Wear/dirty_carpet" if key=="OfficePile" else "BayFloor/concrete_floor_worn_02")
@@ -104,7 +104,7 @@ def apply(scans,instances,repair,load):
         for pin in (s.P.MP_NORMAL,s.P.MP_BASE_COLOR,s.P.MP_ROUGHNESS,s.P.MP_METALLIC,s.P.MP_AMBIENT_OCCLUSION):
             if not s.E.get_material_property_input_node(mat,pin):
                 raise RuntimeError(f"Missing {label} output {pin}")
-        u.log(f"PipeworkMaterials {label} PASS")
+        u.log(f"{chapter}Materials {label} PASS")
     for key,path in instances:
         inst=load(path)
         size=s.E.get_material_instance_vector_parameter_value(inst,"RepeatUV")
@@ -117,4 +117,4 @@ def apply(scans,instances,repair,load):
         repeat=s.E.get_material_instance_vector_parameter_value(inst,"RepeatUV")
         if repeat.r<=0. or repeat.g<=0. or (size.r,size.g)!=(repeat.r,repeat.g):
             raise RuntimeError(f"Changed scale on {path}")
-        u.log(f"PipeworkInstance {path.split('/')[-1]} {key} PASS")
+        u.log(f"{chapter}Instance {path.split('/')[-1]} {key} PASS")

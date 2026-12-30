@@ -1,0 +1,38 @@
+{
+  "PaneOpacity.jpg": {
+    "source": "https://ambientcg.com/a/SurfaceImperfections013",
+    "license": "CC0-1.0",
+    "licensePage": "https://docs.ambientcg.com/license/",
+    "archive": "https://ambientcg.com/get?file=SurfaceImperfections013_2K-JPG.zip",
+    "archiveSHA256": "eb4b9d3e7a325c6c3039157ba27ba6001b10c51016eaebbc712be5c0844499c1",
+    "member": "SurfaceImperfections013_2K-JPG_Opacity.jpg",
+    "sha256": "fcf95f3b0b58de1ea3e7d4bef1fba531632fdaafc97607e9273227089047ba7a"
+  },
+  "PaneNormalDX.jpg": {
+    "source": "https://ambientcg.com/a/SurfaceImperfections013",
+    "license": "CC0-1.0",
+    "licensePage": "https://docs.ambientcg.com/license/",
+    "archive": "https://ambientcg.com/get?file=SurfaceImperfections013_2K-JPG.zip",
+    "archiveSHA256": "eb4b9d3e7a325c6c3039157ba27ba6001b10c51016eaebbc712be5c0844499c1",
+    "member": "SurfaceImperfections013_2K-JPG_NormalDX.jpg",
+    "sha256": "1ff9570912ed224d26500c03268ce3e52ff49b28a836ade8518337f32a7763a4"
+  },
+  "SaltationOpacity.jpg": {
+    "source": "https://ambientcg.com/a/SurfaceImperfections017",
+    "license": "CC0-1.0",
+    "licensePage": "https://docs.ambientcg.com/license/",
+    "archive": "https://ambientcg.com/get?file=SurfaceImperfections017_2K-JPG.zip",
+    "archiveSHA256": "0af6b78d100815a207bb955cad1797a586fb98cc1b6036b125a6103b34b9c804",
+    "member": "SurfaceImperfections017_2K-JPG_Opacity.jpg",
+    "sha256": "5bb6f2f2d2bac6cf879932817dc0c6c7f5b032ffc733ec0ffd0d13301e21ac94"
+  },
+  "SaltationNormalDX.jpg": {
+    "source": "https://ambientcg.com/a/SurfaceImperfections017",
+    "license": "CC0-1.0",
+    "licensePage": "https://docs.ambientcg.com/license/",
+    "archive": "https://ambientcg.com/get?file=SurfaceImperfections017_2K-JPG.zip",
+    "archiveSHA256": "0af6b78d100815a207bb955cad1797a586fb98cc1b6036b125a6103b34b9c804",
+    "member": "SurfaceImperfections017_2K-JPG_NormalDX.jpg",
+    "sha256": "a9cba4ee773aeebbef06230f2b5b27e771b26073fe3615ab6955e99f29165632"
+  }
+}

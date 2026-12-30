@@ -197,11 +197,6 @@ if(InOffice) {
             Phase(24);
         }
     }
-    if(ProbePhase==24 && Lab.Step==LabStage::End && AtTrialEnd && Screen==Page::End) {
-        if(Guest) {
-            MoveKey(Binding(TEXT("Forward")),IE_Released);MoveKey(Binding(TEXT("Run")),IE_Released);
-        }
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck office departure PASS"));Phase(25);
-    }
+    // Confirm departure after both replacement controllers reach baggage claim.
     return;
 }

@@ -570,6 +570,8 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 
 ## UE5 · Level 36 永恒机场
 
+- 候机楼玻璃、步道踏板和 Level 46 风积沙的微表面使用 ambientCG 的 [Surface Imperfections 013](https://ambientcg.com/a/SurfaceImperfections013) 和 [Surface Imperfections 017](https://ambientcg.com/a/SurfaceImperfections017)，按 [CC0 1.0](https://docs.ambientcg.com/license/) 使用。[2K 原件、下载地址和校验值](Unreal/DeadAir/Scans/Crossing/sources.json)。
+
 - 沿用[原层级署名](docs/层级考据.md#level-36--永恒机场)、[机场素材库](public/airport/sources.json)与上文已授权的本地录音。航班编排、识别标志及通行条件为游戏改编。
 - 新引入 Tevy [塔台](https://tevy.dev/models/control-tower)、[客梯车](https://tevy.dev/models/airstair-truck)、[牵引车](https://tevy.dev/models/pushback-tug)、[油罐车](https://tevy.dev/models/fuel-truck)和[支线客机](https://tevy.dev/models/regional-turboprop)，保留 LOD 0。[来源、原件校验值和转换记录](Unreal/DeadAir/Scans/Airport/sources.json)。地板采用 Poly Haven 的 [Granite Tile 02](https://polyhaven.com/a/granite_tile_02)，机坪采用 [Brushed Concrete 03](https://polyhaven.com/a/brushed_concrete_03)，天空来自 [Qwantani Late Afternoon](https://polyhaven.com/a/qwantani_late_afternoon_puresky)。
 - 扶梯由 Tevy 的[原始扶梯](https://tevy.dev/models/escalator)分离出机身、踏面与踢板，保留贴图和网格。以上模型及贴图均为 CC0 1.0。

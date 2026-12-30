@@ -4,7 +4,7 @@ bool ADADesk::CheckDesert(bool Transfer) {
     using S=DAErg::Step;
     auto* Agent=Cast<ADAOperator>(GetPawn());
     auto* World=GetWorld();
-    if (!Agent || Hunter || !RoomTone || RoomTone->IsOneShot() || !CheckLook(World,DAFilm::Slot::Day))return false;
+    if (!Agent || Hunter || !RoomTone || RoomTone->IsOneShot() || !CheckLook(World,DAFilm::Slot::Day,.047f))return false;
     bool Valid=true;
     auto Check=[&](bool Good,const TCHAR* Label) {
         if (!Good)UE_LOG(LogTemp,Error,TEXT("DesertCheck failed: %s"),Label);
