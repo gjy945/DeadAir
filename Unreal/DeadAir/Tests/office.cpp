@@ -71,6 +71,29 @@ static void check(int hz,int pair,int file,int line) {
     assert(r.Step==Stage::End && use(S::Gate)==E::None);
 }
 int main() {
+    for(int n=2;n<=4;++n)for(int hot=0;hot<n;++hot) {
+        Route r;
+        r.Step=Stage::Washing;
+        double leaks[4]={};
+        Visitor team[4]={};
+        for(int i=0;i<n;++i)team[i]={{3773.,-1410.,82.,true,i==hot},&leaks[i]};
+        for(int i=0;i<4;++i)assert(r.AdvanceGroup(.1,team,n)<0);
+        assert(r.AdvanceGroup(.1,team,n)==hot && r.Clock==.5);
+        for(int i=0;i<n;++i)assert(leaks[i]==(i==hot?.5:0.));
+        r.Shaded=true;
+        r.AdvanceGroup(1.,team,n);
+        assert(leaks[hot]==0.);
+        for(int i=0;i<4;++i) {
+            team[hot].Pose={PortX(i),PortY(i)};
+            r.Panel[i]=.4;
+            r.AdvanceGroup(.4,team,n);
+            assert(r.Open[i] && r.Panel[i]==1.);
+        }
+        r.Step=Stage::Passage;
+        team[hot].Pose={8000.,0.};
+        r.AdvanceGroup(1.,team,n);
+        assert(r.Step==Stage::End);
+    }
     assert(Unwatched(-.9,true) && !Unwatched(-.9,false) && !Unwatched(.85,true));
     assert(OnWalk(6550,-40) && !OnWalk(6550,95) && !OnWalk(5300,0));
     for (int hz:{5,30,60,144}) for(int pair=0;pair<6;++pair)

@@ -171,6 +171,37 @@ struct FDAChannelFrame {
 };
 
 USTRUCT()
+struct FDAUtilityFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Clock=0;
+    UPROPERTY() uint16 State=0;
+    UPROPERTY() uint16 Cart=0;
+    UPROPERTY() uint16 Beacon=0;
+    UPROPERTY() uint16 Speed=0;
+    UPROPERTY() uint8 Bridge=0;
+    UPROPERTY() uint8 Beam=0;
+    UPROPERTY() uint8 Bleed=0;
+    UPROPERTY() uint8 Rattle=0;
+    UPROPERTY() uint8 Panel[2]={};
+    UPROPERTY() FVector_NetQuantize10 Second=FVector::ZeroVector;
+    UPROPERTY() uint8 Yaw=0;
+};
+
+USTRUCT()
+struct FDALabFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Clock=0;
+    UPROPERTY() uint32 State=0;
+    UPROPERTY() uint16 Reel=0;
+    UPROPERTY() uint16 Broadcast=0;
+    UPROPERTY() uint16 Phone=0;
+    UPROPERTY() uint8 Slat=0;
+    UPROPERTY() uint8 Cover=0;
+    UPROPERTY() uint8 Gate=0;
+    UPROPERTY() uint8 Panel[4]={};
+};
+
+USTRUCT()
 struct FDAWatchFrame {
     GENERATED_BODY()
     UPROPERTY() FDARoadFrame Road;
@@ -182,6 +213,8 @@ struct FDAWatchFrame {
     UPROPERTY() FDAWardFrame Ward;
     UPROPERTY() FDATransitFrame Transit;
     UPROPERTY() FDAChannelFrame Channel;
+    UPROPERTY() FDAUtilityFrame Utility;
+    UPROPERTY() FDALabFrame Lab;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;
@@ -233,6 +266,7 @@ class UDAStride : public UCharacterMovementComponent {
 public:
     virtual FNetworkPredictionData_Client* GetPredictionData_Client()const override;
     virtual void UpdateFromCompressedFlags(uint8 Flags)override;
+    virtual void PhysWalking(float DeltaTime,int32 Iterations)override;
     bool Sprint=false;
 };
 

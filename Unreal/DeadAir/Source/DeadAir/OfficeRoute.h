@@ -18,6 +18,7 @@ inline double Ease(double t) {
 inline double Glide(double a,bool up,double d) {return std::clamp(a+(up?d:-d),0.,1.);}
 inline double PortX(int i) {return i%2?4410.:3190.;}
 inline double PortY(int i) {return i>=2?480.:-480.;}
+struct Visitor {Operator Pose;double* Exposure;};
 inline bool Aligned(const Operator& p) {
     // Two stencil halves at (4750,1150,110) and (4800,1172.5,121.67).
     const double back=4750.-p.X;
@@ -99,7 +100,13 @@ struct Route {
         }
     }
     bool Advance(double dt,Operator p,int occupied=0) {
-        if (Step==Stage::End || !(dt>0.))return false;
+        const Visitor Solo{p,&Leak};
+        return AdvanceGroup(dt,&Solo,1,occupied)>=0;
+    }
+    // Each person accumulates exposure independently. A team in the strip
+    // together must not run the clock faster or clear another player's timer.
+    int AdvanceGroup(double dt,const Visitor* team,int count,int occupied=0) {
+        if (Step==Stage::End || !(dt>0.))return -1;
         Clock+=dt;
         if (Playing)Reel=std::fmod(Reel+dt,7.);
         Alarm=std::max(0.,Alarm-dt);
@@ -107,16 +114,21 @@ struct Route {
         Slat=Glide(Slat,Step>Stage::Windows,dt*.74);
         Cover=Glide(Cover,Shaded,dt*1.1);
         Gate=Glide(Gate,Step==Stage::Passage,dt*1.25);
+        int source=-1;
+        for(int j=0;j<count;++j) {
+            const auto& p=team[j].Pose;
+            for(int i=0;i<4;++i)if(std::abs(p.Y-PortY(i))<86 && std::abs(p.X-PortX(i))<149)occupied|=1<<i;
+            const bool exposed=Step==Stage::Washing && Cover<.95 && InStrip(p.X,p.Y) && (!p.Low || p.Lit);
+            double& leak=*team[j].Exposure;
+            leak=std::clamp(leak+dt*(exposed?1.:-1.85),0.,1.);
+            if (leak>=.46 && Alarm<=0.) {Alarm=3.;source=j;}
+            if (Gate>=1. && p.X>7925. && std::abs(p.Y)<339.)Step=Stage::End;
+        }
         for (int i=0;i<4;++i) {
-            if (Panel[i]>0. && ((occupied&(1<<i)) ||
-                (std::abs(p.Y-PortY(i))<86 && std::abs(p.X-PortX(i))<149)))Open[i]=true;
+            if (Panel[i]>0. && (occupied&(1<<i)))Open[i]=true;
             Panel[i]=Glide(Panel[i],Open[i],dt*1.86);
         }
-        const bool exposed=Step==Stage::Washing && Cover<.95 && InStrip(p.X,p.Y) && (!p.Low || p.Lit);
-        Leak=std::clamp(Leak+dt*(exposed?1.:-1.85),0.,1.);
-        if (Leak>=.46 && Alarm<=0.) {Alarm=3.;return true;}
-        if (Gate>=1. && p.X>7925. && std::abs(p.Y)<339.)Step=Stage::End;
-        return false;
+        return source;
     }
     void Retry() {Alarm=Leak=Broadcast=0.;Playing=false;Reel=0.;}
 };

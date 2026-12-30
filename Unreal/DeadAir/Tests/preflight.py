@@ -162,6 +162,20 @@ office_sources=json.loads((project/"Scans/Office/sources.json").read_text())
 for key,shared in (("CarbonPile","Wear"),("SmokePaint","Chalk")):
     finish=files["surfaces"][key]
     assert finish["textureGroup"]==shared and finish["hashes"]==files["surfaces"][shared]["hashes"]
+# Resolve as a clean import would. Developer machines may still contain
+# textures from before the office began sharing carpet and plaster scans.
+sys.path.insert(0,str(project/"Tools"))
+import imported_materials
+def check_pipework_scans():
+    for recipe,path in imported_materials.pipe_instances():
+        original=path.split("MI_")[1].split("_")[0]
+        surface=files["surfaces"][original]
+        folder=surface.get("textureGroup",original)
+        atlas=imported_materials.PIPEWORK[recipe][0]
+        for channel,suffix in (("color",""),("normalgl","-n"),("arm","-arm")):
+            assert folder+"/"+Path(surface["maps"][channel]).stem==atlas+suffix,(recipe,channel)
+    print("Pipework: clean-import bindings for",len(list(imported_materials.pipe_instances())),"instances PASS.")
+check_pipework_scans()
 for name,cert in office_sources.items():
     assert cert["license"]=="CC0-1.0"
     if cert.get("library"):
@@ -756,6 +770,6 @@ with tempfile.TemporaryDirectory() as d:
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)
-for suite in ("benchmark","launch","windows_release_check"):
+for suite in ("benchmark","launch","crew_route","windows_release_check"):
     subprocess.run([sys.executable,str(project/f"Tests/{suite}.py")],check=True)
 print("Bay:",bay.check(),"architectural parts")

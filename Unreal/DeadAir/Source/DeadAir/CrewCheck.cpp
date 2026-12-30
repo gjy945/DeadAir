@@ -41,6 +41,10 @@ void ADADesk::CrewProbe(float Dt) {
     const bool HotelOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewHotel"));
     const bool TideOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewTide"));
     const bool CityOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewCity"));
+    const bool UtilityOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewUtility"));
+    const bool OfficeOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewOffice"));
+    const bool Duet=FParse::Param(FCommandLine::Get(),TEXT("DACrewDuet"));
+    const bool AfterPrint=FParse::Param(FCommandLine::Get(),TEXT("DACrewAfterprint"));
     const bool DrainOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewDrain"));
     const bool Busload=FParse::Param(FCommandLine::Get(),TEXT("DACrewBusload"));
     const bool LatePassenger=Busload && FParse::Param(FCommandLine::Get(),TEXT("DALatePassenger"));
@@ -86,7 +90,9 @@ void ADADesk::CrewProbe(float Dt) {
             RoomAddress=Normal;SelectRow(2);
         }
         UE_LOG(LogTemp,Display,TEXT("CrewCheck dial %s"),Guest?TEXT("join"):TEXT("host"));
-        if(!Guest && (CityOnly || DrainOnly))UGameplayStatics::OpenLevel(this,
+        if(!Guest && (UtilityOnly || OfficeOnly))UGameplayStatics::OpenLevel(this,
+            OfficeOnly?TEXT("/Game/Generated/L004"):TEXT("/Game/Generated/L002"),true,TEXT("listen"));
+        else if(!Guest && (CityOnly || DrainOnly))UGameplayStatics::OpenLevel(this,
             DrainOnly?TEXT("/Game/Generated/L034"):TEXT("/Game/Generated/L011"),true,TEXT("listen"));
         else if(!Guest && (TideOnly || WardOnly))UGameplayStatics::OpenLevel(this,
             WardOnly?TEXT("/Game/Generated/L109"):TEXT("/Game/Generated/L054"),true,TEXT("listen"));
@@ -108,6 +114,14 @@ void ADADesk::CrewProbe(float Dt) {
     if(Me->Joints.Bind.Num()<90)return Fail(TEXT("wardrobe"));
     ADAOperator* Other=nullptr;
     for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(*It!=Me)Other=*It;
+    if(!Guest && InOffice && AfterPrint && !Other && ProbePhase==0 && Lab.Step==DAOffice::Stage::Windows) {
+        for(int I=0;I<4;++I)if(Lab.Black(I))
+            UseOffice(LabPart(*FString::Printf(TEXT("LabPane%d"),I)));
+        UseOffice(LabPart(TEXT("LabCord")));
+        UseOffice(LabPart(TEXT("LabGlass")));
+        if(Lab.Step!=DAOffice::Stage::Files)return Fail(TEXT("prepare darkroom"));
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck printed before join PASS"));
+    }
     if(!Other && !Guest && ProbePhase==19 && Rejoin)Recalled=true;
     if(!Other || !Other->Suit || Other->Joints.Bind.Num()<90)return;
     if(Convoy && !Guest && OnRoad) {
@@ -132,9 +146,13 @@ void ADADesk::CrewProbe(float Dt) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck %s phase=%d"),*UGameplayStatics::GetCurrentLevelName(this),I);
     };
     auto Since=[&](){return Now-ProbeAt;};
-    if(Since()>((Four || Convoy || Busload)?95.:22.)) {
+    if(Since()>((Four || Convoy || Busload)?95.:InUtility?42.:22.)) {
         UE_LOG(LogTemp,Error,TEXT("CrewCheck timeout phase=%d here=%s other=%s fallen=%d/%d pressure=%.3f bypass=%d"),
             ProbePhase,*Me->GetActorLocation().ToString(),*Other->GetActorLocation().ToString(),int(Me->Fallen),int(Other->Fallen),Hotel.Pressure,int(Hotel.Diverted));
+        if(InUtility)UE_LOG(LogTemp,Error,TEXT("Utility state vent=%d brake=%d cart=%.1f speed=%.1f bridge=%.3f sent=%d lamp=%.1f connected=%d"),
+            Utility.Vented,Utility.Released,Utility.Cart,Utility.Speed,Utility.Bridge,Utility.Sent,Utility.Beacon,Utility.Connected);
+        if(InOffice)UE_LOG(LogTemp,Error,TEXT("Office state stage=%d dark=%d stamps=%d file=%d bag=%d wash=%d line=%d reel=%.2f low=%d light=%d gate=%.3f"),
+            int(Lab.Step),Lab.Dark,Lab.Stamped,Lab.File,Lab.BagOpen,Lab.Wash,Lab.Line,Lab.Reel,Me->bIsCrouched,Me->Wear,Lab.Gate);
         if(InCity)UE_LOG(LogTemp,Error,TEXT("Transit state ticket=%d door=%.3f phase=%d t=%.2f seated=%d/%d gauge=%.3f cover=%.3f"),
             City.Ticket,City.Door,int(City.Phase),City.Ride,Me->OnShuttle,Other->OnShuttle,City.Level,City.Cover);
         if(InDrain)UE_LOG(LogTemp,Error,TEXT("Culvert shift=%.3f gaze=%d position=%.1f cover=%.2f light=%d/%d"),
@@ -152,6 +170,14 @@ void ADADesk::CrewProbe(float Dt) {
         if(InDrain && !DrainOnly) {
             if(Drain.Loose || Me->OnShuttle || Other->OnShuttle)return Fail(TEXT("wrong state on reaching interceptor"));
             UE_LOG(LogTemp,Display,TEXT("CrewCheck open shaft PASS"));
+        }
+        if(InUtility && !UtilityOnly) {
+            if(Utility.Vented || Utility.Sent || Utility.Docked())return Fail(TEXT("stale pipe state"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck service ladder PASS"));
+        }
+        if(InOffice && !OfficeOnly) {
+            if(Lab.Step!=DAOffice::Stage::Windows || Lab.Stamped)return Fail(TEXT("stale office state"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck switchboard arrival PASS"));
         }
         Phase(2);UE_LOG(LogTemp,Display,TEXT("CrewCheck handshake PASS"));
     }
@@ -503,6 +529,7 @@ void ADADesk::CrewProbe(float Dt) {
     #include "CrewPlayhouseCheck.inl"
     #include "CrewInfirmaryCheck.inl"
     #include "CrewTransitCheck.inl"
+    #include "CrewPipeworkCheck.inl"
     static bool Lost=false;
     if(InPark || InPower) {
         if(ProbePhase==2 && (Me->Fallen || (Guest && Satchel.Held()!=DABag::Lamp))) {

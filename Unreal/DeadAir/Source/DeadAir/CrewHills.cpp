@@ -19,6 +19,16 @@ void ADADesk::SceneCue(uint8 Device,uint8 Event,const FVector& Where) {
 }
 
 void ADADesk::ClientScene_Implementation(uint8 Device,uint8 Event,FVector_NetQuantize Where) {
+    if(InUtility && Device==255) {
+        BaySound(Event?TEXT("PassengerClose"):TEXT("ImpactCar"),Where);
+        Say(Event?TEXT("关灯，盯住它，慢慢退。"):TEXT("等桥面放平再走。"),2.1f);
+        return;
+    }
+    if(InOffice && Device==255) {
+        if(Event){BaySound(TEXT("DullerCry"),Where);Say(TEXT("背对它时，它跑得更快。"),2.1f);}
+        else {BaySound(TEXT("Crank"),Where);Say(TEXT("漏光了，卷片器在响。"),2.f);}
+        return;
+    }
     if(InDrain && Device==1){DrainLoss(DACulvert::Wave(Event),Where);return;}
     if(InDrain && Device==2){BaySound(TEXT("Sluice"),Where);Say(TEXT("水在往回冲！"),1.62f);return;}
     if(HasAuthority())return;
@@ -28,6 +38,8 @@ void ADADesk::ClientScene_Implementation(uint8 Device,uint8 Event,FVector_NetQua
     if(InHotel)HotelSound(DAHotel::Result(Event),Where);
     if(InTide)TideCue(DATide::Result(Event),Where,Device);
     if(InWard)WardCue(DAWard::Event(Event),Where,Device);
+    if(InUtility)UtilityCue(Device,DAUtility::Result(Event),Where);
+    if(InOffice)OfficeCue(Device,DAOffice::Event(Event),Where);
     if(InCity)CityCue(DACity::Result(Event),Where,Device);
     if(InDrain)DrainCue(DACulvert::Action(Event),Where);
 }

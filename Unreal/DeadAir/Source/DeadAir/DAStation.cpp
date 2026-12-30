@@ -903,6 +903,16 @@ void ADADesk::Footstep(bool Running,bool Landing) {
         auto* Lead=FloorDesk();
         if(!HasAuthority() || !Lead || !Agent || Agent->Fallen)return;
         if(Lead->InCity)return;
+        if(Lead->InUtility || Lead->InOffice) {
+            if(Running || Landing) {
+                const auto Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+                if(Lead->InOffice) {
+                    if(Lead->Hunter)Lead->Hunter->Hear(Feet,Landing?2010.f:1370.f);
+                } else for(auto* Smile:{Lead->Hunter.Get(),Lead->SecondSmile.Get()})
+                    if(Smile)Smile->Hear(Feet,Landing?1870.f:1310.f);
+            }
+            return;
+        }
         if(Lead->InDrain){Lead->DrainStep(Agent,Running,Landing);return;}
         if(Lead->InWard || Lead->InTide) {
             Lead->LowerFootstep(Agent,Running,Landing);

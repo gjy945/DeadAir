@@ -13,7 +13,7 @@ class USoundBase;
 
 enum class ETrack : uint8 { Patrol, Listen, Chase, Search, Retreat };
 
-enum class ECastRole : uint8 { Wire, Keeper, Hound, Understudy, StairHound, Clump };
+enum class ECastRole : uint8 { Wire, Keeper, Hound, Understudy, StairHound, Clump, Passenger, Duller };
 
 struct FPrey {
     FVector Feet;
@@ -41,6 +41,8 @@ public:
     bool CanFlash(const FPrey& Visitor)const;
     void AssistFlash(bool Direct,bool Pulse){TeamEyes=Direct;TeamFlash=Pulse;}
     bool TeamEyes=false,TeamFlash=false;
+    bool CanSeeBait(FVector At)const {return Visible(GetActorLocation()+FVector(0,0,186),At);}
+    void ChangeObserver(){Regard={};LastFeet=FVector::ZeroVector;}
     bool HoldingGaze() const {return Regard.Quiet>0.;}
     bool StartGuide(APawn* Player,FVector At);
     void ClimbTo(FVector At,FRotator Slope,float Dt);

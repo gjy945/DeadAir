@@ -4,6 +4,24 @@
 
 int main() {
     using namespace DAUtility;
+    for(int n=2;n<=4;++n)for(int front=0;front<n;++front) {
+        Body team[4]={};
+        Route r;
+        r.Vented=r.Released=true;
+        team[front]={r.Start+110.,20.,240.};
+        for(int j=0;j<60;++j)r.Advance(1./60.,team,n);
+        assert(r.Cart==r.Start && r.Clock>.99 && r.Clock<1.01);
+        team[front]={r.Start+121.,380.,240.};
+        r.Advance(.2,team,n);
+        assert(r.Cart>r.Start);
+        for(int j=0;j<2;++j) {
+            r.Panels[j]=.84;r.Open[j]=0.;
+            team[front]={Portal(j),2000.+Sign(j)*249.,0.};
+            r.Advance(.2,team,n);
+            assert(r.Panels[j]==1. && r.Open[j]==1.);
+        }
+        r.Advance(.1,nullptr,0);
+    }
     int trips=0;
     for (int Hz:{5,30,60,144}) for(int line:{0,1}) for (int office:{0,1}) {
         Route r;

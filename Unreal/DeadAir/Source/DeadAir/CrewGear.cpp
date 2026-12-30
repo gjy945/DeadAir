@@ -237,6 +237,8 @@ void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
     if(InHotel){UseHotel(Target,Caller);return;}
     if(InTide){UseTide(Target);return;}
     if(InWard){UseWard(Target);return;}
+    if(InUtility){UseUtility(Target,Caller);return;}
+    if(InOffice){UseOffice(Target,Caller);return;}
     if(InCity){UseCity(Target,Caller);return;}
     if(InDrain){UseDrain(Target,Caller);return;}
     if(InFarm){UseFarm(Target);return;}

@@ -76,6 +76,7 @@ void ADADesk::ServerPresent_Implementation() {
     InStage=Lead->InStage;InHotel=Lead->InHotel;
     InTide=Lead->InTide;InWard=Lead->InWard;
     InCity=Lead->InCity;InDrain=Lead->InDrain;
+    InUtility=Lead->InUtility;InOffice=Lead->InOffice;
     if(InCity)Lead->JoinShuttle(this);
     if(InCity || InDrain)PreviousFeet=GetPawn()->GetActorLocation();
     // Anyone connecting after dispatch starts at the safe lower landing.
@@ -154,6 +155,8 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InHotel){SaveHotel(Frame);return;}
     if(InTide){SaveTide(Frame);return;}
     if(InWard){SaveWard(Frame);return;}
+    if(InUtility){SaveUtility(Frame);return;}
+    if(InOffice){SaveOffice(Frame);return;}
     if(InCity){SaveCity(Frame);return;}
     if(InDrain){SaveDrain(Frame);return;}
     if(InFarm){SaveFarm(Frame);return;}
@@ -199,7 +202,8 @@ void ADADesk::UpdateGuest(float Dt) {
     }
     if(!Hunter && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     if(Hunter && !InCity) {
-        const auto Role=InWard?ECastRole::Clump:InTide?ECastRole::StairHound:
+        const auto Role=InUtility?ECastRole::Passenger:InOffice?ECastRole::Duller:
+            InWard?ECastRole::Clump:InTide?ECastRole::StairHound:
             InStage?ECastRole::Understudy:InBay?ECastRole::Keeper:
             (InPower || InStreet || InDrain)?ECastRole::Hound:ECastRole::Wire;
         Hunter->Mirror(GetPawn(),Role,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),
@@ -222,6 +226,8 @@ void ADADesk::UpdateGuest(float Dt) {
     else if(InHotel)ReceiveHotel(Dt);
     else if(InTide)ReceiveTide();
     else if(InWard)ReceiveWard();
+    else if(InUtility)ReceiveUtility(Dt);
+    else if(InOffice)ReceiveOffice(Dt);
     else if(InCity)ReceiveCity(Dt);
     else if(InDrain)ReceiveDrain(Dt);
     else if(InFarm)ReceiveFarm(Dt);
@@ -273,6 +279,8 @@ void ADADesk::UpdateHost(float Dt) {
         else if(InHotel)TickHotel(Dt);
         else if(InTide)TickTide(Dt);
         else if(InWard)TickWard(Dt);
+        else if(InUtility)TickUtility(Dt);
+        else if(InOffice)TickOffice(Dt);
         else if(InCity)TickCity(Dt);
         else if(InDrain)TickDrain(Dt);
         else if(InFarm)TickFarm(Dt);
@@ -288,7 +296,7 @@ void ADADesk::UpdateHost(float Dt) {
             Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
                 GetPawn()->GetVelocity().SizeSquared2D()>100.;
         }
-        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain)GroupWipe(!LivingReaders().IsEmpty());
+        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice)GroupWipe(!LivingReaders().IsEmpty());
         else if(Introduced)HuntCrew(Dt);
     }
     CrewList(GetWorld(),[&](ADADesk* Reader) {
@@ -317,7 +325,7 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("爬出了下水道。联机试玩到此结束。");
+        Feedback=TEXT("已通过登机口。联机试玩到此结束。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -390,7 +398,11 @@ void ADADesk::DieHere(ADAOperator* Who) {
     Who->FallDown();
     // Publish the impact and the recovery frames even if the first hit is
     // lethal. Breaking off here reset the arm before any peer could see it.
-    if(!InCity && (!InDrain || Quarry.Get()==Who)) {
+    if(InUtility && SecondQuarry.Get()==Who) {
+        if(SecondSmile)SecondSmile->BreakOff();
+        SecondQuarry.Reset();
+    }
+    if(!InCity && ((!InDrain && !InUtility && !InOffice) || Quarry.Get()==Who)) {
         if(Hunter && !(InWard && Hunter->Striking()))Hunter->BreakOff();
         Quarry.Reset();
     }
@@ -422,7 +434,7 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L002"))) {
+    if(Level.EndsWith(TEXT("L036"))) {
         AtTrialEnd=true;return;
     }
     if(!Retry) {

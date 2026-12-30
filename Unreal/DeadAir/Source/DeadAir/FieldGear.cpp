@@ -368,11 +368,13 @@ void ADADesk::TickGear(float Dt) {
             Drop.NextRing=1.75f;
             SoundAtDrop(Piece,Bell,.79f,1.28f,4650.f);
             if(auto* Loose=Cast<ADALooseKit>(Piece))Loose->Echo();
-            if(Hunter) {
-                if(InWard)Hunter->Provoke(At,4650);
-                else Hunter->Hear(At,4650);
+            if(auto* Lead=InCrew()?FloorDesk():this;Lead && Lead->HasAuthority()) {
+                if(Lead->Hunter) {
+                    if(Lead->InWard)Lead->Hunter->Provoke(At,4650);
+                    else Lead->Hunter->Hear(At,4650);
+                }
+                if(Lead->SecondSmile)Lead->SecondSmile->Hear(At,4650);
             }
-            if(SecondSmile)SecondSmile->Hear(At,4650);
             if(InEcho)Booth.Foot(.5);
         }
     }

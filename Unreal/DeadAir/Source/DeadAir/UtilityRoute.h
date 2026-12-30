@@ -16,6 +16,7 @@ inline double Height(double x) {return 240.*std::clamp((5100.-x)/2800.,0.,1.);}
 inline double Portal(int i) {return i?13640.:12120.;}
 inline int Sign(int i) {return i?1:-1;}
 
+struct Body {double X,Y,Z;};
 struct Route {
     static constexpr double Start=2070.,End=6860.,Home=9420.,Far=15010.;
     double Clock=0.,Rattle=0.,Bleed=0.,Cart=Start,Speed=0.,Bridge=0.,Beacon=Home,Beam=0.;
@@ -60,13 +61,24 @@ struct Route {
         }
     }
     void Step(double dt,double x,double y,double z,bool obstruction=false) {
+        const Body Solo{x,y,z};
+        Advance(dt,&Solo,1,obstruction);
+    }
+    void Advance(double dt,const Body* team,int count,bool obstruction=false) {
         Clock+=dt;
         Rattle=std::max(0.,Rattle-dt*.52);
         if (Vented)Bleed=std::min(1.,Bleed+dt*.95);
         if (!Docked()) {
             // Stop before the bumper reaches a body in the track. The
             // pressure plate works in both directions and restarts on clear.
-            const bool ahead=x>Cart+42 && x<Cart+164.+Speed*dt && std::abs(y-20.)<114. && z<Height(Cart)+205.;
+            bool ahead=false;
+            for(int j=0;j<count;++j) {
+                const auto& p=team[j];
+                if(p.X>Cart+42 && p.X<Cart+164.+Speed*dt && std::abs(p.Y-20.)<114. && p.Z<Height(Cart)+205.) {
+                    ahead=true;
+                    break;
+                }
+            }
             if (ahead || obstruction)Speed=0.;
             else {
                 const double limit=std::min(262.,std::sqrt(2.*191.*(End-Cart)));
@@ -85,13 +97,17 @@ struct Route {
             Beam=Approach(Beam,std::abs(Beacon-dest)>.01?1.:0.,dt*1.35);
         }
         for(int i=0;i<2;++i) {
-            if (Panels[i]>0. && !Open[i] && std::abs(x-Portal(i))<137. && std::abs(y-(2000+Sign(i)*249))<69.)
-                Open[i]=1.;
+            for(int j=0;j<count && Panels[i]>0. && !Open[i];++j)
+                if(std::abs(team[j].X-Portal(i))<137. && std::abs(team[j].Y-(2000+Sign(i)*249))<69.)
+                    Open[i]=1.;
             Panels[i]=Approach(Panels[i],Open[i],dt*1.32);
         }
-        if (Vented && x>1590. && x<7050.)Safe=std::max(Safe,1);
-        if (Ready() && x>8190. && y<1390.)Safe=std::max(Safe,2);
-        if (Ready() && x>8840. && y>1550.)Safe=3;
+        for(int j=0;j<count;++j) {
+            const auto& p=team[j];
+            if (Vented && p.X>1590. && p.X<7050.)Safe=std::max(Safe,1);
+            if (Ready() && p.X>8190. && p.Y<1390.)Safe=std::max(Safe,2);
+            if (Ready() && p.X>8840. && p.Y>1550.)Safe=3;
+        }
     }
     // A stopped cart can be left on the slope. The entrance pull-cord
     // lets the player release it again without returning to the rail bed.

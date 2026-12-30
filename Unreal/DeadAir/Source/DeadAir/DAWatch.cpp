@@ -297,3 +297,19 @@ void UDAStride::UpdateFromCompressedFlags(uint8 Flags) {
     Sprint=(Flags&FSavedMove_Character::FLAG_Custom_0) && Agent && Agent->Dashing();
     MaxWalkSpeed=Sprint?537.f:298.f;
 }
+
+// Include the conveyor in the saved walking move. Both server corrections
+// and local replays must integrate it once, never once per render tick.
+void UDAStride::PhysWalking(float DeltaTime,int32 Iterations) {
+    Super::PhysWalking(DeltaTime,Iterations);
+    if(!CharacterOwner || !UpdatedComponent || !IsMovingOnGround() ||
+       CharacterOwner->GetLocalRole()==ROLE_SimulatedProxy || GetNetMode()==NM_Standalone)return;
+    const auto* Reader=Cast<ADADesk>(CharacterOwner->GetController());
+    if(!Reader || !Reader->InOffice || Reader->Fallen())return;
+    const auto* Lead=Reader->HasAuthority()?Reader->FloorDesk():Reader;
+    const auto At=UpdatedComponent->GetComponentLocation();
+    if(Lead && Lead->Lab.Gate>.1 && DAOffice::OnWalk(At.X,At.Y)) {
+        FHitResult Hit;
+        SafeMoveUpdatedComponent(FVector(-115.*DeltaTime,0,0),UpdatedComponent->GetComponentQuat(),true,Hit);
+    }
+}

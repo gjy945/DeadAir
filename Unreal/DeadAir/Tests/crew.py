@@ -2,12 +2,52 @@
 from pathlib import Path
 import argparse
 import os
+import re
 import socket
 import subprocess
 import tempfile
 import time
 
 project=Path(__file__).resolve().parents[1]
+
+def itinerary(opt):
+    # Each row names the map where both peers must do the work. A transfer
+    # marker is acknowledged on the receiving map, after both pawns arrive.
+    route=[
+        ("hall","L000",()),("bay","L001",()),("park","L035",()),("power","L003",()),
+        ("road","L069",("passenger switches","service bay","shared road","street arrival")),
+        ("street","L009",("shared hinges","street tuning","shared tape","shared suburb")),
+        ("field","L010",("field escape","shared vane","shared granary","shared projector")),
+        ("town","L094",("shared cottage","tripod shutter","town sight","bell diversion","shared curtain")),
+        ("stage","L074",("playbill","spotlight","truck clearance","stage descent")),
+        ("hotel","L005",("luggage","scout lure","lift reversal","shared cab" if opt.boiler else "split cabs",
+                         "nest search","steam loss" if opt.boiler else "valve handoff","hotel stairs")),
+        ("tide","L054",("bridge stop","anchor fall","shared water","flood gate")),
+        ("ward","L109",("ward clearance","shared film","cart obstruction","ward line","ambulance bay")),
+        ("city","L011",("shared ticket","all aboard","riding together","emergency release" if opt.latebell else "shared stop",
+                        "pressure release","open shaft")),
+        ("drain","L034",("shared float","rat diversion","water switch","paired glare","steam return","service ladder")),
+        ("utility","L002",("pressure drop","occupied rail","counterweight","carrier switch","shared relay","switchboard arrival")),
+        ("office","L004",("contact plate","open pouch","safe loading","darkroom shade","developed sheet",
+                          "ringing line","broken tape","shared boarding pass","reverse walk","office departure")),
+    ]
+    first=next((i for i,(name,_,_) in enumerate(route) if getattr(opt,name,False)),0)
+    return route[first:]
+
+def verify_trip(log,route):
+    data=log.read_text(encoding="utf8",errors="replace")
+    failures=("CrewCheck failed","Fatal error:","Assertion failed:","Ensure condition failed:",
+              "Failed to connect to ::1 port","DDCTask.OnLoadComplete: Request Failed","Decoder error:")
+    for issue in failures:
+        if issue in data:raise RuntimeError(f"{issue} in {log}")
+    # Allow a wipe to restart a chapter. Skips or returning to an older
+    # chapter after a completed handoff are always failures.
+    observed=[]
+    for level in re.findall(r"CrewCheck (L\d+) phase=2\b",data):
+        if not observed or observed[-1]!=level:observed.append(level)
+    expected=[code for _,code,_ in route]
+    if observed!=expected:raise RuntimeError(f"{log}: expected {expected}, got {observed}")
+    return observed
 
 def main():
     args=argparse.ArgumentParser()
@@ -35,14 +75,20 @@ def main():
     hills.add_argument("--latebell",action="store_true",help="miss the illuminated water tower and release the doors")
     hills.add_argument("--crosswalk",action="store_true",help="test a collision and guest interaction after loss of host")
     hills.add_argument("--backwash",action="store_true",help="separate water damage and recover after a full wipe")
+    hills.add_argument("--utility",action="store_true",help="start at the pipework and continue into the office")
+    hills.add_argument("--office",action="store_true",help="start at the registration windows")
+    hills.add_argument("--duet",action="store_true",help="split patrols between partners and lose the host at the bridge")
+    hills.add_argument("--afterprint",action="store_true",help="join after the host has exposed a plate")
     opt=args.parse_args()
+    if opt.duet:opt.utility=True
+    if opt.afterprint:opt.office=True
     if opt.busload or opt.latebell or opt.crosswalk:opt.city=True
     if opt.backwash:opt.drain=True
     if opt.undertow:opt.tide=True
     if opt.swipe:opt.ward=True
     if opt.boiler:opt.hotel=True
     if opt.soil:opt.field=True
-    if (opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
+    if (opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
         args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
     if opt.convoy:opt.road=True
@@ -53,7 +99,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
+    scenario=next((key.title()+"-" for key in ("duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
         "convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -70,7 +116,7 @@ def main():
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
-            for flag in ("tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
+            for flag in ("duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
@@ -106,6 +152,7 @@ def main():
             start("host",f"-port={port}")
             wait_for("host",f"IpNetDriver listening on port {port}")
             endpoint=f"-DAJoin=127.0.0.1:{port}"
+            if opt.afterprint:wait_for("host","CrewCheck printed before join PASS")
             start("guest",endpoint)
             if opt.lag:
                 for role in ("host","guest"):
@@ -182,28 +229,17 @@ def main():
             if opt.backwash:
                 both("one washed away","culvert restart")
                 return
-            if not (opt.city or opt.drain or opt.tide or opt.ward):
-                if not (opt.field or opt.town or opt.stage or opt.hotel):
-                    if not opt.road:hall_checks(wait_for)
-                    if opt.rejoin:both("cabin rejoin")
-                    both("passenger switches","service bay","shared road","street arrival",
-                         "shared hinges","street tuning","shared tape","shared suburb")
-                if not (opt.town or opt.stage or opt.hotel):
-                    both("field escape","shared vane","shared granary","shared projector")
-                if not (opt.stage or opt.hotel):
-                    both("shared cottage","tripod shutter","town sight","bell diversion","shared curtain")
-                if not opt.hotel:
-                    both("playbill","spotlight","truck clearance","stage descent")
-                both("luggage","scout lure","lift reversal","shared cab" if opt.boiler else "split cabs",
-                     "nest search","steam loss" if opt.boiler else "valve handoff","hotel stairs")
-            if not (opt.city or opt.drain):
-                if not opt.ward:
-                    both("bridge stop","anchor fall","shared water","flood gate")
-                both("ward clearance","shared film","cart obstruction","ward line","ambulance bay")
-            if not opt.drain:
-                both("shared ticket","all aboard","riding together","emergency release" if opt.latebell else "shared stop",
-                     "pressure release","open shaft")
-            both("shared float","rat diversion","water switch","paired glare","steam return","service ladder")
+            if opt.duet:
+                both("separate passengers","pipe loss","partner vent")
+                return
+            route=itinerary(opt)
+            if route[0][0]=="hall":hall_checks(wait_for)
+            if opt.rejoin:both("cabin rejoin")
+            for chapter,_,checks in route:
+                if chapter=="office" and not opt.afterprint:both("two windows")
+                both(*checks)
+            for name in ("host","guest"):
+                print(name,"chapters",*verify_trip(running[name][1],route),flush=True)
         finally:
             for child,_ in running.values():
                 if child.poll() is None:child.terminate()

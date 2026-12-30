@@ -60,6 +60,13 @@ with TemporaryDirectory() as temp:
         exe.touch()
 
     import imported_materials as cast
+    finishes=dict()
+    for key,path in cast.pipe_instances():
+        assert path not in finishes and path.startswith("Imported/Surfaces/MI_"),path
+        finishes[path]=key
+    assert set(finishes.values())==set(cast.PIPEWORK)
+    assert not set(finishes).intersection(path for _,path in cast.city_instances())
+    assert set(finishes)<=set(cast.assets())
     shader=root/"Content/Python/infirmary_finish.py"
     shader.parent.mkdir(parents=True,exist_ok=True)
     for filename in cast.FINISH_FILES:

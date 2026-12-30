@@ -418,18 +418,28 @@ def passenger(mesh,dirt):
             albedo=read("",-816,st.SAMPLERTYPE_COLOR)
             leather=read("-n",-280,st.SAMPLERTYPE_NORMAL)
             wear=read("-arm",292,st.SAMPLERTYPE_MASKS)
-            shade=wire(albedo,n("Multiply",-815,-743),"A","R")
-            wire(n("Constant3Vector",-1260,-622,constant=u.LinearColor(.084,.096,.108,1)),shade,"B")
-            output(shade,P.MP_BASE_COLOR)
+            # The leather's red channel is already linear (median 0.082).
+            # Preserve a dark, visible diffuse return in backlight. Broken
+            # grain and oil share UVs with the pores as the joints deform.
+            finish=n("Custom",-868,-736,description="Scanned hide and damp folds",
+                     inputs=ports("Hide","Packed","Rub"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT4,
+                     code="""
+float ridge=smoothstep(.045,.138,Hide.r);
+float wet=saturate(.48*(1.-Rub)+.34*(1.-Packed.r)+.18*(1.-ridge));
+float3 charcoal=lerp(float3(.011,.014,.015),float3(.047,.053,.055),ridge);
+float3 stain=lerp(float3(.80,.88,.94),float3(1.25,1.06,.94),Rub);
+return float4(charcoal*stain*(1.-.23*wet),.347+.237*Packed.g+.089*ridge-.199*wet);""")
+            wire(albedo,finish,"Hide","RGB")
+            wire(wear,finish,"Packed","RGB")
+            wire(macro(n,dirt,0,True),finish,"Rub")
+            output(wire(finish,n("ComponentMask",-413,-748,r=True,g=True,b=True,a=False)),P.MP_BASE_COLOR)
+            output(wire(finish,n("ComponentMask",-413,-526,r=False,g=False,b=False,a=True)),P.MP_ROUGHNESS)
             flat=n("Constant3Vector",-1252,-20,constant=u.LinearColor(0,0,1,1))
-            detail=wire(flat,n("LinearInterpolate",-845,-144,const_alpha=.34),"A")
+            detail=wire(flat,n("LinearInterpolate",-845,-144,const_alpha=.51),"A")
             wire(leather,detail,"B","RGB")
             output(wire(detail,n("Normalize",-501,-149)),P.MP_NORMAL)
-            variation=wire(macro(n,dirt,0,True),n("LinearInterpolate",-808,447,const_alpha=.57),"A")
-            wire(wear,variation,"B","G")
-            output(wire(variation,n("LinearInterpolate",-424,454,const_a=.32,const_b=.64),"Alpha"),P.MP_ROUGHNESS)
             output(wear,P.MP_AMBIENT_OCCLUSION,"R")
-        output(n("Constant",-551,223,r=.15 if not i else .31),P.MP_SPECULAR)
+        output(n("Constant",-551,223,r=.345 if not i else .31),P.MP_SPECULAR)
         slot.set_editor_property("material_interface",save(m))
     bind_skin(mesh,slots)
 

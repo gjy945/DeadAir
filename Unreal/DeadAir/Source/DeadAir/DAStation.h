@@ -293,7 +293,7 @@ private:
     friend struct FDASuit;
     UPROPERTY(Replicated) FDAWatchFrame Shared;
     UPROPERTY() TObjectPtr<ACameraActor> ViewRig;
-    TWeakObjectPtr<ADAOperator> Observing,Quarry;
+    TWeakObjectPtr<ADAOperator> Observing,Quarry,SecondQuarry;
     TArray<TWeakObjectPtr<AActor>> FixedKit;
     int32 SwapView=0;
     bool Briefed=false,Introduced=false,HasFrame=false,Settled=false,RoomLamp=false;
@@ -420,7 +420,12 @@ private:
     void PoseUtility();
     void TickUtility(float Dt);
     void ResetUtility();
-    void UseUtility(AActor* Target);
+    void UseUtility(AActor* Target,ADADesk* Caller=nullptr);
+    void UtilityCue(uint8 Device,DAUtility::Result Result,FVector At);
+    void UtilityAmbience(const DAUtility::Route& Old);
+    void SaveUtility(FDAWatchFrame& Frame)const;
+    void ReceiveUtility(float Dt);
+    void HuntShift(float Dt,ADAPursuer* Patrol,TWeakObjectPtr<ADAOperator>& Target);
     DAUtility::Key UtilityAction(const AActor* Target) const;
     AActor* PlantPiece(FName Id) const {return UtilityParts.FindRef(Id).Get();}
     TMap<FName,TWeakObjectPtr<AActor>> UtilityParts;
@@ -649,7 +654,11 @@ private:
     void ExposeOffice();
     void TickOffice(float Dt);
     void ResetOffice();
-    void UseOffice(AActor* Target);
+    void UseOffice(AActor* Target,ADADesk* Caller=nullptr);
+    void OfficeCue(uint8 Device,DAOffice::Event Result,FVector At);
+    void SaveOffice(FDAWatchFrame& Frame)const;
+    void ReceiveOffice(float Dt);
+    void WatchPane(ADADesk* Reader,const DAOffice::Operator& P,float Dt);
     DAOffice::Action LabAction(const AActor* Target) const;
     DAOffice::Operator LabPosition() const;
     AActor* LabPart(FName Name) const {return LabPieces.FindRef(Name).Actor.Get();}

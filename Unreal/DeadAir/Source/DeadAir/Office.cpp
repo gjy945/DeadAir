@@ -23,14 +23,15 @@ FName LabNumber(const TCHAR* Base,int I) {
 }
 
 DAOffice::Action ADADesk::LabAction(const AActor* Target) const {
-    if (!InOffice || Caught() || !Target || Target->IsHidden() || Target->Tags.IsEmpty())return {};
+    if (!InOffice || (!InCrew() && Caught()) || !Target || Target->IsHidden() || Target->Tags.IsEmpty())return {};
     return LabInputs.FindRef(Target->Tags[0]);
 }
 
 DAOffice::Operator ADADesk::LabPosition() const {
     const auto* Agent=CastChecked<ADAOperator>(GetPawn());
     const auto At=Agent->GetActorLocation();
-    return {At.X,At.Y,Agent->Eye->GetComponentLocation().Z,Agent->bIsCrouched,Agent->Lit()};
+    const double Z=IsLocalController()?Agent->Eye->GetComponentLocation().Z:At.Z+(Agent->bIsCrouched?47.:70.);
+    return {At.X,At.Y,Z,Agent->bIsCrouched,InCrew()?bool(Agent->Wear&8):Agent->Lit()};
 }
 
 const TCHAR* ADADesk::OfficePrompt(const AActor* Target) const {
@@ -110,7 +111,7 @@ void ADADesk::StartOffice() {
     Lab.Gate=Lab.Cover=1.;
     PoseOffice();
     Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if (!Hunter || !Hunter->StartOffice(GetPawn()))UE_LOG(LogTemp,Error,TEXT("Missing duller and film lab patrol"));
+    if (!Hunter || (HasAuthority() && !Hunter->StartOffice(GetPawn())))UE_LOG(LogTemp,Error,TEXT("Missing duller and film lab patrol"));
     for (double& F:Lab.Panel)F=0.;
     Lab.Gate=Lab.Cover=0.;
     Say(TEXT("Level 4    废弃办公室    /    查两扇黑窗。透光的别碰。"),6.f);
@@ -183,7 +184,7 @@ void ADADesk::ExposeOffice() {
         PlateCamera->bCaptureEveryFrame=false;
         PlateCamera->bCaptureOnMovement=false;
         PlateCamera->SetWorldLocationAndRotation({1375,0,172},FRotator(3.1,180,0));
-        PlateCamera->HideActorComponents(GetPawn());
+        for(TActorIterator<ADAOperator> It(GetWorld());It;++It)PlateCamera->HideActorComponents(*It);
         PlateCamera->RegisterComponent();
         for (auto Name:{TEXT("LabPhoto"),TEXT("LabPrint")}) {
             auto* A=LabPart(Name);
@@ -267,47 +268,65 @@ void ADADesk::PoseOffice() {
         Shift(LabNumber(TEXT("Belt"),I),{-std::fmod(Lab.Clock*115.,120.),0,0});
 }
 
-void ADADesk::UseOffice(AActor* Target) {
+void ADADesk::UseOffice(AActor* Target,ADADesk* Caller) {
     const auto A=LabAction(Target);
     if (!Target || !OfficePrompt(Target))return;
     const FVector At=Target->GetActorLocation();
+    const auto E=Lab.Use(A,(Caller?Caller:this)->LabPosition());
+    if(E==Outcome::None)return;
+    const uint8 Device=uint8(Lab.Step)|((A.At==LabSite::Gate)<<4)|((Lab.Dark==Lab.Stamped)<<5)|
+        (Lab.BagOpen<<6)|((A.At==LabSite::Door && Lab.Open[A.Index])<<7);
+    const bool Personal=E==Outcome::Locked || E==Outcome::Light || E==Outcome::Low || E==Outcome::OffAxis;
+    if(Personal && Caller && Caller!=this) {
+        Caller->ClientScene(Device,uint8(E),At);
+        return;
+    }
+    if(E==Outcome::Fix)NextPhone=Lab.Clock;
+    OfficeCue(Device,E,At);
+    if(!Personal)SceneCue(Device,uint8(E),At);
+    PoseOffice();
+    if(E==Outcome::Print)ExposeOffice();
+    if(Hunter && (E==Outcome::Cover || E==Outcome::Slide || E==Outcome::Unlatch))Hunter->Reconsider();
+}
+
+void ADADesk::OfficeCue(uint8 Device,Outcome E,FVector At) {
+    const auto Step=DAOffice::Stage(Device&15);
     auto Noise=[&](FName Sound,const TCHAR* Text,float Range=4980.f) {
         BaySound(Sound,At);
-        if (Hunter) Hunter->Hear({At.X,At.Y,0},Range);
+        if (HasAuthority() && Hunter) Hunter->Hear({At.X,At.Y,0},Range);
         Say(Text,3.f);
     };
-    const auto E=Lab.Use(A,LabPosition());
     switch(E) {
     case Outcome::None:return;
     case Outcome::Locked:
         BaySound(TEXT("Relay"),At);
-        if (A.At==LabSite::Gate) Say(TEXT("读卡器在等登机牌。"),2.f);
-        else if (Lab.Step==Progress::Windows) Say(Lab.Dark==Lab.Stamped?
+        if (Device&16) Say(TEXT("读卡器在等登机牌。"),2.f);
+        else if (Step==Progress::Windows) Say((Device&32)?
             TEXT("前台的百叶开关通电了。"):TEXT("两扇黑窗上都要留个记号。"),2.5f);
-        else if (Lab.Step==Progress::Exposure) Say(TEXT("前台的相机还没拍。"),2.1f);
-        else if (Lab.Step==Progress::Files) Say(TEXT("柜门上的铜条和照片上对得上。"),2.2f);
-        else if (Lab.Step==Progress::Loading) Say(TEXT("红灯那边有装片台。"),2.f);
-        else if (Lab.Step==Progress::Washing) Say(TEXT("得先把照片洗出来。"),2.f);
-        else if (Lab.Step==Progress::Switchboard) Say(TEXT("隔壁有电话在响。"),2.f);
-        else if (Lab.Step==Progress::Tape) Say(TEXT("录音带还在机子上。"),2.f);
+        else if (Step==Progress::Exposure) Say(TEXT("前台的相机还没拍。"),2.1f);
+        else if (Step==Progress::Files) Say(TEXT("柜门上的铜条和照片上对得上。"),2.2f);
+        else if (Step==Progress::Loading) Say(TEXT("红灯那边有装片台。"),2.f);
+        else if (Step==Progress::Washing) Say(TEXT("得先把照片洗出来。"),2.f);
+        else if (Step==Progress::Switchboard) Say(TEXT("隔壁有电话在响。"),2.f);
+        else if (Step==Progress::Tape) Say(TEXT("录音带还在机子上。"),2.f);
         return;
     case Outcome::Glare:Noise(TEXT("GlassHit"),TEXT("亮窗被敲响了。脚步声正往这边来。"),8750);break;
     case Outcome::Stamp:BaySound(TEXT("Snap"),At);Say(TEXT("窗框上亮了一点黄灯。还有一扇黑窗。"),2.9f);break;
     case Outcome::Both:BaySound(TEXT("Relay"),At);Say(TEXT("两处都亮了。回前台落帘。"),3.f);break;
     case Outcome::Lower:BaySound(TEXT("Drape"),At);Say(TEXT("百叶落下了。照相机的快门弹了出来。"),3.1f);break;
-    case Outcome::Print:BaySound(TEXT("Snap"),At);ExposeOffice();
+    case Outcome::Print:BaySound(TEXT("Snap"),At);
         Say(TEXT("玻璃上拍到了几道亮痕。看看隔断后面的底片柜。"),3.6f);break;
     case Outcome::Empty:Noise(TEXT("Catch"),TEXT("空的。看看柜锁上有几条铜片。"));break;
     case Outcome::Negative:BaySound(TEXT("Pages"),At);Say(TEXT("拿到原片了。红灯那边有暗袋。"),3.4f);break;
     case Outcome::Light:BaySound(TEXT("Relay"),At);Say(TEXT("手电照到片子了，先关掉。"),2.f);break;
     case Outcome::OpenBag:BaySound(TEXT("Drape"),At);Say(TEXT("拉链开了。装片口在桌下。"),2.7f);break;
-    case Outcome::Low:Say(Lab.BagOpen?TEXT("蹲下才能把片盒推到底。"):TEXT("先拉开台上的暗袋。"),2.3f);break;
+    case Outcome::Low:Say((Device&64)?TEXT("蹲下才能把片盒推到底。"):TEXT("先拉开台上的暗袋。"),2.3f);break;
     case Outcome::Loaded:BaySound(TEXT("Crank"),At);Say(TEXT("装好了。去隔壁洗印间，过窗时小心漏光。"),4.f);break;
     case Outcome::Cover:BaySound(TEXT("Drape"),At);Say(TEXT("百叶遮住了光。隔板收上去了。"),2.6f);break;
     case Outcome::Spoil:Noise(TEXT("Puddle"),TEXT("相纸糊了。换一张，先显影。"));break;
     case Outcome::Image:BaySound(TEXT("Puddle"),At);Say(TEXT("影子出来了。冲掉药水。"),2.4f);break;
     case Outcome::Rinse:BaySound(TEXT("Puddle"),At);Say(TEXT("水清了。可以定影了。"),2.3f);break;
-    case Outcome::Fix:BaySound(TEXT("Pages"),At);NextPhone=Lab.Clock;Say(TEXT("照片定住了。对面总机室有电话响。"),3.f);break;
+    case Outcome::Fix:BaySound(TEXT("Pages"),At);Say(TEXT("照片定住了。对面总机室有电话响。"),3.f);break;
     case Outcome::Static:Noise(TEXT("Static"),TEXT("这条线只有杂音。"),3230);break;
     case Outcome::Live:BaySound(TEXT("DeckTape"),At);Say(TEXT("听筒里是倒带声。去旁边的录音间。"),3.5f);break;
     case Outcome::Start:BaySound(TEXT("DeckTape"),At);Say(TEXT("在玻璃碎的那一段按停。"),2.5f);break;
@@ -316,11 +335,9 @@ void ADADesk::UseOffice(AActor* Target) {
     case Outcome::OffAxis:Say(TEXT("蹲在白十字上，让两个半圆合拢。"),3.f);break;
     case Outcome::Pass:Noise(TEXT("Crank"),TEXT("登机牌印好了。廊桥的读卡器就在门外。"),9300.f);break;
     case Outcome::Unlatch:BaySound(TEXT("Lift"),At);Say(TEXT("闸门开了。步道在往回走。"),3.1f);break;
-    case Outcome::Slide:BaySound(Lab.Open[A.Index]?TEXT("OpenLatch"):TEXT("ShutLatch"),At);break;
+    case Outcome::Slide:BaySound((Device&128)?TEXT("OpenLatch"):TEXT("ShutLatch"),At);break;
     case Outcome::Divert:Noise(TEXT("Static"),TEXT("广播在试音。"),9700.f);break;
     }
-    PoseOffice();
-    if (Hunter && (E==Outcome::Cover || E==Outcome::Slide || E==Outcome::Unlatch))Hunter->Reconsider();
 }
 
 void ADADesk::ResetOffice() {
@@ -345,22 +362,31 @@ void ADADesk::ResetOffice() {
     PoseOffice();
 }
 
-void ADADesk::TickOffice(float Dt) {
-    auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent || !(Dt>0.f) || Lab.Step==Progress::End)return;
-    if (GetWorld()->GetTimeSeconds()>Until)Feedback.Reset();
-    auto P=LabPosition();
-    const FVector Eye=Agent->Eye->GetComponentLocation();
-    const FVector Look=Agent->Eye->GetForwardVector();
+void ADADesk::WatchPane(ADADesk* Reader,const DAOffice::Operator& P,float Dt) {
+    auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
+    const FVector Eye(P.X,P.Y,P.Eye);
+    const auto Look=Reader->IsLocalController()?Agent->Eye->GetForwardVector():Reader->GetControlRotation().Vector();
     if (P.Lit && Lab.Step==Progress::Windows) {
         FHitResult Hit;
         GetWorld()->LineTraceSingleByChannel(Hit,Eye,Eye+Look*1290.,ECC_Visibility,FCollisionQueryParams(NAME_None,true,Agent));
         const auto A=LabAction(Hit.GetActor());
         const int I=A.At==LabSite::Pane && Lab.Black(A.Index) && !Lab.Marked(A.Index)?A.Index:-1;
-        if (BeamPane!=I)BeamTime=0.;
-        BeamPane=I;
-        if (I>=0 && (BeamTime+=Dt)>=.78)UseOffice(Hit.GetActor());
-    } else {BeamPane=-1;BeamTime=0.;}
+        if (Reader->BeamPane!=I)Reader->BeamTime=0.;
+        Reader->BeamPane=I;
+        if (I>=0 && (Reader->BeamTime+=Dt)>=.78)UseOffice(Hit.GetActor(),Reader);
+    } else {Reader->BeamPane=-1;Reader->BeamTime=0.;}
+}
+
+void ADADesk::TickOffice(float Dt) {
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (!Agent || !(Dt>0.f) || Lab.Step==Progress::End)return;
+    if (GetWorld()->GetTimeSeconds()>Until)Feedback.Reset();
+    TArray<DAOffice::Visitor,TInlineAllocator<4>> Visitors;
+    for(auto* Reader:LivingReaders()) {
+        const auto Pose=Reader->LabPosition();
+        Visitors.Add(DAOffice::Visitor{Pose,&Reader->Lab.Leak});
+        WatchPane(Reader,Pose,Dt);
+    }
     int Occupied=0;
     if (Hunter) {
         const auto H=Hunter->GetActorLocation();
@@ -374,10 +400,14 @@ void ADADesk::TickOffice(float Dt) {
     bool Moving=Lab.Playing || Lab.Step==Progress::Passage ||
         (Lab.Step>Progress::Windows && Lab.Slat<1.) || (Lab.Shaded && Lab.Cover<1.);
     for (int I=0;I<4;++I)Moving|=Lab.Panel[I]!=(Lab.Open[I]?1.:0.);
-    if (Lab.Advance(Dt,P,Occupied)) {
-        BaySound(TEXT("Crank"),Eye);
-        if (Hunter)Hunter->Hear({P.X,P.Y,0},5590.f);
+    const int Leak=Lab.AdvanceGroup(Dt,Visitors.GetData(),Visitors.Num(),Occupied);
+    if(Leak>=0) {
+        const auto& Source=Visitors[Leak].Pose;
+        const FVector Point(Source.X,Source.Y,Source.Eye);
+        BaySound(TEXT("Crank"),Point);
+        if(Hunter)Hunter->Hear({Point.X,Point.Y,0},5590.f);
         Say(TEXT("漏光了，卷片器在响。"),2.f);
+        SceneCue(255,0,Point);
     }
     if (Lab.Step==Progress::Switchboard && Lab.Clock>=NextPhone) {
         if (auto* Phone=LabPart(LabNumber(TEXT("Phone"),Lab.Line)))
@@ -389,6 +419,10 @@ void ADADesk::TickOffice(float Dt) {
     if (!WasBroken && Lab.Broken()) {
         if (auto* Deck=LabPart(TEXT("LabSpool")))BaySound(TEXT("GlassHit"),Deck->GetActorLocation());
     }
+    if(InCrew()){HuntShift(Dt,Hunter,Quarry);return;}
+    const auto P=LabPosition();
+    const FVector Eye=Agent->Eye->GetComponentLocation();
+    const FVector Look=Agent->Eye->GetForwardVector();
     if (Lab.Gate>.1 && DAOffice::OnWalk(P.X,P.Y) && Agent->GetCharacterMovement()->IsMovingOnGround()) {
         Agent->AddActorWorldOffset({-115.*Dt,0,0},true);
     }

@@ -19,7 +19,7 @@ FName PartNumber(const TCHAR* Prefix,int I) {
 }
 
 Act ADADesk::UtilityAction(const AActor* Target) const {
-    if (!InUtility || Caught() || !Target || Target->IsHidden() || Target->Tags.IsEmpty()) return Act::None;
+    if (!InUtility || (!InCrew() && Caught()) || !Target || Target->IsHidden() || Target->Tags.IsEmpty()) return Act::None;
     static const TMap<FName,Act> Inputs={
         {TEXT("UtilWheel0"),Act::West},{TEXT("UtilWheel1"),Act::East},
         {TEXT("UtilCarBrake"),Act::Brake},{TEXT("UtilCarPin"),Act::Brake},{TEXT("UtilPull"),Act::Brake},
@@ -93,7 +93,7 @@ void ADADesk::StartUtility() {
     Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     SecondSmile=GetWorld()->SpawnActor<ADAPursuer>();
     for (auto* Smile:{Hunter.Get(),SecondSmile.Get()})
-        if (!Smile || !Smile->StartUtility(GetPawn(),Smile==SecondSmile.Get()))
+        if (!Smile || (HasAuthority() && !Smile->StartUtility(GetPawn(),Smile==SecondSmile.Get())))
             UE_LOG(LogTemp,Error,TEXT("Missing walkable smile patrol"));
     for (auto& Piece:Trolley) if (auto* A=Piece.Actor.Get())
         A->SetActorEnableCollision(!A->ActorHasTag(TEXT("UtilCarCable")) && !A->ActorHasTag(TEXT("UtilCarStripe")));
@@ -208,38 +208,52 @@ void ADADesk::PoseUtility() {
     }
 }
 
-void ADADesk::UseUtility(AActor* Target) {
+void ADADesk::UseUtility(AActor* Target,ADADesk* Caller) {
     const auto Key=UtilityAction(Target);
     if (Key==Act::None) return;
     const FVector At=Target->GetActorLocation();
-    switch (Utility.Use(Key)) {
+    const auto Result=Utility.Use(Key);
+    if(Result==Reply::Ignore)return;
+    const uint8 Device=uint8(Key)|(int(Utility.Open[Key==Act::RightDoor])<<4)|(Utility.Outbound<<5);
+    if(Result==Reply::Locked && Caller && Caller!=this) {
+        Caller->ClientScene(Device,uint8(Result),At);
+        return;
+    }
+    UtilityCue(Device,Result,At);
+    if(Result!=Reply::Locked)SceneCue(Device,uint8(Result),At);
+    if(Result==Reply::Finish){TravelTo(TEXT("/Game/Generated/L004"));return;}
+    PoseUtility();
+}
+
+void ADADesk::UtilityCue(uint8 Device,Reply Result,FVector At) {
+    const auto Key=Act(Device&15);
+    switch (Result) {
     case Reply::Ignore:return;
     case Reply::Wrong:
         BaySound(TEXT("Catch"),At);
         Say(TEXT("空管。另一边的表针还在抖。"),2.6f);
-        if (Hunter) Hunter->Hear(At-FVector(0,0,105),3460);
+        if (HasAuthority() && Hunter) Hunter->Hear(At-FVector(0,0,105),3460);
         break;
     case Reply::Vent:
         BaySound(TEXT("BleedHiss"),At);
         Say(TEXT("油压下来了。车闸能动了。"),2.8f);break;
     case Reply::Locked:
         BaySound(TEXT("Relay"),At);
-        if (Key==Act::Phone) Say(Utility.Outbound?TEXT("等灯经过窗前。"):TEXT("听筒里没声。门边有个送电开关。"),2.6f);
+        if (Key==Act::Phone) Say((Device&32)?TEXT("等灯经过窗前。"):TEXT("听筒里没声。门边有个送电开关。"),2.6f);
         else Say(TEXT("闸把压不下去。检查回油阀。"),3.f);break;
     case Reply::Rolling:case Reply::Braking:
         BaySound(TEXT("Crank"),At);
-        Say(Utility.Released?TEXT("车动了。挡板后面能藏人。"):TEXT("车闸拉住了。"),2.4f);break;
+        Say(Result==Reply::Rolling?TEXT("车动了。挡板后面能藏人。"):TEXT("车闸拉住了。"),2.4f);break;
     case Reply::Outbound:case Reply::Inbound:
         BaySound(TEXT("Relay"),At);
-        Say(Utility.Outbound?TEXT("灯往里走了。"):TEXT("检修灯正往回走。"),1.8f);
+        Say(Result==Reply::Outbound?TEXT("灯往里走了。"):TEXT("检修灯正往回走。"),1.8f);
         break;
     case Reply::Door:
-        BaySound(Utility.Open[Key==Act::RightDoor]?TEXT("OpenLatch"):TEXT("ShutLatch"),At);
-        for (auto* Smile:{Hunter.Get(),SecondSmile.Get()}) if (Smile) Smile->Reconsider();
+        BaySound((Device&16)?TEXT("OpenLatch"):TEXT("ShutLatch"),At);
+        for (auto* Smile:{Hunter.Get(),SecondSmile.Get()}) if (HasAuthority() && Smile) Smile->Reconsider();
         break;
-    case Reply::Finish:BaySound(TEXT("Relay"),At);TravelTo(TEXT("/Game/Generated/L004"));break;
+    case Reply::Finish:BaySound(TEXT("Relay"),At);break;
     }
-    PoseUtility();
 }
 
 void ADADesk::ResetUtility() {
@@ -267,7 +281,18 @@ void ADADesk::TickUtility(float Dt) {
     const FVector Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
     const auto Eye=Agent->Eye->GetComponentLocation();
     const bool Down=Feet.Z<-132.;
-    const bool Ready=Utility.Ready(),Docked=Utility.Docked(),LivePhone=Utility.Connected;
+    const auto Old=Utility;
+    TArray<DAUtility::Body,TInlineAllocator<4>> Bodies;
+    if(InCrew()) {
+        for(auto* Reader:LivingReaders()) {
+            auto* Who=CastChecked<ADAOperator>(Reader->GetPawn());
+            const auto Point=Who->GetActorLocation()-FVector(0,0,Who->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+            if(Point.Z<-132.) {
+                DieHere(Who);
+                Reader->ClientScene(255,0,Point);
+            } else Bodies.Add(DAUtility::Body{Point.X,Point.Y,Point.Z});
+        }
+    } else Bodies.Add(DAUtility::Body{Feet.X,Feet.Y,Feet.Z});
     const int Count=FMath::Max(1,FMath::CeilToInt(Dt*60.));
     for (int I=0;I<Count;++I) {
         bool Blocked=false;
@@ -279,37 +304,16 @@ void ADADesk::TickUtility(float Dt) {
                 if (Utility.Panels[S]>0. && FMath::Abs(At.X-DAUtility::Portal(S))<144. &&
                     FMath::Abs(At.Y-2000.-DAUtility::Sign(S)*239.)<81.) Utility.Open[S]=1.;
         }
-        Utility.Step(double(Dt)/Count,Feet.X,Feet.Y,Feet.Z,Blocked);
+        Utility.Advance(double(Dt)/Count,Bodies.GetData(),Bodies.Num(),Blocked);
     }
     PoseUtility();
-    if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
-    if (Utility.Speed>4. && Utility.Clock>=NextAxle) {
-        BaySound(TEXT("Chain"),{Utility.Cart,20,DAUtility::Height(Utility.Cart)+23},.47f);
-        // The rails transmit the noise to the neighbouring inspection
-        // aisle. A clank can divert a patrol, never cancel an active chase.
-        if (Hunter) Hunter->Hear({Utility.Cart,417,DAUtility::Height(Utility.Cart)},2090.f);
-        NextAxle=Utility.Clock+1.42;
-    }
-    if (!Docked && Utility.Docked()) BaySound(TEXT("ImpactCar"),{6993,20,88},.67f);
-    if (!Ready && Utility.Ready()) {
-        BaySound(TEXT("Catch"),{7349,-139,155});
-        Say(TEXT("配重压到底了。桥面已放平。"),2.9f);
-        for (auto* Smile:{Hunter.Get(),SecondSmile.Get()}) if (Smile) Smile->Reconsider();
-    }
-    if (!LivePhone && Utility.Connected) {
-        BaySound(TEXT("Relay"),{DAUtility::Portal(Utility.Office)-337.,2000,356});
-        Say(TEXT("有间值班室来电了。"),2.f);
-    }
-    if (Utility.Connected && Utility.Clock>=NextDeskCall) {
-        if (auto* Desk=PlantPiece(PartNumber(TEXT("Phone"),Utility.Office)))
-            BaySound(TEXT("Bell"),Desk->GetActorLocation(),1.27f);
-        NextDeskCall=Utility.Clock+4.8;
+    UtilityAmbience(Old);
+    if(InCrew()) {
+        HuntShift(Dt,Hunter,Quarry);
+        HuntShift(Dt,SecondSmile,SecondQuarry);
+        return;
     }
     const FVector Bulb(Utility.Beacon,2000,240);
-    if (Utility.Gliding() && Utility.Clock>=NextCable) {
-        BaySound(TEXT("Buzz"),Bulb,.49f);
-        NextCable=Utility.Clock+2.9;
-    }
     const FVector Thrown=LightBait();
     const FPrey Player{Feet,Eye,false,false,Agent->Eye->GetForwardVector(),Agent->Lit(),
                        Agent->GetVelocity().Size2D(),Utility.Gliding()?Bulb:FVector::ZeroVector,Thrown};
@@ -326,4 +330,36 @@ void ADADesk::TickUtility(float Dt) {
     BaySound(Down?TEXT("ImpactCar"):TEXT("PassengerClose"),Eye);
     Say(Down?TEXT("等桥面放平。"):TEXT("关掉灯。盯着它的眼睛往后退。"),2.1f);
     PlayerCameraManager->StartCameraFade(0.f,1.f,.32f,FLinearColor::Black,true,true);
+}
+
+void ADADesk::UtilityAmbience(const DAUtility::Route& Old) {
+    const bool Docked=Old.Docked(),Ready=Old.Ready(),LivePhone=Old.Connected;
+    if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
+    if (Utility.Speed>4. && Utility.Clock>=NextAxle) {
+        BaySound(TEXT("Chain"),{Utility.Cart,20,DAUtility::Height(Utility.Cart)+23},.47f);
+        // The rails transmit the noise to the neighbouring inspection
+        // aisle. A clank can divert a patrol, never cancel an active chase.
+        if (HasAuthority() && Hunter) Hunter->Hear({Utility.Cart,417,DAUtility::Height(Utility.Cart)},2090.f);
+        NextAxle=Utility.Clock+1.42;
+    }
+    if ((HasAuthority() || HasFrame) && !Docked && Utility.Docked()) BaySound(TEXT("ImpactCar"),{6993,20,88},.67f);
+    if ((HasAuthority() || HasFrame) && !Ready && Utility.Ready()) {
+        BaySound(TEXT("Catch"),{7349,-139,155});
+        Say(TEXT("配重压到底了。桥面已放平。"),2.9f);
+        for (auto* Smile:{Hunter.Get(),SecondSmile.Get()}) if (HasAuthority() && Smile) Smile->Reconsider();
+    }
+    if ((HasAuthority() || HasFrame) && !LivePhone && Utility.Connected) {
+        BaySound(TEXT("Relay"),{DAUtility::Portal(Utility.Office)-337.,2000,356});
+        Say(TEXT("有间值班室来电了。"),2.f);
+    }
+    if (Utility.Connected && Utility.Clock>=NextDeskCall) {
+        if (auto* Desk=PlantPiece(PartNumber(TEXT("Phone"),Utility.Office)))
+            BaySound(TEXT("Bell"),Desk->GetActorLocation(),1.27f);
+        NextDeskCall=Utility.Clock+4.8;
+    }
+    const FVector Bulb(Utility.Beacon,2000,240);
+    if (Utility.Gliding() && Utility.Clock>=NextCable) {
+        BaySound(TEXT("Buzz"),Bulb,.49f);
+        NextCable=Utility.Clock+2.9;
+    }
 }

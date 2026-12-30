@@ -298,6 +298,9 @@ bool ADAPursuer::Mirror(APawn* Agent,ECastRole Role,FVector At,double Heading,bo
         bStair=Role==ECastRole::StairHound;
         bHound=Role==ECastRole::Hound || bStair;
         bClump=Role==ECastRole::Clump;
+        bDuller=Role==ECastRole::Duller;
+        bUtility=Role==ECastRole::Passenger;
+        if(bUtility)Body->SetRelativeScale3D(FVector(.9));
         Subject=Agent;
         if(!LoadCast(Agent))return false;
         SetActorLocationAndRotation(At,FRotator(0,Heading,0));

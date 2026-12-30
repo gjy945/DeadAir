@@ -264,8 +264,5 @@ if(InDrain) {
         Phase(14);
     }
     if(ProbePhase==14 && Guest && TryAt(Sewer(TEXT("DrainExit"))))Phase(15);
-    if(ProbePhase==(Guest?15:14) && AtTrialEnd && Drain.Finished && Screen==Page::End) {
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck service ladder PASS"));Phase(16);
-    }
     return;
 }

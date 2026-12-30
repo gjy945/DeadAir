@@ -43,7 +43,7 @@ DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks
 
 # Keep the motorway, the warehouse slab and the deep-sea brickwork on
 # their own finishes. Only instances authored for the interchange change.
-FINISH_FILES=("scan_finish.py","infirmary_finish.py","transit_finish.py")
+FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py")
 TRANSIT={
     "TransitRed":"Rail/metal_plate_02",
     "TransitBody":"Oxide/flaking", "TransitHandle":"Rail/metal_plate_02",
@@ -60,6 +60,31 @@ BAYS={
     "PumpBrick":("Masonry","1255_543 1898_468 1564_448"),
     "Interceptor":("WetArc","1160_860 506_220 494_220 200_288 160_288 160_314 1080_458 366_458 401_128 1160_458"),
 }
+# Restrict replacements to the authored slab/partition instances: other
+# chapters use the same source photographs with their own physical finish.
+PIPEWORK={
+    "OiledTrack":("BayFloor/concrete_floor_worn_02","3090_1140 700_157 700_669 2810_1542 2250_1542 300_402 1430_2790 6150_513"),
+    "SteamWash":("Limewash/chalkwall","2420_1140 1140_540 2420_540 320_540 80_540 5780_1024 5782_2012 745_1015 202_1015 1240_223 570_1365 1430_2790 1431_475 2283_478 1431_474 6150_513 524_436 3283_425 3783_425 2263_425 1763_425"),
+    "PipeEnamel":("Oxide/flaking","63_76 83_62 15_86 2400_54 64_982 1979_63 51_578 143_26 6_109 3934_255 2230_63 2810_63 430_63 754_103 307_658 574_1134 114_168"),
+    "TrolleyShield":("Oxide/flaking","207_205 86_94 8_45"),
+    "Railhead":("Oxide/flaking","680_8 2810_8 2185_8"),
+    "SteelWalk":("Rail/metal_plate_02","890_402 2230_402 1745_402"),
+    "ReturnGate":("Shutter/rusty_metal_sheet","299_233"),
+    "OfficePile":("Wear/dirty_carpet","3311_4080 2230_960"),
+    "LightWell":("Acoustic/ceiling_interior","5541_2040"),
+    "DevelopingFloor":("Linoleum/old_linoleum_flooring_01","2230_1560"),
+    "WashRoomPaint":("Chalk/painted_plaster_wall","4096_350 662_350 1150_350 355_350 570_92 570_42 844_96 844_92 1560_350 1706_350 365_350 990_350 415_350 230_91 670_86 694_350 82_350 806_92 716_350 620_350 898_96 898_43 754_350 214_350 596_89"),
+    "RegistryPost":("Chalk/painted_plaster_wall","184_350 95_350"),
+}
+
+def pipe_instances():
+    for key,(scan,shapes) in PIPEWORK.items():
+        # These two finishes share the imported photo with an older master.
+        # The instance prefix is the name of the map's original surface.
+        base={"OfficePile":"CarbonPile","WashRoomPaint":"SmokePaint"}.get(key,scan.split("/")[0])
+        for size in shapes.split():
+            yield key,f"Imported/Surfaces/MI_{base}_{size}"
+
 SEWERS=("BarrelVault","BranchVault","EndVault","OpenVault","SpoutVault","SquatVault","TurnVault")
 
 def sewer_asset(key):
@@ -71,13 +96,19 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for suffix in ("","-n","-arm"):
+        yield "Imported/Surfaces/Hide/brown_leather"+suffix
+    for key,path in pipe_instances():
+        yield path
+    for key in PIPEWORK:
+        yield "Imported/Surfaces/M_"+key
     for key in SEWERS:
         yield sewer_asset(key)
     for key,path in city_instances():
         yield path
     for key in TRANSIT:
         yield "Imported/Surfaces/M_"+key
-    for path in sorted(set(TRANSIT.values())):
+    for path in sorted(set(TRANSIT.values())|{v[0] for v in PIPEWORK.values()}):
         for suffix in ("","-n","-arm"):
             yield "Imported/Surfaces/"+path+suffix
     for key,(source,label) in PIER.items():
@@ -111,7 +142,7 @@ def signature(project):
         records[name]=(stat.st_size,stat.st_mtime_ns)
     from hashlib import sha256
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
-    return json.dumps([6,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,shaders,records],sort_keys=True)
+    return json.dumps([7,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,shaders,records],sort_keys=True)
 
 def ready(project):
     try:
@@ -144,6 +175,13 @@ def check_or_repair():
             path==(s.FOLDER+"/"+key+"."+key) if key.startswith("M_") else path.endswith("."+key)
             for path,key in zip(paths,expected)):
             raise RuntimeError(f"Wrong materials on {name}: {paths}")
+        if name=="Passenger":
+            skin=s.L.load_asset(s.FOLDER+"/M_Witness")
+            for pin in (s.P.MP_BASE_COLOR,s.P.MP_NORMAL,s.P.MP_ROUGHNESS,s.P.MP_AMBIENT_OCCLUSION):
+                if not s.E.get_material_property_input_node(skin,pin):
+                    raise RuntimeError(f"Missing passenger surface input {pin}")
+            if s.E.get_material_property_input_node(skin,s.P.MP_EMISSIVE_COLOR):
+                raise RuntimeError("Passenger hide must remain non-emissive")
         u.log(f"CastBindings {name} {','.join(expected)} PASS")
     def load(path):
         asset=s.L.load_asset("/Game/"+path)
@@ -175,6 +213,8 @@ def check_or_repair():
     infirmary_finish.apply(CLINIC,PIER,fix,load)
     import transit_finish
     transit_finish.apply(TRANSIT,city_instances(),[sewer_asset(k) for k in SEWERS],fix,load)
+    import pipework_finish
+    pipework_finish.apply(PIPEWORK,pipe_instances(),fix,load)
     if fix:marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":
