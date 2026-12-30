@@ -18,6 +18,8 @@ void ADAScope::PaintDesk(ADADesk* P) {
     const auto Rows=P->Lines();
     const bool Main=P->Screen==Page::Title,Reels=P->Screen==Page::Reels;
     const bool Short=L.Visible==6;
+    const bool Network=P->InCrew();
+    const bool Room=P->InRoom();
     const FLinearColor Cream(.982,.879,.674),Muted(.562,.526,.445),Amber(.996,.294,.075);
     const float Span=FMath::Min(W,Left+K*(Short?586.f:847.f));
     for(int I=0;I<160;++I) {
@@ -64,20 +66,30 @@ void ADAScope::PaintDesk(ADADesk* P) {
         }
     }
     Stroke(9,92,37,92,Amber,1.6f);
-    Type(P->AtEnd?TEXT("E N D"):P->Started?TEXT("P A U S E"):TEXT("D E A D    A I R"),65,73,12.5f,Cream);
+    Type(P->AtEnd?TEXT("E N D"):Network?TEXT("O N    A I R"):P->Started?TEXT("P A U S E"):TEXT("D E A D    A I R"),65,73,12.5f,Cream);
     if (Main) {
         Type(TEXT("失"),-6,138,112,Cream,true);
         Type(TEXT("频"),164,138,112,Cream,true);
+        if(Network && P->HasAuthority() && !P->PhoneList.IsEmpty())Type(P->PhoneList,2,375,12.5f,Muted);
         if (P->Started?P->ChapterIndex!=INDEX_NONE:P->Arrivals.Reached>0)
             Type(DATape::Caption(P->Started?P->ChapterIndex:P->Arrivals.Reached-1),2,342,16.5f,Cream);
     } else {
-        const FString Title=P->Screen==Page::Options?FString(TEXT("画面设置")):
+        const FString Title=Network && P->Screen==Page::End?FString(TEXT("公路入口")):
+            Room?FString(TEXT("局域网联机")):
+            (Network && P->Screen==Page::Leave)?FString(P->HasAuthority()?TEXT("解散房间？"):TEXT("离开房间？")):
+            P->Screen==Page::Options?FString(TEXT("画面设置")):
             P->Screen==Page::Controls?FString(TEXT("操作设置")):Reels?FString(TEXT("章节回放")):
             P->Screen==Page::Quit?FString(TEXT("退出游戏？")):P->Screen==Page::Leave?FString(TEXT("回到主菜单？")):P->ReelTitle();
         // Keep the display face on the two title glyphs. Its 回 counter fills
         // in at small sizes on the runtime font atlas.
         Type(Title,-1,Short?214:116,Short?33:28,Cream);
-        if (Short && P->Started && !P->AtEnd)
+        if(Room) {
+            Type(TEXT("1 — 4 人     联机试玩"),1,292,15,Cream);
+            Type(TEXT("从黄厅到发电站，共四关。"),1,328,14,Muted);
+            Type(TEXT("加入时填房主 IP，也可用蒲公英虚拟 IP。"),1,355,14,Muted);
+            if(!P->PhoneList.IsEmpty())Type(TEXT("本机    ")+P->PhoneList,0,693,13,Muted);
+        } else if(Network && Short)Type(P->HasAuthority()?TEXT("房主退出，所有人会与房间断开。"):TEXT("队友可以继续游戏。"),1,310,15,Muted);
+        else if (Short && P->Started && !P->AtEnd)
             Type(P->Story?TEXT("下次从本关起点继续。"):TEXT("本次关卡进度不会保存。"),1,310,15,Muted);
         if (!Short) {
             if (Reels)Type(TEXT("从进入这一关时重新开始。"),0,181,13,Muted);
@@ -114,7 +126,7 @@ void ADAScope::PaintDesk(ADADesk* P) {
         Stroke(X,Start,X,Start+Height,FLinearColor(.17,.15,.12,.6));
         Stroke(X,Start+Height*P->FirstRow/Rows.Num(),X,Start+Height*End/Rows.Num(),Muted,2);
     }
-    const FString Help=P->Capturing?TEXT("按下新键     Esc  取消"):P->Screen==Page::Controls?TEXT("滚轮  翻看      点击改键      Esc  返回"):
+    const FString Help=Room?TEXT("Ctrl + V  粘贴地址     Enter  确认     Esc  返回"):P->Capturing?TEXT("按下新键     Esc  取消"):P->Screen==Page::Controls?TEXT("滚轮  翻看      点击改键      Esc  返回"):
         P->Screen==Page::Options?TEXT("←  →  调节      Esc  返回"):Reels?TEXT("滚轮  翻看      Enter  播放      Esc  返回"):
         Main && P->Started?TEXT("Esc  继续游戏"):TEXT("↑  ↓  选择      Enter  确认");
     if (P->RecordingError)Type(TEXT("存档写入失败，请检查剩余磁盘空间。"),0,765,14,Amber);

@@ -1,0 +1,100 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "PackRoute.h"
+#include "DAWatch.generated.h"
+
+// These fields cross the network only on the owning controller. The server
+// resolves all interactions against its own scene and sends the resulting state.
+USTRUCT()
+struct FDAWatchFrame {
+    GENERATED_BODY()
+    UPROPERTY() uint16 Panel=0;
+    UPROPERTY() uint16 Removed=0;
+    UPROPERTY() uint16 Travel=0;
+    UPROPERTY() uint16 PowerTime=0;
+    UPROPERTY() uint16 Space=0;
+    UPROPERTY() TArray<uint16> Convoy;
+    UPROPERTY() uint8 Door=0;
+    UPROPERTY() uint8 Facing=0;
+    UPROPERTY() uint8 Flags=0;
+    UPROPERTY() FVector_NetQuantize10 Threat=FVector::ZeroVector;
+};
+
+struct FDAEntry {
+    DABag::State Pack;
+    bool Lamp=false;
+};
+
+UCLASS()
+class UDALineUser : public ULocalPlayer {
+    GENERATED_BODY()
+public:
+    // Stable for the lifetime of this client, including server travel. Never
+    // put a bag, an actor reference or a file path in the connection URL.
+    virtual FString GetGameLoginOptions() const override;
+    FGuid CrewTicket=FGuid::NewGuid();
+};
+
+UCLASS()
+class UDANightShift : public UGameInstance {
+    GENERATED_BODY()
+public:
+    virtual void Init() override;
+    virtual void Shutdown() override;
+    void Failure(UWorld* World, UNetDriver* Driver, ENetworkFailure::Type Code, const FString& Message);
+    FString Message,LastAddress;
+    TMap<FGuid,FDAEntry> Checkpoint;
+    bool Calling=false;
+    bool Closing=false;
+    bool Moving=false;
+    void ClearRoom();
+    static bool Endpoint(const FString& Text,FString& Host);
+    static FString Addresses();
+};
+
+UCLASS()
+class UDAStride : public UCharacterMovementComponent {
+    GENERATED_BODY()
+public:
+    virtual FNetworkPredictionData_Client* GetPredictionData_Client()const override;
+    virtual void UpdateFromCompressedFlags(uint8 Flags)override;
+    bool Sprint=false;
+};
+
+class UPoseableMeshComponent;
+class USoundBase;
+
+// Pose in mesh space. Sleeves and boots on the source rig have separate IK
+// roots, so we solve them with the same contact points as the forearm and shin.
+struct FDASuit {
+    TArray<FTransform> Bind,Work;
+    TArray<int32> Parents;
+    int32 Root=0;
+    uint8 Previous=255;
+    FVector Last=FVector::ZeroVector;
+    float Phase=0,Weight=0,Duck=0,Air=0,Reach=0,Fall=0,Time=0;
+    bool BindTo(UPoseableMeshComponent* Body);
+    void Draw(class ADAOperator* Person,float Dt);
+};
+
+UCLASS()
+class ADALooseKit : public AActor {
+    GENERATED_BODY()
+public:
+    ADALooseKit();
+    virtual void BeginPlay()override;
+    virtual void EndPlay(const EEndPlayReason::Type Why)override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps)const override;
+    UPROPERTY(ReplicatedUsing=Dress) uint8 Item=0;
+    UPROPERTY(ReplicatedUsing=Dress) bool Resting=false;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Model;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> Glow;
+    UFUNCTION() void Dress();
+    void Configure(DABag::Kind Type,bool Loose);
+    void Impact();
+    UFUNCTION(NetMulticast,Unreliable) void Echo();
+};

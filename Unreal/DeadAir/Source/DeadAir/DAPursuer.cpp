@@ -52,6 +52,11 @@ bool ADAPursuer::LoadCast(APawn* Player) {
     Foot=Sound((bDuller || bUtility)?TEXT("Boots"):bClump?TEXT("ClumpPalm"):bTheatre?TEXT("Boots"):bHound?TEXT("Paws"):bKeeper?TEXT("Stride"):TEXT("Crack"));
     if (!Skin || !Motion || Motion->GetSkeleton()!=Skin->GetSkeleton() ||
         !Scream || !Growl || !Weight || !Foot || !Player) return false;
+#if WITH_EDITOR
+    // On a cold DDC the first editor frame may still be compressing this
+    // clip. Sampling only once would keep a partial pose for the whole map.
+    Motion->WaitOnExistingCompression();
+#endif
     Body->SetSkinnedAssetAndUpdate(Skin);
     // Decode once, then use local-space pose interpolation. This avoids an
     // animation restart or a discontinuity when crossing the sprint threshold.
@@ -66,6 +71,7 @@ bool ADAPursuer::LoadCast(APawn* Player) {
         if (Index==INDEX_NONE) return false;
         for(int32 F=0;F<Frames;++F) {
             FTransform& Pose=Keys[F*Ref.GetNum()+I];
+            Pose=Ref.GetRefBonePose()[I]; // A compressed clip may omit unanimated joints.
             Motion->GetBoneTransform(Pose,FSkeletonPoseBoneIndex(Index),FAnimExtractContext(double(F)/30.),false);
             if (Pose.ContainsNaN()) return false;
         }
@@ -265,6 +271,33 @@ void ADAPursuer::Animate(float Dt,float Distance) {
     Body->MarkRefreshTransformDirty();
 }
 
+// Only the listen server plans a path, sees players or resolves contact.
+// A client interpolates between received poses and drives audio from real travel.
+bool ADAPursuer::Mirror(APawn* Agent,bool Warehouse,bool Power,FVector At,double Heading,bool Chase,float Dt) {
+    if(!bReady) {
+        bKeeper=Warehouse;
+        bHound=Power;
+        Subject=Agent;
+        if(!LoadCast(Agent))return false;
+        SetActorLocationAndRotation(At,FRotator(0,Heading,0));
+        bReady=true;
+    }
+    VoiceDelay-=Dt;
+    if(Chase && !Pursuing()) {
+        Voice(Scream,bHound?73:166,1.22f);
+        VoiceDelay=1.3f;
+    } else if(Chase && VoiceDelay<=0) {
+        Voice(Growl,bHound?70:156,.77f,bKeeper?.86f:1.f);
+        VoiceDelay=bHound?1.32f:bKeeper?1.7f:2.85f;
+    }
+    Mode=Chase?ETrack::Chase:ETrack::Patrol;
+    const auto Before=GetActorLocation();
+    const auto Smooth=FMath::VInterpTo(Before,At,Dt,22);
+    SetActorLocationAndRotation(Smooth,FMath::RInterpTo(GetActorRotation(),FRotator(0,Heading,0),Dt,24));
+    Animate(Dt,FVector::Distance(Before,Smooth));
+    return true;
+}
+
 bool ADAPursuer::Visible(FVector From,FVector To) const {
     return !GetWorld()->LineTraceTestByChannel(From,To,ECC_Visibility,
         FCollisionQueryParams(NAME_None,false,Subject.Get()));
@@ -353,6 +386,12 @@ bool ADAPursuer::Walk(float Dt) {
 
 // Meeting the eyes interrupts one lunge. A sustained beam is a single
 // exposure. Both flashes have to hit the visible head, from the front.
+bool ADAPursuer::CanFlash(const FPrey& Visitor) const {
+    if(!bHound || Flight>0 || !Sees(Visitor))return false;
+    const auto Eye=GetActorLocation()+FVector(0,0,52)+GetActorForwardVector()*52;
+    const auto Ray=Eye-Visitor.Eyes;
+    return Ray.SizeSquared()<1350.*1350. && (Ray.GetSafeNormal()|Visitor.Look)>.963 && Visible(Visitor.Eyes,Eye);
+}
 bool ADAPursuer::HoundResponse(float Dt,const FPrey& Visitor,bool Seen) {
     const bool Flash=Visitor.Lamp && !PreviousLight;
     PreviousLight=Visitor.Lamp;
@@ -365,7 +404,7 @@ bool ADAPursuer::HoundResponse(float Dt,const FPrey& Visitor,bool Seen) {
     const FVector Aim=Eye-Visitor.Eyes;
     const bool Facing=Flight<=0 && Seen && Aim.SizeSquared()<1350.*1350. &&
         FVector::DotProduct(Aim.GetSafeNormal(),Visitor.Look)>.963 && Visible(Visitor.Eyes,Eye);
-    if (Facing && Flash) {
+    if ((Facing && Flash) || TeamFlash) {
         if (FlashWindow>0) {
             Hold=FlashWindow=0;
             Flight=4.f;
@@ -389,8 +428,8 @@ bool ADAPursuer::HoundResponse(float Dt,const FPrey& Visitor,bool Seen) {
         Animate(Dt,FVector::Dist(Before,GetActorLocation()));
         return true;
     }
-    if (Facing && Resolve<=0) {Hold=1.85f; Resolve=8.f;}
-    if (!Facing) Hold=0;
+    if ((Facing || TeamEyes) && Resolve<=0) {Hold=1.85f; Resolve=8.f;}
+    if (!Facing && !TeamEyes) Hold=0;
     if (Hold<=0) return false;
     Speed=0;
     SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(),(Visitor.Feet-Before).GetSafeNormal2D().Rotation(),Dt,360.f));

@@ -19,7 +19,8 @@ void ADADesk::PackRelease() {
     if(Screen!=Page::Pack || !DraggingPack)return;
     DraggingPack=false;
     const int To=FindPocket();
-    if(Satchel.Move(PackFrom,To)) {
+    if(InCrew() && To>=0 && PackFrom>=0) {RoomPress(1,PackFrom,To);PackFocus=To;}
+    else if(Satchel.Move(PackFrom,To)) {
         PackFocus=To;
         SyncPack();
         PackSound(TEXT("Crank"),.24f);
@@ -45,6 +46,7 @@ void ADADesk::PackKey(FKey Key) {
     if(DraggingPack)return;
     if(Key==EKeys::RightMouseButton || Key==EKeys::SpaceBar) {
         const int I=Key==EKeys::RightMouseButton?FindPocket():PackFocus;
+        if(InCrew() && I>=0) {RoomPress(2,I);PackFrom=-1;return;}
         if(I>=0 && (Satchel.Hand==I && I<DABag::Quick ? Satchel.Select(I) : Satchel.Equip(I))) {
             SyncPack();
             PackSound(TEXT("Crank"),.32f);
@@ -56,7 +58,8 @@ void ADADesk::PackKey(FKey Key) {
         if(PackFrom<0) {
             if(Satchel.Item[PackFocus]!=DABag::Empty)PackFrom=PackFocus;
         } else {
-            if(Satchel.Move(PackFrom,PackFocus)) {SyncPack();PackSound(TEXT("Crank"),.24f);}
+            if(InCrew())RoomPress(1,PackFrom,PackFocus);
+            else if(Satchel.Move(PackFrom,PackFocus)) {SyncPack();PackSound(TEXT("Crank"),.24f);}
             PackFrom=-1;
         }
         return;

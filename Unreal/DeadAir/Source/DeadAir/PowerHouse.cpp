@@ -119,6 +119,21 @@ void ADADesk::TickPower(float Dt) {
     const float PreviousLift=Power.Lift,PreviousTurn=Power.Valve;
     const auto Event=Power.Tick(Dt,Contact);
     if (Left!=Power.Left() || Right!=Power.Right()) UpdatePowerLights();
+    RenderPower(PreviousLift,PreviousTurn);
+    if (Event==DAPower::Event::Shock) {
+        BaySound(TEXT("SwitchArc"),Here);
+        Say(TEXT("水里有电！退回去！"),2);
+    } else if (Event==DAPower::Event::Grounded) {
+        RetryAt=Now+2.25f;
+        Agent->GetCharacterMovement()->StopMovementImmediately();
+        PlayerCameraManager->StartCameraFade(0.f,1.f,.34f,FLinearColor::Black,true,true);
+        Say(TEXT("把电切给排风机，水里才安全。"),2.f);
+    }
+}
+
+void ADADesk::RenderPower(float PreviousLift,float PreviousTurn) {
+    const float Now=GetWorld()->GetTimeSeconds();
+    const FVector Here=GetPawn()->GetActorLocation();
     if (Power.Live()) {
         if (Now>=NextArc) {
             NextArc=Now+FMath::FRandRange(2.3f,4.8f);
@@ -132,13 +147,27 @@ void ADADesk::TickPower(float Dt) {
         Valve->SetActorRotation(FRotator(0,180,327*FMath::SmoothStep(0.f,1.f,Power.Valve)));
     if (Panel && PreviousLift!=Power.Lift)
         Panel->SetActorLocation(ClosedPosition+FVector(0,0,365*FMath::SmoothStep(0.f,1.f,Power.Lift)));
-    if (Event==DAPower::Event::Shock) {
-        BaySound(TEXT("SwitchArc"),Here);
-        Say(TEXT("水里有电！退回去！"),2);
-    } else if (Event==DAPower::Event::Grounded) {
-        RetryAt=Now+2.25f;
-        Agent->GetCharacterMovement()->StopMovementImmediately();
-        PlayerCameraManager->StartCameraFade(0.f,1.f,.34f,FLinearColor::Black,true,true);
-        Say(TEXT("把电切给排风机，水里才安全。"),2.f);
+}
+
+void ADADesk::ShiftPower(float Dt) {
+    const auto Prior=Power;
+    Power.Tick(Dt,false);
+    RenderPower(Prior.Lift,Prior.Valve);
+    if(Prior.Left()!=Power.Left() || Prior.Right()!=Power.Right())UpdatePowerLights();
+    for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It) {
+        auto* Reader=Cast<ADADesk>(It->Get());
+        auto* Agent=Reader?Cast<ADAOperator>(Reader->GetPawn()):nullptr;
+        if(!Agent || Agent->Fallen || !Reader->Briefed)continue;
+        const FVector Here=Agent->GetActorLocation();
+        const double Floor=Here.Z-Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        const bool Contact=FMath::Abs(Here.X-2760)<319 && FMath::Abs(Here.Y-3080)<238 && Floor<8;
+        auto Personal=Prior;Personal.Exposure=Reader->FollowExposure;
+        const auto Result=Personal.Tick(Dt,Contact);
+        Reader->FollowExposure=Personal.Exposure;
+        if(Result==DAPower::Event::Shock) {
+            BaySound(TEXT("SwitchArc"),Here);
+            Reader->ClientInfo(TEXT("水里有电！退回去！"),1.8f);
+        }
+        if(Result==DAPower::Event::Grounded)DieHere(Agent);
     }
 }

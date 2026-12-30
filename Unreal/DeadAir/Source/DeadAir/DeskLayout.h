@@ -16,7 +16,7 @@ struct FDeskLayout {
         const bool List=Sheet==Page::Reels;
         Top=(H-900*Scale)*.5f+Scale*(Long?202.f:List?226.f:410.f);
         Pitch=Scale*(Long?45.f:List?58.f:57.f);
-        Width=(Long?536.f:List?487.f:332.f)*Scale;
+        Width=(Long?536.f:List || Sheet==Page::Room?487.f:332.f)*Scale;
         Split=Left+Width-112*Scale;
         Visible=Capacity(Sheet);
     }

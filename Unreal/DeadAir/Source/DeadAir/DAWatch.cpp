@@ -1,0 +1,297 @@
+#include "DAWatch.h"
+#include "DAStation.h"
+#include "Engine/Engine.h"
+#include "Engine/NetDriver.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerStart.h"
+#include "GameFramework/PlayerState.h"
+#include "Components/CapsuleComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "EngineUtils.h"
+#include "SocketSubsystem.h"
+#include "IPAddress.h"
+#include "HAL/PlatformApplicationMisc.h"
+
+FString UDALineUser::GetGameLoginOptions()const {
+    return TEXT("Crew=")+CrewTicket.ToString(EGuidFormats::Digits);
+}
+
+void UDANightShift::Init() {
+    Super::Init();
+    GEngine->OnNetworkFailure().AddUObject(this,&UDANightShift::Failure);
+}
+void UDANightShift::Shutdown() {
+    if(GEngine)GEngine->OnNetworkFailure().RemoveAll(this);
+    Super::Shutdown();
+}
+void UDANightShift::ClearRoom() {
+    Checkpoint.Reset(); Calling=false; Moving=false;
+}
+void UDANightShift::Failure(UWorld* W,UNetDriver* Driver,ENetworkFailure::Type Code,const FString& Text) {
+    if(Closing || (W && W->GetGameInstance()!=this))return;
+    // UE can report ConnectionLost immediately after a more precise rejection.
+    if(!Message.IsEmpty() && Code==ENetworkFailure::ConnectionLost)return;
+    if(Driver && !Calling && Driver->GetNetMode()!=NM_Client && Code!=ENetworkFailure::NetDriverListenFailure)return;
+    if(Code==ENetworkFailure::NetDriverListenFailure)Message=TEXT("房间没能建好。检查 7777 端口是否被占用。");
+    else if(Text.Contains(TEXT("FullShift")))Message=TEXT("房间已满，最多四人。");
+    else if(Code==ENetworkFailure::OutdatedClient || Code==ENetworkFailure::OutdatedServer)
+        Message=TEXT("版本不一致，请和房主用同一版游戏。");
+    else if(Calling)Message=TEXT("连不上房主。检查 IP、房间和防火墙。");
+    else Message=TEXT("与房主的连接已断开。");
+    UE_LOG(LogTemp,Display,TEXT("Room exit reason %d, full=%d"),int(Code),int(Text.Contains(TEXT("FullShift"))));
+    ClearRoom();
+}
+
+// Accept a numeric IPv4 endpoint only. In particular do not let a pasted
+// address add Unreal map names, URL options or console arguments.
+bool UDANightShift::Endpoint(const FString& Text,FString& Host) {
+    Host.Reset();
+    auto Value=Text.TrimStartAndEnd();
+    if(Value.Len()<7 || Value.Len()>21)return false;
+    FString Port;
+    int32 Split;
+    if(Value.FindChar(':',Split)) {
+        Port=Value.Mid(Split+1);
+        Value.LeftInline(Split);
+        if(Port.IsEmpty() || Port.Len()>5)return false;
+        for(TCHAR C:Port)if(C<'0'||C>'9')return false;
+        if(FCString::Atoi(*Port)<1 || FCString::Atoi(*Port)>65535)return false;
+    }
+    TArray<FString> Bytes;
+    if(Value.ParseIntoArray(Bytes,TEXT("."),false)!=4 || Value.EndsWith(TEXT(".")))return false;
+    for(int32 I=0;I<4;++I) {
+        auto& Part=Bytes[I];
+        if(Part.IsEmpty() || Part.Len()>3)return false;
+        for(TCHAR C:Part)if(C<'0'||C>'9')return false;
+        int32 N=FCString::Atoi(*Part);
+        if(N>255 || (I==0 && (!N || N>=224)))return false;
+        Part=FString::FromInt(N);
+    }
+    Host=FString::Join(Bytes,TEXT("."))+TEXT(":")+(Port.IsEmpty()?TEXT("7777"):FString::FromInt(FCString::Atoi(*Port)));
+    return true;
+}
+FString UDANightShift::Addresses() {
+    TArray<TSharedPtr<FInternetAddr>> All;
+    auto* Net=ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
+    if(Net)Net->GetLocalAdapterAddresses(All);
+    TArray<FString> Results;
+    for(const auto& IP:All)if(IP) {
+        FString V=IP->ToString(false),Parsed;
+        if(!Endpoint(V,Parsed) || V.StartsWith(TEXT("127.")) || V.StartsWith(TEXT("169.254.")))continue;
+        if(V.StartsWith(TEXT("172.16.")))Results.Insert(V,0);
+        else if(V.StartsWith(TEXT("10.")) || V.StartsWith(TEXT("192.168.")) || V.StartsWith(TEXT("172.")))Results.AddUnique(V);
+    }
+    if(Results.Num()>3)Results.SetNum(3);
+    return FString::Join(Results,TEXT("    "));
+}
+
+void ADADesk::CallRoom() {
+    auto* Shift=GetGameInstance<UDANightShift>();
+    if(!Shift || InCrew() || Shift->Calling)return;
+    FString Host;
+    if(Row && !UDANightShift::Endpoint(RoomAddress,Host)) {
+        Editing=true;SelectRow(1);Feedback=TEXT("填房主的 IPv4 地址。用蒲公英时，填房主的虚拟 IP。");
+        return;
+    }
+    Shift->ClearRoom();Shift->Closing=false;Shift->Calling=true;Shift->Message.Reset();
+    Editing=false;
+    if(!Row) {
+        Feedback=TEXT("正在开房间…");
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"),true,TEXT("listen"));
+    } else {
+        Feedback=TEXT("正在连接…    Esc  取消");
+        Shift->LastAddress=RoomAddress;
+        ClientTravel(Host,TRAVEL_Absolute);
+    }
+}
+bool ADADesk::PhoneKey(FKey Key) {
+    if(!InRoom())return false;
+    if(auto* Shift=GetGameInstance<UDANightShift>();Shift && Shift->Calling) {
+        if(Key==EKeys::Escape) {
+            Shift->Closing=true;
+            GEngine->CancelPending(GetWorld());
+            Shift->Calling=false;
+            Feedback.Reset();
+        }
+        return true;
+    }
+    if(Key==EKeys::Escape || Key==EKeys::RightMouseButton) {
+        if(Editing) {Editing=false;Feedback.Reset();}
+        else MenuBack();
+        return true;
+    }
+    if(Key==EKeys::BackSpace || Key==EKeys::Delete) {
+        SelectRow(1);Editing=true;
+        if(Key==EKeys::Delete)RoomAddress.Reset();
+        else if(RoomAddress.Len())RoomAddress.LeftChopInline(1);
+        Feedback.Reset();return true;
+    }
+    if(Key==EKeys::V && (IsInputKeyDown(EKeys::LeftControl)||IsInputKeyDown(EKeys::RightControl))) {
+        FString Raw,Address;
+        FPlatformApplicationMisc::ClipboardPaste(Raw);
+        if(UDANightShift::Endpoint(Raw,Address)) {
+            RoomAddress=Raw.TrimStartAndEnd();SelectRow(2);Editing=false;Feedback.Reset();
+        } else Feedback=TEXT("剪贴板里没有可用的 IPv4 地址。");
+        return true;
+    }
+    static const FKey Digits[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,
+        EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::NumPadZero,EKeys::NumPadOne,EKeys::NumPadTwo,
+        EKeys::NumPadThree,EKeys::NumPadFour,EKeys::NumPadFive,EKeys::NumPadSix,EKeys::NumPadSeven,EKeys::NumPadEight,EKeys::NumPadNine};
+    TCHAR Ch=Key==EKeys::Period || Key==EKeys::Decimal ? '.':0;
+    for(int I=0;I<UE_ARRAY_COUNT(Digits);++I)if(Key==Digits[I])Ch='0'+I%10;
+    if(Ch) {
+        if(!Editing)RoomAddress.Reset();
+        Editing=true;SelectRow(1);
+        if(RoomAddress.Len()<21)RoomAddress.AppendChar(Ch);
+        Feedback.Reset();return true;
+    }
+    if(Key==EKeys::Enter && Row==1) {
+        if(Editing || !RoomAddress.IsEmpty())CallRoom();
+        else Editing=true;
+        return true;
+    }
+    if(Key==EKeys::Up || Key==EKeys::Down || Key==EKeys::LeftMouseButton)Editing=false;
+    return false;
+}
+void ADADesk::HangUp() {
+    if(auto* Shift=GetGameInstance<UDANightShift>()) {
+        Shift->Closing=true;Shift->ClearRoom();
+    }
+    if(GetNetMode()==NM_Client)ClientTravel(TEXT("/Game/Generated/L000"),TRAVEL_Absolute);
+    else UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"),true);
+}
+
+void ADAStationMode::PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& Id,FString& Error) {
+    Super::PreLogin(Options,Address,Id,Error);
+    if(!Error.IsEmpty())return;
+    FGuid Ticket;
+    if(GetNumPlayers()>=4)Error=TEXT("FullShift");
+    else if(!FGuid::ParseExact(UGameplayStatics::ParseOption(Options,TEXT("Crew")),EGuidFormats::Digits,Ticket) || !Ticket.IsValid())
+        Error=TEXT("MissingShift");
+    else for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        if(auto* D=Cast<ADADesk>(It->Get());D && D->CrewTicket==Ticket)Error=TEXT("AlreadyHere");
+}
+FString ADAStationMode::InitNewPlayer(APlayerController* NewPlayer,const FUniqueNetIdRepl& Id,const FString& Options,const FString& Portal) {
+    // Pending handshakes can pass PreLogin together. Recheck the actual
+    // number of committed seats when creating the controller.
+    if(GetNetMode()==NM_ListenServer && NewPlayer && !NewPlayer->IsLocalController()) {
+        int Seats=0;
+        const FString Ticket=UGameplayStatics::ParseOption(Options,TEXT("Crew"));
+        for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It) {
+            auto* Existing=Cast<ADADesk>(It->Get());
+            if(!Existing || Existing==NewPlayer || !Existing->CrewTicket.IsValid())continue;
+            if(Existing->CrewTicket.ToString(EGuidFormats::Digits).Equals(Ticket,ESearchCase::IgnoreCase))return TEXT("AlreadyHere");
+            ++Seats;
+        }
+        if(Seats>=4)return TEXT("FullShift");
+    }
+    const FString Error=Super::InitNewPlayer(NewPlayer,Id,Options,Portal);
+    if(auto* P=Cast<ADADesk>(NewPlayer);P && P->InCrew()) {
+        FGuid::ParseExact(UGameplayStatics::ParseOption(Options,TEXT("Crew")),EGuidFormats::Digits,P->CrewTicket);
+        if(!P->CrewTicket.IsValid() && P->IsLocalController())P->CrewTicket=FGuid(1,0,0,1);
+        if(!P->CrewTicket.IsValid())return TEXT("MissingShift");
+        P->RestoreBag();
+    }
+    return Error;
+}
+
+void ADAStationMode::RestartPlayer(AController* Player) {
+    // A single authored PlayerStart is shared by all players. Check the
+    // standing volume and the entire approach, including thin partitions.
+    if(GetNetMode()==NM_ListenServer && Player && !Player->IsLocalController() && !Player->GetPawn()) {
+        AActor* Mark=FindPlayerStart(Player);
+        if(Mark) {
+            // Teammates intentionally ignore ECC_Pawn while walking. Their
+            // actual feet still reserve a place at the entrance on join.
+            TArray<FVector> Taken;
+            for(TActorIterator<ADAOperator> It(GetWorld());It;++It)
+                if(!It->Fallen)Taken.Add(It->GetActorLocation());
+            FCollisionQueryParams Query;
+            for(float Radius:{106.f,173.f,240.f})for(int I=0;I<12;++I) {
+                const FVector Origin=Mark->GetActorLocation();
+                const FVector At=Origin+FRotator(0,(I*150)%360,0).Vector()*Radius;
+                if(Taken.ContainsByPredicate([&](const FVector& Other){
+                    return FMath::Abs(Other.Z-At.Z)<180. && FVector::DistSquared2D(Other,At)<FMath::Square(90.);
+                }))continue;
+                FHitResult Hit;
+                if(GetWorld()->OverlapBlockingTestByChannel(At,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(36,91),Query) ||
+                    GetWorld()->LineTraceTestByChannel(Origin,At,ECC_Visibility,Query) ||
+                    !GetWorld()->LineTraceSingleByChannel(Hit,At,At-FVector(0,0,122),ECC_Visibility,Query) || Hit.Normal.Z<.71)continue;
+                RestartPlayerAtTransform(Player,FTransform(Mark->GetActorRotation(),At));
+                if(Player->GetPawn())return;
+            }
+        }
+    }
+    Super::RestartPlayer(Player);
+}
+void ADADesk::PreClientTravel(const FString& PendingURL,ETravelType TravelType,bool Seamless) {
+    if(InCrew() && !Seamless) {
+        Departing=true;
+        if(auto* Agent=Cast<ADAOperator>(GetPawn())) {
+            // During hard travel the old map can tick while its net driver
+            // has already been closed. Never queue more predicted moves.
+            Agent->GetCharacterMovement()->StopMovementImmediately();
+            Agent->GetCharacterMovement()->SetComponentTickEnabled(false);
+            Agent->SetActorTickEnabled(false);
+        }
+    }
+    Super::PreClientTravel(PendingURL,TravelType,Seamless);
+}
+
+void ADADesk::PawnLeavingGame() {
+    auto* Shift=GetGameInstance<UDANightShift>();
+    if(Shift && GetNetMode()==NM_ListenServer && !Shift->Moving && !Shift->Closing && !GetWorld()->bIsTearingDown) {
+        if(auto* Lead=FloorDesk();Lead && Lead!=this)
+            if(auto* Agent=Cast<ADAOperator>(GetPawn());Agent && !Agent->Fallen)Lead->Spill(this,Agent);
+    }
+    Super::PawnLeavingGame();
+}
+void ADAStationMode::Logout(AController* Exiting) {
+    auto* Person=Cast<ADADesk>(Exiting);
+    auto* Shift=GetGameInstance<UDANightShift>();
+    if(Person && Shift && GetNetMode()==NM_ListenServer && !Shift->Moving && !Shift->Closing && !GetWorld()->bIsTearingDown) {
+        if(auto* Lead=Person->FloorDesk();Lead && Lead!=Person) {
+            Shift->Checkpoint.Remove(Person->CrewTicket);
+            Lead->Announce(TEXT("一名队友离线了。"));
+        }
+    }
+    Super::Logout(Exiting);
+}
+
+namespace {
+class FStrideMove : public FSavedMove_Character {
+public:
+    bool Sprint=false;
+    virtual void Clear()override {FSavedMove_Character::Clear();Sprint=false;}
+    virtual uint8 GetCompressedFlags()const override {return FSavedMove_Character::GetCompressedFlags()|(Sprint?FLAG_Custom_0:0);}
+    virtual bool CanCombineWith(const FSavedMovePtr& Other,ACharacter* Agent,float Limit)const override {
+        return Sprint==static_cast<const FStrideMove*>(Other.Get())->Sprint && FSavedMove_Character::CanCombineWith(Other,Agent,Limit);
+    }
+    virtual void SetMoveFor(ACharacter* Agent,float Dt,const FVector& Acc,FNetworkPredictionData_Client_Character& Data)override {
+        FSavedMove_Character::SetMoveFor(Agent,Dt,Acc,Data);
+        Sprint=CastChecked<UDAStride>(Agent->GetCharacterMovement())->Sprint;
+    }
+    virtual void PrepMoveFor(ACharacter* Agent)override {
+        FSavedMove_Character::PrepMoveFor(Agent);
+        auto* Move=CastChecked<UDAStride>(Agent->GetCharacterMovement());
+        Move->Sprint=Sprint;
+        Move->MaxWalkSpeed=Sprint?537.f:298.f;
+    }
+};
+class FStrideData : public FNetworkPredictionData_Client_Character {
+public:
+    explicit FStrideData(const UCharacterMovementComponent& Move):FNetworkPredictionData_Client_Character(Move){}
+    virtual FSavedMovePtr AllocateNewMove()override {return FSavedMovePtr(new FStrideMove);}
+};
+}
+FNetworkPredictionData_Client* UDAStride::GetPredictionData_Client()const {
+    if(!ClientPredictionData)const_cast<UDAStride*>(this)->ClientPredictionData=new FStrideData(*this);
+    return ClientPredictionData;
+}
+void UDAStride::UpdateFromCompressedFlags(uint8 Flags) {
+    Super::UpdateFromCompressedFlags(Flags);
+    if(GetNetMode()==NM_Standalone)return;
+    const auto* Agent=Cast<ADAOperator>(CharacterOwner);
+    Sprint=(Flags&FSavedMove_Character::FLAG_Custom_0) && Agent && Agent->Dashing();
+    MaxWalkSpeed=Sprint?537.f:298.f;
+}

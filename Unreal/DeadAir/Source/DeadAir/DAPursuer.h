@@ -36,6 +36,9 @@ public:
     bool StartReflection(APawn* Player,FVector At,FRotator Facing);
     void InGlass(FVector At,FRotator Facing,float Dt);
     bool StartUtility(APawn* Player,bool RelayHall);
+    bool CanFlash(const FPrey& Visitor)const;
+    void AssistFlash(bool Direct,bool Pulse){TeamEyes=Direct;TeamFlash=Pulse;}
+    bool TeamEyes=false,TeamFlash=false;
     bool HoldingGaze() const {return Regard.Quiet>0.;}
     bool StartGuide(APawn* Player,FVector At);
     void ClimbTo(FVector At,FRotator Slope,float Dt);
@@ -46,6 +49,7 @@ public:
     bool Wakeful() const {return Roused>0;}
     void Provoke(FVector Sound,float Radius);
     bool Advance(float Dt,const FPrey& Visitor);
+    bool Mirror(APawn* Agent,bool Warehouse,bool Power,FVector At,double Heading,bool Chase,float Dt);
     void Hear(FVector Position,float Range);
     void BreakOff();
     bool Pursuing() const {return Mode==ETrack::Chase;}

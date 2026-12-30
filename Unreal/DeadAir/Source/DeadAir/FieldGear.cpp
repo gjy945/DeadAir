@@ -207,7 +207,13 @@ bool ADADesk::Toss(DABag::Kind Kind) {
         Say(TEXT("离墙太近了。"),1.4f);
         return false;
     }
-    auto* Piece=PlaceKit(GetWorld(),GearModels[Kind],Start,Agent->GetControlRotation().Yaw-90.);
+    AActor* Piece=nullptr;
+    if(InCrew()) {
+        if(auto* Loose=GetWorld()->SpawnActor<ADALooseKit>(Start,FRotator(0,Forward.Rotation().Yaw-90.,0))) {
+            Loose->Configure(Kind,false);
+            Piece=Loose;
+        }
+    } else Piece=PlaceKit(GetWorld(),GearModels[Kind],Start,Agent->GetControlRotation().Yaw-90.);
     if(!Piece)return false;
     Drop={};
     Drop.Body=Piece;
@@ -293,6 +299,7 @@ void ADADesk::TickGear(float Dt) {
             }
             Piece->SetActorLocation(Hit.ImpactPoint);
             Drop.Landed=true;
+            if(auto* Loose=Cast<ADALooseKit>(Piece))Loose->Impact();
             Drop.Remaining=Lamp?13.f:8.f;
             SoundAtDrop(Piece,GearAudio.FindRef(TEXT("Catch")),.47f,1.f,1930.f);
             if(Lamp && !InEcho) {
@@ -320,6 +327,7 @@ void ADADesk::TickGear(float Dt) {
             const FVector At=Piece->GetActorLocation();
             Drop.NextRing=1.75f;
             SoundAtDrop(Piece,Bell,.79f,1.28f,4650.f);
+            if(auto* Loose=Cast<ADALooseKit>(Piece))Loose->Echo();
             if(Hunter) {
                 if(InWard)Hunter->Provoke(At,4650);
                 else Hunter->Hear(At,4650);

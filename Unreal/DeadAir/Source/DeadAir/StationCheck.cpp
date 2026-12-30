@@ -121,6 +121,28 @@ bool CheckLook(UWorld* World,DAFilm::Slot Slot) {
     return Volumes==1 && Fogs==1;
 }
 }
+// The separate station test traverses every connected floor from spawn.
+// During a live network test sample only near the fixture. Flood-filling
+// the entire garage on a single server tick would stall the net driver.
+bool CrewReachPoint(AActor* Device,ADAOperator* Agent,FVector& Spot,FRotator& Gaze) {
+    UWorld* World=Agent->GetWorld();
+    const FCollisionQueryParams Walk(NAME_None,false,Agent);
+    FVector Centre,Extent;
+    Device->GetActorBounds(true,Centre,Extent);
+    TArray<FVector> Area;
+    for(double Radius:{135.,100.,173.,65.,205.,46.,84.}) {
+        for(int N=0;N<48;++N) {
+            const double T=N*PI/24.;
+            const FVector Base=Centre+FVector(FMath::Cos(T)*(Radius+Extent.X),FMath::Sin(T)*(Radius+Extent.Y),0);
+            FHitResult Floor;
+            if(!World->LineTraceSingleByChannel(Floor,Base+FVector(0,0,25),Base-FVector(0,0,248),ECC_Visibility,Walk) ||
+               Floor.ImpactNormal.Z<.75 || Floor.GetActor()==Device)continue;
+            if(!World->OverlapBlockingTestByChannel(Floor.ImpactPoint+FVector(0,0,93),FQuat::Identity,ECC_Pawn,
+                    FCollisionShape::MakeCapsule(33.f,90.f),Walk))Area.Add(Floor.ImpactPoint);
+        }
+    }
+    return CanReach(World,Device,Agent,Area,&Spot,&Gaze);
+}
 // Run a separate game process through the real OpenLevel boundary. The
 // interaction traces and capsule routes are covered in CheckStation.
 void ADADesk::CheckTransfer() {

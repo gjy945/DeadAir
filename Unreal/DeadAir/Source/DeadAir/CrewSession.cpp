@@ -1,0 +1,366 @@
+#include "DAStation.h"
+#include "DAPursuer.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/LightComponent.h"
+#include "Engine/Light.h"
+#include "Engine/NetConnection.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerState.h"
+#include "Kismet/GameplayStatics.h"
+#include "Net/UnrealNetwork.h"
+#include "Sound/SoundBase.h"
+
+namespace {
+template<class Action>void CrewList(UWorld* World,Action Visit) {
+    for(FConstPlayerControllerIterator I=World->GetPlayerControllerIterator();I;++I)
+        if(auto* Reader=Cast<ADADesk>(I->Get()))Visit(Reader);
+}
+}
+void ADADesk::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps)const {
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ADADesk,Shared);
+}
+ADADesk* ADADesk::FloorDesk()const {
+    return Cast<ADADesk>(GetWorld()->GetFirstPlayerController());
+}
+bool ADADesk::Fallen()const {
+    const auto* Person=Cast<ADAOperator>(GetPawn());
+    return Person && Person->Fallen;
+}
+void ADADesk::OnPossess(APawn* Possessed) {
+    Super::OnPossess(Possessed);
+    if(InCrew() && Briefed)SendBag();
+}
+void ADADesk::OnRep_Pawn() {
+    Super::OnRep_Pawn();
+    if(InCrew() && GetPawn() && GearModels.Num())SyncPack(false);
+}
+
+void ADADesk::CrewBegin() {
+    if(auto* Shift=GetGameInstance<UDANightShift>()) {
+        Shift->Calling=false;Shift->Closing=false;Shift->Moving=false;
+        Shift->Message.Reset();
+    }
+    if(HasAuthority())PhoneList=UDANightShift::Addresses();
+    SetNetUpdateFrequency(40.f);
+    FixedKit.SetNum(6);
+    for(TActorIterator<AActor> It(GetWorld());It;++It) {
+        if(It->ActorHasTag(TEXT("Torch")))FixedKit[DABag::Lamp]=*It;
+    }
+    for(const auto& Pair:Supplies)if(!Cast<ADALooseKit>(Pair.Key.Get()))FixedKit[int(Pair.Value)]=Pair.Key;
+    for(TActorIterator<ADALooseKit> It(GetWorld());It;++It)It->Dress();
+    if(HasAuthority()) {
+        Briefed=true;
+        RestoreBag();
+        SendBag();
+    }
+}
+
+// PlayerController and Pawn can arrive in either order, especially over a VPN.
+// Do not allow the first use or a snapshot until possession is acknowledged.
+void ADADesk::ServerPresent_Implementation() {
+    auto* Lead=FloorDesk();
+    if(!Lead || !GetPawn() || IsLocalController() || Briefed)return;
+    Briefed=true;
+    GearModels=Lead->GearModels;
+    GearAudio=Lead->GearAudio;
+    Bell=Lead->Bell;
+    Hunter=Lead->Hunter;
+    InBay=Lead->InBay;InPark=Lead->InPark;InPower=Lead->InPower;
+    SendBag();
+    Lead->Publish(this);
+    Lead->Announce(TEXT("队友已接入。"),2);
+    UE_LOG(LogTemp,Display,TEXT("Crew arrival %s players=%d"),*UGameplayStatics::GetCurrentLevelName(this),
+        GetWorld()->GetNumPlayerControllers());
+}
+
+void ADADesk::ClientInfo_Implementation(const FString& Text,float Duration) {
+    Say(Text,Duration);
+}
+void ADADesk::Announce(const FString& Text,float Duration) {
+    CrewList(GetWorld(),[&](ADADesk* Reader){if(Reader->Briefed)Reader->ClientInfo(Text,Duration);});
+}
+void ADADesk::ClientPulse_Implementation(uint8 Source,uint8 Action) {
+    if(HasAuthority())return;
+    if(InPark) {
+        if(DAPark::Event(Action)!=DAPark::Event::Complete)ParkEvent(DAPark::Event(Action));
+        return;
+    }
+    if(InPower) {
+        if(Action && Action<=6)for(TActorIterator<AActor> It(GetWorld());It;++It)
+            if(PowerDevice(*It)==DAPower::Device(Action)) {
+                BaySound(Action==4 || Action==2?TEXT("BleedHiss"):Action==5?TEXT("Chain"):TEXT("Catch"),It->GetActorLocation());
+                break;
+            }
+        return;
+    }
+    if(InBay) {
+        const auto Result=DABay::Result(Action);
+        if(Result==DABay::Result::Complete)return;
+        if(Source && Relay)UGameplayStatics::PlaySound2D(this,Relay,.48f);
+        BayEvent(Result);
+        return;
+    }
+    if(Source==8) {
+        if(Rewind) {
+            TArray<AActor*> Items;
+            UGameplayStatics::GetAllActorsWithTag(this,TEXT("ShiftPlayer"),Items);
+            if(Items.Num())UGameplayStatics::PlaySoundAtLocation(this,Rewind,Items[0]->GetActorLocation(),.87f);
+        }
+        return;
+    }
+    if(Relay)UGameplayStatics::PlaySound2D(this,Relay,.48f);
+    if(Source==3 && Action>1)Ring(Action==3?TEXT("East"):TEXT("West"));
+}
+void ADADesk::Publish(ADADesk* Reader) {
+    auto& Frame=Reader->Shared;
+    Frame.Flags=1|(Hunter && Hunter->Pursuing()?2:0)|(AtTrialEnd?4:0);
+    Frame.Removed=Claimed;
+    Frame.Door=FMath::Clamp(FMath::RoundToInt(Progress*255),0,255);
+    if(Hunter) {
+        Frame.Threat=Hunter->GetActorLocation();
+        Frame.Facing=FRotator::CompressAxisToByte(Hunter->GetActorRotation().Yaw);
+    }
+    if(InPark){SavePark(Frame);return;}
+    if(InPower) {
+        Frame.Panel=uint16(Power.Source) | Power.Matched<<2 | Power.Bleeding<<3 | Power.Connected<<4 | Power.Finished<<5;
+        Frame.PowerTime=FMath::RoundToInt(Power.Phase*1000);
+        Frame.Travel=FMath::RoundToInt(Power.Valve*1000);
+        Frame.Door=FMath::RoundToInt(Power.Lift*255);
+        return;
+    }
+    if(InBay) {
+        Frame.Panel=Bay.Powered | Bay.Spur<<1 | Bay.Dispatched<<2 | Bay.Fault<<3 | Bay.Repaired<<4 |
+            Bay.Hook<<5 | Bay.Docked<<6 | Bay.Finished<<7 | (Bay.Direction<0)<<8;
+        Frame.PowerTime=FMath::RoundToInt(Bay.Clock*1000);
+        Frame.Travel=FMath::RoundToInt(Bay.TravelCm*10);
+    } else {
+        Frame.Panel=Line.Answered | Line.Quiet<<1 | Line.Heard<<2 | Line.Patched<<3 | Line.Open<<4 |
+            Line.Done<<5 | Line.East<<6;
+    }
+}
+
+void ADADesk::ApplyPanel(float Dt) {
+    if(Line.Open && Panel && Progress<1.f) {
+        Progress=FMath::Min(1.f,Progress+Dt*.88f);
+        Panel->SetActorLocation(ClosedPosition+FVector(0,0,360*FMath::SmoothStep(0.f,1.f,Progress)));
+    }
+    if(GetWorld()->GetTimeSeconds()>=NextRing && (!IsValid(Signal) || !Signal->IsPlaying()) &&
+        (!Line.Answered || (Line.Patched && !Line.Open)))Ring(Line.Patched?TEXT("Seam"):TEXT("Call"));
+}
+
+void ADADesk::UpdateGuest(float Dt) {
+    if(!GetPawn())return;
+    if(!(Shared.Flags&1)) {
+        if(!Introduced || GetWorld()->GetTimeSeconds()>=NextReport) {
+            ServerPresent();
+            Introduced=true;
+            NextReport=GetWorld()->GetTimeSeconds()+1.f;
+        }
+        return;
+    }
+    if(!Hunter && !InPark)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if(Hunter)Hunter->Mirror(GetPawn(),InBay,InPower,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),Shared.Flags&2,Dt);
+    if(Claimed!=Shared.Removed) {
+        Claimed=Shared.Removed;
+        for(int I=0;I<FixedKit.Num();++I)if(Claimed&(1<<I))
+            if(auto* Kit=FixedKit[I].Get()) {
+                Kit->SetActorHiddenInGame(true);
+                Kit->SetActorEnableCollision(false);
+                Supplies.Remove(Kit);
+            }
+    }
+    const int Bits=Shared.Panel;
+    const float Opened=Shared.Door/255.f;
+    if(Progress<Opened-.12f || !HasFrame)Progress=FMath::Min(Opened,.999f);
+    if(InPark)ReceivePark(Dt);
+    else if(InPower) {
+        const float PriorLift=Power.Lift,PriorValve=Power.Valve;
+        Power.Source=DAPower::Feed(Bits&3);
+        Power.Matched=Bits&4;Power.Bleeding=Bits&8;Power.Connected=Bits&16;Power.Finished=Bits&32;
+        Power.Phase=.001f*Shared.PowerTime;Power.Valve=.001f*Shared.Travel;Power.Lift=Opened;
+        RenderPower(PriorLift,PriorValve);
+        UpdatePowerLights();
+    } else if(InBay) {
+        Bay.Powered=Bits&1;Bay.Spur=Bits&2;Bay.Dispatched=Bits&4;Bay.Fault=Bits&8;Bay.Repaired=Bits&16;
+        Bay.Hook=Bits&32;Bay.Docked=Bits&64;Bay.Finished=Bits&128;
+        Bay.Direction=Bits&256?-1:1;
+        Bay.Clock=Shared.PowerTime*.001f;
+        const float Before=Bay.TravelCm;
+        Bay.TravelCm=HasFrame?FMath::FInterpTo(Before,Shared.Travel*.1f,Dt,20):Shared.Travel*.1f;
+        RenderBay(Dt,!HasFrame || Before!=Bay.TravelCm);
+        if(APawn* Person=GetPawn()) {
+            const float Previous=FollowExposure;
+            const bool Unsafe=Bay.Dark() && !InAmber(Person->GetActorLocation());
+            FollowExposure=FMath::Max(0.f,FollowExposure+(Unsafe?Dt:-2*Dt));
+            if(Previous<.5f && FollowExposure>=.5f)Say(TEXT("快进黄光里！"),2);
+        }
+    } else {
+        const auto Before=Line;
+        Line.Answered=Bits&1;Line.Quiet=Bits&2;Line.Heard=Bits&4;Line.Patched=Bits&8;Line.Open=Bits&16;
+        Line.Done=Bits&32;Line.East=Bits&64;
+        if(!HasFrame || Before.Quiet!=Line.Quiet)for(TActorIterator<ALight> It(GetWorld());It;++It)
+            if(It->ActorHasTag(TEXT("Bank")))It->GetLightComponent()->SetVisibility(!Line.Quiet);
+        if((Line.Answered && !Before.Answered) || (Line.Open && !Before.Open))Ring(NAME_None);
+        if(Line.Patched && !Before.Patched && !Line.Open)Ring(TEXT("Seam"));
+        ApplyPanel(Dt);
+    }
+    HasFrame=true;
+    AtTrialEnd=Shared.Flags&4;
+}
+void ADADesk::UpdateHost(float Dt) {
+    if(GetGameInstance<UDANightShift>()->Moving)return;
+    if(!AtTrialEnd) {
+        if(InPark)TickPark(Dt);
+        else if(InPower)ShiftPower(Dt);
+        else if(InBay)TickBay(Dt);
+        else ApplyPanel(Dt);
+        // Allow the host to read or copy the address before anyone moves.
+        // Opening an inventory or pausing later never stops a hunt.
+        if(!Introduced) {
+            Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
+                GetPawn()->GetVelocity().SizeSquared2D()>100.;
+        }
+        if(Introduced)HuntCrew(Dt);
+    }
+    CrewList(GetWorld(),[&](ADADesk* Reader) {
+        if(Reader==this || !Reader->Briefed)return;
+        Reader->TickGear(Dt);
+        if(auto* Who=Cast<ADAOperator>(Reader->GetPawn());Who && !Who->Fallen) {
+            auto* M=CastChecked<UDAStride>(Who->GetCharacterMovement());
+            const bool Charge=M->Sprint && M->IsMovingOnGround() && Who->GetVelocity().Size2D()>320;
+            Who->Stamina=Hunted() || Reader->Fed>0?1.f:FMath::Clamp(Who->Stamina+Dt*(Charge?-.06f:.16f),0.f,1.f);
+        }
+        Publish(Reader);
+    });
+}
+
+void ADADesk::CrewTick(float Dt) {
+    if(!Feedback.IsEmpty() && GetWorld()->GetTimeSeconds()>=Until)Feedback.Reset();
+    if(!GetPawn())return;
+    TickGear(Dt);
+    if(HasAuthority())UpdateHost(Dt);
+    else UpdateGuest(Dt);
+    if(Fallen())WatchThrough(Dt);
+    if(AtTrialEnd && !Settled) {
+        Settled=true;
+        Show(Page::End);
+        Feedback=TEXT("公路已经通电。联机试玩到此结束。");
+        Until=GetWorld()->GetTimeSeconds()+3600;
+    }
+}
+
+void ADADesk::HuntCrew(float Dt) {
+    if(!InPark && (!Hunter || !Hunter->Ready()))return;
+    bool GroupEyes=false,Flash=false;
+    ADAOperator* Chosen=nullptr;
+    double Best=DBL_MAX;
+    FPrey Candidate{};
+    int Alive=0;
+    CrewList(GetWorld(),[&](ADADesk* Reader) {
+        auto* Who=Cast<ADAOperator>(Reader->GetPawn());
+        if(!Who || !Reader->Briefed || Who->Fallen)return;
+        ++Alive;
+        if(InPark)return;
+        const auto Here=Who->GetActorLocation();
+        const auto Feet=Here-FVector(0,0,Who->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        const auto Eyes=Reader==this?Who->Eye->GetComponentLocation():Here+FVector(0,0,Who->bIsCrouched?47:70);
+        const bool JustLit=GetWorld()->GetTimeSeconds()-Reader->FlashTime<.18;
+        const bool Lit=bool(Who->Wear&8);
+        FPrey Query{Feet,Eyes,InAmber(Here),InBay && Bay.Dark(),JustLit?Reader->LampDirection:Who->GetBaseAimRotation().Vector(),Lit};
+        if(InPower) {
+            const bool Facing=Hunter->CanFlash(Query);
+            GroupEyes|=Facing;
+            Flash|=Facing && Lit && !Reader->LastFlash && JustLit;
+            Reader->LastFlash=Lit;
+            // Count rising edges per torch, never per change of prey.
+            Query.Lamp=false;
+        }
+        // Never choose a hidden nearer player over a visible one. Keep
+        // tracking the last sighting when the entire team breaks sight.
+        const bool Visible=Hunter->Sees(Query);
+        const double Rating=FVector::Distance(Feet,Hunter->GetActorLocation())+(Visible?0.:100000.)+
+            (Quarry.Get()==Who?(Visible?-180.:-30000.):0.);
+        if(Rating<Best) {Best=Rating;Chosen=Who;Candidate=Query;}
+    });
+    GroupWipe(Alive>0);
+    if(!Alive || InPark)return;
+    if(Best<50000.)Quarry=Chosen;
+    const bool Fled=Hunter->Repelled();
+    Hunter->AssistFlash(GroupEyes,Flash);
+    if(Chosen && Hunter->Advance(Dt,Candidate))DieHere(Chosen);
+    if(!Fled && Hunter->Repelled())Announce(TEXT("它躲开了。快走。"),1.7f);
+}
+void ADADesk::GroupWipe(bool Alive) {
+    if(!Alive) {
+        if(WipeAt<=0)WipeAt=GetWorld()->GetTimeSeconds()+2.8f;
+        if(GetWorld()->GetTimeSeconds()>=WipeAt)ShiftTo(GetWorld()->GetOutermost()->GetName(),true);
+        return;
+    }
+    WipeAt=0;
+}
+
+void ADADesk::DieHere(ADAOperator* Who) {
+    if(!HasAuthority() || !Who || Who->Fallen)return;
+    auto* Victim=Cast<ADADesk>(Who->GetController());
+    if(!Victim)return;
+    Who->Fallen=true;
+    Spill(Victim,Who);
+    Who->FallDown();
+    if(Hunter)Hunter->BreakOff();
+    Quarry.Reset();
+    Announce(TEXT("队友失联。东西落在他身边了。"),3);
+}
+void ADADesk::WatchThrough(float Dt) {
+    if(Screen==Page::Pack)Show(Page::Play);
+    TArray<ADAOperator*> Available;
+    for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(!It->Fallen)Available.Add(*It);
+    if(!Available.Num()) {Observing.Reset();return;}
+    Available.Sort([](const ADAOperator& A,const ADAOperator& B){return A.GetUniqueID()<B.GetUniqueID();});
+    const int Old=Available.IndexOfByKey(Observing.Get());
+    Observing=Available[Old<0?0:(Old+SwapView+Available.Num())%Available.Num()];
+    SwapView=0;
+    if(!ViewRig) {
+        ViewRig=GetWorld()->SpawnActor<ACameraActor>();
+        ViewRig->GetCameraComponent()->bConstrainAspectRatio=false;
+        ViewRig->GetCameraComponent()->SetFieldOfView(79);
+    }
+    const auto Look=FRotator(-12,Observing->GetActorRotation().Yaw,0);
+    const FVector Eyes=Observing->GetActorLocation()+FVector(0,0,Observing->bIsCrouched?38:61);
+    const auto Offset=Look.RotateVector(FVector(-212,34,12));
+    FHitResult Hit;
+    const bool Block=GetWorld()->SweepSingleByChannel(Hit,Eyes,Eyes+Offset,FQuat::Identity,
+        ECC_Visibility,FCollisionShape::MakeSphere(13),FCollisionQueryParams(NAME_None,false,Observing.Get()));
+    ViewRig->SetActorLocationAndRotation(Eyes+Offset*(Block?FMath::Max(0.f,Hit.Time-.02f):1.f),Look);
+    if(GetViewTarget()!=ViewRig)SetViewTarget(ViewRig);
+}
+void ADADesk::ShiftTo(const FString& Level,bool Retry) {
+    auto* Shift=GetGameInstance<UDANightShift>();
+    if(!Shift || !HasAuthority() || Shift->Moving)return;
+    if(Level.EndsWith(TEXT("L069"))) {
+        AtTrialEnd=true;return;
+    }
+    if(!Retry) {
+        Shift->Checkpoint.Reset();
+        CrewList(GetWorld(),[&](ADADesk* Reader){
+            if(Reader->Briefed)Shift->Checkpoint.Add(Reader->CrewTicket,FDAEntry{Reader->Satchel,Reader->RoomLamp});
+        });
+    }
+    Shift->Moving=true;
+    if(!GetWorld()->ServerTravel(Level+TEXT("?listen"),true)) {
+        Shift->Moving=false;
+        Announce(TEXT("没能切换关卡，请再试一次。"));
+        return;
+    }
+    // A slow exit frame can consume the entire travel grace period before
+    // the next network tick. Send the reliable travel RPCs now, and start
+    // the grace period after this frame rather than before its hitch.
+    GetWorld()->NextSwitchCountdown+=float(FApp::GetDeltaTime());
+    CrewList(GetWorld(),[](ADADesk* Reader){
+        if(UNetConnection* Conn=Reader->GetNetConnection())Conn->FlushNet();
+    });
+}

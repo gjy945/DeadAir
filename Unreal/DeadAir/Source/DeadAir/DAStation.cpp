@@ -81,7 +81,8 @@ ADAStationMode::ADAStationMode() {
     PlayerControllerClass=ADADesk::StaticClass();
     HUDClass=ADAScope::StaticClass();
 }
-ADAOperator::ADAOperator() {
+ADAOperator::ADAOperator(const FObjectInitializer& Init)
+    :Super(Init.SetDefaultSubobjectClass<UDAStride>(ACharacter::CharacterMovementComponentName)) {
     PrimaryActorTick.bCanEverTick=true;
     GetCapsuleComponent()->InitCapsuleSize(33.f,90.f);
     Eye=CreateDefaultSubobject<UCameraComponent>(TEXT("Eye"));
@@ -191,6 +192,8 @@ void ADAOperator::Look(float Axis) {
 }
 void ADAOperator::Tick(float Dt) {
     Super::Tick(Dt);
+    if(Suit)ShowCrew(Dt);
+    if(GetNetMode()!=NM_Standalone && (!IsLocallyControlled() || Fallen))return;
     ADADesk* P=Cast<ADADesk>(Controller);
     if (!P || P->Screen!=ADADesk::Page::Play || P->Caught() || P->Driving()) return;
     auto* Movement=GetCharacterMovement();
@@ -209,6 +212,7 @@ void ADAOperator::Tick(float Dt) {
     if (!P->Held(TEXT("Jump"))) StopJumping();
     HoldCrouch(P->Held(TEXT("Duck")));
     const bool Run=P->Held(TEXT("Run")) && (Front||Side) && !bIsCrouched && (P->Hunted() || (Stamina>0 && !P->ThinAir()));
+    CastChecked<UDAStride>(Movement)->Sprint=Run;
     Movement->MaxWalkSpeed=P->Tethered()?85:(Run?537:298)*P->CoastPace();
     Movement->MaxWalkSpeedCrouched=P->Tethered()?85:158*P->CoastPace();
     AddMovementInput(GetActorForwardVector(),Front);
@@ -342,6 +346,7 @@ void ADADesk::SetupInputComponent() {
 }
 void ADADesk::BeginPlay() {
     Super::BeginPlay();
+    if(InCrew() && !IsLocalController())return;
     const FString Map=UGameplayStatics::GetCurrentLevelName(this);
     ReadDesk(Map);
     bool Corrupt=false;
@@ -422,13 +427,14 @@ void ADADesk::BeginPlay() {
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if (Session && Satchel.Find(DABag::Lamp)>=0) {
+    if (!InCrew() && Session && Satchel.Find(DABag::Lamp)>=0) {
         if (auto* Agent=Cast<ADAOperator>(GetPawn()))
             Agent->Switched=UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit"));
         for (TActorIterator<AActor> It(GetWorld());It;++It)
             if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true);It->SetActorEnableCollision(false);}
     }
     PopulatePack();
+    if(InCrew())CrewBegin();
     if (InEcho) {Show(Page::Play);StartEcho();return;}
     if (InArchive) {Show(Page::Play);StartArchive();return;}
     if (InBath) {Show(Page::Play);StartBath();return;}
@@ -481,8 +487,8 @@ void ADADesk::BeginPlay() {
 #endif
         return;
     }
-    Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if (!Hunter || !Hunter->Prepare(GetPawn(),InBay,InPower,InStreet)) {
+    if(HasAuthority())Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if (HasAuthority() && (!Hunter || !Hunter->Prepare(GetPawn(),InBay,InPower,InStreet))) {
         UE_LOG(LogTemp,Error,TEXT("Missing pursuer, rig or navigation surface"));
     }
 #if WITH_EDITOR
@@ -552,11 +558,11 @@ void ADADesk::BeginPlay() {
         Say(TEXT("Level 1   宜居区    /    卷闸没电。黄灯旁有台发电机。"),6.f);
         return;
     }
-    Line.East=FMath::RandBool();
+    Line.East=HasAuthority() && FMath::RandBool();
     Rewind=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/DeckTape.DeckTape"));
     // Film the operator's desk from inside the room. The pawn stays on its
     // actual arrival mark so opening the game never needs a camera teleport.
-    if (!FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) && !FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck"))) {
+    if (!InCrew() && !FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) && !FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck"))) {
         auto* Rig=GetWorld()->SpawnActor<ACameraActor>();
         if (Rig) {
             Rig->SetActorLocationAndRotation(FVector(168.,3087.,112.5),FRotator(-13.,31.,0.));
@@ -573,7 +579,11 @@ void ADADesk::BeginPlay() {
     for (TActorIterator<AActor> It(GetWorld());It;++It)
         if (It->ActorHasTag(TEXT("Seam"))) {Panel=*It; ClosedPosition=Panel->GetActorLocation();break;}
     const AGameModeBase* Game=GetWorld()->GetAuthGameMode();
-    Show(Game && UGameplayStatics::HasOption(Game->OptionsString,TEXT("Retry")) ? Page::Play : Page::Title);
+    Show(InCrew() || (Game && UGameplayStatics::HasOption(Game->OptionsString,TEXT("Retry"))) ? Page::Play : Page::Title);
+    if(!InCrew())if(auto* Shift=GetGameInstance<UDANightShift>()) {
+        Shift->Closing=false;
+        if(!Shift->Message.IsEmpty()) {Show(Page::Room);Feedback=Shift->Message;Shift->Message.Reset();}
+    }
 #if WITH_EDITOR
     FString Shot;
     if (NoSave && (FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) || FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck")))) Show(Page::Play);
@@ -617,8 +627,8 @@ void ADADesk::Ring(FName Tag) {
     }
 }
 void ADADesk::Use(AActor* Target) {
-    if (Caught()) return;
-    if (Target && PickUp(Target))return;
+    if (Caught() && !InCrew()) return;
+    if (!InCrew() && Target && PickUp(Target))return;
     if (Target && Target->ActorHasTag(TEXT("ShiftPlayer"))) {PlayNote(Target);return;}
     if (InBeacon && Watch.Held()) {UseBeacon(nullptr);return;}
     if (Motorway) {
@@ -669,7 +679,7 @@ void ADADesk::Use(AActor* Target) {
         if (D!=DABay::Device::None) {
             if (Relay) UGameplayStatics::PlaySound2D(this,Relay,.48f);
             BayEvent(Bay.Use(D));
-            if (Hunter && !InAmber(GetPawn()->GetActorLocation())) Hunter->Hear(GetPawn()->GetActorLocation()-FVector(0,0,90),950);
+            if (!InCrew() && Hunter && !InAmber(GetPawn()->GetActorLocation())) Hunter->Hear(GetPawn()->GetActorLocation()-FVector(0,0,90),950);
         }
         return;
     }
@@ -677,7 +687,7 @@ void ADADesk::Use(AActor* Target) {
     const Device D=Identify(Target);
     if (D==Device::None) return;
     if (Relay) UGameplayStatics::PlaySound2D(this,Relay,.55f);
-    if (Hunter) Hunter->Hear(GetPawn()->GetActorLocation()-FVector(0,0,90),1150);
+    if (!InCrew() && Hunter) Hunter->Hear(GetPawn()->GetActorLocation()-FVector(0,0,90),1150);
     switch (Line.Use(D)) {
     case Event::PickUp:
         Ring(NAME_None); Say(TEXT("“别挂。先把录音机旁边那排灯关了。”")); break;
@@ -702,6 +712,7 @@ void ADADesk::Use(AActor* Target) {
     }
 }
 void ADADesk::TravelTo(const TCHAR* Path) {
+    if(InCrew()){if(HasAuthority())ShiftTo(Path);return;}
     FString Options;
     if (const auto* Agent=Cast<ADAOperator>(GetPawn());Agent && Agent->Carrying()) {
         Options=TEXT("Torch");
@@ -719,6 +730,16 @@ void ADADesk::TravelTo(const TCHAR* Path) {
 }
 void ADADesk::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
+    if(!IsLocalController() || Departing)return;
+#if WITH_EDITOR
+    if(FParse::Param(FCommandLine::Get(),TEXT("DACrewProbe")))CrewProbe(Dt);
+#endif
+    if(InCrew()) {CrewTick(Dt);return;}
+    // A pending driver may fail one tick before UE browses back to L000.
+    // Leave the message for that new controller to consume on BeginPlay.
+    if(auto* Shift=GetGameInstance<UDANightShift>(); Shift && !Shift->Message.IsEmpty() && !InRoom()) {
+        Show(Page::Room);Feedback=Shift->Message;
+    }
     if (Screen!=Page::Play) return;
     TickGear(Dt);
     // Every chapter returns independently below. Expire short field notes first.
@@ -818,6 +839,10 @@ void ADADesk::PlayerTick(float Dt) {
 }
 
 bool ADADesk::Hunted() const {
+    if(InCrew() && !IsLocalController()) {
+        auto* Host=FloorDesk();
+        return Host && Host->Hunter && Host->Hunter->Pursuing();
+    }
     if (InGrove) return SnowDog.Pursuit;
     if (InKarst) return Karst.Hunting();
     if (InBeacon) return Ghouls.ContainsByPredicate([](const FCastaway& S){return S.Pursuit && !S.Bait;});
@@ -858,6 +883,15 @@ void ADAOperator::Landed(const FHitResult& Hit) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
+    if(InCrew()) {
+        auto* Lead=FloorDesk();
+        if(HasAuthority() && Lead && Agent && !Agent->Fallen && !Agent->bIsCrouched && Lead->Hunter) {
+            const auto Here=Agent->GetActorLocation();
+            if(!Lead->InAmber(Here))Lead->Hunter->Hear(Here-FVector(0,0,90),
+                Landing?1340.f:Running?(Lead->InBay?1320.f:1830.f):(Lead->InBay?245.f:365.f));
+        }
+        return;
+    }
     if (InEcho && Agent) {EchoStep(Running,Landing);return;}
     if (InArchive && Agent && !Caught()) {
         if(!Bridging())BaySound(TEXT("Boots"),Agent->GetActorLocation()-FVector(0,0,74),Landing?.71f:Running?.39f:.22f);
@@ -1049,12 +1083,21 @@ void ADADesk::BayEvent(DABay::Result Event) {
     }
 }
 void ADADesk::TickBay(float Dt) {
-    const float Now=GetWorld()->GetTimeSeconds();
     if (!GetPawn()) return;
     const FVector Here=GetPawn()->GetActorLocation();
     const float Before=Bay.TravelCm;
-    BayEvent(Bay.Advance(Dt,InAmber(Here)));
-    if (Before!=Bay.TravelCm) {
+    const auto PhaseEvent=Bay.Advance(Dt,InAmber(Here));
+    BayEvent(PhaseEvent);
+    if(InCrew() && PhaseEvent!=DABay::Result::None && PhaseEvent!=DABay::Result::Danger) {
+        for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)
+            if(auto* Reader=Cast<ADADesk>(It->Get()); Reader && Reader!=this && Reader->Briefed)
+                Reader->ClientPulse(0,uint8(PhaseEvent));
+    }
+    RenderBay(Dt,Before!=Bay.TravelCm);
+}
+void ADADesk::RenderBay(float Dt,bool Moved) {
+    const float Now=GetWorld()->GetTimeSeconds();
+    if (Moved) {
         const auto P=Bay.Load();
         const FVector Anchor(P.X,P.Y,0);
         for (int32 I=0;I<Carriage.Num();++I)
@@ -1107,10 +1150,15 @@ void ADADesk::ChangeSetting(int32 Direction) {
     S->SaveSettings();
 }
 void ADADesk::Press(FKey Key) {
+    if(Departing)return;
     if(Screen==Page::Pack) {PackKey(Key);return;}
     if (Screen==Page::Play) {
+        if (Key==EKeys::Escape && (InCrew() || !Caught())) { Show(Page::Title); return; }
+        if(Fallen()) {
+            if(Key==EKeys::LeftMouseButton || Key==EKeys::Right || Key==EKeys::Left)SwapView=Key==EKeys::Left?-1:1;
+            return;
+        }
         if (Caught()) return;
-        if (Key==EKeys::Escape) { Show(Page::Title); return; }
         if (Driving()) {Motorway->Input(Key);return;}
         if (Key==Binding(TEXT("Pack"))) {
             PackFrom=-1;DraggingPack=false;
@@ -1120,11 +1168,22 @@ void ADADesk::Press(FKey Key) {
         }
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             if (!InDive && !RidingBus() && !Bridging() && !Tethered() && Key==Binding(TEXT("Jump"))) Operator->Jump();
-            if (Key==Binding(TEXT("Use"))) Use(Bridging()?nullptr:Operator->Aim());
+            if (Key==Binding(TEXT("Use"))) {
+                if(InCrew()) {
+                    const FVector LookAt=GetControlRotation().Vector();
+                    const int8 Side=int8(Held(TEXT("LeanRight")))-int8(Held(TEXT("LeanLeft")));
+                    if(HasAuthority())TouchInRoom(LookAt,Side);
+                    else ServerReach(LookAt,Side);
+                } else Use(Bridging()?nullptr:Operator->Aim());
+            }
             if (InEcho && Key==Binding(TEXT("Echo"))) EchoEvent(Booth.Toggle());
-            if (Key==Binding(TEXT("Switch")))ActivateGear();
+            if (Key==Binding(TEXT("Switch"))) {
+                if(InCrew())RoomPress(3);
+                else ActivateGear();
+            }
             const int Pick=Key==Binding(TEXT("Equip"))?0:Key==Binding(TEXT("Second"))?1:Key==Binding(TEXT("Third"))?2:-1;
-            if (Pick>=0 && Satchel.Select(Pick)) {SyncPack(); PackSound(TEXT("Crank"),.28f);}
+            if(Pick>=0 && InCrew())RoomPress(0,Pick);
+            else if (Pick>=0 && Satchel.Select(Pick)) {SyncPack(); PackSound(TEXT("Crank"),.28f);}
         }
         return;
     }
@@ -1210,6 +1269,10 @@ void ADAScope::DrawHUD() {
         if(P->Screen==Page::Pack)PaintPack(P);
         else PaintDesk(P);
     } else if (auto* Operator=Cast<ADAOperator>(P->GetPawn())) {
+        if(P->Fallen()) {
+            Label(P->Observing.IsValid()?TEXT("观战    /    点击切换队友"):TEXT("全员失联    /    正在返回本关起点"),W*.38f,H*.89f,16,Paper);
+            return;
+        }
         if (!P->Driving()) DrawRect(Paper,W*.5f-1,H*.5f-1,2,2);
         AActor* Focus=P->Driving()?nullptr:Operator->Aim();
         const auto Frequency=P->SummitDial();

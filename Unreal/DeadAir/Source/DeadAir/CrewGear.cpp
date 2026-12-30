@@ -1,0 +1,273 @@
+#include "DAStation.h"
+#include "DAPursuer.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
+#include "Net/UnrealNetwork.h"
+#include "Sound/SoundBase.h"
+#include "Sound/SoundAttenuation.h"
+
+ADALooseKit::ADALooseKit() {
+    bReplicates=true;
+    bAlwaysRelevant=true;
+    SetReplicateMovement(true);
+    SetNetUpdateFrequency(28);
+    Model=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Item"));
+    RootComponent=Model;
+    Model->SetMobility(EComponentMobility::Movable);
+    Model->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Model->SetGenerateOverlapEvents(false);
+}
+void ADALooseKit::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps)const {
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ADALooseKit,Item);
+    DOREPLIFETIME(ADALooseKit,Resting);
+}
+void ADALooseKit::BeginPlay() {Super::BeginPlay();Dress();}
+void ADALooseKit::EndPlay(const EEndPlayReason::Type Why) {
+    if(GetWorld() && !GetWorld()->bIsTearingDown)
+        if(auto* Lead=Cast<ADADesk>(GetWorld()->GetFirstPlayerController()))Lead->Supplies.Remove(this);
+    Super::EndPlay(Why);
+}
+void ADALooseKit::Configure(DABag::Kind Type,bool Loose) {
+    Item=uint8(Type)|(Loose?0x80:0);
+    Dress();
+}
+void ADALooseKit::Impact() {
+    Resting=true;
+    ForceNetUpdate();
+    Dress();
+}
+void ADALooseKit::Dress() {
+    auto* Lead=GetWorld()?Cast<ADADesk>(GetWorld()->GetFirstPlayerController()):nullptr;
+    const int Kind=Item&7;
+    if(!Lead || !Kind || !Lead->GearModels.IsValidIndex(Kind))return;
+    Model->SetStaticMesh(Lead->GearModels[Kind]);
+    if(Item&0x80)Lead->Supplies.Add(this,DABag::Kind(Kind));
+    else if(!HasAuthority() && Resting && Kind==DABag::Signal && !Glow && !Lead->InEcho) {
+        Glow=NewObject<UPointLightComponent>(this);
+        Glow->SetupAttachment(Model);
+        Glow->SetRelativeLocation(FVector(0,0,16));
+        Glow->SetMobility(EComponentMobility::Movable);
+        Glow->SetIntensityUnits(ELightUnits::Lumens);
+        Glow->SetIntensity(398);Glow->SetLightColor(FLinearColor(1,.32f,.085f));
+        Glow->SetSourceRadius(2);Glow->SetAttenuationRadius(816);
+        Glow->SetVolumetricScatteringIntensity(.39f);
+        Glow->SetCastShadows(true);Glow->RegisterComponent();
+    }
+}
+void ADALooseKit::Echo_Implementation() {
+    if(HasAuthority())return;
+    if(auto* Lead=Cast<ADADesk>(GetWorld()->GetFirstPlayerController());Lead && Lead->Bell) {
+        auto* Field=NewObject<USoundAttenuation>(this);
+        Field->Attenuation.bSpatialize=true;
+        Field->Attenuation.AttenuationShapeExtents.X=114;
+        Field->Attenuation.FalloffDistance=4650;
+        Field->Attenuation.bEnableOcclusion=true;
+        UGameplayStatics::PlaySoundAtLocation(this,Lead->Bell,GetActorLocation(),FRotator::ZeroRotator,.79f,1.28f,0,Field);
+    }
+}
+
+void ADADesk::RestoreBag() {
+    if(auto* Shift=GetGameInstance<UDANightShift>()) {
+        const auto& Entry=Shift->Checkpoint.FindOrAdd(CrewTicket);
+        Satchel=Entry.Pack;
+        RoomLamp=Entry.Lamp;
+    }
+}
+
+void ADADesk::SendBag(uint8 Effect) {
+    if(!HasAuthority() || !GetPawn())return;
+    if(auto* Who=Cast<ADAOperator>(GetPawn())) {
+        Who->Wear=uint8(Satchel.Held())|((Satchel.Held()==DABag::Lamp && RoomLamp)?8:0);
+        Who->ForceNetUpdate();
+    }
+    uint64 Bits=0;
+    for(int I=0;I<DABag::PackedSize;++I)Bits|=uint64(Satchel.Byte(I))<<(3*I);
+    if(IsLocalController())ClientBag_Implementation(Bits,RoomLamp,Effect);
+    else ClientBag(Bits,RoomLamp,Effect);
+}
+void ADADesk::ClientBag_Implementation(uint64 Bits,bool On,uint8 Effect) {
+    DABag::State Payload;
+    for(int I=0;I<DABag::PackedSize;++I)Payload.SetByte(I,(Bits>>(3*I))&7);
+    if(!Payload.Valid())return;
+    Satchel=Payload;
+    RoomLamp=On;
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    if(!Agent)return;
+    Agent->Switched=On;
+    if(Effect>=DABag::Water && Effect<=DABag::Signal) {
+        if(Effect==DABag::Apple) {Fed=25;Agent->Stamina=1;PackSound(TEXT("AppleBite"),.68f);Say(TEXT("接下来 25 秒，跑步不消耗体力。"));}
+        if(Effect==DABag::Water) {Agent->Stamina=1;PackSound(TEXT("WaterSip"),.72f);Say(TEXT("体力已恢复。"));}
+        Agent->Tossing=Effect==DABag::Clock || Effect==DABag::Signal;
+        if(Agent->Tossing)Agent->Prop->SetVisibility(false);
+        Agent->Gesture=1;
+        Agent->Raise=0;
+        return;
+    }
+    if(Effect==6) {
+        Agent->PressDepth=1;
+        if(Agent->Click)UGameplayStatics::PlaySound2D(this,Agent->Click,.46f);
+        Agent->RefreshGrip();return;
+    }
+    SyncPack(Effect!=0);
+    if(Effect)PackSound(TEXT("Crank"),.28f);
+    if(Effect>=10 && Effect<10+DABag::Slots) {
+        const int I=Effect-10;
+        Say(FString(ItemName(Satchel.Item[I]))+(I<3?TEXT("    已放入快捷位 ")+FString::FromInt(I+1):FString(TEXT("    已放进背包"))),1.7f);
+    }
+}
+
+void ADADesk::RoomPress(uint8 Action,int A,int B) {
+    if(!GetPawn() || Fallen() || A<0 || A>=DABag::Slots || B<0 || B>=DABag::Slots)return;
+    ServerKit(Action,A,B,GetControlRotation().Vector());
+}
+
+void ADADesk::ServerKit_Implementation(uint8 Action,uint8 A,uint8 B,FVector_NetQuantizeNormal Direction) {
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    if(GetGameInstance<UDANightShift>()->Moving || !Agent || Agent->Fallen || !Briefed || A>=DABag::Slots || B>=DABag::Slots)return;
+    if(Action==0 && Satchel.Select(A))SendBag(1);
+    if(Action==1 && Satchel.Move(A,B))SendBag(1);
+    if(Action==2 && (Satchel.Hand==A && A<3?Satchel.Select(A):Satchel.Equip(A)))SendBag(1);
+    const auto Type=Satchel.Held();
+    if(Action!=3 || Type==DABag::Empty)return;
+    if(Type==DABag::Lamp) {
+        if(Direction.ContainsNaN() || !FMath::IsNearlyEqual(Direction.SizeSquared(),1.,.02))return;
+        RoomLamp=!RoomLamp;
+        if(RoomLamp){FlashTime=GetWorld()->GetTimeSeconds();LampDirection=Direction;}
+        else LastFlash=false;
+        SendBag(6);return;
+    }
+    if(Type==DABag::Apple && Fed>0) {ClientInfo(TEXT("留着等会儿吃。"),2);return;}
+    if(Type==DABag::Clock || Type==DABag::Signal) {
+        if(Direction.ContainsNaN() || !FMath::IsNearlyEqual(Direction.SizeSquared(),1.,.02))return;
+        if(!IsLocalController()) {
+            Agent->Eye->SetWorldRotation(Direction.Rotation());
+            Agent->Eye->SetWorldLocation(Agent->GetActorLocation()+FVector(0,0,Agent->bIsCrouched?47:70));
+        }
+        if(!Toss(Type)) {
+            if(!IsLocalController())ClientInfo(Feedback,2);
+            return;
+        }
+    }
+    if(Type==DABag::Apple)Fed=25;
+    if(Type==DABag::Apple || Type==DABag::Water)Agent->Stamina=1;
+    Satchel.Spend();
+    SendBag(Type);
+}
+
+void ADADesk::ServerReach_Implementation(FVector_NetQuantizeNormal Direction,int8 Lean) {
+    TouchInRoom(Direction,Lean);
+}
+void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
+    auto* Host=FloorDesk();
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    if(!Host || !HasAuthority() || GetGameInstance<UDANightShift>()->Moving || !Agent || Agent->Fallen || !Briefed || Direction.ContainsNaN() ||
+        !FMath::IsNearlyEqual(Direction.SizeSquared(),1.,.02) || Lean<-1 || Lean>1)return;
+    const float Now=GetWorld()->GetTimeSeconds();
+    if(Now-RecentStation<.065f)return;
+    RecentStation=Now;
+    // Resolve the key-down ray using authoritative capsule position. The
+    // direction was sampled before a possible mouse turn, never at RPC arrival.
+    auto EyeAt=Agent->GetActorLocation()+FVector(0,0,Agent->bIsCrouched?47:70);
+    FHitResult Wall;
+    FCollisionQueryParams Query(NAME_None,true,Agent);
+    if(Lean) {
+        const FVector Delta=Agent->GetActorRightVector()*36*Lean;
+        bool Hit=GetWorld()->SweepSingleByChannel(Wall,EyeAt,EyeAt+Delta,FQuat::Identity,ECC_Visibility,
+            FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,Agent));
+        EyeAt+=Delta*(Hit?Wall.Time:1.f);
+    }
+    GetWorld()->LineTraceSingleByChannel(Wall,EyeAt,EyeAt+Direction*246.,ECC_Visibility,Query);
+    auto* Target=Host->NearbyGear(EyeAt,Direction,Wall);
+    if(!Target)Target=Wall.GetActor();
+    if(Target && !Target->IsHidden())Host->CrewUse(this,Target);
+}
+void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
+    if(!Caller || !Target || !Caller->GetPawn())return;
+    const bool Lamp=Target->ActorHasTag(TEXT("Torch"));
+    if(Lamp || Supplies.Contains(Target)) {
+        const auto Kind=Lamp?DABag::Lamp:Supplies.FindRef(Target);
+        if(Kind==DABag::Lamp && Caller->Satchel.Find(Kind)>=0) {Caller->ClientInfo(TEXT("已经有一支巡检灯了。"),1.7f);return;}
+        const int I=Caller->Satchel.Put(Kind);
+        if(I==INDEX_NONE) {Caller->ClientInfo(TEXT("包里装不下了。"),1.8f);return;}
+        if(I<DABag::Quick && (Kind==DABag::Lamp || Caller->Satchel.Held()==DABag::Empty))Caller->Satchel.Equip(I);
+        Supplies.Remove(Target);
+        if(auto* Loose=Cast<ADALooseKit>(Target))Loose->Destroy();
+        else {
+            Target->SetActorHiddenInGame(true);
+            Target->SetActorEnableCollision(false);
+            const int Slot=FixedKit.IndexOfByKey(Target);
+            if(Slot>=0 && Slot<16)Claimed|=1<<Slot;
+        }
+        Caller->SendBag(10+I);
+        return;
+    }
+    const bool Deck=Target->ActorHasTag(TEXT("ShiftPlayer"));
+    static const FName Hall[]={TEXT("Call"),TEXT("Breaker"),TEXT("Recorder"),TEXT("West"),TEXT("East"),TEXT("Seam"),TEXT("Gate")};
+    static const FName Store[]={TEXT("Starter"),TEXT("Diverter"),TEXT("Dispatch"),TEXT("Repair"),TEXT("Catcher"),TEXT("Brake"),TEXT("Exit")};
+    uint8 Device=0;
+    for(int I=0;I<7;++I)if(Target->ActorHasTag(InBay?Store[I]:Hall[I]))Device=I+1;
+    if(InPark)Device=uint8(ParkDevice(Target));
+    if(InPower)Device=uint8(PowerDevice(Target));
+    if(!Deck && !Device)return;
+    if(Deck && GetWorld()->GetTimeSeconds()<TapeReady)return;
+    auto From=Caller->GetPawn()->GetActorLocation();
+    if(Hunter && !InAmber(From))Hunter->Hear(From-FVector(0,0,90),InBay?950:1150);
+    Feedback.Reset();
+    uint8 LastCue=0;
+    if(InPark) {
+        const auto Change=Parking.Use(DAPark::Device(Device));
+        if(Change==DAPark::Event::Battery) {
+            Target->SetActorHiddenInGame(true);
+            Target->SetActorEnableCollision(false);
+        }
+        ParkEvent(Change);LastCue=uint8(Change);
+    } else if(InPower) {
+        UsePower(Target);
+        LastCue=Device;
+    } else if(InBay) {
+        const auto Result=Bay.Use(DABay::Device(Device));
+        if(Relay)UGameplayStatics::PlaySound2D(this,Relay,.48f);
+        BayEvent(Result);
+        LastCue=uint8(Result);
+    } else {
+        Use(Target);
+        LastCue=Device==3 && Line.Quiet && Line.Answered?(Line.East?3:2):0;
+    }
+    const auto Local=Feedback;
+    for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        if(auto* Peer=Cast<ADADesk>(It->Get());Peer && Peer!=this && Peer->Briefed) {
+            Publish(Peer);
+            Peer->ClientPulse(Deck?8:Device,LastCue);
+            if(!Local.IsEmpty())Peer->ClientInfo(Local,FMath::Max(.5f,Until-GetWorld()->GetTimeSeconds()));
+        }
+}
+void ADADesk::Spill(ADADesk* Person,ADAOperator* Who) {
+    const FVector Here=Who->GetActorLocation();
+    int N=0;
+    for(const auto Type:Person->Satchel.Item)if(Type!=DABag::Empty) {
+        FVector Place=Here;
+        FHitResult Hit;
+        FCollisionQueryParams Query(NAME_None,false,Who);
+        for(int Try=0;Try<12;++Try) {
+            const FVector Near=Here+FRotator(0,(N*137+Try*31)%360,0).Vector()*(39+N*4);
+            if(GetWorld()->LineTraceTestByChannel(Here,Near,ECC_Visibility,Query))continue;
+            if(GetWorld()->LineTraceSingleByChannel(Hit,Near,Near-FVector(0,0,148),ECC_Visibility,Query) && Hit.Normal.Z>.65) {
+                Place=Hit.ImpactPoint;break;
+            }
+        }
+        if(Place==Here)Place.Z-=Who->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        if(auto* Prop=GetWorld()->SpawnActor<ADALooseKit>(Place,FRotator(0,N*137,0)))Prop->Configure(Type,true);
+        ++N;
+    }
+    Person->Satchel={};
+    Person->RoomLamp=false;
+    Who->Wear=0;
+    Person->SendBag();
+}

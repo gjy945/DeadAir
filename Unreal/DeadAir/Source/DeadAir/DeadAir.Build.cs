@@ -12,6 +12,6 @@ public class DeadAir : ModuleRules
             AddEngineThirdPartyPrivateStaticDependencies(Target, "DX12");
             PublicSystemLibraries.Add("dxgi.lib");
         }
-        PublicDependencyModuleNames.AddRange(new [] { "Core", "CoreUObject", "Engine", "InputCore", "Slate", "SlateCore" });
+        PublicDependencyModuleNames.AddRange(new [] { "Core", "CoreUObject", "Engine", "InputCore", "Slate", "SlateCore", "Sockets", "ApplicationCore" });
     }
 }

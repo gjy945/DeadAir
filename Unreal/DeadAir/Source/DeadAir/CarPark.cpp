@@ -84,6 +84,14 @@ void ADADesk::StartPark() {
             Lamp=C;
         }
     }
+    if(InCrew()) {
+        // Ordering comes from fixed bay coordinates, never UObject creation order.
+        Traffic.Sort([](const FDeckVehicle& A,const FDeckVehicle& B) {
+            const auto X=A.Body->GetActorLocation(),Y=B.Body->GetActorLocation();
+            return X.Z==Y.Z?X.Y<Y.Y:X.Z<Y.Z;
+        });
+        Vacant.Sort([](const auto& A,const auto& B){return A->GetActorLocation().X<B->GetActorLocation().X;});
+    }
     UpdateParkLamps();
     Say(TEXT("Level 35   一座空荡荡的停车场    /    烧坏的车里还夹着一张票。"),5.f);
 }
@@ -150,15 +158,19 @@ void ADADesk::Impact() {
 }
 
 void ADADesk::TickTraffic(float Dt) {
-    const auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent) return;
-    const FVector Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    TArray<ADAOperator*,TInlineAllocator<4>> Drivers;
+    if(InCrew()) {
+        for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(!It->Fallen)Drivers.Add(*It);
+    } else if(auto* Solo=Cast<ADAOperator>(GetPawn()))Drivers.Add(Solo);
+    if(!Drivers.Num())return;
     for (auto& V:Traffic) {
         auto* Body=V.Body.Get();
         if (!Body) continue;
         auto& Car=V.Motion;
         const FVector Here=Body->GetActorLocation();
-        if (Car.Mode==DAPark::Phase::Parked && FMath::Abs(Feet.Z-Here.Z)<145 && FMath::Abs(Feet.Y-Here.Y)<134) {
+        if(Car.Mode==DAPark::Phase::Parked)for(auto* Agent:Drivers) {
+            const FVector Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+            if(Agent->Fallen || FMath::Abs(Feet.Z-Here.Z)>=145 || FMath::Abs(Feet.Y-Here.Y)>=134)continue;
             FCollisionQueryParams Query(NAME_None,false,Body);
             Query.AddIgnoredActor(Agent);
             const FVector Eye=Here+FVector(0,0,83);
@@ -166,6 +178,7 @@ void ADADesk::TickTraffic(float Dt) {
             if (Car.Detect(Feet.X,Feet.Y-Here.Y,Feet.Z-Here.Z,Clear,Parking.Alarm())) {
                 BaySound(TEXT("EngineCar"),Here,.75f);
                 V.Lights(true);
+                break;
             }
         }
         const bool Moving=Car.Active();
@@ -180,11 +193,12 @@ void ADADesk::TickTraffic(float Dt) {
                 FQuat::Identity,ECC_Pawn,FCollisionShape::MakeBox(FVector(245,104,68)),
                 FCollisionQueryParams(NAME_None,false,Body));
             Body->SetActorLocation(Here+Step*(Blocked?Hit.Time:1.f));
+            if(InCrew())StrikeCars(Here+Lift,Body->GetActorLocation()+Lift,FVector(245,104,68));
             RollTyres(Body,(Body->GetActorLocation().X-Here.X)*Body->GetActorRightVector().X);
             if (Blocked) {
                 Car.X=Body->GetActorLocation().X;
                 Car.Brake();
-                if (Hit.GetActor()==Agent) {Impact();return;}
+                if (!InCrew() && Hit.GetActor()==GetPawn()) {Impact();return;}
             }
         }
         if (Moving && !Car.Active()) {
@@ -199,6 +213,14 @@ void ADADesk::TickPark(float Dt) {
     if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
     const bool WasRolling=Parking.Running;
     const auto Event=Parking.Advance(Dt);
+    RenderGarage(WasRolling,Event);
+    ParkEvent(Event);
+    if(InCrew() && Event!=DAPark::Event::None)
+        for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)
+            if(auto* Peer=Cast<ADADesk>(It->Get());Peer && Peer!=this && Peer->Briefed)Peer->ClientPulse(0,uint8(Event));
+    TickTraffic(Dt);
+}
+void ADADesk::RenderGarage(bool WasRolling,DAPark::Event Event) {
     if (WasRolling && Roller.IsValid()) {
         // The imported car body includes four wheels. Use its actual axle
         // height on the ramp and sweep the chassis against the player.
@@ -206,7 +228,8 @@ void ADADesk::TickPark(float Dt) {
         FVector From=Roller->GetActorLocation();
         FHitResult Hit;
         FCollisionQueryParams Query(NAME_None,false,Roller.Get());
-        if (GetWorld()->SweepSingleByChannel(Hit,From+FVector(0,0,76),Next+FVector(0,0,76),
+        if(InCrew() && HasAuthority())StrikeCars(From+FVector(0,0,76),Next+FVector(0,0,76),FVector(238,99,38));
+        if (!InCrew() && GetWorld()->SweepSingleByChannel(Hit,From+FVector(0,0,76),Next+FVector(0,0,76),
                 FQuat::Identity,ECC_Pawn,FCollisionShape::MakeBox(FVector(238,99,38)),Query) &&
                 Hit.GetActor()==GetPawn()) {Impact();return;}
         Roller->SetActorLocationAndRotation(Next,FRotator(0,90,Parking.Roll()));
@@ -220,13 +243,17 @@ void ADADesk::TickPark(float Dt) {
             else A->SetActorHiddenInGame(LightsOut);
         }
     }
-    if (!Filled && LightsOut) {
+    if (!Filled && LightsOut && HasAuthority()) {
         Filled=true;
         for (auto& Weak:Vacant) if (auto* A=Weak.Get()) {
             // Anyone standing in a stall when the power fails keeps their
             // hiding place. Never materialise a parked car around a player.
-            const FVector P=A->GetActorTransform().InverseTransformPosition(GetPawn()->GetActorLocation());
-            if (FMath::Abs(P.X)<148 && FMath::Abs(P.Y)<292 && P.Z<252) continue;
+            bool Taken=false;
+            for(TActorIterator<ADAOperator> It(GetWorld());It;++It) {
+                const auto P=A->GetActorTransform().InverseTransformPosition(It->GetActorLocation());
+                if(FMath::Abs(P.X)<148 && FMath::Abs(P.Y)<292 && P.Z<252 && P.Z>-80)Taken=true;
+            }
+            if(Taken)continue;
             A->SetActorHiddenInGame(false);
             A->SetActorEnableCollision(true);
         }
@@ -235,6 +262,78 @@ void ADADesk::TickPark(float Dt) {
         if (auto* Arm=(Parking.EntryCircuit?EntryArm:ExitArm).Get())
             Arm->SetActorRotation(FRotator((Parking.EntryCircuit?-84.f:84.f)*Parking.Lift(),0,0));
     }
-    ParkEvent(Event);
-    TickTraffic(Dt);
+}
+
+void ADADesk::StrikeCars(FVector From,FVector To,FVector Box) {
+    // Other operators do not block one another. Still query pawn bodies
+    // explicitly so that running into a moving bumper never grants immunity.
+    TArray<FHitResult> Hits;
+    GetWorld()->SweepMultiByObjectType(Hits,From,To,FQuat::Identity,FCollisionObjectQueryParams(ECC_Pawn),
+        FCollisionShape::MakeBox(Box),FCollisionQueryParams(SCENE_QUERY_STAT(CrewBumper),false));
+    for(const auto& Hit:Hits)
+        if(auto* Victim=Cast<ADAOperator>(Hit.GetActor());Victim && !Victim->Fallen) {
+            BaySound(TEXT("ImpactCar"),Victim->GetActorLocation());
+            DieHere(Victim);
+        }
+}
+
+void ADADesk::SavePark(FDAWatchFrame& Frame) {
+    Frame.Panel=Parking.Ticket | Parking.Battery<<1 | Parking.Running<<2 | Parking.Powered<<3 |
+        Parking.EntryCircuit<<4 | Parking.EntryTicket<<5 | Parking.Tripped<<6 | Parking.Authorized<<7 |
+        Parking.Finished<<8 | Filled<<9;
+    Frame.PowerTime=FMath::RoundToInt(Parking.TripLeft*1000);
+    Frame.Travel=FMath::RoundToInt(Parking.Travel*10);
+    Frame.Door=FMath::RoundToInt(255.f*FMath::Clamp(Parking.GateTime/2.05f,0.f,1.f));
+    Frame.Space=0;
+    for(int I=0;I<Vacant.Num() && I<16;++I)
+        if(Vacant[I].IsValid() && !Vacant[I]->IsHidden())Frame.Space|=1<<I;
+    Frame.Convoy.SetNum(Traffic.Num());
+    for(int I=0;I<Traffic.Num();++I) {
+        const auto& Car=Traffic[I].Motion;
+        Frame.Convoy[I]=FMath::Clamp(FMath::RoundToInt(Car.X)+2048,0,4095) | (int(Car.Mode)<<12) | ((Car.Sign<0)<<14);
+    }
+}
+void ADADesk::ReceivePark(float Dt) {
+    const auto Old=Parking;
+    const int B=Shared.Panel;
+    Parking.Ticket=B&1;Parking.Battery=B&2;Parking.Running=B&4;Parking.Powered=B&8;
+    Parking.EntryCircuit=B&16;Parking.EntryTicket=B&32;Parking.Tripped=B&64;Parking.Authorized=B&128;
+    Parking.Finished=B&256;Filled=B&512;
+    Parking.TripLeft=Shared.PowerTime*.001f;
+    const float Target=Shared.Travel*.1f;
+    Parking.Travel=(!HasFrame || Parking.Powered)?Target:FMath::FInterpTo(Old.Travel,Target,Dt,24);
+    Parking.GateTime=Shared.Door==255?2.05f:2.05f*Shared.Door/255.f;
+    if(!Old.Battery && Parking.Battery)
+        for(TActorIterator<AActor> It(GetWorld());It;++It)if(It->ActorHasTag(TEXT("JumpPack"))) {
+            It->SetActorHiddenInGame(true);It->SetActorEnableCollision(false);
+        }
+    if(Filled)for(int I=0;I<Vacant.Num() && I<16;++I)if(auto* Body=Vacant[I].Get()) {
+        const bool ShowCar=Shared.Space&(1<<I);
+        if(Body->IsHidden()==ShowCar) {
+            Body->SetActorHiddenInGame(!ShowCar);
+            Body->SetActorEnableCollision(ShowCar);
+        }
+    }
+    if(Traffic.Num()==Shared.Convoy.Num())for(int I=0;I<Traffic.Num();++I) {
+        auto& V=Traffic[I];
+        if(!V.Body.IsValid())continue;
+        auto& Car=V.Motion;
+        const auto Packed=Shared.Convoy[I];
+        const bool Before=Car.Active();
+        Car.Sign=Packed&(1<<14)?-1:1;
+        Car.Mode=DAPark::Phase((Packed>>12)&3);
+        const float Final=float(int(Packed&4095)-2048);
+        const auto Here=V.Body->GetActorLocation();
+        Car.X=(!HasFrame || !Car.Active())?Final:FMath::FInterpTo(float(Here.X),Final,Dt,30);
+        if(FMath::Abs(Here.X-Car.X)>.01) {
+            V.Body->SetActorLocation(FVector(Car.X,Here.Y,Here.Z));
+            RollTyres(V.Body.Get(),(Car.X-Here.X)*V.Body->GetActorRightVector().X);
+        }
+        if(Before!=Car.Active()) {
+            V.Lights(Car.Active());
+            BaySound(Car.Active()?TEXT("EngineCar"):TEXT("ImpactCar"),Here,.72f);
+        }
+    }
+    RenderGarage(Parking.Travel!=Old.Travel,Parking.Open()?DAPark::Event::Released:DAPark::Event::None);
+    UpdateParkLamps();
 }

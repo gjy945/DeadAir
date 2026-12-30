@@ -1,6 +1,7 @@
 // Only invoked by the editor's still capture and isolated arrival test.
 void ADADesk::PoseDesk(const FString& Shot) {
     if (Shot==TEXT("Title"))return;
+    if (Shot==TEXT("LocalRoom")) {Show(Page::Room);PhoneList.Reset();SelectRow(1);return;}
     if (Shot==TEXT("TitleResume") || Shot==TEXT("Recordings")) {
         for (int I=0;I<18;++I)Arrivals.Reach(I,I?DATape::Torch:0);
         if (Shot==TEXT("Recordings"))Show(Page::Reels);
@@ -10,6 +11,22 @@ void ADADesk::PoseDesk(const FString& Shot) {
         Capturing=Shot==TEXT("KeyListening");
     } else {
         Show(Page::Play);
+        if(Shot==TEXT("Partner") || Shot==TEXT("PartnerLow")) {
+            auto* Person=GetWorld()->SpawnActor<ADAOperator>(FVector(609,3076,93),FRotator(0,145,0));
+            if(Person) {
+                Person->Wear=Shot==TEXT("PartnerLow")?9:0;
+                Person->StandIn();
+                if(Shot==TEXT("PartnerLow")) {
+                    Person->GetCharacterMovement()->bRunPhysicsWithNoController=true;
+                    Person->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+                    Person->GetCharacterMovement()->bCrouchMaintainsBaseLocation=true;
+                    Person->Crouch();
+                    Person->GetCharacterMovement()->Crouch(false);
+                }
+                GetPawn()->SetActorLocation(FVector(365,3120,92));
+                SetControlRotation(FRotator(-12,-8,0));
+            }
+        }
         if (Shot==TEXT("Backpack") || Shot.StartsWith(TEXT("Held"))) {
             for(auto Item:{DABag::Lamp,DABag::Clock,DABag::Water,DABag::Apple,DABag::Signal,DABag::Water})
                 Satchel.Put(Item);
@@ -52,6 +69,20 @@ void ADADesk::CheckDesk() {
         Check(Screen==Page::Title && !Started && NightLens.IsValid(),TEXT("live title"));
         Press(EKeys::Escape);
         Check(!Started,TEXT("escape cannot skip arrival"));
+        FString Parsed;
+        Check(UDANightShift::Endpoint(TEXT(" 172.16.0.163 "),Parsed) && Parsed==TEXT("172.16.0.163:7777"),TEXT("virtual LAN IP"));
+        Check(UDANightShift::Endpoint(TEXT("192.168.002.01:34781"),Parsed) && Parsed==TEXT("192.168.2.1:34781"),TEXT("explicit port"));
+        for(auto* Value:{TEXT(""),TEXT("127.0.0.1?listen"),TEXT("0.0.0.0"),TEXT("127.0.0.1:"),TEXT("172.16.999.5"),
+            TEXT("172.16..5"),TEXT("224.1.1.1"),TEXT("10.0.0.1:65536"),TEXT("192.168.0.1/L000"),TEXT("127.0.0.1:0")})
+            Check(!UDANightShift::Endpoint(Value,Parsed),TEXT("reject bad destination"));
+        SelectRow(Lines().Num()-2);Press(EKeys::Enter);
+        Check(InRoom() && !Started && !InCrew(),TEXT("private LAN page"));
+        for(FKey Key:{EKeys::One,EKeys::Seven,EKeys::Two,EKeys::Period,EKeys::NumPadOne,EKeys::NumPadSix,
+            EKeys::Decimal,EKeys::Zero,EKeys::Period,EKeys::One,EKeys::Six,EKeys::Five,EKeys::BackSpace,EKeys::Three})Press(Key);
+        Check(Editing && RoomAddress==TEXT("172.16.0.163"),TEXT("address entry and correction"));
+        Press(EKeys::Delete);Press(EKeys::Enter);
+        Check(!Feedback.IsEmpty() && InRoom(),TEXT("no travel to malformed address"));
+        Press(EKeys::Escape);Press(EKeys::Escape);Press(EKeys::Home);
         for (const auto Size:{FVector2D(800,600),FVector2D(1920,1080),FVector2D(3440,1440)}) {
             FDeskLayout Title(Page::Title,Size.X,Size.Y);
             Check(!PointMenu(1,1,Size.X,Size.Y,true),TEXT("outside hit"));

@@ -1,0 +1,104 @@
+"""Run separate, private UE listen and client processes over loopback."""
+from pathlib import Path
+import argparse
+import os
+import socket
+import subprocess
+import tempfile
+import time
+
+project=Path(__file__).resolve().parents[1]
+
+def main():
+    args=argparse.ArgumentParser()
+    args.add_argument("--engine",type=Path,default=os.environ.get("UE_ROOT"))
+    args.add_argument("--four",action="store_true",help="join two late guests and check a fifth player cannot enter")
+    args.add_argument("--lag",action="store_true",help="simulate 35–55 ms per outgoing link and 1%% packet loss")
+    opt=args.parse_args()
+    if not opt.engine:args.error("Set UE_ROOT or pass --engine")
+    editor=opt.engine/"Engine/Binaries"/("Win64/UnrealEditor.exe" if os.name=="nt" else "Linux/UnrealEditor")
+    if not editor.is_file():args.error("UnrealEditor not found")
+    output=project/"Saved/Logs"
+    output.mkdir(parents=True,exist_ok=True)
+    prefix="Crew-"+("Four-" if opt.four else "")+("Lag-" if opt.lag else "")
+    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
+        probe.bind(("127.0.0.1",0))
+        port=probe.getsockname()[1]
+    with tempfile.TemporaryDirectory(prefix="dead-air-crew-") as home:
+        running={}
+        def start(role,*extra):
+            log=output/(prefix+role+".log")
+            path=Path(home)/role
+            path.mkdir()
+            flags=[str(editor),str(project/"DeadAir.uproject"),"/Game/Generated/L000","-game",
+                "-NullRHI","-unattended","-nosplash","-notraceserver","-NoLiveCoding","-NoAnalytics","-NoSound",
+                "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
+                "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
+            if opt.four:flags.append("-DACrewFour")
+            if opt.lag:flags.extend(["-PktLagMin=35","-PktLagMax=55","-PktLoss=1"])
+            with log.open("wb") as target:
+                child=subprocess.Popen(flags,cwd=project,stdout=target,stderr=subprocess.STDOUT)
+            running[role]=(child,log)
+            print(role,child.pid,log,flush=True)
+        def wait_for(role,text,seconds=98):
+            until=time.monotonic()+seconds
+            while time.monotonic()<until:
+                for name,(child,log) in running.items():
+                    data=log.read_text(encoding="utf8",errors="replace")
+                    if "CrewCheck failed" in data or "Fatal error:" in data or "Assertion failed:" in data:
+                        raise RuntimeError("CrewCheck error in "+str(log))
+                    if "CreateSavedMove: Hit Limit" in data or "CreateSavedMove: Hit limit" in data:
+                        raise RuntimeError(f"{name} exceeded unacked movement limit, see {log}")
+                    if name==role and text in data:
+                        print(role,text,flush=True)
+                        return
+                    if child.poll() is not None:raise RuntimeError(f"{name} exited {child.returncode}, see {log}")
+                time.sleep(.15)
+            raise RuntimeError(f"Timeout waiting for {role} {text}")
+        try:
+            start("host",f"-port={port}")
+            wait_for("host",f"IpNetDriver listening on port {port}")
+            endpoint=f"-DAJoin=127.0.0.1:{port}"
+            start("guest",endpoint)
+            if opt.lag:
+                for role in ("host","guest"):
+                    for setting in ("PktLoss set to 1","PktLagMin set to 35","PktLagMax set to 55"):
+                        wait_for(role,setting)
+            if opt.four:
+                wait_for("guest","CrewCheck first claim PASS")
+                start("third",endpoint,"-DALate")
+                start("fourth",endpoint,"-DALate")
+                for role in ("host","guest","third","fourth"):
+                    wait_for(role,"CrewCheck full room PASS")
+                start("extra",endpoint,"-DAFullRoom")
+                wait_for("extra","CrewCheck no vacancy PASS")
+                (Path(home)/"guest/leave-room").touch()
+                wait_for("guest","CrewCheck returned to menu PASS")
+                for role in ("host","third","fourth"):
+                    wait_for(role,"CrewCheck departure loot PASS")
+                return
+            for name in ("host","guest"):
+                wait_for(name,"CrewCheck handshake PASS")
+            wait_for("guest","CrewCheck client kit PASS")
+            wait_for("host","CrewCheck replicated movement PASS")
+            wait_for("host","CrewCheck crouch PASS")
+            for name in ("host","guest"):
+                wait_for(name,"CrewCheck shared hall PASS")
+                wait_for(name,"CrewCheck server travel PASS")
+            wait_for("guest","CrewCheck spectate PASS")
+            wait_for("host","CrewCheck recovered loot PASS")
+            for name in ("host","guest"):
+                wait_for(name,"CrewCheck team restore PASS")
+                wait_for(name,"CrewCheck shared bay PASS")
+            for name in ("host","guest"):wait_for(name,"CrewCheck shared park PASS")
+            wait_for("host","CrewCheck partner flash PASS")
+            for name in ("host","guest"):wait_for(name,"CrewCheck shared power PASS")
+        finally:
+            for child,_ in running.values():
+                if child.poll() is None:child.terminate()
+            for child,_ in running.values():
+                try:child.wait(timeout=12)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
+if __name__=="__main__":main()

@@ -17,6 +17,7 @@ void ADADesk::ReadDesk(const FString& Map) {
     LookSpeed=FMath::IsFinite(LookSpeed)?FMath::Clamp(LookSpeed,.2f,3.f):1.f;
     GConfig->GetBool(Section,TEXT("ReverseY"),ReverseY,GGameUserSettingsIni);
     const AGameModeBase* Mode=GetWorld()->GetAuthGameMode();
+    if(InCrew())return;
     if (Mode && ChapterIndex>0)Satchel=DATape::ArrivalBag(ChapterIndex,Mode->OptionsString);
     if (NoSave || ChapterIndex<0) return;
     Story=Mode && UGameplayStatics::HasOption(Mode->OptionsString,TEXT("OnTape"));
@@ -59,7 +60,12 @@ void ADADesk::Show(Page Next) {
         Input.SetHideCursorDuringCapture(false);
         SetInputMode(Input);
     } else SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
-    SetPause(Started && Next!=Page::Play);
+    if(!InCrew())SetPause(Started && Next!=Page::Play);
+    if(Next==Page::Room) {
+        Editing=false;
+        PhoneList=UDANightShift::Addresses();
+        if(auto* Shift=GetGameInstance<UDANightShift>())RoomAddress=Shift->LastAddress;
+    }
     float X,Y;
     LastPointer=GetMousePosition(X,Y)?FVector2D(X,Y):FVector2D(-1,-1);
     if (Next==Page::Reels)SelectRow(Arrivals.Reached-1);
@@ -83,6 +89,7 @@ void ADADesk::PlayNote(AActor* Deck) {
 }
 
 TArray<FString> ADADesk::Lines() const {
+    if (Screen==Page::Room)return {TEXT("创建房间"),FString(TEXT("地址    "))+(RoomAddress.IsEmpty()&&!Editing?TEXT("房主的 IPv4"):RoomAddress)+(Editing?TEXT("▏"):TEXT("")),TEXT("加入房间"),TEXT("返回")};
     if (Screen==Page::End)return {TEXT("回到主菜单"),TEXT("退出游戏")};
     if (Screen==Page::Leave)return {TEXT("继续游戏"),TEXT("回到主菜单")};
     if (Screen==Page::Quit)return {TEXT("取消"),TEXT("退出游戏")};
@@ -92,7 +99,8 @@ TArray<FString> ADADesk::Lines() const {
         if (!Started && Arrivals.Reached)Menu.Add(TEXT("章节回放"));
         Menu.Add(TEXT("画面设置"));
         Menu.Add(TEXT("操作设置"));
-        if (Started)Menu.Add(TEXT("回到主菜单"));
+        if (Started)Menu.Add(InCrew() ? (HasAuthority()?TEXT("解散房间"):TEXT("离开房间")):TEXT("回到主菜单"));
+        else Menu.Add(TEXT("局域网联机"));
         Menu.Add(TEXT("退出游戏"));
         return Menu;
     }
@@ -137,6 +145,7 @@ void ADADesk::SelectRow(int32 Index) {
 }
 
 bool ADADesk::PointMenu(float X,float Y,float Width,float Height,bool Click) {
+    if (InRoom() && Editing && !Click)return false;
     if (Capturing || Screen==Page::Play || Width<=0 || Height<=0)return false;
     const FVector2D Point(X,Y);
     if (!Click && LastPointer.Equals(Point,.5))return false;
@@ -150,6 +159,7 @@ bool ADADesk::PointMenu(float X,float Y,float Width,float Height,bool Click) {
 }
 
 void ADADesk::MenuBack() {
+    if(InRoom())if(auto* Shift=GetGameInstance<UDANightShift>())Shift->Message.Reset();
     if (Screen==Page::Title) {
         if(Started)Show(Page::Play);
     } else if (Screen!=Page::End) {
@@ -160,10 +170,17 @@ void ADADesk::MenuBack() {
 
 void ADADesk::ActivateRow(int32 Step) {
     const int32 Last=Lines().Num()-1;
+    if(InRoom()) {
+        if(Row==Last)MenuBack();
+        else if(Row==1) {Editing=true;Feedback.Reset();}
+        else CallRoom();
+        return;
+    }
     if (Screen==Page::Title || Screen==Page::End) {
         ParentRow=Row;
         if (Row==Last)Show(Page::Quit);
         else if (Screen==Page::End) {
+            if(InCrew()) {HangUp();return;}
             SetPause(false);
             UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"));
         } else if (Row==0) {
@@ -175,7 +192,7 @@ void ADADesk::ActivateRow(int32 Step) {
                 Show(Page::Play);
             }
         } else if (!Started && Arrivals.Reached && Row==1)Show(Page::Reels);
-        else if (Started && Row==Last-1)Show(Page::Leave);
+        else if (Row==Last-1)Show(Started?Page::Leave:Page::Room);
         else Show(Row==(Started || !Arrivals.Reached?1:2)?Page::Options:Page::Controls);
         return;
     }
@@ -184,6 +201,7 @@ void ADADesk::ActivateRow(int32 Step) {
         else UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
     } else if (Screen==Page::Leave) {
         if (Row==0)Show(Page::Play);
+        else if(InCrew())HangUp();
         else {
             SetPause(false);
             UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"));
@@ -207,6 +225,7 @@ void ADADesk::ActivateRow(int32 Step) {
 }
 
 void ADADesk::MenuKey(FKey Key) {
+    if(PhoneKey(Key))return;
     if (Capturing) {
         if (Key!=EKeys::Escape) {
             if (Key.IsGamepadKey() || Key.IsAxis1D() || !Key.IsValid())return;

@@ -36,6 +36,7 @@
 #include "EchoRoute.h"
 #include "HuntRoute.h"
 #include "TapeIndex.h"
+#include "DAWatch.h"
 #include "DAStation.generated.h"
 
 class ADAPursuer;
@@ -86,7 +87,18 @@ UCLASS()
 class ADAOperator : public ACharacter {
     GENERATED_BODY()
 public:
-    ADAOperator();
+    explicit ADAOperator(const FObjectInitializer& Init);
+    virtual void BeginPlay() override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps)const override;
+    UPROPERTY(Replicated) uint8 Wear=0;
+    UPROPERTY(ReplicatedUsing=FallDown) bool Fallen=false;
+    UPROPERTY() TObjectPtr<UPoseableMeshComponent> Suit;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Tool;
+    UFUNCTION() void FallDown();
+    void ShowCrew(float Dt);
+    void StandIn();
+    FDASuit Joints;
+    bool Dashing()const;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void Tick(float DeltaTime) override;
     virtual void Landed(const FHitResult& Hit) override;
@@ -105,6 +117,7 @@ public:
     bool KitReady() const;
 private:
     friend class ADADesk;
+    friend struct FDASuit;
     void Carry(float Dt);
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Prop;
     float Gesture=0.f;
@@ -139,7 +152,7 @@ public:
     TArray<FKey> Keys;
     TArray<FString> Names;
     TArray<FString> Lines() const;
-    enum class Page : uint8 { Play, Title, Options, Controls, Reels, Leave, Quit, End, Pack };
+    enum class Page : uint8 { Play, Title, Options, Controls, Reels, Leave, Quit, End, Pack, Room };
     Page Screen=Page::Title;
     int32 Row=0;
     float LookSpeed=1.f;
@@ -152,7 +165,22 @@ public:
     bool Held(FName Action) const;
     FKey Binding(FName Action) const;
     bool Hunted() const;
-    bool Caught() const { return RetryAt>0; }
+    bool Caught() const { return RetryAt>0 || Fallen(); }
+    bool Fallen()const;
+    bool InCrew() const {return GetNetMode()!=NM_Standalone;}
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps)const override;
+    virtual void OnPossess(APawn* Possessed)override;
+    virtual void OnRep_Pawn()override;
+    virtual void PreClientTravel(const FString& PendingURL,ETravelType TravelType,bool Seamless)override;
+    virtual void PawnLeavingGame()override;
+    FGuid CrewTicket;
+    bool InRoom() const {return Screen==Page::Room;}
+    FString RoomAddress,PhoneList;
+    bool Editing=false;
+    void CallRoom();
+    bool PhoneKey(FKey Key);
+    void HangUp();
+    ADADesk* FloorDesk()const;
     void Footstep(bool Running,bool Landing=false);
     bool Driving() const;
     UPROPERTY() TObjectPtr<ADAHighway> Motorway;
@@ -252,6 +280,57 @@ private:
     void CheckTransfer();
 #endif
     friend class ADAHighway;
+    friend class ADAStationMode;
+    friend class ADALooseKit;
+    friend class UDAStride;
+    friend struct FDASuit;
+    UPROPERTY(Replicated) FDAWatchFrame Shared;
+    UPROPERTY() TObjectPtr<ACameraActor> ViewRig;
+    TWeakObjectPtr<ADAOperator> Observing,Quarry;
+    TArray<TWeakObjectPtr<AActor>> FixedKit;
+    int32 SwapView=0;
+    bool Briefed=false,Introduced=false,HasFrame=false,Settled=false,RoomLamp=false;
+    bool Departing=false,LastFlash=false;
+    double FlashTime=-20.;
+    FVector LampDirection=FVector::ZeroVector;
+    bool AtTrialEnd=false;
+    float RecentStation=-20.f,NextReport=0,WipeAt=0,FollowExposure=0;
+    uint16 Claimed=0;
+    void CrewBegin();
+    void CrewTick(float Dt);
+    void UpdateHost(float Dt);
+    void UpdateGuest(float Dt);
+    void SavePark(FDAWatchFrame& Frame);
+    void ReceivePark(float Dt);
+    void ShiftPower(float Dt);
+    void RenderPower(float PreviousLift,float PreviousTurn);
+    void RenderGarage(bool Rolling,DAPark::Event Notice);
+    void StrikeCars(FVector From,FVector To,FVector Box);
+    void GroupWipe(bool Alive);
+    void WatchThrough(float Dt);
+    void HuntCrew(float Dt);
+    void DieHere(ADAOperator* Who);
+    void Spill(ADADesk* Person,ADAOperator* Who);
+    void ShiftTo(const FString& Level,bool Retry=false);
+    void Publish(ADADesk* Reader);
+    void Announce(const FString& Text,float Duration=3.f);
+    void ApplyPanel(float Dt);
+    void TouchInRoom(FVector Direction,int8 Lean);
+    void CrewUse(ADADesk* Caller,AActor* Target);
+    void RestoreBag();
+    void SendBag(uint8 Effect=0);
+    void RoomPress(uint8 Action,int A=0,int B=0);
+    UFUNCTION(Server,Reliable) void ServerReach(FVector_NetQuantizeNormal Direction,int8 Lean);
+    UFUNCTION(Server,Reliable) void ServerKit(uint8 Action,uint8 A,uint8 B,FVector_NetQuantizeNormal Direction);
+    UFUNCTION(Client,Reliable) void ClientBag(uint64 Bits,bool On,uint8 Effect);
+    UFUNCTION(Client,Reliable) void ClientInfo(const FString& Text,float Duration);
+    UFUNCTION(Client,Reliable) void ClientPulse(uint8 Source,uint8 Action);
+    UFUNCTION(Server,Reliable) void ServerPresent();
+#if WITH_EDITOR
+    void CrewProbe(float Dt);
+    int32 ProbePhase=0;
+    double ProbeAt=0;
+#endif
     friend class ADAScope;
     friend class ADAOperator;
     DABag::State Satchel;
@@ -309,6 +388,7 @@ private:
     void Use(AActor* Target);
     void Ring(FName Tag);
     void TickBay(float Dt);
+    void RenderBay(float Dt,bool Moved);
     void TravelTo(const TCHAR* Path);
     void StartUtility();
     void PoseUtility();
@@ -764,4 +844,8 @@ class ADAStationMode : public AGameModeBase {
     GENERATED_BODY()
 public:
     ADAStationMode();
+    virtual void PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& Id,FString& Error) override;
+    virtual FString InitNewPlayer(APlayerController* NewPlayer,const FUniqueNetIdRepl& Id,const FString& Options,const FString& Portal) override;
+    virtual void Logout(AController* Exiting)override;
+    virtual void RestartPlayer(AController* Player)override;
 };

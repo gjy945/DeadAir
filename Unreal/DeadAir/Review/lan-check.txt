@@ -1,0 +1,121 @@
+Dead Air / UE 5.7.4 / Linux Development Editor / 2026-12-31 CST
+Local UDP loopback, separate private game processes, NullRHI, no audio.
+Selected test output only. Device placement and accelerated travel are test fixtures.
+
+$ python3 Tests/crew.py
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+guest CrewCheck client kit PASS
+host CrewCheck replicated movement PASS
+host CrewCheck crouch PASS
+host CrewCheck shared hall PASS
+host CrewCheck server travel PASS
+guest CrewCheck shared hall PASS
+guest CrewCheck server travel PASS
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+host CrewCheck team restore PASS
+host CrewCheck shared bay PASS
+guest CrewCheck team restore PASS
+guest CrewCheck shared bay PASS
+host CrewCheck shared park PASS
+guest CrewCheck shared park PASS
+host CrewCheck partner flash PASS
+host CrewCheck shared power PASS
+guest CrewCheck shared power PASS
+exit=0
+
+$ python3 Tests/crew.py --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+guest CrewCheck client kit PASS
+host CrewCheck replicated movement PASS
+host CrewCheck crouch PASS
+host CrewCheck shared hall PASS
+host CrewCheck server travel PASS
+guest CrewCheck shared hall PASS
+guest CrewCheck server travel PASS
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+host CrewCheck team restore PASS
+host CrewCheck shared bay PASS
+guest CrewCheck team restore PASS
+guest CrewCheck shared bay PASS
+host CrewCheck shared park PASS
+guest CrewCheck shared park PASS
+host CrewCheck partner flash PASS
+host CrewCheck shared power PASS
+guest CrewCheck shared power PASS
+exit=0
+
+$ python3 Tests/crew.py --four --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck first claim PASS
+host CrewCheck full room PASS
+guest CrewCheck full room PASS
+third CrewCheck full room PASS
+fourth CrewCheck full room PASS
+extra CrewCheck no vacancy PASS
+guest CrewCheck returned to menu PASS
+host CrewCheck departure loot PASS
+third CrewCheck departure loot PASS
+fourth CrewCheck departure loot PASS
+exit=0
+
+Non-editor Linux Development target: build and link succeeded.
+StationCheck (two batches):
+StationCheck L000 PASS
+StationCheck L001 PASS
+StationCheck L035 PASS
+StationCheck L003 PASS
+StationCheck L069 PASS
+StationCheck L009 PASS
+StationCheck L010 PASS
+StationCheck L094 PASS
+StationCheck L074 PASS
+StationCheck L005 PASS
+StationCheck L054 PASS
+StationCheck L109 PASS
+StationCheck L011 PASS
+StationCheck L034 PASS
+StationCheck L002 PASS
+StationCheck L004 PASS
+StationCheck L036 PASS
+StationCheck L046 PASS
+StationCheck L093 PASS
+StationCheck L063 PASS
+StationCheck L188 PASS
+StationCheck L048 PASS
+StationCheck L097 PASS
+StationCheck L007 PASS
+StationCheck L008 PASS
+StationCheck L023 PASS
+StationCheck L027 PASS
+StationCheck L037 PASS
+StationCheck L115 PASS
+StationCheck L006 PASS
+StationCheck ReviewBath PASS
+StationCheck ReviewCave PASS
+StationCheck ReviewNight PASS
+
+First attempts: L074 stride check failed. L034 editor startup stopped on signal 11 before map load.
+L074 passed after the compression wait. L034 passed on fresh launch. No cause confirmed for signal 11.
+ArrivalCheck 30/30 PASS
+SupplyCheck 30/30 PASS
+TransferCheck 30/30 PASS
+Archive alternate transfer L115 to L006: PASS
+# tests 428
+# pass 428
+# fail 0
+# skipped 0
