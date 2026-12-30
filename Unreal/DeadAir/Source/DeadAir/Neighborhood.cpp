@@ -82,9 +82,7 @@ void ADADesk::StartStreet() {
         else if (auto* Light=It->FindComponentByClass<ULightComponent>()) StreetLights.Add(Tag,Light);
     }
     // Tags, not actor iteration order, identify the six swinging leaves on the network.
-    StreetDoors.Sort([](const FStreetDoor& A,const FStreetDoor& B){
-        return A.Body->Tags[0].LexicalLess(B.Body->Tags[0]);
-    });
+    OrderDoors();
     Say(TEXT("Level 9    郊区    /    那栋两层楼，楼上的电视还亮着。"),7.f);
 #if WITH_EDITOR
     FString Shot;
@@ -297,6 +295,19 @@ void ADADesk::SaveStreet(FDAWatchFrame& Out) {
     SaveDoors(Parts,2);
     Parts[0]=FMath::RoundToInt(Street.Bell*1000);
     Parts[1]=Street.Bell>0?FMath::RoundToInt(BellAt.X):0;
+}
+
+void ADADesk::OrderDoors() {
+    StreetDoors.Sort([](const FStreetDoor& A,const FStreetDoor& B){
+        return A.Body->Tags[0].LexicalLess(B.Body->Tags[0]);
+    });
+}
+void ADADesk::SwingDoors(float Dt,const FReaders& Players,FVector Predator) {
+    if(Players.IsEmpty() || StreetDoors.IsEmpty())return;
+    TArray<FVector,TInlineAllocator<4>> Others;
+    for(int I=1;I<Players.Num();++I)Others.Add(Players[I]->GetPawn()->GetActorLocation());
+    const auto Here=Players[0]->GetPawn()->GetActorLocation();
+    for(auto& Door:StreetDoors)Door.Swing(Dt,Here,Predator,Others);
 }
 
 void ADADesk::SaveDoors(TArray<uint16>& Parts,int Base)const {

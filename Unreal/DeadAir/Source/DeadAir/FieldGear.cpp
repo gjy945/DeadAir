@@ -166,6 +166,20 @@ AActor* ADADesk::NearbyGear(FVector Start,FVector Direction,const FHitResult& Wa
         const double Miss=Error.SizeSquared2D()/67.+FMath::Square(Error.Z/Z);
         if (Miss<Best) {Best=Miss; Pick=Actor;}
     }
+    // The wheel's narrow rim is smaller than the eye height correction
+    // on landing. Use the same 1.6 cm tolerance for the reticle and the
+    // press, never beyond the first obstruction or over a direct hit.
+    if(!Pick && InHotel && HotelDevice(Wall.GetActor())==DAHotel::Device::None) {
+        const auto* Wheel=Inn(TEXT("InnHandle"));
+        if(Wheel && FVector::DistSquared(Wheel->GetActorLocation(),Start)<FMath::Square(278.)) {
+            const double Reach=Wall.bBlockingHit?Wall.Distance:246.;
+            FHitResult Rim;
+            if(GetWorld()->SweepSingleByChannel(Rim,Start,Start+Direction*Reach,FQuat::Identity,
+                ECC_Visibility,FCollisionShape::MakeSphere(1.6f),FCollisionQueryParams(NAME_None,true,GetPawn())) &&
+                Rim.GetActor()==Wheel && FVector::DistSquared(Start,Rim.ImpactPoint)<=Reach*Reach)
+                return Rim.GetActor();
+        }
+    }
     return Pick;
 }
 

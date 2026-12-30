@@ -886,7 +886,18 @@ void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if(InCrew()) {
         auto* Lead=FloorDesk();
-        if(HasAuthority() && Lead && Agent && !Agent->Fallen && !Agent->bIsCrouched && Lead->Hunter) {
+        if(!HasAuthority() || !Lead || !Agent || Agent->Fallen)return;
+        if(Lead->InStage) {
+            if(Lead->Hunter && Lead->Stage.Heard(Running,false,Landing))
+                Lead->Hunter->Hear(Agent->GetActorLocation()-FVector(0,0,89),Landing?2330.f:2100.f);
+            return;
+        }
+        if(Lead->InHotel) {
+            if(Lead->Hotel.Down() && (Running || Landing) && Agent->GetActorLocation().X>6360)
+                FootAlarm=FMath::Max(FootAlarm,Landing?2.3:1.2);
+            return;
+        }
+        if(!Agent->bIsCrouched && Lead->Hunter) {
             const auto Here=Agent->GetActorLocation();
             if(Lead->InStreet && Lead->StreetSplash(Here,Running || Landing))return;
             if(!Lead->InAmber(Here))Lead->Hunter->Hear(Here-FVector(0,0,90),

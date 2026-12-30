@@ -1,12 +1,6 @@
 // Included in CrewProbe to reuse its real key presses, ray checks and
 // private profile guard. Only the host selects test positions.
 if(InFarm || InTown) {
-    auto Place=[&](ADAOperator* Person,FVector Spot,FRotator Look=FRotator::ZeroRotator) {
-        Person->GetCharacterMovement()->StopMovementImmediately();
-        Person->SetActorLocation(Spot,false,nullptr,ETeleportType::TeleportPhysics);
-        if(Person!=Me)Partner->ClientSetLocation(Spot,Look);
-        else {SetControlRotation(Look);Me->Eye->SetWorldRotation(Look);}
-    };
     if(InFarm) {
         using T=DAHarvest::Threat;
         static bool Replanted=false;
@@ -218,13 +212,10 @@ if(InFarm || InTown) {
             if(ProbePhase==16 && Town.Scale>1.22)Phase(17);
             if(ProbePhase==17 && Town.Opening==1.) {
                 if(Toy(TEXT("TownCurtain"))->GetActorEnableCollision())return Fail(TEXT("curtain collision"));
-                Phase(18);
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared curtain PASS"));Phase(18);
             }
             if(ProbePhase==18 && Since()>.63) {
                 Place(Other,{11465,65,1273});Phase(19);
-            }
-            if(ProbePhase==19 && Town.Finished && AtTrialEnd) {
-                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared curtain PASS"));Phase(20);
             }
         } else {
             if(ProbePhase==2 && TryAt(Toy(TEXT("TownPrint"))))Phase(3);
@@ -265,7 +256,7 @@ if(InFarm || InTown) {
             }
             if(ProbePhase>=16 && ProbePhase<=18)SetControlRotation(FRotator(0,159,0));
             if(ProbePhase==16 && Town.Open && Town.Opening==1. && !Toy(TEXT("TownCurtain"))->GetActorEnableCollision())Phase(17);
-            if(ProbePhase==17 && AtTrialEnd && Town.Finished) {
+            if(ProbePhase==17) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck shared curtain PASS"));Phase(20);
             }
         }

@@ -182,6 +182,10 @@ void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
             FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,Agent));
         EyeAt+=Delta*(Hit?Wall.Time:1.f);
     }
+    if(Host->InStage && Host->StageRay(EyeAt,Direction)) {
+        Host->UseStage(Host->Prop(TEXT("ShowLight")),this);
+        return;
+    }
     // An armed shutter points at the distant castle, outside hand reach.
     // The server still checks the operator is standing at the tripod.
     if(Host->InTown && Aiming && Host->TripodShot(this,EyeAt,Direction))return;
@@ -219,6 +223,8 @@ void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
         if(Motorway->IsExit(Target))Use(Target);
         return;
     }
+    if(InStage){UseStage(Target,Caller);return;}
+    if(InHotel){UseHotel(Target,Caller);return;}
     if(InFarm){UseFarm(Target);return;}
     if(InTown){UseTown(Target,Caller);return;}
     if(InStreet) {

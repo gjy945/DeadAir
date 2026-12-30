@@ -22,9 +22,13 @@ def main():
     hills.add_argument("--field",action="store_true",help="start at the wheat field and continue to town")
     hills.add_argument("--town",action="store_true",help="start at the clockwork town")
     hills.add_argument("--soil",action="store_true",help="verify a burrow strike, spectating and a team wipe")
+    hills.add_argument("--stage",action="store_true",help="enter the theatre and continue through the hotel")
+    hills.add_argument("--hotel",action="store_true",help="enter the hotel and take both lifts")
+    hills.add_argument("--boiler",action="store_true",help="share one car and finish after the host is scalded")
     opt=args.parse_args()
+    if opt.boiler:opt.hotel=True
     if opt.soil:opt.field=True
-    if (opt.field or opt.town) and (opt.road or opt.rejoin or opt.four or opt.convoy):
+    if (opt.field or opt.town or opt.stage or opt.hotel) and (opt.road or opt.rejoin or opt.four or opt.convoy):
         args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
     if opt.convoy:opt.road=True
@@ -35,7 +39,9 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    prefix="Crew-"+("Soil-" if opt.soil else "Field-" if opt.field else "Town-" if opt.town else "Four-" if opt.four else "Convoy-" if opt.convoy else "Rejoin-" if opt.rejoin else "Road-" if opt.road else "")+("Lag-" if opt.lag else "")
+    scenario=next((key.title()+"-" for key in ("boiler","hotel","stage","soil","field","town","four",
+        "convoy","rejoin","road") if getattr(opt,key)),"")
+    prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
         probe.bind(("127.0.0.1",0))
         port=probe.getsockname()[1]
@@ -50,6 +56,9 @@ def main():
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
+            if opt.stage:flags.append("-DACrewStage")
+            if opt.hotel:flags.append("-DACrewHotel")
+            if opt.boiler:flags.append("-DACrewBoiler")
             if opt.field:flags.append("-DACrewField")
             if opt.soil:flags.append("-DACrewSoil")
             if opt.town:flags.append("-DACrewTown")
@@ -124,14 +133,19 @@ def main():
             if opt.soil:
                 both("burrow loss","field restart")
                 return
-            if not opt.field and not opt.town:
+            if not (opt.field or opt.town or opt.stage or opt.hotel):
                 if not opt.road:hall_checks(wait_for)
                 if opt.rejoin:both("cabin rejoin")
                 both("passenger switches","service bay","shared road","street arrival",
                      "shared hinges","street tuning","shared tape","shared suburb")
-            if not opt.town:
+            if not (opt.town or opt.stage or opt.hotel):
                 both("field escape","shared vane","shared granary","shared projector")
-            both("shared cottage","tripod shutter","town sight","bell diversion","shared curtain")
+            if not (opt.stage or opt.hotel):
+                both("shared cottage","tripod shutter","town sight","bell diversion","shared curtain")
+            if not opt.hotel:
+                both("playbill","spotlight","truck clearance","stage descent")
+            both("luggage","scout lure","lift reversal","shared cab" if opt.boiler else "split cabs",
+                 "nest search","steam loss" if opt.boiler else "valve handoff","hotel stairs")
         finally:
             for child,_ in running.values():
                 if child.poll() is None:child.terminate()

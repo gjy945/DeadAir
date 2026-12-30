@@ -76,6 +76,42 @@ struct FDATownFrame {
     UPROPERTY() uint8 Bearing=0;
 };
 
+// Only the host advances the audience, trolley, lifts and boiler timers.
+// Lift and hatch fractions carry sub-centimetre precision for riding pawns.
+USTRUCT()
+struct FDAStageFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() float Show=0;
+    UPROPERTY() float Sweep=0;
+    UPROPERTY() uint16 Travel=0;
+    UPROPERTY() uint16 Hatch=0;
+    UPROPERTY() uint8 State=0;
+    UPROPERTY() uint8 Freeze=0;
+    UPROPERTY() uint8 Alarm=0;
+};
+
+USTRUCT()
+struct FDAHotelFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Clock=0;
+    UPROPERTY() float Drive=0;
+    UPROPERTY() uint16 State=0;
+    UPROPERTY() uint16 Cabins=0;
+    UPROPERTY() uint16 Depth=0;
+    UPROPERTY() uint8 Doors=0;
+    UPROPERTY() uint8 Rear=0;
+    UPROPERTY() uint8 Signal=0;
+    UPROPERTY() uint8 Slide=0;
+    UPROPERTY() uint8 Latch=0;
+    UPROPERTY() uint8 Lure=0;
+    UPROPERTY() uint8 Pressure=0;
+    UPROPERTY() uint8 Shutter=0;
+    UPROPERTY() uint8 Scare=0;
+    UPROPERTY() uint8 Alarm=0;
+    UPROPERTY() uint8 Flight=0;
+};
+
 // These fields cross the network only on the owning controller. The server
 // resolves all interactions against its own scene and sends the resulting state.
 USTRUCT()
@@ -84,6 +120,8 @@ struct FDAWatchFrame {
     UPROPERTY() FDARoadFrame Road;
     UPROPERTY() FDAFieldFrame Field;
     UPROPERTY() FDATownFrame Town;
+    UPROPERTY() FDAStageFrame Stage;
+    UPROPERTY() FDAHotelFrame Hotel;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;
     UPROPERTY() uint16 Travel=0;

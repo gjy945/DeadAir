@@ -109,7 +109,7 @@ if not all(map(complete,maps)) or not gear_ready():
         *([] if args.render_import else ["-NullRHI"]))
 if not all(map(complete,maps)) or not gear_ready():
     sys.exit("Map import incomplete. See Saved/Logs/DeadAir.log; do not cook a partial import.")
-# Upgrade saved outdoor materials and skeletal slots without recreating maps.
+# Upgrade saved scene materials and skeletal slots without recreating maps.
 def check_materials():
     script=project/"Tools/imported_materials.py"
     run(editor,uproject,"-ExecutePythonScript="+str(script),"-notraceserver","-nowrite","-unattended",

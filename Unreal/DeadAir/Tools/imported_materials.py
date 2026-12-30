@@ -1,4 +1,4 @@
-"""Upgrade existing outdoor materials and skeletal slots without re-importing maps."""
+"""Upgrade existing scene materials and skeletal slots without re-importing maps."""
 from pathlib import Path
 import json
 import sys
@@ -15,7 +15,21 @@ def mesh_path(name):
 LANDSCAPE=("M_Wheat","M_Headland","M_Orchard","M_PaperSky")
 ATLAS="Imported/Sets/Corn/Corn/Textures/wheat_color_1024"
 
+PLAYHOUSE={
+    "Velvet":("Stage","curtains_closed_0","M_StageVelvet"),
+    "Chair":("Stage","chair_0","M_Auditorium"),
+    "Runner":("Stage","hotel-corridor-floor","M_Aisle"),
+    "Inlay":("Hotel","floor_tile","M_Marquetry"),
+    "Crimson":("Hotel","long_rug_0","M_Crimson"),
+    "Porter":("Hotel","reception_desk","M_Porter"),
+}
+
 def assets():
+    for key,(group,instance,material) in PLAYHOUSE.items():
+        root=f"Imported/{group}/{key}/{key}"
+        yield root+"/StaticMeshes/"+key
+        yield root+"/Materials/"+instance
+        yield "Imported/Surfaces/"+material
     for name in EXPECTED:
         yield mesh_path(name)
     for name in LANDSCAPE:
@@ -30,7 +44,7 @@ def signature(project):
     for name in assets():
         stat=(project/"Content"/(name+".uasset")).stat()
         records[name]=(stat.st_size,stat.st_mtime_ns)
-    return json.dumps([2,EXPECTED,records],sort_keys=True)
+    return json.dumps([4,EXPECTED,records],sort_keys=True)
 
 def ready(project):
     try:
@@ -88,6 +102,8 @@ def check_or_repair():
             if not s.E.get_material_property_input_node(material,pin):
                 raise RuntimeError(f"Disconnected {name} output {pin}")
         u.log(f"OutdoorMaterials {name} PASS")
+    import playhouse_finish
+    playhouse_finish.apply(PLAYHOUSE,fix,load)
     if fix:marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

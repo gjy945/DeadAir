@@ -311,6 +311,8 @@ private:
     void RelayRoad(uint8 Action);
     using FReaders=TArray<ADADesk*,TInlineAllocator<4>>;
     FReaders LivingReaders()const;
+    void OrderDoors();
+    void SwingDoors(float Dt,const FReaders& Players,FVector Predator);
     void SaveDoors(TArray<uint16>& Parts,int Base)const;
     void ReceiveDoors(const TArray<uint16>& Parts,int Base);
     void SceneCue(uint8 Device,uint8 Event,const FVector& Where);
@@ -706,12 +708,17 @@ private:
     bool InTide=false;
     void StartHotel();
     void TickHotel(float Dt);
-    void UseHotel(AActor* Target);
+    void UseHotel(AActor* Target,ADADesk* Caller=nullptr);
+    void SaveHotel(FDAWatchFrame& Frame)const;
+    void ReceiveHotel(float Dt);
+    void HotelSound(DAHotel::Result Event,FVector At);
+    void HotelAmbience(const DAHotel::State& Before,DAHotel::Flight Prior);
+    int Boarding(const FReaders& Readers)const;
     void PoseHotel();
     void FlyHotel(double Dt);
     void ResetHotel();
     void FailHotel(bool Steam);
-    bool InsideCar(int Car) const;
+    bool InsideCar(int Car,const APawn* Rider=nullptr) const;
     AActor* Inn(FName Name) const {return HotelPieces.FindRef(Name).Get();}
     TMap<FName,TWeakObjectPtr<AActor>> HotelPieces;
     UPROPERTY() TArray<TObjectPtr<ULocalFogVolumeComponent>> Plumes;
@@ -719,11 +726,14 @@ private:
     DAHotel::Nest Brood;
     FTownPatrol Matron;
     bool InHotel=false;
-    double NextFlutter=0.,NextSteam=0.,NextChirp=0.,Heat=0.,LostPath=0.;
+    double NextFlutter=0.,NextSteam=0.,NextChirp=0.,Heat=0.,LostPath=0.,FootAlarm=0.;
     void StartStage();
     void TickStage(float Dt);
     void PoseStage();
-    void UseStage(AActor* Target);
+    void UseStage(AActor* Target,ADADesk* Caller=nullptr);
+    bool StageRay(FVector Eye,FVector Aim)const;
+    void SaveStage(FDAWatchFrame& Frame)const;
+    void ReceiveStage();
     void StageCue(DAStage::Event Event,FVector At);
     bool StageCovered() const;
     void SeatPlayers();

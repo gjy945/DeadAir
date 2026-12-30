@@ -73,6 +73,14 @@ void ADADesk::ServerPresent_Implementation() {
     Hunter=Lead->Hunter;
     InBay=Lead->InBay;InPark=Lead->InPark;InPower=Lead->InPower;InStreet=Lead->InStreet;OnRoad=Lead->OnRoad;
     InFarm=Lead->InFarm;InTown=Lead->InTown;
+    InStage=Lead->InStage;InHotel=Lead->InHotel;
+    // Anyone connecting after dispatch starts at the safe lower landing.
+    // Never transport a player already walking around the upper floor.
+    if(InHotel && Lead->Hotel.Phase>=DAHotel::Lift::Moving && GetPawn()->GetActorLocation().Z> -220.) {
+        const FVector Landing(6040,0,-527);
+        GetPawn()->SetActorLocation(Landing,false,nullptr,ETeleportType::TeleportPhysics);
+        ClientSetLocation(Landing,FRotator::ZeroRotator);
+    }
     if(Lead->Motorway) {
         uint8 Occupied=1;
         CrewList(GetWorld(),[&](ADADesk* Peer){
@@ -137,6 +145,8 @@ void ADADesk::Publish(ADADesk* Reader) {
         Frame.Facing=FRotator::CompressAxisToByte(Hunter->GetActorRotation().Yaw);
     }
     if(Motorway){Motorway->SaveRide(Frame.Road,Reader->RoadSeat);return;}
+    if(InStage){SaveStage(Frame);return;}
+    if(InHotel){SaveHotel(Frame);return;}
     if(InFarm){SaveFarm(Frame);return;}
     if(InTown){SaveTown(Frame,Reader);return;}
     if(InStreet){SaveStreet(Frame);return;}
@@ -178,8 +188,8 @@ void ADADesk::UpdateGuest(float Dt) {
         }
         return;
     }
-    if(!Hunter && !InPark && !OnRoad && !InFarm && !InTown)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if(Hunter)Hunter->Mirror(GetPawn(),InBay,InPower || InStreet,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),Shared.Flags&2,Dt);
+    if(!Hunter && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if(Hunter)Hunter->Mirror(GetPawn(),InBay,InPower || InStreet,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),Shared.Flags&2,Dt,InStage);
     if(Claimed!=Shared.Removed) {
         Claimed=Shared.Removed;
         for(int I=0;I<FixedKit.Num();++I)if(Claimed&(1<<I))
@@ -193,6 +203,8 @@ void ADADesk::UpdateGuest(float Dt) {
     const float Opened=Shared.Door/255.f;
     if(Progress<Opened-.12f || !HasFrame)Progress=FMath::Min(Opened,.999f);
     if(Motorway)Motorway->Follow(Shared.Road,Dt);
+    else if(InStage)ReceiveStage();
+    else if(InHotel)ReceiveHotel(Dt);
     else if(InFarm)ReceiveFarm(Dt);
     else if(InTown)ReceiveTown(Dt);
     else if(InStreet)ReceiveStreet(Dt);
@@ -238,7 +250,9 @@ void ADADesk::UpdateHost(float Dt) {
             if(Caught()) {
                 if(GetWorld()->GetTimeSeconds()>=RetryAt)Motorway->Restore();
             } else Motorway->TickDrive(Dt);
-        } else if(InFarm)TickFarm(Dt);
+        } else if(InStage)TickStage(Dt);
+        else if(InHotel)TickHotel(Dt);
+        else if(InFarm)TickFarm(Dt);
         else if(InTown)TickTown(Dt);
         else if(InStreet)TickStreet(Dt);
         else if(InPark)TickPark(Dt);
@@ -251,7 +265,7 @@ void ADADesk::UpdateHost(float Dt) {
             Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
                 GetPawn()->GetVelocity().SizeSquared2D()>100.;
         }
-        if(InFarm || InTown)GroupWipe(!LivingReaders().IsEmpty());
+        if(InFarm || InTown || InStage || InHotel)GroupWipe(!LivingReaders().IsEmpty());
         else if(Introduced)HuntCrew(Dt);
     }
     CrewList(GetWorld(),[&](ADADesk* Reader) {
@@ -280,7 +294,7 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("幕布升起来了。联机试玩到此结束。");
+        Feedback=TEXT("消防梯的门开了。联机试玩到此结束。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -372,7 +386,7 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L074"))) {
+    if(Level.EndsWith(TEXT("L054"))) {
         AtTrialEnd=true;return;
     }
     if(!Retry) {

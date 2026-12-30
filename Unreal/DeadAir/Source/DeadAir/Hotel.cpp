@@ -2,6 +2,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/LightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/LocalFogVolumeComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EngineUtils.h"
@@ -65,6 +66,30 @@ void ADADesk::StartHotel() {
     for (TActorIterator<AActor> It(GetWorld());It;++It) {
         if (It->Tags.IsEmpty()) continue;
         const FName Id=It->Tags[0];
+        if(Id==TEXT("WallLight") || Id==TEXT("InnChandelier")) {
+            // The glass bays are cold, broad sources. A smaller warm
+            // filament hangs over the marble; keep its reflected streak.
+            const FVector At=It->GetActorLocation();
+            if(auto* Lamp=It->FindComponentByClass<UPointLightComponent>();Lamp &&
+                (At.X<1400. || At.X>3800.) && At.Z>0.) {
+                if(FMath::Abs(FMath::Abs(At.Y)-699.)<1. && FMath::Abs(At.Z-315.)<1.) {
+                    const bool Window=At.X<200. || FMath::Abs(At.X-4400.)<1.;
+                    Lamp->SetSourceRadius(42.f);
+                    Lamp->SetSoftSourceRadius(64.f);
+                    Lamp->SetTemperature(7070.f);
+                    Lamp->SetIntensity(Window?1640.f:At.X<1400.?934.f:551.f);
+                    Lamp->SetAttenuationRadius(Window?1060.f:779.f);
+                    Lamp->SetVolumetricScatteringIntensity(.51f);
+                } else if(FMath::Abs(At.Y)<1. && FMath::Abs(At.Z-355.)<1.) {
+                    Lamp->SetSourceRadius(21.f);
+                    Lamp->SetSoftSourceRadius(36.f);
+                    Lamp->SetTemperature(2920.f);
+                } else if(FMath::Abs(At.Y)<1. && FMath::Abs(At.Z-484.)<1.) {
+                    Lamp->SetIntensity(908.f);
+                    Lamp->SetSpecularScale(0.f);
+                }
+            }
+        }
         if (!Id.ToString().StartsWith(TEXT("Inn"))) continue;
         HotelPieces.Add(Id,*It);
         if (Id.ToString().StartsWith(TEXT("InnLeaf"))) StreetDoors.Add(FStreetDoor{*It,It->GetActorRotation()});
@@ -85,8 +110,9 @@ void ADADesk::StartHotel() {
     }
     Matron.Feet=Matron.Last=Perch;
     Matron.Angle=180;
-    Matron.Ready=Matron.Graph.Build(GetWorld(),GetPawn(),Perch,66.,110.);
-    if (!Matron.Ready) UE_LOG(LogTemp,Error,TEXT("Inn nest has no flight path"));
+    OrderDoors();
+    Matron.Ready=HasAuthority() && Matron.Graph.Build(GetWorld(),GetPawn(),Perch,66.,110.);
+    if (HasAuthority() && !Matron.Ready) UE_LOG(LogTemp,Error,TEXT("Inn nest has no flight path"));
     Say(TEXT("Level 5    恐怖旅馆    /    前台还压着一张寄存单。"),5.f);
 #if WITH_EDITOR
     FString Frame;
@@ -129,56 +155,98 @@ void ADADesk::StartHotel() {
     PoseHotel();
 }
 
-bool ADADesk::InsideCar(int Car) const {
-    if (Car<0 || !GetPawn()) return false;
-    const FVector Here=GetPawn()->GetActorLocation();
-    return Here.X>5604. && Here.X<5718. && FMath::Abs(Here.Y-CabY(Car))<80. && Here.Z<182.;
+bool ADADesk::InsideCar(int Car,const APawn* Rider) const {
+    if(!Rider)Rider=GetPawn();
+    if (Car<0 || !Rider) return false;
+    const FVector Here=Rider->GetActorLocation();
+    return Here.X>5604. && Here.X<5718. && FMath::Abs(Here.Y-CabY(Car))<80. && Here.Z<182. && Here.Z>0.;
 }
 
-void ADADesk::UseHotel(AActor* Target) {
+// A rider in either cabin closes the same interlock. Leaving a threshold
+// before the gates have shut cancels the trip for both cars.
+int ADADesk::Boarding(const FReaders& Readers)const {
+    int Cars=0;
+    for(const auto* Rider:Readers) {
+        if(InsideCar(0,Rider->GetPawn()))Cars|=1;
+        else if(InsideCar(1,Rider->GetPawn()))Cars|=2;
+        else return 0;
+    }
+    return Cars;
+}
+
+void ADADesk::HotelSound(HR Event,FVector At) {
+    switch(Event) {
+    case HR::Slip:BaySound(TEXT("Pages"),At);break;
+    case HR::WrongRoom:BaySound(TEXT("Bell"),{732,-382,140});break;
+    case HR::Delivered:BaySound(TEXT("OpenLatch"),At);break;
+    case HR::Lie:BaySound(TEXT("Static"),At);break;
+    case HR::Moth:BaySound(TEXT("Wings"),At);break;
+    case HR::Light:case HR::Blackout:case HR::Lure:BaySound(TEXT("Snap"),At);break;
+    case HR::Key:BaySound(TEXT("Discard"),At);break;
+    case HR::Ride:case HR::FalseStop:BaySound(TEXT("Lift"),At);break;
+    case HR::Divert:BaySound(TEXT("Crank"),At);break;
+    case HR::Steam:BaySound(TEXT("SwitchArc"),At);break;
+    case HR::Draught:BaySound(TEXT("Chain"),At);break;
+    default:return;
+    }
+    SceneCue(0,uint8(Event),At);
+}
+
+void ADADesk::UseHotel(AActor* Target,ADADesk* Caller) {
     if (!Target) return;
-    if (IsStreetDoor(Target)) {UseStreet(Target);return;}
+    if(!Caller)Caller=this;
+    if (IsStreetDoor(Target)) {UseStreet(Target,Caller->GetPawn());return;}
     const FVector Where=Target->GetActorLocation();
     const HD Device=HotelDevice(Target);
-    const HR Result=Hotel.Use(Device,InsideCar(Device==HD::PanelL?0:1));
+    const bool IsPanel=Device==HD::PanelL || Device==HD::PanelR;
+    const bool Inside=IsPanel && InsideCar(Device==HD::PanelL?0:1,Caller->GetPawn());
+    const int Aboard=IsPanel && InCrew()?Boarding(LivingReaders()):0;
+    if(InCrew() && Inside && Hotel.Key && Hotel.Phase==DAHotel::Lift::Waiting && !Aboard) {
+        Announce(TEXT("电梯在等人。都进到轿厢里，可以分开坐。"));
+        return;
+    }
+    const HR Result=Hotel.Use(Device,Inside,Aboard);
+    auto Tell=[&](const TCHAR* LineText,float Duration=4.f){
+        if(!InCrew()){Say(LineText,Duration);return;}
+        switch(Result) {
+        case HR::NeedSlip:case HR::NeedCase:case HR::UseKey:case HR::StandClear:case HR::Moth:
+            Caller->ClientInfo(LineText,Duration);break;
+        default:Announce(LineText,Duration);break;
+        }
+    };
+    HotelSound(Result,Where);
     switch (Result) {
     case HR::Slip: {
         static const TCHAR* Notes[]={TEXT("寄存单背面写着「钢琴调律师的箱子还在床上。」"),
             TEXT("寄存单背面写着「留着那台摄影机。箱子在床上。」"),
             TEXT("寄存单背面写着「收音机修好了。把床上的箱子带来。」")};
-        BaySound(TEXT("Pages"),Where);Say(Notes[Hotel.Guest],6.f);break;
+        Tell(Notes[Hotel.Guest],6.f);break;
     }
-    case HR::NeedSlip:Say(TEXT("箱子上没名字。先去前台看看寄存单。"));break;
+    case HR::NeedSlip:Tell(TEXT("箱子上没名字。先去前台看看寄存单。"));break;
     case HR::WrongRoom:
-        BaySound(TEXT("Bell"),{732,-382,140});Say(TEXT("锁没开。前台的电话响了。"));break;
+        Tell(TEXT("锁没开。前台的电话响了。"));break;
     case HR::Delivered:
-        BaySound(TEXT("OpenLatch"),Where);Say(TEXT("箱子里只有一张牌。纸条上写着「去舞厅，别碰趴在钥匙上的蛾子。」"),6.5f);break;
+        Tell(TEXT("箱子里只有一张牌。纸条上写着「去舞厅，别碰趴在钥匙上的蛾子。」"),6.5f);break;
     case HR::Lie:
-        BaySound(TEXT("Static"),Where);
-        Say(Hotel.Express?TEXT("听筒里有人说「左边那部先到，您先上。」"):TEXT("听筒里有人说「右边那部先到，您先上。」"),4.3f);break;
-    case HR::NeedCase:Say(TEXT("牌桌缺一张牌。前台有张没领走的寄存单。"));break;
+        Tell(Hotel.Express?TEXT("听筒里有人说「左边那部先到，您先上。」"):TEXT("听筒里有人说「右边那部先到，您先上。」"),4.3f);break;
+    case HR::NeedCase:Tell(TEXT("牌桌缺一张牌。前台有张没领走的寄存单。"));break;
     case HR::Moth:
-        BaySound(TEXT("Wings"),Where);
-        Say(Hotel.Overhead?TEXT("飞蛾不肯挪窝。钢琴旁边有吊灯开关。"):TEXT("它追光。让对面的台灯亮起来。"));break;
+        Tell(Hotel.Overhead?TEXT("飞蛾不肯挪窝。钢琴旁边有吊灯开关。"):TEXT("它追光。让对面的台灯亮起来。"));break;
     case HR::Light:case HR::Blackout:
-        BaySound(TEXT("Snap"),Where);
-        if (Device==HD::Piano && !Hotel.Overhead) Say(TEXT("吊灯灭了。蛾子在找光。"));
-        else if (Device==HD::SideLamp && Hotel.Side && Hotel.Overhead) Say(TEXT("台灯亮了，吊灯还是更亮。"));
+        if (Device==HD::Piano && !Hotel.Overhead) Tell(TEXT("吊灯灭了。蛾子在找光。"));
+        else if (Device==HD::SideLamp && Hotel.Side && Hotel.Overhead) Tell(TEXT("台灯亮了，吊灯还是更亮。"));
         break;
     case HR::Key:
-        BaySound(TEXT("Discard"),Where);
-        Say(TEXT("拿到电梯钥匙。牌底刻着「第一部不去锅炉房」。"),5.f);break;
-    case HR::UseKey:Say(TEXT("钥匙孔里卡着一小片蛾翅。"));break;
-    case HR::StandClear:Say(TEXT("站到轿厢中间再按。"));break;
+        Tell(TEXT("拿到电梯钥匙。牌底刻着「第一部不去锅炉房」。"),5.f);break;
+    case HR::UseKey:Tell(TEXT("钥匙孔里卡着一小片蛾翅。"));break;
+    case HR::StandClear:Tell(TEXT("站到轿厢中间再按。"));break;
     case HR::Ride:case HR::FalseStop:
-        BaySound(TEXT("Lift"),Where);
-        Say(Result==HR::FalseStop?TEXT("楼层灯跳了一格就停了。"):TEXT("轿厢里有股煤烟味。"));break;
+        Tell(Aboard==3?TEXT("两部电梯一起动了。到底下碰头。"):Result==HR::FalseStop?TEXT("楼层灯跳了一格就停了。"):TEXT("轿厢里有股煤烟味。"));break;
     case HR::Divert:
-        BaySound(TEXT("Crank"),Where);
-        Say(Hotel.Diverted?TEXT("蒸汽转到右管。等嘶声停下，去排风机旁边。"):TEXT("左管又在冒汽。压力往上走了。"));break;
-    case HR::Lure:BaySound(TEXT("Snap"),Where);Say(TEXT("工作灯亮了。翅膀声在往这边靠。"));break;
-    case HR::Steam:BaySound(TEXT("SwitchArc"),Where);Say(Hotel.Diverted?TEXT("压力还没降下来。"):TEXT("排风机跳闸了。先拧锅炉前的红轮。"));break;
-    case HR::Draught:BaySound(TEXT("Chain"),Where);Say(TEXT("风机转了，防火卷帘在往上收。"));break;
+        Tell(Hotel.Diverted?TEXT("蒸汽转到右管。等嘶声停下，去排风机旁边。"):TEXT("左管又在冒汽。压力往上走了。"));break;
+    case HR::Lure:Tell(TEXT("工作灯亮了。翅膀声在往这边靠。"));break;
+    case HR::Steam:Tell(Hotel.Diverted?TEXT("压力还没降下来。"):TEXT("排风机跳闸了。先拧锅炉前的红轮。"));break;
+    case HR::Draught:Tell(TEXT("风机转了，防火卷帘在往上收。"));break;
     case HR::End:TravelTo(TEXT("/Game/Generated/L054"));break;
     default:break;
     }
@@ -222,8 +290,8 @@ void ADADesk::PoseHotel() {
     static const FName Indicator[]={TEXT("InnSignal0"),TEXT("InnSignal1")};
     for (int I=0;I<2;++I) {
         const double Y=CabY(I),Open=Hotel.Door(I);
-        const bool Chosen=Hotel.Car==I;
-        const double Z=Chosen?Hotel.Z():0;
+        const bool Chosen=Hotel.Carries(I);
+        const double Z=Hotel.Z(I);
         Move(Face[I][0],Y-50*Open,0);
         Move(Face[I][1],Y+50*Open,0);
         Move(Platform[I],Y,Z-9);
@@ -271,40 +339,57 @@ void ADADesk::PoseHotel() {
 }
 
 void ADADesk::FlyHotel(double Dt) {
-    auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent || !Matron.Ready || !Hotel.Down() || Caught()) return;
-    const FVector Player=Agent->GetActorLocation(),Head=Agent->Eye->GetComponentLocation();
+    if (!Matron.Ready || !Hotel.Down() || (!InCrew() && Caught())) return;
+    const auto Players=LivingReaders();
+    if(Players.IsEmpty())return;
     const FVector Position=Matron.Feet+FVector(0,0,151);
-    const FVector ToPlayer=Head-Position;
-    const double Gap=ToPlayer.Size();
-    const bool Within=Player.X>6360. && Player.X<8900. && Player.Z<-393.;
-    const bool Clear=Within && !GetWorld()->LineTraceTestByChannel(Position,Head,ECC_Visibility,
-        FCollisionQueryParams(NAME_None,false,Agent));
-    const bool Front=(FRotator(0,Matron.Angle,0).Vector()|ToPlayer.GetSafeNormal2D())>.24;
-    const bool Seen=Brood.Notice(Clear,Front,Agent->GetVelocity().Size2D()>340,Agent->Lit(),Agent->bIsCrouched,
-                                 Hotel.Alarm>0,Gap*.01);
+    ADAOperator* Seen=nullptr;
+    double Best=DBL_MAX,Gap=DBL_MAX,NearestSignal=DBL_MAX;
+    FVector Food=Bait;
+    for(auto* Reader:Players) {
+        auto* Rider=CastChecked<ADAOperator>(Reader->GetPawn());
+        const auto Flare=Reader->LightBait();
+        const auto Dist=FVector::DistSquared(Flare,Position);
+        if(Flare.Z<-389 && Flare.X>6430 && Flare.X<8760 && FMath::Abs(Flare.Y)<1090 &&
+            Dist<NearestSignal && !GetWorld()->LineTraceTestByChannel(Position,Flare,ECC_Visibility,
+                FCollisionQueryParams(NAME_None,false,Rider))) {
+            NearestSignal=Dist;Food={Flare.X,Flare.Y,Deck};
+        }
+        const auto Here=Rider->GetActorLocation();
+        if(Here.X<=6360 || Here.X>=8900 || Here.Z>=-393)continue;
+        const auto Head=Reader==this?Rider->Eye->GetComponentLocation():Here+FVector(0,0,Rider->bIsCrouched?47:70);
+        const auto Ray=Head-Position;
+        const double Range=Ray.Size();
+        const bool Front=(FRotator(0,Matron.Angle,0).Vector()|Ray.GetSafeNormal2D())>.24;
+        if(!Brood.Notice(true,Front,Rider->GetVelocity().Size2D()>340,InCrew()?bool(Rider->Wear&8):Rider->Lit(),
+            Rider->bIsCrouched,Hotel.Alarm>0 || Reader->FootAlarm>0,Range*.01))continue;
+        if(GetWorld()->LineTraceTestByChannel(Position,Head,ECC_Visibility,FCollisionQueryParams(NAME_None,false,Rider)))continue;
+        // Contact and a nearby face always outweigh the lure. Hysteresis
+        // only breaks ties between more distant visible passengers.
+        const double Rating=Range-(Range>350 && Matron.Tracked==Rider?110.:0.);
+        if(Rating<Best){Seen=Rider;Best=Rating;Gap=Range;}
+    }
     const HF Before=Brood.Mode;
-    if (Seen) Matron.Last=FVector(FMath::Clamp(Player.X,6480.,8710.),FMath::Clamp(Player.Y,-1084.,1084.),Deck);
+    if (Seen) {
+        const auto Here=Seen->GetActorLocation();
+        Matron.Last={FMath::Clamp(Here.X,6480.,8710.),FMath::Clamp(Here.Y,-1084.,1084.),Deck};
+        if(Matron.Tracked!=Seen)Matron.Repath=LostPath=0.;
+        Matron.Tracked=Seen;
+    }
     const bool Arrived=FVector::Dist2D(Matron.Last,Matron.Feet)<72. || LostPath>1.1;
-    const FVector Flare=LightBait();
-    const bool Drawn=Flare.Z<-389 && Flare.X>6430 && Flare.X<8760 && FMath::Abs(Flare.Y)<1090 &&
-        !GetWorld()->LineTraceTestByChannel(Position,Flare,ECC_Visibility,FCollisionQueryParams(NAME_None,false,Agent));
-    Brood.Tick(Dt,Seen,Hotel.Lure>0 || Drawn,Gap<224,Arrived,FVector::Dist2D(Matron.Feet,Perch)<41.);
+    Brood.Tick(Dt,Seen!=nullptr,Hotel.Lure>0 || NearestSignal<DBL_MAX,Gap<224,Arrived,FVector::Dist2D(Matron.Feet,Perch)<41.);
     if (Brood.Mode!=Before) {
         Matron.Repath=LostPath=0.;
         Matron.Points.Reset();Matron.Next=0;
-        if (Brood.Mode==HF::Hunt && Before!=HF::Search) {
-            BaySound(TEXT("Rasp"),Position,.94f);
-            NextChirp=Hotel.Clock+2.9;
-        }
     }
-    if (Clear && Gap<110 && Brood.Hunting()) {FailHotel(false);return;}
-    if (Hotel.Clock>NextChirp && Brood.Hunting()) {BaySound(TEXT("Rasp"),Position,.68f);NextChirp=Hotel.Clock+3.8;}
+    if (Seen && Gap<110 && Brood.Hunting()) {
+        if(InCrew())DieHere(Seen);else FailHotel(false);
+        return;
+    }
     if (Brood.Mode==HF::Search || Brood.Mode==HF::Watch) {
         Matron.Angle=Brood.Mode==HF::Search?Matron.Angle+Dt*64.:181.+34.*FMath::Sin(Hotel.Clock*.85);
         return;
     }
-    const FVector Food=Drawn?FVector(Flare.X,Flare.Y,Deck):Bait;
     const FVector Goal=Brood.Mode==HF::Feeding?Food:Brood.Mode==HF::Return?Perch:Matron.Last;
     Matron.Repath-=Dt;
     if (FVector::Dist2D(Goal,Matron.Feet)<24) return;
@@ -352,31 +437,29 @@ void ADADesk::ResetHotel() {
     Say(Hotel.Fan?TEXT("卷帘还开着。"):TEXT("台灯还通电。按亮它，快走。"),3.f);
 }
 
-void ADADesk::TickHotel(float Dt) {
-    auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent || Caught()) return;
-    const FVector Here=Agent->GetActorLocation(),Eye=Agent->Eye->GetComponentLocation();
-    for (auto& Door:StreetDoors) Door.Swing(Dt,Here,Matron.Feet);
-    const auto ToShade=Shade-Eye;
-    FCollisionQueryParams LampTrace(NAME_None,false,Agent);
-    LampTrace.AddIgnoredActor(Inn(TEXT("InnSide")));
-    const bool Lit=Agent->Lit() && ToShade.Size()<1090. && (ToShade.GetSafeNormal()|Agent->Eye->GetForwardVector())>.971 &&
-        !GetWorld()->LineTraceTestByChannel(Eye,Shade,ECC_Visibility,LampTrace);
-    const double SignalTime=Hotel.Signal;
-    const auto Prior=Hotel.Phase;
-    const bool Waiting=Hotel.CanSpin();
-    Hotel.Tick(Dt,InsideCar(Hotel.Car),Lit);
-    if (SignalTime<1.6 && Hotel.Signal>=1.6) BaySound(TEXT("Elevator"),CarLights[Hotel.Express]);
-    if (SignalTime==0. && Hotel.Signal>0.) BaySound(TEXT("Chain"),CarLights[1-Hotel.Express]);
-    if (Prior==DAHotel::Lift::Closing && Hotel.Phase==DAHotel::Lift::Waiting)
-        Say(TEXT("门又开了，轿厢没动。"));
-    if (Prior==DAHotel::Lift::Moving && Hotel.Down()) {
+void ADADesk::HotelAmbience(const DAHotel::State& Before,HF Prior) {
+    if(!GetPawn())return;
+    const auto Here=GetPawn()->GetActorLocation();
+    if (Before.Signal<1.6 && Hotel.Signal>=1.6) BaySound(TEXT("Elevator"),CarLights[Hotel.Express]);
+    if (Before.Signal==0. && Hotel.Signal>0.) BaySound(TEXT("Chain"),CarLights[1-Hotel.Express]);
+    if (Before.Phase==DAHotel::Lift::Closing && Hotel.Phase==DAHotel::Lift::Waiting)
+        Say(TEXT("有人退了出去，电梯门又开了。"));
+    if (Before.Phase==DAHotel::Lift::Moving && Hotel.Down()) {
         BaySound(TEXT("Catch"),Here);
-        Say(Hotel.Wrong()?TEXT("布草间。顺着运床单的斜槽往下。"):TEXT("锅炉房。灯下的飞蛾在守巢。"),4.f);
+        const int Riding=Here.Y>0.?1:0;
+        Say(Riding!=Hotel.Express?TEXT("布草间。顺着运床单的斜槽往下。"):TEXT("锅炉房。灯下的飞蛾在守巢。"),4.f);
     }
-    if (Hotel.CanSpin() && !Waiting) {
+    if (Hotel.CanSpin() && !Before.CanSpin()) {
         BaySound(TEXT("Catch"),{8793,-387,-497});
         Say(TEXT("压力降下来了。排风机能启动了。"));
+    }
+    if(Brood.Mode==HF::Hunt && Prior!=HF::Hunt && Prior!=HF::Search) {
+        BaySound(TEXT("Rasp"),Matron.Feet+FVector(0,0,151),.94f);
+        NextChirp=Hotel.Clock+2.9;
+    }
+    if(Hotel.Clock>NextChirp && Brood.Hunting()) {
+        BaySound(TEXT("Rasp"),Matron.Feet+FVector(0,0,151),.68f);
+        NextChirp=Hotel.Clock+3.8;
     }
     if (Hotel.Clock>NextFlutter) {
         const FVector Sound=Hotel.Down()?Matron.Feet+FVector(0,0,153):ScoutPlace(Hotel);
@@ -387,12 +470,47 @@ void ADADesk::TickHotel(float Dt) {
         BaySound(TEXT("BleedHiss"),{7480,Hotel.Diverted?820.:-820.,-432},.86f);
         NextSteam=Hotel.Clock+1.2;
     }
-    const bool Scald=Hotel.Down() && Here.Z<-352 && FMath::Abs(Here.X-7480)<153 &&
-        FMath::Abs(FMath::Abs(Here.Y)-820)<201 && Hotel.Hot(Here.Y);
-    const double OldHeat=Heat;
-    Heat=FMath::Clamp(Heat+Dt*(Scald?1.:-.81),0.,2.);
-    if(OldHeat<.16 && Heat>=.16) Say(TEXT("烫！快离开白汽！"),1.2f);
-    if(Heat>1.45) {FailHotel(true);return;}
+}
+
+void ADADesk::TickHotel(float Dt) {
+    if(!InCrew() && Caught())return;
+    const auto Players=LivingReaders();
+    if(Players.IsEmpty())return;
+    SwingDoors(Dt,Players,Matron.Feet);
+    bool Lit=false;
+    for(auto* Reader:Players) {
+        Reader->FootAlarm=FMath::Max(0.,Reader->FootAlarm-Dt);
+        auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
+        if(Lit || Hotel.Key || !(InCrew()?bool(Agent->Wear&8):Agent->Lit()))continue;
+        const auto Eye=Reader==this?Agent->Eye->GetComponentLocation():Agent->GetActorLocation()+FVector(0,0,Agent->bIsCrouched?47:70);
+        const auto Aim=Reader==this?Agent->Eye->GetForwardVector():Reader->GetControlRotation().Vector();
+        const auto ToShade=Shade-Eye;
+        FCollisionQueryParams LampTrace(NAME_None,false,Agent);
+        LampTrace.AddIgnoredActor(Inn(TEXT("InnSide")));
+        Lit=ToShade.Size()<1090. && (ToShade.GetSafeNormal()|Aim)>.971 &&
+            !GetWorld()->LineTraceTestByChannel(Eye,Shade,ECC_Visibility,LampTrace);
+    }
+    const auto Before=Hotel;
+    const auto Prior=Brood.Mode;
+    const bool Ready=Hotel.Phase!=DAHotel::Lift::Closing || Boarding(Players)==Hotel.Cabins;
+    Hotel.Tick(Dt,Ready,Lit);
+    for(auto* Reader:Players) {
+        auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
+        const auto Here=Agent->GetActorLocation();
+        const bool Scald=Hotel.Down() && Here.Z<-352 && FMath::Abs(Here.X-7480)<153 &&
+            FMath::Abs(FMath::Abs(Here.Y)-820)<201 && Hotel.Hot(Here.Y);
+        const double OldHeat=Reader->Heat;
+        Reader->Heat=FMath::Clamp(OldHeat+Dt*(Scald?1.:-.81),0.,2.);
+        if(OldHeat<.16 && Reader->Heat>=.16) {
+            if(Reader==this)Say(TEXT("烫！快离开白汽！"),1.2f);
+            else Reader->ClientInfo(TEXT("烫！快离开白汽！"),1.2f);
+        }
+        if(Reader->Heat>1.45) {
+            if(InCrew())DieHere(Agent);
+            else {FailHotel(true);return;}
+        }
+    }
     FlyHotel(Dt);
+    HotelAmbience(Before,Prior);
     PoseHotel();
 }

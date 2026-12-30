@@ -22,6 +22,8 @@ void ADADesk::ClientScene_Implementation(uint8 Device,uint8 Event,FVector_NetQua
     if(HasAuthority())return;
     if(InFarm)FarmEvent(DAHarvest::Event(Event),DAHarvest::Device(Device),Where);
     if(InTown)TownEvent(DATown::Event(Event),Where);
+    if(InStage)StageCue(DAStage::Event(Event),Where);
+    if(InHotel)HotelSound(DAHotel::Result(Event),Where);
 }
 
 namespace {

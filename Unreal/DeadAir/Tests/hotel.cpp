@@ -5,6 +5,30 @@ int main() {
     using namespace DAHotel;
     using D=Device;using R=Result;
     int Count=0;
+    for(int Hz:{5,30,60,144})for(int Fast:{0,1})for(int Starter:{0,1}) {
+        State Ride;
+        const double Dt=1./Hz;
+        Ride.Express=Fast;Ride.Key=true;Ride.Signal=1.;
+        const D Button=Starter?D::PanelR:D::PanelL;
+        assert(Ride.Use(Button,true,3)==R::StandClear);
+        Ride.Signal=3.;
+        assert(Ride.Use(Button,true,1<<(1-Starter))==R::StandClear);
+        assert(Ride.Use(Button,true,3)==(Starter==Fast?R::Ride:R::FalseStop));
+        Ride.Tick(.26,true);
+        assert(Ride.Door(0)==Ride.Door(1) && Ride.Door(0)<1.);
+        Ride.Tick(Dt,false);
+        assert(Ride.Phase==Lift::Waiting && !Ride.Cabins && Ride.Door(0)==1. && Ride.Door(1)==1.);
+        Ride.Use(Button,true,3);
+        for(int I=0;I<7*Hz;++I) {
+            const double A=Ride.Z(Fast),B=Ride.Z(1-Fast);
+            Ride.Tick(Dt);
+            assert(Ride.Z(Fast)<=A && Ride.Z(1-Fast)<=B && A-Ride.Z(Fast)<147.*Dt);
+            if(Ride.Depth>0)assert(Ride.Door(0)==0 && Ride.Door(1)==0);
+            if(Ride.Back>0)assert(Ride.Down() && Ride.Depth==1);
+        }
+        assert(Ride.Z(Fast)==-620. && Ride.Z(1-Fast)==-300. && Ride.Back==1.);
+    }
+    std::puts("Hotel: 16 paired lift runs including threshold reversals passed.");
     for(int Hz:{5,30,60,144}) for(int Guest:{0,1,2}) for(int Express:{0,1})
     for(int Car:{0,1}) for(bool Beam:{false,true}) {
         State S;
@@ -67,6 +91,7 @@ int main() {
         M.Tick(Dt,true,false,false,false,false);
         for(int I=0;I<2*Hz;++I) M.Tick(Dt,false,false,false,false,false);
         assert(M.Mode==Flight::Hunt);
+        assert(!M.Notice(true,false,true,true,false,true,5.));
         M.Tick(Dt,false,false,false,true,false);
         for(int I=0;I<4*Hz;++I) M.Tick(Dt,false,false,false,true,false);
         assert(M.Mode==Flight::Search);

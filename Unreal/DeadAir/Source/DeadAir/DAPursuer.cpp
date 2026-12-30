@@ -273,8 +273,9 @@ void ADAPursuer::Animate(float Dt,float Distance) {
 
 // Only the listen server plans a path, sees players or resolves contact.
 // A client interpolates between received poses and drives audio from real travel.
-bool ADAPursuer::Mirror(APawn* Agent,bool Warehouse,bool Power,FVector At,double Heading,bool Chase,float Dt) {
+bool ADAPursuer::Mirror(APawn* Agent,bool Warehouse,bool Power,FVector At,double Heading,bool Chase,float Dt,bool Theatre) {
     if(!bReady) {
+        bTheatre=Theatre;
         bKeeper=Warehouse;
         bHound=Power;
         Subject=Agent;
@@ -342,8 +343,13 @@ void ADAPursuer::BeginSearch() {
 }
 
 void ADAPursuer::Depart() {
-    do {Stop=(Stop+1)%Circuit.Num();}
-    while (FVector::Dist2D(GetActorLocation(),Circuit[Stop])<790);
+    // The remote puppet has no patrol graph. A short circuit can also
+    // have every waypoint inside the usual retreat distance.
+    if(Circuit.IsEmpty())return;
+    for(int32 I=0;I<Circuit.Num();++I) {
+        Stop=(Stop+1)%Circuit.Num();
+        if(FVector::Dist2D(GetActorLocation(),Circuit[Stop])>=790.)break;
+    }
     TimeLeft=2.8f;
     GoTo(ETrack::Retreat,Circuit[Stop]);
 }

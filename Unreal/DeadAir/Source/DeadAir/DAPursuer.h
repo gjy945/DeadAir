@@ -49,7 +49,7 @@ public:
     bool Wakeful() const {return Roused>0;}
     void Provoke(FVector Sound,float Radius);
     bool Advance(float Dt,const FPrey& Visitor);
-    bool Mirror(APawn* Agent,bool Warehouse,bool Power,FVector At,double Heading,bool Chase,float Dt);
+    bool Mirror(APawn* Agent,bool Warehouse,bool Power,FVector At,double Heading,bool Chase,float Dt,bool Theatre=false);
     void Hear(FVector Position,float Range);
     void BreakOff();
     bool Pursuing() const {return Mode==ETrack::Chase;}

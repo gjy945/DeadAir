@@ -12,6 +12,9 @@ enum class Result { None,Slip,WrongRoom,Delivered,Lie,NeedSlip,NeedCase,Moth,Bla
 enum class Lift { Waiting, Closing, Moving, Docked };
 struct State {
     int Guest=0,Express=0,Car=-1;
+    // The two cars share a dispatch circuit. Occupied cars can travel
+    // together, but their rear gates always open on different floors.
+    int Cabins=0;
     bool Signed=false,Delivered=false,Called=false,Overhead=true,Side=false,Key=false;
     bool Diverted=false,Fan=false,Finished=false;
     Lift Phase=Lift::Waiting;
@@ -20,18 +23,20 @@ struct State {
     int Checked=-1;
     bool Wrong() const {return Car>=0 && Car!=Express;}
     bool Down() const {return Phase==Lift::Docked;}
-    double Z() const {return -(Wrong()?300.:620.)*Depth;}
+    bool Carries(int Index) const {return Index>=0 && Index<2 && (Index==Car || (Cabins&(1<<Index)));}
+    double Z(int Index) const {return Carries(Index)?-(Index==Express?620.:300.)*Depth:0.;}
+    double Z() const {return Z(Car);}
     double Door(int Index) const {
         if (!Key) return 0.;
         const double At=Index==Express?1.6:0.;
         const double Open=std::clamp((Signal-At)*1.3,0.,1.);
-        return Index==Car ? std::max(0.,Open-Sealed):Open;
+        return Carries(Index) ? std::max(0.,Open-Sealed):Open;
     }
     bool PipeOn() const {return !Fan && std::fmod(Drive,7.5)<4.2;}
     bool Hot(double Y) const {return PipeOn() && (Diverted ? Y>0 : Y<0);}
     bool CanSpin() const {return Diverted && Pressure<.24;}
     bool WingAway() const {return Slide>.50;}
-    Result Use(Device D,bool Inside=false) {
+    Result Use(Device D,bool Inside=false,int Boarded=0) {
         if (Finished) return Result::None;
         switch (D) {
         case Device::Ledger:Signed=true;return Result::Slip;
@@ -54,7 +59,9 @@ struct State {
             if (!Key) return Result::UseKey;
             if (Phase!=Lift::Waiting) return Result::None;
             if (!Inside || Door(Index)<1.) return Result::StandClear;
-            Car=Index;Phase=Lift::Closing;
+            if(Boarded && (!(Boarded&(1<<Index)) || (Door(1-Index)<1. && (Boarded&(1<<(1-Index))))))
+                return Result::StandClear;
+            Car=Index;Cabins=Boarded|(1<<Index);Phase=Lift::Closing;
             return Wrong()?Result::FalseStop:Result::Ride;
         }
         case Device::Bypass:
@@ -85,13 +92,13 @@ struct State {
         else Slide=std::max(0.,Slide-Dt*.42);
         if (Key) Signal+=Dt;
         if (Phase==Lift::Closing && !Inside) {
-            Phase=Lift::Waiting;Car=-1;Sealed=0.;
+            Phase=Lift::Waiting;Car=-1;Cabins=0;Sealed=0.;
         }
         if (Phase==Lift::Closing) {
             Sealed=std::min(1.,Sealed+Dt*1.5);
             if (Sealed>=1.)Phase=Lift::Moving;
         } else if (Phase==Lift::Moving) {
-            Depth=std::min(1.,Depth+Dt*(Wrong()?.385:.235));
+            Depth=std::min(1.,Depth+Dt*(Carries(Express)?.235:.385));
             if (Depth>=1.)Phase=Lift::Docked;
         } else if (Down()) {
             Back=std::min(1.,Back+Dt*.97);
@@ -114,7 +121,7 @@ struct Nest {
     bool Notice(bool Line,bool Front,bool Fast,bool Lamp,bool Low,bool Alarm,double Metres) const {
         if (!Line) return false;
         if (Metres<1.65) return true;
-        if (!Front && !Hunting()) return false;
+        if (!Front) return false;
         return Metres<(Alarm?15.:Lamp?13.5:Fast?10.8:Hunting()?8.4:Low?2.2:5.4);
     }
     void Tick(double Dt,bool Seen,bool Lure,bool Close,bool AtLast,bool AtHome) {

@@ -756,6 +756,6 @@ with tempfile.TemporaryDirectory() as d:
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)
-for suite in ("benchmark","launch"):
+for suite in ("benchmark","launch","windows_release_check"):
     subprocess.run([sys.executable,str(project/f"Tests/{suite}.py")],check=True)
 print("Bay:",bay.check(),"architectural parts")

@@ -103,14 +103,27 @@ void ADADesk::StartStage() {
         const FString Id=Name.ToString();
         if (!Id.StartsWith(TEXT("Show"))) continue;
         Theatre.Add(Name,*It);
+        if(auto* Beam=It->FindComponentByClass<USpotLightComponent>()) {
+            if(Name==TEXT("ShowBeam")) {
+                Beam->SetSourceRadius(8.f);
+                Beam->SetSoftSourceRadius(15.f);
+                Beam->SetVolumetricScatteringIntensity(1.16f);
+                Beam->SetTemperature(4670.f);
+            } else if(Id.StartsWith(TEXT("ShowHouseLight"))) {
+                Beam->SetSourceRadius(14.f);
+                Beam->SetSoftSourceRadius(27.f);
+                Beam->SetVolumetricScatteringIntensity(.58f);
+            }
+        }
         if (Id.StartsWith(TEXT("ShowLeaf"))) StreetDoors.Add(FStreetDoor{*It,It->GetActorRotation()});
     }
+    OrderDoors();
     // Build all potentially passable edges once. A* and the final sweep
     // check the live leaves and scenery truck before accepting a shortcut.
     for (auto& Door:StreetDoors) Door.Body->SetActorEnableCollision(false);
     if (auto* Flat=Prop(TEXT("ShowFlat"))) Flat->SetActorEnableCollision(false);
     Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if (!Hunter || !Hunter->Prepare(GetPawn(),false,false,false,true))
+    if (!Hunter || (HasAuthority() && !Hunter->Prepare(GetPawn(),false,false,false,true)))
         UE_LOG(LogTemp,Error,TEXT("Theatre hunter could not reach the pit"));
     for (auto& Door:StreetDoors) Door.Body->SetActorEnableCollision(true);
     if (auto* Flat=Prop(TEXT("ShowFlat"))) Flat->SetActorEnableCollision(true);
@@ -176,10 +189,13 @@ void ADADesk::PoseStage() {
         if (AActor* Fixture=Prop(Id)) if (auto* Source=Fixture->FindComponentByClass<ULightComponent>()) Source->SetIntensity(Value);
     };
     static const FName Rows[]={TEXT("ShowHouseLight0"),TEXT("ShowHouseLight1"),TEXT("ShowHouseLight2"),TEXT("ShowHouseLight3")};
-    for (FName Bank:Rows) Intensity(Bank,Stage.Open?140:Stage.Playing?730:3180);
+    // The aisle is a sequence of overlapping light pools. Keep the
+    // front row dark enough to read the three bows against the drape.
+    static constexpr float Output[]={.68f,1.07f,.52f,.84f};
+    for(int I=0;I<4;++I)Intensity(Rows[I],Output[I]*(Stage.Open?188:Stage.Playing?816:3220));
     Intensity(TEXT("ShowPilot"),Stage.Playing?28:208);
     Intensity(TEXT("ShowConsole"),Stage.Playing && !Stage.Held?285:88);
-    Intensity(TEXT("ShowBeam"),Stage.Open || !Stage.Playing?0:Stage.Held?553:355);
+    Intensity(TEXT("ShowBeam"),Stage.Open || !Stage.Playing?0:Stage.Held?332:206);
     Intensity(TEXT("ShowWork"),Stage.Held?3550:0);
     if (AActor* Spot=Prop(TEXT("ShowBeam"))) {
         const FVector Aim=Dancer(Stage.Beam())+FVector(0,0,97);
@@ -196,20 +212,24 @@ void ADADesk::PoseStage() {
 }
 
 void ADADesk::StageCue(DAStage::Event Event,FVector At) {
+    if(Event!=SE::None && Event!=SE::Finish)SceneCue(0,uint8(Event),At);
     switch (Event) {
     case SE::Read:
         BaySound(TEXT("Pages"),At);
         Say(TEXT("节目单背面写着「左廊开场。谢幕时，有个人总慢一拍。」"),6.f); break;
     case SE::Applause:
         if (GetWorld()->AllowAudioPlayback()) Audience=UGameplayStatics::SpawnSound2D(this,BayClips.FindRef(TEXT("Ovation")),.76f);
-        if (Stage.Show==8.) {
+        if (!Stage.Playing || Stage.Show<=8.5) {
             BaySound(TEXT("Drape"),{2902,0,334});
             Say(TEXT("幕开了。趁掌声还在，跑到池座中间的追光台。"),4.f);
         }
         break;
+    case SE::Silence:
+        if(IsValid(Audience))Audience->Stop();
+        break;
     case SE::WrongLight:
         BaySound(TEXT("Snap"),At);
-        if (Hunter) Hunter->Hear(At,6000);
+        if (HasAuthority() && Hunter) Hunter->Hear(At,6000);
         Say(TEXT("这个人跟上了。再看他们鞠躬。"),2.1f); break;
     case SE::LightHeld:
         BaySound(TEXT("Catch"),At);
@@ -220,12 +240,12 @@ void ADADesk::StageCue(DAStage::Event Event,FVector At) {
         BaySound(TEXT("Catch"),{3330,131,210});break;
     case SE::NeedsCover:
         BaySound(TEXT("Lament"),At);
-        if (Hunter) Hunter->Hear(At,6000);
+        if (HasAuthority() && Hunter) Hunter->Hear(At,6000);
         Say(TEXT("升降台还在灯下。"));break;
     case SE::Drop:
         if (IsValid(MusicBox)) MusicBox->FadeOut(.32f,0.f);
         if (IsValid(Audience)) Audience->Stop();
-        if (Hunter) Hunter->BreakOff();
+        if (HasAuthority() && Hunter) Hunter->BreakOff();
         BaySound(TEXT("Lift"),At);
         Say(TEXT("台板下沉了。底下有电话铃声。"));
         UGameplayStatics::PlaySoundAtLocation(this,Bell,{4751,0,-97},1.f,1.f,0.f,Machinery);break;
@@ -235,29 +255,35 @@ void ADADesk::StageCue(DAStage::Event Event,FVector At) {
 }
 
 bool ADADesk::AtFollowSpot() const {
-    if (!InStage || !Stage.Playing || Stage.Held || Caught()) return false;
     const auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent) return false;
-    const FVector Eye=Agent->Eye->GetComponentLocation();
-    const FVector Aim=Agent->Eye->GetForwardVector();
+    return InStage && !Caught() && Agent && StageRay(Agent->Eye->GetComponentLocation(),Agent->Eye->GetForwardVector());
+}
+
+bool ADADesk::StageRay(FVector Eye,FVector Aim) const {
+    if(!Stage.Playing || Stage.Held)return false;
     if (Eye.X<1980 || Eye.X>2190 || FMath::Abs(Eye.Y)>101. || Aim.X<.65) return false;
     const FVector Mark=Eye+Aim*((3100.-Eye.X)/Aim.X);
     return FMath::Abs(Mark.Y)<600 && Mark.Z>=90 && Mark.Z<549;
 }
 
-void ADADesk::UseStage(AActor* Target) {
+void ADADesk::UseStage(AActor* Target,ADADesk* Caller) {
+    if(!Caller)Caller=this;
     // Keep the actors in frame. One press behind the desk latches the beam
     // on this frame, even when the player immediately turns away.
-    if (AtFollowSpot()) Target=Prop(TEXT("ShowLight"));
+    if (!InCrew() && AtFollowSpot()) Target=Prop(TEXT("ShowLight"));
     if (!Target) return;
-    if (IsStreetDoor(Target)) {UseStreet(Target);return;}
+    if (IsStreetDoor(Target)) {UseStreet(Target,Caller->GetPawn());return;}
     const SD Device=StageDevice(Target);
     const auto Result=Stage.Use(Device,Device==SD::Trap && StageCovered());
     if (Result==SE::Locked) {
-        if (!Stage.Read) Say(TEXT("琴上那张节目单还没看。"));
-        else if (!Stage.Playing) Say(TEXT("先去左边侧廊开场。"));
-        else if (!Stage.Held) Say(TEXT("追光还在扫。台下的控制台能把它停住。"));
-        else Say(TEXT("台左有个刹车。"));
+        auto Tell=[&](const TCHAR* Message) {
+            if(Caller==this)Say(Message);
+            else Caller->ClientInfo(Message,4.f);
+        };
+        if (!Stage.Read) Tell(TEXT("琴上那张节目单还没看。"));
+        else if (!Stage.Playing) Tell(TEXT("先去左边侧廊开场。"));
+        else if (!Stage.Held) Tell(TEXT("追光还在扫。台下的控制台能把它停住。"));
+        else Tell(TEXT("台左有个刹车。"));
     } else StageCue(Result,Target->GetActorLocation());
     PoseStage();
 }
@@ -270,22 +296,27 @@ void ADADesk::ResetShow() {
     Agent->SetActorLocation(NearBack?FVector(2560,0,93):FVector(0,0,93),false,nullptr,ETeleportType::TeleportPhysics);
     Agent->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     SetControlRotation(FRotator::ZeroRotator);
-    if (Hunter) Hunter->BreakOff();
+    if (HasAuthority() && Hunter) Hunter->BreakOff();
     RetryAt=0;
     PlayerCameraManager->StartCameraFade(1.f,0.f,.38f,FLinearColor::Black,true,false);
     Say(Stage.Held?TEXT("追光还停在原处。"):TEXT("幕还开着。先听掌声。"));
 }
 
 void ADADesk::TickStage(float Dt) {
-    if (Caught() || !GetPawn() || !Hunter || !Hunter->Ready()) return;
-    const FVector Here=GetPawn()->GetActorLocation(),Other=Hunter->GetActorLocation();
-    for (auto& Door:StreetDoors) Door.Swing(Dt,Here,Other);
+    if ((!InCrew() && Caught()) || !Hunter || !Hunter->Ready()) return;
+    const auto Players=LivingReaders();
+    if(Players.IsEmpty())return;
+    const FVector Here=Players[0]->GetPawn()->GetActorLocation(),Other=Hunter->GetActorLocation();
+    SwingDoors(Dt,Players,Other);
     // Never carry a player (or a hunter) sideways into the moving flat.
     const double Current=TruckY(Stage.Travel),Next=TruckY(FMath::Min(1.,Stage.Travel+Dt*.139));
     auto Blocks=[&](const FVector& P) {
         return P.Z>=100 && P.Z<490 && FMath::Abs(P.X-3330)<68 && P.Y<=Current && P.Y>Next-161;
     };
-    const auto Update=Stage.Tick(Dt,Blocks(Here) || Blocks(Other));
+    const bool Blocked=Blocks(Other) || Players.ContainsByPredicate([&](ADADesk* Person) {
+        return Blocks(Person->GetPawn()->GetActorLocation());
+    });
+    const auto Update=Stage.Tick(Dt,Blocked);
     StageCue(Update.Sound,Here);
     if (Update.Stopped) StageCue(SE::Cleared,Here);
     PoseStage();
@@ -293,5 +324,6 @@ void ADADesk::TickStage(float Dt) {
     // The locked beam arrests the understudy only while its body is inside
     // the lit mark. The rest of the stage and the dark aisles remain unsafe.
     if (Stage.Catches(Stage.Beam()) && FVector::Dist(Other,Dancer(Stage.Beam()))<147.) return;
-    TickHunt(Dt);
+    if(InCrew())HuntCrew(Dt);
+    else TickHunt(Dt);
 }

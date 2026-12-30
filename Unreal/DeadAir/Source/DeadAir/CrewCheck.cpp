@@ -37,6 +37,9 @@ void ADADesk::CrewProbe(float Dt) {
     const bool RoadOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewRoad"));
     const bool FieldOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewField"));
     const bool CastleOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewTown"));
+    const bool StageOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewStage"));
+    const bool HotelOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewHotel"));
+    const bool BoilerLoss=FParse::Param(FCommandLine::Get(),TEXT("DACrewBoiler"));
     const bool SoilLoss=FParse::Param(FCommandLine::Get(),TEXT("DACrewSoil"));
     const bool Rejoin=FParse::Param(FCommandLine::Get(),TEXT("DACrewRejoin"));
     static bool Recalled=false;
@@ -67,7 +70,9 @@ void ADADesk::CrewProbe(float Dt) {
             RoomAddress=Normal;SelectRow(2);
         }
         UE_LOG(LogTemp,Display,TEXT("CrewCheck dial %s"),Guest?TEXT("join"):TEXT("host"));
-        if(!Guest && (FieldOnly || CastleOnly))UGameplayStatics::OpenLevel(this,
+        if(!Guest && (StageOnly || HotelOnly))UGameplayStatics::OpenLevel(this,
+            HotelOnly?TEXT("/Game/Generated/L005"):TEXT("/Game/Generated/L074"),true,TEXT("listen"));
+        else if(!Guest && (FieldOnly || CastleOnly))UGameplayStatics::OpenLevel(this,
             CastleOnly?TEXT("/Game/Generated/L094"):TEXT("/Game/Generated/L010"),true,TEXT("listen"));
         else if(!Guest && RoadOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L069"),true,TEXT("listen"));
         else Press(EKeys::Enter);
@@ -79,7 +84,7 @@ void ADADesk::CrewProbe(float Dt) {
         return;
     }
     auto* Me=Cast<ADAOperator>(GetPawn());
-    if(!Me || !Me->Suit || (!InFarm && !InTown && !InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
+    if(!Me || !Me->Suit || (!InHotel && !InFarm && !InTown && !InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
     if(Me->Joints.Bind.Num()<90)return Fail(TEXT("wardrobe"));
     ADAOperator* Other=nullptr;
     for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(*It!=Me)Other=*It;
@@ -107,7 +112,11 @@ void ADADesk::CrewProbe(float Dt) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck %s phase=%d"),*UGameplayStatics::GetCurrentLevelName(this),I);
     };
     auto Since=[&](){return Now-ProbeAt;};
-    if(Since()>((Four || Convoy)?95.:22.))return Fail(TEXT("wait for partner action"));
+    if(Since()>((Four || Convoy)?95.:22.)) {
+        UE_LOG(LogTemp,Error,TEXT("CrewCheck timeout phase=%d here=%s other=%s fallen=%d/%d pressure=%.3f bypass=%d"),
+            ProbePhase,*Me->GetActorLocation().ToString(),*Other->GetActorLocation().ToString(),int(Me->Fallen),int(Other->Fallen),Hotel.Pressure,int(Hotel.Diverted));
+        return Fail(TEXT("wait for partner action"));
+    }
     if(ProbePhase==1 && Since()>.4) {
         Phase(2);UE_LOG(LogTemp,Display,TEXT("CrewCheck handshake PASS"));
     }
@@ -144,6 +153,7 @@ void ADADesk::CrewProbe(float Dt) {
     };
     auto TryAt=[&](AActor* Device) {
         if(!Device)return false;
+        if(Me->Aim()==Device)return Click(Device,Me->Eye->GetComponentRotation());
         FVector C,R;Device->GetActorBounds(true,C,R);
         const auto From=Me->Eye->GetComponentLocation();
         if(FVector::Dist(From,C)>260+R.Size())return false;
@@ -448,7 +458,14 @@ void ADADesk::CrewProbe(float Dt) {
         }
         return;
     }
+    auto Place=[&](ADAOperator* Person,FVector Spot,FRotator Look=FRotator::ZeroRotator) {
+        Person->GetCharacterMovement()->StopMovementImmediately();
+        Person->SetActorLocation(Spot,false,nullptr,ETeleportType::TeleportPhysics);
+        if(Person!=Me)Partner->ClientSetLocation(Spot,Look);
+        else {SetControlRotation(Look);Me->Eye->SetWorldRotation(Look);}
+    };
     #include "CrewHillsCheck.inl"
+    #include "CrewPlayhouseCheck.inl"
     static bool Lost=false;
     if(InPark || InPower) {
         if(ProbePhase==2 && (Me->Fallen || (Guest && Satchel.Held()!=DABag::Lamp))) {

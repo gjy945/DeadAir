@@ -72,9 +72,7 @@ void ADADesk::StartTown() {
         if (Tag==TEXT("TownSky"))
             if (auto* Dome=It->FindComponentByClass<UStaticMeshComponent>()) SkyTime=Dome->CreateDynamicMaterialInstance(0);
     }
-    StreetDoors.Sort([](const FStreetDoor& A,const FStreetDoor& B){
-        return A.Body->Tags[0].LexicalLess(B.Body->Tags[0]);
-    });
+    OrderDoors();
     // Initialise the two graphs while the span is still disconnected.
     // Neither pursuer can fall through the void or jump between islands.
     if (AActor* Pane=Toy(TEXT("TownGlass"))) {
