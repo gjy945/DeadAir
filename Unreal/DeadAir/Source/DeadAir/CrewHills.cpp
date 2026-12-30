@@ -24,6 +24,8 @@ void ADADesk::ClientScene_Implementation(uint8 Device,uint8 Event,FVector_NetQua
     if(InTown)TownEvent(DATown::Event(Event),Where);
     if(InStage)StageCue(DAStage::Event(Event),Where);
     if(InHotel)HotelSound(DAHotel::Result(Event),Where);
+    if(InTide)TideCue(DATide::Result(Event),Where,Device);
+    if(InWard)WardCue(DAWard::Event(Event),Where,Device);
 }
 
 namespace {

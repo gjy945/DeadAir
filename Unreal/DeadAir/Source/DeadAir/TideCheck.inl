@@ -14,6 +14,15 @@ bool ADADesk::CheckTide(bool Transfer) {
         Require(Tidal(Id)!=nullptr,Id);
     for (const auto& Audio:BayClips) Require(IsValid(Audio.Value),*Audio.Key.ToString());
     Require(BridgeParts.Num()==27,TEXT("deck and attached rails"));
+    int StairModels=0;
+    for(TActorIterator<AActor> It(World);It;++It) {
+        auto* Mesh=It->FindComponentByClass<UStaticMeshComponent>();
+        if(!Mesh || !Mesh->GetStaticMesh() || Mesh->GetStaticMesh()->GetFName()!=TEXT("OakFlight"))continue;
+        ++StairModels;
+        Require(Mesh->GetMaterial(0) && Mesh->GetMaterial(0)->GetFName()==TEXT("M_LandingOak"),
+            TEXT("stair actor uses new oak material"));
+    }
+    Require(StairModels>=6,TEXT("stair models"));
     Require(Hunter && Hunter->Ready(),TEXT("hound ready"));
     if (!Valid) return false;
     const FVector Start=Agent->GetActorLocation();
@@ -122,6 +131,28 @@ bool ADADesk::CheckTide(bool Transfer) {
     Touch(TEXT("TideAnchor"));Require(Tide.Released,TEXT("anchor leaves cleat"));
     if (Transfer) Touch(TEXT("TideBypass"));
     Require(Tide.Bypassed==Transfer,TEXT("optional bypass"));
+    if(!Transfer) {
+        // Find a real grazing ray at the wheel rim, then move the first
+        // obstruction in front of it. The same helper serves both peers.
+        auto* Wheel=Tidal(TEXT("TideWaste"));
+        FVector From;FRotator Face;
+        bool Graze=false,Occluded=false;
+        if(CanReach(World,Wheel,Agent,Area,&From,&Face)) {
+            const FVector Origin=From+FVector(0,0,70);
+            for(int Step=1;Step<=100 && !Graze;++Step)for(int Sign:{-1,1}) {
+                const FVector Dir=(Face+FRotator(Sign*Step*.12,0,0)).Vector();
+                FHitResult Edge;
+                World->LineTraceSingleByChannel(Edge,Origin,Origin+Dir*246.,ECC_Visibility,
+                    FCollisionQueryParams(NAME_None,true,Agent));
+                if(Edge.GetActor()==Wheel || NearbyGear(Origin,Dir,Edge)!=Wheel)continue;
+                Graze=true;
+                Edge.bBlockingHit=true;Edge.Distance=3.f;
+                Occluded=NearbyGear(Origin,Dir,Edge)!=Wheel;
+                break;
+            }
+        }
+        Require(Graze && Occluded,TEXT("rim forgiveness stops at wall"));
+    }
     Touch(TEXT("TideWaste"));
     for (int I=0;I<400 && !Tide.Between();++I) Tide.Tick(.05);
     PoseTide();

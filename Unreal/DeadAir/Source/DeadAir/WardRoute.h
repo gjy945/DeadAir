@@ -114,6 +114,9 @@ struct Snatch {
         return true;
     }
     double Pose() const {return Active?std::min(1.,Time):0.;}
+    bool Contains(double DX,double DY) const {
+        return DX*X+DY*Y>0 && std::hypot(DX,DY)<=Reach && std::abs(DX*Y-DY*X)<48.;
+    }
     bool Tick(double Dt,double DX,double DY,bool Clear) {
         Wait=std::max(0.,Wait-Dt);
         if (!Active) return false;
@@ -121,8 +124,7 @@ struct Snatch {
         bool Hit=false;
         if (Time>=.60 && !HitTested) {
             HitTested=true;
-            const double Along=DX*X+DY*Y;
-            Hit=Clear && Along>0 && std::hypot(DX,DY)<=Reach && std::abs(DX*Y-DY*X)<48.;
+            Hit=Clear && Contains(DX,DY);
         }
         if (Time>=1.) {Active=false; Wait=.57;}
         return Hit;

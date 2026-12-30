@@ -271,13 +271,33 @@ void ADAPursuer::Animate(float Dt,float Distance) {
     Body->MarkRefreshTransformDirty();
 }
 
+uint8 ADAPursuer::ArmFrame()const {
+    // Zero means idle. A blocked arm folds early, so send the pose from
+    // collision, not a local timer that would extend through a closed door.
+    if(!bClump || !Reach.Active)return 0;
+    return uint8(1+FMath::RoundToInt(FMath::Clamp(ArmTake,0.f,1.f)*126.f)) |
+        (Reach.HitTested?128:0);
+}
+
+bool ADAPursuer::InStrike(const FPrey& Visitor) const {
+    const auto Delta=Visitor.Feet-GetActorLocation();
+    return Reach.Active && FMath::Abs(Delta.Z)<98 && Reach.Contains(Delta.X,Delta.Y);
+}
+
+bool ADAPursuer::LitClump(const FPrey& Visitor) const {
+    return bClump && Visitor.Lamp && FVector::DotProduct(
+        (GetActorLocation()+FVector(0,0,91)-Visitor.Eyes).GetSafeNormal(),Visitor.Look)>.973;
+}
+
 // Only the listen server plans a path, sees players or resolves contact.
 // A client interpolates between received poses and drives audio from real travel.
-bool ADAPursuer::Mirror(APawn* Agent,bool Warehouse,bool Power,FVector At,double Heading,bool Chase,float Dt,bool Theatre) {
+bool ADAPursuer::Mirror(APawn* Agent,ECastRole Role,FVector At,double Heading,bool Chase,float Dt,int8 Slope,uint8 Strike) {
     if(!bReady) {
-        bTheatre=Theatre;
-        bKeeper=Warehouse;
-        bHound=Power;
+        bTheatre=Role==ECastRole::Understudy;
+        bKeeper=Role==ECastRole::Keeper;
+        bStair=Role==ECastRole::StairHound;
+        bHound=Role==ECastRole::Hound || bStair;
+        bClump=Role==ECastRole::Clump;
         Subject=Agent;
         if(!LoadCast(Agent))return false;
         SetActorLocationAndRotation(At,FRotator(0,Heading,0));
@@ -285,16 +305,27 @@ bool ADAPursuer::Mirror(APawn* Agent,bool Warehouse,bool Power,FVector At,double
     }
     VoiceDelay-=Dt;
     if(Chase && !Pursuing()) {
-        Voice(Scream,bHound?73:166,1.22f);
+        Voice(Scream,bClump?81:bHound?73:166,1.22f);
         VoiceDelay=1.3f;
     } else if(Chase && VoiceDelay<=0) {
-        Voice(Growl,bHound?70:156,.77f,bKeeper?.86f:1.f);
-        VoiceDelay=bHound?1.32f:bKeeper?1.7f:2.85f;
+        Voice(Growl,bClump?71:bHound?70:156,.77f,bKeeper?.86f:1.f);
+        VoiceDelay=bClump?2.15f:bHound?1.32f:bKeeper?1.7f:2.85f;
+    }
+    if(bClump) {
+        if(Strike && !Reach.Active)Voice(Growl,74,.91f,1.18f);
+        if((Strike&128) && !Reach.HitTested)Voice(Weight,75,.94f);
+        Reach.Active=Strike!=0;
+        Reach.HitTested=(Strike&128)!=0;
+        ArmTake=Strike?float((Strike&127)-1)/126.f:0.f;
+    }
+    if(bStair || bClump) {
+        BankPitch=FMath::FInterpTo(BankPitch,Slope*.25f,Dt,24.f);
+        Body->SetRelativeRotation(FRotator(BankPitch,0,0).Quaternion()*FRotator(0,bClump?90:-90,0).Quaternion());
     }
     Mode=Chase?ETrack::Chase:ETrack::Patrol;
     const auto Before=GetActorLocation();
     const auto Smooth=FMath::VInterpTo(Before,At,Dt,22);
-    SetActorLocationAndRotation(Smooth,FMath::RInterpTo(GetActorRotation(),FRotator(0,Heading,0),Dt,24));
+    SetActorLocationAndRotation(Smooth,Reach.Active?FRotator(0,Heading,0):FMath::RInterpTo(GetActorRotation(),FRotator(0,Heading,0),Dt,24));
     Animate(Dt,FVector::Distance(Before,Smooth));
     return true;
 }
@@ -561,8 +592,7 @@ bool ADAPursuer::AdvanceClump(float Dt,const FPrey& Visitor) {
     Roused=FMath::Max(0.f,Roused-Dt);
     RoarDelay-=Dt;VoiceDelay-=Dt;TimeLeft-=Dt;
     const bool Seen=Sees(Visitor);
-    const bool Dazzled=Visitor.Lamp && FVector::DotProduct(
-        (From+FVector(0,0,91)-Visitor.Eyes).GetSafeNormal(),Visitor.Look)>.973;
+    const bool Dazzled=LitClump(Visitor);
     if (Seen && (Dazzled || Delta.Size2D()<148 || Pursuing())) Roused=10;
     if (!Reach.Active && Roused>0 && Seen) {
         if (!Pursuing() && RoarDelay<=0) {

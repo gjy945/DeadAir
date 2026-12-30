@@ -683,6 +683,10 @@ private:
     FVector BusSeat=FVector::ZeroVector;
     DACity::Route City;
     bool InCity=false;
+    void SaveWard(FDAWatchFrame& Frame)const;
+    void ReceiveWard();
+    void WardCue(DAWard::Event Event,FVector Where,uint8 Detail);
+    void WardAmbience();
     void StartWard();
     void UseWard(AActor* Target);
     void PoseWard(bool Mechanisms);
@@ -695,6 +699,11 @@ private:
     DAWard::Route Ward;
     bool InWard=false;
     double NextScrape=2.,NextTone=1.;
+    void SaveTide(FDAWatchFrame& Frame)const;
+    void ReceiveTide();
+    void TideCue(DATide::Result Result,FVector At,uint8 Detail);
+    void TideAmbience(const DATide::State& Before);
+    void LowerFootstep(ADAOperator* Agent,bool Running,bool Landing);
     void StartTide();
     void UseTide(AActor* Target);
     void TickTide(float Dt);

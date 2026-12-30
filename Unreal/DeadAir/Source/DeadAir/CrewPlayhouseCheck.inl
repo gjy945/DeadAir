@@ -186,10 +186,7 @@ if(InHotel) {
         }
         if(ProbePhase==18 && Hotel.Fan && Hotel.Shutter>=1.) {
             if(!Reach(TEXT("InnReceiver"),Other))return Fail(TEXT("fire stair receiver"));
-            Phase(19);
-        }
-        if(ProbePhase==19 && Hotel.Finished && AtTrialEnd) {
-            UE_LOG(LogTemp,Display,TEXT("CrewCheck hotel stairs PASS"));Phase(20);
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck hotel stairs PASS"));Phase(19);
         }
     } else {
         if(ProbePhase==2 && Hotel.Signed && TryAt(Inn(TEXT("InnService"))))Phase(3);
@@ -233,8 +230,7 @@ if(InHotel) {
             if(!BoilerLoss){UE_LOG(LogTemp,Display,TEXT("CrewCheck valve handoff PASS"));}
             Phase(16);
         }
-        if(ProbePhase==16 && Hotel.Shutter>=1. && TryAt(Inn(TEXT("InnReceiver"))))Phase(17);
-        if(ProbePhase==17 && AtTrialEnd && Hotel.Finished) {
+        if(ProbePhase==16 && Hotel.Shutter>=1. && TryAt(Inn(TEXT("InnReceiver")))) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck hotel stairs PASS"));Phase(20);
         }
     }

@@ -1,0 +1,8 @@
+level,camera,adapter,width,height,integrated,frames,fps,low1,medianMs,p95Ms,p99Ms,gpuP95Ms,textureMiB,streamingMiB,poolMiB,poolOverMiB,gameP95Ms,renderP95Ms,rhiP95Ms,departureP95Ms,towersP95Ms,terminalP95Ms,localReads,localOverBudgetReads,localPeakMiB,localMinBudgetMiB,localLeastFreeMiB,vulkanAllocatorPeakMB
+L000,LocalRoom,AMD Radeon Graphics (RADV RENOIR),1600,900,1,40,4.62,4.58,216.15,218.37,218.51,215.8,1604.0,118.46,3000.0,0.0,3.62,5.53,211.15,,,,,,,,,2298.38
+L054,Trestle,AMD Radeon Graphics (RADV RENOIR),1600,900,1,40,4.64,4.58,215.83,217.87,218.45,216.1,1705.96,197.4,3000.0,0.0,3.43,6.58,204.65,,,,,,,,,2446.38
+L109,NightShift,AMD Radeon Graphics (RADV RENOIR),1600,900,1,40,4.48,2.81,223.22,225.74,355.76,223.63,1740.93,240.63,3000.0,0.0,3.85,7.66,100.81,,,,,,,,,2587.75
+L054,Sounding,AMD Radeon Graphics (RADV RENOIR),1600,900,1,40,4.63,4.58,215.77,217.85,218.12,215.19,1696.05,200.76,3000.0,0.0,3.3,5.11,210.16,,,,,,,,,2437.38
+L054,Below,AMD Radeon Graphics (RADV RENOIR),1600,900,1,40,4.28,4.22,233.78,236.39,236.99,234.1,1736.99,200.69,3000.0,0.0,3.66,6.6,217.93,,,,,,,,,2461.38
+L109,Threshold,AMD Radeon Graphics (RADV RENOIR),1600,900,1,40,4.53,4.46,220.84,223.63,224.4,221.13,1748.74,235.45,3000.0,0.0,3.91,6.59,214.62,,,,,,,,,2571.75
+L109,Reach,AMD Radeon Graphics (RADV RENOIR),1600,900,1,40,4.5,4.42,222.04,225.32,226.23,222.58,1740.02,221.23,3000.0,0.0,3.73,6.99,210.86,,,,,,,,,2579.75

@@ -882,11 +882,30 @@ void ADAOperator::Landed(const FHitResult& Hit) {
     Super::Landed(Hit);
     if (auto* Desk=Cast<ADADesk>(Controller);Desk && GetVelocity().Z<-345.) Desk->Footstep(false,true);
 }
+void ADADesk::LowerFootstep(ADAOperator* Agent,bool Running,bool Landing) {
+    if(!Hunter)return;
+    if (InWard) {
+        if (Landing || Running) Hunter->Provoke(Agent->GetActorLocation()-FVector(0,0,90),Landing?2240.f:1390.f);
+        return;
+    }
+    if (InTide) {
+        if (!Tide.Docked() || (Agent->bIsCrouched && !Landing)) return;
+        const FVector Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        const bool Pier=Feet.X>200 && Feet.X<1000 && FMath::Abs(Feet.Y-Feet.X)<144 &&
+            FMath::Abs(Feet.Z+960+(Feet.X+Feet.Y-400)*.3)<52;
+        Hunter->Hear(Feet,Landing?3330.f:Pier?(Running?3940.f:1480.f):Running?2070.f:320.f);
+        return;
+    }
+}
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if(InCrew()) {
         auto* Lead=FloorDesk();
         if(!HasAuthority() || !Lead || !Agent || Agent->Fallen)return;
+        if(Lead->InWard || Lead->InTide) {
+            Lead->LowerFootstep(Agent,Running,Landing);
+            return;
+        }
         if(Lead->InStage) {
             if(Lead->Hunter && Lead->Stage.Heard(Running,false,Landing))
                 Lead->Hunter->Hear(Agent->GetActorLocation()-FVector(0,0,89),Landing?2330.f:2100.f);
@@ -1015,18 +1034,7 @@ void ADADesk::Footstep(bool Running,bool Landing) {
         return;
     }
     if (InCity || !Agent || !Hunter || Caught()) return;
-    if (InWard) {
-        if (Landing || Running) Hunter->Provoke(Agent->GetActorLocation()-FVector(0,0,90),Landing?2240.f:1390.f);
-        return;
-    }
-    if (InTide) {
-        if (!Tide.Docked() || (Agent->bIsCrouched && !Landing)) return;
-        const FVector Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-        const bool Pier=Feet.X>200 && Feet.X<1000 && FMath::Abs(Feet.Y-Feet.X)<144 &&
-            FMath::Abs(Feet.Z+960+(Feet.X+Feet.Y-400)*.3)<52;
-        Hunter->Hear(Feet,Landing?3330.f:Pier?(Running?3940.f:1480.f):Running?2070.f:320.f);
-        return;
-    }
+    if (InWard || InTide) {LowerFootstep(Agent,Running,Landing);return;}
     if (InStage) {
         if (Stage.Heard(Running,false,Landing))
             Hunter->Hear(Agent->GetActorLocation()-FVector(0,0,89),Landing?2330.f:2100.f);

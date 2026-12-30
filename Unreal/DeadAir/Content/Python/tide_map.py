@@ -16,8 +16,8 @@ def assemble(spawn,body,box,props,light,liquid,spill,cube,sea,glow,mats):
     sphere=u.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Sphere")
     def place(key,x,y,z,yaw=0,scale=1.,tag=None,decor=False,pitch=0):
         a=body(props[key],(x,y,z),yaw,scale if isinstance(scale,tuple) else (scale,)*3,tag,pitch=pitch)
-        if key in ("OakFlight","StormSash","Balustrade","JettyBench"):
-            a.static_mesh_component.set_material(0,mats["SaltOak"] if key=="OakFlight" else mats["Flake"])
+        if key in ("StormSash","Balustrade","JettyBench"):
+            a.static_mesh_component.set_material(0,mats["Flake"])
         if decor:a.set_actor_enable_collision(False)
         return a
     def trim(key,pos,size,yaw=0,pitch=0,tag=None):

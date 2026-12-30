@@ -114,6 +114,32 @@ struct FDAHotelFrame {
 
 // These fields cross the network only on the owning controller. The server
 // resolves all interactions against its own scene and sends the resulting state.
+// A shared clock drives the pendulum and the four infusion lamps. These
+// samples contain puzzle state only. Clients never decide when a latch trips.
+USTRUCT()
+struct FDATideFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Clock=0;
+    UPROPERTY() float CatchStart=0;
+    UPROPERTY() uint16 State=0;
+    UPROPERTY() uint16 Bridge=0;
+    UPROPERTY() uint16 Water=0;
+    UPROPERTY() uint16 Gate=0;
+    UPROPERTY() uint8 Sash=0;
+    UPROPERTY() uint8 Chain=0;
+};
+
+USTRUCT()
+struct FDAWardFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Clock=0;
+    UPROPERTY() uint16 State=0;
+    UPROPERTY() uint16 Cart=0;
+    UPROPERTY() uint16 Gate=0;
+    UPROPERTY() uint16 Shutter=0;
+    UPROPERTY() uint8 Arm=0;
+};
+
 USTRUCT()
 struct FDAWatchFrame {
     GENERATED_BODY()
@@ -122,6 +148,9 @@ struct FDAWatchFrame {
     UPROPERTY() FDATownFrame Town;
     UPROPERTY() FDAStageFrame Stage;
     UPROPERTY() FDAHotelFrame Hotel;
+    UPROPERTY() FDATideFrame Tide;
+    UPROPERTY() FDAWardFrame Ward;
+    UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;
     UPROPERTY() uint16 Travel=0;

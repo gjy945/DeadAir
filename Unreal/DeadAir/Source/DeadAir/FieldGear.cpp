@@ -169,15 +169,25 @@ AActor* ADADesk::NearbyGear(FVector Start,FVector Direction,const FHitResult& Wa
     // The wheel's narrow rim is smaller than the eye height correction
     // on landing. Use the same 1.6 cm tolerance for the reticle and the
     // press, never beyond the first obstruction or over a direct hit.
-    if(!Pick && InHotel && HotelDevice(Wall.GetActor())==DAHotel::Device::None) {
-        const auto* Wheel=Inn(TEXT("InnHandle"));
-        if(Wheel && FVector::DistSquared(Wheel->GetActorLocation(),Start)<FMath::Square(278.)) {
-            const double Reach=Wall.bBlockingHit?Wall.Distance:246.;
-            FHitResult Rim;
-            if(GetWorld()->SweepSingleByChannel(Rim,Start,Start+Direction*Reach,FQuat::Identity,
-                ECC_Visibility,FCollisionShape::MakeSphere(1.6f),FCollisionQueryParams(NAME_None,true,GetPawn())) &&
-                Rim.GetActor()==Wheel && FVector::DistSquared(Start,Rim.ImpactPoint)<=Reach*Reach)
-                return Rim.GetActor();
+    if(Pick || (!InHotel && !InTide))return Pick;
+    if(InHotel && HotelDevice(Wall.GetActor())!=DAHotel::Device::None)return nullptr;
+    if(InTide && TideDevice(Wall.GetActor())!=DATide::Device::None)return nullptr;
+    auto Near=[&](const AActor* Wheel) {
+        return Wheel && FVector::DistSquared(Wheel->GetActorLocation(),Start)<FMath::Square(278.);
+    };
+    if(InHotel && !Near(Inn(TEXT("InnHandle"))))return nullptr;
+    if(InTide && !Near(Tidal(TEXT("TideBypass"))) && !Near(Tidal(TEXT("TideFeed"))) &&
+        !Near(Tidal(TEXT("TideWaste"))) && !Near(Tidal(TEXT("TideBrake"))))return nullptr;
+    const double Reach=Wall.bBlockingHit?FMath::Min<double>(246.,Wall.Distance):246.;
+    FHitResult Rim;
+    if(GetWorld()->SweepSingleByChannel(Rim,Start,Start+Direction*Reach,FQuat::Identity,
+        ECC_Visibility,FCollisionShape::MakeSphere(1.6f),FCollisionQueryParams(NAME_None,true,GetPawn())) &&
+        Rim.GetActor() && FVector::DistSquared(Start,Rim.ImpactPoint)<=Reach*Reach) {
+        if(InHotel && Rim.GetActor()==Inn(TEXT("InnHandle")))return Rim.GetActor();
+        if(InTide) {
+            const auto Kind=TideDevice(Rim.GetActor());
+            if(Kind==DATide::Device::Bypass || Kind==DATide::Device::Feed ||
+                Kind==DATide::Device::Waste || Kind==DATide::Device::Brake)return Rim.GetActor();
         }
     }
     return Pick;

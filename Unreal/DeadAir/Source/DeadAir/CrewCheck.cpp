@@ -39,6 +39,10 @@ void ADADesk::CrewProbe(float Dt) {
     const bool CastleOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewTown"));
     const bool StageOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewStage"));
     const bool HotelOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewHotel"));
+    const bool TideOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewTide"));
+    const bool WardOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewWard"));
+    const bool Undertow=FParse::Param(FCommandLine::Get(),TEXT("DACrewUndertow"));
+    const bool Swipe=FParse::Param(FCommandLine::Get(),TEXT("DACrewSwipe"));
     const bool BoilerLoss=FParse::Param(FCommandLine::Get(),TEXT("DACrewBoiler"));
     const bool SoilLoss=FParse::Param(FCommandLine::Get(),TEXT("DACrewSoil"));
     const bool Rejoin=FParse::Param(FCommandLine::Get(),TEXT("DACrewRejoin"));
@@ -70,7 +74,9 @@ void ADADesk::CrewProbe(float Dt) {
             RoomAddress=Normal;SelectRow(2);
         }
         UE_LOG(LogTemp,Display,TEXT("CrewCheck dial %s"),Guest?TEXT("join"):TEXT("host"));
-        if(!Guest && (StageOnly || HotelOnly))UGameplayStatics::OpenLevel(this,
+        if(!Guest && (TideOnly || WardOnly))UGameplayStatics::OpenLevel(this,
+            WardOnly?TEXT("/Game/Generated/L109"):TEXT("/Game/Generated/L054"),true,TEXT("listen"));
+        else if(!Guest && (StageOnly || HotelOnly))UGameplayStatics::OpenLevel(this,
             HotelOnly?TEXT("/Game/Generated/L005"):TEXT("/Game/Generated/L074"),true,TEXT("listen"));
         else if(!Guest && (FieldOnly || CastleOnly))UGameplayStatics::OpenLevel(this,
             CastleOnly?TEXT("/Game/Generated/L094"):TEXT("/Game/Generated/L010"),true,TEXT("listen"));
@@ -466,6 +472,7 @@ void ADADesk::CrewProbe(float Dt) {
     };
     #include "CrewHillsCheck.inl"
     #include "CrewPlayhouseCheck.inl"
+    #include "CrewInfirmaryCheck.inl"
     static bool Lost=false;
     if(InPark || InPower) {
         if(ProbePhase==2 && (Me->Fallen || (Guest && Satchel.Held()!=DABag::Lamp))) {

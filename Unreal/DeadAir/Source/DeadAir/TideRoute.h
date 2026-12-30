@@ -7,7 +7,7 @@
 namespace DATide {
 enum class Device { None, West, East, Brake, Anchor, Bypass, Feed, Waste, Phone };
 enum class Result { Quiet, Rattle, Vent, Airlock, Slip, Lower, Drop, Slow, Fill, Empty,
-                    Shut, Fighting, Flooded, Open, End };
+                    Shut, Fighting, Flooded, Open, End, Splash };
 struct State {
     int Sea=0;
     bool Vented=false,Latched=false,Released=false,Bypassed=false;

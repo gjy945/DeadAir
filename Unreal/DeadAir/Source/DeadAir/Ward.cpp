@@ -2,6 +2,8 @@
 #include "DAPursuer.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/LightComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/LocalFogVolumeComponent.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Sound/SoundAttenuation.h"
@@ -83,9 +85,50 @@ void ADADesk::StartWard() {
     for (TActorIterator<AActor> It(GetWorld());It;++It) {
         if (It->Tags.IsEmpty()) continue;
         const FName Key=It->Tags[0];
+        if(Key==TEXT("Neon") || Key==TEXT("Mains")) {
+            const FVector At=It->GetActorLocation();
+            const bool Aisle=FMath::Abs(FMath::Abs(At.Y)-533.)<1.;
+            const bool Phone=FMath::Abs(FMath::Abs(At.Y)-1188.)<1. && FMath::Abs(At.X-2800.)<1.;
+            if(auto* Lamp=It->FindComponentByClass<UPointLightComponent>(); Lamp && (Aisle || Phone)) {
+                if(FMath::Abs(At.Z-335.)<2.) {
+                    // Shape the specular streak along the tube. Keep the
+                    // existing downward spot at the far end of the hall.
+                    if(Key==TEXT("Neon")) {
+                        Lamp->SetWorldRotation(FRotator(Phone?0.:90.,0.,Phone?90.:0.));
+                        Lamp->SetSourceLength(106.f);
+                    }
+                    Lamp->SetSourceRadius(6.4f);
+                    Lamp->SetSoftSourceRadius(14.f);
+                    Lamp->SetAttenuationRadius(Phone?708.f:846.f);
+                    Lamp->SetTemperature(Phone?6580.f:At.X==1770.?4210.f:5820.f);
+                    Lamp->SetVolumetricScatteringIntensity(Phone?.77f:.49f);
+                    if(Phone || At.X==1770. || At.X==2312.) {
+                        Lamp->SetCastShadows(true);
+                        Lamp->ContactShadowLengthInWS=true;
+                        Lamp->ContactShadowLength=11.f;
+                        Lamp->MarkRenderStateDirty();
+                    }
+                    if(Phone)Lamp->SetIntensity(At.Y<0?637.f:709.f);
+                } else if(FMath::Abs(At.Z-242.)<2.) {
+                    // The lower bounce has no reflection of its own.
+                    Lamp->SetIntensity(Phone?74.f:108.f);
+                }
+            }
+        }
         if (!Key.ToString().StartsWith(TEXT("Ward"))) continue;
         WardParts.Add(Key,*It);
         WardOrigin.Add(Key,It->GetActorLocation());
+    }
+    // Only the cold end of the service corridor catches the mist.
+    if(auto* Owner=Clinic(TEXT("WardGate"))) {
+        auto* Mist=NewObject<ULocalFogVolumeComponent>(Owner);
+        Mist->SetMobility(EComponentMobility::Movable);
+        Mist->SetWorldLocation({2880,-524,149});
+        Mist->SetWorldScale3D(FVector(.82));
+        Mist->SetHeightFogExtinction(0.f);
+        Mist->SetRadialFogExtinction(.39f);
+        Mist->SetFogAlbedo(FLinearColor(.61,.74,.78));
+        Mist->RegisterComponent();
     }
     Ward.Set(FMath::RandRange(0,3),FMath::RandRange(0,1),FMath::RandRange(1,3),FMath::RandBool()?1:-1);
 #if WITH_EDITOR
@@ -102,7 +145,7 @@ void ADADesk::StartWard() {
     auto* Cart=Clinic(TEXT("WardCart"));
     if (Cart) Cart->SetActorEnableCollision(false);
     Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if (Hunter && Hunter->Prepare(GetPawn(),false,false,false,false,false,Ward.Line)) {
+    if (HasAuthority() && Hunter && Hunter->Prepare(GetPawn(),false,false,false,false,false,Ward.Line)) {
         for (int I=0;I<Ward.Doors;++I) {
             const FWardTrack Track(WardOrigin,I);
             const FVector E=FVector(119,119,165)+Track.Along.GetAbs()*144;
@@ -111,7 +154,7 @@ void ADADesk::StartWard() {
         Hunter->Changing(FBox(FVector(2580,-265,-15),FVector(3050,704,245)));
         Hunter->Changing(FBox(FVector(3270,-315,-15),FVector(3550,315,330)));
         Hunter->Changing(FBox(FVector(7760,-376,-285),FVector(8040,376,73)));
-    } else UE_LOG(LogTemp,Error,TEXT("Ward has no connected hunting path"));
+    } else if(!Hunter || HasAuthority()) UE_LOG(LogTemp,Error,TEXT("Ward has no connected hunting path"));
     if (Cart) Cart->SetActorEnableCollision(true);
     for (auto& Leaf:Ward.Door) Leaf.Travel=0.;
     Ward.Gate=Ward.Shutter=0.;
@@ -165,22 +208,31 @@ bool ADADesk::WardObstructed(int Index) const {
         return FMath::Abs(D.Z)<232 && FMath::Abs(D.Dot(Track.Along))<112+Radius &&
             FMath::Abs(D.X*Track.Along.Y-D.Y*Track.Along.X)<17+Radius;
     };
-    return Inside(GetPawn(),34) || Inside(Hunter,57);
+    if(Inside(Hunter,57))return true;
+    for(auto* Reader:LivingReaders())if(Inside(Reader->GetPawn(),34))return true;
+    return false;
 }
 
 void ADADesk::UseWard(AActor* Target) {
     if (!Target) return;
     const auto Device=WardDevice(Target);
     const auto Result=Ward.Touch(Device,Device.Kind==WUse::Door && WardObstructed(Device.Index));
-    const FVector Here=Target->GetActorLocation();
+    if(Result==WEvent::Quiet)return;
+    if(Result==WEvent::End){TravelTo(TEXT("/Game/Generated/L011"));return;}
+    WardCue(Result,Target->GetActorLocation(),Ward.Line|(Ward.Film<<1));
+    PoseWard(true);
+}
+
+void ADADesk::WardCue(DAWard::Event Result,FVector Here,uint8 Detail) {
+    SceneCue(Detail,uint8(Result),Here);
     auto Ring=[&](float Range) {
         BaySound(TEXT("Bell"),Here,.87f);
-        if (Hunter) Hunter->Provoke({Here.X,Here.Y,0},Range);
+        if (HasAuthority() && Hunter) Hunter->Provoke({Here.X,Here.Y,0},Range);
     };
     switch (Result) {
     case WEvent::Opening:case WEvent::Closing:
         BaySound(Result==WEvent::Opening?TEXT("OpenLatch"):TEXT("ShutLatch"),Here,.67f);
-        if (Hunter) Hunter->Reconsider();
+        if (HasAuthority() && Hunter) Hunter->Reconsider();
         break;
     case WEvent::Blocked:BaySound(TEXT("Catch"),Here);Say(TEXT("门口有东西，合不上。"),1.6f);break;
     case WEvent::ReadDesk:
@@ -190,13 +242,13 @@ void ADADesk::UseWard(AActor* Target) {
         BaySound(TEXT("Pages"),Here);
         Say(TEXT("床卡背后夹着一张底片。走廊中间有间阅片室。"),4.1f);break;
     case WEvent::NoFilm:
-        BaySound(TEXT("Snap"),Here);Say(Ward.Film?TEXT("先把底片夹上去。"):TEXT("灯箱上空着。病房里还有几张床卡。"));break;
+        BaySound(TEXT("Snap"),Here);Say((Detail&2)?TEXT("先把底片夹上去。"):TEXT("灯箱上空着。病房里还有几张床卡。"));break;
     case WEvent::Mounted:
         BaySound(TEXT("Snap"),Here);Say(TEXT("左边移，右边转。把两个黄十字对上黑印。"),4.3f);break;
     case WEvent::Move:BaySound(TEXT("Crank"),Here,.75f);break;
     case WEvent::Aligned:
         BaySound(TEXT("Relay"),Here);
-        Say(Ward.Line?TEXT("底片上透出一个十字。东头有扇门也印着十字。"):
+        Say((Detail&1)?TEXT("底片上透出一个十字。东头有扇门也印着十字。"):
             TEXT("底片上透出一个三角。东头有扇门也印着三角。"),4.f);
         NextTone=Ward.Time+.31;
         break;
@@ -209,15 +261,15 @@ void ADADesk::UseWard(AActor* Target) {
         Say(TEXT("电话接通了。外面在拉卷帘。"),2.1f);break;
     case WEvent::Rolling:
         BaySound(TEXT("Tilt"),Here);
-        if (Hunter) {Hunter->Reconsider();Hunter->Provoke(Here,1660.f);}
+        if (HasAuthority() && Hunter) {Hunter->Reconsider();Hunter->Provoke(Here,1660.f);}
         break;
     case WEvent::Beacon:
         BaySound(TEXT("Drive"),Here);BaySound(TEXT("Chain"),{7909,0,-138});
         Say(TEXT("车台有回应了。街口的铁闸在升。"),3.2f);break;
-    case WEvent::End:TravelTo(TEXT("/Game/Generated/L011"));break;
+    case WEvent::Out:Say(TEXT("卷帘开了。顺坡下去，找闪警灯的救护车。"),4.f);break;
+    case WEvent::City:Say(TEXT("街口通了。站牌边的电话在响。"),3.2f);break;
     default:return;
     }
-    PoseWard(true);
 }
 
 void ADADesk::PoseWard(bool Mechanisms) {
@@ -307,7 +359,7 @@ void ADADesk::TickWard(float Dt) {
         Moving=true;
         const double Before=Leaf.Gap();
         if (Leaf.Advance(Dt,!Leaf.Open && WardObstructed(I))) {
-            BaySound(TEXT("Catch"),FWardTrack(WardOrigin,I).Mid);
+            WardCue(WEvent::Blocked,FWardTrack(WardOrigin,I).Mid,0);
             Replan=true;
         }
         Replan|=(Before>.72)!=(Leaf.Gap()>.72) || Leaf.Travel==0 || Leaf.Travel==1;
@@ -319,14 +371,24 @@ void ADADesk::TickWard(float Dt) {
         const double Dy=P.Y-403*(1.-FMath::SmoothStep(0.,1.,Cart));
         return FMath::Abs(P.X-2783)<56+Radius && FMath::Abs(Dy)<131+Radius && (Ward.Across?Dy<0:Dy>0);
     };
-    const auto Event=Ward.Advance(Dt,InWay(GetPawn(),36) || InWay(Hunter,58));
+    const auto Players=LivingReaders();
+    const bool Blocked=InWay(Hunter,58) || Players.ContainsByPredicate([&](ADADesk* Person) {
+        return InWay(Person->GetPawn(),36);
+    });
+    const auto Event=Ward.Advance(Dt,Blocked);
     Moving|=Cart!=Ward.Cart || Gate!=Ward.Gate || Shutter!=Ward.Shutter;
     Replan|=Event!=WEvent::Quiet || (Cart!=Ward.Cart && (Ward.Cart==0 || Ward.Cart==1 ||
         FMath::FloorToInt(Cart*5)!=FMath::FloorToInt(Ward.Cart*5)));
     PoseWard(Moving);
     if (Hunter && Replan) Hunter->Reconsider();
-    if (Event==WEvent::Out) Say(TEXT("卷帘开了。顺坡下去，找闪警灯的救护车。"),4.f);
-    if (Event==WEvent::City) Say(TEXT("街口通了。站牌边的电话在响。"),3.2f);
+    if(Event!=WEvent::Quiet)WardCue(Event,{},0);
+    WardAmbience();
+    if(InCrew())HuntCrew(Dt);
+    else TickHunt(Dt);
+    if (GetWorld()->GetTimeSeconds()>=Until) Feedback.Reset();
+}
+
+void ADADesk::WardAmbience() {
     if (Ward.Time>=NextTone) {
         if (Ward.Beacon) BaySound(TEXT("Bell"),WardOrigin.FindRef(TEXT("WardBus")),.82f);
         else if (Ward.Read && !Ward.Called) BaySound(TEXT("Bell"),WardOrigin.FindRef(WardTag(TEXT("Phone"),Ward.Line)),.74f);
@@ -337,6 +399,4 @@ void ADADesk::TickWard(float Dt) {
         BaySound(TEXT("ClumpPalm"),Hunter->GetActorLocation()+FVector(0,0,25),.57f);
         NextScrape=Ward.Time+FMath::FRandRange(4.5f,7.9f);
     }
-    TickHunt(Dt);
-    if (GetWorld()->GetTimeSeconds()>=Until) Feedback.Reset();
 }

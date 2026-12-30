@@ -25,10 +25,16 @@ def main():
     hills.add_argument("--stage",action="store_true",help="enter the theatre and continue through the hotel")
     hills.add_argument("--hotel",action="store_true",help="enter the hotel and take both lifts")
     hills.add_argument("--boiler",action="store_true",help="share one car and finish after the host is scalded")
+    hills.add_argument("--tide",action="store_true",help="enter at the flooded staircase and continue to the ward")
+    hills.add_argument("--ward",action="store_true",help="enter at the emergency ward")
+    hills.add_argument("--undertow",action="store_true",help="lose one player at the missing span, then wipe")
+    hills.add_argument("--swipe",action="store_true",help="cross a committed clump swing with a second player")
     opt=args.parse_args()
+    if opt.undertow:opt.tide=True
+    if opt.swipe:opt.ward=True
     if opt.boiler:opt.hotel=True
     if opt.soil:opt.field=True
-    if (opt.field or opt.town or opt.stage or opt.hotel) and (opt.road or opt.rejoin or opt.four or opt.convoy):
+    if (opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
         args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
     if opt.convoy:opt.road=True
@@ -39,7 +45,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("boiler","hotel","stage","soil","field","town","four",
+    scenario=next((key.title()+"-" for key in ("undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
         "convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -56,6 +62,8 @@ def main():
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
+            for flag in ("tide","ward","undertow","swipe"):
+                if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
             if opt.boiler:flags.append("-DACrewBoiler")
@@ -133,19 +141,29 @@ def main():
             if opt.soil:
                 both("burrow loss","field restart")
                 return
-            if not (opt.field or opt.town or opt.stage or opt.hotel):
-                if not opt.road:hall_checks(wait_for)
-                if opt.rejoin:both("cabin rejoin")
-                both("passenger switches","service bay","shared road","street arrival",
-                     "shared hinges","street tuning","shared tape","shared suburb")
-            if not (opt.town or opt.stage or opt.hotel):
-                both("field escape","shared vane","shared granary","shared projector")
-            if not (opt.stage or opt.hotel):
-                both("shared cottage","tripod shutter","town sight","bell diversion","shared curtain")
-            if not opt.hotel:
-                both("playbill","spotlight","truck clearance","stage descent")
-            both("luggage","scout lure","lift reversal","shared cab" if opt.boiler else "split cabs",
-                 "nest search","steam loss" if opt.boiler else "valve handoff","hotel stairs")
+            if opt.undertow:
+                both("span loss","span restart")
+                return
+            if opt.swipe:
+                both("committed sweep","crossing hit")
+                return
+            if not (opt.tide or opt.ward):
+                if not (opt.field or opt.town or opt.stage or opt.hotel):
+                    if not opt.road:hall_checks(wait_for)
+                    if opt.rejoin:both("cabin rejoin")
+                    both("passenger switches","service bay","shared road","street arrival",
+                         "shared hinges","street tuning","shared tape","shared suburb")
+                if not (opt.town or opt.stage or opt.hotel):
+                    both("field escape","shared vane","shared granary","shared projector")
+                if not (opt.stage or opt.hotel):
+                    both("shared cottage","tripod shutter","town sight","bell diversion","shared curtain")
+                if not opt.hotel:
+                    both("playbill","spotlight","truck clearance","stage descent")
+                both("luggage","scout lure","lift reversal","shared cab" if opt.boiler else "split cabs",
+                     "nest search","steam loss" if opt.boiler else "valve handoff","hotel stairs")
+            if not opt.ward:
+                both("bridge stop","anchor fall","shared water","flood gate")
+            both("ward clearance","shared film","cart obstruction","ward line","ambulance bay")
         finally:
             for child,_ in running.values():
                 if child.poll() is None:child.terminate()

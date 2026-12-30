@@ -60,11 +60,20 @@ with TemporaryDirectory() as temp:
         exe.touch()
 
     import imported_materials as cast
+    shader=root/"Content/Python/infirmary_finish.py"
+    shader.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copyfile(project/"Content/Python/infirmary_finish.py",shader)
     for path in cast.assets():
         model=root/"Content"/(path+".uasset")
         model.parent.mkdir(parents=True,exist_ok=True)
         model.touch()
     cast.stamp(root).write_text(cast.signature(root))
+
+    original=shader.read_bytes()
+    shader.write_bytes(original+b"\n# revised coating\n")
+    assert not cast.ready(root)
+    shader.write_bytes(original)
+    assert cast.ready(root)
 
     def bindings(system,asset):
         argv=[str(build),"--engine",str(engine),"--launch"]
@@ -188,7 +197,8 @@ with TemporaryDirectory() as temp:
         asset.touch()
 
     for os_name in ("Linux","Windows"):
-        for key in (cast.mesh_path("Passenger"),cast.ATLAS,"Imported/Surfaces/M_Orchard"):
+        for key in (cast.mesh_path("Passenger"),cast.ATLAS,"Imported/Surfaces/M_Orchard",
+                    "Imported/Surfaces/M_Linoleum","Imported/Tide/Pier/Pier/StaticMeshes/Pier"):
             bindings(os_name,key)
         check_package(os_name)
         missing_asset(os_name,transfer/"Orchard.glb",True)

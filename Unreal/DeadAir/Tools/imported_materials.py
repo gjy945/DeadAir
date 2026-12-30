@@ -24,7 +24,34 @@ PLAYHOUSE={
     "Porter":("Hotel","reception_desk","M_Porter"),
 }
 
+# Also upgrade previously imported maps. The modules using unreal are only
+# imported by the editor, never by the ordinary Python build entry point.
+CLINIC={
+    "Linoleum":"old_linoleum_flooring_01",
+    "Chalk":"painted_plaster_wall",
+    "WainscotTile":"long_white_tiles",
+    "Acoustic":"ceiling_interior",
+    "Flake":"weathered_peeling_timber",
+    "Brine":"peeling_painted_wall",
+}
+PIER={
+    "OakFlight":("interior-stairs_0","M_LandingOak"),
+    "Pier":("footbridge_0","M_SoakedBridge"),
+    "Gurney":("hospital_main","M_TriageCart"),
+}
+DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks")
+
 def assets():
+    for key,(source,label) in PIER.items():
+        root=f"Imported/Tide/{key}/{key}"
+        yield root+"/StaticMeshes/"+key
+        yield root+"/Materials/"+source
+        yield "Imported/Surfaces/"+label
+    for key in CLINIC:
+        yield "Imported/Surfaces/M_"+key
+    for path in (*DETAIL,*(key+"/"+atlas for key,atlas in CLINIC.items())):
+        for suffix in ("","-n","-arm"):
+            yield "Imported/Surfaces/"+path+suffix
     for key,(group,instance,material) in PLAYHOUSE.items():
         root=f"Imported/{group}/{key}/{key}"
         yield root+"/StaticMeshes/"+key
@@ -44,7 +71,9 @@ def signature(project):
     for name in assets():
         stat=(project/"Content"/(name+".uasset")).stat()
         records[name]=(stat.st_size,stat.st_mtime_ns)
-    return json.dumps([4,EXPECTED,records],sort_keys=True)
+    from hashlib import sha256
+    shader=(project/"Content/Python/infirmary_finish.py").read_bytes()
+    return json.dumps([5,EXPECTED,CLINIC,PIER,sha256(shader).hexdigest(),records],sort_keys=True)
 
 def ready(project):
     try:
@@ -104,6 +133,8 @@ def check_or_repair():
         u.log(f"OutdoorMaterials {name} PASS")
     import playhouse_finish
     playhouse_finish.apply(PLAYHOUSE,fix,load)
+    import infirmary_finish
+    infirmary_finish.apply(CLINIC,PIER,fix,load)
     if fix:marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":
