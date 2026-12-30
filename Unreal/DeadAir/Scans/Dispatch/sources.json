@@ -1,0 +1,130 @@
+{
+  "alarm_clock_01.glb": {
+    "source": "https://polyhaven.com/a/alarm_clock_01",
+    "license": "CC0-1.0",
+    "sha256": "849813c07266af0a039bf934b8a2d32f8a7e2ac0b40bc2426cdebcd2b007e05e",
+    "files": {
+      "scene.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/alarm_clock_01/alarm_clock_01_2k.gltf",
+        "md5": "202132041ed04e89fc7553d2c830a4e6",
+        "bytes": 10056
+      },
+      "textures/alarm_clock_01_nor_gl_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/alarm_clock_01/alarm_clock_01_nor_gl_2k.jpg",
+        "md5": "05f050491ea39bcf1ce4223733095988",
+        "bytes": 1386574
+      },
+      "textures/alarm_clock_01_diff_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/alarm_clock_01/alarm_clock_01_diff_2k.jpg",
+        "md5": "e2ad7c72fa00abc90b4870f2f2c66ca7",
+        "bytes": 1254506
+      },
+      "textures/alarm_clock_01_arm_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/alarm_clock_01/alarm_clock_01_arm_2k.jpg",
+        "md5": "92e8b6b47203b1964a44ebcf65bab6cf",
+        "bytes": 1752727
+      },
+      "alarm_clock_01.bin": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/alarm_clock_01/alarm_clock_01.bin",
+        "md5": "276d0e4b0863c2d5ab976abaa5ea0451",
+        "bytes": 284408
+      }
+    }
+  },
+  "portable_cassette_player.glb": {
+    "source": "https://polyhaven.com/a/portable_cassette_player",
+    "license": "CC0-1.0",
+    "sha256": "fe703b4ffa2f18cebd30035e16a310706cbcc0995e636d3a93cf159cc4c1bb14",
+    "files": {
+      "scene.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/portable_cassette_player/portable_cassette_player_2k.gltf",
+        "md5": "61f1e9ef6345fb18e750509651adfc0b",
+        "bytes": 9340
+      },
+      "textures/portable_cassette_player_nor_gl_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/portable_cassette_player/portable_cassette_player_nor_gl_2k.jpg",
+        "md5": "b44c11a637b2110268aeb7984485886f",
+        "bytes": 1509273
+      },
+      "textures/portable_cassette_player_diff_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/portable_cassette_player/portable_cassette_player_diff_2k.jpg",
+        "md5": "1c6b9e01a6d64aa2e93f1fc37f2f83fa",
+        "bytes": 2241949
+      },
+      "textures/portable_cassette_player_arm_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/portable_cassette_player/portable_cassette_player_arm_2k.jpg",
+        "md5": "22a9d4340ea2a6b93828a13a20c16644",
+        "bytes": 3574183
+      },
+      "portable_cassette_player.bin": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/portable_cassette_player/portable_cassette_player.bin",
+        "md5": "7e74f60140745a98db2058cb0abe5ff9",
+        "bytes": 511012
+      }
+    }
+  },
+  "binder_notebook.glb": {
+    "source": "https://polyhaven.com/a/binder_notebook",
+    "license": "CC0-1.0",
+    "sha256": "04ce680d071803ca69624a67695334517524952b237500c799629d4652c21964",
+    "files": {
+      "scene.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/binder_notebook/binder_notebook_2k.gltf",
+        "md5": "5611fe67e8234a5547dd6be17225e255",
+        "bytes": 4309
+      },
+      "textures/binder_notebook_nor_gl_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/binder_notebook/binder_notebook_nor_gl_2k.jpg",
+        "md5": "e61e5a6591d77a16a373c81b0866a0d2",
+        "bytes": 1211985
+      },
+      "textures/binder_notebook_diff_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/binder_notebook/binder_notebook_diff_2k.jpg",
+        "md5": "724bade04ee8cb9866b652f4ab39082b",
+        "bytes": 1707438
+      },
+      "textures/binder_notebook_arm_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/binder_notebook/binder_notebook_arm_2k.jpg",
+        "md5": "e9e0870248c3f9651b5e8202c8c9b93a",
+        "bytes": 1689226
+      },
+      "binder_notebook.bin": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/binder_notebook/binder_notebook.bin",
+        "md5": "bade6e7ed1349d598b27018c61cf674d",
+        "bytes": 525488
+      }
+    }
+  },
+  "vintage_video_camera.glb": {
+    "source": "https://polyhaven.com/a/vintage_video_camera",
+    "license": "CC0-1.0",
+    "sha256": "9a5053347a21b4e378041b62138d9ba7876e157483365fa13296d16fdfa34eb6",
+    "files": {
+      "scene.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/vintage_video_camera/vintage_video_camera_2k.gltf",
+        "md5": "2f1ca1d738deddf6664696efbf247fa0",
+        "bytes": 4620
+      },
+      "textures/vintage_video_camera_nor_gl_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_video_camera/vintage_video_camera_nor_gl_2k.jpg",
+        "md5": "53f34b50395dde03b7ad6340dd5e6460",
+        "bytes": 2135486
+      },
+      "textures/vintage_video_camera_diff_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_video_camera/vintage_video_camera_diff_2k.jpg",
+        "md5": "eaf0aa51bb4f575cb2d323b4f884adaa",
+        "bytes": 2287250
+      },
+      "textures/vintage_video_camera_arm_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_video_camera/vintage_video_camera_arm_2k.jpg",
+        "md5": "dcd8c356f67e4ae5a7a4800924f5188f",
+        "bytes": 2937238
+      },
+      "vintage_video_camera.bin": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/vintage_video_camera/vintage_video_camera.bin",
+        "md5": "30a9520c76eae50889bf257c67ac76cc",
+        "bytes": 712956
+      }
+    }
+  }
+}

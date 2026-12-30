@@ -405,6 +405,23 @@ for name,at_least in (("Thermocline",800000),("Rivulet",33000),("SecondFall",160
     assert doc["accessors"][part["indices"]]["count"]==r["triangles"]*3>=at_least*3
     box=doc["accessors"][part["attributes"]["POSITION"]]
     if name=="Thermocline":assert box["min"][1]<.1 and box["max"][1]>18.9 and box["max"][0]>95.
+dispatch=files["dispatch"]
+assert {k:v["triangles"] for k,v in dispatch.items()}=={
+    "ShiftBook":9021,"DeskCamera":18682,"DeskClock":8985,"PocketDeck":11011,"PocketTape":2296}
+assert dispatch["PocketDeck"]["original"]==dispatch["PocketTape"]["original"]
+for source_mesh in json.loads((project/"Scans/Dispatch/sources.json").read_text()).values():
+    for part in source_mesh["files"].values():
+        assert re.match(r"https://dl\.polyhaven\.org/file/ph-assets/Models/(?:gltf|jpg)/(?:2k|4k|8k)/",part["url"])
+        assert re.fullmatch("[0-9a-f]{32}",part["md5"]) and part["bytes"]>0
+typeface=project/"Content/Lettering"
+assert hashlib.sha256((typeface/"ZCOOLXiaoWei-Regular.ttf").read_bytes()).hexdigest()=="a42b620140f493db42f741351dfbf343c0936d58588ee8004b8b2a218d997ff1"
+assert "SIL OPEN FONT LICENSE Version 1.1" in (typeface/"OFL.txt").read_text()
+packaging=(project/"Config/DefaultGame.ini").read_text()
+assert 'DirectoriesToAlwaysStageAsUFS=(Path="Lettering")' in packaging
+chapters=[int(n) for n in re.findall(r'\{(\d+),"[^"]+"\}',(project/"Source/DeadAir/TapeIndex.h").read_text())]
+assert chapters==[int(n) for n in re.findall(r'^\| Level (\d+) ',(project/"Route.md").read_text(),re.M)]
+assert chapters==[int(n) for n in re.findall(r'FilePath="/Game/Generated/L(\d{3})"',packaging)]
+assert len(set(chapters))==30
 hush=files["echo"]
 assert set(hush)=={"HushTube","HushElbow","HushSplit","HushStudio","HushSteps","HushBaffle",
                    "HushSteel","HushWheel","HushPhones"}
@@ -435,7 +452,7 @@ for key,level,triangles in (("IntakeWater",.43,81000),("LiftWater",.43,36000),("
     bounds=doc["accessors"][part["attributes"]["POSITION"]]
     assert record["triangles"]==triangles and doc["accessors"][part["indices"]]["count"]==triangles*3
     assert max(abs(bounds[k][1]-level) for k in ("min","max"))<.0001
-for key,record in {**filing,**bath,**springs,**trees,**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+for key,record in {**dispatch,**hush,**filing,**bath,**springs,**trees,**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     shared=key in drains or key in farm or key in town or (key in city and "library" in city_sources[Path(record["originalPath"]).name])
     shared|=key in littoral and record["originalPath"].startswith(("coast/","island/"))
     shared|=key in diving or key in isle or key in court or key in sink or key in trees or key in springs
@@ -722,7 +739,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","bath","archive","echo","budget"):
+    for suite in ("tape","exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","bath","archive","echo","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

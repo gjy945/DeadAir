@@ -102,6 +102,15 @@ if not all(map(complete,maps)):
 if not all(map(complete,maps)):
     sys.exit("Map import incomplete. See Saved/Logs/DeadAir.log; do not cook a partial import.")
 if args.check:
+    desk=project/"Saved/Logs/Desk-check.log"
+    desk.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix="deadair-input-") as profile:
+        subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L000","-game","-NullRHI","-notraceserver",
+                       "-userdir="+profile,"-unattended","-nosplash","-stdout","-DADeskCheck","-abslog="+str(desk)))),
+                       cwd=project,check=True,start_new_session=not win,timeout=120)
+    tested=re.findall(r"DeskCheck (L[0-9]+) PASS",desk.read_text(encoding="utf8",errors="replace"))
+    if tested!=["L000","L006","L001"]:
+        sys.exit("Missing menu, resume or replay check. See "+str(desk))
     for code in maps:
         log=project/"Saved/Logs"/(code+"-check.log")
         log.unlink(missing_ok=True)
@@ -112,10 +121,15 @@ if args.check:
 if args.check or args.transfer:
     log=project/"Saved/Logs/Transfer-check.log"
     log.unlink(missing_ok=True)
-    subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L000","-game","-NullRHI","-notraceserver","-nowrite",
-                   "-unattended","-nosplash","-stdout","-DATransferCheck","-abslog="+str(log)))),
-                   cwd=project,check=True,start_new_session=not win,timeout=180)
-    passed=re.findall(r"TransferCheck (L[0-9]+) PASS",log.read_text(encoding="utf8",errors="replace"))
+    with tempfile.TemporaryDirectory(prefix="deadair-arrivals-") as profile:
+        subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L000","-game","-NullRHI","-notraceserver","-nowrite",
+                       "-userdir="+profile,"-unattended","-nosplash","-stdout","-DATransferCheck","-DAArrivalCheck","-abslog="+str(log)))),
+                       cwd=project,check=True,start_new_session=not win,timeout=180)
+    transfer_log=log.read_text(encoding="utf8",errors="replace")
+    arrived=re.findall(r"ArrivalCheck (L[0-9]+) PASS",transfer_log)
+    if arrived!=list(playable):
+        sys.exit("Lost entry saves: "+str(arrived))
+    passed=re.findall(r"TransferCheck (L[0-9]+) PASS",transfer_log)
     if passed!=list(playable):
         sys.exit("Incomplete map transfer: "+str(passed))
     # The full run covers the right master. Re-enter at the archive to also
@@ -130,7 +144,8 @@ if args.check or args.transfer:
         sys.exit("Missing left master at the recording booth. See "+str(left))
     print("Left master retained through the archive and recording booth.")
 if args.stills or args.encounters or args.looks or args.only:
-    shots=[("L000","Title"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver"),("L094","Green"),("L094","Pianola"),("L094","Belfry"),("L094","Dusk"),("L094","Fair"),("L094","Throne"),
+    shots=[("L000","Title"),("L000","TitleResume"),("L000","Recordings"),("L000","PictureMenu"),
+           ("L000","KeyMenu"),("L000","KeyListening"),("L000","DeskTape"),("L000","PauseDesk"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver"),("L094","Green"),("L094","Pianola"),("L094","Belfry"),("L094","Dusk"),("L094","Fair"),("L094","Throne"),
            ("L074","Stalls"),("L074","Aisle"),("L074","Bow"),("L074","Flies"),("L074","Understage"),("L074","Landing"),("L005","Foyer"),("L005","Guest"),("L005","Suite"),("L005","Beverly"),("L005","Lift"),("L005","Linen"),("L005","Furnace"),("L005","Stairwell"),
            ("L054","Descent"),("L054","Seaward"),("L054","Hoist"),("L054","Trestle"),("L054","Bilge"),("L054","Infirmary"),
            ("L109","Admit"),("L109","Infusion"),("L109","NightShift"),("L109","Lightbox"),("L109","Dispensary"),

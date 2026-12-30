@@ -1,0 +1,28 @@
+#pragma once
+#include "DAStation.h"
+
+// Single set of logical coordinates shared by Slate input and the film overlay.
+struct FDeskLayout {
+    using Page=ADADesk::Page;
+    float Scale,Left,Top,Pitch,Width,Split;
+    int32 Visible;
+    static int32 Capacity(Page Sheet) {
+        return Sheet==Page::Controls || Sheet==Page::Options ? 12 : Sheet==Page::Reels?9:6;
+    }
+    FDeskLayout(Page Sheet,float W,float H) {
+        Scale=FMath::Max(.001f,FMath::Min(W/1600.f,H/900.f));
+        Left=W*.073f;
+        const bool Long=Sheet==Page::Options || Sheet==Page::Controls;
+        const bool List=Sheet==Page::Reels;
+        Top=(H-900*Scale)*.5f+Scale*(Long?202.f:List?226.f:410.f);
+        Pitch=Scale*(Long?45.f:List?58.f:57.f);
+        Width=(Long?536.f:List?487.f:332.f)*Scale;
+        Split=Left+Width-112*Scale;
+        Visible=Capacity(Sheet);
+    }
+    int32 Hit(float X,float Y,int32 First,int32 Count)const {
+        if(X<Left-31*Scale || X>Left+Width || Y<Top)return INDEX_NONE;
+        const int32 Local=FMath::FloorToInt((Y-Top)/Pitch);
+        return Local<Visible && First+Local<Count?First+Local:INDEX_NONE;
+    }
+};

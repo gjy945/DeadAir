@@ -1,5 +1,5 @@
 """Check build.py's generated launch commands without starting the editor."""
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 import ast
@@ -82,7 +82,42 @@ with TemporaryDirectory() as temp:
             assert suite.return_value.add.call_count==len(visited)
             suite.return_value.finish.assert_called_once_with(expected)
 
+    def arrivals(system,missing=None):
+        # The editor tests must use disposable user directories on either OS.
+        profiles=[]
+        def stub(args,**kwargs):
+            if "-game" not in args:
+                return
+            log=Path(next(x[8:] for x in args if x.startswith("-abslog=")))
+            log.parent.mkdir(parents=True,exist_ok=True)
+            if "-DADeskCheck" in args or "-DAArrivalCheck" in args:
+                profile=Path(next(x[9:] for x in args if x.startswith("-userdir=")))
+                assert profile.is_dir() and profile not in profiles
+                profiles.append(profile)
+            if "-DADeskCheck" in args:
+                assert "-nowrite" not in args
+                text="".join(f"DeskCheck {code} PASS\n" for code in ("L000","L006","L001") if not (missing=="desk" and code=="L001"))
+            elif "-DAStationCheck" in args:
+                text="StationCheck "+args[2].split("/")[-1]+" PASS"
+            elif "-DAArchiveLeft" in args:
+                text="TransferCheck L115 PASS\nTransferCheck L006 PASS\nEchoCheck erase master track -1"
+            else:
+                assert "-DATransferCheck" in args and "-DAArrivalCheck" in args
+                text="".join(f"TransferCheck {code} PASS\n" for code in maps)
+                text+="".join(f"ArrivalCheck {code} PASS\n" for code in maps if not (missing=="save" and code=="L010"))
+            log.write_text(text)
+        argv=[str(build),"--engine",str(engine),"--check"]
+        with redirect_stdout(StringIO()), patch.object(sys,"argv",argv), patch("platform.system",return_value=system), patch("subprocess.run",side_effect=stub):
+            try:
+                runpy.run_path(str(build),run_name="__main__")
+                assert missing is None and len(profiles)==2
+            except SystemExit as error:
+                assert missing and str(error).startswith("Lost entry saves" if missing=="save" else "Missing menu"),error
+        assert all(not p.exists() for p in profiles)
+
     for os_name in ("Linux","Windows"):
+        for invalid in (None,"desk","save"):
+            arrivals(os_name,invalid)
         campaign(os_name)
         command(os_name,["--campaign","--only","Hall"],None)
         command(os_name,["--campaign","--frames","31"],None)
@@ -97,4 +132,4 @@ with TemporaryDirectory() as temp:
         command(os_name,["--launch","--level","6"],"L006")
         command(os_name,["--level","7"],None)
         command(os_name,["--launch","--level","999"],None)
-print("Launch arguments: default, level, full campaign and invalid input passed for both platforms.")
+print("Launch arguments, private saves, rejected missing checks and campaign simulation passed on both platforms.")

@@ -2,6 +2,7 @@
 
 #if WITH_EDITOR
 #include <initializer_list>
+#include "TapeStore.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "Highway.h"
@@ -132,6 +133,15 @@ void ADADesk::CheckTransfer() {
         if (Found.Num()==1) Use(Found[0]);
         else Valid=false;
     };
+    if (FParse::Param(FCommandLine::Get(),TEXT("DAArrivalCheck"))) {
+        if (ChapterIndex==0 && Screen==Page::Title)Press(EKeys::Enter);
+        const auto Saved=DATape::Read(SlotPrefix);
+        const auto* Mode=GetWorld()->GetAuthGameMode();
+        const bool Stored=DATape::PrivateProfile() && Story && !RecordingError && Mode && Saved.Known(ChapterIndex) &&
+            Saved.Reached==ChapterIndex+1 && Saved.Entry[ChapterIndex]==DATape::Incoming(Mode->OptionsString);
+        UE_LOG(LogTemp,Display,TEXT("ArrivalCheck %s %s"),*Map,Stored?TEXT("PASS"):TEXT("FAIL"));
+        Valid&=Stored;
+    }
     if (Agent && Map==TEXT("L000")) {
         Show(Page::Play);
         Act(TEXT("Torch"));
@@ -1451,7 +1461,7 @@ void ADADesk::CheckStation() {
     }
     TArray<FName> Tags=InBay?
         TArray<FName>{TEXT("Starter"),TEXT("Diverter"),TEXT("Dispatch"),TEXT("Repair"),TEXT("Catcher"),TEXT("Brake"),TEXT("Exit")}:
-        TArray<FName>{TEXT("Call"),TEXT("Breaker"),TEXT("Recorder"),TEXT("East"),TEXT("West"),TEXT("Seam"),TEXT("Gate")};
+        TArray<FName>{TEXT("Call"),TEXT("Breaker"),TEXT("Recorder"),TEXT("East"),TEXT("West"),TEXT("Seam"),TEXT("ShiftPlayer"),TEXT("Gate")};
     bool Valid=Agent && Bell && Relay && Panel && Screen==Page::Play &&
         CheckLook(World,InBay?DAFilm::Slot::Works:DAFilm::Slot::Hall);
     if (InBay) {

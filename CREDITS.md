@@ -311,6 +311,12 @@ UE 版使用 Tevy 的[充气沙滩球](https://tevy.dev/models/inflatable-beach-
 
 另复用工程里已有的 Poly Haven 录音机、旧货架、带罩壁灯和 Tevy 的电话、打印机、手推车、音箱、锅炉房阀轮及两种碎石堆。转录机的金属卷盘沿用下文 Level 10 所列 Jan De Nef 的 [16mm film reel 24cm](https://www.thingiverse.com/thing:5626561)，保留署名与 CC BY 4.0 许可，另调整直径并改用轴心旋转。房间底声使用上表的 Echoes of the Past。左右声道取自项目已有的机械、脚步、门闩和纸张现场录音。
 
+## 黄厅 · 夜班桌
+
+[Poly Haven](https://polyhaven.com/license) 的 [Portable Cassette Player](https://polyhaven.com/a/portable_cassette_player)、[Alarm Clock 01](https://polyhaven.com/a/alarm_clock_01)、[Binder Notebook](https://polyhaven.com/a/binder_notebook) 和 [Vintage Video Camera](https://polyhaven.com/a/vintage_video_camera) 均为 CC0。保留 2K glTF 的网格、颜色、法线和 ARM 纹理，封装为 GLB。拆出独立磁带，保留活页本摊开的一册。[下载文件及摘要](Unreal/DeadAir/Scans/Dispatch/sources.json)列出原始地址、字节数、来源 MD5 和封装后的 SHA-256。桌灯、金属桌、无线电和耳机复用已署名的模型。
+
+片名字体采用 [ZCOOL 小薇](https://github.com/google/fonts/tree/main/ofl/zcoolxiaowei)，版权归 ZCOOL XiaoWei 项目作者所有。原字体和 [SIL Open Font License 1.1](Unreal/DeadAir/Content/Lettering/OFL.txt) 一起打包。
+
 ## Level 6 · 熄灯之时
 
 使用 Tevy 的[混凝土地堡组件](https://tevy.dev/models/bunker-corridor-kit)和[包耳式耳机](https://tevy.dev/models/over-ear-headphones)，均为 CC0 1.0。将第一件资产的原始 LOD 0 拆为直道、弯道、岔路、楼梯、控制室、门框、厚门板和手轮。耳机保留线缆。[原始下载地址和校验值](Unreal/DeadAir/Scans/Echo/sources.json)同时记录转码前后的 SHA-256。

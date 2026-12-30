@@ -7,6 +7,7 @@ import unreal as u
 project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(project / "Content/Python"))
 import hall
+import night_desk
 import bay
 import film
 import look_stages
@@ -304,6 +305,7 @@ def assemble():
     for x,y in hall.LAMPS:
         fixture(x,y)
     services.exchange(box,body,extras)
+    night_desk.place(spawn,body,bay_light,{**models,**home,**ward,**bunker,**dispatch})
     # The operator left a torch on a carton next to the night bench.
     decorate("Box",(648,3207,0),-8)
     body(kit["Inspection"],(648,3207,34.3),-38,(1,1,1),"Torch")
@@ -709,6 +711,7 @@ maps["L115"]=lambda:archive_map.assemble(spawn,body,box,{**models,**kit,**home,*
     "Reel":field["Reel"],"CageLight":field["CageLight"]},
     mats,ward_lamps,bay_light,vapour,open_air[0],editor.get_editor_world())
 bunker=echo_map.assets(load,manifest,transfer,meshes)
+dispatch=night_desk.assets(load,manifest,transfer,meshes)
 maps["L006"]=lambda:echo_map.assemble(spawn,body,box,
     {**models,**kit,**home,**ward,**littoral,**filing,**bunker,"CageLight":field["CageLight"]},
     mats,ward_lamps,bay_light,open_air[0])

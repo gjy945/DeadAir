@@ -76,7 +76,7 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models", members=None, pivot="base", clean=None):
-    local = target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide","ward") or group in ("City","Utility","Office","Airport","Desert","Bath","Archive","Echo")
+    local = target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide","ward") or group in ("City","Utility","Office","Airport","Desert","Bath","Archive","Echo","Dispatch")
     base = project/"Scans" if local else public
     path = base / group / (name + ".glb")
     if group=="models":
@@ -101,7 +101,7 @@ def mesh(key, name, group="models", target_set="models", members=None, pivot="ba
         # A standalone wheel can inherit the entire boiler room transform.
         # Bake the parent before centering; exporting it would move the handle
         # and its collision several metres away from the valve stem in UE.
-        if target_set in ("tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","littoral","island","grass","submerged","sink","arboretum","thermal","natatorium","archive","echo"):
+        if target_set in ("tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","littoral","island","grass","submerged","sink","arboretum","thermal","natatorium","archive","echo","dispatch"):
             # The cot back, left wheel and oar carry animated pivots. Join
             # their evaluated rest pose once, without the first part's node
             # transform being applied a second time when exporting.
@@ -318,6 +318,15 @@ concourse.transfer(mesh,manifest,public,project/"Scans/Bath",digest)
 manifest["geometry"].update(concourse.baths(out))
 archive_kit.transfer(mesh,manifest,public,project/"Scans/Archive",digest)
 echo_kit.transfer(mesh,manifest,public,project/"Scans/Echo",digest)
+# Keep the clock hands in their authored positions. The audio cassette is a
+# separate prop lying flat on the desk, not standing beside the player.
+mesh("DeskClock","alarm_clock_01","Dispatch","dispatch")
+mesh("ShiftBook","binder_notebook","Dispatch","dispatch",members=["binder_notebook"])
+mesh("DeskCamera","vintage_video_camera","Dispatch","dispatch")
+mesh("PocketDeck","portable_cassette_player","Dispatch","dispatch",
+     members=["portable_cassette_player","portable_cassette_player_lid"])
+mesh("PocketTape","portable_cassette_player","Dispatch","dispatch",
+     members=["portable_cassette_player_casette"],pivot="center")
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Surf":"field/surf","Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
                   "Chain":"field/clank", "Lift":"machine_02", "Alarm":"field/cry10",

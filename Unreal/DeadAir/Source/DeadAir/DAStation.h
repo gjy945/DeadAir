@@ -35,6 +35,7 @@
 #include "ArchiveRoute.h"
 #include "EchoRoute.h"
 #include "HuntRoute.h"
+#include "TapeIndex.h"
 #include "DAStation.generated.h"
 
 class ADAPursuer;
@@ -134,9 +135,11 @@ public:
     TArray<FKey> Keys;
     TArray<FString> Names;
     TArray<FString> Lines() const;
-    enum class Page : uint8 { Play, Title, Options, Controls, End };
+    enum class Page : uint8 { Play, Title, Options, Controls, Reels, Leave, Quit, End };
     Page Screen=Page::Title;
     int32 Row=0;
+    float LookSpeed=1.f;
+    bool ReverseY=false;
     bool Capturing=false;
     FString Feedback;
     float Until=0.f;
@@ -208,6 +211,8 @@ public:
 private:
 #if WITH_EDITOR
     void CheckStation();
+    void CheckDesk();
+    void PoseDesk(const FString& Shot);
     bool CheckRoad();
     bool CheckStreet(bool Transfer);
     bool CheckFarm(bool Transfer);
@@ -243,6 +248,27 @@ private:
     void CheckTransfer();
 #endif
     friend class ADAHighway;
+    friend class ADAScope;
+    TWeakObjectPtr<AActor> NightLens;
+    DATape::Index Arrivals;
+    FString SlotPrefix=TEXT("DeadAir-Arrival-");
+    int32 ChapterIndex=INDEX_NONE;
+    int32 FirstRow=0,ParentRow=0;
+    FVector2D LastPointer=FVector2D(-1,-1);
+    bool Story=false,RecordingError=false;
+    bool NoSave=false;
+    bool AtEnd=false;
+    float TapeReady=0;
+    UPROPERTY() TObjectPtr<USoundBase> Rewind;
+    void ReadDesk(const FString& Map);
+    void WriteDesk();
+    void LoadReel(int32 Index);
+    void MenuKey(FKey Key);
+    void MenuBack();
+    void SelectRow(int32 Index);
+    bool PointMenu(float X,float Y,float Width,float Height,bool Click);
+    void ActivateRow(int32 Step);
+    void PlayNote(AActor* Deck);
     void Show(Page Next);
     void ChangeSetting(int32 Direction);
     void Assign(int32 Index, FKey Key);
@@ -693,6 +719,9 @@ class ADAScope : public AHUD {
     GENERATED_BODY()
 public:
     virtual void DrawHUD() override;
+private:
+    UPROPERTY(Transient) TObjectPtr<UFont> Ink;
+    void PaintDesk(ADADesk* Desk);
 };
 
 UCLASS()

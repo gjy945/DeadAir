@@ -1,7 +1,9 @@
 #include "DAStation.h"
+#include "TapeStore.h"
 #include "DAPursuer.h"
 #include "Highway.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/CameraActor.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -70,7 +72,17 @@ const TArray<DAKey>& Defaults() {
     return List;
 }
 const TCHAR* Section=TEXT("DeadAir.Bindings");
-FString KeyCaption(FKey Key) { return Key.GetDisplayName().ToString(); }
+FString KeyCaption(FKey Key) {
+    if (Key==EKeys::LeftMouseButton)return TEXT("鼠标左键");
+    if (Key==EKeys::RightMouseButton)return TEXT("鼠标右键");
+    if (Key==EKeys::MiddleMouseButton)return TEXT("鼠标中键");
+    if (Key==EKeys::ThumbMouseButton)return TEXT("鼠标侧键 1");
+    if (Key==EKeys::ThumbMouseButton2)return TEXT("鼠标侧键 2");
+    if (Key==EKeys::SpaceBar)return TEXT("空格");
+    if (Key==EKeys::LeftShift)return TEXT("左 Shift");
+    if (Key==EKeys::LeftControl)return TEXT("左 Ctrl");
+    return Key.GetDisplayName().ToString();
+}
 }
 ADAStationMode::ADAStationMode() {
     DefaultPawnClass=ADAOperator::StaticClass();
@@ -176,13 +188,13 @@ void ADAOperator::SetupPlayerInputComponent(UInputComponent* Input) {
 bool ADADesk::Driving() const {return Motorway && Motorway->Car.Seated();}
 void ADAOperator::Turn(float Axis) {
     const auto* P=Cast<ADADesk>(Controller);
-    if (P && P->Screen==ADADesk::Page::Play && P->Driving()) {P->Motorway->Look(Axis*.24,0);return;}
-    if (P && P->Screen==ADADesk::Page::Play) AddControllerYawInput(Axis*(P->Binoculars()?.047f:.16f));
+    if (P && P->Screen==ADADesk::Page::Play && P->Driving()) {P->Motorway->Look(Axis*.24*P->LookSpeed,0);return;}
+    if (P && P->Screen==ADADesk::Page::Play) AddControllerYawInput(Axis*P->LookSpeed*(P->Binoculars()?.047f:.16f));
 }
 void ADAOperator::Look(float Axis) {
     const auto* P=Cast<ADADesk>(Controller);
-    if (P && P->Screen==ADADesk::Page::Play && P->Driving()) {P->Motorway->Look(0,Axis*.24);return;}
-    if (P && P->Screen==ADADesk::Page::Play) AddControllerPitchInput(Axis*(P->Binoculars()?.047f:.16f));
+    if (P && P->Screen==ADADesk::Page::Play && P->Driving()) {P->Motorway->Look(0,Axis*.24*P->LookSpeed*(P->ReverseY?-1.:1.));return;}
+    if (P && P->Screen==ADADesk::Page::Play) AddControllerPitchInput(Axis*P->LookSpeed*(P->ReverseY?-1.f:1.f)*(P->Binoculars()?.047f:.16f));
 }
 void ADAOperator::Tick(float Dt) {
     Super::Tick(Dt);
@@ -309,6 +321,8 @@ void ADADesk::SetupInputComponent() {
 }
 void ADADesk::BeginPlay() {
     Super::BeginPlay();
+    const FString Map=UGameplayStatics::GetCurrentLevelName(this);
+    ReadDesk(Map);
     bool Corrupt=false;
     for (const auto& D: Defaults()) {
         FString Saved;
@@ -340,8 +354,9 @@ void ADADesk::BeginPlay() {
         GetWorldTimerManager().SetTimerForNextTick(this,&ADADesk::CheckStation);
     else if (FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck")))
         GetWorldTimerManager().SetTimerForNextTick(this,&ADADesk::CheckTransfer);
+    else if (FParse::Param(FCommandLine::Get(),TEXT("DADeskCheck")))
+        GetWorldTimerManager().SetTimerForNextTick(this,&ADADesk::CheckDesk);
 #endif
-    const FString Map=UGameplayStatics::GetCurrentLevelName(this);
 #if WITH_EDITOR
     if (Map.StartsWith(TEXT("Review"))) {
         Portrait=true;
@@ -518,25 +533,32 @@ void ADADesk::BeginPlay() {
         return;
     }
     Line.East=FMath::RandBool();
+    Rewind=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/DeckTape.DeckTape"));
+    // Film the operator's desk from inside the room. The pawn stays on its
+    // actual arrival mark so opening the game never needs a camera teleport.
+    if (!FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) && !FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck"))) {
+        auto* Rig=GetWorld()->SpawnActor<ACameraActor>();
+        if (Rig) {
+            Rig->SetActorLocationAndRotation(FVector(168.,3087.,112.5),FRotator(-13.,31.,0.));
+            auto* Lens=Rig->GetCameraComponent();
+            Lens->bConstrainAspectRatio=false;
+            Lens->SetFieldOfView(56.f);
+            auto& Post=Lens->PostProcessSettings;
+            Post.bOverride_DepthOfFieldFocalDistance=true;Post.DepthOfFieldFocalDistance=112.f;
+            Post.bOverride_DepthOfFieldFstop=true;Post.DepthOfFieldFstop=3.9f;
+            NightLens=Rig;
+            SetViewTarget(Rig);
+        }
+    }
     for (TActorIterator<AActor> It(GetWorld());It;++It)
         if (It->ActorHasTag(TEXT("Seam"))) {Panel=*It; ClosedPosition=Panel->GetActorLocation();break;}
     const AGameModeBase* Game=GetWorld()->GetAuthGameMode();
     Show(Game && UGameplayStatics::HasOption(Game->OptionsString,TEXT("Retry")) ? Page::Play : Page::Title);
 #if WITH_EDITOR
     FString Shot;
-    if (FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) ||
-        (FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Shot) && Shot!=TEXT("Title"))) Show(Page::Play);
+    if (NoSave && (FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) || FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck")))) Show(Page::Play);
+    else if (FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Shot)) PoseDesk(Shot);
 #endif
-}
-void ADADesk::Show(Page Next) {
-    Row=0;
-    Capturing=false;
-    Screen=Next;
-    if (Next==Page::Play) Started=true;
-    Feedback.Reset();
-    SetInputMode(FInputModeGameOnly());
-    bShowMouseCursor=false;
-    SetPause(Started && Next!=Page::Play);
 }
 void ADADesk::Assign(int32 Index,FKey Key) {
     Keys[Index]=Key;
@@ -576,6 +598,7 @@ void ADADesk::Ring(FName Tag) {
 }
 void ADADesk::Use(AActor* Target) {
     if (Caught()) return;
+    if (Target && Target->ActorHasTag(TEXT("ShiftPlayer"))) {PlayNote(Target);return;}
     if (InBeacon && Watch.Held()) {UseBeacon(nullptr);return;}
     if (Target && Target->ActorHasTag(TEXT("Torch"))) {
         if (auto* Agent=Cast<ADAOperator>(GetPawn());Agent && !Agent->Carrying()) {
@@ -677,6 +700,7 @@ void ADADesk::TravelTo(const TCHAR* Path) {
         if(!Options.IsEmpty())Options+=TEXT("?");
         Options+=Records.Original<0?TEXT("MasterLeft"):TEXT("MasterRight");
     }
+    if (Story) Options=Options.IsEmpty()?FString(TEXT("OnTape")):TEXT("OnTape?")+Options;
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::PlayerTick(float Dt) {
@@ -711,6 +735,7 @@ void ADADesk::PlayerTick(float Dt) {
             else if (InOffice) ResetOffice();
             else if (InUtility) ResetUtility();
             else if (InDrain) ResetDrain();
+            else if(Story && Arrivals.Known(ChapterIndex))LoadReel(ChapterIndex);
             else UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this)),true,TEXT("Retry"));
         }
         return;
@@ -1035,34 +1060,7 @@ void ADADesk::TickBay(float Dt) {
     }
 }
 
-TArray<FString> ADADesk::Lines() const {
-    if (Screen==Page::End) return {TEXT("重新播放"),TEXT("退出游戏")};
-    if (Screen==Page::Title) return {Started ? TEXT("继续游戏") : TEXT("进入黄厅"),TEXT("画面设置"),TEXT("按键设置"),TEXT("退出游戏")};
-    TArray<FString> Menu;
-    if (Screen==Page::Controls) {
-        for (int I=0;I<Names.Num();++I)
-            Menu.Add(Names[I]+TEXT("     ")+(Capturing && I==Row?FString(TEXT("…")):KeyCaption(Keys[I])));
-        Menu.Add(TEXT("恢复默认"));
-    } else if (Screen==Page::Options) {
-        UGameUserSettings* S=GEngine->GetGameUserSettings();
-        auto Tier=[](int Q) {
-            static const TCHAR* Levels[]={TEXT("低"),TEXT("中"),TEXT("高"),TEXT("极高"),TEXT("电影")};
-            return FString(Levels[FMath::Clamp(Q,0,4)]);
-        };
-        Menu.Add(TEXT("纹理      ")+Tier(S->GetTextureQuality()));
-        Menu.Add(TEXT("阴影      ")+Tier(S->GetShadowQuality()));
-        Menu.Add(TEXT("反射      ")+Tier(S->GetReflectionQuality()));
-        Menu.Add(TEXT("全局光照      ")+Tier(S->GetGlobalIlluminationQuality()));
-        float Normalized,Current,Min,Max;
-        S->GetResolutionScaleInformationEx(Normalized,Current,Min,Max);
-        Menu.Add(FString::Printf(TEXT("渲染比例      %.0f%%"),Current));
-        const int Limit=FMath::RoundToInt(S->GetFrameRateLimit());
-        Menu.Add(FString(TEXT("帧率上限      "))+(Limit>0 ? FString::FromInt(Limit):FString(TEXT("不限"))));
-        Menu.Add(FString(TEXT("垂直同步      "))+(S->IsVSyncEnabled()?TEXT("开"):TEXT("关")));
-    }
-    Menu.Add(TEXT("返回"));
-    return Menu;
-}
+#include "NightMenu.inl"
 void ADADesk::ChangeSetting(int32 Direction) {
     UGameUserSettings* S=GEngine->GetGameUserSettings();
     auto Next=[Direction](int V){return FMath::Clamp(V+Direction,0,4);};
@@ -1084,6 +1082,10 @@ void ADADesk::ChangeSetting(int32 Direction) {
         break;
     }
     case 6: S->SetVSyncEnabled(!S->IsVSyncEnabled()); break;
+    case 7: S->SetAntiAliasingQuality(Next(S->GetAntiAliasingQuality())); break;
+    case 8: S->SetVisualEffectQuality(Next(S->GetVisualEffectQuality())); break;
+    case 9: S->SetViewDistanceQuality(Next(S->GetViewDistanceQuality())); break;
+    case 10: S->SetPostProcessingQuality(Next(S->GetPostProcessingQuality())); break;
     default: return;
     }
     S->ApplyNonResolutionSettings();
@@ -1103,37 +1105,7 @@ void ADADesk::Press(FKey Key) {
         }
         return;
     }
-    if (Capturing) {
-        if (Key!=EKeys::Escape) {
-            if (Key.IsGamepadKey() || Key.IsAxis1D() || !Key.IsValid()) return;
-            const int Existing=Keys.IndexOfByKey(Key);
-            if (Existing!=INDEX_NONE && Existing!=Row) {
-                Say(TEXT("此键已用于")+Names[Existing]+TEXT("，请换一个键")); return;
-            }
-            Assign(Row,Key);
-            GConfig->Flush(false,GGameUserSettingsIni);
-        }
-        Capturing=false;
-        Feedback.Reset();
-        return;
-    }
-    const int Count=Lines().Num();
-    if (Key==EKeys::Down) Row=(Row+1)%Count;
-    if (Key==EKeys::Up) Row=(Row+Count-1)%Count;
-    if (Key==EKeys::Escape && Screen!=Page::End) {Show(Screen==Page::Title ? Page::Play : Page::Title);return;}
-    if (Screen==Page::Options && (Key==EKeys::Left||Key==EKeys::Right))
-        ChangeSetting(Key==EKeys::Right ? 1:-1);
-    if (Key!=EKeys::Enter) return;
-    if (Screen==Page::Title || Screen==Page::End) {
-        if (Row==Count-1) UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
-        else if (Screen==Page::End) UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"));
-        else Show(Row==0 ? Page::Play : Row==1 ? Page::Options : Page::Controls);
-    } else if (Row==Count-1) Show(Page::Title);
-    else if (Screen==Page::Options) ChangeSetting(1);
-    else if (Row==Keys.Num()) {
-        for (int I=0;I<Keys.Num();++I) Assign(I,Defaults()[I].Key);
-        GConfig->Flush(false,GGameUserSettingsIni);
-    } else Capturing=true;
+    MenuKey(Key);
 }
 #if WITH_EDITOR
 // A path test cannot tell whether the creature was on screen in a review take.
@@ -1202,7 +1174,7 @@ void ADAScope::DrawHUD() {
     }
 #endif
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Min(W/1600.f,H/900.f);
-    const FLinearColor Paper(.96f,.87f,.68f),Soft(.68f,.64f,.55f),Red(.97f,.16f,.07f);
+    const FLinearColor Paper(.96f,.87f,.68f),Soft(.68f,.64f,.55f);
     using Page=ADADesk::Page;
     auto Label=[&](const FString& Caption,float X,float Y,float Points,FLinearColor Color,bool Heavy=false) {
         const FSlateFontInfo Font(GEngine->GetMediumFont(),FMath::Max(8.f,Points*K),Heavy?TEXT("Bold"):TEXT("Regular"));
@@ -1212,43 +1184,7 @@ void ADAScope::DrawHUD() {
         Canvas->DrawItem(Item);
     };
     if (P->Screen!=Page::Play) {
-        // Live scene under a graduated edge, keeping the ringing telephone visible.
-        const bool Title=P->Screen==Page::Title;
-        const float Left=.075f*W;
-        const float FadeWidth=FMath::Max(W*.435f,640*K);
-        for (int32 I=0;I<96;++I) {
-            const float Alpha=1.f-FMath::SmoothStep(.14f,1.f,I/96.f);
-            const float X=FMath::RoundToFloat(FadeWidth*I/96.f);
-            const float NextX=FMath::RoundToFloat(FadeWidth*(I+1)/96.f);
-            DrawRect(FLinearColor(.003f,.003f,.002f,.91f*Alpha),X,0,NextX-X,H);
-        }
-        const float Top=H*.103f;
-        DrawRect(Red,Left,Top+5*K,8*K,8*K);
-        Label(TEXT("REC     00:17:00      SP"),Left+18*K,Top,11,Soft);
-        if (Title) {
-            Label(TEXT("失  频"),Left-3*K,.198f*H,62,Paper,true);
-            Label(TEXT("D E A D    A I R"),Left+4*K,.326f*H,15,Paper,true);
-        } else {
-            const FString Heading=P->Screen==Page::End?
-                P->ReelTitle():
-                P->Screen==Page::Controls?TEXT("按键设置"):TEXT("画面设置");
-            Label(Heading,Left,.162f*H,25,Paper,true);
-        }
-        const auto Rows=P->Lines();
-        const float Pitch=Title ? 60.f*K : FMath::Min(56.f*K,H*.55f/Rows.Num());
-        for (int I=0;I<Rows.Num();++I) {
-            const float Y=(Title?.477f:.258f)*H+I*Pitch;
-            const bool Selected=P->Row==I;
-            if (Selected) DrawRect(Red,Left-28*K,Y+12*K,18*K,3*K);
-            FString Caption,Value;
-            if (Rows[I].Split(TEXT("     "),&Caption,&Value)) {
-                Label(Caption,Left,Y,15,Selected?Paper:Soft,Selected);
-                Label(Value.TrimStart(),Left+184*K,Y,15,Selected?Paper:Soft);
-            } else Label(Rows[I],Left,Y,Title?17:15,Selected?Paper:Soft,Selected);
-        }
-        const TCHAR* Help=P->Screen==Page::Options?TEXT("↑ ↓  选择      ← →  调节      Esc  返回"):
-            P->Screen==Page::Controls?TEXT("Enter  改键      Esc  返回"):TEXT("↑ ↓  选择      Enter  确认");
-        Label(P->Feedback.IsEmpty()?FString(Help):P->Feedback,Left,H*.89f,11,Soft);
+        PaintDesk(P);
     } else if (auto* Operator=Cast<ADAOperator>(P->GetPawn())) {
         if (!P->Driving()) DrawRect(Paper,W*.5f-1,H*.5f-1,2,2);
         AActor* Focus=P->Driving()?nullptr:Operator->Aim();
@@ -1265,6 +1201,8 @@ void ADAScope::DrawHUD() {
         }
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (Focus && Focus->ActorHasTag(TEXT("ShiftPlayer")))
+            Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  试听交接带"),W*.5f-57*K,H*.56f,14.f,Paper);
         else if (const TCHAR* EchoVerb=P->EchoPrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+EchoVerb,Paper,W*.5f-48*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* FileVerb=P->ArchivePrompt(Focus))
