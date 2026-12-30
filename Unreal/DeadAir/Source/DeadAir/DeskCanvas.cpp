@@ -74,7 +74,7 @@ void ADAScope::PaintDesk(ADADesk* P) {
         if (P->Started?P->ChapterIndex!=INDEX_NONE:P->Arrivals.Reached>0)
             Type(DATape::Caption(P->Started?P->ChapterIndex:P->Arrivals.Reached-1),2,342,16.5f,Cream);
     } else {
-        const FString Title=Network && P->Screen==Page::End?FString(TEXT("麦田入口")):
+        const FString Title=Network && P->Screen==Page::End?FString(TEXT("剧场入口")):
             Room?FString(TEXT("局域网联机")):
             (Network && P->Screen==Page::Leave)?FString(P->HasAuthority()?TEXT("解散房间？"):TEXT("离开房间？")):
             P->Screen==Page::Options?FString(TEXT("画面设置")):
@@ -85,7 +85,7 @@ void ADAScope::PaintDesk(ADADesk* P) {
         Type(Title,-1,Short?214:116,Short?33:28,Cream);
         if(Room) {
             Type(TEXT("1 — 4 人     联机试玩"),1,292,15,Cream);
-            Type(TEXT("从黄厅到郊区，共六关。"),1,328,14,Muted);
+            Type(TEXT("从黄厅到动画镇，共八关。"),1,328,14,Muted);
             Type(TEXT("加入时填房主 IP，也可用蒲公英虚拟 IP。"),1,355,14,Muted);
             if(!P->PhoneList.IsEmpty())Type(TEXT("本机    ")+P->PhoneList,0,693,13,Muted);
         } else if(Network && Short)Type(P->HasAuthority()?TEXT("房主退出，所有人会与房间断开。"):TEXT("队友可以继续游戏。"),1,310,15,Muted);

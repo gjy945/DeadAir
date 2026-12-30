@@ -72,6 +72,7 @@ void ADADesk::ServerPresent_Implementation() {
     Bell=Lead->Bell;
     Hunter=Lead->Hunter;
     InBay=Lead->InBay;InPark=Lead->InPark;InPower=Lead->InPower;InStreet=Lead->InStreet;OnRoad=Lead->OnRoad;
+    InFarm=Lead->InFarm;InTown=Lead->InTown;
     if(Lead->Motorway) {
         uint8 Occupied=1;
         CrewList(GetWorld(),[&](ADADesk* Peer){
@@ -136,6 +137,8 @@ void ADADesk::Publish(ADADesk* Reader) {
         Frame.Facing=FRotator::CompressAxisToByte(Hunter->GetActorRotation().Yaw);
     }
     if(Motorway){Motorway->SaveRide(Frame.Road,Reader->RoadSeat);return;}
+    if(InFarm){SaveFarm(Frame);return;}
+    if(InTown){SaveTown(Frame,Reader);return;}
     if(InStreet){SaveStreet(Frame);return;}
     if(InPark){SavePark(Frame);return;}
     if(InPower) {
@@ -175,7 +178,7 @@ void ADADesk::UpdateGuest(float Dt) {
         }
         return;
     }
-    if(!Hunter && !InPark && !OnRoad)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if(!Hunter && !InPark && !OnRoad && !InFarm && !InTown)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     if(Hunter)Hunter->Mirror(GetPawn(),InBay,InPower || InStreet,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),Shared.Flags&2,Dt);
     if(Claimed!=Shared.Removed) {
         Claimed=Shared.Removed;
@@ -190,6 +193,8 @@ void ADADesk::UpdateGuest(float Dt) {
     const float Opened=Shared.Door/255.f;
     if(Progress<Opened-.12f || !HasFrame)Progress=FMath::Min(Opened,.999f);
     if(Motorway)Motorway->Follow(Shared.Road,Dt);
+    else if(InFarm)ReceiveFarm(Dt);
+    else if(InTown)ReceiveTown(Dt);
     else if(InStreet)ReceiveStreet(Dt);
     else if(InPark)ReceivePark(Dt);
     else if(InPower) {
@@ -233,7 +238,9 @@ void ADADesk::UpdateHost(float Dt) {
             if(Caught()) {
                 if(GetWorld()->GetTimeSeconds()>=RetryAt)Motorway->Restore();
             } else Motorway->TickDrive(Dt);
-        } else if(InStreet)TickStreet(Dt);
+        } else if(InFarm)TickFarm(Dt);
+        else if(InTown)TickTown(Dt);
+        else if(InStreet)TickStreet(Dt);
         else if(InPark)TickPark(Dt);
         else if(InPower)ShiftPower(Dt);
         else if(InBay)TickBay(Dt);
@@ -244,7 +251,8 @@ void ADADesk::UpdateHost(float Dt) {
             Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
                 GetPawn()->GetVelocity().SizeSquared2D()>100.;
         }
-        if(Introduced)HuntCrew(Dt);
+        if(InFarm || InTown)GroupWipe(!LivingReaders().IsEmpty());
+        else if(Introduced)HuntCrew(Dt);
     }
     CrewList(GetWorld(),[&](ADADesk* Reader) {
         if(Reader==this || !Reader->Briefed)return;
@@ -272,7 +280,7 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("去麦田的路通了。联机试玩到此结束。");
+        Feedback=TEXT("幕布升起来了。联机试玩到此结束。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -364,7 +372,7 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L010"))) {
+    if(Level.EndsWith(TEXT("L074"))) {
         AtTrialEnd=true;return;
     }
     if(!Retry) {

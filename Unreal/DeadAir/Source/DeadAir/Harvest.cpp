@@ -97,25 +97,36 @@ void ADADesk::UseFarm(AActor* Target) {
     const D Device=FarmDevice(Target);
     if (Device==D::None) return;
     const FVector Where=Target->GetActorLocation();
-    auto PickUp=[&]() {
-        Target->SetActorEnableCollision(false);
-        Target->SetActorHiddenInGame(true);
-    };
     const auto Event=Farm.Use(Device);
+    if (Event==E::Done) {TravelTo(TEXT("/Game/Generated/L094"));return;}
+    if (Event==E::None)return;
+    if (Event==E::Start || Event==E::Backflow)Burrow.Listen({Where.X*.01,Where.Y*.01});
+    SceneCue(uint8(Device),uint8(Event),Where);
+    FarmEvent(Event,Device,Where);
+}
+
+void ADADesk::FarmEvent(DAHarvest::Event Event,DAHarvest::Device Device,FVector Where) {
+    using E=DAHarvest::Event;
+    using D=DAHarvest::Device;
+    auto PickUp=[&]() {
+        if(auto* Obj=FarmPieces.FindRef(Device==D::Belt?TEXT("FarmBelt"):TEXT("FarmFilm")).Get()) {
+            Obj->SetActorEnableCollision(false);
+            Obj->SetActorHiddenInGame(true);
+        }
+    };
     switch (Event) {
-    case E::Open: case E::Close: BaySound(Farm.Door?TEXT("OpenLatch"):TEXT("ShutLatch"),Where);break;
+    case E::Open: case E::Close: BaySound(Event==E::Open?TEXT("OpenLatch"):TEXT("ShutLatch"),Where);break;
     case E::Belt: PickUp();BaySound(TEXT("Catch"),Where);Say(TEXT("备件箱里有一条传动带，正好能套上风泵。"));break;
     case E::NeedBelt: Say(TEXT("皮带轮是空的。去路边亮着灯的工具棚找找。"));break;
     case E::Crosswind: case E::Aligned:
         BaySound(TEXT("Crank"),Where);
-        Say(Farm.Aligned()?TEXT("尾翼顺着麦浪了，松开右边的刹车。"):TEXT("看麦穗往哪边倒，把尾翼转到那一边。"));
+        Say(Event==E::Aligned?TEXT("尾翼顺着麦浪了，松开右边的刹车。"):TEXT("看麦穗往哪边倒，把尾翼转到那一边。"));
         break;
     case E::Start:
         BaySound(TEXT("Tilt"),Where);
-        Burrow.Listen({Where.X*.01,Where.Y*.01});
         Say(TEXT("泵转了。打开水位低的那条槽。脚下在动，退回车辙！"),5);break;
     case E::Backflow:
-        BaySound(TEXT("Sluice"),Where);Burrow.Listen({Where.X*.01,Where.Y*.01});
+        BaySound(TEXT("Sluice"),Where);
         Say(TEXT("水倒灌了，换另一条槽。"));break;
     case E::Draining: BaySound(TEXT("Runoff"),Where);Say(TEXT("谷仓的水位在降。"));break;
     case E::Carry: PickUp();BaySound(TEXT("Pages"),Where);Say(TEXT("胶片全湿了。通风机在另一头。"));break;
@@ -127,7 +138,8 @@ void ADADesk::UseFarm(AActor* Target) {
         BaySound(TEXT("Catch"),Where);
         Say(Farm.Dry?TEXT("声画对上了，装片吧。"):TEXT("找到声带了。胶片还在风口。"));break;
     case E::Playing: BaySound(TEXT("DeckTape"),Where);Say(TEXT("银幕卷起来了。走近看看。"));break;
-    case E::Done: TravelTo(TEXT("/Game/Generated/L094"));break;
+    case E::Empty: BaySound(TEXT("Chain"),Where);Say(TEXT("谷仓门开了。里面还有盏灯。"),5.f);break;
+    case E::Dry: Say(Farm.Sync?TEXT("胶片干了，去放映机装片。"):TEXT("胶片干了。声带上应该有放映机转动的声音。"),5.f);break;
     case E::Locked:
         if (Device==D::West || Device==D::East) Say(TEXT("没水压。得先让风泵转起来。"));
         else if (Device==D::Screen) Say(TEXT("放映机还没出光。"));
@@ -140,8 +152,8 @@ void ADADesk::UseFarm(AActor* Target) {
     }
 }
 
-bool ADADesk::OnSoil() const {
-    const auto* Agent=Cast<ADAOperator>(GetPawn());
+bool ADADesk::OnSoil(const ADAOperator* Agent) const {
+    if(!Agent)Agent=Cast<ADAOperator>(GetPawn());
     if (!Agent) return false;
     FHitResult Hit;
     const FVector Centre=Agent->GetActorLocation();
@@ -243,11 +255,7 @@ void ADADesk::PreviewFarmSound(const FVector& Here) {
     NextPreview=Farm.Time+(Index==1?14.1:1.47);
 }
 
-void ADADesk::TickFarm(float Dt) {
-    using T=DAHarvest::Threat;
-    APawn* Agent=GetPawn();
-    if (!Agent) return;
-    const FVector Here=Agent->GetActorLocation();
+bool ADADesk::AtShed(const FVector& Here,float Dt)const {
     const auto Pivot=FarmRest.FindRef(TEXT("FarmDoorL")).GetLocation();
     // Either moving leaf can reach the operator in the threshold. Pause
     // only as long as its swept arc would reduce the current clearance.
@@ -270,14 +278,53 @@ void ADADesk::TickFarm(float Dt) {
             }
         }
     }
+    return Threshold;
+}
+
+void ADADesk::TickFarm(float Dt) {
+    using T=DAHarvest::Threat;
+    const auto Players=LivingReaders();
+    if(Players.IsEmpty())return;
+    const bool Threshold=Players.ContainsByPredicate([&](ADADesk* P){
+        return AtShed(P->GetPawn()->GetActorLocation(),Dt);
+    });
     const auto Event=Farm.Tick(Dt,Threshold);
-    if (Event==DAHarvest::Event::Empty) {
-        BaySound(TEXT("Chain"),FarmRest.FindRef(TEXT("GrainDoorL")).GetLocation());
-        Say(TEXT("谷仓门开了。里面还有盏灯。"),5.f);
+    if (Event!=DAHarvest::Event::None) {
+        const auto At=FarmRest.FindRef(Event==DAHarvest::Event::Dry?TEXT("FarmDry"):TEXT("GrainDoorL")).GetLocation();
+        SceneCue(0,uint8(Event),At);
+        FarmEvent(Event,DAHarvest::Device::None,At);
     }
-    if (Event==DAHarvest::Event::Dry) {
-        Say(Farm.Sync?TEXT("胶片干了，去放映机装片。"):TEXT("胶片干了。声带上应该有放映机转动的声音。"),5.f);
+    const T Was=Burrow.Mode;
+    double Nearest=DBL_MAX;
+    DAHarvest::Position Loudest;
+    for(auto* P:Players) {
+        const auto* Who=CastChecked<ADAOperator>(P->GetPawn());
+        if(Who->GetVelocity().SizeSquared2D()<=335*335 || !OnSoil(Who))continue;
+        const auto Here=Who->GetActorLocation();
+        const DAHarvest::Position Step{Here.X*.01,Here.Y*.01};
+        const double Distance=Burrow.At.Distance(Step);
+        if(Distance<Nearest){Loudest=Step;Nearest=Distance;}
     }
+    if(Nearest<DBL_MAX)Burrow.Listen(Loudest);
+    if(Burrow.Advance(Dt))for(auto* P:Players) {
+        auto* Who=CastChecked<ADAOperator>(P->GetPawn());
+        const auto Here=Who->GetActorLocation();
+        if(!Burrow.Reaches({Here.X*.01,Here.Y*.01},OnSoil(Who)))continue;
+        BaySound(TEXT("Dirt"),Here);
+        if(InCrew())DieHere(Who);
+        else {
+            RetryAt=GetWorld()->GetTimeSeconds()+2.1f;
+            PlayerCameraManager->StartCameraFade(0.f,1.f,.54f,FLinearColor::Black,true,true);
+            Say(TEXT("它跟着脚下的震动走。走车辙，别在松土上跑。"),2.f);
+        }
+    }
+    PresentFarm(Was,Dt);
+}
+
+void ADADesk::PresentFarm(DAHarvest::Threat Was,float Dt) {
+    using T=DAHarvest::Threat;
+    if(!GetPawn())return;
+    const auto Here=GetPawn()->GetActorLocation();
     if (Farm.Carry && !Farm.Dry) {
         if (!IsValid(VentAudio) || !VentAudio->IsPlaying())
             VentAudio=UGameplayStatics::SpawnSoundAtLocation(this,BayClips.FindRef(TEXT("Wind")),
@@ -293,8 +340,6 @@ void ADADesk::TickFarm(float Dt) {
         BaySound(TEXT("Crank"),FarmRest.FindRef(TEXT("FarmHead")).GetLocation(),.31f);
         NextTurn=Farm.Time+1.2/(.6+Farm.Gust());
     }
-    const T Was=Burrow.Mode;
-    const bool Strike=Burrow.Tick(Dt,{Here.X*.01,Here.Y*.01},OnSoil(),Agent->GetVelocity().SizeSquared2D()>335*335);
     const FVector Noise(Burrow.At.X*100,Burrow.At.Y*100,12);
     if (Hunted()) {
         if (!IsValid(FurrowAudio) || !FurrowAudio->IsPlaying())
@@ -307,10 +352,5 @@ void ADADesk::TickFarm(float Dt) {
     }
     if (Burrow.Mode==T::Strike && Was!=T::Strike) BaySound(TEXT("Crack"),Noise,1.1f);
     PoseFarm();
-    if (Strike) {
-        RetryAt=GetWorld()->GetTimeSeconds()+2.1f;
-        BaySound(TEXT("Dirt"),Here);
-        PlayerCameraManager->StartCameraFade(0.f,1.f,.54f,FLinearColor::Black,true,true);
-        Say(TEXT("它跟着脚下的震动走。走车辙，别在松土上跑。"),2.f);
-    } else if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
+    if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
 }

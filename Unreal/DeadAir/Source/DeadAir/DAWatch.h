@@ -31,12 +31,59 @@ struct FDARoadFrame {
     UPROPERTY() uint8 Crash=0;
 };
 
+// The farm and town each run one clock on the host. Local sound and
+// animation use these samples, never an independently randomised puzzle.
+USTRUCT()
+struct FDAFieldFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() uint16 State=0;
+    UPROPERTY() uint16 Rotor=0;
+    UPROPERTY() uint16 Head=0;
+    UPROPERTY() uint16 Timer=0;
+    UPROPERTY() uint8 Settings=0;
+    UPROPERTY() uint8 Shed=0;
+    UPROPERTY() uint8 Barn=0;
+    UPROPERTY() uint8 Drain=0;
+    UPROPERTY() uint8 Pressure=0;
+    UPROPERTY() uint8 Screen=0;
+    UPROPERTY() uint8 Warning=0;
+    UPROPERTY() uint8 Cooldown=0;
+};
+
+USTRUCT()
+struct FDAFigureFrame {
+    GENERATED_BODY()
+    UPROPERTY() FVector_NetQuantize10 Feet=FVector::ZeroVector;
+    UPROPERTY() uint16 Walk=0;
+    UPROPERTY() uint8 Angle=0;
+    UPROPERTY() bool Chasing=false;
+};
+
+USTRUCT()
+struct FDATownFrame {
+    GENERATED_BODY()
+    UPROPERTY() FDAFigureFrame Doll;
+    UPROPERTY() FDAFigureFrame Guard;
+    UPROPERTY() float Time=0;
+    UPROPERTY() uint16 State=0;
+    UPROPERTY() uint16 Clock=0;
+    UPROPERTY() uint16 Ride=0;
+    UPROPERTY() uint16 Scale=0;
+    UPROPERTY() uint8 Decoy=0;
+    UPROPERTY() uint8 Gate=0;
+    UPROPERTY() uint8 Curtain=0;
+    UPROPERTY() uint8 Bearing=0;
+};
+
 // These fields cross the network only on the owning controller. The server
 // resolves all interactions against its own scene and sends the resulting state.
 USTRUCT()
 struct FDAWatchFrame {
     GENERATED_BODY()
     UPROPERTY() FDARoadFrame Road;
+    UPROPERTY() FDAFieldFrame Field;
+    UPROPERTY() FDATownFrame Town;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;
     UPROPERTY() uint16 Travel=0;

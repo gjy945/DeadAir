@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 import re
-import cast_bindings
+import imported_materials
 from benchmark import Benchmark, CAMERAS, ROUTES, campaign_views
 
 project = Path(__file__).resolve().parents[1]
@@ -109,18 +109,18 @@ if not all(map(complete,maps)) or not gear_ready():
         *([] if args.render_import else ["-NullRHI"]))
 if not all(map(complete,maps)) or not gear_ready():
     sys.exit("Map import incomplete. See Saved/Logs/DeadAir.log; do not cook a partial import.")
-# Older imports can contain every graph but still point at the glTF defaults.
-def check_cast():
-    script=project/"Tools/cast_bindings.py"
+# Upgrade saved outdoor materials and skeletal slots without recreating maps.
+def check_materials():
+    script=project/"Tools/imported_materials.py"
     run(editor,uproject,"-ExecutePythonScript="+str(script),"-notraceserver","-nowrite","-unattended",
         "-nosplash","-stdout","-FullStdOutLogOutput","-NoLiveCoding","-NullRHI")
-    if not cast_bindings.ready(project):
-        sys.exit("Creature materials incomplete. See Saved/Logs/DeadAir.log.")
-if not cast_bindings.ready(project):
-    check_cast()
+    if not imported_materials.ready(project):
+        sys.exit("Imported materials incomplete. See Saved/Logs/DeadAir.log.")
+if not imported_materials.ready(project):
+    check_materials()
 if args.check or args.package:
     # Re-open from disk in a fresh editor before a release or map regression.
-    check_cast()
+    check_materials()
 if args.check:
     desk=project/"Saved/Logs/Desk-check.log"
     desk.unlink(missing_ok=True)

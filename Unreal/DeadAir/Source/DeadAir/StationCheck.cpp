@@ -93,7 +93,7 @@ bool CanReach(UWorld* World,AActor* Device,APawn* Pawn,const TArray<FVector>& Ar
     return false;
 }
 
-bool CheckLook(UWorld* World,DAFilm::Slot Slot) {
+bool CheckLook(UWorld* World,DAFilm::Slot Slot,TOptional<float> Density={}) {
     const auto& Profile=DAFilm::Get(Slot);
     int32 Volumes=0,Fogs=0;
     for (TActorIterator<APostProcessVolume> It(World);It;++It) {
@@ -115,7 +115,7 @@ bool CheckLook(UWorld* World,DAFilm::Slot Slot) {
     }
     for(TActorIterator<AExponentialHeightFog> It(World);It;++It) {
         const auto* Fog=It->GetComponent();
-        if (Fog->bEnableVolumetricFog && FMath::IsNearlyEqual(Fog->FogDensity,Profile.Density)) ++Fogs;
+        if (Fog->bEnableVolumetricFog && FMath::IsNearlyEqual(Fog->FogDensity,Density.Get(Profile.Density))) ++Fogs;
     }
     UE_LOG(LogTemp,Display,TEXT("FilmCheck slot=%d unbound=%d fog=%d"),int32(Slot),Volumes,Fogs);
     return Volumes==1 && Fogs==1;
@@ -745,12 +745,19 @@ bool ADADesk::CheckFarm(bool Transfer) {
 bool ADADesk::CheckTown(bool Transfer) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     auto* World=GetWorld();
-    if (!Agent || Hunter || !RoomTone || RoomTone->IsOneShot() || !CheckLook(World,DAFilm::Slot::Hall)) return false;
+    if (!Agent || Hunter || !RoomTone || RoomTone->IsOneShot() || !CheckLook(World,DAFilm::Slot::Hall,.025f)) return false;
     bool Valid=true;
     auto Require=[&](bool Pass,const TCHAR* Message) {
         if (!Pass) UE_LOG(LogTemp,Error,TEXT("TownCheck failure: %s"),Message);
         Valid&=Pass;
     };
+    // Day and night share the hall's colour grade but have their own
+    // exterior fog. A fallback to the hall grid clips the castle approach.
+    const auto* MistActor=Cast<AExponentialHeightFog>(Toy(TEXT("TownFog")));
+    const auto* Mist=MistActor?MistActor->GetComponent():nullptr;
+    Require(Mist && FMath::IsNearlyEqual(Mist->VolumetricFogDistance,13000.f) &&
+            FMath::IsNearlyEqual(Mist->StartDistance,320.f) &&
+            FMath::IsNearlyEqual(Mist->VolumetricFogExtinctionScale,.89f),TEXT("daylight fog extent"));
     const FVector Start=Agent->GetActorLocation();
     for (const auto& Pair:BayClips) Require(IsValid(Pair.Value),*Pair.Key.ToString());
     for (auto Name:{TEXT("TownPiano"),TEXT("TownPrint"),TEXT("TownTripod"),TEXT("TownLens"),TEXT("TownCrown"),
@@ -844,6 +851,9 @@ bool ADADesk::CheckTown(bool Transfer) {
     for(int I=0;I<8;++I) Town.Tick(2.);
     PoseTown();
     Require(Town.Night() && PreviousSun==0,TEXT("nightfall"));
+    Require(CheckLook(World,DAFilm::Slot::Hall,.046f) && Mist &&
+            FMath::IsNearlyEqual(Mist->VolumetricFogDistance,13000.f) &&
+            FMath::IsNearlyEqual(Mist->VolumetricFogExtinctionScale,1.15f),TEXT("night fog extent"));
     auto* Beacon=Toy(Transfer?TEXT("TownBeaconRight"):TEXT("TownBeaconLeft"));
     Require(Beacon && Beacon->FindComponentByClass<ULightComponent>()->Intensity>0,TEXT("tower marker"));
     const FVector EndOfRoad(3000,-270,0);

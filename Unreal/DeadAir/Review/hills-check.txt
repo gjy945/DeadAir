@@ -1,0 +1,285 @@
+Dead Air / UE 5.7.4 / Linux / 2026-12-31 CST
+Selected lines from local UDP tests with temporary per-process saves, NullRHI and no audio.
+Preset test positions and accelerated travel. No hardware latency or human completion times.
+
+$ python3 Tests/crew.py
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+guest CrewCheck client kit PASS
+host CrewCheck replicated movement PASS
+host CrewCheck crouch PASS
+host CrewCheck shared hall PASS
+host CrewCheck server travel PASS
+guest CrewCheck shared hall PASS
+guest CrewCheck server travel PASS
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+host CrewCheck team restore PASS
+host CrewCheck shared bay PASS
+guest CrewCheck team restore PASS
+guest CrewCheck shared bay PASS
+host CrewCheck shared park PASS
+guest CrewCheck shared park PASS
+host CrewCheck partner flash PASS
+host CrewCheck shared power PASS
+guest CrewCheck shared power PASS
+host CrewCheck passenger switches PASS
+guest CrewCheck passenger switches PASS
+host CrewCheck service bay PASS
+guest CrewCheck service bay PASS
+host CrewCheck shared road PASS
+guest CrewCheck shared road PASS
+host CrewCheck street arrival PASS
+guest CrewCheck street arrival PASS
+host CrewCheck shared hinges PASS
+guest CrewCheck shared hinges PASS
+host CrewCheck street tuning PASS
+guest CrewCheck street tuning PASS
+host CrewCheck shared tape PASS
+guest CrewCheck shared tape PASS
+host CrewCheck shared suburb PASS
+guest CrewCheck shared suburb PASS
+host CrewCheck field escape PASS
+guest CrewCheck field escape PASS
+host CrewCheck shared vane PASS
+guest CrewCheck shared vane PASS
+host CrewCheck shared granary PASS
+guest CrewCheck shared granary PASS
+host CrewCheck shared projector PASS
+guest CrewCheck shared projector PASS
+host CrewCheck shared cottage PASS
+guest CrewCheck shared cottage PASS
+host CrewCheck tripod shutter PASS
+guest CrewCheck tripod shutter PASS
+host CrewCheck town sight PASS
+guest CrewCheck town sight PASS
+host CrewCheck bell diversion PASS
+guest CrewCheck bell diversion PASS
+host CrewCheck shared curtain PASS
+guest CrewCheck shared curtain PASS
+
+$ python3 Tests/crew.py --alarm --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+guest CrewCheck client kit PASS
+host CrewCheck replicated movement PASS
+host CrewCheck crouch PASS
+host CrewCheck shared hall PASS
+host CrewCheck server travel PASS
+guest CrewCheck shared hall PASS
+guest CrewCheck server travel PASS
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+host CrewCheck team restore PASS
+host CrewCheck shared bay PASS
+guest CrewCheck team restore PASS
+guest CrewCheck shared bay PASS
+host CrewCheck shared park PASS
+guest CrewCheck shared park PASS
+host CrewCheck partner flash PASS
+host CrewCheck shared power PASS
+guest CrewCheck shared power PASS
+host CrewCheck passenger switches PASS
+guest CrewCheck passenger switches PASS
+host CrewCheck service bay PASS
+guest CrewCheck service bay PASS
+host CrewCheck shared road PASS
+guest CrewCheck shared road PASS
+host CrewCheck street arrival PASS
+guest CrewCheck street arrival PASS
+host CrewCheck shared hinges PASS
+guest CrewCheck shared hinges PASS
+host CrewCheck street tuning PASS
+guest CrewCheck street tuning PASS
+host CrewCheck shared tape PASS
+guest CrewCheck shared tape PASS
+host CrewCheck shared suburb PASS
+guest CrewCheck shared suburb PASS
+host CrewCheck field escape PASS
+guest CrewCheck field escape PASS
+host CrewCheck shared vane PASS
+guest CrewCheck shared vane PASS
+host CrewCheck shared granary PASS
+guest CrewCheck shared granary PASS
+host CrewCheck shared projector PASS
+guest CrewCheck shared projector PASS
+host CrewCheck shared cottage PASS
+guest CrewCheck shared cottage PASS
+host CrewCheck tripod shutter PASS
+guest CrewCheck tripod shutter PASS
+host CrewCheck town sight PASS
+guest CrewCheck town sight PASS
+host CrewCheck bell diversion PASS
+guest CrewCheck bell diversion PASS
+host CrewCheck shared curtain PASS
+guest CrewCheck shared curtain PASS
+
+$ python3 Tests/crew.py --soil
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck burrow loss PASS
+guest CrewCheck burrow loss PASS
+host CrewCheck field restart PASS
+guest CrewCheck field restart PASS
+
+$ python3 Tests/crew.py --soil --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck burrow loss PASS
+guest CrewCheck burrow loss PASS
+host CrewCheck field restart PASS
+guest CrewCheck field restart PASS
+
+$ python3 Tests/crew.py --field
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck field escape PASS
+guest CrewCheck field escape PASS
+host CrewCheck shared vane PASS
+guest CrewCheck shared vane PASS
+host CrewCheck shared granary PASS
+guest CrewCheck shared granary PASS
+host CrewCheck shared projector PASS
+guest CrewCheck shared projector PASS
+host CrewCheck shared cottage PASS
+guest CrewCheck shared cottage PASS
+host CrewCheck tripod shutter PASS
+guest CrewCheck tripod shutter PASS
+host CrewCheck town sight PASS
+guest CrewCheck town sight PASS
+host CrewCheck bell diversion PASS
+guest CrewCheck bell diversion PASS
+host CrewCheck shared curtain PASS
+guest CrewCheck shared curtain PASS
+
+$ python3 Tests/crew.py --town --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck shared cottage PASS
+guest CrewCheck shared cottage PASS
+host CrewCheck tripod shutter PASS
+guest CrewCheck tripod shutter PASS
+host CrewCheck town sight PASS
+guest CrewCheck town sight PASS
+host CrewCheck bell diversion PASS
+guest CrewCheck bell diversion PASS
+host CrewCheck shared curtain PASS
+guest CrewCheck shared curtain PASS
+
+$ python3 Tests/crew.py --convoy --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck four exits PASS
+host seat=0 radio=927
+guest CrewCheck four exits PASS
+guest seat=1 radio=927
+third CrewCheck four exits PASS
+third seat=2 radio=927
+fourth CrewCheck four exits PASS
+fourth seat=3 radio=927
+host CrewCheck four street PASS
+guest CrewCheck four street PASS
+third CrewCheck four street PASS
+fourth CrewCheck four street PASS
+
+$ python3 Tests/crew.py --four --lag
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck first claim PASS
+host CrewCheck full room PASS
+guest CrewCheck full room PASS
+third CrewCheck full room PASS
+fourth CrewCheck full room PASS
+extra CrewCheck no vacancy PASS
+guest CrewCheck returned to menu PASS
+host CrewCheck departure loot PASS
+third CrewCheck departure loot PASS
+fourth CrewCheck departure loot PASS
+
+$ python3 Tests/preflight.py / Tests/launch.py / Tests/benchmark.py
+Arrival: all 30 chapters, 7680 flag combinations and non-destructive replay passed.
+Film: all seven optics, bounce and fog profiles passed.
+Harvest: 96 wind, water and projection paths, 12 soil encounters, 4 shared strikes and 4 lost trails passed.
+Town: 48 solar, exposure, mirror, sentry and gaze routes passed.
+Benchmark reader, campaign report and rejected capture cases passed.
+Launch arguments, private saves, rejected missing checks and campaign simulation passed on both platforms.
+
+UE Linux Development non-editor target
+Result: Succeeded
+Total execution time: 103.40 seconds
+
+Tools/imported_materials.py / saved and re-opened in separate editors
+CastBindings mode=repair
+CastBindings Wire M_Skin_Wire PASS
+CastBindings Keeper M_Skin_Keeper PASS
+CastBindings Hound M_Skin_Hound,Hair PASS
+CastBindings Clump M_Skin_Clump PASS
+CastBindings Duller M_Skin_Duller PASS
+CastBindings Castaway M_Skin_Castaway PASS
+CastBindings Spearfisher M_Skin_Spearfisher PASS
+CastBindings Passenger M_Witness,M_Ivory PASS
+CastBindings Whisker M_Whisker PASS
+CastBindings Agnathan M_Branchial PASS
+CastBindings SandSpirit teethMaterial_001,tongue01Material_001,Eye_brown_001,M_Eroded PASS
+OutdoorMaterials M_Wheat PASS
+OutdoorMaterials M_Headland PASS
+OutdoorMaterials M_Orchard PASS
+OutdoorMaterials M_PaperSky PASS
+CastBindings mode=reload
+CastBindings Wire M_Skin_Wire PASS
+CastBindings Keeper M_Skin_Keeper PASS
+CastBindings Hound M_Skin_Hound,Hair PASS
+CastBindings Clump M_Skin_Clump PASS
+CastBindings Duller M_Skin_Duller PASS
+CastBindings Castaway M_Skin_Castaway PASS
+CastBindings Spearfisher M_Skin_Spearfisher PASS
+CastBindings Passenger M_Witness,M_Ivory PASS
+CastBindings Whisker M_Whisker PASS
+CastBindings Agnathan M_Branchial PASS
+CastBindings SandSpirit teethMaterial_001,tongue01Material_001,Eye_brown_001,M_Eroded PASS
+OutdoorMaterials M_Wheat PASS
+OutdoorMaterials M_Headland PASS
+OutdoorMaterials M_Orchard PASS
+OutdoorMaterials M_PaperSky PASS
+
+Station checks after exterior fog change
+StationCheck L094 PASS
+StationCheck L010 PASS
+StationCheck L009 PASS
+FilmCheck slot=0 unbound=1 fog=1
+FilmCheck slot=0 unbound=1 fog=1
+TownCheck patrol first step, sight, occlusion, four-second search and release checked
+TownCheck retry X=6990.000 Y=0.000 Z=1215.245 distance to walkable span 12.51 cm
+
+$ python3 Tools/build.py --transfer
+ArrivalCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+EchoCheck erase 69.71 m 38.50 s drop 2.20 m pings 20 track 1
+EchoCheck erase 69.71 m 38.31 s drop 2.20 m pings 20 track -1

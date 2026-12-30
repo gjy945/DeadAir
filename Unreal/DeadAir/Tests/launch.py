@@ -59,24 +59,24 @@ with TemporaryDirectory() as temp:
         exe.parent.mkdir(parents=True,exist_ok=True)
         exe.touch()
 
-    import cast_bindings as cast
-    for name in cast.EXPECTED:
-        model=root/"Content"/(cast.mesh_path(name)+".uasset")
-        model.parent.mkdir(parents=True)
+    import imported_materials as cast
+    for path in cast.assets():
+        model=root/"Content"/(path+".uasset")
+        model.parent.mkdir(parents=True,exist_ok=True)
         model.touch()
     cast.stamp(root).write_text(cast.signature(root))
 
-    def bindings(system):
+    def bindings(system,asset):
         argv=[str(build),"--engine",str(engine),"--launch"]
-        model=root/"Content"/(cast.mesh_path("Passenger")+".uasset")
+        model=root/"Content"/(asset+".uasset")
         model.write_bytes(model.read_bytes()+b"reimport")
         assert not cast.ready(root)
         with patch.object(sys,"argv",argv),patch("platform.system",return_value=system),patch("subprocess.run") as run:
             try:
                 runpy.run_path(str(build),run_name="__main__")
             except SystemExit as error:
-                assert str(error).startswith("Creature materials incomplete") and run.call_count==2
-                assert "-ExecutePythonScript="+str(root/"Tools/cast_bindings.py") in run.call_args.args[0]
+                assert str(error).startswith("Imported materials incomplete") and run.call_count==2
+                assert "-ExecutePythonScript="+str(root/"Tools/imported_materials.py") in run.call_args.args[0]
             else:
                 raise AssertionError("Game launched despite a failed material repair")
         cast.stamp(root).write_text(cast.signature(root))
@@ -88,14 +88,14 @@ with TemporaryDirectory() as temp:
         cast.stamp(root).unlink()
         argv=[str(build),"--engine",str(engine),"--package"]
         def stub(args,**kwargs):
-            if "-ExecutePythonScript="+str(root/"Tools/cast_bindings.py") in args:
+            if "-ExecutePythonScript="+str(root/"Tools/imported_materials.py") in args:
                 cast.stamp(root).write_text(cast.signature(root))
         with patch.object(sys,"argv",argv),patch("platform.system",return_value=system), \
              patch("subprocess.run",side_effect=stub) as run:
             runpy.run_path(str(build),run_name="__main__")
             assert run.call_count==4
             for call in run.call_args_list[1:3]:
-                assert "-ExecutePythonScript="+str(root/"Tools/cast_bindings.py") in call.args[0]
+                assert "-ExecutePythonScript="+str(root/"Tools/imported_materials.py") in call.args[0]
             assert "BuildCookRun" in run.call_args.args[0]
 
     def command(system,args,want):
@@ -188,7 +188,8 @@ with TemporaryDirectory() as temp:
         asset.touch()
 
     for os_name in ("Linux","Windows"):
-        bindings(os_name)
+        for key in (cast.mesh_path("Passenger"),cast.ATLAS,"Imported/Surfaces/M_Orchard"):
+            bindings(os_name,key)
         check_package(os_name)
         missing_asset(os_name,transfer/"Orchard.glb",True)
         missing_asset(os_name,transfer/"WaterSip.wav",True)

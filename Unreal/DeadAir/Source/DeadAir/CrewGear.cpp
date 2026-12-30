@@ -182,6 +182,9 @@ void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
             FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,Agent));
         EyeAt+=Delta*(Hit?Wall.Time:1.f);
     }
+    // An armed shutter points at the distant castle, outside hand reach.
+    // The server still checks the operator is standing at the tripod.
+    if(Host->InTown && Aiming && Host->TripodShot(this,EyeAt,Direction))return;
     GetWorld()->LineTraceSingleByChannel(Wall,EyeAt,EyeAt+Direction*246.,ECC_Visibility,Query);
     auto* Target=Host->NearbyGear(EyeAt,Direction,Wall);
     if(!Target)Target=Wall.GetActor();
@@ -216,6 +219,8 @@ void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
         if(Motorway->IsExit(Target))Use(Target);
         return;
     }
+    if(InFarm){UseFarm(Target);return;}
+    if(InTown){UseTown(Target,Caller);return;}
     if(InStreet) {
         if(IsStreetDoor(Target) || StreetDevice(Target)!=DASuburb::Device::None)UseStreet(Target,Caller->GetPawn());
         return;

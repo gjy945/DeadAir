@@ -1,4 +1,4 @@
-"""One-time, in-place repair of pre-existing UE skeletal material slots."""
+"""Upgrade existing outdoor materials and skeletal slots without re-importing maps."""
 from pathlib import Path
 import json
 import sys
@@ -12,15 +12,25 @@ EXPECTED.update(Hound=("M_Skin_Hound","Hair"),Passenger=("M_Witness","M_Ivory"),
 def mesh_path(name):
     return f"Imported/Creatures/{name}/{name}/SkeletalMeshes/{name}"
 
+LANDSCAPE=("M_Wheat","M_Headland","M_Orchard","M_PaperSky")
+ATLAS="Imported/Sets/Corn/Corn/Textures/wheat_color_1024"
+
+def assets():
+    for name in EXPECTED:
+        yield mesh_path(name)
+    for name in LANDSCAPE:
+        yield "Imported/Surfaces/"+name
+    yield ATLAS
+
 def stamp(project):
-    return project/"Saved/Transfer/CastBindings.ready"
+    return project/"Saved/Transfer/ImportedMaterials.ready"
 
 def signature(project):
     records={}
-    for name in EXPECTED:
-        stat=(project/"Content"/(mesh_path(name)+".uasset")).stat()
+    for name in assets():
+        stat=(project/"Content"/(name+".uasset")).stat()
         records[name]=(stat.st_size,stat.st_mtime_ns)
-    return json.dumps([1,EXPECTED,records],sort_keys=True)
+    return json.dumps([2,EXPECTED,records],sort_keys=True)
 
 def ready(project):
     try:
@@ -54,6 +64,30 @@ def check_or_repair():
             for path,key in zip(paths,expected)):
             raise RuntimeError(f"Wrong materials on {name}: {paths}")
         u.log(f"CastBindings {name} {','.join(expected)} PASS")
+    def load(path):
+        asset=s.L.load_asset("/Game/"+path)
+        if not asset:raise RuntimeError("Missing asset "+path)
+        return asset
+    if fix:
+        dirt=load("Imported/Surfaces/Wear/dirty_carpet")
+        s.wheat(load("Imported/Sets/Corn/Corn/StaticMeshes/Corn"),dirt)
+        s.field_soil(dirt)
+        s.hillside(dirt)
+        s.moving_sky(load("Imported/Sets/Day/day"),load("Imported/Sets/NightSky/night"))
+    atlas=load(ATLAS)
+    if (not atlas.get_editor_property("do_scale_mips_for_alpha_coverage") or
+        atlas.get_editor_property("compression_settings")!=u.TextureCompressionSettings.TC_BC7):
+        raise RuntimeError("Wheat mip coverage or compression missing")
+    for name in LANDSCAPE:
+        material=load("Imported/Surfaces/"+name)
+        if name=="M_Wheat" and material.get_editor_property("tangent_space_normal"):
+            raise RuntimeError("Wheat canopy is still using tangent space")
+        outputs=(s.P.MP_EMISSIVE_COLOR,) if name=="M_PaperSky" else (
+            s.P.MP_NORMAL,s.P.MP_ROUGHNESS,s.P.MP_BASE_COLOR)
+        for pin in outputs:
+            if not s.E.get_material_property_input_node(material,pin):
+                raise RuntimeError(f"Disconnected {name} output {pin}")
+        u.log(f"OutdoorMaterials {name} PASS")
     if fix:marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

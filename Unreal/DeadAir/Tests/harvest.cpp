@@ -77,6 +77,20 @@ int main() {
             for(int I=0;I<3*Hz;++I) Worm.Tick(Dt,{9,3},true,false);
             assert(Worm.Mode==Threat::Buried);
         }
+        // A wave advances once regardless of crew size. Check that the
+        // first victim does not consume the hit for a second nearby player.
+        Furrow Shared;
+        Shared.Listen({6,0});
+        int Impacts=0;
+        for(int I=0;I<6*Hz;++I) {
+            if(!Shared.Advance(Dt)) continue;
+            ++Impacts;
+            assert(Shared.Reaches({6,0},true));
+            assert(Shared.Reaches({6,1.4},true));
+            assert(!Shared.Reaches({6,.1},false));
+            assert(!Shared.Reaches({6,2.},true));
+        }
+        assert(Impacts==1 && Shared.Mode==Threat::Buried);
         Furrow Lost;
         Lost.Listen({72,0});
         assert(Lost.Mode==Threat::Buried);
@@ -84,5 +98,5 @@ int main() {
         for(int I=0;I<7*Hz;++I) Lost.Tick(Dt,{0,6},true,false);
         assert(Lost.Mode==Threat::Buried && Lost.At.X<34 && Lost.At.Y==0);
     }
-    std::printf("Harvest: %d wind, water and projection paths, 12 soil encounters and 4 lost trails passed.\n",Runs);
+    std::printf("Harvest: %d wind, water and projection paths, 12 soil encounters, 4 shared strikes and 4 lost trails passed.\n",Runs);
 }

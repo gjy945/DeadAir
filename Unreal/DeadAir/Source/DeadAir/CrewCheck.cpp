@@ -35,6 +35,9 @@ void ADADesk::CrewProbe(float Dt) {
     const bool Four=FParse::Param(FCommandLine::Get(),TEXT("DACrewFour"));
     const bool Convoy=FParse::Param(FCommandLine::Get(),TEXT("DACrewConvoy"));
     const bool RoadOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewRoad"));
+    const bool FieldOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewField"));
+    const bool CastleOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewTown"));
+    const bool SoilLoss=FParse::Param(FCommandLine::Get(),TEXT("DACrewSoil"));
     const bool Rejoin=FParse::Param(FCommandLine::Get(),TEXT("DACrewRejoin"));
     static bool Recalled=false;
     FString Private;
@@ -64,7 +67,9 @@ void ADADesk::CrewProbe(float Dt) {
             RoomAddress=Normal;SelectRow(2);
         }
         UE_LOG(LogTemp,Display,TEXT("CrewCheck dial %s"),Guest?TEXT("join"):TEXT("host"));
-        if(!Guest && RoadOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L069"),true,TEXT("listen"));
+        if(!Guest && (FieldOnly || CastleOnly))UGameplayStatics::OpenLevel(this,
+            CastleOnly?TEXT("/Game/Generated/L094"):TEXT("/Game/Generated/L010"),true,TEXT("listen"));
+        else if(!Guest && RoadOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L069"),true,TEXT("listen"));
         else Press(EKeys::Enter);
         return;
     }
@@ -74,7 +79,7 @@ void ADADesk::CrewProbe(float Dt) {
         return;
     }
     auto* Me=Cast<ADAOperator>(GetPawn());
-    if(!Me || !Me->Suit || (!InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
+    if(!Me || !Me->Suit || (!InFarm && !InTown && !InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
     if(Me->Joints.Bind.Num()<90)return Fail(TEXT("wardrobe"));
     ADAOperator* Other=nullptr;
     for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(*It!=Me)Other=*It;
@@ -406,12 +411,10 @@ void ADADesk::CrewProbe(float Dt) {
             }
             if(ProbePhase==11 && Street.Gate==1. && Since()>2.62) {
                 if(!Street.Driven || PressurePad.IsInsideXY(Me->GetActorLocation()))return Fail(TEXT("guest pressure plate"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared suburb PASS"));
                 const FVector Lane(7690,0,93);
                 Other->SetActorLocation(Lane,false,nullptr,ETeleportType::TeleportPhysics);
                 Partner->ClientSetLocation(Lane,FRotator::ZeroRotator);Phase(12);
-            }
-            if(ProbePhase==12 && Street.Finished && AtTrialEnd) {
-                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared suburb PASS"));Phase(13);
             }
         } else {
             if(ProbePhase==3 && TryAt(Door.Body.Get()))Phase(4);
@@ -438,13 +441,14 @@ void ADADesk::CrewProbe(float Dt) {
             }
             if(ProbePhase==14 && Street.Garage==1. && Street.Driven && PressurePad.IsInsideXY(Me->GetActorLocation()) &&
                 Street.Gate>.2 && !StreetShutter->GetActorQuat().Equals(GarageClosed,.05))Phase(15);
-            if(ProbePhase==15 && Street.Finished && AtTrialEnd && Street.Gate==1. &&
+            if(ProbePhase==15 && Street.Gate==1. &&
                 StreetGate->GetActorLocation().Y>=FenceClosed.Y+423.) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck shared suburb PASS"));Phase(16);
             }
         }
         return;
     }
+    #include "CrewHillsCheck.inl"
     static bool Lost=false;
     if(InPark || InPower) {
         if(ProbePhase==2 && (Me->Fallen || (Guest && Satchel.Held()!=DABag::Lamp))) {

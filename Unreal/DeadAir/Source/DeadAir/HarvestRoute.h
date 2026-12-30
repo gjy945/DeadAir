@@ -21,14 +21,20 @@ struct Furrow {
         Last=Source;
         Mode=Threat::Following;
     }
+    // Resolve one wave per simulation step. A strike can catch multiple
+    // people but never someone standing on the firm wheel tracks.
+    bool Reaches(Position Player,bool OnSoil)const { return OnSoil && At.Distance(Player)<1.85; }
     bool Tick(double Dt,Position Player,bool OnSoil,bool Running) {
+        if(Dt>0 && Running && OnSoil)Listen(Player);
+        return Advance(Dt) && Reaches(Player,OnSoil);
+    }
+    bool Advance(double Dt) {
         if (!(Dt>0)) return false;
         if (Mode==Threat::Sinking) {
             Cooldown-=Dt;
             if (Cooldown<=0) Mode=Threat::Buried;
             return false;
         }
-        if (Running && OnSoil) Listen(Player);
         if (Mode==Threat::Following) {
             const double Range=At.Distance(Last);
             if (Range>0) {
@@ -46,7 +52,7 @@ struct Furrow {
             if (Warning<=0) {
                 Mode=Threat::Sinking;
                 Cooldown=2.8;
-                return OnSoil && At.Distance(Player)<1.85;
+                return true;
             }
         }
         return false;

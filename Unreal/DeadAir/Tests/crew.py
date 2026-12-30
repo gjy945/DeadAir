@@ -18,7 +18,14 @@ def main():
     args.add_argument("--rejoin",action="store_true",help="leave the cabin and rejoin with the same local player")
     args.add_argument("--alarm",action="store_true",help="leave the street alarm connected")
     args.add_argument("--convoy",action="store_true",help="four people in the same car, continue to the street")
+    hills=args.add_mutually_exclusive_group()
+    hills.add_argument("--field",action="store_true",help="start at the wheat field and continue to town")
+    hills.add_argument("--town",action="store_true",help="start at the clockwork town")
+    hills.add_argument("--soil",action="store_true",help="verify a burrow strike, spectating and a team wipe")
     opt=args.parse_args()
+    if opt.soil:opt.field=True
+    if (opt.field or opt.town) and (opt.road or opt.rejoin or opt.four or opt.convoy):
+        args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
     if opt.convoy:opt.road=True
     if opt.rejoin:opt.road=True
@@ -28,7 +35,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    prefix="Crew-"+("Four-" if opt.four else "Convoy-" if opt.convoy else "Rejoin-" if opt.rejoin else "Road-" if opt.road else "")+("Lag-" if opt.lag else "")
+    prefix="Crew-"+("Soil-" if opt.soil else "Field-" if opt.field else "Town-" if opt.town else "Four-" if opt.four else "Convoy-" if opt.convoy else "Rejoin-" if opt.rejoin else "Road-" if opt.road else "")+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
         probe.bind(("127.0.0.1",0))
         port=probe.getsockname()[1]
@@ -43,6 +50,9 @@ def main():
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
+            if opt.field:flags.append("-DACrewField")
+            if opt.soil:flags.append("-DACrewSoil")
+            if opt.town:flags.append("-DACrewTown")
             if opt.convoy:flags.append("-DACrewConvoy")
             if opt.alarm:flags.append("-DACrewAlarm")
             if opt.rejoin:flags.append("-DACrewRejoin")
@@ -108,13 +118,20 @@ def main():
                 return
             for name in ("host","guest"):
                 wait_for(name,"CrewCheck handshake PASS")
-            if not opt.road:
-                hall_checks(wait_for)
-            if opt.rejoin:
-                for name in ("host","guest"):wait_for(name,"CrewCheck cabin rejoin PASS")
-            for check in ("passenger switches","service bay","shared road","street arrival",
-                          "shared hinges","street tuning","shared tape","shared suburb"):
-                for name in ("host","guest"):wait_for(name,"CrewCheck "+check+" PASS")
+            def both(*checks):
+                for check in checks:
+                    for name in ("host","guest"):wait_for(name,"CrewCheck "+check+" PASS")
+            if opt.soil:
+                both("burrow loss","field restart")
+                return
+            if not opt.field and not opt.town:
+                if not opt.road:hall_checks(wait_for)
+                if opt.rejoin:both("cabin rejoin")
+                both("passenger switches","service bay","shared road","street arrival",
+                     "shared hinges","street tuning","shared tape","shared suburb")
+            if not opt.town:
+                both("field escape","shared vane","shared granary","shared projector")
+            both("shared cottage","tripod shutter","town sight","bell diversion","shared curtain")
         finally:
             for child,_ in running.values():
                 if child.poll() is None:child.terminate()

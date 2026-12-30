@@ -61,6 +61,7 @@ struct FStreetDoor {
 
 struct FTownPatrol {
     FHuntRoute Graph;
+    TWeakObjectPtr<APawn> Tracked;
     TArray<FVector> Points,Loop;
     FVector Feet=FVector::ZeroVector,Last=FVector::ZeroVector;
     int32 Stop=0,Next=0;
@@ -308,6 +309,12 @@ private:
     void SettleRoad();
     UFUNCTION(Server,Reliable) void ServerCabin(uint8 Request);
     void RelayRoad(uint8 Action);
+    using FReaders=TArray<ADADesk*,TInlineAllocator<4>>;
+    FReaders LivingReaders()const;
+    void SaveDoors(TArray<uint16>& Parts,int Base)const;
+    void ReceiveDoors(const TArray<uint16>& Parts,int Base);
+    void SceneCue(uint8 Device,uint8 Event,const FVector& Where);
+    UFUNCTION(Client,Reliable) void ClientScene(uint8 Device,uint8 Event,FVector_NetQuantize Where);
     void SaveStreet(FDAWatchFrame& Frame);
     void ReceiveStreet(float Dt);
     void PresentStreet(const DASuburb::Route& Before);
@@ -730,12 +737,16 @@ private:
     bool InStage=false;
     void StartTown();
     void TickTown(float Dt);
-    void UseTown(AActor* Target);
+    void UseTown(AActor* Target,ADADesk* Caller=nullptr);
+    bool TripodShot(ADADesk* Caller,FVector From,FVector Direction);
+    void SaveTown(FDAWatchFrame& Frame,ADADesk* Reader)const;
+    void ReceiveTown(float Dt);
+    void TownBeat();
     void PoseTown();
     void PoseFigures();
     void TownEvent(DATown::Event Event,FVector Position);
     AActor* Toy(FName Tag) const {return TownPieces.FindRef(Tag).Get();}
-    bool TownSight(const FTownPatrol& Figure) const;
+    bool TownSight(const FTownPatrol& Figure,const ADADesk* Reader=nullptr) const;
     void March(FTownPatrol& Figure,double Dt);
     void AlarmTown(FVector Goal);
     void TownFall(bool Castle);
@@ -753,7 +764,12 @@ private:
     void UseFarm(AActor* Target);
     void TickFarm(float Dt);
     void PoseFarm();
-    bool OnSoil() const;
+    bool OnSoil(const ADAOperator* Agent=nullptr) const;
+    bool AtShed(const FVector& Here,float Dt)const;
+    void SaveFarm(FDAWatchFrame& Frame)const;
+    void ReceiveFarm(float Dt);
+    void FarmEvent(DAHarvest::Event Result,DAHarvest::Device Device,FVector Where);
+    void PresentFarm(DAHarvest::Threat Before,float Dt);
     bool InFarm=false;
     DAHarvest::Route Farm;
     DAHarvest::Furrow Burrow;

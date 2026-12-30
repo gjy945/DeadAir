@@ -294,12 +294,16 @@ void ADADesk::SaveStreet(FDAWatchFrame& Out) {
     Out.PowerTime=Street.Monitor && !Street.Matched?FMath::RoundToInt(Street.Phase*1000):0;
     Out.Space=FMath::RoundToInt((Street.Scanning?Street.Dial:Street.Tape)*1000);
     auto& Parts=Out.Convoy;
-    Parts.SetNum(StreetDoors.Num()+2);
+    SaveDoors(Parts,2);
     Parts[0]=FMath::RoundToInt(Street.Bell*1000);
     Parts[1]=Street.Bell>0?FMath::RoundToInt(BellAt.X):0;
+}
+
+void ADADesk::SaveDoors(TArray<uint16>& Parts,int Base)const {
+    Parts.SetNum(StreetDoors.Num()+Base);
     for(int I=0;I<StreetDoors.Num();++I) {
         const auto& Leaf=StreetDoors[I];
-        Parts[I+2]=FMath::RoundToInt((Leaf.Angle+98.f)*10.f) | (Leaf.Goal<0?2048:Leaf.Goal>0?4096:0);
+        Parts[I+Base]=FMath::RoundToInt((Leaf.Angle+98.f)*10.f) | (Leaf.Goal<0?2048:Leaf.Goal>0?4096:0);
     }
 }
 
@@ -331,9 +335,15 @@ void ADADesk::ReceiveStreet(float Dt) {
             TapeAudio=UGameplayStatics::SpawnSoundAtLocation(this,BayClips.FindRef(TEXT("DeckTape")),RecorderAt,
                 FRotator::ZeroRotator,.48f,1.f,Street.Tape,Machinery);
     }
+    ReceiveDoors(Parts,2);
+    PresentStreet(Before);
+}
+
+void ADADesk::ReceiveDoors(const TArray<uint16>& Parts,int Base) {
+    if(Parts.Num()!=StreetDoors.Num()+Base)return;
     for(int I=0;I<StreetDoors.Num();++I) {
         auto& Leaf=StreetDoors[I];
-        const int Bits=Parts[I+2];
+        const int Bits=Parts[I+Base];
         const float Goal=Bits&2048?-98.f:Bits&4096?98.f:0.f;
         const float Angle=(Bits&2047)*.1f-98.f;
         if(!Leaf.Body.IsValid())continue;
@@ -344,5 +354,4 @@ void ADADesk::ReceiveStreet(float Dt) {
             Leaf.Body->SetActorRotation(Leaf.Shut+FRotator(0,Angle,0));
         }
     }
-    PresentStreet(Before);
 }

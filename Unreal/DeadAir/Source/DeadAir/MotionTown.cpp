@@ -2,6 +2,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/LightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Engine/ExponentialHeightFog.h"
@@ -71,6 +72,9 @@ void ADADesk::StartTown() {
         if (Tag==TEXT("TownSky"))
             if (auto* Dome=It->FindComponentByClass<UStaticMeshComponent>()) SkyTime=Dome->CreateDynamicMaterialInstance(0);
     }
+    StreetDoors.Sort([](const FStreetDoor& A,const FStreetDoor& B){
+        return A.Body->Tags[0].LexicalLess(B.Body->Tags[0]);
+    });
     // Initialise the two graphs while the span is still disconnected.
     // Neither pursuer can fall through the void or jump between islands.
     if (AActor* Pane=Toy(TEXT("TownGlass"))) {
@@ -83,7 +87,10 @@ void ADADesk::StartTown() {
     }
     auto Init=[&](FTownPatrol& Figure,FName Tag,double Radius,double Half) {
         if (!Toy(Tag)) return;
-        Figure.Feet=FloorAt(GetWorld(),Agent,Toy(Tag)->GetActorLocation());
+        Figure.Feet=Toy(Tag)->GetActorLocation();
+        // Passengers display host poses and never build a second nav graph.
+        if(!HasAuthority())return;
+        Figure.Feet=FloorAt(GetWorld(),Agent,Figure.Feet);
         for (auto& Where:Figure.Loop) Where=FloorAt(GetWorld(),Agent,Where);
         Figure.Ready=Figure.Graph.Build(GetWorld(),Agent,Figure.Feet,Radius,Half);
         UE_LOG(LogTemp,Display,TEXT("Town route %s at %s cells=%d ready=%d"),*Tag.ToString(),
@@ -125,53 +132,61 @@ void ADADesk::StartTown() {
     PoseTown();
 }
 
-void ADADesk::UseTown(AActor* Target) {
-    auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent) return;
-    const auto D=TownDevice(Target);
-    if (Aiming && Toy(TEXT("TownTripod"))) {
-        const FVector From=Agent->Eye->GetComponentLocation();
-        const FVector Toward=(Lookout-From).GetSafeNormal();
-        const FVector Tripod=Toy(TEXT("TownTripod"))->GetActorLocation();
-        Aiming=FVector::Dist2D(From,Tripod)<248;
-        if (Aiming) {
-            const auto E=Town.Use(TD::Tripod,(Toward|GetControlRotation().Vector())>.98 && From.X<Tripod.X);
-            if (E==TE::Taken) Aiming=false;
-            TownEvent(E,Tripod);return;
-        }
+bool ADADesk::TripodShot(ADADesk* Caller,FVector From,FVector Direction) {
+    if(!Caller->Aiming || !Toy(TEXT("TownTripod")))return false;
+    const FVector Tripod=Toy(TEXT("TownTripod"))->GetActorLocation();
+    if(Town.Exposed || FVector::Dist2D(From,Tripod)>=248. || FMath::Abs(From.Z-Tripod.Z)>248.) {
+        Caller->Aiming=false;return false;
     }
+    const auto E=Town.Use(TD::Tripod,((Lookout-From).GetSafeNormal()|Direction)>.98 && From.X<Tripod.X);
+    if(E==TE::Taken)Caller->Aiming=false;
+    TownEvent(E,Tripod);
+    return true;
+}
+
+void ADADesk::UseTown(AActor* Target,ADADesk* Caller) {
+    if(!Caller)Caller=this;
+    auto* Agent=Cast<ADAOperator>(Caller->GetPawn());
+    if (!Agent || Agent->Fallen) return;
+    const auto D=TownDevice(Target);
+    if (!InCrew() && TripodShot(this,Agent->Eye->GetComponentLocation(),GetControlRotation().Vector()))return;
+    auto Tell=[&](const FString& Text,float Duration=3.f){
+        if(Caller==this)Say(Text,Duration);
+        else Caller->ClientInfo(Text,Duration);
+    };
     if (!Target) return;
-    if (IsStreetDoor(Target)) {UseStreet(Target);return;}
+    if (IsStreetDoor(Target)) {UseStreet(Target,Agent);return;}
     const auto At=Target->GetActorLocation();
     if (D==TD::Hide) {
-        if (Agent->Lit()) {Say(TEXT("衣柜旁太亮了。先关手电。"));return;}
-        if (Town.Night() && TownSight(Doll)) {Say(TEXT("它看见你了，换个地方。"));return;}
-        Concealed=true;
-        Say(TEXT("贴着衣柜别动。开灯会暴露位置。"));
+        if (InCrew()?bool(Agent->Wear&8):Agent->Lit()) {Tell(TEXT("衣柜旁太亮了。先关手电。"));return;}
+        if (Town.Night() && TownSight(Doll,Caller)) {Tell(TEXT("它看见你了，换个地方。"));return;}
+        Caller->Concealed=true;
+        Tell(TEXT("贴着衣柜别动。开灯会暴露位置。"));
         BaySound(TEXT("ShutLatch"),At,.45f);
         return;
     }
     if (D==TD::Tripod && Town.Music) {
-        if (Town.Exposed) {Say(Town.Right?TEXT("底片右边的水塔亮着。"):TEXT("底片左边的水塔亮着。"));return;}
-        Aiming=true;
-        Say(TEXT("站在相机后，对准城楼再按一次快门。"),6.f);
+        if (Town.Exposed) {Tell(Town.Right?TEXT("底片右边的水塔亮着。"):TEXT("底片左边的水塔亮着。"));return;}
+        Caller->Aiming=true;
+        Tell(TEXT("站在相机后，对准城楼再按一次快门。"),6.f);
         return;
     }
     // The sensor is latched to the striking clock until its bell winds down.
     const bool Inspecting=Town.Decoy>0 && FVector::Dist2D(Guard.Feet,BellStop)<132.;
-    const auto E=Town.Use(D,false,!Inspecting && TownSight(Guard));
+    const auto E=Town.Use(D,false,!Inspecting && TownSight(Guard,Caller));
     if (E==TE::Locked) {
-        if (D==TD::Piano) Say(TEXT("谱架上只有一圈水印。喷泉那儿掉了张照片。"));
-        else if (D==TD::Tripod) Say(TEXT("快门线接到了琴房。"));
-        else if (D==TD::Prism) Say(TEXT("镜面还是黑的，坡下的相机没曝光。"));
-        else if (D==TD::Curtain || D==TD::Crown) Say(TEXT("王座旁的布景台还在响。"));
-        else if (D==TD::ModelLeft || D==TD::ModelRight) Say(TEXT("木马还在转，先去拉刹车。"));
+        if (D==TD::Piano) Tell(TEXT("谱架上只有一圈水印。喷泉那儿掉了张照片。"));
+        else if (D==TD::Tripod) Tell(TEXT("快门线接到了琴房。"));
+        else if (D==TD::Prism) Tell(TEXT("镜面还是黑的，坡下的相机没曝光。"));
+        else if (D==TD::Curtain || D==TD::Crown) Tell(TEXT("王座旁的布景台还在响。"));
+        else if (D==TD::ModelLeft || D==TD::ModelRight) Tell(TEXT("木马还在转，先去拉刹车。"));
         return;
     }
     TownEvent(E,At);
 }
 
 void ADADesk::TownEvent(TE E,FVector At) {
+    if(E!=TE::None && E!=TE::Finish)SceneCue(0,uint8(E),At);
     switch(E) {
     case TE::Photo:
         if (auto* Print=Toy(TEXT("TownPrint"))) {Print->SetActorEnableCollision(false);Print->SetActorHiddenInGame(true);}
@@ -192,20 +207,22 @@ void ADADesk::TownEvent(TE E,FVector At) {
     case TE::Invited: BaySound(TEXT("Rattle"),At);Say(TEXT("你看得越久，它就长得越大。"),5);break;
     case TE::Rise: BaySound(TEXT("Chain"),At);Say(TEXT("幕布升起来了。"));break;
     case TE::Finish: TravelTo(TEXT("/Game/Generated/L074"));break;
-    case TE::Dark: if (At.X<7000) Say(TEXT("音乐停了。别让木偶看见手电。"));break;
-    case TE::Dawn: if (At.X<7000) Say(TEXT("天亮了。木偶不动了。"));break;
+    case TE::Dark: if (GetPawn() && GetPawn()->GetActorLocation().X<7000) Say(TEXT("音乐停了。别让木偶看见手电。"));break;
+    case TE::Dawn: if (GetPawn() && GetPawn()->GetActorLocation().X<7000) Say(TEXT("天亮了。木偶不动了。"));break;
     default:break;
     }
     PoseTown();
 }
 
-bool ADADesk::TownSight(const FTownPatrol& Figure) const {
-    const auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent || !Figure.Ready || (!Figure.Guard && (!Town.Night() || Concealed))) return false;
+bool ADADesk::TownSight(const FTownPatrol& Figure,const ADADesk* Reader) const {
+    if(!Reader)Reader=this;
+    const auto* Agent=Cast<ADAOperator>(Reader->GetPawn());
+    if (!Agent || Agent->Fallen || !Figure.Ready || (!Figure.Guard && (!Town.Night() || Reader->Concealed))) return false;
+    const bool Bright=InCrew()?bool(Agent->Wear&8):Agent->Lit();
     const FVector From=Figure.Feet+FVector(0,0,Figure.Guard?88:168);
     const FVector To=Agent->GetActorLocation()+FVector(0,0,Agent->bIsCrouched?36:57);
     const FVector Ray=To-From;
-    const double Limit=Figure.Guard?1630.:(Agent->Lit()?3410.:Agent->bIsCrouched?812.:1950.);
+    const double Limit=Figure.Guard?1630.:(Bright?3410.:Agent->bIsCrouched?812.:1950.);
     if (Ray.Size()>Limit || FMath::Abs(Ray.Z)>324.) return false;
     const FVector Forward=FRotator(0,Figure.Angle,0).Vector();
     if ((Forward|Ray.GetSafeNormal2D())<.35) return false;
@@ -213,10 +230,11 @@ bool ADADesk::TownSight(const FTownPatrol& Figure) const {
 }
 
 void ADADesk::AlarmTown(FVector Goal) {
+    BaySound(TEXT("SwitchArc"),Guard.Feet,1.1f);
+    if(!HasAuthority())return;
     Guard.Last=FVector(Goal.X,Goal.Y,Guard.Feet.Z);
     Guard.Chase=true;Guard.Remember=8.;Guard.Survey=0.;Guard.Repath=0;
     Town.Decoy=0;
-    BaySound(TEXT("SwitchArc"),Guard.Feet,1.1f);
 }
 
 void ADADesk::March(FTownPatrol& Figure,double Dt) {
@@ -226,9 +244,19 @@ void ADADesk::March(FTownPatrol& Figure,double Dt) {
         Figure.Chase=false;Figure.Remember=Figure.Survey=0.;Figure.Repath=0;
         return;
     }
-    const FVector Here=GetPawn()->GetActorLocation();
     const bool Bait=IsGuard && Town.Decoy>0;
-    const bool Seen=!Bait && TownSight(Figure);
+    const auto Players=LivingReaders();
+    if(Players.IsEmpty())return;
+    ADAOperator* Seen=nullptr;
+    double Best=DBL_MAX;
+    // A decoy locks only the mechanical dog's sensor. Each figure ranks
+    // visible survivors separately, favouring its current target by 1.8 m.
+    if(!Bait)for(auto* Reader:Players) {
+        if(!TownSight(Figure,Reader))continue;
+        auto* Who=CastChecked<ADAOperator>(Reader->GetPawn());
+        const double Score=FVector::Dist2D(Figure.Feet,Who->GetActorLocation())-(Figure.Tracked==Who?180.:0.);
+        if(Score<Best){Best=Score;Seen=Who;}
+    }
     if (Bait) {
         if (Figure.Chase) Figure.Repath=0;
         Figure.Chase=false;
@@ -239,13 +267,16 @@ void ADADesk::March(FTownPatrol& Figure,double Dt) {
             Figure.Repath=0;
         }
         Figure.Chase=true;
-        Figure.Last=Here-FVector(0,0,90);
+        if(Figure.Tracked!=Seen)Figure.Repath=0;
+        Figure.Tracked=Seen;
+        Figure.Last=Seen->GetActorLocation()-FVector(0,0,Seen->bIsCrouched?56:90);
         Figure.Survey=0.;
         Figure.Remember=9.;
     } else if (Figure.Chase) {
         Figure.Remember-=Dt;
         if (Figure.Remember<=0 || FVector::Dist2D(Figure.Feet,Figure.Last)<73.) {
             Figure.Chase=false;
+            Figure.Tracked.Reset();
             Figure.Survey=4.;
         }
     }
@@ -294,11 +325,18 @@ void ADADesk::March(FTownPatrol& Figure,double Dt) {
             Figure.NextFoot=Figure.Distance+(IsGuard?78.:101.);
             BaySound(IsGuard?TEXT("Chain"):TEXT("Stride"),Figure.Feet,Figure.Chase?.83f:.44f);
         }
-        if (Figure.Chase && !Concealed && FVector::Dist2D(Here,Dest)<(IsGuard?107.:84.) &&
-            FMath::Abs(Here.Z-Dest.Z)<185. && !GetWorld()->LineTraceTestByChannel(
-                Dest+FVector(0,0,102),Here,ECC_Visibility,FCollisionQueryParams(NAME_None,true,GetPawn()))) {
-            TownFall(IsGuard);
-            break;
+        if(Figure.Chase)for(auto* Reader:Players) {
+            auto* Who=CastChecked<ADAOperator>(Reader->GetPawn());
+            const auto Here=Who->GetActorLocation();
+            if(Reader->Concealed || FVector::Dist2D(Here,Dest)>=(IsGuard?107.:84.) || FMath::Abs(Here.Z-Dest.Z)>=185.)continue;
+            if(GetWorld()->LineTraceTestByChannel(Dest+FVector(0,0,102),Here,ECC_Visibility,
+                FCollisionQueryParams(NAME_None,true,Who)))continue;
+            if(InCrew()) {
+                DieHere(Who);
+                Figure.Tracked.Reset();Figure.Chase=false;Figure.Survey=0;Figure.Repath=0;
+                Figure.Points.Reset();
+            } else TownFall(IsGuard);
+            return;
         }
     }
 }
@@ -368,10 +406,32 @@ void ADADesk::PoseTown() {
             S.AutoExposureMinBrightness=.82+2.27*Sun;
             S.AutoExposureMaxBrightness=S.AutoExposureMinBrightness+.34;
         }
-        if (auto* Fog=Cast<AExponentialHeightFog>(Toy(TEXT("TownFog"))))
-            Fog->GetComponent()->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.071,.107,.164),FLinearColor(.68,.72,.74),Sun));
-        for (int I=0;I<6;++I) Lamp(FName(*FString::Printf(TEXT("TownStreet%d"),I)),1110*(1.-Sun));
-        for (int I=0;I<4;++I) Lamp(FName(*FString::Printf(TEXT("TownBattlement%d"),I)),(1.-Sun)*6100.+330.);
+        if (auto* Fog=Cast<AExponentialHeightFog>(Toy(TEXT("TownFog")))) {
+            // The street ends beyond the hall's 48 m fog grid. Keep the
+            // entrance visible and let low mist pick up the street lights.
+            auto* Mist=Fog->GetComponent();
+            Mist->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.088,.135,.23),FLinearColor(.61,.70,.78),Sun));
+            Mist->SetFogDensity(.046-.021*Sun);
+            Mist->SetFogHeightFalloff(.21f);
+            Mist->SetFogMaxOpacity(.66f);
+            Mist->SetStartDistance(320.f);
+            Mist->SetVolumetricFogDistance(13000.f);
+            Mist->SetVolumetricFogScatteringDistribution(.43f);
+            Mist->SetVolumetricFogExtinctionScale(1.15f-.26f*Sun);
+        }
+        auto SetLantern=[&](const TCHAR* Prefix,int I,float Lumens,float Radius,float Glow) {
+            if (auto* Part=Toy(FName(*FString::Printf(TEXT("Town%s%d"),Prefix,I))))
+                if (auto* Bulb=Part->FindComponentByClass<UPointLightComponent>()) {
+                    Bulb->SetSourceRadius(Radius);
+                    Bulb->SetSoftSourceRadius(Radius*1.5f);
+                    Bulb->SetVolumetricScatteringIntensity(Glow);
+                    Bulb->SetIntensity(Lumens);
+                }
+        };
+        constexpr float LaneLights[]={1230,930,860,1190,720,980};
+        constexpr float Tower[]={2380,1860,1120,1630};
+        for (int I=0;I<6;++I) SetLantern(TEXT("Street"),I,LaneLights[I]*(1.-Sun),8.f,1.76f);
+        for (int I=0;I<4;++I) SetLantern(TEXT("Battlement"),I,Tower[I]*(1.-Sun)+185.,24.f,.84f);
         if (IsValid(MusicBox)) {
             // Pause the recording during the black frames. At zero volume
             // a culled voice might otherwise disappear until a map reload.
@@ -443,35 +503,63 @@ void ADADesk::ResumeTown() {
     Say(OnSpan?TEXT("回到了桥头。城门还开着。"):TEXT("回到了喷泉旁。"),3.f);
 }
 
-void ADADesk::TickTown(float Dt) {
-    auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent || Caught()) return;
-    const FVector Here=Agent->GetActorLocation();
-    for (auto& Door:StreetDoors) Door.Swing(Dt,Here,Doll.Feet);
-    if (Aiming && Toy(TEXT("TownTripod")) && FVector::Dist2D(Here,Toy(TEXT("TownTripod"))->GetActorLocation())>=248.) {
-        Aiming=false;Feedback.Reset();
-    }
-    if (Concealed && (Agent->Lit() || Agent->GetVelocity().SizeSquared2D()>50. || Agent->GetCharacterMovement()->IsFalling()))
-        Concealed=false;
-    const FVector Toward=FVector(10992,-224,1310)-Here;
-    const bool Near=Toward.Size()<793 && Here.X>10460;
-    const auto E=Town.Tick(Dt,Near,(Toward.GetSafeNormal()|GetControlRotation().Vector())>.79);
-    if (E!=TE::None) TownEvent(E,Here);
+void ADADesk::TownBeat() {
     if (!Town.Music && Town.Found) {
         const int Beat=FMath::Min(3,int(Town.Bar()/.7));
         if (Beat!=LastBeat && Toy(TEXT("TownPiano")))
             BaySound(Beat==3?TEXT("Crank"):TEXT("Snap"),Toy(TEXT("TownPiano"))->GetActorLocation(),.54f);
         LastBeat=Beat;
     }
-    if (Town.Scale>2.4 || Here.Z< -95 || (Here.X>5490 && Here.Z<266)) {
-        TownFall(Here.X>7600);
-        if (Town.Scale>2.4) Say(TEXT("别盯着王座。"),2.f);
-        else Say(TEXT("脚下踩空了。"),2.f);
+}
+
+void ADADesk::TickTown(float Dt) {
+    const auto Players=LivingReaders();
+    if(Players.IsEmpty() || (!InCrew() && Caught()))return;
+    TArray<FVector,TInlineAllocator<4>> Places;
+    TArray<ADAOperator*,TInlineAllocator<4>> Watching;
+    bool Near=false;
+    bool Across=false;
+    for(auto* Reader:Players) {
+        auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
+        const auto Here=Agent->GetActorLocation();
+        if(Here.Z< -95 || (Here.X>5490 && Here.Z<266)) {
+            if(InCrew()){DieHere(Agent);continue;}
+            TownFall(Here.X>7600);Say(TEXT("脚下踩空了。"),2.f);return;
+        }
+        Places.Add(Here);
+        if(Reader->Aiming && (Town.Exposed || !Toy(TEXT("TownTripod")) ||
+            FVector::Dist2D(Here,Toy(TEXT("TownTripod"))->GetActorLocation())>=248.)) {
+            Reader->Aiming=false;
+            if(!Town.Exposed && Reader==this)Feedback.Reset();
+        }
+        const bool Bright=InCrew()?bool(Agent->Wear&8):Agent->Lit();
+        if(Reader->Concealed && (Bright || Agent->GetVelocity().SizeSquared2D()>50. || Agent->GetCharacterMovement()->IsFalling() ||
+            (Toy(TEXT("TownHide0")) && Toy(TEXT("TownHide1")) &&
+             FVector::Dist2D(Here,Toy(TEXT("TownHide0"))->GetActorLocation())>335. &&
+             FVector::Dist2D(Here,Toy(TEXT("TownHide1"))->GetActorLocation())>335.)))
+            Reader->Concealed=false;
+        const FVector Toward=FVector(10992,-224,1310)-Here;
+        if(Toward.Size()<793 && Here.X>10460) {
+            Near=true;
+            if((Toward.GetSafeNormal()|Reader->GetControlRotation().Vector())>.79)Watching.Add(Agent);
+        }
+        Across|=Here.X>11413. && Here.Z>1210. && FMath::Abs(Here.Y-65.)<194.;
+    }
+    if(Places.IsEmpty())return;
+    for(auto& Door:StreetDoors)Door.Swing(Dt,Places[0],Doll.Feet,TConstArrayView<FVector>(Places.GetData()+1,Places.Num()-1));
+    const auto E=Town.Tick(Dt,Near,!Watching.IsEmpty());
+    if (E!=TE::None) TownEvent(E,GetPawn()->GetActorLocation());
+    TownBeat();
+    if(Town.Scale>2.4 && !Watching.IsEmpty()) {
+        if(InCrew()) {
+            for(auto* Victim:Watching)DieHere(Victim);
+            Town.Scale=1.;
+            Announce(TEXT("别盯着王座。一起背过身去。"));
+        } else {TownFall(true);Say(TEXT("别盯着王座。"),2.f);}
         return;
     }
-    if (Town.Opening==1. && Here.X>11413. && Here.Z>1210. && FMath::Abs(Here.Y-65.)<194.) {
-        TownEvent(Town.Use(TD::Curtain),Here);
-        return;
+    if (Town.Opening==1. && Across) {
+        TownEvent(Town.Use(TD::Curtain),Places[0]);return;
     }
     March(Doll,Dt);
     March(Guard,Dt);

@@ -544,29 +544,52 @@ def wheat(corn,dirt):
     m,n=graph("M_Wheat")
     E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     m.set_editor_property("blend_mode",u.BlendMode.BLEND_MASKED)
-    m.set_editor_property("opacity_mask_clip_value",.35)
+    m.set_editor_property("opacity_mask_clip_value",.47)
     m.set_editor_property("two_sided",True)
+    m.set_editor_property("tangent_space_normal",False)
     m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     sampler=u.MaterialSamplerType
     def sample(key,kind,y):
         tex=E.get_material_instance_texture_parameter_value(inst,key)
         if not tex: raise RuntimeError("Missing wheat scan "+key)
+        if key=="BaseColorTexture":
+            # The finest awns disappear as a mip level averages an opaque
+            # stalk with the empty space beside it. Preserve area per mip.
+            tex.set_editor_property("alpha_coverage_thresholds",u.Vector4(0.,0.,0.,.47))
+            tex.set_editor_property("do_scale_mips_for_alpha_coverage",True)
+            tex.set_editor_property("compression_settings",u.TextureCompressionSettings.TC_BC7)
+            if not L.save_loaded_asset(tex,False):raise RuntimeError("Wheat atlas not saved")
         return n("TextureSample",-1570,y,texture=tex,sampler_type=kind)
     color=sample("BaseColorTexture",sampler.SAMPLERTYPE_COLOR,-735)
     normal=sample("NormalTexture",sampler.SAMPLERTYPE_NORMAL,-170)
     output(color,P.MP_OPACITY_MASK,"A")
-    output(normal,P.MP_NORMAL,"RGB")
-    stain=wire(macro(n,dirt,1437),
-               n("LinearInterpolate",-923,-1003,const_a=.21,const_b=.53),"Alpha")
-    diffuse=wire(color,n("Multiply",-627,-809),"A","RGB")
-    wire(stain,diffuse,"B")
-    output(diffuse,P.MP_BASE_COLOR)
-    output(wire(diffuse,n("Multiply",-332,-710,const_b=.38),"A"),P.MP_SUBSURFACE_COLOR)
-    output(n("Constant",-320,-44,r=.77),P.MP_ROUGHNESS)
-    output(n("Constant",-315,-280,r=.19),P.MP_SPECULAR)
+    # Crossed stems need the same illumination from either side. Blend the
+    # source normal into a bent, upward-facing canopy in world space.
+    output(n("Constant",-320,-44,r=.82),P.MP_ROUGHNESS)
+    output(n("Constant",-315,-280,r=.155),P.MP_SPECULAR)
     pos=n("WorldPosition",-3280,404,world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
     wind=n("VectorParameter",-3510,610,parameter_name="Wind",default_value=u.LinearColor(1,0,0,1))
     wake=n("VectorParameter",-3430,930,parameter_name="Wake",default_value=u.LinearColor(0,0,0,1))
+    upright=n("Custom",-875,-88,description="Bent ear normals",
+        inputs=ports("P","Leaf","Flow"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,
+        code="""float tip=smoothstep(15.,127.,P.z);
+float2 lean=float2(sin(P.x*.053+P.y*.025),cos(P.y*.059-P.x*.013));
+return normalize(float3(Leaf.xy*.76+lean*.21+Flow.xy*Flow.z*tip*.28,.62+.32*tip));""")
+    wire(pos,upright,"P")
+    wire(normal,upright,"Leaf","RGB")
+    wire(wind,upright,"Flow")
+    output(upright,P.MP_NORMAL)
+    diffuse=n("Custom",-812,-782,description="Damp stalks, ripe tips",
+        inputs=ports("P","Pigment","Wear"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,
+        code="""float tip=smoothstep(21.,132.,P.z);
+float ripe=saturate(Wear+.11*sin(P.y*.044+P.x*.026));
+float3 stem=lerp(float3(.18,.206,.157),float3(.53,.463,.329),tip);
+return Pigment*stem*lerp(.78,1.22,ripe);""")
+    wire(pos,diffuse,"P")
+    wire(color,diffuse,"Pigment","RGB")
+    wire(macro(n,dirt,472),diffuse,"Wear")
+    output(diffuse,P.MP_BASE_COLOR)
+    output(wire(diffuse,n("Multiply",-332,-710,const_b=.52),"A"),P.MP_SUBSURFACE_COLOR)
     v=n("Custom",-1570,524,description="Stem bend and pressure front",
         inputs=ports("Pos","Flow","Centre","Clock"),
         output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,
@@ -625,12 +648,29 @@ return float3((P.xy+P.z*float2(.18,.42))/271.,rut);""")
     base=surface("",-813,st.SAMPLERTYPE_COLOR)
     normal=surface("-n",-400,st.SAMPLERTYPE_NORMAL)
     masks=surface("-arm",107,st.SAMPLERTYPE_MASKS)
-    intensity=wire(worn,n("LinearInterpolate",-682,-896,const_a=.24,const_b=.56),"Alpha")
-    shade=wire(base,n("Multiply",-290,-674),"A")
-    output(wire(intensity,shade,"B"),P.MP_BASE_COLOR)
-    output(wire(normal,n("Normalize",-324,-361)),P.MP_NORMAL)
+    # Wheel ruts meander together. Shallow water collects where the
+    # photographed soil is recessed, leaving the central grass intact.
+    ruts=n("Custom",-925,-362,description="Rain held in compressed ruts",
+        inputs=ports("P","Wear","Packed"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT1,
+        code="""float across=abs(P.y+16.*sin(P.x*.004)+6.*sin(P.x*.017));
+float rut=1.-smoothstep(9.,32.,abs(across-82.+9.*(Wear-.5)));
+float flow=.14*sin(P.x*.032+P.y*.021)+.12*cos(P.x*.009-P.y*.045);
+float basin=saturate(1.-Packed.r+.25*(1.-Packed.g));
+return saturate(smoothstep(.35,.77,Wear+flow+.33*basin)*(.25+.75*rut)+rut*.18);""")
+    wire(pos,ruts,"P")
+    wire(worn,ruts,"Wear")
+    wire(masks,ruts,"Packed")
+    intensity=wire(worn,n("LinearInterpolate",-682,-896,const_a=.31,const_b=.62),"Alpha")
+    shade=wire(intensity,wire(base,n("Multiply",-590,-674),"A"),"B")
+    wet=wire(ruts,n("LinearInterpolate",-436,-928,const_a=1.,const_b=.52),"Alpha")
+    output(wire(wet,wire(shade,n("Multiply",-246,-689),"A"),"B"),P.MP_BASE_COLOR)
+    relief=wire(normal,n("LinearInterpolate",-484,-318),"A")
+    wire(n("Constant3Vector",-889,-207,constant=u.LinearColor(0.,0.,1.,1.)),relief,"B")
+    wire(wire(ruts,n("Multiply",-648,-210,const_b=.80),"A"),relief,"Alpha")
+    output(wire(relief,n("Normalize",-284,-361)),P.MP_NORMAL)
     rough=wire(masks,n("ComponentMask",-731,347,r=False,g=True,b=False,a=False))
-    output(wire(rough,n("LinearInterpolate",-294,372,const_a=.28,const_b=.69),"Alpha"),P.MP_ROUGHNESS)
+    dry=wire(rough,n("LinearInterpolate",-509,372,const_a=.36,const_b=.79),"Alpha")
+    output(wire(ruts,wire(dry,n("LinearInterpolate",-295,310,const_b=.135),"A"),"Alpha"),P.MP_ROUGHNESS)
     ao=wire(masks,n("ComponentMask",-731,106,r=True,g=False,b=False,a=False))
     output(ao,P.MP_AMBIENT_OCCLUSION)
     output(n("Constant",-251,128,r=.35),P.MP_SPECULAR)
@@ -698,10 +738,25 @@ def moving_sky(day,night):
     m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
     direction=wire(n("CameraVectorWS",-1330,20),n("Multiply",-1090,20,const_b=-1.),"A")
     mix=n("LinearInterpolate",-294,-47)
-    for cube,gain,pin,y in ((day,1.65,"B",-380),(night,.68,"A",79)):
-        sample=wire(direction,n("TextureSample",-799,y,texture=cube,
+    def sky(cube,y):
+        return wire(direction,n("TextureSample",-911,y,texture=cube,
             sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR),"UVs")
-        wire(wire(sample,n("Multiply",-548,y,const_b=gain),"A","RGB"),mix,pin)
+    cloud=sky(day,-380)
+    stars=sky(night,79)
+    wire(wire(cloud,n("Multiply",-548,-380,const_b=1.65),"A","RGB"),mix,"B")
+    # Keep the same cloud deck during the clock transition. Compress the
+    # sun in the daytime HDR so it cannot burn a white hole in the night.
+    overcast=n("Custom",-575,76,description="Cloud cover over stars",
+        inputs=ports("Cloud","Stars","Ray"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,
+        code="""float radiance=dot(Cloud,float3(.2126,.7152,.0722));
+float lobe=radiance/(radiance+.42);
+float cloud=smoothstep(.22,.64,lobe);
+float horizon=1.-smoothstep(0.,.58,Ray.z);
+return Stars*lerp(.54,.075,cloud)+float3(.028,.043,.073)*(.08+.82*cloud+.38*horizon);""")
+    wire(cloud,overcast,"Cloud","RGB")
+    wire(stars,overcast,"Stars","RGB")
+    wire(direction,overcast,"Ray")
+    wire(overcast,mix,"A")
     wire(n("ScalarParameter",-660,410,parameter_name="Daylight",default_value=1.),mix,"Alpha")
     output(mix,P.MP_EMISSIVE_COLOR)
     return save(m)
@@ -758,14 +813,33 @@ return float3(street,smoothstep(15.,28.,abs(p.y)),smoothstep(.08,.86,Wear));""")
     wire(n("Constant3Vector",-1199,-1468,constant=u.LinearColor(.95,.99,1.09,1)),field,"B")
     wire(path,field,"Alpha")
     base=wire(field,wire(base,n("Multiply",-594,-1324),"A"),"B")
-    output(wire(shade,wire(base,n("Multiply",-383,-712),"A"),"B"),P.MP_BASE_COLOR)
-    output(wire(detail,n("Normalize",-293,-371)),P.MP_NORMAL)
-    damp=wire(path,n("LinearInterpolate",-613,433,const_a=.75,const_b=.32),"Alpha")
-    rough=wire(damp,n("LinearInterpolate",-290,297,const_b=.91),"A")
-    finish=wire(arm,n("ComponentMask",-612,205,r=False,g=True,b=False,a=False))
-    output(wire(finish,rough,"Alpha"),P.MP_ROUGHNESS)
-    output(wire(arm,n("ComponentMask",-282,554,r=True,g=False,b=False,a=False)),P.MP_AMBIENT_OCCLUSION)
-    output(n("Constant",-304,814,r=.26),P.MP_SPECULAR)
+    # The moss and the shoulders stay rough. Darken the wet stone in the
+    # shallow dips and flatten only the part covered by standing water.
+    rain=n("Custom",-1074,380,description="Water held between paving stones",
+        inputs=ports("P","Wear","Packed","Path"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT1,
+        code="""float2 p=P.xy*.01;
+float grade=.15*sin(1.8*p.x+.91*p.y)+.12*cos(3.3*p.y-1.37*p.x)+.065*sin(6.7*p.x+4.*p.y);
+float hollows=saturate((1.-Packed.r)*.65+(1.-Packed.g)*.25);
+return Path*(.08+.92*smoothstep(.44,.82,Wear+grade+hollows));""")
+    wire(pos,rain,"P")
+    wire(wear,rain,"Wear")
+    wire(arm,rain,"Packed")
+    wire(path,rain,"Path")
+    dry=wire(shade,wire(base,n("Multiply",-471,-712),"A"),"B")
+    stain=wire(rain,n("LinearInterpolate",-434,-927,const_a=1.,const_b=.48),"Alpha")
+    output(wire(stain,wire(dry,n("Multiply",-207,-712),"A"),"B"),P.MP_BASE_COLOR)
+    relief=wire(detail,n("LinearInterpolate",-416,-369),"A")
+    wire(n("Constant3Vector",-868,-293,constant=u.LinearColor(0.,0.,1.,1.)),relief,"B")
+    wire(wire(rain,n("Multiply",-682,-161,const_b=.74),"A"),relief,"Alpha")
+    output(wire(relief,n("Normalize",-196,-340)),P.MP_NORMAL)
+    paving=wire(path,n("LinearInterpolate",-724,408,const_a=.68,const_b=.30),"Alpha")
+    dry_rough=wire(paving,n("LinearInterpolate",-454,336,const_b=.90),"A")
+    finish=wire(arm,n("ComponentMask",-674,207,r=False,g=True,b=False,a=False))
+    wire(finish,dry_rough,"Alpha")
+    wet=wire(dry_rough,n("LinearInterpolate",-206,271,const_b=.155),"A")
+    output(wire(rain,wet,"Alpha"),P.MP_ROUGHNESS)
+    output(wire(arm,n("ComponentMask",-284,554,r=True,g=False,b=False,a=False)),P.MP_AMBIENT_OCCLUSION)
+    output(wire(path,n("LinearInterpolate",-301,771,const_a=.26,const_b=.43),"Alpha"),P.MP_SPECULAR)
     return save(m)
 
 

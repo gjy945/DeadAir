@@ -842,7 +842,7 @@ void ADADesk::PlayerTick(float Dt) {
 bool ADADesk::Hunted() const {
     if(InCrew() && !IsLocalController()) {
         auto* Host=FloorDesk();
-        return Host && Host->Hunter && Host->Hunter->Pursuing();
+        return Host && Host!=this && Host->Hunted();
     }
     if (InGrove) return SnowDog.Pursuit;
     if (InKarst) return Karst.Hunting();
