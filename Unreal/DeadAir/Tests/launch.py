@@ -62,18 +62,21 @@ with TemporaryDirectory() as temp:
     import imported_materials as cast
     shader=root/"Content/Python/infirmary_finish.py"
     shader.parent.mkdir(parents=True,exist_ok=True)
-    shutil.copyfile(project/"Content/Python/infirmary_finish.py",shader)
+    for filename in cast.FINISH_FILES:
+        shutil.copyfile(project/"Content/Python"/filename,shader.parent/filename)
     for path in cast.assets():
         model=root/"Content"/(path+".uasset")
         model.parent.mkdir(parents=True,exist_ok=True)
         model.touch()
     cast.stamp(root).write_text(cast.signature(root))
 
-    original=shader.read_bytes()
-    shader.write_bytes(original+b"\n# revised coating\n")
-    assert not cast.ready(root)
-    shader.write_bytes(original)
-    assert cast.ready(root)
+    for filename in cast.FINISH_FILES:
+        current=shader.parent/filename
+        original=current.read_bytes()
+        current.write_bytes(original+b"\n# revised coating\n")
+        assert not cast.ready(root)
+        current.write_bytes(original)
+        assert cast.ready(root)
 
     def bindings(system,asset):
         argv=[str(build),"--engine",str(engine),"--launch"]
@@ -170,6 +173,12 @@ with TemporaryDirectory() as temp:
                 text+="".join(f"ArrivalCheck {code} PASS\n" for code in maps if not (missing=="save" and code=="L010"))
                 text+="".join(f"SupplyCheck {code} PASS count={3 if code in ('L000','L069') else 1}\n"
                               for code in maps if not (missing=="reach" and code=="L007"))
+            if missing=="chunk" and "-DAArrivalCheck" in args:
+                text+="\nLogAudio: Warning: FAudioChunkCache::KickOffAsyncLoad -> DDCTask.OnLoadComplete: Request Failed. ChunkIdx: 1"
+            if missing=="seek" and "-DAArchiveLeft" in args:
+                text+="\nLogOutputDevice: Error: Ensure condition failed: FStreamedAudioChunkSeekTable::Parse(data)"
+            if missing=="decode" and "-DAStationCheck" in args:
+                text+="\nLogAudio: Error: Decoder error: invalid chunk"
             log.write_text(text)
         argv=[str(build),"--engine",str(engine),"--check"]
         with redirect_stdout(StringIO()), patch.object(sys,"argv",argv), patch("platform.system",return_value=system), patch("subprocess.run",side_effect=stub):
@@ -178,7 +187,8 @@ with TemporaryDirectory() as temp:
                 assert missing is None and len(profiles)==2
             except SystemExit as error:
                 assert missing and str(error).startswith({"save":"Lost entry saves","desk":"Missing menu",
-                        "gear":"Missing gear","reach":"Missing supply"}[missing]),error
+                        "gear":"Missing gear","reach":"Missing supply","chunk":"Audio stream failure",
+                        "seek":"Audio stream failure","decode":"Audio stream failure"}[missing]),error
         assert all(not p.exists() for p in profiles)
 
     def missing_asset(system,asset,before_import):
@@ -198,7 +208,9 @@ with TemporaryDirectory() as temp:
 
     for os_name in ("Linux","Windows"):
         for key in (cast.mesh_path("Passenger"),cast.ATLAS,"Imported/Surfaces/M_Orchard",
-                    "Imported/Surfaces/M_Linoleum","Imported/Tide/Pier/Pier/StaticMeshes/Pier"):
+                    "Imported/Surfaces/M_Linoleum","Imported/Tide/Pier/Pier/StaticMeshes/Pier",
+                    cast.sewer_asset("BarrelVault"),"Imported/Surfaces/M_TransitSeat",
+                    "Imported/Surfaces/MI_Asphalt_1600_9280","Imported/Surfaces/WetArc/soot-n"):
             bindings(os_name,key)
         check_package(os_name)
         missing_asset(os_name,transfer/"Orchard.glb",True)
@@ -206,7 +218,7 @@ with TemporaryDirectory() as temp:
         missing_asset(os_name,kit/"Pictures/PackApple.uasset",False)
         missing_asset(os_name,kit/"RedSignal/RedSignal/StaticMeshes/RedSignal.uasset",False)
         missing_asset(os_name,kit.parent/"Audio/AppleBite.uasset",False)
-        for invalid in (None,"desk","save","gear","reach"):
+        for invalid in (None,"desk","save","gear","reach","chunk","seek","decode"):
             arrivals(os_name,invalid)
         campaign(os_name)
         command(os_name,["--campaign","--only","Hall"],None)
@@ -222,4 +234,4 @@ with TemporaryDirectory() as temp:
         command(os_name,["--launch","--level","6"],"L006")
         command(os_name,["--level","7"],None)
         command(os_name,["--launch","--level","999"],None)
-print("Launch arguments, private saves, rejected missing checks and campaign simulation passed on both platforms.")
+print("Launch arguments, private saves, incomplete checks, failed audio reads and campaign simulation passed on both platforms.")

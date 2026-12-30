@@ -234,8 +234,5 @@ if(InWard) {
         }
         if(ProbePhase==16 && Ward.Shutter==1. && TryAt(Clinic(TEXT("WardBus"))))Phase(17);
     }
-    if(ProbePhase==17 && AtTrialEnd && Ward.Finished) {
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck ambulance bay PASS"));Phase(18);
-    }
     return;
 }

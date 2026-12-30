@@ -40,6 +40,13 @@ void ADADesk::CrewProbe(float Dt) {
     const bool StageOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewStage"));
     const bool HotelOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewHotel"));
     const bool TideOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewTide"));
+    const bool CityOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewCity"));
+    const bool DrainOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewDrain"));
+    const bool Busload=FParse::Param(FCommandLine::Get(),TEXT("DACrewBusload"));
+    const bool LatePassenger=Busload && FParse::Param(FCommandLine::Get(),TEXT("DALatePassenger"));
+    const bool LateBell=FParse::Param(FCommandLine::Get(),TEXT("DACrewLatebell"));
+    const bool Backwash=FParse::Param(FCommandLine::Get(),TEXT("DACrewBackwash"));
+    const bool Crosswalk=FParse::Param(FCommandLine::Get(),TEXT("DACrewCrosswalk"));
     const bool WardOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewWard"));
     const bool Undertow=FParse::Param(FCommandLine::Get(),TEXT("DACrewUndertow"));
     const bool Swipe=FParse::Param(FCommandLine::Get(),TEXT("DACrewSwipe"));
@@ -60,6 +67,11 @@ void ADADesk::CrewProbe(float Dt) {
             ProbePhase=5;return;
         }
         if(ProbePhase!=0)return;
+        if(LatePassenger && !FPaths::FileExists(Private/TEXT("join-bus"))) {
+            static bool Waiting=false;
+            if(!Waiting)UE_LOG(LogTemp,Display,TEXT("CrewCheck waiting for bus PASS"));
+            Waiting=true;return;
+        }
         ProbePhase=1;
         static bool Tried=false;
         if(Tried && !(Guest && Rejoin && Recalled))return Fail(TEXT("unexpected return to title"));
@@ -74,7 +86,9 @@ void ADADesk::CrewProbe(float Dt) {
             RoomAddress=Normal;SelectRow(2);
         }
         UE_LOG(LogTemp,Display,TEXT("CrewCheck dial %s"),Guest?TEXT("join"):TEXT("host"));
-        if(!Guest && (TideOnly || WardOnly))UGameplayStatics::OpenLevel(this,
+        if(!Guest && (CityOnly || DrainOnly))UGameplayStatics::OpenLevel(this,
+            DrainOnly?TEXT("/Game/Generated/L034"):TEXT("/Game/Generated/L011"),true,TEXT("listen"));
+        else if(!Guest && (TideOnly || WardOnly))UGameplayStatics::OpenLevel(this,
             WardOnly?TEXT("/Game/Generated/L109"):TEXT("/Game/Generated/L054"),true,TEXT("listen"));
         else if(!Guest && (StageOnly || HotelOnly))UGameplayStatics::OpenLevel(this,
             HotelOnly?TEXT("/Game/Generated/L005"):TEXT("/Game/Generated/L074"),true,TEXT("listen"));
@@ -118,12 +132,27 @@ void ADADesk::CrewProbe(float Dt) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck %s phase=%d"),*UGameplayStatics::GetCurrentLevelName(this),I);
     };
     auto Since=[&](){return Now-ProbeAt;};
-    if(Since()>((Four || Convoy)?95.:22.)) {
+    if(Since()>((Four || Convoy || Busload)?95.:22.)) {
         UE_LOG(LogTemp,Error,TEXT("CrewCheck timeout phase=%d here=%s other=%s fallen=%d/%d pressure=%.3f bypass=%d"),
             ProbePhase,*Me->GetActorLocation().ToString(),*Other->GetActorLocation().ToString(),int(Me->Fallen),int(Other->Fallen),Hotel.Pressure,int(Hotel.Diverted));
+        if(InCity)UE_LOG(LogTemp,Error,TEXT("Transit state ticket=%d door=%.3f phase=%d t=%.2f seated=%d/%d gauge=%.3f cover=%.3f"),
+            City.Ticket,City.Door,int(City.Phase),City.Ride,Me->OnShuttle,Other->OnShuttle,City.Level,City.Cover);
+        if(InDrain)UE_LOG(LogTemp,Error,TEXT("Culvert shift=%.3f gaze=%d position=%.1f cover=%.2f light=%d/%d"),
+            Drain.Shift,int(Drain.Teeth.Mode),Drain.Teeth.Along,Drain.Teeth.Cover,Me->Wear,Other->Wear);
         return Fail(TEXT("wait for partner action"));
     }
     if(ProbePhase==1 && Since()>.4) {
+        // A controller is replaced by ServerTravel. Acknowledge the handoff
+        // once on the receiving map, after both pawns are actually present.
+        if(InCity && !CityOnly) {
+            if(City.Phase!=DACity::Journey::Boarding || Me->OnShuttle || Other->OnShuttle)
+                return Fail(TEXT("arrival bus already moved"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck ambulance bay PASS"));
+        }
+        if(InDrain && !DrainOnly) {
+            if(Drain.Loose || Me->OnShuttle || Other->OnShuttle)return Fail(TEXT("wrong state on reaching interceptor"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck open shaft PASS"));
+        }
         Phase(2);UE_LOG(LogTemp,Display,TEXT("CrewCheck handshake PASS"));
     }
     if(ProbePhase<2)return;
@@ -473,6 +502,7 @@ void ADADesk::CrewProbe(float Dt) {
     #include "CrewHillsCheck.inl"
     #include "CrewPlayhouseCheck.inl"
     #include "CrewInfirmaryCheck.inl"
+    #include "CrewTransitCheck.inl"
     static bool Lost=false;
     if(InPark || InPower) {
         if(ProbePhase==2 && (Me->Fallen || (Guest && Satchel.Held()!=DABag::Lamp))) {

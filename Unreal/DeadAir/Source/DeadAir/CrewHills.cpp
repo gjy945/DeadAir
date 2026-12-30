@@ -19,6 +19,8 @@ void ADADesk::SceneCue(uint8 Device,uint8 Event,const FVector& Where) {
 }
 
 void ADADesk::ClientScene_Implementation(uint8 Device,uint8 Event,FVector_NetQuantize Where) {
+    if(InDrain && Device==1){DrainLoss(DACulvert::Wave(Event),Where);return;}
+    if(InDrain && Device==2){BaySound(TEXT("Sluice"),Where);Say(TEXT("水在往回冲！"),1.62f);return;}
     if(HasAuthority())return;
     if(InFarm)FarmEvent(DAHarvest::Event(Event),DAHarvest::Device(Device),Where);
     if(InTown)TownEvent(DATown::Event(Event),Where);
@@ -26,6 +28,8 @@ void ADADesk::ClientScene_Implementation(uint8 Device,uint8 Event,FVector_NetQua
     if(InHotel)HotelSound(DAHotel::Result(Event),Where);
     if(InTide)TideCue(DATide::Result(Event),Where,Device);
     if(InWard)WardCue(DAWard::Event(Event),Where,Device);
+    if(InCity)CityCue(DACity::Result(Event),Where,Device);
+    if(InDrain)DrainCue(DACulvert::Action(Event),Where);
 }
 
 namespace {

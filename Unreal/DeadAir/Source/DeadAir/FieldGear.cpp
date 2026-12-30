@@ -169,12 +169,18 @@ AActor* ADADesk::NearbyGear(FVector Start,FVector Direction,const FHitResult& Wa
     // The wheel's narrow rim is smaller than the eye height correction
     // on landing. Use the same 1.6 cm tolerance for the reticle and the
     // press, never beyond the first obstruction or over a direct hit.
-    if(Pick || (!InHotel && !InTide))return Pick;
+    if(Pick || (!InHotel && !InTide && !InDrain && !InCity))return Pick;
+    if(InDrain && DrainAction(Wall.GetActor())!=DACulvert::Action::None)return nullptr;
+    if(InCity && CityDevice(Wall.GetActor()).Kind!=DACity::Action::None)return nullptr;
     if(InHotel && HotelDevice(Wall.GetActor())!=DAHotel::Device::None)return nullptr;
     if(InTide && TideDevice(Wall.GetActor())!=DATide::Device::None)return nullptr;
     auto Near=[&](const AActor* Wheel) {
         return Wheel && FVector::DistSquared(Wheel->GetActorLocation(),Start)<FMath::Square(278.);
     };
+    if(InCity && !Near(StopPart(TEXT("CityVent"))) && !Near(StopPart(TEXT("CityABell"))) &&
+        !Near(StopPart(TEXT("CityRideBell"))))return nullptr;
+    if(InDrain && !Near(Sewer(TEXT("DrainLine"))) && !Near(Sewer(TEXT("DrainJam"))) &&
+        !Near(Sewer(TEXT("DrainLever"))) && !Near(Sewer(TEXT("DrainHandle"))))return nullptr;
     if(InHotel && !Near(Inn(TEXT("InnHandle"))))return nullptr;
     if(InTide && !Near(Tidal(TEXT("TideBypass"))) && !Near(Tidal(TEXT("TideFeed"))) &&
         !Near(Tidal(TEXT("TideWaste"))) && !Near(Tidal(TEXT("TideBrake"))))return nullptr;
@@ -183,6 +189,16 @@ AActor* ADADesk::NearbyGear(FVector Start,FVector Direction,const FHitResult& Wa
     if(GetWorld()->SweepSingleByChannel(Rim,Start,Start+Direction*Reach,FQuat::Identity,
         ECC_Visibility,FCollisionShape::MakeSphere(1.6f),FCollisionQueryParams(NAME_None,true,GetPawn())) &&
         Rim.GetActor() && FVector::DistSquared(Start,Rim.ImpactPoint)<=Reach*Reach) {
+        if(InCity) {
+            const auto Kind=CityDevice(Rim.GetActor()).Kind;
+            if(Kind==DACity::Action::Bleed || Kind==DACity::Action::Arrival ||
+                Kind==DACity::Action::Cord)return Rim.GetActor();
+        }
+        if(InDrain) {
+            const auto Kind=DrainAction(Rim.GetActor());
+            if(Kind==DACulvert::Action::Test || Kind==DACulvert::Action::Wrench ||
+                Kind==DACulvert::Action::Divert || Kind==DACulvert::Action::Bypass)return Rim.GetActor();
+        }
         if(InHotel && Rim.GetActor()==Inn(TEXT("InnHandle")))return Rim.GetActor();
         if(InTide) {
             const auto Kind=TideDevice(Rim.GetActor());

@@ -7,7 +7,7 @@ namespace DACity {
 enum class Action { None, Arrival, Notice, Punch, Reader, Cord, Bleed, Pump, Cover, Ladder };
 struct Device { Action Kind=Action::None; int Index=0; };
 enum class Result { None, Slip, Study, Bare, Wrong, Stamped, Admit, Inside, Depart, Early, Requested,
-    Recover, Flush, Close, Hold, Equal, Full, Lift, Climb, Arrived, Missed };
+    Recover, Flush, Close, Hold, Equal, Full, Lift, Climb, Arrived, Missed, Impact };
 enum class Journey { Boarding, Closing, Riding, Halted, Docked };
 
 struct Car {

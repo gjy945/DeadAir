@@ -41,7 +41,45 @@ PIER={
 }
 DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks")
 
+# Keep the motorway, the warehouse slab and the deep-sea brickwork on
+# their own finishes. Only instances authored for the interchange change.
+FINISH_FILES=("scan_finish.py","infirmary_finish.py","transit_finish.py")
+TRANSIT={
+    "TransitRed":"Rail/metal_plate_02",
+    "TransitBody":"Oxide/flaking", "TransitHandle":"Rail/metal_plate_02",
+    "TransitAlloy":"Rail/metal_plate_02", "TransitSeat":"Canvas/denim_fabric_05",
+    "TransitFloor":"BayFloor/concrete_floor_worn_02", "TransitIvory":"Asphalt/asphalt_02",
+    "TransitOchre":"Asphalt/asphalt_02", "Crossing":"Asphalt/asphalt_02",
+    "Sidewalk":"Sidewalk/concrete_pavement_02", "PumpScreed":"BayFloor/concrete_floor_worn_02",
+    "PumpBrick":"Masonry/brown_brick_02", "Interceptor":"WetArc/soot",
+    "DrainStone":"DrainStone/drain", "BlackSilt":"BlackSilt/silt",
+}
+BAYS={
+    "Crossing":("Asphalt","1600_9280 1612_2920 386_6700 500_6780 2040_441 1178_3860 4050_3860"),
+    "PumpScreed":("BayFloor","1269_547 904_1500 900_1500 77_712"),
+    "PumpBrick":("Masonry","1255_543 1898_468 1564_448"),
+    "Interceptor":("WetArc","1160_860 506_220 494_220 200_288 160_288 160_314 1080_458 366_458 401_128 1160_458"),
+}
+SEWERS=("BarrelVault","BranchVault","EndVault","OpenVault","SpoutVault","SquatVault","TurnVault")
+
+def sewer_asset(key):
+    return f"Imported/Culvert/{key}/{key}/StaticMeshes/{key}"
+
+def city_instances():
+    for key,(base,shapes) in BAYS.items():
+        for size in shapes.split():
+            yield key,f"Imported/Surfaces/MI_{base}_{size}"
+
 def assets():
+    for key in SEWERS:
+        yield sewer_asset(key)
+    for key,path in city_instances():
+        yield path
+    for key in TRANSIT:
+        yield "Imported/Surfaces/M_"+key
+    for path in sorted(set(TRANSIT.values())):
+        for suffix in ("","-n","-arm"):
+            yield "Imported/Surfaces/"+path+suffix
     for key,(source,label) in PIER.items():
         root=f"Imported/Tide/{key}/{key}"
         yield root+"/StaticMeshes/"+key
@@ -72,8 +110,8 @@ def signature(project):
         stat=(project/"Content"/(name+".uasset")).stat()
         records[name]=(stat.st_size,stat.st_mtime_ns)
     from hashlib import sha256
-    shader=(project/"Content/Python/infirmary_finish.py").read_bytes()
-    return json.dumps([5,EXPECTED,CLINIC,PIER,sha256(shader).hexdigest(),records],sort_keys=True)
+    shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
+    return json.dumps([6,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,shaders,records],sort_keys=True)
 
 def ready(project):
     try:
@@ -135,6 +173,8 @@ def check_or_repair():
     playhouse_finish.apply(PLAYHOUSE,fix,load)
     import infirmary_finish
     infirmary_finish.apply(CLINIC,PIER,fix,load)
+    import transit_finish
+    transit_finish.apply(TRANSIT,city_instances(),[sewer_asset(k) for k in SEWERS],fix,load)
     if fix:marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

@@ -2,8 +2,6 @@
 import unreal as u
 import surfaces as s
 
-ST=u.MaterialSamplerType
-CODE=u.CustomMaterialOutputType
 # The large mask crosses wall joins. Small scratches stay in tangent space.
 # The ceramic grout and linoleum print keep the original physical repeat.
 LAYERS={
@@ -63,69 +61,12 @@ STRENGTH={"Linoleum":(.33,.078),"WainscotTile":(.56,.039),"Chalk":(.41,.097),
 
 
 def make(key,label,load,atlas=None,source=None):
-    m,n=s.graph(label)
-    s.E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
-    def custom(y,description,body,kind,**pins):
-        code=n("Custom",-1360,y,description=description,inputs=s.ports(*pins),output_type=kind,code=body)
-        for pin,(node,channel) in pins.items():
-            s.wire(node,code,pin,channel)
-        return code
-    def sample(uv,name,sampler,y):
-        tex=load("Imported/Surfaces/"+name)
-        return s.wire(uv,n("TextureSample",-2230,y,texture=tex,sampler_type=sampler),"UVs")
-    p=n("WorldPosition",-3710,-530)
-    # Rail sections are narrow box meshes. One UV aspect ratio cannot
-    # cover all six faces. Keep damp grain attached to the dropping bridge.
-    if key=="Flake":
-        p=s.wire(p,n("Subtract",-3410,-525),"A")
-        s.wire(n("ObjectPositionWS",-3720,-270),p,"B")
-    def projected(cm,y):
-        return custom(y,"Continuous scan in centimetres",
-                      f"return (P.xy+float2(.631,-.927)*P.z)/{cm:.2f};",CODE.CMOT_FLOAT2,P=(p,""))
-    if source:
-        # UVs on the cart and the bridge move with the source mesh.
-        def original(name,kind,y):
-            tex=s.E.get_material_instance_texture_parameter_value(source,name)
-            if not tex:raise RuntimeError(f"{key} has no {name}")
-            return n("TextureSample",-2690,y,texture=tex,sampler_type=kind)
-        albedo=original("BaseColorTexture",ST.SAMPLERTYPE_COLOR,-930)
-        orm=original("MetallicRoughnessTexture",ST.SAMPLERTYPE_LINEAR_COLOR,-518)
-        normal=original("NormalTexture",ST.SAMPLERTYPE_NORMAL,-96)
-        patch=n("TextureCoordinate",-2780,321,u_tiling=1.59,v_tiling=1.34)
-        grit=n("TextureCoordinate",-2780,839,u_tiling=4.98,v_tiling=4.61)
-    else:
-        coord=n("TextureCoordinate",-3430,-1146)
-        repeat=n("VectorParameter",-3490,-910,parameter_name="RepeatUV",default_value=u.LinearColor(1,1,0,0))
-        xy=s.wire(repeat,n("ComponentMask",-3180,-920,r=True,g=True,b=False,a=False))
-        uv=s.wire(coord,n("Multiply",-2950,-1189),"A")
-        s.wire(xy,uv,"B")
-        if key=="Flake":uv=projected(168.,-1360)
-        albedo=sample(uv,atlas,ST.SAMPLERTYPE_COLOR,-930)
-        orm=sample(uv,atlas+"-arm",ST.SAMPLERTYPE_MASKS,-518)
-        normal=sample(uv,atlas+"-n",ST.SAMPLERTYPE_NORMAL,-96)
-        patch=projected(453.,1320)
-        grit=projected(118. if key in ("Flake","Brine") else 97.,1680)
-    damp=sample(patch,"PoolPlaster/damp",ST.SAMPLERTYPE_COLOR,301)
-    detail="Tread/stair_planks" if key in ("Flake","OakFlight","Pier") else "BayFloor/concrete_floor_worn_02"
-    wear=sample(grit,detail+"-arm",ST.SAMPLERTYPE_MASKS,689)
-    bump=sample(grit,detail+"-n",ST.SAMPLERTYPE_NORMAL,1075)
-    layer=custom(-655,key+" aged finish","""
-float grey=dot(Diffuse,float3(.21,.715,.075));
-float Patch=smoothstep(.028,.47,Stain);
-"""+LAYERS[key],CODE.CMOT_FLOAT4,Diffuse=(albedo,"RGB"),ORM=(orm,"RGB"),
-                 Stain=(damp,"G"),Wear=(wear,"G"),P=(p,""))
-    rgb=s.wire(layer,n("ComponentMask",-665,-703,r=True,g=True,b=True,a=False))
-    gloss=s.wire(layer,n("ComponentMask",-665,-452,r=False,g=False,b=False,a=True))
-    s.output(rgb,s.P.MP_BASE_COLOR)
-    s.output(gloss,s.P.MP_ROUGHNESS)
-    s.output(orm,s.P.MP_METALLIC,"B")
-    s.output(orm,s.P.MP_AMBIENT_OCCLUSION,"R")
-    a,b=STRENGTH[key]
-    micro=custom(315,"Fine scan relief",f"return normalize(float3(Surface.xy*{a}+Relief.xy*{b},max(.42,Surface.z)));",
-                 CODE.CMOT_FLOAT3,Surface=(normal,"RGB"),Relief=(bump,"RGB"))
-    s.output(micro,s.P.MP_NORMAL)
-    s.output(n("Constant",-615,684,r=.205 if key in ("Chalk","Acoustic") else .405),s.P.MP_SPECULAR)
-    return s.save(m)
+    from scan_finish import build
+    return build(key,label,load,LAYERS[key],STRENGTH[key],atlas=atlas,source=source,
+                 local=key=="Flake",scale=168. if key=="Flake" else None,
+                 grain_cm=118. if key in ("Flake","Brine") else 97.,
+                 grain="Tread/stair_planks" if key in ("Flake","OakFlight","Pier") else "BayFloor/concrete_floor_worn_02",
+                 specular=.205 if key in ("Chalk","Acoustic") else .405)
 
 
 def apply(scans,props,repair,load):

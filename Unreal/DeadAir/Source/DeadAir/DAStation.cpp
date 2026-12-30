@@ -902,6 +902,8 @@ void ADADesk::Footstep(bool Running,bool Landing) {
     if(InCrew()) {
         auto* Lead=FloorDesk();
         if(!HasAuthority() || !Lead || !Agent || Agent->Fallen)return;
+        if(Lead->InCity)return;
+        if(Lead->InDrain){Lead->DrainStep(Agent,Running,Landing);return;}
         if(Lead->InWard || Lead->InTide) {
             Lead->LowerFootstep(Agent,Running,Landing);
             return;
@@ -1027,10 +1029,7 @@ void ADADesk::Footstep(bool Running,bool Landing) {
         return;
     }
     if (InDrain && Agent && !Caught()) {
-        const auto Here=Agent->GetActorLocation();
-        if (Here.Z-Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()<-1.)
-            BaySound(TEXT("Puddle"),Here,Running?.45f:.24f);
-        if (Hunter && (Running || Landing)) Hunter->Hear(Here-FVector(0,0,90),Landing?1840.f:1210.f);
+        DrainStep(Agent,Running,Landing);
         return;
     }
     if (InCity || !Agent || !Hunter || Caught()) return;

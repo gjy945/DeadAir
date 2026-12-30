@@ -140,6 +140,36 @@ struct FDAWardFrame {
     UPROPERTY() uint8 Arm=0;
 };
 
+// Moving traffic and the deck use one clock on each machine. Only the
+// server confirms impacts, stop requests and the pressure interlock.
+USTRUCT()
+struct FDATransitFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Clock=0;
+    UPROPERTY() uint32 State=0;
+    UPROPERTY() uint16 Ride=0;
+    UPROPERTY() int16 Guide=0;
+    UPROPERTY() uint16 Level=0;
+    UPROPERTY() uint8 Entrance=0;
+    UPROPERTY() uint8 Door=0;
+    UPROPERTY() uint8 Cover=0;
+};
+
+USTRUCT()
+struct FDAChannelFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Clock=0;
+    UPROPERTY() uint16 State=0;
+    UPROPERTY() uint16 FloatTime=0;
+    UPROPERTY() uint8 Gate=0;
+    UPROPERTY() uint8 Shift=0;
+    UPROPERTY() uint8 Bypass=0;
+    UPROPERTY() int16 Nest=0;
+    UPROPERTY() float Stride=0;
+    UPROPERTY() uint16 Along=0;
+    UPROPERTY() float Travel=0;
+};
+
 USTRUCT()
 struct FDAWatchFrame {
     GENERATED_BODY()
@@ -150,6 +180,8 @@ struct FDAWatchFrame {
     UPROPERTY() FDAHotelFrame Hotel;
     UPROPERTY() FDATideFrame Tide;
     UPROPERTY() FDAWardFrame Ward;
+    UPROPERTY() FDATransitFrame Transit;
+    UPROPERTY() FDAChannelFrame Channel;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;

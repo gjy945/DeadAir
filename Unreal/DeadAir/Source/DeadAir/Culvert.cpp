@@ -5,6 +5,8 @@
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/LightComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/LocalFogVolumeComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "EngineUtils.h"
@@ -19,7 +21,7 @@ using Hazard=DACulvert::Wave;
 }
 
 PipeAction ADADesk::DrainAction(const AActor* Target) const {
-    if (!InDrain || Caught() || !Target || Target->Tags.IsEmpty()) return PipeAction::None;
+    if (!InDrain || (!InCrew() && Caught()) || !Target || Target->Tags.IsEmpty()) return PipeAction::None;
     static const TMap<FName,PipeAction> Devices={
         {TEXT("DrainLine"),PipeAction::Test},{TEXT("DrainKnockL"),PipeAction::KnockLeft},
         {TEXT("DrainKnockR"),PipeAction::KnockRight},{TEXT("DrainLever"),PipeAction::Divert},
@@ -54,8 +56,39 @@ void ADADesk::StartDrain() {
         const auto Path=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue);
         BayClips.Add(FName(Cue),LoadObject<USoundBase>(nullptr,*Path));
     }
-    for (TActorIterator<AActor> It(GetWorld());It;++It)
-        if (!It->Tags.IsEmpty() && It->Tags[0].ToString().StartsWith(TEXT("Drain"))) CulvertParts.Add(It->Tags[0],*It);
+    for (TActorIterator<AActor> It(GetWorld());It;++It) {
+        if(It->Tags.IsEmpty() || !It->Tags[0].ToString().StartsWith(TEXT("Drain")))continue;
+        CulvertParts.Add(It->Tags[0],*It);
+        if(It->Tags[0]!=TEXT("DrainBounce"))continue;
+        auto* Lamp=It->FindComponentByClass<UPointLightComponent>();
+        if(!Lamp)continue;
+        const FVector At=It->GetActorLocation();
+        const bool Shaft=FMath::Abs(At.Z-348.)<1.;
+        if(Shaft) {
+            // The reflected sky should pool below the shaft, not introduce
+            // a second white highlight in the water at the player's feet.
+            Lamp->SetSourceRadius(31.f);
+            Lamp->SetSoftSourceRadius(39.f);
+            Lamp->SetVolumetricScatteringIntensity(1.69f);
+            Lamp->SetSpecularScale(.61f);
+            auto* Mist=NewObject<ULocalFogVolumeComponent>(*It);
+            Mist->SetMobility(EComponentMobility::Movable);
+            Mist->SetWorldLocation(At-FVector(0,0,155));
+            Mist->SetWorldScale3D(FVector(.57));
+            Mist->SetHeightFogExtinction(0.f);
+            Mist->SetRadialFogExtinction(.36f);
+            Mist->SetFogAlbedo(FLinearColor(.54,.68,.72));
+            Mist->RegisterComponent();
+        } else if(!Lamp->CastShadows) {
+            Lamp->SetSpecularScale(.27f);
+            Lamp->SetSoftSourceRadius(28.f);
+        }
+        if(Lamp->CastShadows) {
+            Lamp->ContactShadowLengthInWS=true;
+            Lamp->ContactShadowLength=9.f;
+            Lamp->MarkRenderStateDirty();
+        }
+    }
     Drain.Dry=FMath::RandBool()?1:-1;
     Drain.Clock=FMath::FRandRange(0.,6.9);
     Company=GetWorld()->SpawnActor<AActor>();
@@ -90,9 +123,11 @@ void ADADesk::StartDrain() {
             else Lurker=Limb;
         }
     }
-    Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if (!Hunter || !Hunter->StartCulvert(GetPawn()))
-        UE_LOG(LogTemp,Error,TEXT("Level 34 hound has no walkable ledge"));
+    if(HasAuthority()) {
+        Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+        if (!Hunter || !Hunter->StartCulvert(GetPawn()))
+            UE_LOG(LogTemp,Error,TEXT("Level 34 hound has no walkable ledge"));
+    }
     Say(TEXT("Level 34    下水道    /    桶上还盘着一根测流绳。"),5.f);
 #if WITH_EDITOR
     FString Shot;
@@ -137,15 +172,23 @@ void ADADesk::StartDrain() {
     PoseDrain();
 }
 
-void ADADesk::UseDrain(AActor* Target) {
+void ADADesk::UseDrain(AActor* Target,ADADesk* Caller) {
+    if(!Caller)Caller=this;
     const auto Action=DrainAction(Target);
     if (Action==PipeAction::None) return;
     const FVector At=Target->GetActorLocation();
     if (!Drain.Touch(Action)) {
-        if (Action==PipeAction::Divert && !Drain.Loose) Say(TEXT("轮辐里卡了把扳手。"),2.2f);
-        if (Action==PipeAction::Ladder) Say(TEXT("背后还有脚步声。"),2.f);
+        if (Action==PipeAction::Divert && !Drain.Loose) Caller->ClientInfo(TEXT("轮辐里卡了把扳手。"),2.2f);
+        if (Action==PipeAction::Ladder) Caller->ClientInfo(Drain.Shift<1.?TEXT("东边还在倒灌，分水轮没转到位。"):TEXT("背后还有脚步声。"),2.f);
         return;
     }
+    if(Action==PipeAction::Ladder){TravelTo(TEXT("/Game/Generated/L002"));return;}
+    DrainCue(Action,At);
+    PoseDrain();
+}
+
+void ADADesk::DrainCue(PipeAction Action,FVector At) {
+    SceneCue(0,uint8(Action),At);
     switch (Action) {
     case PipeAction::Test:
         BaySound(TEXT("Puddle"),{0,762,3});
@@ -159,12 +202,10 @@ void ADADesk::UseDrain(AActor* Target) {
         Say(TEXT("铁栅升起来了。来时的水沟在涨水！"),4.1f);break;
     case PipeAction::Bypass:
         BaySound(TEXT("Tilt"),At); Say(TEXT("回汽阀关了。等白汽散开。"),3.1f);
-        if (Hunter) Hunter->Hear(At,1980.f);
+        if (HasAuthority() && Hunter) Hunter->Hear(At,1980.f);
         break;
-    case PipeAction::Ladder:TravelTo(TEXT("/Game/Generated/L002"));break;
     default:break;
     }
-    PoseDrain();
 }
 
 void ADADesk::PoseDrain(float Dt) {
@@ -257,61 +298,119 @@ void ADADesk::ResetDrain() {
     PoseDrain();
 }
 
-void ADADesk::TickDrain(float Dt) {
-    auto* Agent=Cast<ADAOperator>(GetPawn());
-    if (!Agent || Dt<=0.f || Drain.Finished) return;
-    const FVector Here=Agent->GetActorLocation();
-    const FVector Eye=Agent->Eye->GetComponentLocation();
-    const double Feet=Here.Z-Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-    const auto OldSight=Drain.Teeth.Mode;
-    const double OldShift=Drain.Shift,OldPull=Drain.Pull;
-    const double OldSteam[]={Drain.Steam(0),Drain.Steam(1),Drain.Steam(2)};
-    const bool Seeing=FMath::Abs(Here.Y-4000.)<190. && Here.X>0. &&
-        !GetWorld()->LineTraceTestByChannel(Eye,{Drain.Teeth.X(),Drain.Teeth.Y(),148},ECC_Visibility,
-                                          FCollisionQueryParams(NAME_None,false,Agent));
-    const int Steps=FMath::Max(1,FMath::CeilToInt(Dt*60.f));
-    auto Hit=Hazard::Still;
-    const auto Before=FVector::Dist(PreviousFeet,Here)>300.?Here:PreviousFeet;
-    for (int I=0;I<Steps && Hit==Hazard::Still;++I) {
-        const auto P=FMath::Lerp(Before,Here,(I+1.)/Steps);
-        Hit=Drain.Step(double(Dt)/Steps,{P.X,P.Y,Feet,FRotator::NormalizeAxis(GetControlRotation().Pitch),
-            Agent->Lit(),Seeing,Agent->GetVelocity().Size2D()>350.});
+void ADADesk::DrainStep(ADAOperator* Agent,bool Running,bool Landing) {
+    const auto Here=Agent->GetActorLocation();
+    if(Here.Z-Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()<-1.) {
+        BaySound(TEXT("Puddle"),Here,Running?.45f:.24f);
+        if(InCrew())for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)
+            if(auto* Peer=Cast<ADADesk>(It->Get());Peer && Peer!=this && Peer->Briefed)
+                Peer->ClientSplash(Here,Running);
     }
-    PreviousFeet=Here;
-    PoseDrain(Dt);
-    if (GetWorld()->GetTimeSeconds()>Until) Feedback.Reset();
-    if (Hit!=Hazard::Still || Feet<-175.) {
-        RetryAt=GetWorld()->GetTimeSeconds()+2.22f;
-        Agent->GetCharacterMovement()->StopMovementImmediately();
-        if (Hit==Hazard::Gaze) {
-            BaySound(TEXT("PassengerClose"),Eye);
-            Say(TEXT("下次关掉灯，低头。别和它对视。"),2.1f);
-        } else if (Hit==Hazard::Scald) {
-            BaySound(TEXT("BleedHiss"),Here);
-            Say(TEXT("白汽退下去再走。旁边还有根回汽管。"),2.1f);
-        } else if (Hit==Hazard::Bite) {
-            BaySound(TEXT("ClumpPalm"),Here,.61f);
-            Say(TEXT("它们追着敲管子的声音跑。"),2.1f);
-        } else {
-            BaySound(TEXT("Sluice"),Here);
-            Say(Drain.Anchor==0?TEXT("浮标没往这边走。"):TEXT("水太急。去找分水轮。"),2.1f);
-        }
-        PlayerCameraManager->StartCameraFade(0.f,1.f,.31f,FLinearColor::Black,true,true);
-        return;
-    }
-    if (OldPull==0. && Drain.Pull>0.) {
+    if(Hunter && (Running || Landing))Hunter->Hear(Here-FVector(0,0,90),Landing?1840.f:1210.f);
+}
+
+void ADADesk::DrainLoss(Hazard Hit,FVector Here) {
+    if(Hit==Hazard::Gaze) {
+        BaySound(TEXT("PassengerClose"),Here);
+        Say(TEXT("下次关掉灯，低头。别和它对视。"),2.1f);
+    } else if(Hit==Hazard::Scald) {
+        BaySound(TEXT("BleedHiss"),Here);
+        Say(TEXT("白汽退下去再走。旁边还有根回汽管。"),2.1f);
+    } else if(Hit==Hazard::Bite) {
+        BaySound(TEXT("ClumpPalm"),Here,.61f);
+        Say(TEXT("它们追着敲管子的声音跑。"),2.1f);
+    } else {
         BaySound(TEXT("Sluice"),Here);
-        Say(TEXT("水在往回冲！"),1.62f);
+        Say(Drain.Anchor==0?TEXT("浮标没往这边走。"):TEXT("水太急。去找分水轮。"),2.1f);
     }
-    if (!LowWarning && Here.Y>1080 && Here.Y<1480 && !Agent->bIsCrouched) {
+}
+
+void ADADesk::TickDrain(float Dt) {
+    if(!GetPawn() || Dt<=0.f || Drain.Finished)return;
+    const auto Old=Drain;
+    const auto Readers=LivingReaders();
+    // Every hazard advances once per substep, independent of network size.
+    // Damage clocks belong to the body in the stream, not to the room.
+    struct Crossing {
+        ADAOperator* Person;
+        FVector Before,Here;
+        DACulvert::Visit Look;
+        Hazard Hit=Hazard::Still;
+        bool Warn=false;
+    };
+    TArray<Crossing,TInlineAllocator<4>> People;
+    for(auto* Reader:Readers) {
+        auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
+        const FVector Here=Agent->GetActorLocation();
+        const double Feet=Here.Z-Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        const FVector Eye=Reader==this?Agent->Eye->GetComponentLocation():Here+FVector(0,0,Agent->bIsCrouched?47:70);
+        const bool Seeing=FMath::Abs(Here.Y-4000.)<190. && Here.X>0. &&
+            !GetWorld()->LineTraceTestByChannel(Eye,{Drain.Teeth.X(),Drain.Teeth.Y(),148},ECC_Visibility,
+                                              FCollisionQueryParams(NAME_None,false,Agent));
+        const auto Before=FVector::Dist(Reader->PreviousFeet,Here)>300.?Here:Reader->PreviousFeet;
+        People.Add(Crossing{Agent,Before,Here,{Here.X,Here.Y,Feet,
+            FRotator::NormalizeAxis(Reader->GetControlRotation().Pitch),
+            InCrew()?bool(Agent->Wear&8):Agent->Lit(),Seeing,Agent->GetVelocity().Size2D()>350.}});
+        Reader->PreviousFeet=Here;
+    }
+    TArray<DACulvert::Visit,TInlineAllocator<4>> Present;
+    const int Steps=FMath::Max(1,FMath::CeilToInt(Dt*60.f));
+    const double Step=double(Dt)/Steps;
+    for(int I=0;I<Steps;++I) {
+        Present.Reset();
+        for(auto& C:People)if(C.Hit==Hazard::Still) {
+            const FVector P=FMath::Lerp(C.Before,C.Here,(I+1.)/Steps);
+            C.Look.X=P.X;C.Look.Y=P.Y;
+            Present.Add(C.Look);
+        }
+        if(Present.IsEmpty())break;
+        Drain.Advance(Step,Present.GetData(),Present.Num());
+        for(int K=0;K<People.Num();++K) {
+            auto& C=People[K];
+            if(C.Hit!=Hazard::Still)continue;
+            auto& Body=Readers[K]->Drain;
+            const double Pull=Body.Pull;
+            C.Hit=Drain.Contact(Step,C.Look,Body);
+            C.Warn|=Pull==0. && Body.Pull>0.;
+        }
+    }
+    PoseDrain(Dt);
+    if(GetWorld()->GetTimeSeconds()>Until)Feedback.Reset();
+    for(int K=0;K<People.Num();++K) {
+        const auto& C=People[K];
+        auto* Reader=Readers[K];
+        if(C.Hit!=Hazard::Still || C.Look.Feet<-175.) {
+            if(InCrew()) {
+                DieHere(C.Person);
+                Reader->ClientScene(1,uint8(C.Hit),C.Here);
+                continue;
+            }
+            RetryAt=GetWorld()->GetTimeSeconds()+2.22f;
+            C.Person->GetCharacterMovement()->StopMovementImmediately();
+            DrainLoss(C.Hit,C.Here);
+            PlayerCameraManager->StartCameraFade(0.f,1.f,.31f,FLinearColor::Black,true,true);
+            return;
+        }
+        if(C.Warn)Reader->ClientScene(2,0,C.Here);
+    }
+    DrainAmbience(Old);
+    if(InCrew())HuntCrew(Dt);
+    else if(Hunter && Hunter->Ready())TickHunt(Dt);
+}
+
+void ADADesk::DrainAmbience(const DACulvert::Route& Old) {
+    auto* Agent=Cast<ADAOperator>(GetPawn());
+    if(!Agent)return;
+    const auto Here=Agent->GetActorLocation();
+    if(!LowWarning && Here.Y>1080 && Here.Y<1480 && !Agent->bIsCrouched) {
         LowWarning=true;
         Say(TEXT("前面得蹲着过。  ")+Binding(TEXT("Duck")).GetDisplayName().ToString(),3.f);
     }
-    if (OldShift<1. && Drain.Shift>=1.) {
+    if (Old.Shift<1. && Drain.Shift>=1.) {
         BaySound(TEXT("Catch"),{-800,4472,167});
         Say(TEXT("东边的急流停了。"),2.9f);
     }
-    if (Drain.Teeth.Mode!=OldSight) {
+    if (Drain.Teeth.Mode!=Old.Teeth.Mode) {
         if (Drain.Teeth.Mode==Sight::Peering) {
             BaySound(TEXT("PassengerClose"),{Drain.Teeth.X(),Drain.Teeth.Y(),147});
             Say(TEXT("关灯，低头。"),2.f);
@@ -320,7 +419,7 @@ void ADADesk::TickDrain(float Dt) {
             BaySound(TEXT("PassengerCry"),{Drain.Teeth.X(),Drain.Teeth.Y(),158});
         if (Drain.Teeth.Mode==Sight::Gone) BaySound(TEXT("Puddle"),{2302,4372,7},.74f);
     }
-    for (int I=0;I<3;++I) if (OldSteam[I]<.11 && Drain.Steam(I)>=.11) {
+    for (int I=0;I<3;++I) if (Old.Steam(I)<.11 && Drain.Steam(I)>=.11) {
         const FVector Source(400,7500+360*I,93);
         BaySound(TEXT("BleedHiss"),Source,.84f);
         if (!WarnedJet && FVector::Dist2D(Here,Source)<830.) {
@@ -339,5 +438,4 @@ void ADADesk::TickDrain(float Dt) {
         for (const FVector Mouth:{FVector(0,795,0),FVector(1100,4000,0),FVector(-2000,4770,0),FVector(2400,6050,0)})
             if (FVector::Dist2D(Mouth,Here)<1930.) BaySound(TEXT("Runoff"),Mouth,.55f);
     }
-    if (Hunter && Hunter->Ready()) TickHunt(Dt);
 }

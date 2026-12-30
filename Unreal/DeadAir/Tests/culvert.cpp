@@ -4,9 +4,65 @@
 
 int main() {
     using namespace DACulvert;
-    int branches=0,steamPaths=0;
+    int branches=0,steamPaths=0,crews=0;
     for (int hz:{5,30,60,144}) {
         const double frame=1./hz;
+        // Advance the world once for the whole group. Separate danger
+        // meters must never charge a teammate in the other tunnel.
+        for(int size:{2,3,4}) for(int order:{1,-1}) {
+            const int a=order>0?0:size-1, b=size-1-a;
+            const double dt=1./std::max(hz,60);
+            Route r;
+            std::array<Visit,4> players{};
+            std::array<Exposure,4> meters{};
+            players[a]={-1200.,1580.};
+            players[b]={1200.,1580.};
+            auto step=[&](double duration,Wave expected) {
+                const double initial=r.Clock;
+                Wave last=Wave::Still;
+                for(double t=0;t<duration-1.e-7;t+=dt) {
+                    r.Advance(dt,players.data(),size);
+                    for(int i=0;i<size;++i) {
+                        const auto hit=r.Contact(dt,players[i],meters[i]);
+                        if (i==a) last=hit;
+                        else assert(hit==Wave::Still);
+                    }
+                }
+                assert(std::abs(r.Clock-initial-duration)<dt+1.e-7 && last==expected);
+            };
+            step(.92,Wave::Wash);
+            assert(meters[a].Pull>.90 && !meters[b].Pull);
+            players[a]={380.,2400.,0.,0.,false,false,true};
+            players[b]={-234.,2400.};
+            step(.15,Wave::Still);
+            assert(r.Rats.LastNoise==380.);
+            players[a]={}; players[b]={};
+            step(.48,Wave::Still);
+            assert(r.Rats.Alarm>0. && r.Rats.LastNoise==380.);
+            assert(r.Touch(Action::KnockLeft));
+            players[b]={510.,2400.,0.,0.,false,false,true};
+            step(4.5,Wave::Still);
+            assert(r.Rats.Centre==-961.);
+            r.Shift=1.;
+            players[a]={719.,4000.,0.,0.,false,true};
+            players[b]={1010.,4000.,0.,-43.,false,true};
+            step(3.65,Wave::Still);
+            assert(r.Teeth.Mode==Glare::Closing && r.Teeth.LastSeen==719. && !r.Teeth.Cover);
+            players[a].Visible=false;
+            step(.4,Wave::Still);
+            assert(r.Teeth.Mode==Glare::Listening && r.Teeth.LastSeen==719.);
+            players[b].Light=true;
+            step(.12,Wave::Still);
+            assert(r.Teeth.Mode==Glare::Closing && r.Teeth.LastSeen==1010.);
+            players[a].Pitch=-45.;players[b].Light=false;
+            step(5.,Wave::Still);
+            assert(r.Teeth.Mode==Glare::Gone);
+            players[a]={400.,7500.};players[b]={400.,7320.};
+            r.Clock=.81;
+            step(.34,Wave::Scald);
+            assert(meters[a].Heat>.3 && !meters[b].Heat);
+            ++crews;
+        }
         for (int side:{1,-1}) for (int knock:{1,-1}) for (int lamp:{0,1}) {
             Route r;
             r.Dry=side;
@@ -82,5 +138,6 @@ int main() {
             ++steamPaths;
         }
     }
+    std::printf("Culvert: %d shared clocks and independent exposure checks.\n",crews);
     std::printf("Culvert: %d branch/encounter runs, %d manual steam crossings at four frame rates.\n",branches,steamPaths);
 }

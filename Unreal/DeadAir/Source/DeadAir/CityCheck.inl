@@ -18,6 +18,18 @@ bool ADADesk::CheckCity(bool Transfer) {
         TEXT("CityGaugeBand"),TEXT("CityVent"),TEXT("CityPump"),TEXT("CityCover"),TEXT("CityLadder")})
         Require(StopPart(Name)!=nullptr,Name);
     if (!Valid) return false;
+    for(const TCHAR* Prefix:{TEXT("CityA"),TEXT("CityRide")}) {
+        auto* Back=StopPart(FName(*(FString(Prefix)+TEXT("Back"))));
+        auto* Cap=StopPart(FName(*(FString(Prefix)+TEXT("Button"))));
+        if(!Back || !Cap)return false;
+        const auto Parts=Back->GetComponentsByTag(UStaticMeshComponent::StaticClass(),TEXT("BellTrim"));
+        auto* Face=Cast<UStaticMeshComponent>(Cap->GetRootComponent());
+        Require(Parts.Num()==6 && Face && Face->GetMaterial(0) &&
+            Face->GetMaterial(0)->GetName()==TEXT("M_TransitRed"),TEXT("switch plunger and seal loaded"));
+        for(auto* Part:Parts)
+            Require(CastChecked<UStaticMeshComponent>(Part)->GetCollisionEnabled()==ECollisionEnabled::NoCollision,
+                TEXT("trim does not steal input"));
+    }
     const FVector Start=Agent->GetActorLocation();
     UE_LOG(LogTemp,Display,TEXT("CityCheck spawn %s parts=%d moving=%d"),*Start.ToString(),CityParts.Num(),TransitPieces.Num());
     auto* Motion=Agent->GetCharacterMovement();
@@ -85,9 +97,13 @@ bool ADADesk::CheckCity(bool Transfer) {
             TEXT("hound ignores light and footsteps"));
     Flood(TEXT("inside"),Start);
     Require(!CanReach(World,StopPart(TEXT("CityMap")),Agent,Area),TEXT("arrival doors secure"));
+    auto* Cap=StopPart(TEXT("CityAButton"));
+    const FVector Rest=Cap->GetActorLocation();
     if (!Touch(TEXT("CityABell"))) return false;
+    Require(Cap->GetActorLocation().Y-Rest.Y>.61,TEXT("ticket switch moves on press"));
     Require(City.Ticket,TEXT("ticket on initial press"));
     for(int I=0;I<9;++I) TickCity(.1f);
+    Require(Cap->GetActorLocation().Equals(Rest,.02),TEXT("ticket switch returned"));
     Walk({-2530,-1960,36},{-2180,-1960,11},TEXT("exit low-floor bus"));
     Flood(TEXT("interchange"),Start);
     Require(Area.ContainsByPredicate([](const FVector& P) {

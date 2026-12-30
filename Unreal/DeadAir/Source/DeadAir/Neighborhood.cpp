@@ -281,6 +281,7 @@ void ADADesk::ClientStreet_Implementation(uint8 Action,FVector_NetQuantize Where
 }
 void ADADesk::ClientSplash_Implementation(FVector_NetQuantize Where,bool Running) {
     if(InStreet && !HasAuthority())BaySound(TEXT("Puddle"),Where,Running?.88f:.48f);
+    if(InDrain && !HasAuthority())BaySound(TEXT("Puddle"),Where,Running?.45f:.24f);
 }
 
 void ADADesk::SaveStreet(FDAWatchFrame& Out) {

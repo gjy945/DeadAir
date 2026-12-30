@@ -182,6 +182,12 @@ void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
             FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,Agent));
         EyeAt+=Delta*(Hit?Wall.Time:1.f);
     }
+    if(Host->InCity && Host->City.Inside()) {
+        // The cord runs along the ceiling. It can be pulled while facing a
+        // water tower, but only by a passenger anchored to this vehicle.
+        if(Agent->OnShuttle)Host->UseCity(nullptr,this);
+        return;
+    }
     if(Host->InStage && Host->StageRay(EyeAt,Direction)) {
         Host->UseStage(Host->Prop(TEXT("ShowLight")),this);
         return;
@@ -192,7 +198,11 @@ void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
     GetWorld()->LineTraceSingleByChannel(Wall,EyeAt,EyeAt+Direction*246.,ECC_Visibility,Query);
     auto* Target=Host->NearbyGear(EyeAt,Direction,Wall);
     if(!Target)Target=Wall.GetActor();
-    if(!Target || Target->IsHidden())return;
+    if(!Target)return;
+    // The rungs are part of the well mesh. Only its dedicated, invisible
+    // hit volume below the rim is actionable, after the physical lid clears.
+    const bool Rungs=Host->InCity && Host->City.Cover>=1. && Target==Host->StopPart(TEXT("CityLadder"));
+    if(Target->IsHidden() && !Rungs)return;
     // A nearby second switch is a new intent, even in the same net update.
     if(Target==RecentUse.Get() && Now-RecentStation<.065f)return;
     RecentUse=Target;
@@ -227,6 +237,8 @@ void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
     if(InHotel){UseHotel(Target,Caller);return;}
     if(InTide){UseTide(Target);return;}
     if(InWard){UseWard(Target);return;}
+    if(InCity){UseCity(Target,Caller);return;}
+    if(InDrain){UseDrain(Target,Caller);return;}
     if(InFarm){UseFarm(Target);return;}
     if(InTown){UseTown(Target,Caller);return;}
     if(InStreet) {

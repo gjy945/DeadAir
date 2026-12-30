@@ -21,6 +21,7 @@ void ADAOperator::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ADAOperator,Wear);
     DOREPLIFETIME(ADAOperator,Fallen);
+    DOREPLIFETIME(ADAOperator,Aisle);
 }
 bool ADAOperator::Dashing()const {
     auto* Desk=Cast<ADADesk>(GetController());

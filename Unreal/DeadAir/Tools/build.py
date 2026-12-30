@@ -121,6 +121,17 @@ if not imported_materials.ready(project):
 if args.check or args.package:
     # Re-open from disk in a fresh editor before a release or map regression.
     check_materials()
+def checked_game_log(path):
+    # Unreal can exit successfully after a failed streaming read or a
+    # handled audio ensure, even with every gameplay marker present.
+    text=path.read_text(encoding="utf8",errors="replace")
+    for line in text.splitlines():
+        if ("DDCTask.OnLoadComplete: Request Failed" in line and ("LogAudio" in line or "FAudioChunk" in line)
+                or "Decoder error:" in line
+                or "Ensure condition failed: FStreamedAudioChunkSeekTable::Parse" in line):
+            sys.exit(f"Audio stream failure in {path}\n{line.strip()}")
+    return text
+
 if args.check:
     desk=project/"Saved/Logs/Desk-check.log"
     desk.unlink(missing_ok=True)
@@ -128,7 +139,7 @@ if args.check:
         subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L000","-game","-NullRHI","-notraceserver",
                        "-userdir="+profile,"-unattended","-nosplash","-stdout","-DADeskCheck","-abslog="+str(desk)))),
                        cwd=project,check=True,start_new_session=not win,timeout=120)
-    menu_log=desk.read_text(encoding="utf8",errors="replace")
+    menu_log=checked_game_log(desk)
     if "PackCheck L000 PASS" not in menu_log:
         sys.exit("Missing gear pickup and restore check. See "+str(desk))
     tested=re.findall(r"DeskCheck (L[0-9]+) PASS",menu_log)
@@ -139,7 +150,7 @@ if args.check:
         log.unlink(missing_ok=True)
         run(editor,uproject,"/Game/Generated/"+code,"-game","-NullRHI","-notraceserver","-nowrite","-unattended",
             "-nosplash","-stdout","-DAStationCheck","-abslog="+str(log))
-        if f"StationCheck {code} PASS" not in log.read_text(encoding="utf8",errors="replace"):
+        if f"StationCheck {code} PASS" not in checked_game_log(log):
             sys.exit("Missing runtime validation for "+code)
 if args.check or args.transfer:
     log=project/"Saved/Logs/Transfer-check.log"
@@ -148,7 +159,7 @@ if args.check or args.transfer:
         subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L000","-game","-NullRHI","-notraceserver","-nowrite",
                        "-userdir="+profile,"-unattended","-nosplash","-stdout","-DATransferCheck","-DAArrivalCheck","-abslog="+str(log)))),
                        cwd=project,check=True,start_new_session=not win,timeout=180)
-    transfer_log=log.read_text(encoding="utf8",errors="replace")
+    transfer_log=checked_game_log(log)
     arrived=re.findall(r"ArrivalCheck (L[0-9]+) PASS",transfer_log)
     if arrived!=list(playable):
         sys.exit("Lost entry saves: "+str(arrived))
@@ -165,7 +176,7 @@ if args.check or args.transfer:
     subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L115?Torch=1","-game","-NullRHI","-notraceserver",
                    "-nowrite","-unattended","-nosplash","-DATransferCheck","-DAArchiveLeft","-abslog="+str(left)))),
                    cwd=project,check=True,start_new_session=not win,timeout=120)
-    handoff=left.read_text(encoding="utf8",errors="replace")
+    handoff=checked_game_log(left)
     if re.findall(r"TransferCheck (L[0-9]+) PASS",handoff)!=["L115","L006"] or not re.search(r"EchoCheck erase .* track -1",handoff):
         sys.exit("Missing left master at the recording booth. See "+str(left))
     print("Left master retained through the archive and recording booth.")

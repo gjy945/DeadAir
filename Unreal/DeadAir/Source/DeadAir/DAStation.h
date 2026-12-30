@@ -100,6 +100,10 @@ public:
     void StandIn();
     void Ride(bool Seated);
     bool InCar=false;
+    // Fixed position in the aisle, measured once at the departure bell.
+    UPROPERTY(Replicated) FVector_NetQuantize10 Aisle=FVector::ZeroVector;
+    bool OnShuttle=false;
+    void MoveWithDeck(double Y,bool Moving);
     FDASuit Joints;
     bool Dashing()const;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
@@ -187,7 +191,7 @@ public:
     void Footstep(bool Running,bool Landing=false);
     bool Driving() const;
     UPROPERTY() TObjectPtr<ADAHighway> Motorway;
-    bool RidingBus() const {return InCity && City.Inside();}
+    bool RidingBus() const {return InCity && (City.Inside() || (InCrew() && !IsLocalController() && GetPawn() && CastChecked<ADAOperator>(GetPawn())->OnShuttle));}
 #if WITH_EDITOR
     void QueueRideSample(int32 Count,bool Done);
     void QueueStepSample(int32 Count,bool Done);
@@ -661,7 +665,13 @@ private:
     void TickDrain(float Dt);
     void ResetDrain();
     void PoseDrain(float Dt=0.f);
-    void UseDrain(AActor* Target);
+    void UseDrain(AActor* Target,ADADesk* Caller=nullptr);
+    void SaveDrain(FDAWatchFrame& Frame)const;
+    void ReceiveDrain(float Dt);
+    void DrainCue(DACulvert::Action Action,FVector Here);
+    void DrainAmbience(const DACulvert::Route& Old);
+    void DrainLoss(DACulvert::Wave Hit,FVector Here);
+    void DrainStep(ADAOperator* Agent,bool Running,bool Landing);
     DACulvert::Action DrainAction(const AActor* Target) const;
     AActor* Sewer(FName Key) const {return CulvertParts.FindRef(Key).Get();}
     TMap<FName,TWeakObjectPtr<AActor>> CulvertParts;
@@ -673,7 +683,15 @@ private:
     void StartCity();
     void TickCity(float Dt);
     void ResetCity();
-    void UseCity(AActor* Target);
+    void UseCity(AActor* Target,ADADesk* Caller=nullptr);
+    bool OnShuttleDeck(const ADAOperator* Person)const;
+    void JoinShuttle(ADADesk* Reader);
+    void SaveCity(FDAWatchFrame& Frame)const;
+    void ReceiveCity(float Dt);
+    void CityCue(DACity::Result Event,FVector Here,uint8 Details);
+    void CityAmbience(const DACity::Route& Old);
+    void CarryRiders();
+    bool TrafficHit(FVector Start,FVector End,double Feet,double Prior,double Dt)const;
     void PoseCity(double Before,bool Force=false);
     DACity::Device CityDevice(const AActor* Target) const;
     AActor* StopPart(FName Id) const {return CityParts.FindRef(Id).Get();}

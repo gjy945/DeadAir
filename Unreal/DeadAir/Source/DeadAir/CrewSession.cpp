@@ -75,6 +75,9 @@ void ADADesk::ServerPresent_Implementation() {
     InFarm=Lead->InFarm;InTown=Lead->InTown;
     InStage=Lead->InStage;InHotel=Lead->InHotel;
     InTide=Lead->InTide;InWard=Lead->InWard;
+    InCity=Lead->InCity;InDrain=Lead->InDrain;
+    if(InCity)Lead->JoinShuttle(this);
+    if(InCity || InDrain)PreviousFeet=GetPawn()->GetActorLocation();
     // Anyone connecting after dispatch starts at the safe lower landing.
     // Never transport a player already walking around the upper floor.
     if(InHotel && Lead->Hotel.Phase>=DAHotel::Lift::Moving && GetPawn()->GetActorLocation().Z> -220.) {
@@ -141,7 +144,7 @@ void ADADesk::Publish(ADADesk* Reader) {
     Frame.Flags=1|(Hunter && Hunter->Pursuing()?2:0)|(AtTrialEnd?4:0);
     Frame.Removed=Claimed;
     Frame.Door=FMath::Clamp(FMath::RoundToInt(Progress*255),0,255);
-    if(Hunter) {
+    if(Hunter && !InCity) {
         Frame.Threat=Hunter->GetActorLocation();
         Frame.Facing=FRotator::CompressAxisToByte(Hunter->GetActorRotation().Yaw);
         if(InTide || InWard) Frame.Incline=Hunter->Incline();
@@ -151,6 +154,8 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InHotel){SaveHotel(Frame);return;}
     if(InTide){SaveTide(Frame);return;}
     if(InWard){SaveWard(Frame);return;}
+    if(InCity){SaveCity(Frame);return;}
+    if(InDrain){SaveDrain(Frame);return;}
     if(InFarm){SaveFarm(Frame);return;}
     if(InTown){SaveTown(Frame,Reader);return;}
     if(InStreet){SaveStreet(Frame);return;}
@@ -193,10 +198,10 @@ void ADADesk::UpdateGuest(float Dt) {
         return;
     }
     if(!Hunter && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if(Hunter) {
+    if(Hunter && !InCity) {
         const auto Role=InWard?ECastRole::Clump:InTide?ECastRole::StairHound:
             InStage?ECastRole::Understudy:InBay?ECastRole::Keeper:
-            (InPower || InStreet)?ECastRole::Hound:ECastRole::Wire;
+            (InPower || InStreet || InDrain)?ECastRole::Hound:ECastRole::Wire;
         Hunter->Mirror(GetPawn(),Role,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),
             Shared.Flags&2,Dt,Shared.Incline,Shared.Ward.Arm);
     }
@@ -217,6 +222,8 @@ void ADADesk::UpdateGuest(float Dt) {
     else if(InHotel)ReceiveHotel(Dt);
     else if(InTide)ReceiveTide();
     else if(InWard)ReceiveWard();
+    else if(InCity)ReceiveCity(Dt);
+    else if(InDrain)ReceiveDrain(Dt);
     else if(InFarm)ReceiveFarm(Dt);
     else if(InTown)ReceiveTown(Dt);
     else if(InStreet)ReceiveStreet(Dt);
@@ -266,6 +273,8 @@ void ADADesk::UpdateHost(float Dt) {
         else if(InHotel)TickHotel(Dt);
         else if(InTide)TickTide(Dt);
         else if(InWard)TickWard(Dt);
+        else if(InCity)TickCity(Dt);
+        else if(InDrain)TickDrain(Dt);
         else if(InFarm)TickFarm(Dt);
         else if(InTown)TickTown(Dt);
         else if(InStreet)TickStreet(Dt);
@@ -279,7 +288,7 @@ void ADADesk::UpdateHost(float Dt) {
             Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
                 GetPawn()->GetVelocity().SizeSquared2D()>100.;
         }
-        if(InFarm || InTown || InStage || InHotel || InTide || InWard)GroupWipe(!LivingReaders().IsEmpty());
+        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain)GroupWipe(!LivingReaders().IsEmpty());
         else if(Introduced)HuntCrew(Dt);
     }
     CrewList(GetWorld(),[&](ADADesk* Reader) {
@@ -308,7 +317,7 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("车站电话接通了。联机试玩到此结束。");
+        Feedback=TEXT("爬出了下水道。联机试玩到此结束。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -331,7 +340,7 @@ void ADADesk::HuntCrew(float Dt) {
         const bool JustLit=GetWorld()->GetTimeSeconds()-Reader->FlashTime<.18;
         const bool Lit=bool(Who->Wear&8);
         FPrey Query{Feet,Eyes,InAmber(Here),InStreet?StreetDark(Here):InBay && Bay.Dark(),JustLit?Reader->LampDirection:Who->GetBaseAimRotation().Vector(),Lit};
-        if(InPower || InStreet || InTide) {
+        if(InPower || InStreet || InTide || InDrain) {
             const bool Facing=Hunter->CanFlash(Query);
             GroupEyes|=Facing;
             Flash|=Facing && Lit && !Reader->LastFlash && JustLit;
@@ -361,7 +370,7 @@ void ADADesk::HuntCrew(float Dt) {
     Hunter->AssistFlash(GroupEyes,Flash);
     if(Chosen && Hunter->Advance(Dt,Candidate))DieHere(Chosen);
     if(!Fled && Hunter->Repelled())Announce(TEXT("它躲开了。快走。"),1.7f);
-    else if(InTide && !Stared && Hunter->Hesitates())Announce(TEXT("它停了。拿灯晃它的眼睛。"),1.7f);
+    else if((InTide || InDrain) && !Stared && Hunter->Hesitates())Announce(TEXT("它停了。拿灯晃它的眼睛。"),1.7f);
 }
 void ADADesk::GroupWipe(bool Alive) {
     if(!Alive) {
@@ -381,8 +390,10 @@ void ADADesk::DieHere(ADAOperator* Who) {
     Who->FallDown();
     // Publish the impact and the recovery frames even if the first hit is
     // lethal. Breaking off here reset the arm before any peer could see it.
-    if(Hunter && !(InWard && Hunter->Striking()))Hunter->BreakOff();
-    Quarry.Reset();
+    if(!InCity && (!InDrain || Quarry.Get()==Who)) {
+        if(Hunter && !(InWard && Hunter->Striking()))Hunter->BreakOff();
+        Quarry.Reset();
+    }
     Announce(TEXT("队友失联。东西落在他身边了。"),3);
 }
 void ADADesk::WatchThrough(float Dt) {
@@ -411,7 +422,7 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L011"))) {
+    if(Level.EndsWith(TEXT("L002"))) {
         AtTrialEnd=true;return;
     }
     if(!Retry) {

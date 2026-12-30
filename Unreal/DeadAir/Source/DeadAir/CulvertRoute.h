@@ -25,7 +25,7 @@ struct Colony {
     // A continuous drain runs east-west. Rats can cross at the bridge,
     // but never cut across the solid corner between adjacent tunnels.
     static constexpr int Count=9;
-    double Centre=0,Alarm=0,Lure=0,Sound=0,Distance=0;
+    double Centre=0,Alarm=0,LastNoise=0,Lure=0,Sound=0,Distance=0;
     bool Running=false;
     static constexpr std::array<double,Count> Offsets{-131.,-36.,104., -192.,-11.,91., -101.,36.,162.};
     static constexpr std::array<double,Count> Tracks{2316.,2282.,2308.,2381.,2427.,2389.,2518.,2482.,2511.};
@@ -36,18 +36,31 @@ struct Colony {
         Sound=10.;
         Alarm=0.;
     }
-    bool Step(double dt,const Visit& p,double clock) {
+    bool Nearby(const Visit& p) const {
+        return std::abs(p.Y-2400.)<169. && std::abs(p.X)<1192.;
+    }
+    void Advance(double dt,const Visit* group,int count,double clock) {
         Sound=std::max(0.,Sound-dt);
         Alarm=std::max(0.,Alarm-dt);
-        const bool nearby=std::abs(p.Y-2400.)<169. && std::abs(p.X)<1192.;
-        const double dx=std::abs(p.X-Centre);
-        if (nearby && !Sound && dx<(p.Running?904.:p.Light?521.:316.)) Alarm=1.65;
-        const double goal=Sound>0?Lure:Alarm>0?std::clamp(p.X,-1040.,1040.):113.*std::sin(clock*.72);
+        // A pipe knock overrides the whole pack. Otherwise follow the strongest
+        // audible disturbance, remembering its source after the runner leaves.
+        double best=1.;
+        if (!Sound) for (int i=0;i<count;++i) {
+            const auto& p=group[i];
+            if (!Nearby(p)) continue;
+            const double score=std::abs(p.X-Centre)/(p.Running?904.:p.Light?521.:316.);
+            if (score<best || (score==best && best<1. && p.X<LastNoise)) {
+                best=score; Alarm=1.65; LastNoise=std::clamp(p.X,-1040.,1040.);
+            }
+        }
+        const double goal=Sound>0?Lure:Alarm>0?LastNoise:113.*std::sin(clock*.72);
         const double old=Centre;
         Centre=Move(Centre,goal,dt*((Sound>0||Alarm>0)?271.:81.));
         Distance+=std::abs(Centre-old);
         Running=std::abs(old-Centre)>dt*99.;
-        if (nearby && p.Feet<41.) for (int i=0;i<Count;++i) {
+    }
+    bool Bites(const Visit& p) const {
+        if (Nearby(p) && p.Feet<41.) for (int i=0;i<Count;++i) {
             const double a=p.X-X(i),b=p.Y-Y(i);
             if (a*a+b*b<69.*69.) return true;
         }
@@ -63,11 +76,29 @@ struct Smile {
     double Y() const {return 4101.+std::max(0.,Along-2304.);}
     bool Warning() const {return Mode==Glare::Peering || Mode==Glare::Closing || Mode==Glare::Listening;}
     void Return() {Mode=Glare::Leaving;Duration=0.;}
-    bool Step(double dt,const Visit& p,bool open) {
-        if (Mode==Glare::Gone) return false;
-        const bool gallery=std::abs(p.Y-4000.)<181 && p.X>-55 && p.X<2560;
+    static bool Gallery(const Visit& p) {
+        return std::abs(p.Y-4000.)<181 && p.X>-55 && p.X<2560;
+    }
+    static bool Hiding(const Visit& p) {return !p.Light && p.Pitch<=-27.;}
+    static bool Exposed(const Visit& p) {return Gallery(p) && p.Visible && !Hiding(p);}
+    // Everyone in the gallery has to lower their light. A teammate hiding
+    // behind the wheel cannot send the visitor away for a visible runner.
+    int Target(const Visit* group,int count) const {
+        int chosen=-1;
+        double best=1.e9;
+        for(int i=0;i<count;++i) {
+            const auto& p=group[i];
+            if(!Gallery(p) || (Mode==Glare::Waiting && p.X<360.)) continue;
+            const double score=std::abs(X()-p.X)+(Exposed(p)?0.:Hiding(p)?20000.:10000.);
+            if(score<best || (score==best && p.X<group[chosen].X)) {chosen=i;best=score;}
+        }
+        return chosen;
+    }
+    void Advance(double dt,const Visit& p,bool open) {
+        if (Mode==Glare::Gone) return;
+        const bool gallery=Gallery(p);
         if (Mode==Glare::Waiting) {
-            if (!open || !gallery || p.X<360.) return false;
+            if (!open || !gallery || p.X<360.) return;
             Mode=Glare::Peering;
             Duration=0.;
         }
@@ -80,9 +111,9 @@ struct Smile {
             Along=Move(Along,2150.,dt*348.);
             Duration=0.;
         } else {
-            const bool hiding=!p.Light && p.Pitch<=-27.;
+            const bool hiding=gallery && Hiding(p);
             Cover=hiding?Cover+dt:0.;
-            if (Cover>=1.38) {Return();return false;}
+            if (Cover>=1.38) {Return();return;}
             const bool seen=gallery && p.Visible && !hiding;
             if (seen) LastSeen=std::clamp(p.X,-55.,2304.);
             if (Mode==Glare::Peering && Duration>1.68) {
@@ -93,19 +124,23 @@ struct Smile {
             if (Mode==Glare::Closing || Mode==Glare::Listening) {
                 Along=Move(Along,LastSeen,dt*(seen?(p.Light?527.:372.):204.));
                 if (!seen && Duration>=4.) Return();
-                if (seen && std::abs(Along-p.X)<139.) return true;
             }
-            // Reaching it before it takes the first step is dangerous too.
-            if (seen && std::abs(p.X-X())<99.) return true;
         }
         Travel+=std::abs(initial-Along);
-        return false;
+    }
+    bool Reaches(const Visit& p) const {
+        return Warning() && Along<=2150. && Exposed(p) &&
+            std::abs(X()-p.X)<(Mode==Glare::Closing?139.:99.);
     }
 };
 
-struct Route {
+struct Exposure {
+    double Pull=0.,Bitten=0.,Heat=0.;
+};
+
+struct Route : Exposure {
     int Dry=1;
-    double Clock=0.,Drift=-1.,Shift=0.,Clearance=0.,Bypass=0.,Heat=0.,Pull=0.,Bitten=0.;
+    double Clock=0.,Drift=-1.,Shift=0.,Clearance=0.,Bypass=0.;
     bool Loose=false,Diverted=false,Vented=false,Finished=false;
     int Anchor=0;
     Colony Rats;
@@ -142,7 +177,7 @@ struct Route {
         const double t=std::fmod(Clock+6.9-nozzle*1.18,6.9);
         return (1.-Bypass)*Ease(t/.86)*Ease((3.24-t)/.56);
     }
-    Wave Step(double dt,const Visit& p) {
+    void Advance(double dt,const Visit* group,int count) {
         Clock+=dt;
         if (Drift>=0.) Drift+=dt;
         if (Diverted) {
@@ -150,22 +185,31 @@ struct Route {
             Shift=std::min(1.,Shift+dt*.26);
         }
         if (Vented) Bypass=std::min(1.,Bypass+dt*.76);
+        Rats.Advance(dt,group,count,Clock);
+        const int focus=Teeth.Target(group,count);
+        Teeth.Advance(dt,focus>=0?group[focus]:Visit{},Shift>=.80);
+    }
+    Wave Contact(double dt,const Visit& p,Exposure& body) {
         if (std::abs(p.X)<172. && p.Y>3010. && p.Y<3900.) Anchor=std::max(Anchor,1);
         if (Shift>=1. && std::abs(p.X-2400.)<181. && p.Y>4500.) Anchor=std::max(Anchor,3);
         if (Shift>=1. && std::abs(p.X-400.)<174. && p.Y>=7100.) Anchor=4;
         const int leg=Stream(p);
         const bool swept=leg && Water(leg)>35.;
-        Pull=std::clamp(Pull+dt*(swept?1.:-2.1),0.,1.);
-        if (Pull>=.86) return Wave::Wash;
-        const bool bite=Rats.Step(dt,p,Clock);
-        Bitten=std::clamp(Bitten+dt*(bite?1.:-1.2),0.,1.);
-        if (Bitten>=.31) return Wave::Bite;
-        if (Teeth.Step(dt,p,Shift>=.80)) return Wave::Gaze;
+        body.Pull=std::clamp(body.Pull+dt*(swept?1.:-2.1),0.,1.);
+        if (body.Pull>=.86) return Wave::Wash;
+        const bool bite=Rats.Bites(p);
+        body.Bitten=std::clamp(body.Bitten+dt*(bite?1.:-1.2),0.,1.);
+        if (body.Bitten>=.31) return Wave::Bite;
+        if (Teeth.Reaches(p)) return Wave::Gaze;
         bool inSteam=false;
         for (int i=0;i<3;++i)
             inSteam|=std::abs(p.X-400.)<182. && std::abs(p.Y-7500.-360.*i)<92. && Steam(i)>.55;
-        Heat=std::clamp(Heat+dt*(inSteam?1.:-.83),0.,1.);
-        return Heat>=.275?Wave::Scald:Wave::Still;
+        body.Heat=std::clamp(body.Heat+dt*(inSteam?1.:-.83),0.,1.);
+        return body.Heat>=.275?Wave::Scald:Wave::Still;
+    }
+    Wave Step(double dt,const Visit& p) {
+        Advance(dt,&p,1);
+        return Contact(dt,p,*this);
     }
     void Retry() {
         Pull=Heat=Bitten=0.;
