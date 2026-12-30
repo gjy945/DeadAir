@@ -137,7 +137,7 @@ bool ADADesk::CheckThermal(bool Transfer) {
             if(!Frame())return false;
         }
     }
-    if(!Check(Spring.Complete && Screen==Page::End && Highest-Lowest>1850.,TEXT("wet exit")))return false;
+    if(!Check(Spring.Complete && Screen==Page::Play && Highest-Lowest>1850.,TEXT("wet exit")))return false;
     UE_LOG(LogTemp,Display,TEXT("ThermalCheck %s %.2f m %.2f s rise %.2f m crawl %.2f m exposure %.2f photo=%d"),
         Transfer?TEXT("valve"):TEXT("ebb"),Distance,Spring.Time,(Highest-Lowest)*.01,Crawl,PeakSteam,int(Spring.Film));
     return true;

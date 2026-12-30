@@ -168,7 +168,7 @@ void ADADesk::SpringEvent(SCue State) {
         Say(TEXT("杯里映着一道白瓷拱门。桌边的地上却什么也没有。"),4.8f);break;
     case SCue::Developed:
         BaySound(TEXT("Sluice"),FVector(7550,17,1920),1.1f);Say(TEXT("背后传来踩水声。"),2.99f);break;
-    case SCue::Through:BaySound(TEXT("Puddle"),Here,.59f);Show(Page::End);break;
+    case SCue::Through:BaySound(TEXT("Puddle"),Here,.59f);TravelTo(TEXT("/Game/Generated/L037"));break;
     default:break;
     }
 }
@@ -187,7 +187,6 @@ void ADADesk::ResetThermal() {
 }
 
 void ADADesk::TickThermal(float Dt) {
-    if(Portrait)return;
     const double Along=double(Held(TEXT("Forward")))-double(Held(TEXT("Back")));
     const double Across=double(Held(TEXT("Right")))-double(Held(TEXT("Left")));
     const int32 Steps=FMath::Max(1,FMath::CeilToInt(Dt*67.f));

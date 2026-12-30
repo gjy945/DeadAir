@@ -108,8 +108,8 @@ bool ADADesk::StreetDark(FVector Here) const {
     for (FName Tag:{TEXT("DropWest"),TEXT("DropEast"),TEXT("ApproachLamp"),TEXT("LandingLamp"),TEXT("GarageLamp")}) {
         if (const auto* Beam=StreetLights.FindRef(Tag).Get();Beam && Beam->IsVisible()) {
             const FVector At=Beam->GetComponentLocation();
-            const FVector Pool=At-Beam->GetForwardVector()*(At.Z/Beam->GetForwardVector().Z);
-            if (FVector::DistSquared2D(Pool,Here)<690*690) return false;
+            const FVector LightFootprint=At-Beam->GetForwardVector()*(At.Z/Beam->GetForwardVector().Z);
+            if (FVector::DistSquared2D(LightFootprint,Here)<690*690) return false;
         }
     }
     return true;

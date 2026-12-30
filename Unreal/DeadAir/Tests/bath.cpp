@@ -1,0 +1,102 @@
+#include "../Source/DeadAir/BathRoute.h"
+#include <cassert>
+#include <cstdio>
+using namespace DABath;
+int main() {
+    assert(Hush(9.,-5.)==1. && Hush(13.,5.)<.07 && Hush(16.,5.)==1.);
+    assert(Hush(33.,5.22)<.07 && Hush(33.,-4.23)==1. && Hush(37.,5.22)==1.);
+    for(int I=0;I<4200;++I) {
+        const double X=I*.01;
+        assert(std::abs(Hush(X,5.22)-Hush(X+.01,5.22))<.013);
+    }
+    int Count=0;
+    double Roll=0.,Drop=0.;
+    for(int Hz:{20,24,30,45,50,60,90,120,144})
+    for(int Fork:{-1,1})for(int Side:{-1,1})for(int Way:{-1,1})
+    for(bool Wrong:{false,true})for(bool Bail:{false,true}) {
+        const double Dt=1./Hz;
+        Basin B;B.Clear=Fork;B.Mirror=Side;
+        auto Tick=[&](double Along=0.,double Across=0.) {
+            const auto Prev=B.Pontoon(),Ball=B.Buoy();const auto Last=B.Mode;
+            const double Level=B.Level();
+            const auto Cue=B.Tick(Dt,Along,Across);
+            assert(std::abs(B.Level()-Level)<=.391*Dt);
+            if(Last==Task::Raft)Roll=std::max(Roll,Length(Prev,B.Pontoon())/Dt);
+            if(B.Ball>=0.)Drop=std::max(Drop,Length(Ball,B.Buoy())/Dt);
+            return Cue;
+        };
+        assert(B.End()==Cue::None && B.Take()==Cue::None && B.Stamp()==Cue::None);
+        if(!Bail) {
+            assert(B.Launch()==Cue::Toss && B.Launch()==Cue::None);
+            int Arrival=0;
+            for(int I=0;I<11*Hz;++I)Arrival+=Tick()==Cue::Drift;
+            assert(Arrival==1 && Fork*B.Buoy().Y>5.3);
+        }
+        if(Wrong) {
+            int Warnings=0,Recovery=0;
+            for(int I=0;I<2*Hz;++I)
+                Warnings+=B.Exposure(Dt,{14.,-6.*Fork,.03},false)==Cue::Warning;
+            assert(Warnings==1 && B.Risk>.36 && B.Risk<.6);
+            for(int I=0;I<3*Hz;++I)
+                Recovery+=B.Exposure(Dt,{10.,-6.*Fork,.03},false)==Cue::Back;
+            assert(Recovery==1 && B.Risk==0.);
+            for(int I=0;I<6*Hz;++I)B.Exposure(Dt,{14.,-6.*Fork,.03},false);
+            assert(B.Risk==1.);
+            B.Rescue();
+            assert(!B.Busy() && !B.Warned && !B.Arrived);
+        }
+        for(int I=0;I<12*Hz;++I)
+            assert(B.Exposure(Dt,{14.,6.*Fork,.03},false)==Cue::None);
+        assert(B.Turn()==Cue::Crank);
+        for(int I=0;I<Hz/2;++I)Tick(0.,-Way);
+        assert(B.Turn()==Cue::Shut && B.Offset==0.);
+        assert(B.Turn()==Cue::Crank);
+        int Final=0,Reached=0;
+        for(int I=0;I<10*Hz;++I) {
+            const auto E=Tick(0.,Way);
+            Final+=E==(Way>0?Cue::Fill:Cue::Drain);
+            Reached+=E==(Way>0?Cue::High:Cue::Low);
+        }
+        assert(Final==1 && Reached==1);
+        assert((B.High() && Way>0) || (B.Low() && Way<0));
+        if(Way<0) {
+            assert(B.Climb()==Cue::Rungs && B.Take()==Cue::None && B.Turn()==Cue::None);
+            for(int I=0;I<5*Hz && B.Busy();++I) {
+                const auto Here=B.Rung();
+                Tick();
+                assert(Length(Here,B.Rung())<2.31*Dt);
+            }
+            assert(!B.Busy() && !B.Arrived && B.Rung().X<25. && B.Rung().Z>2.7);
+        }
+        if(Way>0) {
+            assert(B.Take()==Cue::Clutch && B.Mode==Task::Raft);
+            if(Bail) {
+                for(int I=0;I<Hz*3;++I)Tick(1.);
+                for(int I=0;I<Hz*4 && B.Busy();++I)Tick(-1.);
+                assert(B.Ride==0. && !B.Busy() && B.Take()==Cue::Clutch);
+            }
+            for(int I=0;I<13*Hz && B.Busy();++I)Tick(1.);
+            assert(B.Over && B.Ride==1. && B.Shore({40.6,-4.5,2.73})==Cue::Step);
+        } else {
+            assert(B.Take()==Cue::None && B.Shore({39.9,5.,2.9})==Cue::None);
+            for(int I=0;I<9*Hz;++I)assert(B.Exposure(Dt,{28.,6.,-.56},false)==Cue::None);
+            assert(B.Shore({40.7,5.,2.88})==Cue::Step);
+        }
+        assert(B.ThroughDrain==(Way<0) && !B.Busy() && B.End()==Cue::None);
+        assert(B.Stamp()==Cue::Paper && B.Stamp()==Cue::Released);
+        if(Wrong) {
+            assert(B.Stamp()==Cue::Paper);
+            for(int I=0;I<17*Hz && B.Busy();++I)Tick(0.,B.Outlet()<0.?1.:-1.);
+            assert(!B.Ledger && B.Arrived && B.PaperTime<0.);
+        }
+        assert(B.Stamp()==Cue::Paper && B.End()==Cue::None);
+        for(int I=0;I<17*Hz && B.Busy();++I) {
+            const double Error=B.Outlet()-B.Lateral-.31*B.Speed;
+            Tick(0.,Error>.096?1.:Error<-.096?-1.:0.);
+        }
+        assert(B.Ledger && B.End()==Cue::Archive && B.End()==Cue::None && B.Complete);
+        ++Count;
+    }
+    assert(Roll<2.28 && Drop<3.51);
+    printf("Basin: %d fork, backwash, water height, raft and paper routes passed. Peak raft %.3f, buoy %.3f m/s.\n",Count,Roll,Drop);
+}

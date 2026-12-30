@@ -1,0 +1,171 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+// The high and low routes are hydraulic consequences of the same sluice.
+// Lengths in metres. Progress can only be made by travelling on the level.
+namespace DABath {
+struct Point { double X,Y,Z; };
+inline double Length(Point A,Point B) {return std::hypot(A.X-B.X,A.Y-B.Y,A.Z-B.Z);}
+inline double Ease(double T) {T=std::clamp(T,0.,1.);return T*T*(3.-2.*T);}
+// Two acoustic shadows. The first swallows the wall echo, the second is
+// confined to the submerged passage. Keep the sluice cues directional.
+inline double Hush(double X,double Y) {
+    const double Arch=Ease((X-9.72)/1.18)*Ease((15.7-X)/1.24);
+    const double Pipe=Ease((Y-3.1)/1.3)*Ease((X-30.8)/1.15)*Ease((35.5-X)/1.16);
+    return 1.-.94*std::max(Arch,Pipe);
+}
+inline double To(double Start,double End,double Step) {return Start+std::clamp(End-Start,-Step,Step);}
+inline double Wave(double X,double Y,double Time) {
+    return .023*std::sin(X*1.83+Time*1.63)+.017*std::sin(Y*2.41-Time*1.01);
+}
+enum class Cue { None, Toss, Drift, Warning, Back, Swept, Crank, Shut, Drain, Fill, Low, High, Clutch,
+                 Wake, Retreat, Bank, Submerged, Step, Paper, Lost, Released, Found, Rungs, Out, Archive };
+enum class Task { Free, Dial, Raft, Stream, Ladder };
+
+struct Basin {
+    int Clear=1;      // Water carries the beach ball into the open colonnade.
+    int Mirror=1;     // Left and right outfalls can exchange their pull.
+    Task Mode=Task::Free;
+    double Time=0.,Ball=-1.,Risk=0.,Valve=0.,Offset=0.,Throw=0.,Ride=0.;
+    double PaperTime=-1.,Lateral=0.,Speed=0.,Lift=0.,Hand=0.;
+    bool Warned=false,Over=false,ThroughDrain=false,Arrived=false,Ledger=false,Complete=false;
+    bool Busy()const{return Mode!=Task::Free;}
+    bool Low()const{return Offset<-.72;}
+    bool High()const{return Offset>1.86;}
+    // The western pool is isolated by a raised sill. A different body of
+    // water in the hall above receives the displaced water.
+    double Level()const{return .43+Offset;}
+    double Header()const{return 3.215-.162*Offset;}
+    double Draft()const{return Ball<0.?0.:Ease((Ball-1.2)/4.12);}
+    Point Buoy()const {
+        const double T=std::max(Ball,0.);
+        const double X=1.46+14.54*Ease(T/9.5);
+        const double Y=.25*(1.-Draft())+Clear*(6.*Draft()+.14*std::sin(T*1.84));
+        return {X,Y,.445+Wave(X,Y,Time)};
+    }
+    Cue Launch() {
+        if(Busy() || Ball>=0.)return Cue::None;
+        Ball=0.;return Cue::Toss;
+    }
+    // Step away from a wrong arch to arrest the buildup. Splash, a change in
+    // surface speed and loss of foot contact precede a pull, never a hidden kill box.
+    Cue Exposure(double Dt,Point Feet,bool HeadBelow) {
+        if(Busy() || Complete)return Cue::None;
+        const bool Shaft=Feet.X>11.32 && Feet.X<17.96 && Feet.Y*Clear< -4.3;
+        const bool WetTunnel=Feet.X>26. && Feet.X<38.2 && Feet.Y>3.22 && !Low();
+        const bool Rising=HeadBelow || Shaft || WetTunnel;
+        Risk=std::clamp(Risk+Dt*(Rising?(Shaft?.234:.149):-.396),0.,1.);
+        if(Risk>=1.)return Cue::Swept;
+        if(Risk>.087 && !Warned) {Warned=true;return WetTunnel?Cue::Submerged:Cue::Warning;}
+        if(Risk==0. && Warned) {Warned=false;return Cue::Back;}
+        return Cue::None;
+    }
+    Cue Turn() {
+        if(Mode==Task::Dial) {Mode=Task::Free;return Cue::Shut;}
+        if(Busy() || Arrived)return Cue::None;
+        Mode=Task::Dial;return Cue::Crank;
+    }
+    Point Pontoon()const {
+        const double F=Ease(Ride);
+        return {26.56+12.88*F,-4.5+.62*std::sin(6.283185*Ride),Level()+.25+Wave(26.56+12.88*F,-4.5,Time)};
+    }
+    Cue Take() {
+        if(Busy() || Arrived || !High() || Ride>0.)return Cue::None;
+        Mode=Task::Raft;return Cue::Clutch;
+    }
+    Cue Climb() {
+        if(Busy() || Complete)return Cue::None;
+        Mode=Task::Ladder;Hand=0.;return Cue::Rungs;
+    }
+    // Walk onto the stone before letting go. The painted ladder is on
+    // the water side of the retaining wall, not the centre of the wall.
+    Point Rung()const {
+        return {26.32-1.37*Ease((Hand-.74)/.26),-.725,-.66+3.51*Ease(Hand/.74)};
+    }
+    Cue Shore(Point Feet) {
+        if(Busy() || Arrived || Feet.X<40.06 || Feet.Z<2.28)return Cue::None;
+        if(!Over && !(Low() && Feet.Y>2.4))return Cue::None;
+        Arrived=true;ThroughDrain=!Over;return Cue::Step;
+    }
+    // A return current from an unoccupied pontoon cannot strand the player.
+    void Rescue() {
+        Risk=0.;Warned=false;Mode=Task::Free;Ride=0.;
+        if(!Arrived)Over=false;
+        if(!Ledger)PaperTime=-1.;
+    }
+    Cue Stamp() {
+        if(Mode==Task::Stream) {Mode=Task::Free;PaperTime=-1.;return Cue::Released;}
+        if(Busy() || !Arrived || Ledger)return Cue::None;
+        Mode=Task::Stream;PaperTime=0.;Lateral=Speed=0.;
+        return Cue::Paper;
+    }
+    // The slip glides down the gutter. A pair of return jets oscillate
+    // between the sides. A/D tilts the removable grating and therefore sets
+    // the current, rather than directly moving the slip on the screen.
+    double Crossflow()const {
+        return Mirror*(.82*std::sin(.81*PaperTime+.29)+.44*std::sin(1.77*PaperTime+.37));
+    }
+    Point Leaf()const {
+        const double F=std::max(0.,PaperTime)/16.;
+        return {46.27+11.75*F,Lateral,Header()+.019+Wave(46.27+11.75*F,Lateral,Time)};
+    }
+    double Outlet()const{return Mirror*(ThroughDrain?-.91:.91);}
+    Cue End() {
+        if(!Ledger || Busy() || Complete)return Cue::None;
+        Complete=true;return Cue::Archive;
+    }
+    Cue Tick(double Dt,double Along,double Across) {
+        Time+=Dt;
+        Cue Result=Cue::None;
+        if(Ball>=0. && Ball<9.5) {
+            Ball+=Dt;
+            if(Ball>=9.5)Result=Cue::Drift;
+        }
+        if(Mode==Task::Dial) {
+            Valve=std::clamp(Valve+Across*Dt*.64,-1.,1.);
+            if(std::abs(Valve)>=.995) {
+                Mode=Task::Free;
+                Valve=Valve<0.?-1.:1.;
+                Result=Valve<0.?Cue::Drain:Cue::Fill;
+            }
+        }
+        // Only the fully engaged dogs drive the sluice. An unfinished turn
+        // cannot leave either exit permanently unavailable.
+        if(std::abs(Valve)>.996)Throw=Valve<0.?-.91:2.05;
+        const bool WasLow=Low(),WasHigh=High();
+        Offset=To(Offset,Throw,Dt*.39);
+        if(!WasLow && Low())Result=Cue::Low;
+        if(!WasHigh && High())Result=Cue::High;
+        if(Mode==Task::Ladder) {
+            Hand=std::min(1.,Hand+Dt/3.85);
+            if(Hand>=1.) {Mode=Task::Free;return Cue::Out;}
+        }
+        if(Mode==Task::Raft) {
+            Ride=std::clamp(Ride+Along*Dt/11.8,0.,1.);
+            if(Ride<=0. && Along<0.) {Mode=Task::Free;return Cue::Retreat;}
+            if(Ride>=1.) {Over=true;Mode=Task::Free;return Cue::Bank;}
+        }
+        if(Mode==Task::Stream) {
+            const double Prior=PaperTime;
+            PaperTime=std::min(16.,PaperTime+Dt);
+            Speed=To(Speed,1.33*Across+.81*Crossflow(),Dt*2.36);
+            Lateral=std::clamp(Lateral+Speed*Dt,-2.18,2.18);
+            // The first grate deflects the slip. The dry return slot at the
+            // far end must catch it. Uncaught slips recirculate, without
+            // resetting the pool, respawning the player, or destroying a key.
+            if(Prior<7.96 && PaperTime>=7.96 && std::abs(Lateral)<.55) {
+                Speed=Mirror*1.12;Lateral=Mirror*.59;return Cue::Wake;
+            }
+            if(PaperTime>=16.) {
+                Mode=Task::Free;
+                if(std::abs(Lateral-Outlet())<=.61) {Ledger=true;return Cue::Found;}
+                PaperTime=-1.;return Cue::Lost;
+            }
+        }
+        Lift=To(Lift,Ledger?1.:0.,Dt*.58);
+        return Result;
+    }
+};
+}

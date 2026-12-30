@@ -2,6 +2,7 @@
 from contextlib import redirect_stderr
 from io import StringIO
 from pathlib import Path
+import ast
 import re
 import runpy
 import shutil
@@ -11,6 +12,17 @@ from unittest.mock import patch
 
 project=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(project/"Tools"))
+
+# A shared camera name makes --only capture a different chapter too, and
+# overwrites the first PNG even if every requested level loads successfully.
+tree=ast.parse((project/"Tools/build.py").read_text())
+views=[tuple(v.value for v in node.elts) for node in ast.walk(tree)
+       if isinstance(node,ast.Tuple) and len(node.elts)==2
+       and all(isinstance(v,ast.Constant) and isinstance(v.value,str) for v in node.elts)
+       and re.fullmatch(r"L\d{3}|Review\w+",node.elts[0].value)]
+assert len(views)>100
+assert len({name.casefold() for _,name in views})==len(views)
+assert ("L048","Undertow") in views and ("L037","DriftBall") in views
 
 with TemporaryDirectory() as temp:
     root=Path(temp)/"Dead Air"
@@ -55,6 +67,7 @@ with TemporaryDirectory() as temp:
         command(os_name,["--launch","--level","8"],"L008")
         command(os_name,["--launch","--level","23"],"L023")
         command(os_name,["--launch","--level","27"],"L027")
+        command(os_name,["--launch","--level","37"],"L037")
         command(os_name,["--level","7"],None)
         command(os_name,["--launch","--level","999"],None)
 print("Launch arguments: default, level number, last map and invalid input passed for both platforms.")

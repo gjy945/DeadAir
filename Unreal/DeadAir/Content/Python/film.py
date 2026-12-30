@@ -12,6 +12,7 @@ GROUPS = {
 SLOTS={f"L{number:03d}":slot for slot,levels in GROUPS.items() for number in levels}
 # minimum, maximum perceptual roughness, normal strength, world-scale stain (cm)
 SURFACES={
+    "CeramicBay":(.26,.58,.61,471),"PorcelainBed":(.25,.59,.54,466),
     "Sinter":(.25,.64,.74,575),"ScreePool":(.29,.63,.78,580),
     "GiantBark":(.75,.85,.76,576),"ClutchRoots":(.76,.86,.66,532),"WetDuff":(.27,.63,.74,604),
     "StingingGrass":(.75,.92,.77,523),"Scree":(.33,.64,.65,610),"Washout":(.42,.63,.72,530),

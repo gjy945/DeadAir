@@ -300,6 +300,8 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 
 ## Level 37 · 崇高（泳池）
 
+UE 版使用 Tevy 的[充气沙滩球](https://tevy.dev/models/inflatable-beach-ball)、[更衣长凳](https://tevy.dev/models/locker-room-bench)、[排水箅子](https://tevy.dev/models/locker-room-drain-floor)、[瓷砖顶板](https://tevy.dev/models/tiled-pool-room-ceiling)、[立柱](https://tevy.dev/models/tiled-pool-room-pillar)、[池格](https://tevy.dev/models/tiled-pool-room-pool-cell)、[池沿](https://tevy.dev/models/tiled-pool-room-pool-edge)、[下水台阶](https://tevy.dev/models/tiled-pool-room-pool-steps)、[天窗](https://tevy.dev/models/tiled-pool-room-skylight-ceiling)、[拱顶](https://tevy.dev/models/tiled-pool-room-vaulted-ceiling)、[池墙](https://tevy.dev/models/tiled-pool-room-wall)、[导水槽](https://tevy.dev/models/tiled-pool-room-water-channel)。这些模型按 CC0 授权。[原始下载地址、原件与解码文件摘要](Unreal/DeadAir/Scans/Bath/sources.json)。台阶和水槽去除了原模型的固定水面，水位由闸阀控制。
+
 墙体与券拱使用 [Rounded Square Tiled Wall](https://polyhaven.com/a/rounded_square_tiled_wall)，池底使用 [Square Tiles](https://polyhaven.com/a/square_tiles)，两者均由 Charlotte Baglioni 制作。顶棚使用 [Long White Tiles](https://polyhaven.com/a/long_white_tiles)，由 Sergej Majboroda 摄影，Jenelle van Heerden 处理。三套均来自 Poly Haven，采用 [CC0](https://polyhaven.com/license) 授权。保留 2K 原始漫反射、法线、ARM 和高度图，运行时按水深和表面湿度调整釉色。下载地址与 SHA-256 见 public/tex/hd/natatorium.json。
 
 

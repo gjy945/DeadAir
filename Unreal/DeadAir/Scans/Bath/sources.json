@@ -1,0 +1,86 @@
+{
+  "tiled-pool-room-ceiling.glb": {
+    "source": "https://tevy.dev/models/tiled-pool-room-ceiling",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tiled-pool-room-ceiling/v1/lod0.glb",
+    "originalHash": "73de45c3bd4632a420f007ac1b57fef4e542aecfc185878ed5fb2c4d53927c70",
+    "sha256": "1c6cede2e706736c2f554fe3fddfe55d91ee80458373a17e3a325b85fe0fa1f3"
+  },
+  "tiled-pool-room-pillar.glb": {
+    "source": "https://tevy.dev/models/tiled-pool-room-pillar",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tiled-pool-room-pillar/v1/lod0.glb",
+    "originalHash": "6b6e8e995b67ac2a54b439e760a682f2bcd137fb6a69047842814c086b2bce3f",
+    "sha256": "b086824a59f39b1015969fbfbb064d5ad9b7eefd08f6e48d36626c8ce9ddae8b"
+  },
+  "tiled-pool-room-pool-cell.glb": {
+    "source": "https://tevy.dev/models/tiled-pool-room-pool-cell",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tiled-pool-room-pool-cell/v1/lod0.glb",
+    "originalHash": "36384cab112155fc9a38b1805f8210fec8ae13dab4de09dffdfd05d8e3528257",
+    "sha256": "a667f327f91f1c74490c06d92813b71991b3cadbe4604c31bfa8511053e5acb5"
+  },
+  "tiled-pool-room-pool-edge.glb": {
+    "source": "https://tevy.dev/models/tiled-pool-room-pool-edge",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tiled-pool-room-pool-edge/v1/lod0.glb",
+    "originalHash": "505fa7244acb50deced03c063be1ee93e0d778a5077fda107ddf48fd0fea1f3d",
+    "sha256": "dba2f658f02d8a25140f9619e39c7fbf6a32c1647d889cc731de04b7f39d6188"
+  },
+  "tiled-pool-room-pool-steps.glb": {
+    "source": "https://tevy.dev/models/tiled-pool-room-pool-steps",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tiled-pool-room-pool-steps/v1/lod0.glb",
+    "originalHash": "ea6cfd242c2ec4e4278ef8ed4de0de2f8558d1e9231852af4204c10623bc4d76",
+    "sha256": "5d9875dad4a40a6db9bd6afa9ec484f2f347f84c76a8d187d90b53d983d109bb"
+  },
+  "tiled-pool-room-skylight-ceiling.glb": {
+    "source": "https://tevy.dev/models/tiled-pool-room-skylight-ceiling",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tiled-pool-room-skylight-ceiling/v1/lod0.glb",
+    "originalHash": "255226dfaf84adc5ab01b0c98cf8728f5e861e046bfd56ae935b1a1518acef73",
+    "sha256": "ade2043ce677cb3955d65ceecc3e98eee3fa1e82dcfc0851c3da0208c8aa77d9"
+  },
+  "tiled-pool-room-vaulted-ceiling.glb": {
+    "source": "https://tevy.dev/models/tiled-pool-room-vaulted-ceiling",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tiled-pool-room-vaulted-ceiling/v1/lod0.glb",
+    "originalHash": "70bb720382a5b3d6c6f5934e342e8fad195784f7fbc0b3dc21f8b4291af0b4c5",
+    "sha256": "a39458f6c4644a97bb685f82cc8bc96311cea7de50fe67f10a68c0a9a9765012"
+  },
+  "tiled-pool-room-wall.glb": {
+    "source": "https://tevy.dev/models/tiled-pool-room-wall",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tiled-pool-room-wall/v1/lod0.glb",
+    "originalHash": "2ecbcf423ac48f230e3d130f15600b04eccd6f6509e6f663733d8cc0d4f2efca",
+    "sha256": "63fef9e8c1007e4a242855dee4ade18a1376fd72b6471896b548b0bceda6af65"
+  },
+  "tiled-pool-room-water-channel.glb": {
+    "source": "https://tevy.dev/models/tiled-pool-room-water-channel",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/tiled-pool-room-water-channel/v1/lod0.glb",
+    "originalHash": "ad9101d1b34c3edf5fa82051f7049159749eb4e039b755bcba7055cb9c40584e",
+    "sha256": "00d5334c5ccef20e6c175490b99c425a26825aff7e845739e494560c74fcb62f"
+  },
+  "inflatable-beach-ball.glb": {
+    "source": "https://tevy.dev/models/inflatable-beach-ball",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/inflatable-beach-ball/v1/lod0.glb",
+    "originalHash": "c21c4cd74d423551d4934db12e0435200cbdf48ce8f4ec590542ecc436ce3db2",
+    "sha256": "dbc53fce87d99f165f4a3fd356bdcd265cafa8daa839573dda542dea2f87744a"
+  },
+  "locker-room-drain-floor.glb": {
+    "source": "https://tevy.dev/models/locker-room-drain-floor",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/locker-room-drain-floor/v1/lod0.glb",
+    "originalHash": "267047d7a19b91f995fde879a41f1390b424d68303a4358c81c5002432a784dd",
+    "sha256": "005eb8d2131299cb66fb98d3da5f5e67b98d3860372b7a2232cc9a33ea46a978"
+  },
+  "locker-room-bench.glb": {
+    "source": "https://tevy.dev/models/locker-room-bench",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/locker-room-bench/v1/lod0.glb",
+    "originalHash": "21ac5f64ab3285b9af19e84308bbf1a08e8dfc8cf102268bf3892bf639f3608d",
+    "sha256": "ec40a5578de86c7d873ce14167e3e2a622b33e2e8ad3d64e1b588a156262dc70"
+  }
+}

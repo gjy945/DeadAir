@@ -31,6 +31,7 @@
 #include "KarstRoute.h"
 #include "CanopyRoute.h"
 #include "ThermalRoute.h"
+#include "BathRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -152,6 +153,7 @@ public:
     void QueueCoastSample(int32 Count,bool Done);
     void QueueCartSample(int32 Count,bool Done);
 #endif
+    const TCHAR* BathPrompt(const AActor* Target) const;
     const TCHAR* SpringPrompt(const AActor* Target) const;
     const TCHAR* GrovePrompt(const AActor* Target) const;
     const TCHAR* KarstPrompt(const AActor* Target) const;
@@ -159,15 +161,15 @@ public:
     void PlaceDiveEye();
     const TCHAR* DivePrompt(const AActor* Target) const;
     FString DiveDial() const;
-    bool OnCoast() const {return InStrand || InBeacon || InKarst || InGrove || InSpring;}
+    bool OnCoast() const {return InStrand || InBeacon || InKarst || InGrove || InSpring || InBath;}
     const TCHAR* BeaconPrompt(const AActor* Target) const;
     bool Sighted() const {return InStrand && Strand.Aiming();}
     FVector StrandLens() const {return FVector(-8181.,-750.,273.);}
-    float CoastPace() const {return InKarst?float(1.-.52*Karst.Tar):InStrand?WadeSpeed:1.f;}
+    float CoastPace() const {return InKarst?float(1.-.52*Karst.Tar):(InStrand || InBath)?WadeSpeed:1.f;}
     const TCHAR* StrandPrompt(const AActor* Target) const;
     FVector CourtOptics() const;
     bool ViewingCourt() const {return InCourt && Yard.Mode!=DACourt::View::Walk;}
-    bool Bridging() const {return (InSpring && Spring.Busy()) || (InGrove && Grove.Heavy()) || (InKarst && Karst.Busy()) || (InBeacon && Watch.Held()) || (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
+    bool Bridging() const {return (InBath && Pool.Busy()) || (InSpring && Spring.Busy()) || (InGrove && Grove.Heavy()) || (InKarst && Karst.Busy()) || (InBeacon && Watch.Held()) || (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
     bool Binoculars() const {return Sighted() || (InAerie && CloudRide==DAAerie::Ride::Glass) || (InCourt && Yard.Mode==DACourt::View::Clock);}
     float ViewDrop() const {return SeatDrop;}
     const TCHAR* CourtPrompt(const AActor* Target) const;
@@ -216,6 +218,7 @@ private:
     bool CheckCourt(bool Transfer);
     bool CheckStrand(bool Transfer);
     bool CheckBeacon(bool Transfer);
+    bool CheckBath(bool Transfer);
     bool CheckThermal(bool Transfer);
     bool CheckGrove(bool Transfer);
     bool CheckKarst(bool Transfer);
@@ -253,6 +256,17 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartBath();
+    void ResetBath();
+    void UseBath(AActor* Target);
+    void TickBath(float Dt);
+    void StepBath(double Dt,double Along,double Across);
+    void BathEvent(DABath::Cue State);
+    void PoseBath();
+    DABath::Basin Pool;
+    bool InBath=false,PumpLanding=false;
+    double NextLap=0.;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Glazes;
     void StartThermal();
     void ResetThermal();
     void UseThermal(AActor* Target);

@@ -152,7 +152,10 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L023","HeartRun"),("L023","WarmRift"),
            ("L027","FirstBath"),("L027","FlowDial"),("L027","AboveVeil"),("L027","Feeder"),
            ("L027","SilverPrint"),("L027","Sulphur"),("L027","RopeEye"),("L027","Indigo"),
-           ("L027","EmptyChair"),("L027","Porcelain")] if args.stills or args.only else []
+           ("L027","EmptyChair"),("L027","Porcelain"),
+           ("L037","Afterimage"),("L037","KickOff"),("L037","DriftBall"),("L037","SunSteps"),
+           ("L037","WetDial"),("L037","Siphon"),("L037","Pontoon"),("L037","ReadingPool"),
+           ("L037","Backwash"),("L037","ArchiveSill")] if args.stills or args.only else []
     if args.encounters or args.only:
         shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern"),("L002","LampChase"),("L002","PipeSmile"),("L004","Duller")))
     if args.looks or args.only:
@@ -162,6 +165,9 @@ if args.stills or args.encounters or args.looks or args.only:
         unknown=set(args.only)-{name for code,name in shots}
         if unknown: parser.error("Unknown shot label: "+str(unknown))
         shots=[s for s in shots if s[1] in args.only]
+    # Each label owns a single Still-*.log and a single PNG across all levels.
+    if len({name.casefold() for _,name in shots})!=len(shots):
+        parser.error("Capture labels must be unique across maps")
     bench=Benchmark(project/"Saved") if args.benchmark else None
     for code,label in shots:
         log=project/"Saved/Logs"/("Still-"+label+".log")
