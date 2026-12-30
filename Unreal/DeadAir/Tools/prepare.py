@@ -76,7 +76,7 @@ def poly_surface(key, name, tint, roughness=1.0):
 
 
 def mesh(key, name, group="models", target_set="models", members=None, pivot="base", clean=None):
-    local = target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide","ward") or group in ("City","Utility","Office","Airport","Desert","Bath","Archive","Echo","Dispatch")
+    local = target_set in ("garage","power","highway","suburb","pasture","stage","hotel","tide","ward") or group in ("City","Utility","Office","Airport","Desert","Bath","Archive","Echo","Dispatch","Pockets")
     base = project/"Scans" if local else public
     path = base / group / (name + ".glb")
     if group=="models":
@@ -101,7 +101,7 @@ def mesh(key, name, group="models", target_set="models", members=None, pivot="ba
         # A standalone wheel can inherit the entire boiler room transform.
         # Bake the parent before centering; exporting it would move the handle
         # and its collision several metres away from the valve stem in UE.
-        if target_set in ("tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","littoral","island","grass","submerged","sink","arboretum","thermal","natatorium","archive","echo","dispatch"):
+        if target_set in ("tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","littoral","island","grass","submerged","sink","arboretum","thermal","natatorium","archive","echo","dispatch","pockets"):
             # The cot back, left wheel and oar carry animated pivots. Join
             # their evaluated rest pose once, without the first part's node
             # transform being applied a second time when exporting.
@@ -327,6 +327,8 @@ mesh("PocketDeck","portable_cassette_player","Dispatch","dispatch",
      members=["portable_cassette_player","portable_cassette_player_lid"])
 mesh("PocketTape","portable_cassette_player","Dispatch","dispatch",
      members=["portable_cassette_player_casette"],pivot="center")
+mesh("Orchard","food_apple_01","Pockets","pockets")
+mesh("RedSignal","signal_flashlight","Pockets","pockets")
 manifest["equipment"]=equipment(public,out)
 for key, name in {"Surf":"field/surf","Snap":"field/switch","Bell":"bell_01", "Relay":"switch_01", "Boots":"field/boots",
                   "Chain":"field/clank", "Lift":"machine_02", "Alarm":"field/cry10",
@@ -349,6 +351,16 @@ for key, name in {"Surf":"field/surf","Snap":"field/switch","Bell":"bell_01", "R
                     "-ac","1","-c:a","pcm_s16le",str(path)],check=True)
     manifest["sounds"][key] = dict(file=path.name, original=digest(source), source=name)
 sand_steps.import_steps(project/'Scans',out,manifest['sounds'])
+# Source recordings. Leave the initial sip and the swallow in one continuous take.
+kit_sources=project/"Scans/Pockets"
+for key,start,seconds,gain in (("AppleBite",.137,1.52,1.),("WaterSip",0.,2.24,6.)):
+    source=kit_sources/(key+".mp3")
+    cert=json.loads((kit_sources/"sources.json").read_text())[source.name]
+    assert cert["license"]=="CC0-1.0" and cert["source"] in credits and cert["sha256"]==digest(source)
+    path=out/(key+".wav")
+    subprocess.run([os.getenv("FFMPEG","ffmpeg"),"-loglevel","error","-y","-i",str(source),"-ss",str(start),
+                    "-t",str(seconds),"-af",f"volume={gain}dB","-ac","1","-c:a","pcm_s16le",str(path)],check=True)
+    manifest["sounds"][key]=dict(file=path.name,original=digest(source),source=source.name,library="Pockets")
 # Licensed recordings already delivered with the game. Keep stereo and
 # the original sample rate and stream only the current chapter in UE.
 records={}

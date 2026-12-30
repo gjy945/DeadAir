@@ -127,6 +127,42 @@ void ADADesk::CheckTransfer() {
     const auto Map=UGameplayStatics::GetCurrentLevelName(this);
     auto* Agent=Cast<ADAOperator>(GetPawn());
     bool Valid=Agent!=nullptr && RoomTone && !RoomTone->IsOneShot();
+    // Check a standing capsule, the real line of sight and the same ray
+    // used by F. Walkability of each chapter is covered separately below.
+    bool Stocked=Supplies.Num()==(ChapterIndex==0 || Motorway?3:1);
+    const FCollisionQueryParams See(NAME_None,true,Agent);
+    const FCollisionQueryParams Walk(NAME_None,false,Agent);
+    for(const auto& Pair:Supplies) {
+        auto* Item=Pair.Key.Get();
+        if(!Item || !GearModels[Pair.Value]) {Stocked=false;continue;}
+        const FVector Here=Item->GetActorLocation();
+        const FVector Target=Item->GetActorTransform().TransformPosition(GearModels[Pair.Value]->GetBounds().Origin);
+        bool Seen=false;
+        if(InDive) {
+            // The apartment is turned 90 degrees. Use the actual camera
+            // position visited by the swimming harness on its way to the reel.
+            const FVector Eye(0,35,1028),Aim=(Target-Eye).GetSafeNormal();
+            FHitResult Wall;
+            GetWorld()->LineTraceSingleByChannel(Wall,Eye,Eye+Aim*246.,ECC_Visibility,See);
+            Seen=NearbyGear(Eye,Aim,Wall)==Item;
+        }
+        for(int I=0;!InDive && I<24 && !Seen;++I)for(float D:{76.f,114.f,152.f,185.f,52.f}) {
+            FVector Column=Here+D*FRotator(0,15*I,0).Vector();
+            FHitResult Floor,Wall;
+            if(!GetWorld()->LineTraceSingleByChannel(Floor,Column+FVector(0,0,32),Column-FVector(0,0,172),
+                    ECC_Visibility,Walk) || Floor.ImpactNormal.Z<.69 || Floor.ImpactPoint.Z>Here.Z+10)continue;
+            const FVector Feet=Floor.ImpactPoint;
+            if(GetWorld()->OverlapBlockingTestByChannel(Feet+FVector(0,0,93),FQuat::Identity,ECC_Pawn,
+                    FCollisionShape::MakeCapsule(33,90),Walk))continue;
+            const FVector Eye=Feet+FVector(0,0,160),Aim=(Target-Eye).GetSafeNormal();
+            GetWorld()->LineTraceSingleByChannel(Wall,Eye,Eye+Aim*246.,ECC_Visibility,See);
+            if(NearbyGear(Eye,Aim,Wall)==Item) {Seen=true;break;}
+        }
+        if(!Seen)UE_LOG(LogTemp,Warning,TEXT("SupplyCheck unreachable %s %s"),*Map,*Here.ToCompactString());
+        Stocked&=Seen;
+    }
+    UE_LOG(LogTemp,Display,TEXT("SupplyCheck %s %s count=%d"),*Map,Stocked?TEXT("PASS"):TEXT("FAIL"),Supplies.Num());
+    Valid&=Stocked;
     auto Act=[&](FName Tag) {
         TArray<AActor*> Found;
         UGameplayStatics::GetAllActorsWithTag(this,Tag,Found);
@@ -138,13 +174,20 @@ void ADADesk::CheckTransfer() {
         const auto Saved=DATape::Read(SlotPrefix);
         const auto* Mode=GetWorld()->GetAuthGameMode();
         const bool Stored=DATape::PrivateProfile() && Story && !RecordingError && Mode && Saved.Known(ChapterIndex) &&
-            Saved.Reached==ChapterIndex+1 && Saved.Entry[ChapterIndex]==DATape::Incoming(Mode->OptionsString);
+            Saved.Reached==ChapterIndex+1 && Saved.Entry[ChapterIndex]==DATape::Incoming(Mode->OptionsString) &&
+            Saved.Loadouts[ChapterIndex].Item==Satchel.Item &&
+            (Motorway?Satchel.Hand==DABag::Quick:Saved.Loadouts[ChapterIndex].Hand==Satchel.Hand) && (ChapterIndex==0 ||
+                (Saved.Loadouts[ChapterIndex].Item[1]==DABag::Water && Satchel.Item[1]==DABag::Water));
         UE_LOG(LogTemp,Display,TEXT("ArrivalCheck %s %s"),*Map,Stored?TEXT("PASS"):TEXT("FAIL"));
         Valid&=Stored;
     }
     if (Agent && Map==TEXT("L000")) {
         Show(Page::Play);
         Act(TEXT("Torch"));
+        AActor* Canteen=nullptr;
+        for(const auto& Pair:Supplies)if(Pair.Value==DABag::Water)Canteen=Pair.Key.Get();
+        if(Canteen)Use(Canteen);
+        Valid&=Satchel.Item[1]==DABag::Water;
         Agent->ToggleTorch();
         Valid&=Agent->Lit();
         Agent->Holster();

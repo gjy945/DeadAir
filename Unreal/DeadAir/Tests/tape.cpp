@@ -25,7 +25,8 @@ int main() {
         assert(Copy==Book.Entry && Book.Reached==I+1);
     }
     assert(!Book.Reach(Count,0) && !Book.Known(Count));
-    Book.Entry[Count-1]=Right;assert(Book.Valid());
+    Book.Entry[Count-1]=Right;assert(!Book.Valid());
+    Book.Loadouts[Count-1]={};assert(Book.Valid());
     Book.Entry[Count-1]=Left|Right;assert(!Book.Valid());
     Book.Reached=0;assert(!Book.Valid());
     Book.Reached=20;assert(!Book.Valid());

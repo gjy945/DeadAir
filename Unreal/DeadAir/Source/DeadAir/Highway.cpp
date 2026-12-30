@@ -84,8 +84,9 @@ void ADAHighway::BeginDrive(ADADesk* Driver) {
     }
     LightRig();
     if (!Ready()) {UE_LOG(LogTemp,Error,TEXT("Failed to load driving rig"));return;}
-    RestoreLight=Agent->Equipped();
-    if (RestoreLight) Agent->Holster();
+    StashedHand=Desk->Satchel.Hand;
+    Desk->Satchel.Hand=DABag::Quick;
+    Desk->SyncPack(false);
     Agent->GetCharacterMovement()->DisableMovement();
     Agent->SetActorEnableCollision(false);
     Car.Station=FMath::RandRange(0,2);
@@ -258,7 +259,8 @@ void ADAHighway::Leave() {
     Desk->SetControlRotation(Yaw);
     Agent->SetActorEnableCollision(true);
     Agent->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-    if (RestoreLight && !Agent->Equipped()) Agent->Holster();
+    Desk->Satchel.Hand=StashedHand;
+    Desk->SyncPack();
     Sound(TEXT("Crank"),.56f);
     Desk->Say(TEXT("从前面那盏黄灯下，传来了电话声。"));
     UGameplayStatics::PlaySoundAtLocation(this,LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Bell.Bell")),

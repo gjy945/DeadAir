@@ -51,7 +51,8 @@ private:
     FRotator Glance=FRotator::ZeroRotator;
     double Time=0;
     int LastSpeed=-1,LastCode=-1;
-    bool RestoreLight=false,LowWarning=false,RadioOn=false;
+    uint8 StashedHand=3;
+    bool LowWarning=false,RadioOn=false;
     void LightRig();
     void Illuminate(const FVector& Base,FRotator Turn);
     void Sound(FName Key,float Volume=1.f);

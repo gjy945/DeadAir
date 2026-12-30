@@ -1,0 +1,82 @@
+{
+  "food_apple_01.glb": {
+    "source": "https://polyhaven.com/a/food_apple_01",
+    "license": "CC0-1.0",
+    "sha256": "cdf893508c7bc06a4c80ba687e575f68eaa450504d90b0256221f24ce8ea7bab",
+    "files": {
+      "scene.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/food_apple_01/food_apple_01_2k.gltf",
+        "md5": "232d6d1f976643c6095a68605828598b",
+        "bytes": 2705
+      },
+      "textures/food_apple_01_nor_gl_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/food_apple_01/food_apple_01_nor_gl_2k.jpg",
+        "md5": "02a449a2b6341c1044a38acdc22e865d",
+        "bytes": 240476
+      },
+      "textures/food_apple_01_diff_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/food_apple_01/food_apple_01_diff_2k.jpg",
+        "md5": "ce556afd6671aea9dfeb3e7a43bab17c",
+        "bytes": 643716
+      },
+      "textures/food_apple_01_rough_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/food_apple_01/food_apple_01_rough_2k.jpg",
+        "md5": "a0441e176cd386a2211eab0c86a65082",
+        "bytes": 142078
+      },
+      "food_apple_01.bin": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/food_apple_01/food_apple_01.bin",
+        "md5": "26b23e40de43097b0185a0d93cd72d3b",
+        "bytes": 170680
+      }
+    }
+  },
+  "signal_flashlight.glb": {
+    "source": "https://polyhaven.com/a/signal_flashlight",
+    "license": "CC0-1.0",
+    "sha256": "2ffb4a47a686e59e53406e8cae7615e44ef0c92d9672efdcf7cabcd1aa806524",
+    "files": {
+      "scene.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/signal_flashlight/signal_flashlight_2k.gltf",
+        "md5": "fe461d336aa2736f5bb5c837eb24c438",
+        "bytes": 17980
+      },
+      "textures/signal_flashlight_nor_gl_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/signal_flashlight/signal_flashlight_nor_gl_2k.jpg",
+        "md5": "371a6384d5b38ddaea602f195275e280",
+        "bytes": 1891538
+      },
+      "textures/signal_flashlight_diff_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/signal_flashlight/signal_flashlight_diff_2k.jpg",
+        "md5": "94a7001e43e57af30ff33499a8466a93",
+        "bytes": 2080703
+      },
+      "textures/signal_flashlight_arm_2k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/signal_flashlight/signal_flashlight_arm_2k.jpg",
+        "md5": "1b5d33f623095f98319ba8d478842996",
+        "bytes": 3107551
+      },
+      "signal_flashlight.bin": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/signal_flashlight/signal_flashlight.bin",
+        "md5": "8229e86c24b25e55076022b3906222ab",
+        "bytes": 255500
+      }
+    }
+  },
+  "AppleBite.mp3": {
+    "source": "https://freesound.org/people/Anthousai/sounds/398756/",
+    "title": "apple - bite 01.wav",
+    "author": "Anthousai",
+    "license": "CC0-1.0",
+    "url": "https://cdn.freesound.org/previews/398/398756_5923045-hq.mp3",
+    "sha256": "95a330ee74e126ed2578488fdc97869362620fbff17e3c04ab8b440ffffe975c"
+  },
+  "WaterSip.mp3": {
+    "source": "https://freesound.org/people/OwlStorm/sounds/320139/",
+    "title": "Drink Sip and Swallow",
+    "author": "OwlStorm",
+    "license": "CC0-1.0",
+    "url": "https://cdn.freesound.org/previews/320/320139_140737-hq.mp3",
+    "sha256": "be02337539efacf301e00a898bf78a820a51eb40e96a558c08e137e54ec722fb"
+  }
+}

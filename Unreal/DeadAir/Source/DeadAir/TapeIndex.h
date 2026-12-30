@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include "PackRoute.h"
 
 // One arrival per chapter. The order and titles are checked against Route.md
 // and the cooked maps. Only the bits below can re-enter a travel URL.
@@ -18,6 +19,7 @@ inline constexpr int Count=sizeof(Order)/sizeof(Chapter);
 enum Gear : uint8_t { Torch=1, Lit=2, Stowed=4, Left=8, Right=16 };
 struct Index {
     std::array<uint8_t,Count> Entry{};
+    std::array<DABag::State,Count> Loadouts{};
     int Reached=0;
     bool Known(int I) const { return I>=0 && I<Reached; }
     static bool Legal(int I,uint8_t Bits) {
@@ -26,10 +28,19 @@ struct Index {
         const int Track=Bits&(Left|Right);
         return I==Count-1 ? Track==Left || Track==Right : Track==0;
     }
+    static bool Fits(int I,uint8_t Bits,const DABag::State& Bag) {
+        return Legal(I,Bits) && Bag.Valid() && (I!=0 || Bag==DABag::State{}) &&
+            (Bag.Find(DABag::Lamp)>=0)==bool(Bits&Torch) &&
+            (Bag.Held()==DABag::Lamp)==bool((Bits&Torch) && !(Bits&Stowed));
+    }
     // Revisiting a recording does not replace the furthest arrival, or
     // overwrite the gear with which the player originally got there.
     bool Reach(int I,uint8_t Bits) {
-        if(I!=Reached || !Legal(I,Bits))return false;
+        return Reach(I,Bits,DABag::State::Legacy(Bits&Torch,Bits&Stowed));
+    }
+    bool Reach(int I,uint8_t Bits,const DABag::State& Bag) {
+        if(I!=Reached || !Fits(I,Bits,Bag))return false;
+        Loadouts[I]=Bag;
         Entry[I]=Bits;
         ++Reached;
         return true;
@@ -37,7 +48,7 @@ struct Index {
     bool Valid()const {
         if(Reached<=0 || Reached>Count)return false;
         for(int I=0;I<Count;++I)
-            if(I<Reached ? !Legal(I,Entry[I]) : Entry[I]!=0)return false;
+            if(I<Reached ? !Fits(I,Entry[I],Loadouts[I]) : (Entry[I]!=0 || Loadouts[I]!=DABag::State{}))return false;
         return true;
     }
 };

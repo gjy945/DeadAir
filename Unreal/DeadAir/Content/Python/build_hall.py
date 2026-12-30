@@ -8,6 +8,7 @@ project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(project / "Content/Python"))
 import hall
 import night_desk
+import pocket_assets
 import bay
 import film
 import look_stages
@@ -712,6 +713,7 @@ maps["L115"]=lambda:archive_map.assemble(spawn,body,box,{**models,**kit,**home,*
     mats,ward_lamps,bay_light,vapour,open_air[0],editor.get_editor_world())
 bunker=echo_map.assets(load,manifest,transfer,meshes)
 dispatch=night_desk.assets(load,manifest,transfer,meshes)
+pocket_assets.assets(load,manifest,transfer,project,meshes)
 maps["L006"]=lambda:echo_map.assemble(spawn,body,box,
     {**models,**kit,**home,**ward,**littoral,**filing,**bunker,"CageLight":field["CageLight"]},
     mats,ward_lamps,bay_light,open_air[0])

@@ -1,4 +1,5 @@
 #include "DAStation.h"
+#include "DAKeyCaption.h"
 #include "TapeStore.h"
 #include "DAPursuer.h"
 #include "Highway.h"
@@ -66,23 +67,14 @@ const TArray<DAKey>& Defaults() {
         {TEXT("Run"),EKeys::LeftShift,TEXT("奔跑")}, {TEXT("Duck"),EKeys::LeftControl,TEXT("蹲下")},
         {TEXT("Jump"),EKeys::SpaceBar,TEXT("跳跃")}, {TEXT("Use"),EKeys::F,TEXT("交互")},
         {TEXT("LeanLeft"),EKeys::Q,TEXT("左探头")}, {TEXT("LeanRight"),EKeys::E,TEXT("右探头")},
-        {TEXT("Equip"),EKeys::One,TEXT("拿起或收起手电")},{TEXT("Switch"),EKeys::RightMouseButton,TEXT("手电或车灯")},
-        {TEXT("Wipe"),EKeys::G,TEXT("雨刷")}, {TEXT("Echo"),EKeys::T,TEXT("回声测距")}
+        {TEXT("Equip"),EKeys::One,TEXT("快捷位 1")},{TEXT("Switch"),EKeys::RightMouseButton,TEXT("使用物品或车灯")},
+        {TEXT("Wipe"),EKeys::G,TEXT("雨刷")}, {TEXT("Echo"),EKeys::T,TEXT("回声测距")},
+        {TEXT("Second"),EKeys::Two,TEXT("快捷位 2")},{TEXT("Third"),EKeys::Three,TEXT("快捷位 3")},
+        {TEXT("Pack"),EKeys::B,TEXT("背包")}
     };
     return List;
 }
 const TCHAR* Section=TEXT("DeadAir.Bindings");
-FString KeyCaption(FKey Key) {
-    if (Key==EKeys::LeftMouseButton)return TEXT("鼠标左键");
-    if (Key==EKeys::RightMouseButton)return TEXT("鼠标右键");
-    if (Key==EKeys::MiddleMouseButton)return TEXT("鼠标中键");
-    if (Key==EKeys::ThumbMouseButton)return TEXT("鼠标侧键 1");
-    if (Key==EKeys::ThumbMouseButton2)return TEXT("鼠标侧键 2");
-    if (Key==EKeys::SpaceBar)return TEXT("空格");
-    if (Key==EKeys::LeftShift)return TEXT("左 Shift");
-    if (Key==EKeys::LeftControl)return TEXT("左 Ctrl");
-    return Key.GetDisplayName().ToString();
-}
 }
 ADAStationMode::ADAStationMode() {
     DefaultPawnClass=ADAOperator::StaticClass();
@@ -103,7 +95,8 @@ ADAOperator::ADAOperator() {
     Grip->SetupAttachment(Eye);
     Hand=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Sleeve"));
     Lamp=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Inspection"));
-    for (auto* Mesh:{Hand.Get(),Lamp.Get()}) {
+    Prop=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CarriedProp"));
+    for (auto* Mesh:{Hand.Get(),Lamp.Get(),Prop.Get()}) {
         Mesh->SetupAttachment(Grip);
         Mesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
         Mesh->SetOnlyOwnerSee(true);
@@ -221,7 +214,7 @@ void ADAOperator::Tick(float Dt) {
     AddMovementInput(GetActorForwardVector(),Front);
     AddMovementInput(GetActorRightVector(),Side);
     const bool Ground=Movement->IsMovingOnGround();
-    Stamina=P->Hunted()?1.f:FMath::Clamp(Stamina+Dt*(Run&&Ground&&GetVelocity().Size2D()>320 ? -.06f : .16f),0.f,1.f);
+    Stamina=(P->Hunted() || P->Fed>0)?1.f:FMath::Clamp(Stamina+Dt*(Run&&Ground&&GetVelocity().Size2D()>320 ? -.06f : .16f),0.f,1.f);
     // Intentional lean only. Neither velocity, breathing nor stamina changes the camera.
     const FVector Center=GetActorLocation()+FVector(0,0,bIsCrouched?47:70);
     const float Lean=float(P->Held(TEXT("LeanRight")))-float(P->Held(TEXT("LeanLeft")));
@@ -253,13 +246,21 @@ void ADAOperator::AbsorbLight(bool Suppress) {
     RefreshGrip();
 }
 void ADAOperator::RefreshGrip() {
-    Hand->SetVisibility(Wearing);
+    Hand->SetVisibility(Wearing || Prop->IsVisible());
     Lamp->SetVisibility(Wearing);
     Beam->SetVisibility(Wearing && Switched && !UnlitZone);
     Penumbra->SetVisibility(Wearing && Switched && !UnlitZone);
     GlassSpill->SetVisibility(Wearing && Switched && !UnlitZone);
 }
 void ADAOperator::CollectTorch(bool On) {
+    if (auto* P=Cast<ADADesk>(Controller)) {
+        int I=P->Satchel.Find(DABag::Lamp);
+        if(I<0)I=P->Satchel.Put(DABag::Lamp);
+        if(I<0)return;
+        P->Satchel.Equip(I);
+    }
+    Gesture=0;
+    Prop->SetVisibility(false);
     OwnsLamp=Wearing=true;
     Switched=On;
     Raise=1;
@@ -276,13 +277,26 @@ void ADAOperator::ToggleTorch() {
 }
 void ADAOperator::Holster() {
     if (!OwnsLamp) return;
+    if (auto* P=Cast<ADADesk>(Controller)) {
+        if(Wearing)P->Satchel.Hand=DABag::Quick;
+        else P->Satchel.Equip(P->Satchel.Find(DABag::Lamp));
+        P->SyncPack();
+        return;
+    }
     Wearing=!Wearing;
     Raise=1;
     PrevAim=GetControlRotation();
     RefreshGrip();
 }
 void ADAOperator::Carry(float Dt) {
-    if (!Wearing) return;
+    if (!Wearing && !Prop->IsVisible() && Gesture<=0)return;
+    if(Gesture>0) {
+        Gesture=FMath::Max(0.f,Gesture-Dt*(Tossing?2.8f:1.45f));
+        if(Gesture==0) {
+            if(auto* P=Cast<ADADesk>(Controller))P->SyncPack(false);
+            return;
+        }
+    }
     const FRotator Current=GetControlRotation();
     const FRotator Change=(Current-PrevAim).GetNormalized();
     PrevAim=Current;
@@ -294,8 +308,12 @@ void ADAOperator::Carry(float Dt) {
     Sway.X=FMath::FInterpTo(Sway.X,-GetVelocity().Size2D()*.0028,Dt,9);
     const float Drop=FMath::SmoothStep(0.f,1.f,Raise);
     const float Press=FMath::Sin(PressDepth*PI);
-    const FVector Local=FVector(44.5,21.8,-14.2-25*Drop-Press)+Sway;
-    Grip->SetRelativeLocationAndRotation(Local,FRotator(2+Sway.Z-18*Drop,-17+Sway.Y*1.25,4+5*Press));
+    const float Lift=FMath::Square(FMath::Sin(Gesture*PI));
+    const FVector Arc=Tossing?FVector(17,-4,10):FVector(-15,-9,9);
+    const FVector Local=FVector(44.5,21.8,-14.2-25*Drop-Press)+Sway+Lift*Arc;
+    Grip->SetRelativeLocationAndRotation(Local,FRotator(2+Sway.Z-18*Drop+Lift*(Tossing?17:-33),
+        -17+Sway.Y*1.25-9*Lift,4+5*Press+Lift*(Tossing?13:22)));
+    if(!Wearing)return;
     // Place the actual emitter on the camera side of nearby walls. The ray
     // starts at the eye so the cone cannot light the room behind a partition.
     const FVector Socket=Grip->GetRelativeTransform().TransformPosition({18,0,.2})*.60;
@@ -313,10 +331,13 @@ AActor* ADAOperator::Aim() const {
     const FVector From=Eye->GetComponentLocation();
     GetWorld()->LineTraceSingleByChannel(Hit,From,From+Eye->GetForwardVector()*246.f,
         ECC_Visibility,FCollisionQueryParams(NAME_None,true,this));
+    if (const auto* P=Cast<ADADesk>(Controller))
+        if (AActor* Gear=P->NearbyGear(From,Eye->GetForwardVector(),Hit))return Gear;
     return Hit.GetActor();
 }
 void ADADesk::SetupInputComponent() {
     Super::SetupInputComponent();
+    InputComponent->BindKey(EKeys::LeftMouseButton,IE_Released,this,&ADADesk::PackRelease).bExecuteWhenPaused=true;
     InputComponent->BindKey(EKeys::AnyKey,IE_Pressed,this,&ADADesk::Press).bExecuteWhenPaused=true;
 }
 void ADADesk::BeginPlay() {
@@ -328,8 +349,8 @@ void ADADesk::BeginPlay() {
         FString Saved;
         GConfig->GetString(Section,*D.Action.ToString(),Saved,GGameUserSettingsIni);
         FKey Key=Saved.IsEmpty()? D.Key : FKey(FName(*Saved));
-        // Older profiles may already use T. Keep the player's layout intact.
-        if(D.Action==TEXT("Echo") && Saved.IsEmpty() && Keys.Contains(Key)) {
+        // Migrate new actions without discarding custom keys from older profiles.
+        if(Saved.IsEmpty() && Keys.Contains(Key)) {
             for(const auto& Candidate:Defaults())if(!Keys.Contains(Candidate.Key)) {
                 Key=Candidate.Key;
                 break;
@@ -401,14 +422,13 @@ void ADADesk::BeginPlay() {
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || InSpring || InBath || InArchive || InEcho || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
-        if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
-            Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
-            if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
-            for (TActorIterator<AActor> It(GetWorld());It;++It)
-                if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
-        }
+    if (Session && Satchel.Find(DABag::Lamp)>=0) {
+        if (auto* Agent=Cast<ADAOperator>(GetPawn()))
+            Agent->Switched=UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit"));
+        for (TActorIterator<AActor> It(GetWorld());It;++It)
+            if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true);It->SetActorEnableCollision(false);}
     }
+    PopulatePack();
     if (InEcho) {Show(Page::Play);StartEcho();return;}
     if (InArchive) {Show(Page::Play);StartArchive();return;}
     if (InBath) {Show(Page::Play);StartBath();return;}
@@ -598,17 +618,9 @@ void ADADesk::Ring(FName Tag) {
 }
 void ADADesk::Use(AActor* Target) {
     if (Caught()) return;
+    if (Target && PickUp(Target))return;
     if (Target && Target->ActorHasTag(TEXT("ShiftPlayer"))) {PlayNote(Target);return;}
     if (InBeacon && Watch.Held()) {UseBeacon(nullptr);return;}
-    if (Target && Target->ActorHasTag(TEXT("Torch"))) {
-        if (auto* Agent=Cast<ADAOperator>(GetPawn());Agent && !Agent->Carrying()) {
-            Agent->CollectTorch();
-            Target->SetActorEnableCollision(false);
-            Target->SetActorHiddenInGame(true);
-            Say(TEXT("巡检灯    ")+KeyCaption(Binding(TEXT("Switch")))+TEXT(" 开关"),2.5f);
-        }
-        return;
-    }
     if (Motorway) {
         if (Motorway->IsExit(Target) &&
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
@@ -700,12 +712,15 @@ void ADADesk::TravelTo(const TCHAR* Path) {
         if(!Options.IsEmpty())Options+=TEXT("?");
         Options+=Records.Original<0?TEXT("MasterLeft"):TEXT("MasterRight");
     }
+    if(!Options.IsEmpty())Options+=TEXT("?");
+    Options+=DATape::PackOption(Satchel);
     if (Story) Options=Options.IsEmpty()?FString(TEXT("OnTape")):TEXT("OnTape?")+Options;
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
     if (Screen!=Page::Play) return;
+    TickGear(Dt);
     // Every chapter returns independently below. Expire short field notes first.
     if (!Feedback.IsEmpty() && GetWorld()->GetTimeSeconds()>=Until) Feedback.Reset();
     if (Caught()) {
@@ -1092,16 +1107,24 @@ void ADADesk::ChangeSetting(int32 Direction) {
     S->SaveSettings();
 }
 void ADADesk::Press(FKey Key) {
+    if(Screen==Page::Pack) {PackKey(Key);return;}
     if (Screen==Page::Play) {
         if (Caught()) return;
         if (Key==EKeys::Escape) { Show(Page::Title); return; }
         if (Driving()) {Motorway->Input(Key);return;}
+        if (Key==Binding(TEXT("Pack"))) {
+            PackFrom=-1;DraggingPack=false;
+            PackFocus=Satchel.Hand<DABag::Quick?Satchel.Hand:0;
+            Show(Page::Pack);
+            return;
+        }
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             if (!InDive && !RidingBus() && !Bridging() && !Tethered() && Key==Binding(TEXT("Jump"))) Operator->Jump();
             if (Key==Binding(TEXT("Use"))) Use(Bridging()?nullptr:Operator->Aim());
             if (InEcho && Key==Binding(TEXT("Echo"))) EchoEvent(Booth.Toggle());
-            if (Key==Binding(TEXT("Switch"))) Operator->ToggleTorch();
-            if (Key==Binding(TEXT("Equip"))) Operator->Holster();
+            if (Key==Binding(TEXT("Switch")))ActivateGear();
+            const int Pick=Key==Binding(TEXT("Equip"))?0:Key==Binding(TEXT("Second"))?1:Key==Binding(TEXT("Third"))?2:-1;
+            if (Pick>=0 && Satchel.Select(Pick)) {SyncPack(); PackSound(TEXT("Crank"),.28f);}
         }
         return;
     }
@@ -1184,7 +1207,8 @@ void ADAScope::DrawHUD() {
         Canvas->DrawItem(Item);
     };
     if (P->Screen!=Page::Play) {
-        PaintDesk(P);
+        if(P->Screen==Page::Pack)PaintPack(P);
+        else PaintDesk(P);
     } else if (auto* Operator=Cast<ADAOperator>(P->GetPawn())) {
         if (!P->Driving()) DrawRect(Paper,W*.5f-1,H*.5f-1,2,2);
         AActor* Focus=P->Driving()?nullptr:Operator->Aim();
@@ -1201,6 +1225,8 @@ void ADAScope::DrawHUD() {
         }
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (Focus && P->Supplies.Contains(Focus))
+            Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  拿起")+P->ItemName(P->Supplies.FindChecked(Focus)),W*.5f-52*K,H*.56f,14.f,Paper);
         else if (Focus && Focus->ActorHasTag(TEXT("ShiftPlayer")))
             Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  试听交接带"),W*.5f-57*K,H*.56f,14.f,Paper);
         else if (const TCHAR* EchoVerb=P->EchoPrompt(Focus))

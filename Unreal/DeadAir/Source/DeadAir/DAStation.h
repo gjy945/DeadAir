@@ -104,7 +104,11 @@ public:
     bool LampSwitchOn() const {return Switched;}
     bool KitReady() const;
 private:
+    friend class ADADesk;
     void Carry(float Dt);
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Prop;
+    float Gesture=0.f;
+    bool Tossing=false;
     void RefreshGrip();
     UPROPERTY() TObjectPtr<USceneComponent> Grip;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Hand;
@@ -135,7 +139,7 @@ public:
     TArray<FKey> Keys;
     TArray<FString> Names;
     TArray<FString> Lines() const;
-    enum class Page : uint8 { Play, Title, Options, Controls, Reels, Leave, Quit, End };
+    enum class Page : uint8 { Play, Title, Options, Controls, Reels, Leave, Quit, End, Pack };
     Page Screen=Page::Title;
     int32 Row=0;
     float LookSpeed=1.f;
@@ -249,6 +253,36 @@ private:
 #endif
     friend class ADAHighway;
     friend class ADAScope;
+    friend class ADAOperator;
+    DABag::State Satchel;
+    int PackFocus=0,PackFrom=-1;
+    bool DraggingPack=false;
+    float Fed=0;
+    UPROPERTY() TArray<TObjectPtr<UStaticMesh>> GearModels;
+    UPROPERTY() TArray<TObjectPtr<UTexture2D>> GearPhotos;
+    UPROPERTY() TMap<FName,TObjectPtr<USoundBase>> GearAudio;
+    TMap<TWeakObjectPtr<AActor>,DABag::Kind> Supplies;
+    struct FThrownGear {
+        TWeakObjectPtr<AActor> Body;
+        TWeakObjectPtr<UPointLightComponent> Light;
+        FVector Velocity=FVector::ZeroVector;
+        float Remaining=0,NextRing=0;
+        bool Landed=false;
+    };
+    FThrownGear Ringer,BeaconLight;
+    void PopulatePack();
+    void SyncPack(bool Animate=true);
+    bool PickUp(AActor* Target);
+    AActor* NearbyGear(FVector Start,FVector Direction,const FHitResult& Wall)const;
+    void ActivateGear();
+    void TickGear(float Dt);
+    bool Toss(DABag::Kind Kind);
+    void PackSound(FName Cue,float Gain=.45f);
+    void PackKey(FKey Key);
+    void PackRelease();
+    int FindPocket()const;
+    FVector LightBait()const;
+    static const TCHAR* ItemName(DABag::Kind Kind);
     TWeakObjectPtr<AActor> NightLens;
     DATape::Index Arrivals;
     FString SlotPrefix=TEXT("DeadAir-Arrival-");
@@ -722,6 +756,7 @@ public:
 private:
     UPROPERTY(Transient) TObjectPtr<UFont> Ink;
     void PaintDesk(ADADesk* Desk);
+    void PaintPack(ADADesk* Desk);
 };
 
 UCLASS()

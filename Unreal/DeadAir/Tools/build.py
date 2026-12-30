@@ -68,7 +68,8 @@ for exe in (build,editor,uat):
     if not exe.is_file():
         sys.exit("Missing Unreal tool: "+str(exe))
 transfer=project/"Saved/Transfer"
-if not (transfer/"assets.json").is_file():
+gear=("Orchard.glb","RedSignal.glb","AppleBite.wav","WaterSip.wav")
+if not (transfer/"assets.json").is_file() or not all((transfer/name).is_file() for name in gear):
     sys.exit("Run Tools/prepare.py first with Blender's bpy and FFmpeg.")
 def run(*params):
     subprocess.run(list(map(str,params)),cwd=project,check=True,start_new_session=not win)
@@ -91,7 +92,13 @@ def complete(code):
     stamp=transfer/(code+".ready")
     return ((project/"Content/Generated"/(code+".umap")).is_file()
             and stamp.is_file() and stamp.read_text(encoding="utf8")=="/Game/Generated/"+code)
-if not all(map(complete,maps)):
+def gear_ready():
+    folder=project/"Content/Imported/Kit"
+    return (
+        all((folder.parent/"Audio"/(key+".uasset")).is_file() for key in ("AppleBite","WaterSip"))
+        and all((folder/"Pictures"/("Pack"+name+".uasset")).is_file() for name in ("Clock","Signal","Apple","Lamp","Bottle"))
+        and all((folder/key/key/"StaticMeshes"/(key+".uasset")).is_file() for key in ("Orchard","RedSignal")))
+if not all(map(complete,maps)) or not gear_ready():
     for code in maps:
         if not (project/"Content/Generated"/(code+".umap")).exists():
             (transfer/(code+".ready")).unlink(missing_ok=True)
@@ -99,7 +106,7 @@ if not all(map(complete,maps)):
     run(editor,uproject,"-ExecutePythonScript="+str(script),"-notraceserver","-nowrite","-unattended","-nosplash",
         "-stdout","-FullStdOutLogOutput","-NoLiveCoding",
         *([] if args.render_import else ["-NullRHI"]))
-if not all(map(complete,maps)):
+if not all(map(complete,maps)) or not gear_ready():
     sys.exit("Map import incomplete. See Saved/Logs/DeadAir.log; do not cook a partial import.")
 if args.check:
     desk=project/"Saved/Logs/Desk-check.log"
@@ -108,7 +115,10 @@ if args.check:
         subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L000","-game","-NullRHI","-notraceserver",
                        "-userdir="+profile,"-unattended","-nosplash","-stdout","-DADeskCheck","-abslog="+str(desk)))),
                        cwd=project,check=True,start_new_session=not win,timeout=120)
-    tested=re.findall(r"DeskCheck (L[0-9]+) PASS",desk.read_text(encoding="utf8",errors="replace"))
+    menu_log=desk.read_text(encoding="utf8",errors="replace")
+    if "PackCheck L000 PASS" not in menu_log:
+        sys.exit("Missing gear pickup and restore check. See "+str(desk))
+    tested=re.findall(r"DeskCheck (L[0-9]+) PASS",menu_log)
     if tested!=["L000","L006","L001"]:
         sys.exit("Missing menu, resume or replay check. See "+str(desk))
     for code in maps:
@@ -129,6 +139,9 @@ if args.check or args.transfer:
     arrived=re.findall(r"ArrivalCheck (L[0-9]+) PASS",transfer_log)
     if arrived!=list(playable):
         sys.exit("Lost entry saves: "+str(arrived))
+    supplies=re.findall(r"SupplyCheck (L[0-9]+) PASS count=([0-9]+)",transfer_log)
+    if supplies!=[(code,"3" if code in ("L000","L069") else "1") for code in playable]:
+        sys.exit("Missing supply reach checks: "+str(supplies))
     passed=re.findall(r"TransferCheck (L[0-9]+) PASS",transfer_log)
     if passed!=list(playable):
         sys.exit("Incomplete map transfer: "+str(passed))
@@ -144,7 +157,7 @@ if args.check or args.transfer:
         sys.exit("Missing left master at the recording booth. See "+str(left))
     print("Left master retained through the archive and recording booth.")
 if args.stills or args.encounters or args.looks or args.only:
-    shots=[("L000","Title"),("L000","TitleResume"),("L000","Recordings"),("L000","PictureMenu"),
+    shots=[("L000","Title"),("L000","Backpack"),("L000","HeldClock"),("L000","HeldSignal"),("L000","HeldWater"),("L000","HeldApple"),("L000","TitleResume"),("L000","Recordings"),("L000","PictureMenu"),
            ("L000","KeyMenu"),("L000","KeyListening"),("L000","DeskTape"),("L000","PauseDesk"),("L000","Hall"),("L001","Warehouse"),("L035","Deck"),("L035","Roof"),("L035","Charge"),("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),("L069","Drive"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver"),("L094","Green"),("L094","Pianola"),("L094","Belfry"),("L094","Dusk"),("L094","Fair"),("L094","Throne"),
            ("L074","Stalls"),("L074","Aisle"),("L074","Bow"),("L074","Flies"),("L074","Understage"),("L074","Landing"),("L005","Foyer"),("L005","Guest"),("L005","Suite"),("L005","Beverly"),("L005","Lift"),("L005","Linen"),("L005","Furnace"),("L005","Stairwell"),
            ("L054","Descent"),("L054","Seaward"),("L054","Hoist"),("L054","Trestle"),("L054","Bilge"),("L054","Infirmary"),

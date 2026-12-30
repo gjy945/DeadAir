@@ -10,6 +10,15 @@ void ADADesk::PoseDesk(const FString& Shot) {
         Capturing=Shot==TEXT("KeyListening");
     } else {
         Show(Page::Play);
+        if (Shot==TEXT("Backpack") || Shot.StartsWith(TEXT("Held"))) {
+            for(auto Item:{DABag::Lamp,DABag::Clock,DABag::Water,DABag::Apple,DABag::Signal,DABag::Water})
+                Satchel.Put(Item);
+            const auto Kind=Shot==TEXT("HeldWater")?DABag::Water:Shot==TEXT("HeldApple")?DABag::Apple:
+                Shot==TEXT("HeldSignal")?DABag::Signal:Shot==TEXT("HeldClock")?DABag::Clock:DABag::Lamp;
+            Satchel.Equip(Satchel.Find(Kind));
+            SyncPack(false);
+            if (Shot==TEXT("Backpack")) {Show(Page::Pack);PackFocus=1;}
+        }
         if (Shot==TEXT("PauseDesk"))Show(Page::Title);
         if (Shot==TEXT("DeskTape")) {
             auto* PawnHere=Cast<ADAOperator>(GetPawn());
@@ -90,6 +99,74 @@ void ADADesk::CheckDesk() {
             Press(Binding(TEXT("Use")));
             Check(!Feedback.IsEmpty() && TapeReady>0 && !Line.Answered,TEXT("on-demand listening"));
         }
+        using Gear=DABag::Kind;
+        Check(Supplies.Num()==3 && GearAudio.Num()==5 && GearModels.Num()==6 && GearPhotos.Num()==6,
+              TEXT("real bench supplies, sounds and icons"));
+        for(int I=1;I<GearModels.Num();++I)Check(GearModels[I] && GearPhotos[I],TEXT("loaded gear"));
+        Check(Binding(TEXT("Pack"))==EKeys::B && Binding(TEXT("Second"))==EKeys::Two &&
+              Binding(TEXT("Third"))==EKeys::Three,TEXT("pack defaults"));
+        for(auto Which:{Gear::Water,Gear::Apple,Gear::Clock}) {
+            AActor* Item=nullptr;
+            for(auto& Pair:Supplies)if(Pair.Value==Which)Item=Pair.Key.Get();
+            Check(Item!=nullptr,TEXT("desk pickup exists"));
+            if(!Item)continue;
+            const FVector Mid=Item->GetActorLocation()+FVector(0,0,GearModels[Which]->GetBounds().Origin.Z);
+            const auto LookAt=(Mid-Agent->Eye->GetComponentLocation()).Rotation();
+            SetControlRotation(LookAt);
+            Agent->Eye->SetWorldRotation(LookAt);
+            Check(Agent->Aim()==Item,ItemName(Which));
+            Press(Binding(TEXT("Use")));
+            SetControlRotation(FRotator(-19,-90,0));
+            Agent->Eye->SetWorldRotation(GetControlRotation());
+            Check(Item->IsHidden() && Satchel.Find(Which)>=0,TEXT("single press pickup"));
+        }
+        TArray<AActor*> Lamps;
+        UGameplayStatics::GetAllActorsWithTag(this,TEXT("Torch"),Lamps);
+        if(Lamps.Num()==1) {
+            const auto Before=Satchel;
+            while(Satchel.Put(Gear::Water)>=0) {}
+            Use(Lamps[0]);
+            Check(!Lamps[0]->IsHidden() && Lamps[0]->GetActorEnableCollision() &&
+                Satchel.Find(Gear::Lamp)<0,TEXT("full pack leaves pickup"));
+            Satchel=Before;
+            Use(Lamps[0]);
+        }
+        Check(Satchel.Item[3]==Gear::Lamp && Agent->Carrying() && !Agent->Equipped(),TEXT("overflow to bag"));
+        Press(EKeys::B);
+        Check(Screen==Page::Pack && UGameplayStatics::IsGamePaused(this),TEXT("bag opens"));
+        Press(EKeys::Right);Press(EKeys::Enter);Press(EKeys::Left);Press(EKeys::Enter);
+        Press(EKeys::SpaceBar);Press(EKeys::B);
+        Check(Screen==Page::Play && Agent->Equipped() && Satchel.Item[3]==Gear::Water,TEXT("swap from grid"));
+        Press(Binding(TEXT("Switch")));
+        Check(Agent->Lit(),TEXT("real torch"));
+        Press(EKeys::Two);Press(Binding(TEXT("Switch")));
+        Check(!Agent->Lit() && Satchel.Item[1]==Gear::Empty && Fed==25,TEXT("apple consumed"));
+        Press(EKeys::B);Press(EKeys::Right);Press(EKeys::SpaceBar);Press(EKeys::Escape);
+        Agent->Stamina=.12f;
+        Press(Binding(TEXT("Switch")));
+        Check(Agent->Stamina==1 && Satchel.Item[1]==Gear::Empty,TEXT("drink"));
+        Press(EKeys::Three);
+        Check(Agent->Prop->GetStaticMesh()==GearModels[Gear::Clock] && !Agent->Lit(),TEXT("held clock"));
+        Press(Binding(TEXT("Switch")));
+        TickGear(1.9f);
+        Check(Ringer.Landed && Ringer.NextRing>0 && Satchel.Item[2]==Gear::Empty,TEXT("clock landing and ring"));
+        Satchel.Put(Gear::Signal);Press(EKeys::Two);Press(Binding(TEXT("Switch")));
+        TickGear(1.65f);
+        Check(!LightBait().IsZero() && BeaconLight.Light.IsValid() && Satchel.Item[1]==Gear::Empty,
+              TEXT("signal lights only after landing"));
+        TickGear(26.f);
+        Check(!Ringer.Body.IsValid() && LightBait().IsZero() && Fed==0,TEXT("effects expire"));
+        DATape::Index Original,Imported;
+        Original.Reach(0,0);
+        Original.Reach(1,DATape::Torch|DATape::Lit|DATape::Stowed);
+        Check(DATape::Decode(DATape::Encode(Original,1),Imported) &&
+            Imported.Loadouts[1].Item[0]==Gear::Lamp && Imported.Loadouts[1].Held()==Gear::Empty,TEXT("v1 save migration"));
+        auto Invalid=Original;
+        Invalid.Loadouts[1].Item[4]=Gear::Lamp;
+        Check(!DATape::Decode(DATape::Encode(Invalid),Imported),TEXT("reject duplicate serialized lamp"));
+        Check(DATape::ArrivalBag(1,TEXT("?Torch?Kit=0056000000000"))==DABag::State::Legacy(true,false),
+            TEXT("invalid travel byte"));
+        if(Valid)UE_LOG(LogTemp,Display,TEXT("PackCheck L000 PASS"));
         Press(EKeys::Escape);
         Check(Screen==Page::Title && Started && UGameplayStatics::IsGamePaused(this),TEXT("pause"));
         Press(EKeys::End);Press(EKeys::Enter);
@@ -98,7 +175,12 @@ void ADADesk::CheckDesk() {
         Check(Screen==Page::Play && !UGameplayStatics::IsGamePaused(this),TEXT("resume"));
         for (int I=1;I<DATape::Count-1;++I)Check(Arrivals.Reach(I,DATape::Torch),TEXT("visit"));
         WriteDesk();
-        Check(Arrivals.Reach(DATape::Count-1,DATape::Torch|DATape::Stowed|DATape::Lit|DATape::Left),TEXT("final arrival"));
+        DABag::State FinalBag;
+        FinalBag.Item[2]=Gear::Signal;
+        FinalBag.Item[9]=Gear::Lamp;
+        FinalBag.Item[11]=Gear::Apple;
+        FinalBag.Hand=2;
+        Check(Arrivals.Reach(DATape::Count-1,DATape::Torch|DATape::Stowed|DATape::Lit|DATape::Left,FinalBag),TEXT("final arrival"));
         auto Data=DATape::Encode(Arrivals);
         Data[9]^=1;
         UGameplayStatics::SaveDataToSlot(Data,SlotPrefix+TEXT("B"),0);
@@ -118,7 +200,9 @@ void ADADesk::CheckDesk() {
         }
     } else if (ChapterIndex==DATape::Count-1 && Agent) {
         Check(Story && Screen==Page::Play && Arrivals.Reached==DATape::Count && Booth.Source==-1,TEXT("continue master"));
-        Check(Agent->Carrying() && !Agent->Equipped() && Agent->LampSwitchOn(),TEXT("continue gear"));
+        Check(Agent->Carrying() && !Agent->Equipped() && Agent->LampSwitchOn() &&
+              Satchel.Held()==DABag::Signal && Satchel.Item[9]==DABag::Lamp && Satchel.Item[11]==DABag::Apple &&
+              Agent->Prop->IsVisible(),TEXT("continue grid, switch and right hand"));
         Check(Binding(TEXT("Use"))==EKeys::MiddleMouseButton && ReverseY && LookSpeed>1.f,TEXT("persist input"));
         Show(Page::Controls);SelectRow(Keys.Num()+2);Press(EKeys::Enter);
         Check(Binding(TEXT("Use"))==EKeys::F && !ReverseY && LookSpeed==1.f,TEXT("reset input"));

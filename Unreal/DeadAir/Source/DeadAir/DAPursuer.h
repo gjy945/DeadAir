@@ -22,6 +22,7 @@ struct FPrey {
     bool Lamp=false;
     double TravelSpeed=0.;
     FVector Relay=FVector::ZeroVector;
+    FVector Portable=FVector::ZeroVector;
 };
 
 UCLASS()

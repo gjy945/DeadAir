@@ -310,8 +310,9 @@ void ADADesk::TickUtility(float Dt) {
         BaySound(TEXT("Buzz"),Bulb,.49f);
         NextCable=Utility.Clock+2.9;
     }
+    const FVector Thrown=LightBait();
     const FPrey Player{Feet,Eye,false,false,Agent->Eye->GetForwardVector(),Agent->Lit(),
-                       Agent->GetVelocity().Size2D(),Utility.Gliding()?Bulb:FVector::ZeroVector};
+                       Agent->GetVelocity().Size2D(),Utility.Gliding()?Bulb:FVector::ZeroVector,Thrown};
     bool Hit=Down;
     for (auto* Smile:{Hunter.Get(),SecondSmile.Get()}) if (Smile && !Hit) {
         Hit=Smile->Advance(Dt,Player);

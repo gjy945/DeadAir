@@ -34,7 +34,21 @@ with TemporaryDirectory() as temp:
     shutil.copyfile(project/"Tools/build.py",build)
     shutil.copyfile(project/"Config/DefaultGame.ini",config)
     maps=re.findall(r'FilePath="/Game/Generated/(L\d{3})"',config.read_text(encoding="utf8"))
-    (root/"Saved/Transfer/assets.json").write_text("{}")
+    transfer=root/"Saved/Transfer"
+    kit=root/"Content/Imported/Kit"
+    (transfer/"assets.json").write_text("{}")
+    for key in ("Orchard","RedSignal"):
+        (transfer/(key+".glb")).touch()
+        dest=kit/key/key/"StaticMeshes"
+        dest.mkdir(parents=True)
+        (dest/(key+".uasset")).touch()
+    (kit.parent/"Audio").mkdir()
+    for key in ("AppleBite","WaterSip"):
+        (transfer/(key+".wav")).touch()
+        (kit.parent/"Audio"/(key+".uasset")).touch()
+    (kit/"Pictures").mkdir()
+    for key in ("Clock","Signal","Apple","Lamp","Bottle"):
+        (kit/"Pictures"/("Pack"+key+".uasset")).touch()
     for code in maps+["ReviewBath","ReviewCave","ReviewNight"]:
         (root/"Content/Generated"/(code+".umap")).touch()
         (root/"Saved/Transfer"/(code+".ready")).write_text("/Game/Generated/"+code)
@@ -97,6 +111,7 @@ with TemporaryDirectory() as temp:
             if "-DADeskCheck" in args:
                 assert "-nowrite" not in args
                 text="".join(f"DeskCheck {code} PASS\n" for code in ("L000","L006","L001") if not (missing=="desk" and code=="L001"))
+                if missing!="gear":text+="PackCheck L000 PASS\n"
             elif "-DAStationCheck" in args:
                 text="StationCheck "+args[2].split("/")[-1]+" PASS"
             elif "-DAArchiveLeft" in args:
@@ -105,6 +120,8 @@ with TemporaryDirectory() as temp:
                 assert "-DATransferCheck" in args and "-DAArrivalCheck" in args
                 text="".join(f"TransferCheck {code} PASS\n" for code in maps)
                 text+="".join(f"ArrivalCheck {code} PASS\n" for code in maps if not (missing=="save" and code=="L010"))
+                text+="".join(f"SupplyCheck {code} PASS count={3 if code in ('L000','L069') else 1}\n"
+                              for code in maps if not (missing=="reach" and code=="L007"))
             log.write_text(text)
         argv=[str(build),"--engine",str(engine),"--check"]
         with redirect_stdout(StringIO()), patch.object(sys,"argv",argv), patch("platform.system",return_value=system), patch("subprocess.run",side_effect=stub):
@@ -112,11 +129,32 @@ with TemporaryDirectory() as temp:
                 runpy.run_path(str(build),run_name="__main__")
                 assert missing is None and len(profiles)==2
             except SystemExit as error:
-                assert missing and str(error).startswith("Lost entry saves" if missing=="save" else "Missing menu"),error
+                assert missing and str(error).startswith({"save":"Lost entry saves","desk":"Missing menu",
+                        "gear":"Missing gear","reach":"Missing supply"}[missing]),error
         assert all(not p.exists() for p in profiles)
 
+    def missing_asset(system,asset,before_import):
+        asset.unlink()
+        argv=[str(build),"--engine",str(engine),"--launch"]
+        with patch.object(sys,"argv",argv),patch("platform.system",return_value=system), \
+             patch("subprocess.run") as run:
+            try:
+                runpy.run_path(str(build),run_name="__main__")
+            except SystemExit as error:
+                expected="Run Tools/prepare.py" if before_import else "Map import incomplete"
+                assert str(error).startswith(expected),error
+                assert run.call_count==(0 if before_import else 2)
+            else:
+                raise AssertionError("Game launched with missing asset "+str(asset))
+        asset.touch()
+
     for os_name in ("Linux","Windows"):
-        for invalid in (None,"desk","save"):
+        missing_asset(os_name,transfer/"Orchard.glb",True)
+        missing_asset(os_name,transfer/"WaterSip.wav",True)
+        missing_asset(os_name,kit/"Pictures/PackApple.uasset",False)
+        missing_asset(os_name,kit/"RedSignal/RedSignal/StaticMeshes/RedSignal.uasset",False)
+        missing_asset(os_name,kit.parent/"Audio/AppleBite.uasset",False)
+        for invalid in (None,"desk","save","gear","reach"):
             arrivals(os_name,invalid)
         campaign(os_name)
         command(os_name,["--campaign","--only","Hall"],None)

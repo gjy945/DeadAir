@@ -398,21 +398,25 @@ bool ADAPursuer::HoundResponse(float Dt,const FPrey& Visitor,bool Seen) {
     return true;
 }
 
-// A live inspection light travels on a rail, never at the player's feet.
-// The eyes follow it through an open doorway but cannot see through masonry.
+// Both patrols can follow a portable light. Only the gallery patrol reacts to
+// the overhead rail. Do not give away a turn through an opaque partition.
 bool ADAPursuer::FaceOrDistract(float Dt,const FPrey& Visitor,bool& Seen) {
     const FVector Here=GetActorLocation(),Eye=Here+FVector(0,0,186);
     const double Range=FVector::Dist2D(Here,Visitor.Feet);
     const double Back=LastFeet.IsZero()?0.:Range-FVector::Dist2D(Here,LastFeet);
     LastFeet=Visitor.Feet;
     Flight=FMath::Max(0.f,Flight-Dt);
-    const bool Drawn=bGallery && !Visitor.Relay.IsZero() &&
-        (!Seen || (!Visitor.Lamp && Visitor.TravelSpeed<323. && Range>154.)) &&
-        FVector::Dist2D(Here,Visitor.Relay)<3240. && Visible(Eye,Visitor.Relay);
+    const auto SeesLight=[&](FVector At) {
+        return !At.IsZero() && FVector::Dist2D(Here,At)<3240. && Visible(Eye,At);
+    };
+    const bool Portable=SeesLight(Visitor.Portable);
+    const bool Drawn=(Portable || (bGallery && SeesLight(Visitor.Relay))) &&
+        (!Seen || (!Visitor.Lamp && Visitor.TravelSpeed<323. && Range>154.));
     if (Drawn || Flight>0) {
         Regard={};
         Seen=false;
-        if (Drawn && Flight<=0) GoTo(ETrack::Listen,FVector(Visitor.Relay.X,Visitor.Relay.Y,0));
+        if (Drawn && Flight<=0)GoTo(ETrack::Listen,Portable?
+            Visitor.Portable-FVector(0,0,14):FVector(Visitor.Relay.X,Visitor.Relay.Y,0));
         return false;
     }
     const double Facing=FVector::DotProduct(Visitor.Look,(Eye-Visitor.Eyes).GetSafeNormal());

@@ -120,6 +120,10 @@ bool ADADesk::CheckUtility(bool Transfer) {
     Hunter->Portrait(Patroller,FRotator(0,-90,0));
     const FPrey Covered{{2070,-151,240},{2070,-151,401}};
     Check(!Hunter->Sees(Covered),TEXT("shield blocks both sight lines"));
+    FPrey BehindShield=Covered;
+    BehindShield.Portable=Covered.Feet+FVector(0,0,14);
+    // A moving cover panel blocks the deployed signal at eye level too.
+    Check(!Hunter->Sees({Covered.Feet,BehindShield.Portable}),TEXT("signal occluded by moving cover"));
     // The first impact on the rail should be heard through the divider
     // without painting a target on the player behind the steel sheet.
     Set({1936,-158,335});
@@ -140,6 +144,13 @@ bool ADADesk::CheckUtility(bool Transfer) {
     FPrey Face{{3566,-118,DAUtility::Height(3566)},{3566,-118,DAUtility::Height(3566)+160}};
     const FPrey Rear{{3566,574,DAUtility::Height(3566)},{3566,574,DAUtility::Height(3566)+160}};
     Check(!Hunter->Sees(Rear) && Hunter->Sees(Face),TEXT("no rear detection or false low rail cover"));
+    FPrey Lured=Face;
+    Lured.Portable={3875,440,DAUtility::Height(3875)+14};
+    Hunter->Advance(.02f,Lured);
+    Check(Hunter->Investigating() && !Hunter->Pursuing(),TEXT("floor signal draws first patrol"));
+    Lured.Lamp=true;
+    Hunter->Advance(.02f,Lured);
+    Check(Hunter->Pursuing(),TEXT("lit player takes priority over floor signal"));
     Face.Look=(Hunter->GetActorLocation()+FVector(0,0,186)-Face.Eyes).GetSafeNormal();
     Hunter->Advance(.02f,Face);
     Check(Hunter->HoldingGaze(),TEXT("eyes met before approach"));

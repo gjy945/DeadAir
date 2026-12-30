@@ -405,6 +405,12 @@ for name,at_least in (("Thermocline",800000),("Rivulet",33000),("SecondFall",160
     assert doc["accessors"][part["indices"]]["count"]==r["triangles"]*3>=at_least*3
     box=doc["accessors"][part["attributes"]["POSITION"]]
     if name=="Thermocline":assert box["min"][1]<.1 and box["max"][1]>18.9 and box["max"][0]>95.
+pockets=files["pockets"]
+assert {k:v["triangles"] for k,v in pockets.items()}=={"Orchard":7012,"RedSignal":9730}
+for key in ("Lamp","Clock","Water","Apple","Signal"):
+    photo=project/"Scans/Pockets"/("Pack"+("Bottle" if key=="Water" else key)+".png")
+    raw=photo.read_bytes()
+    assert raw.startswith(bytes.fromhex("89504e470d0a1a0a")) and struct.unpack_from(">IIBB",raw,16)==(448,448,8,6)
 dispatch=files["dispatch"]
 assert {k:v["triangles"] for k,v in dispatch.items()}=={
     "ShiftBook":9021,"DeskCamera":18682,"DeskClock":8985,"PocketDeck":11011,"PocketTape":2296}
@@ -452,7 +458,7 @@ for key,level,triangles in (("IntakeWater",.43,81000),("LiftWater",.43,36000),("
     bounds=doc["accessors"][part["attributes"]["POSITION"]]
     assert record["triangles"]==triangles and doc["accessors"][part["indices"]]["count"]==triangles*3
     assert max(abs(bounds[k][1]-level) for k in ("min","max"))<.0001
-for key,record in {**dispatch,**hush,**filing,**bath,**springs,**trees,**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+for key,record in {**pockets,**dispatch,**hush,**filing,**bath,**springs,**trees,**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     shared=key in drains or key in farm or key in town or (key in city and "library" in city_sources[Path(record["originalPath"]).name])
     shared|=key in littoral and record["originalPath"].startswith(("coast/","island/"))
     shared|=key in diving or key in isle or key in court or key in sink or key in trees or key in springs
@@ -670,8 +676,15 @@ steps={k for k in files["sounds"] if k.startswith(("SandStep","SnowStep","IceSte
 assert steps=={ground+"Step"+str(i) for ground in ("Sand","Snow","Ice") for i in range(1,4)}
 assert len({files["sounds"][k]["original"] for k in steps})==9
 assert {"OakStep1","OakStep2","Frond1","Frond2","Frond3","OakCreak"}<=files["sounds"].keys()
+assert {"AppleBite","WaterSip"}<=files["sounds"].keys()
 for key,clip in files["sounds"].items():
     original=source/"audio"/(clip["source"]+".ogg")
+    if key in ("AppleBite","WaterSip"):
+        assert clip["library"]=="Pockets"
+        original=project/"Scans/Pockets"/clip["source"]
+        cert=json.loads((original.parent/"sources.json").read_text())[original.name]
+        assert cert["license"]=="CC0-1.0" and cert["sha256"]==clip["original"]
+        assert cert["source"] in (project.parents[1]/"CREDITS.md").read_text()
     if key.startswith(("OakStep","Frond")):
         assert clip["library"]=="Boardwalk"
         original=project/"Scans/Boardwalk"/clip["source"]
@@ -739,7 +752,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("tape","exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","bath","archive","echo","budget"):
+    for suite in ("pockets","tape","exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","bath","archive","echo","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

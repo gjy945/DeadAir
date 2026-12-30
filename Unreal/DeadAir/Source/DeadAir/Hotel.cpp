@@ -286,7 +286,10 @@ void ADADesk::FlyHotel(double Dt) {
     const HF Before=Brood.Mode;
     if (Seen) Matron.Last=FVector(FMath::Clamp(Player.X,6480.,8710.),FMath::Clamp(Player.Y,-1084.,1084.),Deck);
     const bool Arrived=FVector::Dist2D(Matron.Last,Matron.Feet)<72. || LostPath>1.1;
-    Brood.Tick(Dt,Seen,Hotel.Lure>0,Gap<224,Arrived,FVector::Dist2D(Matron.Feet,Perch)<41.);
+    const FVector Flare=LightBait();
+    const bool Drawn=Flare.Z<-389 && Flare.X>6430 && Flare.X<8760 && FMath::Abs(Flare.Y)<1090 &&
+        !GetWorld()->LineTraceTestByChannel(Position,Flare,ECC_Visibility,FCollisionQueryParams(NAME_None,false,Agent));
+    Brood.Tick(Dt,Seen,Hotel.Lure>0 || Drawn,Gap<224,Arrived,FVector::Dist2D(Matron.Feet,Perch)<41.);
     if (Brood.Mode!=Before) {
         Matron.Repath=LostPath=0.;
         Matron.Points.Reset();Matron.Next=0;
@@ -301,7 +304,8 @@ void ADADesk::FlyHotel(double Dt) {
         Matron.Angle=Brood.Mode==HF::Search?Matron.Angle+Dt*64.:181.+34.*FMath::Sin(Hotel.Clock*.85);
         return;
     }
-    const FVector Goal=Brood.Mode==HF::Feeding?Bait:Brood.Mode==HF::Return?Perch:Matron.Last;
+    const FVector Food=Drawn?FVector(Flare.X,Flare.Y,Deck):Bait;
+    const FVector Goal=Brood.Mode==HF::Feeding?Food:Brood.Mode==HF::Return?Perch:Matron.Last;
     Matron.Repath-=Dt;
     if (FVector::Dist2D(Goal,Matron.Feet)<24) return;
     if (Matron.Repath<=0) {

@@ -16,12 +16,13 @@ void ADADesk::ReadDesk(const FString& Map) {
     GConfig->GetFloat(Section,TEXT("Sensitivity"),LookSpeed,GGameUserSettingsIni);
     LookSpeed=FMath::IsFinite(LookSpeed)?FMath::Clamp(LookSpeed,.2f,3.f):1.f;
     GConfig->GetBool(Section,TEXT("ReverseY"),ReverseY,GGameUserSettingsIni);
-    if (NoSave || ChapterIndex<0) return;
     const AGameModeBase* Mode=GetWorld()->GetAuthGameMode();
+    if (Mode && ChapterIndex>0)Satchel=DATape::ArrivalBag(ChapterIndex,Mode->OptionsString);
+    if (NoSave || ChapterIndex<0) return;
     Story=Mode && UGameplayStatics::HasOption(Mode->OptionsString,TEXT("OnTape"));
     if (!Story && ChapterIndex!=0) return;
     Arrivals=DATape::Read(SlotPrefix);
-    if (Story && Arrivals.Reach(ChapterIndex,DATape::Incoming(Mode->OptionsString)))WriteDesk();
+    if (Story && Arrivals.Reach(ChapterIndex,DATape::Incoming(Mode->OptionsString),Satchel))WriteDesk();
 }
 
 void ADADesk::WriteDesk() {
@@ -34,7 +35,7 @@ void ADADesk::LoadReel(int32 Index) {
     if (!Arrivals.Known(Index))return;
     SetPause(false);
     const FString Path=TEXT("/Game/Generated/")+DATape::Code(Index);
-    UGameplayStatics::OpenLevel(this,FName(*Path),true,DATape::Travel(Arrivals.Entry[Index])+TEXT("?Retry"));
+    UGameplayStatics::OpenLevel(this,FName(*Path),true,DATape::Travel(Arrivals.Entry[Index])+TEXT("?")+DATape::PackOption(Arrivals.Loadouts[Index])+TEXT("?Retry"));
 }
 
 void ADADesk::Show(Page Next) {

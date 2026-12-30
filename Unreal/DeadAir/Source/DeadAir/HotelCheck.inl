@@ -145,10 +145,23 @@ bool ADADesk::CheckHotel(bool Transfer) {
         Require(Brood.Mode==DAHotel::Flight::Return,TEXT("breaks off search"));
         for (int J=0;J<77;++J) FlyHotel(.05);
         Require(Brood.Mode==DAHotel::Flight::Watch,TEXT("returned to nest"));
+        // Land a signal on the visible side of the boiler. A running
+        // player at contact range still takes priority over the light.
+        Agent->SetActorLocation(SeenAt);
+        Agent->Eye->SetWorldRotation(FRotator(-86,180,0));
+        Require(Toss(DABag::Signal),TEXT("portable signal thrown"));
+        TickGear(1.25f);
+        Agent->SetActorLocation(Hidden);
+        const FVector LitAt=LightBait();
+        const double InitialDistance=FVector::Dist2D(Matron.Feet,LitAt);
+        for(int J=0;J<8;++J)FlyHotel(.04);
+        Require(!LitAt.IsZero() && Brood.Mode==DAHotel::Flight::Feeding &&
+            FVector::Dist2D(Matron.Feet,LitAt)<InitialDistance-35.,TEXT("moth approaches real signal"));
         const FVector Before=Matron.Feet;
         Agent->SetActorLocation(Before+FVector(-78.,0.,93.));
         FlyHotel(.05);
         Require(Caught(),TEXT("nest contact"));
+        TickGear(15.f);
         ResetHotel();
         Require(!Caught() && Hotel.Key && Hotel.Down() && Agent->GetActorLocation().Z<-500.
             && Matron.Feet.Equals(Before,.01),TEXT("retry at lower landing without moving moth"));

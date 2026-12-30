@@ -311,6 +311,12 @@ UE 版使用 Tevy 的[充气沙滩球](https://tevy.dev/models/inflatable-beach-
 
 另复用工程里已有的 Poly Haven 录音机、旧货架、带罩壁灯和 Tevy 的电话、打印机、手推车、音箱、锅炉房阀轮及两种碎石堆。转录机的金属卷盘沿用下文 Level 10 所列 Jan De Nef 的 [16mm film reel 24cm](https://www.thingiverse.com/thing:5626561)，保留署名与 CC BY 4.0 许可，另调整直径并改用轴心旋转。房间底声使用上表的 Echoes of the Past。左右声道取自项目已有的机械、脚步、门闩和纸张现场录音。
 
+## 随身物品
+
+[苹果](https://polyhaven.com/a/food_apple_01)和[信号灯](https://polyhaven.com/a/signal_flashlight)采用 Poly Haven 的 2K 扫描模型和贴图，授权为 [CC0 1.0](https://polyhaven.com/license)。[资源清单](Unreal/DeadAir/Scans/Pockets/sources.json)记录下载来源、每个文件大小和校验值。巡检灯、闹钟和水壶复用已有的 [Vintage Flashlight](https://polyhaven.com/a/vintage_flashlight)、[Alarm Clock 01](https://polyhaven.com/a/alarm_clock_01) 和 [Tevy 钢制水壶](https://tevy.dev/models/steel-canteen)。背包照片由 Blender 直接渲染随身模型，保留原始磨损和表盘，更换玻璃着色以便阅读。
+
+咬苹果和饮水声来自 Freesound 的两段 CC0 录音，分别是 Anthousai 的 [apple - bite 01.wav](https://freesound.org/people/Anthousai/sounds/398756/) 和 OwlStorm 的 [Drink Sip and Swallow](https://freesound.org/people/OwlStorm/sounds/320139/)。原始高质量 MP3 与摘要随工程提供。导入时裁去静音，调整音量并转成单声道 PCM。
+
 ## 黄厅 · 夜班桌
 
 [Poly Haven](https://polyhaven.com/license) 的 [Portable Cassette Player](https://polyhaven.com/a/portable_cassette_player)、[Alarm Clock 01](https://polyhaven.com/a/alarm_clock_01)、[Binder Notebook](https://polyhaven.com/a/binder_notebook) 和 [Vintage Video Camera](https://polyhaven.com/a/vintage_video_camera) 均为 CC0。保留 2K glTF 的网格、颜色、法线和 ARM 纹理，封装为 GLB。拆出独立磁带，保留活页本摊开的一册。[下载文件及摘要](Unreal/DeadAir/Scans/Dispatch/sources.json)列出原始地址、字节数、来源 MD5 和封装后的 SHA-256。桌灯、金属桌、无线电和耳机复用已署名的模型。
