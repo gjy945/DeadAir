@@ -305,6 +305,12 @@ UE 版使用 Tevy 的[充气沙滩球](https://tevy.dev/models/inflatable-beach-
 墙体与券拱使用 [Rounded Square Tiled Wall](https://polyhaven.com/a/rounded_square_tiled_wall)，池底使用 [Square Tiles](https://polyhaven.com/a/square_tiles)，两者均由 Charlotte Baglioni 制作。顶棚使用 [Long White Tiles](https://polyhaven.com/a/long_white_tiles)，由 Sergej Majboroda 摄影，Jenelle van Heerden 处理。三套均来自 Poly Haven，采用 [CC0](https://polyhaven.com/license) 授权。保留 2K 原始漫反射、法线、ARM 和高度图，运行时按水深和表面湿度调整釉色。下载地址与 SHA-256 见 public/tex/hd/natatorium.json。
 
 
+## Level 115 · 衰败档案库
+
+档案区使用 Tevy 的[三跨钢架](https://tevy.dev/models/steel-pallet-rack)、[封箱纸盒](https://tevy.dev/models/cardboard-boxes)、[搬运箱](https://tevy.dev/models/cardboard-moving-boxes)、[双开保险柜](https://tevy.dev/models/double-door-office-safe)、[灭火器](https://tevy.dev/models/fire-extinguisher)、[移动书梯](https://tevy.dev/models/library-rolling-ladder)、[读写台](https://tevy.dev/models/library-reading-lectern)、[钢制防火门](https://tevy.dev/models/steel-security-door)。这八个模型均为 CC0 1.0，取原始 LOD 0。门扇连同推杆从门框中分开导入。源链接、下载哈希和解码后的校验值见[档案库清单](Unreal/DeadAir/Scans/Archive/sources.json)。
+
+另复用工程里已有的 Poly Haven 录音机、旧货架、带罩壁灯和 Tevy 的电话、打印机、手推车、音箱、锅炉房阀轮及两种碎石堆。转录机的金属卷盘沿用下文 Level 10 所列 Jan De Nef 的 [16mm film reel 24cm](https://www.thingiverse.com/thing:5626561)，保留署名与 CC BY 4.0 许可，另调整直径并改用轴心旋转。房间底声使用上表的 Echoes of the Past。左右声道取自项目已有的机械、脚步、门闩和纸张现场录音。
+
 ### Level 35 · 回转道
 
 轮胎、旧轮毂使用上表所列 Poly Haven CC0 扫描模型，保留原始 1K 贴图并将 glTF 封装为离线 GLB。车身沿用 Leandro Andrade 的 Abandoned Car，调整朝向、离地高度和轮距，加装滚动轮组及车灯。维修处使用 Tool Cart 和 Metal Toolbox。湿地坪、模板混凝土、施工缝与锈蚀层使用上表已有的混凝土和金属贴图。引擎、点火和碰撞沿用已列出的授权录音。

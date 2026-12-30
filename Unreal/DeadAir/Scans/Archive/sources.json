@@ -1,0 +1,58 @@
+{
+  "steel-pallet-rack.glb": {
+    "source": "https://tevy.dev/models/steel-pallet-rack",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/steel-pallet-rack/v1/lod0.glb",
+    "originalHash": "43e89070a08b122c58a79513231927cf8bed05d58b14ef968151ada4ece252af",
+    "sha256": "29abb618236754fd46127267dba1cf3b4727313e9374db482f8ef821603f39c8"
+  },
+  "cardboard-boxes.glb": {
+    "source": "https://tevy.dev/models/cardboard-boxes",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/cardboard-boxes/v1/lod0.glb",
+    "originalHash": "8aa6acc1c84610c4d01968a12d065a0c4ade6873f8800eff63761ca347f0fb6d",
+    "sha256": "ee8e55cffc755e1b9761ebd9f0ce5e8182621f1d80ec5832817d3452c02edeed"
+  },
+  "cardboard-moving-boxes.glb": {
+    "source": "https://tevy.dev/models/cardboard-moving-boxes",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/cardboard-moving-boxes/v1/lod0.glb",
+    "originalHash": "89c924f50860b0b4b379869a02dd45ac1d0b394acbd8a35e16756e6c929d8c40",
+    "sha256": "4f2d90d9b13cf62a8f9557f55ada04be23b249d7ffa4a545eee993f74d7b0c79"
+  },
+  "double-door-office-safe.glb": {
+    "source": "https://tevy.dev/models/double-door-office-safe",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/double-door-office-safe/v1/lod0.glb",
+    "originalHash": "dfbb6893f766e52323751d38159f1b9d40bf39702b9c2faa4cf59438f3cefe46",
+    "sha256": "f11a932d4dd9cb37d479140c78a2660eb8cca281656b05bfe997eae8bc4fbe0b"
+  },
+  "fire-extinguisher.glb": {
+    "source": "https://tevy.dev/models/fire-extinguisher",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/fire-extinguisher/v1/lod0.glb",
+    "originalHash": "40454758d8f262a9abe7b60313e7967e96790c1806d34c206f4ac64674caf751",
+    "sha256": "3f3ed85d400b0b6ac10304afd383b932fea8e06f4378ad2a673cec306ebde91c"
+  },
+  "library-rolling-ladder.glb": {
+    "source": "https://tevy.dev/models/library-rolling-ladder",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/library-rolling-ladder/v1/lod0.glb",
+    "originalHash": "f2780a6e9cc3a662d74596d57d8415f6ef05c971566bb61b74303709653822b7",
+    "sha256": "40214e738667d149d854133e179190788727cf1cb2d49c5315add559e07f47e3"
+  },
+  "library-reading-lectern.glb": {
+    "source": "https://tevy.dev/models/library-reading-lectern",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/library-reading-lectern/v1/lod0.glb",
+    "originalHash": "eb0d893d204f62b89fc9dbf458e65d8c1845dda1a55a6f30f1bbe48c661e1e2d",
+    "sha256": "e12b81b62454d3ba0a28164b9b73ad6cc227fe6fdf231076ed068d5fcc44cd92"
+  },
+  "steel-security-door.glb": {
+    "source": "https://tevy.dev/models/steel-security-door",
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/steel-security-door/v1/lod0.glb",
+    "originalHash": "15274d0cc183bd3aa957ac773f395d852a59c099bab5e5437746cdca0724571d",
+    "sha256": "8d991af79ecad259b5e532c984c192728fd2921389591343b9169c40c34a3008"
+  }
+}

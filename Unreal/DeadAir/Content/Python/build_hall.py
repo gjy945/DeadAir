@@ -48,6 +48,7 @@ import canopy_map
 import thermal_map
 import thermal_light
 import bath_map
+import archive_map
 import bath_light
 
 transfer = project / "Saved/Transfer"
@@ -206,7 +207,7 @@ def body(mesh,pos,yaw,scale,tag=None,mat=None,pitch=0):
     c=a.static_mesh_component
     moving=tag in ("Seam","BayDoor","Load","ExitArm","EntryArm","Traffic","Roller","Purge","PowerDoor","Coach","Steering","ScreenGlass","Wiper")
     moving=moving or (tag and (tag.startswith("HouseDoor") or tag in ("StreetShutter","StreetGate")))
-    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag) or strand_map.moving(tag) or beacon_map.moving(tag) or dive_map.moving(tag) or karst_map.moving(tag) or canopy_map.moving(tag) or thermal_map.moving(tag) or bath_map.moving(tag)
+    moving=moving or tag in harvest_map.MOVABLE or town_map.moving(tag) or stage_map.moving(tag) or hotel_map.moving(tag) or tide_map.moving(tag) or ward_map.moving(tag) or city_map.moving(tag) or culvert_map.moving(tag) or utility_map.moving(tag) or office_map.moving(tag) or airport_map.moving(tag) or desert_map.moving(tag) or summit_map.moving(tag) or aerie_map.moving(tag) or court_map.moving(tag) or strand_map.moving(tag) or beacon_map.moving(tag) or dive_map.moving(tag) or karst_map.moving(tag) or canopy_map.moving(tag) or thermal_map.moving(tag) or bath_map.moving(tag) or archive_map.moving(tag)
     c.set_mobility(u.ComponentMobility.MOVABLE if moving else u.ComponentMobility.STATIC)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name("BlockAllDynamic" if moving else "BlockAll")
@@ -701,6 +702,11 @@ basin,glaze=bath_light.assets(load,manifest,transfer,open_air[0])
 maps["L037"]=lambda:bath_map.assemble(spawn,body,{**models,**kit,**home,**extras,**town,**stage,**tide,
     **ward,**office,**terminal,**erg,**grove,**yard,**littoral,**drain_kit,**springs,**basin},
     mats,ward_lamps,bay_light,glaze,open_air[0],editor.get_editor_world())
+filing=archive_map.assets(load,manifest,transfer,meshes)
+maps["L115"]=lambda:archive_map.assemble(spawn,body,box,{**models,**kit,**home,**extras,**plant,**ward,**office,
+    **terminal,**littoral,**filing,**{k:drain_kit[k] for k in ("ValveDrum","Shale","Collapse")},
+    "Reel":field["Reel"],"CageLight":field["CageLight"]},
+    mats,ward_lamps,bay_light,vapour,open_air[0],editor.get_editor_world())
 for code in look_stages.LOOKS:
     maps[code]=lambda code=code: look_stages.assemble(code,spawn,body,box,extras,cube,liquid,mats["Fault"])
 for code,author in maps.items():

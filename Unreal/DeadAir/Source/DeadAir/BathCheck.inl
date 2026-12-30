@@ -157,7 +157,7 @@ bool ADADesk::CheckBath(bool Transfer) {
             if(!Frame())return false;
         }
     }
-    if(!Check(Pool.Complete && Screen==Page::End && Highest-Lowest>263.,TEXT("archive")))return false;
+    if(!Check(Pool.Complete && Screen==Page::Play && Highest-Lowest>263.,TEXT("archive")))return false;
     UE_LOG(LogTemp,Display,TEXT("BathCheck %s %.2f m %.2f s rise %.2f m crawl %.2f m risk %.2f gate %.2f"),
         Transfer?TEXT("raft"):TEXT("siphon"),Distance,Pool.Time,(Highest-Lowest)*.01,Crawl,PeakRisk,Pool.Lift);
     return true;

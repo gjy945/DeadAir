@@ -155,7 +155,10 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L027","EmptyChair"),("L027","Porcelain"),
            ("L037","Afterimage"),("L037","KickOff"),("L037","DriftBall"),("L037","SunSteps"),
            ("L037","WetDial"),("L037","Siphon"),("L037","Pontoon"),("L037","ReadingPool"),
-           ("L037","Backwash"),("L037","ArchiveSill")] if args.stills or args.only else []
+           ("L037","Backwash"),("L037","ArchiveSill"),
+           ("L115","DryShelf"),("L115","IndexHall"),("L115","FileTrack"),("L115","CopyDesk"),
+           ("L115","Cutout"),("L115","BurntBay"),("L115","FuseOut"),("L115","SpliceRoom"),
+           ("L115","Capstan"),("L115","FireExit")] if args.stills or args.only else []
     if args.encounters or args.only:
         shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern"),("L002","LampChase"),("L002","PipeSmile"),("L004","Duller")))
     if args.looks or args.only:

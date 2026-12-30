@@ -366,13 +366,14 @@ void ADADesk::BeginPlay() {
     InGrove=Map==TEXT("L023");
     InSpring=Map==TEXT("L027");
     InBath=Map==TEXT("L037");
+    InArchive=Map==TEXT("L115");
     InAerie=Map==TEXT("L063");
     const FString Track=TEXT("Room")+Map.Mid(1);
     RoomTone=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),*Track,*Track));
     if (RoomTone) MusicBox=UGameplayStatics::SpawnSound2D(this,RoomTone,.38f);
     const AGameModeBase* Session=GetWorld()->GetAuthGameMode();
     const bool OnRoad=Map==TEXT("L069");
-    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || InSpring || InBath || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
+    if ((InBay || InPark || InPower || InStreet || InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || InSpring || InBath || InArchive || OnRoad) && Session && UGameplayStatics::HasOption(Session->OptionsString,TEXT("Torch"))) {
         if (auto* Operator=Cast<ADAOperator>(GetPawn())) {
             Operator->CollectTorch(UGameplayStatics::HasOption(Session->OptionsString,TEXT("Lit")));
             if (UGameplayStatics::HasOption(Session->OptionsString,TEXT("Packed"))) Operator->Holster();
@@ -380,6 +381,7 @@ void ADADesk::BeginPlay() {
                 if (It->ActorHasTag(TEXT("Torch"))) {It->SetActorHiddenInGame(true); It->SetActorEnableCollision(false);}
         }
     }
+    if (InArchive) {Show(Page::Play);StartArchive();return;}
     if (InBath) {Show(Page::Play);StartBath();return;}
     if (InSpring) {Show(Page::Play);StartThermal();return;}
     if (InGrove) {Show(Page::Play);StartGrove();return;}
@@ -575,6 +577,7 @@ void ADADesk::Use(AActor* Target) {
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
         return;
     }
+    if (InArchive) {UseArchive(Target);return;}
     if (InBath) {UseBath(Target);return;}
     if (InSpring) {UseThermal(Target);return;}
     if (InGrove) {UseGrove(Target);return;}
@@ -671,6 +674,7 @@ void ADADesk::PlayerTick(float Dt) {
                 PlayerCameraManager->StartCameraFade(1.f,0.f,.43f,FLinearColor::Black,true,false);
                 Say(TEXT("返回上一个停车带。按 ")+KeyCaption(Binding(TEXT("Use")))+TEXT(" 点火。"),8);
             } else if (InFarm) TravelTo(TEXT("/Game/Generated/L010"));
+            else if (InArchive) ResetArchive();
             else if (InBath) ResetBath();
             else if (InSpring) ResetThermal();
             else if (InGrove) ResetGrove();
@@ -713,6 +717,7 @@ void ADADesk::PlayerTick(float Dt) {
         return;
     }
 #endif
+    if (InArchive) {TickArchive(Dt);return;}
     if (InBath) {TickBath(Dt);return;}
     if (InSpring) {TickThermal(Dt);return;}
     if (InGrove) {TickGrove(Dt);return;}
@@ -793,6 +798,10 @@ void ADAOperator::Landed(const FHitResult& Hit) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
+    if (InArchive && Agent && !Caught()) {
+        if(!Bridging())BaySound(TEXT("Boots"),Agent->GetActorLocation()-FVector(0,0,74),Landing?.71f:Running?.39f:.22f);
+        return;
+    }
     if (InBath && Agent && !Caught()) {
         if(Bridging())return;
         const auto Feet=Agent->GetActorLocation()-FVector(0,0,Agent->bIsCrouched?46:91);
@@ -1234,6 +1243,8 @@ void ADAScope::DrawHUD() {
         }
         if (P->AtFollowSpot())
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  定住追光"),Paper,W*.5f-47*K,H*.56f,nullptr,1.3f*K);
+        else if (const TCHAR* FileVerb=P->ArchivePrompt(Focus))
+            DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+FileVerb,Paper,W*.5f-48*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* BathVerb=P->BathPrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+BathVerb,Paper,W*.5f-48*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* WarmVerb=P->SpringPrompt(Focus))

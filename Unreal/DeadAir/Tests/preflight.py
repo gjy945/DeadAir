@@ -405,6 +405,12 @@ for name,at_least in (("Thermocline",800000),("Rivulet",33000),("SecondFall",160
     assert doc["accessors"][part["indices"]]["count"]==r["triangles"]*3>=at_least*3
     box=doc["accessors"][part["attributes"]["POSITION"]]
     if name=="Thermocline":assert box["min"][1]<.1 and box["max"][1]>18.9 and box["max"][0]>95.
+filing=files["archive"]
+assert set(filing)=={"IndexRack","IndexCartons","IndexParcel","IndexSafe","IndexFire",
+                     "IndexStair","IndexDesk","IndexDoor","IndexFrame"}
+assert filing["IndexDoor"]["original"]==filing["IndexFrame"]["original"]
+assert filing["IndexDoor"]["triangles"]+filing["IndexFrame"]["triangles"]==11927
+assert abs(filing["IndexRack"]["meters"][0]-8.7)<.01
 bath=files["natatorium"]
 assert set(bath)=={"BathPier","BathSlab","BathWall","BathFloat","BathRiser","BathRim","BathGrille",
                    "BathWell","BathAperture","BathChannel","BathBench","BathVault"}
@@ -421,7 +427,7 @@ for key,level,triangles in (("IntakeWater",.43,81000),("LiftWater",.43,36000),("
     bounds=doc["accessors"][part["attributes"]["POSITION"]]
     assert record["triangles"]==triangles and doc["accessors"][part["indices"]]["count"]==triangles*3
     assert max(abs(bounds[k][1]-level) for k in ("min","max"))<.0001
-for key,record in {**bath,**springs,**trees,**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
+for key,record in {**filing,**bath,**springs,**trees,**sink,**diving,**isle,**littoral,**court,**aerie,**summit,**desert,**airport,**office,**utility,**drains,**city,**ward,**tide,**hotel,**stage,**garage,**power,**highway,**suburb,**farm,**town,**files["pasture"]}.items():
     shared=key in drains or key in farm or key in town or (key in city and "library" in city_sources[Path(record["originalPath"]).name])
     shared|=key in littoral and record["originalPath"].startswith(("coast/","island/"))
     shared|=key in diving or key in isle or key in court or key in sink or key in trees or key in springs
@@ -446,7 +452,7 @@ for key,record in {**bath,**springs,**trees,**sink,**diving,**isle,**littoral,**
         assert {"WetArc","DrainStone","BlackSilt"}<={k["name"] for k in doc["materials"]}
         assert abs(record["meters"][1]-4)<.002
         assert all("TEXCOORD_0" in x["attributes"] for x in doc["meshes"][0]["primitives"])
-    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert or key in summit or key in aerie or key in court or key in littoral or key in isle or key in diving or key in sink or key in trees or key in bath:
+    if key in tide or key in ward or key in city or key in drains or key in utility or key in office or key in airport or key in desert or key in summit or key in aerie or key in court or key in littoral or key in isle or key in diving or key in sink or key in trees or key in bath or key in filing:
         assert not {"matrix","translation","rotation","scale"}.intersection(doc["nodes"][0]),key
         floor=min(doc["accessors"][p["attributes"]["POSITION"]]["min"][1] for p in doc["meshes"][0]["primitives"])
         assert abs(floor+(.42 if key.startswith("ShuttleTyre") else record["meters"][2]*.5 if key=="ValveDrum" else 0.))<.0001,key
@@ -630,7 +636,7 @@ for name,asset in files["cast"].items():
     take=doc["animations"][0]
     for sampler in take["samplers"]:
         assert abs(doc["accessors"][sampler["input"]]["max"][0]-(6.3 if name in ("Clump","Castaway") else 5.2))<.001
-assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188","Room048","Room097","Room007","Room008","Room023","Room027","Room037"}
+assert set(files["beds"])=={"Room000","Room001","Room035","Room003","Room069","Room009","Room010","Room094","Room074","Room005","Room054","Room109","Room011","Room034","Room002","Room004","Room036","Room046","Room093","Room063","Room188","Room048","Room097","Room007","Room008","Room023","Room027","Room037","Room115"}
 for clip in files["beds"].values():
     assert hashlib.sha256((source/"audio"/clip["source"]).read_bytes()).hexdigest()==clip["original"]
     with wave.open(str(folder/clip["file"])) as wav:
@@ -708,7 +714,7 @@ for opened in (False,True):
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","bath","budget"):
+    for suite in ("exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","bath","archive","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

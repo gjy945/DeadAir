@@ -1,0 +1,110 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+// Distances in metres. The playback clock belongs to the tape, not to either
+// speaker. Shifting the storage bay changes the mix without restarting it.
+namespace DAArchive {
+enum class Cue { None, Listen, Grip, Release, Blocked, Latched, Copy, Master, Isolate, Online,
+                 Repair, Slip, Recorded, Warn, Clear, Failure, Door, Exit };
+enum class Control { Free, Shelves, Reels };
+enum class Sound { Bolt, Paper, Heel, Latch };
+inline double Move(double A,double B,double Limit) {return A+std::clamp(B-A,-Limit,Limit);}
+struct Store {
+    Control Mode=Control::Free;
+    int Original=1;
+    double Time=0.,Carriage=0.,Heat=0.,Speed=0.,Tape=0.,Fault=0.,Opening=0.;
+    bool Listening=false,Spool=false,Dead=false,Copied=false,Open=false,Done=false,Alarm=false;
+    bool Hands()const{return Mode!=Control::Free;}
+    int Pulse()const{return int(std::floor(Time/.92))%6;}
+    Sound Sample(int Side,int I)const {
+        // A spliced field recording has the same latch at both ends.
+        constexpr std::array<Sound,4> Sequence{{Sound::Bolt,Sound::Paper,Sound::Heel,Sound::Latch}};
+        if(Side!=Original && I==0)return Sound::Latch;
+        return Sequence[std::clamp(I,0,3)];
+    }
+    double Gain(int Side)const{return .07+.93*std::clamp(.5-Side*Carriage*.56,0.,1.);}
+    int ClearSide()const{return std::abs(Carriage)>.66?(Carriage<0.?1:-1):0;}
+    Cue Listen() {
+        if(Spool || Hands() || Done)return Cue::None;
+        Listening=true;return Cue::Listen;
+    }
+    Cue Crank() {
+        if(Mode==Control::Shelves) {Mode=Control::Free;return Cue::Release;}
+        if(Hands() || Done)return Cue::None;
+        Listening=true;Mode=Control::Shelves;return Cue::Grip;
+    }
+    Cue Eject(int Side) {
+        if(Hands() || Spool || Done || (Side!=1 && Side!=-1))return Cue::None;
+        if(Side!=ClearSide())return Cue::Latched;
+        if(Side!=Original) {Listening=true;return Cue::Copy;}
+        Listening=false;Spool=true;return Cue::Master;
+    }
+    Cue Disconnect() {
+        if(Hands() || Copied || Done)return Cue::None;
+        Dead=!Dead;return Dead?Cue::Isolate:Cue::Online;
+    }
+    // The red contactor comes on a full second before the damaged cable
+    // flashes. Cutting the feeder takes out the work lights and the motor too.
+    double Phase()const{return std::fmod(Time,5.8);}
+    bool Amber()const{return !Dead && Phase()>2.8 && Phase()<=4.;}
+    bool Arc()const{return !Dead && Phase()>4.;}
+    Cue Exposure(double Dt,double X,double Y,double FeetZ) {
+        if(Done)return Cue::None;
+        const bool Wire=X>21.75 && X<26.05 && std::abs(Y)<4.5 && FeetZ<.46;
+        const bool Smoke=X>26.05 && X<29.7 && Y< -1.3 && FeetZ<.72;
+        const double Rate=Wire && Arc()?1.26:Smoke && !Dead?.48:-.62;
+        Heat=std::clamp(Heat+Rate*Dt,0.,1.);
+        if(Heat>=1.)return Cue::Failure;
+        if(!Alarm && Heat>.081) {Alarm=true;return Cue::Warn;}
+        if(Alarm && Heat==0.) {Alarm=false;return Cue::Clear;}
+        return Cue::None;
+    }
+    Cue Thread() {
+        if(Mode==Control::Reels) {Mode=Control::Free;return Cue::Release;}
+        if(!Spool || Copied || Hands() || Done)return Cue::None;
+        Mode=Control::Reels;return Cue::Repair;
+    }
+    // A capstan turns at a constant linear speed, but the take-up drum
+    // must slow down as it fills. The reaction arm is the player's gauge.
+    double Target()const{return 1.42/std::sqrt(1.+.24*Tape);}
+    double Arm()const{return std::clamp((Speed-Target())/.60,-1.,1.);}
+    bool Obstructed(double X,double Y,double Dt,double Across,double Radius)const {
+        if(std::abs(X-11.9)>3.99+Radius)return false;
+        const double Next=std::clamp(Carriage+Across*.64*Dt,-.9,.9);
+        return std::abs(Y-Next)<.709+Radius && std::abs(Y-Next)<std::abs(Y-Carriage);
+    }
+    Cue Tick(double Dt,double Along,double Across,bool Blocked=false) {
+        Time+=Dt;
+        if(Open)Opening=std::min(1.,Opening+Dt*1.4);
+        if(Mode==Control::Shelves) {
+            if(Blocked && std::abs(Across)>.01) {Mode=Control::Free;return Cue::Blocked;}
+            Carriage=std::clamp(Carriage+Across*.64*Dt,-.9,.9);
+        }
+        if(Mode!=Control::Reels) {Speed=Move(Speed,0.,Dt*1.55);Fault=Move(Fault,0.,Dt*1.17);return Cue::None;}
+        // The mains-driven leader runs out at the burnt splice. Wind by hand
+        // from there. An isolated feeder requires hand winding from the start.
+        if(!Dead && Tape<2.8)Speed=Move(Speed,Target(),Dt*1.74);
+        else Speed=std::clamp(Speed+Dt*(1.06*Along-.28-.17*Speed),0.,1.95);
+        Fault=std::clamp(Fault+Dt*(std::abs(Arm())>.60 && Speed>.15?.73:-1.17),0.,1.);
+        if(Fault>=1.) {
+            Fault=0.;Speed=0.;
+            Tape=std::max(0.,Tape-1.3);
+            Mode=Control::Free;return Cue::Slip;
+        }
+        if(std::abs(Arm())<.48)Tape=std::min(12.,Tape+Dt*Speed/Target());
+        if(Tape<12.)return Cue::None;
+        Copied=true;Mode=Control::Free;return Cue::Recorded;
+    }
+    Cue Latch() {
+        if(!Copied || Hands() || Done || Open)return Cue::None;
+        Open=true;return Cue::Door;
+    }
+    Cue Leave() {
+        if(!Open || Opening<.98 || Done)return Cue::None;
+        Done=true;return Cue::Exit;
+    }
+    void Back() {Heat=0.;Alarm=false;Speed=Fault=0.;Mode=Control::Free;}
+};
+}

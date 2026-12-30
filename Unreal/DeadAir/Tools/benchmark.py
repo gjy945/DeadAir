@@ -8,7 +8,7 @@ import tempfile
 
 # One view per playable map. Exclude the three look-development test scenes.
 CAMERAS = ("Hall", "Warehouse", "Deck", "Gallery", "Drive", "Verge", "Mill",
-           "Dusk", "Stalls", "Foyer", "Below", "NightShift", "RoadIsland", "LowArch", "GantryView", "Reception", "ClaimHall", "RoseCamp", "TreeLine", "StillAir", "AtriumRain", "SaltGlass", "SignalHill", "Wreck", "SlateSpan", "PollenDock", "SilverPrint", "KickOff")
+           "Dusk", "Stalls", "Foyer", "Below", "NightShift", "RoadIsland", "LowArch", "GantryView", "Reception", "ClaimHall", "RoseCamp", "TreeLine", "StillAir", "AtriumRain", "SaltGlass", "SignalHill", "Wreck", "SlateSpan", "PollenDock", "SilverPrint", "KickOff", "IndexHall")
 
 
 def sample(code, label, log, width, height, frames):

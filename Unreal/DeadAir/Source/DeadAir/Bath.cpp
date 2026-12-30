@@ -179,7 +179,7 @@ void ADADesk::BathEvent(BCue State) {
         BaySound(TEXT("Chain"),FVector(6142,0,365),.97f);
         BaySound(TEXT("OpenLatch"),Here,.38f);
         Say(TEXT("回水槽尽头的铁栅升起来了。"),3.49f);break;
-    case BCue::Archive:BaySound(TEXT("Relay"),Here,.54f);Show(Page::End);break;
+    case BCue::Archive:BaySound(TEXT("Relay"),Here,.54f);TravelTo(TEXT("/Game/Generated/L115"));break;
     default:break;
     }
 }

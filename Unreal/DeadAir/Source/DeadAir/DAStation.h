@@ -32,6 +32,7 @@
 #include "CanopyRoute.h"
 #include "ThermalRoute.h"
 #include "BathRoute.h"
+#include "ArchiveRoute.h"
 #include "HuntRoute.h"
 #include "DAStation.generated.h"
 
@@ -153,6 +154,7 @@ public:
     void QueueCoastSample(int32 Count,bool Done);
     void QueueCartSample(int32 Count,bool Done);
 #endif
+    const TCHAR* ArchivePrompt(const AActor* Target) const;
     const TCHAR* BathPrompt(const AActor* Target) const;
     const TCHAR* SpringPrompt(const AActor* Target) const;
     const TCHAR* GrovePrompt(const AActor* Target) const;
@@ -161,7 +163,7 @@ public:
     void PlaceDiveEye();
     const TCHAR* DivePrompt(const AActor* Target) const;
     FString DiveDial() const;
-    bool OnCoast() const {return InStrand || InBeacon || InKarst || InGrove || InSpring || InBath;}
+    bool OnCoast() const {return InStrand || InBeacon || InKarst || InGrove || InSpring || InBath || InArchive;}
     const TCHAR* BeaconPrompt(const AActor* Target) const;
     bool Sighted() const {return InStrand && Strand.Aiming();}
     FVector StrandLens() const {return FVector(-8181.,-750.,273.);}
@@ -169,7 +171,7 @@ public:
     const TCHAR* StrandPrompt(const AActor* Target) const;
     FVector CourtOptics() const;
     bool ViewingCourt() const {return InCourt && Yard.Mode!=DACourt::View::Walk;}
-    bool Bridging() const {return (InBath && Pool.Busy()) || (InSpring && Spring.Busy()) || (InGrove && Grove.Heavy()) || (InKarst && Karst.Busy()) || (InBeacon && Watch.Held()) || (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
+    bool Bridging() const {return (InArchive && Records.Hands()) || (InBath && Pool.Busy()) || (InSpring && Spring.Busy()) || (InGrove && Grove.Heavy()) || (InKarst && Karst.Busy()) || (InBeacon && Watch.Held()) || (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
     bool Binoculars() const {return Sighted() || (InAerie && CloudRide==DAAerie::Ride::Glass) || (InCourt && Yard.Mode==DACourt::View::Clock);}
     float ViewDrop() const {return SeatDrop;}
     const TCHAR* CourtPrompt(const AActor* Target) const;
@@ -218,6 +220,7 @@ private:
     bool CheckCourt(bool Transfer);
     bool CheckStrand(bool Transfer);
     bool CheckBeacon(bool Transfer);
+    bool CheckArchive(bool Transfer);
     bool CheckBath(bool Transfer);
     bool CheckThermal(bool Transfer);
     bool CheckGrove(bool Transfer);
@@ -256,6 +259,18 @@ private:
     DAUtility::Route Utility;
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
+    void StartArchive();
+    void UseArchive(AActor* Target);
+    void TickArchive(float Dt);
+    void StepArchive(double Dt,double Along,double Across);
+    void FileEvent(DAArchive::Cue State);
+    void PoseArchive();
+    void ResetArchive();
+    DAArchive::Store Records;
+    TArray<FMovingPart> FileBays;
+    bool InArchive=false;
+    int32 FileBeat=-1;
+    double LastSlide=1000.,ReelAngle=0.,FileNoise=0.;
     void StartBath();
     void ResetBath();
     void UseBath(AActor* Target);

@@ -239,9 +239,12 @@ void ADADesk::CheckTransfer() {
     } else if (Agent && InBath) {
         Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
         Valid&=CheckBath(true);
+    } else if (Agent && InArchive) {
+        Valid&=Agent->Carrying() && Agent->Equipped() && !Agent->Lit() && Screen==Page::Play;
+        Valid&=CheckArchive(true);
     } else Valid=false;
     UE_LOG(LogTemp,Display,TEXT("TransferCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
-    if (!Valid || InBath) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+    if (!Valid || InArchive) FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
 }
 
 bool ADADesk::CheckRoad() {
@@ -1070,6 +1073,7 @@ bool ADADesk::CheckStage(bool Transfer) {
 #include "CanopyCheck.inl"
 #include "ThermalCheck.inl"
 #include "BathCheck.inl"
+#include "ArchiveCheck.inl"
 
 void ADADesk::CheckStation() {
     UWorld* World=GetWorld();
@@ -1091,6 +1095,12 @@ void ADADesk::CheckStation() {
                 *From.ToString(),*Start->GetActorLocation().ToString(),int(Obstructed),*GetNameSafe(Hit.GetActor()),Hit.Distance);
         }
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s %s"),*Map,Valid?TEXT("PASS"):TEXT("FAIL"));
+        FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
+        return;
+    }
+    if (InArchive) {
+        const bool Valid=CheckArchive(false);
+        UE_LOG(LogTemp,Display,TEXT("StationCheck L115 %s"),Valid?TEXT("PASS"):TEXT("FAIL"));
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }
