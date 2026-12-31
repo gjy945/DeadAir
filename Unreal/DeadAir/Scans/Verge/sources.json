@@ -1,0 +1,272 @@
+{
+  "ShingleColor.jpg": {
+    "source": "https://polyhaven.com/a/roof_slates_03",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3000,
+    "channel": "Diffuse",
+    "sha256": "955eb467fc609e4509c2354f0b88755ffa137dac352b651efed95026f4a6aa5c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_03/roof_slates_03_diff_2k.jpg",
+    "md5": "ac4940aeb369dd8c8919d3233cb42023",
+    "size": 2083015
+  },
+  "ShingleNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/roof_slates_03",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3000,
+    "channel": "nor_dx",
+    "sha256": "6cc31ba1f6b30234929b465d71ab0922315bb26f70589247c686ac27dc18b049",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_03/roof_slates_03_nor_dx_2k.jpg",
+    "md5": "d8b75315850bd1b30ca12c0bbb5e1905",
+    "size": 2769887
+  },
+  "ShingleMasks.jpg": {
+    "source": "https://polyhaven.com/a/roof_slates_03",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3000,
+    "channel": "arm",
+    "sha256": "d3bae518a1eb1473dc1d6636a5c9c9358e3869739de6d50453ddd9de18a98023",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_slates_03/roof_slates_03_arm_2k.jpg",
+    "md5": "bd5ccc76e0a5be82e53d7fb371128395",
+    "size": 3128318
+  },
+  "ClapboardColor.jpg": {
+    "source": "https://polyhaven.com/a/distressed_painted_planks",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 1600,
+    "channel": "Diffuse",
+    "sha256": "8ea25a2314517b020c10bdda85ad3e1973c8992c1c41d897d81caf55ac465341",
+    "size": 5456466,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/distressed_painted_planks/distressed_painted_planks_diff_4k.jpg",
+    "md5": "c4dd7f680a664fba851cd05ccc4b8c2e"
+  },
+  "ClapboardNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/distressed_painted_planks",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 1600,
+    "channel": "nor_dx",
+    "sha256": "9ee3b83d8858ed3e0dd7d98ca0eb117893979d628c9d5001db81fdd144529f47",
+    "size": 7435220,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/distressed_painted_planks/distressed_painted_planks_nor_dx_4k.jpg",
+    "md5": "9f0ceb0f47291e55ec8a51a2b92621ad"
+  },
+  "ClapboardMasks.jpg": {
+    "source": "https://polyhaven.com/a/distressed_painted_planks",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 1600,
+    "channel": "arm",
+    "sha256": "1b74ad408e48ec05361cc1e9511412c70a4d78bd68abaa9dc8090536f2491366",
+    "size": 5664548,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/distressed_painted_planks/distressed_painted_planks_arm_4k.jpg",
+    "md5": "e1b56915ad5b34b7777ad930a58244ed"
+  },
+  "FloorboardColor.jpg": {
+    "source": "https://polyhaven.com/a/wood_floor_worn",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "75825ed92e497e6ecc7a16ad415fae11819989798533284cd05f1b112edc9ef2",
+    "size": 9365971,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor_worn/wood_floor_worn_diff_4k.jpg",
+    "md5": "91e3f8b4f0176ab4dc266321c5bdcbe6"
+  },
+  "FloorboardNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/wood_floor_worn",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "c3517000a946f5a6d60ce9c5c780ca5499e13fbb5258a4b96a062b6c14a69847",
+    "size": 12051854,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor_worn/wood_floor_worn_nor_dx_4k.jpg",
+    "md5": "170b745b2f6ce4d92b394747f07277b4"
+  },
+  "FloorboardMasks.jpg": {
+    "source": "https://polyhaven.com/a/wood_floor_worn",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "cdce7dac48fae5cb1149a5bf54b001f66a6cf942ebc12c07f6b7dbaac88eb0d9",
+    "size": 12386093,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor_worn/wood_floor_worn_arm_4k.jpg",
+    "md5": "a4c257885795aa94256b7373aedfb790"
+  },
+  "BankColor.jpg": {
+    "source": "https://polyhaven.com/a/leafy_grass",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "0e57a28949211e2f4a728b094598a4470cce25bc07e138b9bae295f97c5d67f1",
+    "size": 18554565,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/leafy_grass/leafy_grass_diff_4k.jpg",
+    "md5": "d991caaf9c2e333a5a684faab488cbb9"
+  },
+  "BankNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/leafy_grass",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "ff2c441bbd6ff77246ce5b4520b42db813ff5935d5af636b9969148c3f4aac40",
+    "size": 23229967,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/leafy_grass/leafy_grass_nor_dx_4k.jpg",
+    "md5": "03f05f2c993f7738fd72169dc8bd1a8f"
+  },
+  "BankMasks.jpg": {
+    "source": "https://polyhaven.com/a/leafy_grass",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "964fe9cc359d1b16c28bc92d0b877be35acff6bd028d5125955675d0583642ed",
+    "size": 15718493,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/leafy_grass/leafy_grass_arm_4k.jpg",
+    "md5": "916b87840bd6f53fe78c99ce8370162b"
+  },
+  "GutterColor.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1300,
+    "channel": "Diffuse",
+    "sha256": "29c997d77f56e4ea16d3e998a306be0c17fddb28ab4822657c7cd8249040ffda",
+    "size": 4539452,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.jpg",
+    "md5": "e8b45aee8e00a253eb3a2b08cea89776"
+  },
+  "GutterNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1300,
+    "channel": "nor_dx",
+    "sha256": "0b12d1cbf3fa12cf292d77034672f91aba0366c6739dd2973e083ac6bc857e0d",
+    "size": 5723577,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_nor_dx_2k.jpg",
+    "md5": "d6290b29f215091d1e0136aa59195a06"
+  },
+  "GutterMasks.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1300,
+    "channel": "arm",
+    "sha256": "a80135a30b7ea0f29f093269acae10f83d327dcc0a20bc10083da59843988c15",
+    "size": 3697743,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_arm_2k.jpg",
+    "md5": "62ef9ac8da61a02f78e05d35ad05438d"
+  },
+  "FootwayColor.jpg": {
+    "source": "https://polyhaven.com/a/concrete_pavement_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "Diffuse",
+    "sha256": "a634f169ef1bb928585340f7feac69375b2bbbdfc0448e316dbaebe03bd5bf89",
+    "size": 4215026,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_diff_2k.jpg",
+    "md5": "d0aa888aa34ab72209591e0190d23b67"
+  },
+  "FootwayNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/concrete_pavement_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "nor_dx",
+    "sha256": "aa081d7c56e72aa2d6290907ce92de45e0e188981e98672e24f372d6f5967319",
+    "size": 5427205,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_nor_dx_2k.jpg",
+    "md5": "7ca849281e26bd8ea1bc00f4bb2208be"
+  },
+  "FootwayMasks.jpg": {
+    "source": "https://polyhaven.com/a/concrete_pavement_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "arm",
+    "sha256": "31db270fb5f33732bd2099086c292f30d891485cb18505a0780f93812e608f24",
+    "size": 2717807,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_arm_2k.jpg",
+    "md5": "57d3d0757ba5e46fe1cf198337c2ffd3"
+  }
+}

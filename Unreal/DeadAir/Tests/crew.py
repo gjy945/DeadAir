@@ -120,6 +120,7 @@ def main():
     args.add_argument("--lag",action="store_true",help="simulate 35–55 ms per outgoing link and 1%% packet loss")
     args.add_argument("--road",action="store_true",help="start the paired probe at the motorway")
     args.add_argument("--rejoin",action="store_true",help="leave the cabin and rejoin with the same local player")
+    args.add_argument("--porch",action="store_true",help="drive to the street, test torch pursuit and the doorbell, stop at the field gate")
     args.add_argument("--alarm",action="store_true",help="leave the street alarm connected")
     args.add_argument("--convoy",action="store_true",help="four people in the same car, continue to the street")
     hills=args.add_mutually_exclusive_group()
@@ -223,6 +224,9 @@ def main():
     if (opt.echo or opt.archive or opt.bath or opt.thermal or opt.canopy or opt.karst or opt.dive or opt.beacon or opt.court or opt.strand or opt.summit or opt.aerie or opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
         args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
+    if opt.porch:
+        if opt.convoy or opt.rejoin or opt.four:args.error("Use --porch on a standard pair")
+        opt.road=True
     if opt.convoy:opt.road=True
     if opt.rejoin:opt.road=True
     if opt.road and opt.four:args.error("Use --road or --four separately")
@@ -232,7 +236,7 @@ def main():
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
     scenario=next((key.title()+"-" for key in ("switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
-        "convoy","rejoin","road") if getattr(opt,key)),"")
+        "porch","convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
         probe.bind(("127.0.0.1",0))
@@ -249,6 +253,7 @@ def main():
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
+            if opt.porch:flags.append("-DACrewPorch")
             for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
@@ -619,6 +624,10 @@ def main():
                 both("separate passengers","pipe loss","partner vent")
                 return
             route=itinerary(opt)
+            if opt.porch:
+                route=route[:2]
+                if [row[1]for row in route]!=["L069","L009"]:args.error("Use --porch without a second starting map")
+                both("lit crossing","porch diversion")
             if route[0][0]=="hall":
                 hall_checks(wait_for,exchange_only=opt.exchange,gantry_only=opt.gantry or opt.cutout,cutout=opt.cutout,park_only=opt.parking,crane=opt.switchroom)
                 if opt.exchange or opt.gantry or opt.cutout or opt.parking or opt.switchroom:return

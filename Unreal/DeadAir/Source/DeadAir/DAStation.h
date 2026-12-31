@@ -10,6 +10,7 @@
 #include "ParkRoute.h"
 #include "PowerRoute.h"
 #include "SuburbRoute.h"
+#include "StreetFlight.h"
 #include "HarvestRoute.h"
 #include "TownRoute.h"
 #include "StageRoute.h"
@@ -1035,6 +1036,18 @@ private:
     bool StreetSplash(FVector Here,bool Running);
     bool InStreet=false;
     DASuburb::Route Street;
+    void FindStreetWing(AActor* Part,FName Tag);
+    void TickStreetFlight(float Dt);
+    void PoseStreetFlight();
+    void ReadStreetFlight(const TArray<uint16>& Words,float Dt);
+    void WriteStreetFlight(TArray<uint16>& Words) const;
+    static constexpr int StreetWords=7;
+    DASuburb::Flock StreetFlock;
+    TWeakObjectPtr<AActor> StreetWings[3][5];
+    TWeakObjectPtr<ULightComponent> CallLamps[2];
+    DASuburb::Flight HeardFlight=DASuburb::Flight::Roost;
+    double LastFlap=-4;
+    bool ExplainedWings=false;
     TArray<FStreetDoor> StreetDoors;
     TArray<FBox> Puddles;
     TWeakObjectPtr<UMaterialInstanceDynamic> Diffusers[2];

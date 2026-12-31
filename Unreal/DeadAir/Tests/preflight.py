@@ -816,6 +816,17 @@ def verify_scan(folder,file,entry):
     return obj,parts
 
 
+verge=project/"Scans/Verge"
+streetbook=json.loads((verge/"sources.json").read_text(encoding="utf8"))
+assert set(streetbook)=={name+".jpg" for name in imported_materials.VERGE_TEXTURES}
+for name,desc in streetbook.items():
+    raw=(verge/name).read_bytes()
+    assert desc["license"]=="CC0-1.0" and desc["authors"]
+    assert desc["source"].startswith("https://polyhaven.com/a/") and desc["url"].startswith("https://dl.polyhaven.org/")
+    assert hashlib.sha256(raw).hexdigest()==desc["sha256"] and len(raw)==desc["size"]
+    assert desc["width"]==(2048 if name.startswith(("Gutter","Footway","Shingle")) else 4096)
+    assert desc["channel"]==("nor_dx" if "NormalDX" in name else "arm" if "Masks" in name else "Diffuse")
+print("Street: 18 building and verge scan layers verified.")
 cutting=project/"Scans/Cutting"
 roadbook=json.loads((cutting/"sources.json").read_text(encoding="utf8"))
 assert set(roadbook)=={name+".jpg" for name in imported_materials.CUTTING_TEXTURES}
@@ -951,7 +962,7 @@ assert len(hall.LAMPS)==33 and hall.BANK=={(10,9),(11,11)}
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:
-    for suite in ("pockets","tape","exchange","bay","film","parking","power","motor","suburb","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","bath","archive","echo","budget"):
+    for suite in ("pockets","tape","exchange","bay","film","parking","power","motor","suburb","flight","harvest","town","stage","hotel","tide","ward","city","culvert","utility","office","airport","desert","summit","aerie","court","strand","beacon","dive","karst","canopy","thermal","bath","archive","echo","budget"):
         out=Path(d)/suite
         subprocess.run(["g++","-std=c++20","-Wall","-Wextra","-Werror",str(project/f"Tests/{suite}.cpp"),"-o",str(out)],check=True)
         subprocess.run([str(out)],check=True)

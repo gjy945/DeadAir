@@ -1,0 +1,86 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 05:16:42 +0800
+Local map SHA256 c1d296db0997805ff8b651c7e72b8a4ddd1bdf1a24babbec73487aae83833d07
+Final module SHA256 4d0670e83ed3c2672c7264830bf5fc0dbbae15b2bede04f3baa7fd9ea71302f9
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart
+Porch props PASS items=14
+Porch garden PASS foliage=5259 wings=15
+Porch lamps PASS 5 sources and lunar fill
+Street finishes PASS Counter({'Boards': 166, 'Footway': 96, 'Cladding': 49, 'Casement': 24, 'Roofing': 18, 'Partition': 17, 'Quoin': 16, 'Jamb': 6, 'Leaf': 6, 'Passage': 6, 'Gable': 6, 'Bank': 2, 'Crown': 1, 'Steps': 1, 'Portal': 1, 'Liner': 1, 'Sky': 1})
+Check verge reload PASS
+Windows wrapper simulation: 10 icon sizes, 68 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Street: 18 building and verge scan layers verified.
+Suburb: 16 signal, tape, noise, bypass and garage cases passed.
+Street flight: 80 runs testing light handoff, hiding, dip, porch lure, van, road boundary and contact.
+
+L009 -DAStationCheck | after curb and porch retreat changes
+StreetCheck closed floor=65322 bounds=X=-368.000 Y=-2929.000 Z=0.000 to X=7432.000 Y=2946.000 Z=39.993 west=0 east=0 loft=0 garage=0 field=0
+StreetCheck open floor=67718 bounds=X=-368.000 Y=-2929.000 Z=0.000 to X=7432.000 Y=2946.000 Z=62.287 west=1 east=1 loft=0 garage=0 field=0
+StreetCheck landing=X=3309.960 Y=2031.000 Z=412.189 return=X=3807.000 Y=2031.000 Z=132.189
+StreetCheck stairs floor=68574 bounds=X=-368.000 Y=-2929.000 Z=0.000 to X=7432.000 Y=2946.000 Z=320.039 west=1 east=1 loft=1 garage=0 field=0
+HuntCheck Hound patrol=12 detours=2 rates=30/60/144 PASS
+StreetCheck wing rig=15 lamp loss, search expiry, wing pivots and pose codec checked
+StreetCheck winch floor=67937 bounds=X=-368.000 Y=-2929.000 Z=0.000 to X=7432.000 Y=2946.000 Z=62.287 west=1 east=1 loft=0 garage=1 field=0
+StreetCheck fence floor=107031 bounds=X=-1218.000 Y=-3779.000 Z=0.000 to X=9257.000 Y=3771.000 Z=62.287 west=1 east=1 loft=0 garage=1 field=1
+StationCheck L009 PASS
+
+Tests/crew.py --porch --lag --alarm | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck shared road PASS AM=927
+host CrewCheck street arrival PASS
+host CrewCheck shared hinges PASS
+host CrewCheck lit crossing PASS
+host CrewCheck porch diversion PASS
+host CrewCheck street tuning PASS first=1
+host CrewCheck shared tape PASS alarm=1
+host CrewCheck shared suburb PASS
+host chapters L069 L009
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck shared road PASS AM=927
+guest CrewCheck street arrival PASS
+guest CrewCheck shared hinges PASS
+guest CrewCheck lit crossing PASS
+guest CrewCheck porch diversion PASS
+guest CrewCheck street tuning PASS first=1
+guest CrewCheck shared tape PASS alarm=1
+guest CrewCheck shared suburb PASS
+guest chapters L069 L009
+
+Tests/crew.py --porch --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck shared road PASS AM=819
+host CrewCheck street arrival PASS
+host CrewCheck shared hinges PASS
+host CrewCheck lit crossing PASS
+host CrewCheck porch diversion PASS
+host CrewCheck street tuning PASS first=0
+host CrewCheck shared tape PASS alarm=0
+host CrewCheck shared suburb PASS
+host chapters L069 L009
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck shared road PASS AM=819
+guest CrewCheck street arrival PASS
+guest CrewCheck shared hinges PASS
+guest CrewCheck lit crossing PASS
+guest CrewCheck porch diversion PASS
+guest CrewCheck street tuning PASS first=0
+guest CrewCheck shared tape PASS alarm=0
+guest CrewCheck shared suburb PASS
+guest chapters L069 L009
+
+Tools/build.py --check | full campaign started before curb change, final L009 retested above
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

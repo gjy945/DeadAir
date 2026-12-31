@@ -48,7 +48,13 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py","karst_light.py","canopy_light.py","canopy_map.py","thermal_light.py",
               "exchange_finish.py","exchange_map.py","hall.py","gantry_finish.py","gantry_map.py","bay.py",
               "park_finish.py","park_map.py","parking.py",
-              "switch_finish.py","switch_source.py","switch_map.py","power.py","motor_finish.py","motor_map.py","motor_call.py")
+              "switch_finish.py","switch_source.py","switch_map.py","power.py","motor_finish.py","motor_map.py","motor_call.py",
+              "street_finish.py","street_map.py","neighborhood.py")
+VERGE_LAYERS=("Crown","Bank","Footway","Boards","Steps","Cladding","Casement","Jamb","Quoin","Gable",
+              "Roofing","Partition","Passage","Leaf")
+VERGE_TEXTURES=tuple(stem+channel for stem in ("Clapboard","Floorboard","Shingle","Footway","Bank","Gutter")
+                     for channel in ("Color","NormalDX","Masks"))
+VERGE_FILES=("sources.json",*(name+".jpg" for name in VERGE_TEXTURES))
 CUTTING_LAYERS=("Course","Bore","Panels","Shell","Lining","Beam","Stud","Barrier","Glass")
 CUTTING_TEXTURES=tuple(stem+channel for stem in ("Blacktop","Pits","Runoff","Shutter")
                        for channel in ("Color","NormalDX","Masks"))
@@ -183,6 +189,9 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    yield "Imported/Surfaces/M_VergeOvercast"
+    for layer in VERGE_LAYERS:yield "Imported/Surfaces/M_Verge"+layer
+    for key in VERGE_TEXTURES:yield "Imported/Surfaces/Verge/"+key
     for layer in CUTTING_LAYERS:yield "Imported/Surfaces/M_Cutting"+layer
     for name in CUTTING_TEXTURES:yield "Imported/Surfaces/Cutting/"+name
     for name in GLASS_FILES[1:]:yield "Imported/Surfaces/Windscreen/"+Path(name).stem
@@ -335,7 +344,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -353,10 +362,10 @@ def signature(project):
                     for key in SWITCH_FILES})
     sources.update({"Mill/"+key:sha256((project/"Scans/Mill"/key).read_bytes()).hexdigest()
                     for key in MILL_FILES})
-    for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES)):
+    for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
-    return json.dumps([21,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    return json.dumps([22,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -534,6 +543,8 @@ def check_or_repair():
     switch_map.apply(project,fix,SWITCH_MODELS,SWITCH_LAYERS,MILL_TEXTURES)
     import motor_map
     motor_map.apply(project,fix,CUTTING_LAYERS,CUTTING_TEXTURES)
+    import street_map
+    street_map.apply(project,fix,VERGE_LAYERS,VERGE_TEXTURES)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

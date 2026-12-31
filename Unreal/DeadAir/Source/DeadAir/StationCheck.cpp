@@ -425,6 +425,11 @@ bool ADADesk::CheckStreet(bool Transfer) {
     };
     Require(Diffusers[0].IsValid() && Diffusers[1].IsValid(),TEXT("both streetlight emitters"));
     Require(StreetDoors.Num()==6 && Puddles.Num()==5,TEXT("house and water count"));
+    Require(CallLamps[0].IsValid() && CallLamps[1].IsValid(),TEXT("both doorbell sconces"));
+    for(const auto& Rig:StreetWings)for(const auto& Wing:Rig) {
+        Require(Wing.IsValid() && !Wing->GetActorEnableCollision() &&
+            Wing->GetRootComponent()->Mobility==EComponentMobility::Movable,TEXT("moving wing rig"));
+    }
     for (const auto& Pair:BayClips) Require(IsValid(Pair.Value),*Pair.Key.ToString());
     for (FName Light:{TEXT("DropWest"),TEXT("DropEast"),TEXT("TunerWest"),TEXT("TunerEast"),
             TEXT("TapeGlowWest"),TEXT("TapeGlowEast"),TEXT("GarageTorch"),TEXT("GarageInside"),TEXT("ReceiverGlow")})
@@ -572,6 +577,45 @@ bool ADADesk::CheckStreet(bool Transfer) {
     Require(StreetDark({2310,-191,90})==!Street.Lit(0) && StreetDark({4560,-191,90})==!Street.Lit(1),
             TEXT("hunter visibility follows alternating pools"));
     Require(West->IsVisible()==Street.Lit(0) && East->IsVisible()==Street.Lit(1),TEXT("actual lamp states"));
+    if(!Transfer && Valid) {
+        // Use a real lamp, pawn, and switch binding. Do not change the
+        // checkpoint inventory when exercising the scene.
+        using F=DASuburb::Flight;
+        const auto BeforeKit=Satchel;
+        const bool WasOn=Agent->LampSwitchOn();
+        const auto BeforeFlight=StreetFlock;
+        Agent->CollectTorch(true);
+        Agent->SetActorLocation({2520.,-146.,93.});
+        TickStreetFlight(.68f);
+        PoseStreetFlight();
+        Require(Agent->Lit() && StreetFlock.Mode==F::Focus,TEXT("moths take a lit walker"));
+        const auto Centre=StreetWings[0][0]->GetActorLocation();
+        const auto WingTurn=StreetWings[0][1]->GetActorQuat();
+        Require(FVector::Dist(Centre,FVector(StreetFlock.X,StreetFlock.Y,StreetFlock.Z)*100.)<4.,
+                TEXT("lead body tracks attack"));
+        TickStreetFlight(.053f);PoseStreetFlight();
+        for(int I=0;I<3;++I)for(int K=1;K<5;++K)
+            Require(FVector::Dist(StreetWings[I][K]->GetActorLocation(),StreetWings[I][0]->GetActorLocation())<.1,
+                    TEXT("wings stay hinged"));
+        Require(!WingTurn.Equals(StreetWings[0][1]->GetActorQuat(),.005),TEXT("active wing stroke"));
+        Press(Binding(TEXT("Switch")));
+        TickStreetFlight(.1f);
+        Require(!Agent->Lit() && StreetFlock.Mode==F::Search,TEXT("loss of torch starts a search"));
+        TickStreetFlight(6.2f);
+        Require(StreetFlock.Mode==F::Roost,TEXT("search expires"));
+        TArray<uint16> Words;
+        Words.SetNumZeroed(StreetWords);
+        WriteStreetFlight(Words);
+        const auto FlightBefore=StreetFlock;
+        StreetFlock=DASuburb::Flock{};
+        ReadStreetFlight(Words,1.);
+        Require(std::hypot(FlightBefore.X-StreetFlock.X,FlightBefore.Y-StreetFlock.Y,
+                           FlightBefore.Z-StreetFlock.Z)<.009 && FMath::Abs(std::remainder(
+              FlightBefore.Turn-StreetFlock.Turn,2.*UE_DOUBLE_PI))<.00011,TEXT("subcentimetre moth frame"));
+        StreetFlock=BeforeFlight;
+        Satchel=BeforeKit;Agent->Switched=WasOn;SyncPack(false);PoseStreetFlight();
+        UE_LOG(LogTemp,Display,TEXT("StreetCheck wing rig=15 lamp loss, search expiry, wing pivots and pose codec checked"));
+    }
     Operate(Street.Receiver());
     for (int I=0;I<100 && Street.Strength()<.77;++I) TickStreet(.05f);
     Operate(Street.Receiver());
@@ -580,6 +624,8 @@ bool ADADesk::CheckStreet(bool Transfer) {
     Operate(Street.Recorder());
     TickStreet(.1f);
     Require(!Street.Recording && !Street.Saved,TEXT("interrupted recording"));
+    Require(StreetFlock.Mode==DASuburb::Flight::Drawn && CallLamps[BellAt.X<3380?0:1].IsValid() &&
+            CallLamps[BellAt.X<3380?0:1]->Intensity>530.f,TEXT("bell drives lamp and flock"));
     if (Agent->Lit()) Press(Binding(TEXT("Switch")));
     TickStreet(6.f);
     Operate(Street.Recorder());

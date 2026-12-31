@@ -62,7 +62,7 @@ void ADADesk::StartStreet() {
     Falloff.OcclusionLowPassFilterFrequency=1350;
     Falloff.OcclusionVolumeAttenuation=.41f;
     for (auto* Cue:{TEXT("OpenLatch"),TEXT("ShutLatch"),TEXT("Static"),TEXT("DeckTape"),
-            TEXT("Tilt"),TEXT("Puddle"),TEXT("Buzz"),TEXT("Snap"),TEXT("Catch"),TEXT("Chain")}) {
+            TEXT("Tilt"),TEXT("Puddle"),TEXT("Buzz"),TEXT("Snap"),TEXT("Catch"),TEXT("Chain"),TEXT("Wings"),TEXT("Rasp")}) {
         const FString Ref=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue);
         BayClips.Add(FName(Cue),LoadObject<USoundBase>(nullptr,*Ref));
     }
@@ -75,6 +75,9 @@ void ADADesk::StartStreet() {
             if (auto* Pole=It->FindComponentByClass<UStaticMeshComponent>())
                 Diffusers[Tag==TEXT("BulbEast")?1:0]=Pole->CreateDynamicMaterialInstance(1);
         }
+        else if (Tag.ToString().StartsWith(TEXT("StreetWing"))) FindStreetWing(*It,Tag);
+        else if (Tag==TEXT("Porch") && It->GetActorLocation().Y<0)
+            CallLamps[It->GetActorLocation().X<3380?0:1]=It->FindComponentByClass<ULightComponent>();
         else if (Tag==TEXT("StreetGate")) {StreetGate=*It;FenceClosed=It->GetActorLocation();}
         else if (Tag==TEXT("StreetShutter")) {StreetShutter=*It;GarageClosed=It->GetActorQuat();}
         else if (Tag==TEXT("StreetPlate")) PressurePad=It->GetComponentsBoundingBox();
@@ -97,6 +100,18 @@ void ADADesk::StartStreet() {
         if (Shot==TEXT("Attic")) {Street.Monitor=true;Frame({3584,1381,483},-2,-92.5);}
         if (Shot==TEXT("TapeDeck")) {Street.Monitor=Street.Matched=true; Frame({5440,-1535,152},-11,-45);}
         if (Shot==TEXT("Garage")) Frame({6070,545,163},-3,43);
+        if (Shot==TEXT("FlyBy")) {
+            Frame({1980,-306,161},8,17);
+            Street.Monitor=Street.Matched=true;
+            Street.First=1;
+            StreetFlock.X=23.28;StreetFlock.Y=-1.88;StreetFlock.Z=2.29;
+            StreetFlock.Turn=-2.86;StreetFlock.Mode=DASuburb::Flight::Dive;StreetFlock.Clock=1.29;
+        }
+        if (Shot==TEXT("DoorLight")) {
+            Frame({2560,78,162},4,-115);
+            Street.Monitor=true;Street.Bell=5.5;BellAt={2086,-1227,170};
+            StreetFlock.Tick(2.,nullptr,0,20.86,true,0);
+        }
         if (Shot==TEXT("StreetHound") && Hunter && Hunter->Ready()) {
             Street.Monitor=true;
             Frame({1540,-135,160},-9,3);
@@ -105,6 +120,7 @@ void ADADesk::StartStreet() {
     }
 #endif
     UpdateStreetLights();
+    PoseStreetFlight();
 }
 
 bool ADADesk::StreetDark(FVector Here) const {
@@ -142,6 +158,13 @@ void ADADesk::UpdateStreetLights() {
             Diffusers[I]->SetVectorParameterValue(TEXT("EmissiveFactor"),
                 BulbOn[I]?FLinearColor(1.f,.72f,.44f):FLinearColor::Black);
         }
+    }
+    // A ringing door makes the sconce pulse without overriding either
+    // of the two blackouts the player has to see from the upstairs window.
+    for(int I=0;I<2;++I) if (auto* Lamp=CallLamps[I].Get()) {
+        const bool Called=Street.Bell>0 && FMath::Abs(BellAt.X-(2086+3000*I))<8.;
+        const float Value=Called?810.f+245.f*float(FMath::Cos(Street.Bell*7.8)):137.f;
+        if(!FMath::IsNearlyEqual(Lamp->Intensity,Value))Lamp->SetIntensity(Value);
     }
     Set(TEXT("DropWest"),Street.Lit(0)?3380:0);
     Set(TEXT("DropEast"),Street.Lit(1)?3380:0);
@@ -205,9 +228,11 @@ void ADADesk::StreetEvent(DASuburb::Event Result,FVector Where) {
         TapeAudio=UGameplayStatics::SpawnSoundAtLocation(this,BayClips.FindRef(TEXT("DeckTape")),Where,
             FRotator::ZeroRotator,.48f,1.f,0.f,Machinery);
         Say(TEXT("正在录音。关灯，别出声。"));break;
-    case E::Disturbance: BaySound(TEXT("Static"),Where,.6f);Say(TEXT("录坏了。关掉手电，等周围安静了再录。"));break;
+    case E::Disturbance:
+        BaySound(TEXT("Static"),Where,.6f);
+        Say(Street.Bell>0?TEXT("录坏了，里面全是铃声。等铃停了再录。"):TEXT("录坏了。关掉手电，等周围安静了再录。"));break;
     case E::Saved: BaySound(TEXT("Catch"),Where);Say(TEXT("录到了车库的开门信号。街尾那盏灯亮了。"),6);break;
-    case E::Ring: BellAt=Where;Noise(TEXT("Bell"),6750);Say(TEXT("铃响能把它引过来。"),2);break;
+    case E::Ring: BellAt=Where;Noise(TEXT("Bell"),6750);Say(Where.Y<0?TEXT("门灯亮了。飞蛾在往这边靠。"):TEXT("铃声会把猎犬引来。"),2.8f);break;
     case E::Unplug: BaySound(TEXT("Snap"),Where);Say(TEXT("车库警铃已断电。"));break;
     case E::Quiet: BaySound(TEXT("Tilt"),Where,.54f);Say(TEXT("车库门开了。"));break;
     case E::Alarm: BellAt=Where;Street.Bell=5.5;Noise(TEXT("Bell"),7800);BaySound(TEXT("Tilt"),Where);Say(TEXT("警铃响了！快进车库。"));break;
@@ -245,6 +270,7 @@ void ADADesk::TickStreet(float Dt) {
     const FVector Offstage(0,0,10000);
     for (auto& Door:StreetDoors) Door.Swing(Dt,Agent->Fallen?Offstage:Here,Dog,Others);
     const auto Before=Street;
+    TickStreetFlight(Dt);
     const auto Result=Street.Tick(Dt,Noisy,Contact);
     StreetNoise=FMath::Max(0.f,StreetNoise-Dt);
     PresentStreet(Before);
@@ -273,6 +299,7 @@ void ADADesk::PresentStreet(const DASuburb::Route& Before) {
     if (Street.Gate!=Gate && StreetGate.IsValid())
         StreetGate->SetActorLocation(FenceClosed+FVector(0,Street.Gate*424,0));
     UpdateStreetLights();
+    PoseStreetFlight();
 }
 
 void ADADesk::ClientStreet_Implementation(uint8 Action,FVector_NetQuantize Where) {
@@ -293,7 +320,8 @@ void ADADesk::SaveStreet(FDAWatchFrame& Out) {
     Out.PowerTime=Street.Monitor && !Street.Matched?FMath::RoundToInt(Street.Phase*1000):0;
     Out.Space=FMath::RoundToInt((Street.Scanning?Street.Dial:Street.Tape)*1000);
     auto& Parts=Out.Convoy;
-    SaveDoors(Parts,2);
+    SaveDoors(Parts,StreetWords);
+    WriteStreetFlight(Parts);
     Parts[0]=FMath::RoundToInt(Street.Bell*1000);
     Parts[1]=Street.Bell>0?FMath::RoundToInt(BellAt.X):0;
 }
@@ -321,7 +349,7 @@ void ADADesk::SaveDoors(TArray<uint16>& Parts,int Base)const {
 
 void ADADesk::ReceiveStreet(float Dt) {
     const auto& Parts=Shared.Convoy;
-    if(Parts.Num()!=StreetDoors.Num()+2)return;
+    if(Parts.Num()!=StreetDoors.Num()+StreetWords)return;
     const auto Before=Street;
     const uint16 State=Shared.Panel;
     Street.First=State&1;Street.Monitor=State&2;Street.Scanning=State&4;Street.Matched=State&8;
@@ -347,7 +375,8 @@ void ADADesk::ReceiveStreet(float Dt) {
             TapeAudio=UGameplayStatics::SpawnSoundAtLocation(this,BayClips.FindRef(TEXT("DeckTape")),RecorderAt,
                 FRotator::ZeroRotator,.48f,1.f,Street.Tape,Machinery);
     }
-    ReceiveDoors(Parts,2);
+    ReadStreetFlight(Parts,Dt);
+    ReceiveDoors(Parts,StreetWords);
     PresentStreet(Before);
 }
 

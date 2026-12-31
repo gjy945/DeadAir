@@ -699,10 +699,26 @@ void ADADesk::CrewProbe(float Dt) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck street arrival PASS"));Phase(3);
         }
         if(ProbePhase<3)return;
-        if(StreetDoors.Num()!=6 || Me->Fallen || Other->Fallen)return Fail(TEXT("street cast"));
+        if(StreetDoors.Num()!=6)return Fail(TEXT("street door count"));
+        if(Me->Fallen || Other->Fallen) {
+            UE_LOG(LogTemp,Error,TEXT("CrewCheck street %s caught at %s, dog=%s, flight=%d, phase=%d"),
+                Me->Fallen?TEXT("local"):TEXT("partner"),*(Me->Fallen?Me:Other)->GetActorLocation().ToString(),
+                Hunter?*Hunter->GetActorLocation().ToString():TEXT("none"),int(StreetFlock.Mode),ProbePhase);
+            return Fail(TEXT("street cast"));
+        }
         auto& Door=StreetDoors[4];
         const FName Radio=Street.First?TEXT("StreetRadioEast"):TEXT("StreetRadioWest");
         const FName Tape=Street.First?TEXT("StreetTapeWest"):TEXT("StreetTapeEast");
+        const bool Porch=FParse::Param(FCommandLine::Get(),TEXT("DACrewPorch"));
+        auto SeeFlock=[&](){
+            const FVector Centre(StreetFlock.X*100.,StreetFlock.Y*100.,StreetFlock.Z*100.);
+            for(int I=0;I<3;++I)for(int K=0;K<5;++K) {
+                const auto* Piece=StreetWings[I][K].Get();
+                if(!Piece || Piece->GetActorEnableCollision() ||
+                    FVector::Dist(Piece->GetActorLocation(),Centre)>(I?160.:4.))return false;
+            }
+            return true;
+        };
         const bool WithAlarm=FParse::Param(FCommandLine::Get(),TEXT("DACrewAlarm"));
         if(!Guest) {
             if(ProbePhase==3 && Since()>.55) {
@@ -726,8 +742,36 @@ void ADADesk::CrewProbe(float Dt) {
             }
             if(ProbePhase==6 && Street.Monitor && Street.Phase>2.35) {
                 if(Street.Lit(Street.First) || !Street.Lit(1-Street.First))return Fail(TEXT("power sequence"));
-                if(!Reach(Radio,Other))return Fail(TEXT("receiver reach"));
-                Phase(7);
+                if(Porch) {
+                    const FVector StreetSpot(2520,-146,93);
+                    Other->GetCharacterMovement()->StopMovementImmediately();
+                    Other->SetActorLocation(StreetSpot,false,nullptr,ETeleportType::TeleportPhysics);
+                    Partner->ClientSetLocation(StreetSpot,FRotator(0,180,0));Phase(44);
+                } else {
+                    if(!Reach(Radio,Other))return Fail(TEXT("receiver reach"));
+                    Phase(7);
+                }
+            }
+            if(ProbePhase==44 && StreetFlock.Mode==DASuburb::Flight::Focus && (Other->Wear&8)) {
+                if(!SeeFlock())return Fail(TEXT("host moth pose"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck lit crossing PASS"));Phase(45);
+            }
+            if(ProbePhase==45 && StreetFlock.Mode==DASuburb::Flight::Search && !(Other->Wear&8)) {
+                if(!Reach(TEXT("StreetBell"),Me) || Street.Bell<=0)return Fail(TEXT("street bell reach"));
+                Phase(46);
+            }
+            if(ProbePhase==46 && StreetFlock.Mode==DASuburb::Flight::Drawn && Since()>.95) {
+                const auto* Source=CallLamps[BellAt.X<3380?0:1].Get();
+                if(!Source || Source->Intensity<530 || !SeeFlock())return Fail(TEXT("porch flare"));
+                // The caller must leave the sounding bell. Standing in the
+                // doorway for the whole recording is fatal when the dog arrives.
+                FVector Cover;FRotator Look;
+                auto* Upstairs=Tagged(TEXT("StreetMonitor"));
+                if(!Upstairs || !CrewReachPoint(Upstairs,Me,Cover,Look))return Fail(TEXT("porch retreat"));
+                Me->GetCharacterMovement()->StopMovementImmediately();
+                Me->SetActorLocation(Cover,false,nullptr,ETeleportType::TeleportPhysics);
+                if(!Reach(Radio,Other))return Fail(TEXT("diversion radio"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck porch diversion PASS"));Phase(7);
             }
             if(ProbePhase==7 && Street.Matched && Since()>1.25) {
                 if(!Reach(Tape,Other))return Fail(TEXT("bedroom reach"));
@@ -753,6 +797,7 @@ void ADADesk::CrewProbe(float Dt) {
             if(ProbePhase==11 && Street.Gate==1. && Since()>2.62) {
                 if(!Street.Driven || PressurePad.IsInsideXY(Me->GetActorLocation()))return Fail(TEXT("guest pressure plate"));
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck shared suburb PASS"));
+                if(Porch){Phase(12);return;}
                 const FVector Lane(7690,0,93);
                 Other->SetActorLocation(Lane,false,nullptr,ETeleportType::TeleportPhysics);
                 Partner->ClientSetLocation(Lane,FRotator::ZeroRotator);Phase(12);
@@ -765,7 +810,22 @@ void ADADesk::CrewProbe(float Dt) {
             }
             if(ProbePhase==6 && Street.Monitor && Street.Phase>1.87 && !Street.Lit(Street.First) &&
                 Street.Lit(1-Street.First) && BulbOn[1-Street.First] && !BulbOn[Street.First])Phase(7);
-            if(ProbePhase==7 && TryAt(Tagged(Radio)))Phase(8);
+            if(Porch && ProbePhase==7 && StreetFlock.Mode==DASuburb::Flight::Focus && Me->Lit() &&
+                FMath::Abs(Me->GetActorLocation().Y)<280.) {
+                if(!SeeFlock())return Fail(TEXT("guest moth pose"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck lit crossing PASS"));
+                Press(Binding(TEXT("Switch")));Phase(44);
+            }
+            if(Porch && ProbePhase==44 && !Me->Lit() && StreetFlock.Mode==DASuburb::Flight::Drawn && Street.Bell>0) {
+                const auto* Lamp=CallLamps[BellAt.X<3380?0:1].Get();
+                if(Lamp && Lamp->Intensity>530 && SeeFlock()) {
+                    UE_LOG(LogTemp,Display,TEXT("CrewCheck porch diversion PASS"));Phase(45);
+                }
+            }
+            if(Porch && ProbePhase==45 && Me->GetActorLocation().Y<-900 && !Me->Lit()) {
+                Press(Binding(TEXT("Switch")));Phase(46);
+            }
+            if(((ProbePhase==7 && !Porch) || (ProbePhase==46 && Me->Lit())) && TryAt(Tagged(Radio)))Phase(8);
             if(ProbePhase==8 && Street.Scanning && Street.Strength()>.90 && TryAt(Tagged(Radio)))Phase(9);
             if(ProbePhase==9 && Street.Matched && TryAt(Tagged(Tape))) {
                 if(!Me->Lit())return Fail(TEXT("lamp for interrupted tape"));
@@ -774,7 +834,9 @@ void ADADesk::CrewProbe(float Dt) {
             if(ProbePhase==10 && Feedback.Contains(TEXT("录坏"))) {
                 Press(Binding(TEXT("Switch")));Phase(11);
             }
-            if(ProbePhase==11 && !Me->Lit() && Since()>.35 && TryAt(Tagged(Tape)))Phase(12);
+            // A lit recorder and the decoy bell are separate disturbances.
+            // Wait for the last ring, as a player must, before trying a clean take.
+            if(ProbePhase==11 && !Me->Lit() && Street.Bell<=0. && Since()>.35 && TryAt(Tagged(Tape)))Phase(12);
             if(ProbePhase==12 && Street.Recording && Street.Tape>2. && Street.Bypassed!=WithAlarm)Phase(13);
             if(ProbePhase==13 && Street.Saved && Street.Released && Street.Garage>0 && Street.Garage<1. &&
                 ((Street.Bell>0)==WithAlarm)) {
