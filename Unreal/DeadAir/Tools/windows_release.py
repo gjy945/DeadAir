@@ -93,6 +93,17 @@ def build(project,engine,env,refresh=False):
     folder=project/"Saved/Builds/Windows"
     exe=validate(folder)
     notices(project.parents[1],folder)
+    # Run the exact same packaged build. No extra graphics flags or custom
+    # profile: regular saves, bindings and picture settings stay in use.
+    (folder/"Playtest.cmd").write_bytes((
+        '@echo off\r\n'
+        'setlocal DisableDelayedExpansion\r\n'
+        'pushd "%~dp0" || exit /b 1\r\n'
+        '"DeadAir.exe" -DAPlayStats\r\n'
+        'set "rc=%errorlevel%"\r\n'
+        'popd\r\n'
+        'exit /b %rc%\r\n'
+    ).encode("ascii"))
     return exe
 
 

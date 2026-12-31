@@ -40,6 +40,7 @@ void ADADesk::LoadReel(int32 Index) {
 }
 
 void ADADesk::Show(Page Next) {
+    if(PlayMeter && Next!=Page::Play)PlayMeter->Cut(Next==Page::End?TEXT("ending"):TEXT("menu"));
     Capturing=false;
     FirstRow=Row=0;
     if (Next==Page::End)AtEnd=true;

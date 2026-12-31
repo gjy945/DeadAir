@@ -81,6 +81,11 @@ def check():
         with patch.object(release,"prepare") as prep,patch.object(release,"notices") as docs_copy, \
              patch.object(subprocess,"run") as run:
             assert release.build(project,engine,env)==exe
+            script=(folder/"Playtest.cmd").read_bytes()
+            assert b'pushd "%~dp0"' in script
+            assert script.splitlines().count(b'"DeadAir.exe" -DAPlayStats')==1
+            assert b'\n' not in script.replace(b'\r\n',b'')
+            assert b'-DAHighest' not in script and b'-userdir' not in script
             prep.assert_called_once_with(project,env)
             args=run.call_args.args[0]
             assert args[-4:]==["--engine",engine,"--transfer","--package"]
@@ -100,7 +105,7 @@ def check():
             except subprocess.CalledProcessError:pass
             else:raise AssertionError("Failed build reported a stale executable")
             docs_copy.assert_not_called()
-    print(f"Windows wrapper simulation: {count} icon sizes, {total} notices, fresh/cached imports, missing files and failed build passed.")
+    print(f"Windows wrapper simulation: {count} icon sizes, {total} notices, optional playtest, fresh/cached imports, missing files and failed build passed.")
 
 
 if __name__=="__main__":check()

@@ -163,6 +163,7 @@ public:
     virtual void BeginPlay() override;
     virtual void SetupInputComponent() override;
     virtual void PlayerTick(float DeltaTime) override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     TArray<FName> Actions;
     TArray<FKey> Keys;
     TArray<FString> Names;
@@ -305,6 +306,7 @@ private:
     TArray<TWeakObjectPtr<AActor>> FixedKit;
     int32 SwapView=0;
     void StartLocalChapter();
+    TSharedPtr<struct FDAPlayMeter> PlayMeter;
     bool ChapterReady=false;
     bool Briefed=false,Introduced=false,HasFrame=false,Settled=false,RoomLamp=false;
     bool Departing=false,LastFlash=false;

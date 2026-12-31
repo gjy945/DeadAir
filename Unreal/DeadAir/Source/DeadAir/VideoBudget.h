@@ -18,4 +18,7 @@ struct FWindow {
         ++Reads;
     }
 };
+#if defined(PLATFORM_WINDOWS) && PLATFORM_WINDOWS
+void Poll(FWindow& Window);
+#endif
 }

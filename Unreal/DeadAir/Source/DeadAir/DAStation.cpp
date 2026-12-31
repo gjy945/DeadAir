@@ -1,5 +1,6 @@
 #include "DAStation.h"
 #include "DAKeyCaption.h"
+#include "PlayMeter.h"
 #include "TapeStore.h"
 #include "DAPursuer.h"
 #include "Highway.h"
@@ -356,6 +357,7 @@ void ADADesk::StartLocalChapter() {
     if(ChapterReady)return;
     ChapterReady=true;
     const FString Map=UGameplayStatics::GetCurrentLevelName(this);
+    PlayMeter=FDAPlayMeter::Begin(Map);
     ReadDesk(Map);
     bool Corrupt=false;
     for (const auto& D: Defaults()) {
@@ -738,6 +740,13 @@ void ADADesk::TravelTo(const TCHAR* Path) {
     if (Story) Options=Options.IsEmpty()?FString(TEXT("OnTape")):TEXT("OnTape?")+Options;
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
+void ADADesk::EndPlay(const EEndPlayReason::Type Reason) {
+    if(PlayMeter) {
+        PlayMeter->Cut(Reason==EEndPlayReason::LevelTransition?TEXT("travel"):TEXT("exit"));
+        PlayMeter.Reset();
+    }
+    Super::EndPlay(Reason);
+}
 void ADADesk::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
     if(!IsLocalController() || Departing)return;
@@ -764,6 +773,7 @@ void ADADesk::PlayerTick(float Dt) {
 #if WITH_EDITOR
     if(FParse::Param(FCommandLine::Get(),TEXT("DACrewProbe")))CrewProbe(Dt);
 #endif
+    if(PlayMeter)PlayMeter->Tick(*this);
     if(InCrew()) {CrewTick(Dt);return;}
     // A pending driver may fail one tick before UE browses back to L000.
     // Leave the message for that new controller to consume on BeginPlay.
