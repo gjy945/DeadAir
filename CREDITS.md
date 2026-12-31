@@ -482,6 +482,10 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - [门廊雨棚](https://tevy.dev/models/red-wooden-house-porch-roof)、[屋面](https://tevy.dev/models/red-wooden-house-roof-section)、[楼梯](https://tevy.dev/models/red-wooden-house-stairs)、[冰箱](https://tevy.dev/models/refrigerator)、[单人床](https://tevy.dev/models/rumpled-single-bed)、[窗帘](https://tevy.dev/models/sheer-linen-curtains-open)、[衣柜](https://tevy.dev/models/wardrobe)、[双联开关](https://tevy.dev/models/white-double-light-switch)。
 - 家具、收音机和街道扫描件沿用上文署名的 Poly Haven 素材。配乐沿用 Tsorthan Grove 的 Last House on the Left，门锁、积水、犬吠和录音机声取自原版已署名的录音，转为 PCM 导入。郊区沿用上文 Level 9 设定和许可，房屋布局、灯光选台与车库联动为本作设计。
 
+### UE5 · Level 11 无垠城市 · 公交站与行人过街
+
+[Poly Haven](https://polyhaven.com/license)，CC0 1.0。Rob Tuytel 的沥青、分层混凝土和涂漆混凝土，Charlotte Baglioni 的混凝土路砖，Dimitrios Savva 的维修车道、与 Rico Cilliers 制作的混凝土裂纹和锈蚀金属，Dario Barresi、Rico Cilliers 和 Charlotte Baglioni 制作的金属卷帘。八组原图、作者、尺寸和校验值见 [Crosswalk 清单](Unreal/DeadAir/Scans/Crosswalk/sources.json)。过街开关复用停车场已归档的拉杆、外壳和独立转轴。
+
 ### UE5 · Level 109 霓虹医院 · 留观室与联络电话
 
 [Poly Haven](https://polyhaven.com/license)，CC0 1.0。Amal Kumar 的水磨石、涂料与橡胶地砖，Jenelle van Heerden 和 Sergej Majboroda 的长条釉面砖，Rob Tuytel 的涂漆金属板，colormass 和 Rico Cilliers 的针织棉，Dario Barresi 和 Charlotte Baglioni 的混凝土，以及 eye-candy.xyz 的路面。沿用黄厅的吊顶、动画镇纸张、旅馆的水泥和磨坊的磨损漆面。[作者及原文件](Unreal/DeadAir/Scans/Orderly/sources.json)。
