@@ -52,6 +52,8 @@ def itinerary(opt):
                             "uncovered rim","closed shaft","hidden arch","porcelain","tile assembly","tile bath")),
         ("bath","L037",("beach ball","current warning","quiet landing","interlock","low beam","low arrival","rising water",
                         "off mooring","both ashore","gutter slip","dry ledger","archive assembly","pool telephone")),
+        ("archive","L115",("listen circuit","matched knocks","aisle stop","master across aisle","cold wire","spinning archive",
+                           "spool handoff","tape copy","archive latch","fire assembly","dark threshold")),
     ]
     first=next((i for i,(name,_,_) in enumerate(route) if getattr(opt,name,False)),0)
     return route[first:]
@@ -128,6 +130,10 @@ def main():
     hills.add_argument("--riggers",action="store_true",help="two late joiners, disconnect the line holder, finish the haul")
     hills.add_argument("--linecut",action="store_true",help="lose the hoist client without sending a leave request")
     hills.add_argument("--court",action="store_true",help="start in the courtyard and take the boat")
+    hills.add_argument("--archive",action="store_true",help="identify a master and hand off the deck in the archive")
+    hills.add_argument("--splice",action="store_true",help="disconnect the guest winding a live reel")
+    hills.add_argument("--arc",action="store_true",help="cross a live wire, spectate and restart the archive")
+    hills.add_argument("--stacks",action="store_true",help="join after the master has been removed and power isolated")
     hills.add_argument("--bath",action="store_true",help="take both routes across the tiled pool")
     hills.add_argument("--pontoon",action="store_true",help="four readers cross in the same pontoon")
     hills.add_argument("--mooring",action="store_true",help="lose the only passenger before the far bank")
@@ -155,6 +161,7 @@ def main():
     hills.add_argument("--shipmates",action="store_true",help="board two late guests, then lose the pilot")
     hills.add_argument("--turtle",action="store_true",help="rescue and answer the radio instead of using the mirror")
     opt=args.parse_args()
+    if opt.stacks or opt.arc or opt.splice:opt.archive=True
     if opt.pontoon or opt.mooring or opt.eddy:opt.bath=True
     if opt.rim or opt.valve or opt.plume:opt.thermal=True
     if opt.basket or opt.glass or opt.glint:opt.canopy=True
@@ -176,7 +183,7 @@ def main():
     if opt.swipe:opt.ward=True
     if opt.boiler:opt.hotel=True
     if opt.soil:opt.field=True
-    if (opt.thermal or opt.canopy or opt.karst or opt.dive or opt.beacon or opt.court or opt.strand or opt.summit or opt.aerie or opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
+    if (opt.archive or opt.bath or opt.thermal or opt.canopy or opt.karst or opt.dive or opt.beacon or opt.court or opt.strand or opt.summit or opt.aerie or opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
         args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
     if opt.convoy:opt.road=True
@@ -187,7 +194,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("linecut","visitor","postcard","lifeline","donor","blackwater","dive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
+    scenario=next((key.title()+"-" for key in ("linecut","visitor","postcard","lifeline","donor","blackwater","dive","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
         "convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -205,7 +212,7 @@ def main():
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
-            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
+            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
@@ -244,6 +251,7 @@ def main():
             endpoint=f"-DAJoin=127.0.0.1:{port}"
             if opt.layover:wait_for("host","CrewCheck bag before join PASS")
             if opt.afterprint:wait_for("host","CrewCheck printed before join PASS")
+            if opt.stacks:wait_for("host","CrewCheck stored before join PASS")
             if opt.rim:wait_for("host","CrewCheck sealed before join PASS")
             if opt.postcard:wait_for("host","CrewCheck curtain raised before join PASS")
             start("guest",endpoint)
@@ -251,6 +259,21 @@ def main():
                 for role in ("host","guest"):
                     for setting in ("PktLoss set to 1","PktLagMin set to 35","PktLagMax set to 55"):
                         wait_for(role,setting)
+            if opt.stacks:
+                for role in ("third","fourth"):start(role,endpoint)
+                for role in ("host","guest","third","fourth"):
+                    wait_for(role,"CrewCheck four at stacks PASS")
+                    verify_trip(running[role][1],itinerary(opt)[:1],guest=role!="host")
+                return
+            if opt.splice:
+                for name in ("host","guest"):wait_for(name,"CrewCheck mid splice PASS")
+                disconnected.add("guest")
+                running["guest"][0].kill()
+                running["guest"][0].wait(timeout=10)
+                wait_for("host","CrewCheck stopped deck PASS",seconds=20)
+                wait_for("host","CrewCheck reclaimed deck PASS",seconds=10)
+                for name in ("host","guest"):verify_trip(running[name][1],itinerary(opt)[:1],guest=name=="guest")
+                return
             if opt.pontoon:
                 for role in ("third","fourth"):start(role,endpoint)
                 for role in ("host","guest","third","fourth"):
@@ -478,6 +501,10 @@ def main():
             def both(*checks):
                 for check in checks:
                     for name in ("host","guest"):wait_for(name,"CrewCheck "+check+" PASS")
+            if opt.arc:
+                both("live feeder","one shock","archive restart")
+                for role in ("host","guest"):verify_trip(running[role][1],itinerary(opt)[:1],guest=role=="guest")
+                return
             if opt.eddy:
                 both("split current","lost swimmer","pool restart")
                 for role in ("host","guest"):verify_trip(running[role][1],itinerary(opt)[:1],guest=role=="guest")

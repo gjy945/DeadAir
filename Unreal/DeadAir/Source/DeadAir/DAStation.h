@@ -447,6 +447,19 @@ private:
     double NextDeskCall=0.,NextAxle=0.,NextCable=0.;
     bool InUtility=false,WarnedStare=false;
     void StartArchive();
+    void ArchiveOperate(ADADesk* Reader,AActor* Target);
+    void SaveArchive(FDAWatchFrame& F,const ADADesk* Reader)const;
+    void ReceiveArchive(float Dt);
+    void TickArchiveCrew(float Dt);
+    void ArchiveInput();
+    void ArchiveGrip(DAArchive::Control Mode);
+    void PlayArchiveCues(double Old,bool WasAmber,bool LitArc);
+    UFUNCTION(Server,Unreliable) void ServerArchiveDrive(int8 Direction);
+    DAArchive::SharedStore Vault;
+    DAArchive::Control FileBusy=DAArchive::Control::Free;
+    FString FileInstructions;
+    int8 FileDrive=0;
+    double NextFileInput=0.,FileUntil=0.,NextFileWait=0.;
     void StartEcho();
     void UseEcho(AActor* Target);
     void EchoEvent(DAEcho::Cue Cue);
@@ -467,7 +480,7 @@ private:
     TArray<FMovingPart> FileBays;
     bool InArchive=false;
     int32 FileBeat=-1;
-    double LastSlide=1000.,ReelAngle=0.,FileNoise=0.;
+    double LastSlide=1000.,FileNoise=0.;
     void StartBath();
     void PoolOperate(ADADesk* Reader,AActor* Target);
     void SavePool(FDAWatchFrame& F,const ADADesk* Reader)const;

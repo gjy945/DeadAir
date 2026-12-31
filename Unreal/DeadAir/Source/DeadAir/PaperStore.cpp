@@ -6,10 +6,13 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
+
+#include "ReelBench.inl"
 
 namespace {
 using FCue115=DAArchive::Cue;
@@ -28,6 +31,7 @@ FName Track115(DAArchive::Sound Part) {
 
 void ADADesk::StartArchive() {
     Records.Original=FMath::RandBool()?1:-1;
+    if(InCrew() && HasAuthority())Vault.Master=Records;
     Machinery=NewObject<USoundAttenuation>(this);
     auto& Att=Machinery->Attenuation;
     Att.bSpatialize=true;Att.AttenuationShapeExtents.X=247.f;Att.FalloffDistance=1510.f;
@@ -63,6 +67,8 @@ void ADADesk::StartArchive() {
         }
         Sensor->RegisterComponent();
     }
+    DAReelBench::Dress(Landmark(TEXT("FileDeck")),Landmark(TEXT("FilePhone")),
+                       Landmark(TEXT("FileReelL")),Landmark(TEXT("FileReelR")));
 #if WITH_EDITOR
     FString Shot;
     Portrait=FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Shot);
@@ -76,6 +82,7 @@ void ADADesk::StartArchive() {
         Records.Original=1;Records.Carriage=-.9;Records.Listening=true;Records.Time=1.23;
         if(Shot==TEXT("DryShelf"))View({-4.72,.13,1.58},{4.79,.56,1.55});
         if(Shot==TEXT("IndexHall"))View({.87,-.6,1.52},{7.92,.41,1.76});
+        if(Shot==TEXT("NightCall"))View({2.39,1.11,1.47},{3.84,2.08,.84});
         if(Shot==TEXT("FileTrack"))View({6.63,1.35,1.51},{14.82,.41,1.63});
         if(Shot==TEXT("CopyDesk"))View({15.94,-.76,1.59},{16.99,1.68,1.27});
         if(Shot==TEXT("Cutout")) {Records.Time=3.4;View({17.32,3.75,1.66},{19.73,5.09,1.49});}
@@ -100,9 +107,11 @@ const TCHAR* ADADesk::ArchivePrompt(const AActor* Target) const {
     if(!Target || Target->IsHidden())return nullptr;
     const FName Id=FileTag(Target);
     if(Id==TEXT("FilePhone") && !Records.Spool)return TEXT("接通试听线路");
-    if(Id==TEXT("FileWheel"))return TEXT("握住摇柄");
+    if(Id==TEXT("FileWheel") && !(InCrew() && Records.Spool))
+        return FileBusy==FGrip115::Shelves?TEXT("队友在移架"):TEXT("握住摇柄");
     if((Id==ChannelPart(-1) || Id==ChannelPart(1)) && !Records.Spool)return TEXT("取出磁带");
     if(Id==TEXT("FileSwitch") && !Records.Copied)return Records.Dead?TEXT("合闸"):TEXT("切断库区电源");
+    if(Id==TEXT("FileDeck") && FileBusy==FGrip115::Reels)return TEXT("队友正在收带");
     if(Id==TEXT("FileDeck") && !Records.Copied)return Records.Spool?TEXT("穿带"):TEXT("检查转录机");
     if(Id==TEXT("FileLeaf") && !Records.Open)return TEXT("压下推杆");
     return nullptr;
@@ -207,7 +216,12 @@ void ADADesk::StepArchive(double Dt,double Along,double Across) {
     const bool LitArc=Records.Arc(),WasAmber=Records.Amber();
     const double Old=Records.Carriage;
     FileEvent(Records.Tick(Dt,Along,Across,Blocked));
-    ReelAngle=FMath::Fmod(ReelAngle+Dt*Records.Speed*244.,360.);
+    PlayArchiveCues(Old,WasAmber,LitArc);
+    if(!Records.Hands())FileEvent(Records.Exposure(Dt,Here.X,Here.Y,Ground));
+    if(!Caught() && Here.X>41.7 && FMath::Abs(Here.Y)<.98)FileEvent(Records.Leave());
+}
+
+void ADADesk::PlayArchiveCues(double Old,bool WasAmber,bool LitArc) {
     if(Old!=Records.Carriage && Records.Time>=FileNoise) {
         BaySound(TEXT("Rattle"),FVector(826,100.*Records.Carriage,35),.18f);
         FileNoise=Records.Time+1.53;
@@ -221,8 +235,6 @@ void ADADesk::StepArchive(double Dt,double Along,double Across) {
     }
     if(!WasAmber && Records.Amber())BaySound(TEXT("Relay"),FVector(1960,448,141),.78f);
     if(!LitArc && Records.Arc())BaySound(TEXT("Static"),FVector(2421,-22,26),.94f);
-    if(!Records.Hands())FileEvent(Records.Exposure(Dt,Here.X,Here.Y,Ground));
-    if(!Caught() && Here.X>41.7 && FMath::Abs(Here.Y)<.98)FileEvent(Records.Leave());
 }
 
 void ADADesk::PoseArchive() {
@@ -272,15 +284,29 @@ void ADADesk::PoseArchive() {
     for(FName Id:Smoke)Hide(Id,Records.Dead);
     // The licensed reel sits on its bottom edge. Rotate about the hub in world space.
     const FVector Hub(0.,0.,24.48);
-    const FQuat Turn(FVector::XAxisVector,FMath::DegreesToRadians(ReelAngle));
     for(FName Id:{FName(TEXT("FileReelL")),FName(TEXT("FileReelR"))}) {
         const auto* Part=ErgParts.Find(Id);
-        if(auto* Wheel=Part?Part->Actor.Get():nullptr)
+        if(auto* Wheel=Part?Part->Actor.Get():nullptr) {
+            const bool Feed=Id==TEXT("FileReelL");
+            const FQuat Turn(FVector::XAxisVector,FMath::DegreesToRadians(Feed?Records.FeedAngle:Records.TakeAngle));
+            DAReelBench::Wind(Wheel,Records.Diameter(Feed));
             Wheel->SetActorLocationAndRotation(Part->Rest.GetLocation()+Hub-Turn.RotateVector(Hub),
                                                 Turn*Part->Rest.GetRotation());
+        }
     }
     if(auto* Arm=Landmark(TEXT("FileNeedle")))Arm->SetActorRotation(FRotator(0.,0.,Records.Arm()*52.));
-    if(Records.Mode==FGrip115::Reels && IsValid(Signal)) {
+    if(InCrew() && IsValid(Signal) && FileBusy!=FGrip115::Reels) {
+        Signal->FadeOut(.11f,0.f);Signal=nullptr;
+    }
+    if(InCrew() && FileBusy==FGrip115::Reels && !IsValid(Signal)) {
+        if(auto* Sound=BayClips.FindRef(TEXT("DeckTape")).Get())
+            Signal=UGameplayStatics::SpawnSoundAtLocation(this,Sound,FVector(3421,0,143),FRotator::ZeroRotator,
+                    .59f,1.f,float(Records.Tape),Machinery);
+    }
+    if(InCrew() && Records.Spool)if(auto* Reel=Landmark(ChannelPart(Records.Original));Reel && !Reel->IsHidden()) {
+        Reel->SetActorHiddenInGame(true);Reel->SetActorEnableCollision(false);
+    }
+    if((Records.Mode==FGrip115::Reels || FileBusy==FGrip115::Reels) && IsValid(Signal)) {
         Signal->SetPitchMultiplier(float(.8+.21*Records.Speed));
         Signal->SetVolumeMultiplier(float(.09+.47*FMath::Min(1.,Records.Speed)));
     }

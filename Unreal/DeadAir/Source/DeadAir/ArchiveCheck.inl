@@ -19,6 +19,11 @@ bool ADADesk::CheckArchive(bool Transfer) {
         if(!Check(Landmark(Id)!=nullptr,Id))return false;
     if(!Check(FileBays.Num()>12 && Landmark(TEXT("FileTruck"))->GetActorEnableCollision() &&
         Landmark(TEXT("FileLeaf"))->GetActorEnableCollision(),TEXT("moving parts")))return false;
+    auto* Supply=Landmark(TEXT("FileReelL"))->FindComponentByTag<UStaticMeshComponent>(TEXT("TapePack"));
+    auto* TakeUp=Landmark(TEXT("FileReelR"))->FindComponentByTag<UStaticMeshComponent>(TEXT("TapePack"));
+    auto* Phones=Landmark(TEXT("FileDeck"))->FindComponentByTag<UStaticMeshComponent>(TEXT("MonitorHeadphones"));
+    if(!Check(Supply && TakeUp && Phones && !Phones->IsCollisionEnabled() &&
+        Supply->GetComponentScale().X>TakeUp->GetComponentScale().X,TEXT("feed reel and leads")))return false;
     const int Side=Transfer && !FParse::Param(FCommandLine::Get(),TEXT("DAArchiveLeft"))?1:-1;
     Records.Original=Side;
     constexpr float Dt=.02f;
@@ -152,6 +157,8 @@ bool ADADesk::CheckArchive(bool Transfer) {
     if(!Wait(68) || !Check(!Records.Hands() && Records.Tape==Mark,TEXT("resume at splice")) ||
        !Tap(TEXT("FileDeck")) || !Wind(12.) || !Check(Records.Copied &&
        !Landmark(TEXT("FileSignalBar5"))->IsHidden(),TEXT("copied")))return false;
+    if(!Check(Supply->GetComponentScale().X<TakeUp->GetComponentScale().X &&
+        !Supply->IsCollisionEnabled() && !TakeUp->IsCollisionEnabled(),TEXT("wound reel")))return false;
     if(!Walk(32.66,-2.) || !Walk(36.17,-2.) || !Walk(38.67,-.16) || !Tap(TEXT("FileLeaf")) ||
        !Wait(45) || !Check(Records.Open && Records.Opening==1. &&
        Landmark(TEXT("FileLeaf"))->GetActorLocation().X>4057.,TEXT("hinged leaf")))return false;

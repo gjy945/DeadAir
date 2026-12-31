@@ -1,0 +1,153 @@
+Dead Air | UE 5.7.4 | Linux | 2027-01-01 CST
+Listen server and separate clients, UDP loopback, NullRHI, NoSound. Test placements and in-game controls. No external VPN or human timing.
+DeadAir Linux Development build succeeded
+DeadAirEditor Linux Development build succeeded
+
+CPU checks
+Clean-import bindings for 87 instances PASS.
+Clean-import bindings for 16 instances PASS.
+Archive crew: 80 obstruction, master, exposure, deck handoff and disconnect cases passed.
+Archive: 144 genuine/cut, shelf, mains, arc, splice and door cases passed. Longest transfer 17.62 s.
+Crew itinerary: 29 starts, normal and alternate routes, restart and invalid logs PASS.
+StationCheck L115 PASS
+StationCheck L037 PASS
+
+Single player --transfer
+ArrivalCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+EchoCheck air 54.08 m 37.66 s drop 2.20 m pings 14 track 1
+ArchiveCheck isolated 57.13 m 49.44 s peak 0.00 tape 12.00 crates 29
+ArchiveCheck isolated 58.88 m 49.62 s peak 0.00 tape 12.00 crates 29
+EchoCheck erase 69.71 m 38.55 s drop 2.20 m pings 20 track 1
+EchoCheck erase 69.71 m 38.31 s drop 2.20 m pings 20 track -1
+
+$ python3 Tests/crew.py --splice --lag
+host L115
+Server tape position at loss 3.42, at rest 3.98.
+guest L115
+guest operator ready before first joint step: L115
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck mid splice PASS
+guest CrewCheck mid splice PASS
+host CrewCheck stopped deck PASS
+host CrewCheck reclaimed deck PASS
+
+$ python3 Tests/crew.py --arc --lag
+host L115
+guest L115
+guest operator ready before first joint step: L115 L115
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck live feeder PASS
+guest CrewCheck live feeder PASS
+host CrewCheck one shock PASS
+guest CrewCheck one shock PASS
+host CrewCheck archive restart PASS
+guest CrewCheck archive restart PASS
+
+$ python3 Tests/crew.py --stacks --lag
+host L115
+host stacks wing=1 rail=-0.90
+guest L115
+guest operator ready before first joint step: L115
+guest stacks wing=1 rail=-0.90
+third L115
+third operator ready before first joint step: L115
+third stacks wing=1 rail=-0.90
+fourth L115
+fourth operator ready before first joint step: L115
+fourth stacks wing=1 rail=-0.90
+host CrewCheck stored before join PASS
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck four at stacks PASS
+guest CrewCheck four at stacks PASS
+third CrewCheck four at stacks PASS
+fourth CrewCheck four at stacks PASS
+
+$ python3 Tests/crew.py --bath --lag
+host L037 L115
+host CrewCheck matched knocks PASS wing=-1
+host CrewCheck aisle stop PASS rail=0.080
+host CrewCheck master across aisle PASS wing=-1
+host CrewCheck spinning archive PASS tape=1.70
+host CrewCheck spool handoff PASS tape=4.62
+guest L037 L115
+guest operator ready before first joint step: L037 L115
+guest CrewCheck matched knocks PASS wing=-1
+guest CrewCheck aisle stop PASS rail=0.054
+guest CrewCheck master across aisle PASS wing=-1
+guest CrewCheck spinning archive PASS tape=1.70
+guest CrewCheck spool handoff PASS tape=4.62
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck beach ball PASS
+guest CrewCheck beach ball PASS
+host CrewCheck current warning PASS
+guest CrewCheck current warning PASS
+host CrewCheck quiet landing PASS
+guest CrewCheck quiet landing PASS
+host CrewCheck interlock PASS
+guest CrewCheck interlock PASS
+host CrewCheck low beam PASS
+guest CrewCheck low beam PASS
+host CrewCheck low arrival PASS
+guest CrewCheck low arrival PASS
+host CrewCheck rising water PASS
+guest CrewCheck rising water PASS
+host CrewCheck off mooring PASS
+guest CrewCheck off mooring PASS
+host CrewCheck both ashore PASS
+guest CrewCheck both ashore PASS
+host CrewCheck gutter slip PASS
+guest CrewCheck gutter slip PASS
+host CrewCheck dry ledger PASS
+guest CrewCheck dry ledger PASS
+host CrewCheck archive assembly PASS
+guest CrewCheck archive assembly PASS
+host CrewCheck pool telephone PASS
+guest CrewCheck pool telephone PASS
+host CrewCheck listen circuit PASS
+guest CrewCheck listen circuit PASS
+host CrewCheck matched knocks PASS
+guest CrewCheck matched knocks PASS
+host CrewCheck aisle stop PASS
+guest CrewCheck aisle stop PASS
+host CrewCheck master across aisle PASS
+guest CrewCheck master across aisle PASS
+host CrewCheck cold wire PASS
+guest CrewCheck cold wire PASS
+host CrewCheck spinning archive PASS
+guest CrewCheck spinning archive PASS
+host CrewCheck spool handoff PASS
+guest CrewCheck spool handoff PASS
+host CrewCheck tape copy PASS
+guest CrewCheck tape copy PASS
+host CrewCheck archive latch PASS
+guest CrewCheck archive latch PASS
+host CrewCheck fire assembly PASS
+guest CrewCheck fire assembly PASS
+host CrewCheck dark threshold PASS
+guest CrewCheck dark threshold PASS

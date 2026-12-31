@@ -2012,3 +2012,41 @@ Linux，AMD Radeon Graphics（RADV RENOIR 核显），1600 × 900，内部解析
 | [库房](Review/basin-ArchiveSill.webp) | [上次](Review/bath-ArchiveSill.webp) | 0.00% | 0.09% | 4.47 | 4.31 | 227.99 | 225.76 | 1644.24 | 2414.38 |
 
 十个关内机位平均 3.86–4.47 FPS，游戏线程 P95 为 3.25–4.45 毫秒，GPU P95 为 225.76–278.73 毫秒。本轮采样时另有联机测试在跑，早期样本长度也不同。纹理流送池均未超额。各进程退出时 Vulkan 报告了 23 项未释放分配，共 12,589,232 字节。多次换关是否累积还没有结论。这些核显数据不能判断 Windows 4 GB 独显能否稳帧。
+
+## 档案库联机与转录机
+
+电话响在干纸箱后面。接通试听线路，两排音箱各放一段值班录音。走到过道深处才会发现，两边的关门声有一处对不上。
+
+[连续双人记录](Review/spool-journey.txt) · [断线、触电和中途加入](Review/spool-check.txt) · [档案库路线](Route.md#level-115-衰败档案库)
+
+### 联机回归
+
+- 从黄厅到档案库防火门连续走过 29 关，双方各通过 186 项关内检查。另从泳池出发，接电话后进入档案库。
+- 两端观察到一致的试听灯序。有人站在架子旁，摇柄移动约 8 厘米便停下。让开过道后，房主摇开架子，队友从另一侧取带，取走的那盘不再挡住射线。取带、拉闸后才进房的三人也看到了相同的过道和断电状态。
+- 一人碰到裸线倒下，另一人还能走，全部倒下后重新进关。转录机中途松手，两端记录的带长一致。另一次在客户端断开时，带长读数为 3.42，机器停稳时为 3.98。输入中断后先停机，房主能接着卷。首轮测试里松开卷盘后，测试程序还按着前进键，提前进入集合区。分帧释放按键后，复查了等候和全员到门口再通行。
+- UE 5.7.4，Linux 监听房主和独立客户端，UDP 本机回环，每端模拟 35–55 毫秒发包延迟和 1% 丢包。联机检查关闭渲染和声音，采用测试站位和加速载具。单人复测三十关抵达、补给和交接，分别携带左右声道抹带，另从终章直接进入测试送回总机。未测跨机蒲公英、耳机实际听感和真人通关时间。
+
+### 录音桌近景
+
+桌面沿用了 [Poly Haven 折臂台灯](https://polyhaven.com/a/desk_lamp_arm_01)、[活页本](https://polyhaven.com/a/binder_notebook)和 [Tevy 监听耳机](https://tevy.dev/models/over-ear-headphones)。[素材清单](../../CREDITS.md#level-115--衰败档案库)保留原卷盘的来源。转录机表盘两侧标出张力范围，两个卷盘的带层截面积之和保持不变。带层厚的那一端转得慢，松开后两个盘逐渐停下。两侧墙面的原有曝光不变，台灯只照亮电话旁的纸张和杯沿。
+
+[本轮采样](Review/spool-benchmark.csv) · [上轮采样](Review/archive-benchmark.csv)
+
+Linux，AMD Radeon Graphics（RADV RENOIR 核显），1600 × 900，内部解析度 100%，Lumen 全局光照与反射、体积雾开启，阴影 4。每机位采 48 帧。黑白两列为原始截图中灰度 ≤5 和 ≥250 的像素占比。帧时间为 P95 毫秒，纹理与 Vulkan 分配峰值不能相加。
+
+| 本轮 | 对照 | 黑 | 白 | 平均 FPS | 1% 低帧 | 总帧 | GPU | 纹理 MiB | Vulkan MB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [联机大厅](Review/spool-LocalRoom.webp) | [上次](Review/basin-LocalRoom.webp) | 1.52% | 0.01% | 4.53 | 4.17 | 227.26 | 225.56 | 1604.0 | 2298.38 |
+| [干纸箱](Review/spool-DryShelf.webp) | [上次](Review/archive-DryShelf.webp) | 5.10% | 0.04% | 4.74 | 4.44 | 220.22 | 218.69 | 1662.38 | 2313.38 |
+| [试听间](Review/spool-IndexHall.webp) | [上次](Review/archive-IndexHall.webp) | 1.14% | 0.07% | 4.34 | 3.86 | 235.72 | 233.68 | 1762.7 | 2433.38 |
+| [值班电话](Review/spool-NightCall.webp) | 新增 | 2.96% | 0.01% | 4.37 | 4.18 | 234.73 | 233.42 | 1774.8 | 2449.38 |
+| [密集架](Review/spool-FileTrack.webp) | [上次](Review/archive-FileTrack.webp) | 6.59% | 0.07% | 3.99 | 3.48 | 267.03 | 265.8 | 1773.98 | 2449.38 |
+| [原带与副本](Review/spool-CopyDesk.webp) | [上次](Review/archive-CopyDesk.webp) | 5.54% | 0.00% | 4.57 | 3.97 | 234.4 | 230.29 | 1702.8 | 2449.38 |
+| [总闸](Review/spool-Cutout.webp) | [上次](Review/archive-Cutout.webp) | 3.73% | 0.02% | 4.79 | 4.39 | 216.8 | 214.82 | 1689.54 | 2321.38 |
+| [电弧](Review/spool-BurntBay.webp) | [上次](Review/archive-BurntBay.webp) | 5.32% | 0.00% | 4.52 | 3.83 | 238.96 | 234.56 | 1739.3 | 2441.38 |
+| [断电](Review/spool-FuseOut.webp) | [上次](Review/archive-FuseOut.webp) | 24.38% | 0.00% | 4.59 | 4.11 | 237.24 | 225.85 | 1670.25 | 2313.38 |
+| [转录室](Review/spool-SpliceRoom.webp) | [上次](Review/archive-SpliceRoom.webp) | 5.62% | 0.05% | 4.21 | 3.61 | 265.26 | 264.13 | 1737.99 | 2441.38 |
+| [张力表](Review/spool-Capstan.webp) | [上次](Review/archive-Capstan.webp) | 8.62% | 0.00% | 4.46 | 4.09 | 231.82 | 227.01 | 1750.0 | 2441.38 |
+| [隔音走廊](Review/spool-FireExit.webp) | [上次](Review/archive-FireExit.webp) | 4.07% | 0.00% | 4.64 | 3.44 | 253.23 | 260.14 | 1688.04 | 2441.38 |
+
+十一个关内机位平均 3.99–4.79 FPS，游戏线程 P95 为 2.98–7.44 毫秒，GPU P95 为 214.82–265.80 毫秒。本轮采样时另有联机测试在跑，早期样本长度也不同。纹理流送池均未超额。各进程退出时 Vulkan 报告了 23 项未释放分配，共 12,589,232 字节。多次换关是否累积还没有结论。这些核显数据不能判断 Windows 4 GB 独显能否稳帧。

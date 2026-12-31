@@ -330,6 +330,21 @@ struct FDADiveFrame {
 };
 
 USTRUCT()
+struct FDAArchiveFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() int16 Rail=0;
+    UPROPERTY() uint16 Tape=0;
+    UPROPERTY() uint16 Drum=0;
+    UPROPERTY() uint16 SupplyDrum=0;
+    UPROPERTY() uint16 Speed=0;
+    UPROPERTY() uint16 Flags=0;
+    UPROPERTY() uint8 Heat=0;
+    UPROPERTY() uint8 Fault=0;
+    UPROPERTY() uint8 Leaf=0;
+};
+
+USTRUCT()
 struct FDAPoolFrame {
     GENERATED_BODY()
     UPROPERTY() float Time=0;
@@ -434,6 +449,7 @@ struct FDAWatchFrame {
     UPROPERTY() FDACanopyFrame Garden;
     UPROPERTY() FDARillFrame Bathhouse;
     UPROPERTY() FDAPoolFrame Pool;
+    UPROPERTY() FDAArchiveFrame Files;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;

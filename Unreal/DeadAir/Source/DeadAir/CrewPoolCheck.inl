@@ -184,8 +184,5 @@ if(InBath) {
         if(!Tap(TEXT("WashRadio")))return Fail(TEXT("entrance call"));
         Phase(23);
     }
-    if(ProbePhase==(Guest?22:23) && Pool.Complete && AtTrialEnd && Screen==Page::End) {
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck pool telephone PASS"));Phase(24);
-    }
     return;
 }

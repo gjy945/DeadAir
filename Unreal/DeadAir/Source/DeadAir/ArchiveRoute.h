@@ -16,6 +16,18 @@ struct Store {
     int Original=1;
     double Time=0.,Carriage=0.,Heat=0.,Speed=0.,Tape=0.,Fault=0.,Opening=0.;
     bool Listening=false,Spool=false,Dead=false,Copied=false,Open=false,Done=false,Alarm=false;
+    // Tape area is conserved between the two hubs. Equal tape speed means
+    // that the smaller reel must rotate faster, including during coast-down.
+    double FeedAngle=0.,TakeAngle=0.;
+    double Diameter(bool Feed)const {
+        const double Part=std::clamp(Tape/12.,0.,1.);
+        return std::sqrt(.318*.318+(.444*.444-.318*.318)*(Feed?1.-Part:Part));
+    }
+    void Wind(double Dt) {
+        const double Travel=Dt*Speed*244.*.382;
+        FeedAngle=std::fmod(FeedAngle+Travel/Diameter(true),360.);
+        TakeAngle=std::fmod(TakeAngle+Travel/Diameter(false),360.);
+    }
     bool Hands()const{return Mode!=Control::Free;}
     int Pulse()const{return int(std::floor(Time/.92))%6;}
     Sound Sample(int Side,int I)const {
@@ -76,7 +88,7 @@ struct Store {
         return std::abs(Y-Next)<.709+Radius && std::abs(Y-Next)<std::abs(Y-Carriage);
     }
     Cue Tick(double Dt,double Along,double Across,bool Blocked=false) {
-        Time+=Dt;
+        Wind(Dt);Time+=Dt;
         if(Open)Opening=std::min(1.,Opening+Dt*1.4);
         if(Mode==Control::Shelves) {
             if(Blocked && std::abs(Across)>.01) {Mode=Control::Free;return Cue::Blocked;}
@@ -106,5 +118,42 @@ struct Store {
         Done=true;return Cue::Exit;
     }
     void Back() {Heat=0.;Alarm=false;Speed=Fault=0.;Mode=Control::Free;}
+};
+
+// One physical drive, two controls. Only the operator is immobilised. A second
+// person can remove the exposed master or isolate power while the motor runs.
+struct SharedStore {
+    Store Master;
+    void Read(Store& Local)const {
+        const auto Mode=Local.Mode;
+        const double Heat=Local.Heat;
+        const bool Alarm=Local.Alarm;
+        Local=Master;
+        Local.Mode=Mode;Local.Heat=Heat;Local.Alarm=Alarm;
+    }
+    Cue Grip(Control Which) {
+        if(Master.Hands() || Master.Done)return Cue::None;
+        if(Which==Control::Shelves && !Master.Spool)return Master.Crank();
+        if(Which==Control::Reels)return Master.Thread();
+        return Cue::None;
+    }
+    Cue Take(int Side) {
+        const auto Prior=Master.Mode;
+        Master.Mode=Control::Free;
+        const auto Result=Master.Eject(Side);
+        if(Result!=Cue::Master)Master.Mode=Prior;
+        return Result;
+    }
+    Cue Breaker() {
+        const auto Prior=Master.Mode;
+        Master.Mode=Control::Free;
+        const auto Result=Master.Disconnect();
+        Master.Mode=Prior;
+        return Result;
+    }
+    Cue Step(double Dt,int Direction,bool Blocked,bool Staffed) {
+        if(!Staffed)Master.Mode=Control::Free;
+        return Master.Tick(Dt,Direction,Direction,Blocked);
+    }
 };
 }

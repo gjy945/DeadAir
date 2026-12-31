@@ -75,5 +75,55 @@ int main() {
         assert(A.Leave()==Cue::Exit && A.Leave()==Cue::None);
         ++Count;
     }
+    for(int Turn=0;Turn<=12;++Turn) {
+        Store Reels;Reels.Tape=Turn;Reels.Speed=1.2;Reels.Wind(1./60.);
+        const double Feed=Reels.Diameter(true),Take=Reels.Diameter(false);
+        assert(std::abs(Feed*Feed+Take*Take-.318*.318-.444*.444)<1.e-9);
+        assert(std::abs(Feed*Reels.FeedAngle-Take*Reels.TakeAngle)<1.e-9);
+    }
+    int Pairs=0;
+    for(int Rate:{20,24,30,45,50,60,90,120,144,240})
+    for(int Side:{1,-1})for(bool Cold:{false,true})for(bool Drop:{false,true}) {
+        const double Dt=1./Rate;
+        SharedStore Team;auto& A=Team.Master;A.Original=Side;
+        Store Crane,Listener;Crane.Mode=Control::Shelves;
+        assert(Team.Grip(Control::Shelves)==Cue::Grip);
+        assert(Team.Grip(Control::Shelves)==Cue::None && Team.Grip(Control::Reels)==Cue::None);
+        assert(Team.Take(-Side)==Cue::Latched && A.Hands());
+        for(int I=0;I<Rate;++I) {
+            const bool Pinch=A.Obstructed(11.9,-Side*1.12,Dt,-Side,.32);
+            if(Team.Step(Dt,-Side,Pinch,true)==Cue::Blocked)break;
+        }
+        assert(!A.Hands() && std::abs(A.Carriage)<.1);
+        assert(Team.Grip(Control::Shelves)==Cue::Grip);
+        for(int I=0;I<Rate*3;++I)Team.Step(Dt,Side,false,true);
+        assert(Team.Take(-Side)==Cue::Copy && A.Hands());
+        for(int I=0;I<Rate*3;++I)Team.Step(Dt,-Side,false,true);
+        Team.Read(Crane);Team.Read(Listener);
+        assert(Crane.Hands() && !Listener.Hands() && Listener.ClearSide()==Side);
+        assert(Team.Take(Side)==Cue::Master && !A.Hands());
+        assert(Team.Take(Side)==Cue::None && Team.Grip(Control::Shelves)==Cue::None);
+        A.Time=4.04;
+        for(int I=0;I<Rate;++I) {
+            Team.Step(Dt,0,false,false);Team.Read(Crane);Team.Read(Listener);
+            Crane.Exposure(Dt,19.,0.,0.);Listener.Exposure(Dt,23.,0.,0.);
+        }
+        assert(Crane.Heat==0. && !Crane.Alarm && Listener.Heat==1. && Listener.Alarm && A.Heat==0.);
+        assert(Team.Grip(Control::Reels)==Cue::Repair);
+        assert(Team.Breaker()==Cue::Isolate && A.Hands());
+        if(!Cold)assert(Team.Breaker()==Cue::Online && A.Hands());
+        for(int I=0;I<Rate*10 && A.Tape<4.5;++I)Team.Step(Dt,A.Speed<A.Target(),false,true);
+        const double Saved=A.Tape;
+        assert(Saved>=4.5);
+        if(!Drop)assert(A.Thread()==Cue::Release);
+        for(int I=0;I<Rate*2;++I)Team.Step(Dt,1,false,false);
+        assert(A.Speed==0. && !A.Hands() && A.Tape==Saved);
+        assert(Team.Grip(Control::Reels)==Cue::Repair);
+        for(int I=0;I<Rate*15 && !A.Copied;++I)Team.Step(Dt,A.Speed<A.Target(),false,true);
+        assert(A.Copied && !A.Hands() && A.Latch()==Cue::Door && A.FeedAngle>=0. && A.FeedAngle<360. && A.TakeAngle>=0. && A.TakeAngle<360.);
+        for(int I=0;I<Rate;++I)Team.Step(Dt,0,false,false);
+        assert(A.Leave()==Cue::Exit);++Pairs;
+    }
+    std::printf("Archive crew: %d obstruction, master, exposure, deck handoff and disconnect cases passed.\n",Pairs);
     std::printf("Archive: %d genuine/cut, shelf, mains, arc, splice and door cases passed. Longest transfer %.2f s.\n",Count,Worst);
 }

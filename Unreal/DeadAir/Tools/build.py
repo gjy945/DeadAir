@@ -230,7 +230,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L037","Afterimage"),("L037","KickOff"),("L037","DriftBall"),("L037","SunSteps"),
            ("L037","WetDial"),("L037","Siphon"),("L037","Pontoon"),("L037","Fairlead"),("L037","ReadingPool"),
            ("L037","Backwash"),("L037","ArchiveSill"),
-           ("L115","DryShelf"),("L115","IndexHall"),("L115","FileTrack"),("L115","CopyDesk"),
+           ("L115","DryShelf"),("L115","IndexHall"),("L115","NightCall"),("L115","FileTrack"),("L115","CopyDesk"),
            ("L115","Cutout"),("L115","BurntBay"),("L115","FuseOut"),("L115","SpliceRoom"),
            ("L115","Capstan"),("L115","FireExit"),("L006","ThresholdRoom"),("L006","Headset"),
            ("L006","ReturnWave"),("L006","BorrowedSteps"),("L006","QuietSwitch"),("L006","BlankLanding"),
