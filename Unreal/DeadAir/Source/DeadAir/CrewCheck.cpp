@@ -798,7 +798,20 @@ void ADADesk::CrewProbe(float Dt) {
         }
     }
     if(InPark) {
-        if(Traffic.Num()!=6 || Vacant.Num()!=8)return Fail(TEXT("garage population"));
+        if(Traffic.Num()!=6 || Vacant.Num()!=8 || PullHandles.Num()!=2 || !CallLens.IsValid())
+            return Fail(TEXT("garage population"));
+        const bool CheckBell=FParse::Param(FCommandLine::Get(),TEXT("DACrewParking"));
+        const auto& Ground=Traffic[0];
+        if(CheckBell && ProbePhase==41 && Ground.Motion.Lured && Ground.Headlights && LastCall==1 &&
+            PullAngle>40 && Ground.Motion.X>-1150 && Ground.Motion.Active()) {
+            for(auto& Handle:PullHandles)if(!Handle.IsValid() || Handle->GetActorRotation().Roll<40.)
+                return Fail(TEXT("garage handle"));
+            Phase(42);
+        }
+        if(CheckBell && ProbePhase==42 && Ground.Motion.Lured && LastCall==2 && !Ground.Headlights &&
+            Ground.Motion.X>1250 && PullAngle==0) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck ground bell PASS"));Phase(Guest?43:5);
+        }
         if(!Guest) {
             if(ProbePhase==2 && Since()>.45) {
                 if(!Reach(TEXT("Donor"),Me) || !Parking.Ticket)return Fail(TEXT("garage ticket"));
@@ -817,7 +830,8 @@ void ADADesk::CrewProbe(float Dt) {
                 for(int I=0;I<100 && !Parking.Powered;++I)TickPark(.095f);
                 if(!Parking.Powered)return Fail(TEXT("roller position"));
                 if(Parking.EntryTicket && !Reach(TEXT("Reverser"),Me))return Fail(TEXT("circuit switch"));
-                Phase(5);
+                if(CheckBell && !Reach(TEXT("RelayCall"),Other))return Fail(TEXT("remote bell reach"));
+                Phase(CheckBell?41:5);
             }
             if(ProbePhase==5 && Since()>.52) {
                 if(!Reach(TEXT("Pay"),Me) || !Parking.Authorized)return Fail(TEXT("pay terminal"));
@@ -832,7 +846,8 @@ void ADADesk::CrewProbe(float Dt) {
             if(ProbePhase==2 && TryAt(Tagged(TEXT("JumpPack"))))Phase(3);
             if(ProbePhase==3 && Parking.Ticket && Parking.Battery && Parking.Running && Parking.Travel>80 &&
                 Tagged(TEXT("JumpPack"))->IsHidden() && Roller->GetActorLocation().X<1430.)Phase(4);
-            if(ProbePhase==4 && Parking.Powered && Parking.Blackout() && LightsOut && Filled && Shared.Space!=0)Phase(5);
+            if(CheckBell && ProbePhase==4 && Parking.Powered && TryAt(Tagged(TEXT("RelayCall"))))Phase(41);
+            if(ProbePhase==(CheckBell?43:4) && Parking.Powered && Parking.Blackout() && LightsOut && Filled && Shared.Space!=0)Phase(5);
             if(ProbePhase==5 && Parking.Open() && !LightsOut && FMath::Abs(Roller->GetActorLocation().X+1510.)<1. &&
                FMath::Abs((Parking.EntryCircuit?EntryArm:ExitArm)->GetActorRotation().Pitch)>80.) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck shared park PASS"));Phase(6);

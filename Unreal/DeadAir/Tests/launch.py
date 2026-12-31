@@ -81,6 +81,9 @@ with TemporaryDirectory() as temp:
     exchange=root/"Scans/Exchange"
     exchange.mkdir(parents=True)
     for name in cast.EXCHANGE_FILES:(exchange/name).touch()
+    parking=root/"Scans/CallPoint"
+    parking.mkdir(parents=True)
+    for name in cast.PARK_FILES:(parking/name).touch()
     gantry=root/"Scans/Gantry"
     gantry.mkdir(parents=True)
     for name in cast.GANTRY_FILES:(gantry/name).touch()
@@ -100,6 +103,7 @@ with TemporaryDirectory() as temp:
     for sample in (photos/(cast.CROSSING[0]+".jpg"),snow/"TracksColor.jpg",snow/"sources.json",
                    exchange/"ExchangeLamp.glb",exchange/"ExchangeHandset.glb",exchange/"sources.json",
                    *(gantry/name for name in cast.GANTRY_FILES),
+                   *(parking/name for name in cast.PARK_FILES),root/"Content/Generated/L035.umap",
                    root/"Content/Generated/L000.umap",root/"Content/Generated/L001.umap",
                    root/"Content/Generated/L023.umap"):
         sample.write_bytes(b"new scan")

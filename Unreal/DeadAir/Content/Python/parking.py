@@ -47,7 +47,7 @@ def assemble(spawn, body, box, models, kit, sets, garage, light, hubs):
         # The perimeter gets only reflected light, including in the blackout.
         base=z+(5 if i==0 else 0)
         for x in (-1200,-400,400,1200):
-            for y in (420,-980):
+            for y in (420,-1020):
                 box("Poured",(x,y,base+27),(52,62,54))
                 box("Rail",(x,y,base+50),(53,63,6))
         for x in (-1380,-478,562,1390):

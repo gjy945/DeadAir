@@ -716,3 +716,9 @@ Level 93 的营地、绳桥和山路补入 ambientCG 的 [Snow 013](https://ambi
 护笼主灯和吊篮工作灯使用 Ulan Cabanilla 的 [Caged Hanging Light](https://polyhaven.com/a/caged_hanging_light)。应急灯使用 Kuutti Siitonen 的 [Hanging Industrial Lamp](https://polyhaven.com/a/hanging_industrial_lamp)。卷帘门采用 MP 的 [Rollershutter Door](https://polyhaven.com/a/rollershutter_door)，将帘片与固定导轨拆开，按三米开口调整。木箱来自 James Ray Cock 和 Jurita Burger 的 [Wooden Crate 02](https://polyhaven.com/a/wooden_crate_02)。
 
 四组模型与原始 2K 贴图均按 [Poly Haven CC0](https://polyhaven.com/license) 使用。工作灯沿用护笼灯的贴图，卷轴沿用帘片的贴图。详见[原件、转换说明及校验值](Unreal/DeadAir/Scans/Gantry/sources.json)。
+
+## UE5 · Level 35 停车楼
+
+手动警铃采用 Slinc 的 [Fire Alarm](https://polyhaven.com/a/fire_alarm)，按原铰链拆分外壳与拉杆。灭火器采用 UM JOORIN 的 [Korean Fire Extinguisher 01](https://polyhaven.com/a/korean_fire_extinguisher_01)，防撞墩采用 Amal Kumar 的 [Concrete Road Barrier 02](https://polyhaven.com/a/concrete_road_barrier_02)，警铃上方的壁灯采用 Maximilian Schuster 的 [Security Light](https://polyhaven.com/a/security_light)。四组均来自 Poly Haven，按 [CC0 1.0](https://polyhaven.com/license) 使用。[原始文件、贴图和转换记录](Unreal/DeadAir/Scans/CallPoint/sources.json)。车道灯具与黄厅共用安装式日光灯，路锥沿用无垠城市的交通设施。
+
+柱面楼层号采用 The Saira Stencil Project Authors 的 [Saira Stencil One](https://github.com/google/fonts/tree/main/ofl/sairastencilone)，将 1 至 5 的轮廓转为网格。附[字体许可](Unreal/DeadAir/Scans/CallPoint/Saira-OFL.txt)与[转换记录](Unreal/DeadAir/Scans/CallPoint/stencil.json)。

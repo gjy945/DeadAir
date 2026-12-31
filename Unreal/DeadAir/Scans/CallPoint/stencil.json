@@ -1,0 +1,11 @@
+{
+  "source": "https://github.com/google/fonts/tree/main/ofl/sairastencilone",
+  "sourceFile": "https://raw.githubusercontent.com/google/fonts/main/ofl/sairastencilone/SairaStencilOne-Regular.ttf",
+  "author": "The Saira Stencil Project Authors",
+  "license": "OFL-1.1",
+  "licenseFile": "Saira-OFL.txt",
+  "originalSha256": "781496fdaf8e04cf6741b31025f6b4ba84f66021b097a8e0d85cbea2180cf223",
+  "conversion": "Outlined Saira Stencil One glyphs 1 to 5. One column per mesh, 3 m storey spacing, front normal toward the driving aisle. No font software is embedded.",
+  "triangles": 350,
+  "sha256": "eababd866a823357bdf7070f8488bd5b2f63641a806546b4c79c46aa682a47b1"
+}

@@ -798,11 +798,9 @@ for opened in (False,True):
     for name,(tx,ty) in targets.items():
         close = min((20*x-tx)**2+(20*y-ty)**2 for x,y in seen) <= 200**2
         assert close==(opened or name!="Gate"),name
-gantry=project/"Scans/Gantry"
-manifest=json.loads((gantry/"sources.json").read_text(encoding="utf8"))
-assert set(manifest)=={"Bay"+name+".glb" for name in ("Freight","Pendant","Worklight","Refuge","Shutter","Drum")}
-for file,entry in manifest.items():
-    blob=(gantry/file).read_bytes()
+
+def verify_scan(folder,file,entry):
+    blob=(folder/file).read_bytes()
     assert entry["license"]=="CC0-1.0" and entry["sha256"]==hashlib.sha256(blob).hexdigest()
     assert entry["authors"] and entry["source"].startswith("https://polyhaven.com/a/")
     assert all(part["url"].startswith("https://dl.polyhaven.org/") and part["size"]>0
@@ -814,6 +812,40 @@ for file,entry in manifest.items():
     parts=obj["meshes"][0]["primitives"]
     assert all(set(v["attributes"])>={"NORMAL","TEXCOORD_0","POSITION"} for v in parts)
     assert sum(obj["accessors"][v["indices"]]["count"] for v in parts)==entry["triangles"]*3
+    assert entry["files"] and entry["original"]==entry["files"][0]["url"]
+    return obj,parts
+
+
+callpoints=project/"Scans/CallPoint"
+lettering=json.loads((callpoints/"stencil.json").read_text(encoding="utf8"))
+assert lettering["license"]=="OFL-1.1" and lettering["author"] in (callpoints/"Saira-OFL.txt").read_text()
+glyphs=(callpoints/"FloorStencil.glb").read_bytes()
+assert hashlib.sha256(glyphs).hexdigest()==lettering["sha256"]
+assert struct.unpack_from("<4sII",glyphs)==(b"glTF",2,len(glyphs))
+glyph_mesh=json.loads(glyphs[20:20+struct.unpack_from("<I",glyphs,12)[0]])
+primitive=glyph_mesh["meshes"][0]["primitives"][0]
+points=glyph_mesh["accessors"][primitive["attributes"]["POSITION"]]
+assert abs(points["min"][1]-1.49)<.001 and abs(points["max"][1]-13.786)<.001
+assert glyph_mesh["accessors"][primitive["indices"]]["count"]==lettering["triangles"]*3
+equipment=json.loads((callpoints/"sources.json").read_text(encoding="utf8"))
+assert set(equipment)=={"PullBox.glb","PullHandle.glb","WallLight.glb","FireBottle.glb","WaterWall.glb"}
+for file,entry in equipment.items():
+    obj,parts=verify_scan(callpoints,file,entry)
+    assert len(parts)==(3 if file in ("FireBottle.glb","WallLight.glb") else 1)
+    if file=="PullHandle.glb":
+        assert not obj.get("images") and "material" not in parts[0]
+        assert entry["original"]==equipment["PullBox.glb"]["original"]
+    else:
+        assert len(obj["images"])==(9 if file=="FireBottle.glb" else 3)
+        assert all("bufferView" in v and "uri" not in v for v in obj["images"])
+        mat=obj["materials"][parts[0]["material"]]
+        assert "normalTexture" in mat and "metallicRoughnessTexture" in mat["pbrMetallicRoughness"]
+print("Parking: alarm pivot, lamp and safety equipment, CC0 sources, textures and hashes verified.")
+gantry=project/"Scans/Gantry"
+manifest=json.loads((gantry/"sources.json").read_text(encoding="utf8"))
+assert set(manifest)=={"Bay"+name+".glb" for name in ("Freight","Pendant","Worklight","Refuge","Shutter","Drum")}
+for file,entry in manifest.items():
+    obj,parts=verify_scan(gantry,file,entry)
     assert len(parts)==(2 if file=="BayRefuge.glb" else 1)
     if file in ("BayWorklight.glb","BayDrum.glb"):
         assert not obj.get("images") and "material" not in parts[0]

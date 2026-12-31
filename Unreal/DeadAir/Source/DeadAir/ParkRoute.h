@@ -5,9 +5,9 @@
 
 // Axis positions in cm, time in seconds. No UE frame or controller state here.
 namespace DAPark {
-enum class Device:uint8_t { None, Donor, JumpPack, Roller, Winch, Reverser, Pay, Grid };
+enum class Device:uint8_t { None, Donor, JumpPack, Roller, Winch, Reverser, Pay, Grid, GroundCall, RelayCall };
 enum class Event:uint8_t { None, Ticket, Battery, Coast, Ignition, Pull, Rolling, Powered, NoPower,
-                           SetEntry, SetExit, Mismatch, Wait, Lift, Released, Complete };
+                           SetEntry, SetExit, Mismatch, Wait, Lift, Released, Complete, CallEast, CallWest, Busy };
 
 struct Route {
     bool Ticket=false, Battery=false, Running=false, Powered=false;
@@ -96,6 +96,19 @@ enum class Phase:uint8_t { Parked, Warning, Strike, Cooling };
 struct Car {
     Phase Mode=Phase::Parked;
     float X=0, Sign=1, Time=0, Speed=0;
+    bool Lured=false;
+    // A call can draw a parked car down its own aisle. Neither the bell
+    // nor a thrown timer can turn a car once it has begun to accelerate.
+    bool Answer(float SourceX,float Side,float HeightDelta) {
+        const float Gap=SourceX-X;
+        if(Mode!=Phase::Parked || std::abs(Side)>205.f || std::abs(HeightDelta)>85.f ||
+           std::abs(Gap)<260.f || std::abs(Gap)>3500.f)return false;
+        Lured=true;
+        Sign=Gap>0 ? 1.f : -1.f;
+        Mode=Phase::Warning;
+        Time=1.32f;
+        return true;
+    }
     bool Active() const {return Mode==Phase::Warning || Mode==Phase::Strike;}
     // The lane is checked at both bumpers. Once the motor starts the car
     // commits to a straight line and cannot follow a sidestep.
@@ -110,7 +123,7 @@ struct Car {
         return true;
     }
     void Brake() {
-        Mode=Phase::Cooling; Time=3.5f; Speed=0;
+        Mode=Phase::Cooling; Time=Lured?9.f:3.5f; Speed=0;
     }
     void Advance(float Dt) {
         if (Dt<=0 || Mode==Phase::Parked) return;
@@ -118,7 +131,7 @@ struct Car {
             const float Delay=std::min(Time,Dt);
             Time-=Delay; Dt-=Delay;
             if (Time>0) return;
-            if (Mode==Phase::Cooling) {Mode=Phase::Parked;return;}
+            if (Mode==Phase::Cooling) {Mode=Phase::Parked;Lured=false;return;}
             Mode=Phase::Strike;
         }
         constexpr float Top=1510.f,Accel=1430.f;

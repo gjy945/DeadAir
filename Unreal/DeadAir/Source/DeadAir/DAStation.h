@@ -1063,6 +1063,13 @@ private:
     void TickPark(float Dt);
     void ParkEvent(DAPark::Event Event);
     void TickTraffic(float Dt);
+    DAPark::Event UsePark(DAPark::Device Device);
+    bool CallTraffic(FVector At);
+    void UpdateCall(float Dt);
+    TArray<TWeakObjectPtr<AActor>> PullHandles;
+    TWeakObjectPtr<UStaticMeshComponent> CallLens,LoopLens,CircuitLens,BlueLens,AmberLens;
+    int32 LastCall=-1,LastCircuit=-1;
+    float PullAngle=0.f;
     void Impact();
     DAPark::Route Parking;
     TArray<FDeckVehicle> Traffic;

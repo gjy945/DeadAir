@@ -19,6 +19,18 @@ actions=[action for _,_,checks in alternate for action in checks]
 assert {"shared cab","steam loss","emergency release"}<=set(actions)
 assert not {"split cabs","valve handoff","shared stop"}&set(actions)
 
+# The isolated parking route is complete only after the guest and host
+# have both seen the signal change and the corresponding gate open.
+for mode in ("exchange_only","gantry_only","park_only","campaign"):
+    seen=[]
+    crew.hall_checks(lambda player,mark:seen.append((player,mark)),**({mode:True} if mode!="campaign" else {}))
+    for player in ("guest","host"):
+        assert ((player,"CrewCheck ground bell PASS") in seen)==(mode=="park_only")
+        assert ((player,"CrewCheck shared park PASS") in seen)==(mode in ("park_only","campaign"))
+        assert ((player,"CrewCheck shared power PASS") in seen)==(mode=="campaign")
+        if mode=="park_only":
+            assert seen.index((player,"CrewCheck ground bell PASS"))<seen.index((player,"CrewCheck shared park PASS"))
+
 for track in ("-1","1"):
     for erase in (False,True):
         outcome="blank tape" if erase else "broadcast master"

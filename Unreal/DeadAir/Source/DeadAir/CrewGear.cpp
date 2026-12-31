@@ -274,7 +274,7 @@ void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
     Feedback.Reset();
     uint8 LastCue=0;
     if(InPark) {
-        const auto Change=Parking.Use(DAPark::Device(Device));
+        const auto Change=UsePark(DAPark::Device(Device));
         if(Change==DAPark::Event::Battery) {
             Target->SetActorHiddenInGame(true);
             Target->SetActorEnableCollision(false);

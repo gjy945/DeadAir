@@ -1434,14 +1434,16 @@ void ADADesk::CheckStation() {
             Valid&=Count>3000;
         }
         for (const TCHAR* Tag:{TEXT("Torch"),TEXT("Donor"),TEXT("JumpPack"),TEXT("Roller"),TEXT("Winch"),
-                TEXT("Reverser"),TEXT("Pay"),TEXT("Grid")}) {
+                TEXT("Reverser"),TEXT("Pay"),TEXT("Grid"),TEXT("GroundCall"),TEXT("RelayCall")}) {
             TArray<AActor*> Found;
             UGameplayStatics::GetAllActorsWithTag(World,Tag,Found);
             const bool Reached=Found.Num()==1 && CanReach(World,Found[0],Agent,Area);
             UE_LOG(LogTemp,Display,TEXT("ParkCheck %s reach=%d"),Tag,int(Reached));
             Valid&=Reached!=(FString(Tag)==TEXT("Grid"));
         }
-        Valid&=Traffic.Num()==6 && Vacant.Num()==8 && Mains.Num()==28 && BayClips.Num()==4;
+        Valid&=Traffic.Num()==6 && Vacant.Num()==8 && Mains.Num()==28 && BayClips.Num()==5;
+        Valid&=PullHandles.Num()==2 && CallLens.IsValid() && LoopLens.IsValid() && CircuitLens.IsValid()
+             && BlueLens.IsValid() && AmberLens.IsValid();
         for (auto& Pair:BayClips) Valid&=IsValid(Pair.Value);
         Valid&=BlueLight.IsValid() && AmberLight.IsValid() && CircuitLight.IsValid() && LoopLight.IsValid();
         auto Rotating=[](AActor* Car) {
@@ -1469,6 +1471,35 @@ void ADADesk::CheckStation() {
             }
             FVector Stand;
             FRotator Aim;
+            TArray<AActor*> Buttons;
+            UGameplayStatics::GetAllActorsWithTag(World,TEXT("GroundCall"),Buttons);
+            if(Buttons.Num()==1 && CanReach(World,Buttons[0],Agent,Area,&Stand,&Aim)) {
+                Agent->SetActorLocation(Stand);
+                Agent->Eye->SetWorldRotation(Aim);
+                const bool Focus=Agent->Aim()==Buttons[0];
+                Press(Binding(TEXT("Use")));
+                Agent->Eye->SetWorldRotation(Aim+FRotator(0,140,0));
+                Agent->SetActorLocation(Start);
+                bool Works=Focus && LastCall==1 && UsePark(DAPark::Device::RelayCall)==DAPark::Event::Busy;
+                for(int I=0;I<4;++I)TickPark(.08f);
+                for(auto& Handle:PullHandles)Works&=Handle.IsValid() && Handle->GetActorRotation().Roll>40.f;
+                int Drawn=0;
+                for(auto& V:Traffic)if(V.Motion.Lured) {
+                    ++Drawn;
+                    Works&=V.Body->GetActorLocation().Z<50 && V.Headlights && V.Motion.Mode==DAPark::Phase::Warning;
+                    const auto Rest=V.Body->GetActorLocation();
+                    for(int I=0;I<70 && V.Motion.Active();++I)TickPark(.08f);
+                    Works&=LastCall==2 && V.Motion.X>1250 && !V.Headlights && V.Motion.Time>8.9f;
+                    for(int I=0;I<114;++I)TickPark(.08f);
+                    Works&=LastCall==0 && !V.Motion.Lured && PullAngle==0 && CallTraffic(Rest);
+                    V.Lights(false);
+                    V.Body->SetActorLocation(Rest);
+                    V.Motion={};V.Motion.X=Rest.X;
+                    UpdateCall(0);
+                }
+                UE_LOG(LogTemp,Display,TEXT("ParkCheck call focus=%d cars=%d interlock=%d"),int(Focus),Drawn,int(Works));
+                Valid&=Works && Drawn==1;
+            } else Valid=false;
             // Aim once, then turn away before the first simulation step.
             if (CanReach(World,Roller.Get(),Agent,Area,&Stand,&Aim)) {
                 Agent->SetActorLocation(Stand);
@@ -1490,6 +1521,18 @@ void ADADesk::CheckStation() {
                     int(Parking.Powered),int(Lane),*Roller->GetActorLocation().ToString());
                 Valid&=Focus && Parking.Powered && Lane && !Caught() && Rotating(Roller.Get());
             } else Valid=false;
+            auto PoweredStrips=[&](float Expected) {
+                int Count=0;
+                for(auto& Weak:Mains)if(auto* A=Weak.Get(); A && A->ActorHasTag(TEXT("LitStrip"))) {
+                    auto* Case=A->FindComponentByClass<UStaticMeshComponent>();
+                    auto* Tube=Case?Case->GetMaterial(1):nullptr;
+                    float Value=-1.f;
+                    if(!Tube || A->IsHidden() || !Case->IsVisible() ||
+                       !Tube->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Mains")),Value) || Value!=Expected)return false;
+                    ++Count;
+                }
+                return Count==14;
+            };
             if (Terminals.Num()==1 && Grid.Num()==1 && Parking.Powered) {
                 for (bool Entry:{false,true}) {
                     Parking.EntryTicket=Entry;
@@ -1500,7 +1543,7 @@ void ADADesk::CheckStation() {
                     ExitArm->SetActorRotation(FRotator::ZeroRotator);
                     Use(Terminals[0]);
                     TickPark(.1f);
-                    bool Revealed=LightsOut && Filled;
+                    bool Revealed=LightsOut && Filled && PoweredStrips(0);
                     for (auto& V:Vacant) Revealed&=V.IsValid() && !V->IsHidden() && V->GetActorEnableCollision();
                     for (int I=0;I<50;++I) TickPark(.05f);
                     const auto Open=ReachableFloor(World,Agent);
@@ -1508,7 +1551,7 @@ void ADADesk::CheckStation() {
                     UE_LOG(LogTemp,Display,TEXT("ParkCheck %s reachable=%d filled=%d pitch=%.1f/%.1f"),
                            Entry?TEXT("entry"):TEXT("exit"),int(Passage),int(Revealed),
                            EntryArm->GetActorRotation().Pitch,ExitArm->GetActorRotation().Pitch);
-                    Valid&=Passage && Revealed && !LightsOut && Parking.Open();
+                    Valid&=Passage && Revealed && !LightsOut && Parking.Open() && PoweredStrips(1);
                     Valid&=BlueLight.IsValid() && AmberLight.IsValid() &&
                         BlueLight->IsVisible()==Entry && AmberLight->IsVisible()!=Entry;
                 }

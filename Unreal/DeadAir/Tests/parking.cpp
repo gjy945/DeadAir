@@ -73,11 +73,33 @@ static void traffic(float dt, int sign) {
     assert(c.Sign==-sign && c.Time<.8f);
 }
 
+static void bell(float dt,int sign) {
+    Car c;
+    c.X=-1480*sign;
+    const float target=1670*sign;
+    assert(!c.Answer(target,206,0) && !c.Answer(target,0,-300));
+    assert(!c.Answer(target,0,300) && !c.Answer(c.X+60,0,1));
+    assert(c.Answer(target,10,4) && c.Active() && c.Lured);
+    float t=0;
+    while(c.Active() && t<6){
+        assert(!c.Answer(-target,0,0) && !c.Detect(-target,0,0,true,true));
+        c.Advance(dt);
+        t+=dt;
+        if(t<1.32f)assert(c.X==-1480*sign);
+    }
+    assert(c.Mode==Phase::Cooling && c.X==1665*sign && c.Lured);
+    c.Advance(8.99f);
+    assert(!c.Answer(-target,0,0) && !c.Detect(0,0,0,true,true));
+    c.Advance(.02f);
+    assert(!c.Lured && c.Detect(0,0,0,true,false));
+    assert(!c.Answer(-target,0,0) && !c.Lured);
+}
+
 int main() {
     for (float dt:{1.f/30,1.f/60,1.f/144,.31f}) {
         for (int how:{0,1,2}) for(bool entry:{false,true}) for(bool wrong:{false,true})
             route(dt,how,entry,wrong);
-        for(int sign:{-1,1}) traffic(dt,sign);
+        for(int sign:{-1,1}) {traffic(dt,sign); bell(dt,sign);}
     }
-    puts("Parking: 48 loop, power and gate paths plus 8 vehicle cadence cases passed.");
+    puts("Parking: 48 loop, power and gate paths plus 8 vehicle and 8 emergency bell cases passed.");
 }

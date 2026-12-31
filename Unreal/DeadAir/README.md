@@ -104,6 +104,8 @@ python3 Tools/build.py --launch
 
 ## 联机复测
 
+在停车楼，一楼和二楼都有一只红色拉盒，装在同一根柱子的向车道一侧。按一下交互键，听见铃声就先贴柱站住。红灯时车还在冲，绿灯时再过。两人分头走时，二楼的人可以替一楼的人拉铃。
+
 只复测开场时用 `--exchange --lag`。房主与队友从总机出发，分机断电和复电时检查灯光和灯管，两人都抵达 Level 1 才结束。
 
 仓库有两种双人复测。选 `--cutout --lag` 时，房主在道岔箱拉闸，队友趁断电抢修，房主在高台手动刹车。选 `--gantry --lag` 时，队友放下接钩，房主把吊篮送进北支线。两项都从黄厅开始，经过观战、拾取掉落物和整队重生，最后检查两边的停车位置和卷帘门。
@@ -115,6 +117,7 @@ python3 Tests/crew.py
 python3 Tests/crew.py --lag
 python3 Tests/crew.py --exchange --lag
 python3 Tests/crew.py --gantry --lag
+python3 Tests/crew.py --parking --lag
 python3 Tests/crew.py --cutout --lag
 python3 Tests/crew.py --four --lag
 python3 Tests/crew.py --alarm
@@ -359,7 +362,7 @@ python3 Tests/crew.py --rim --lag
 | 巡检灯 | 在场景中捡到后拿在手上，右键开关。收起时不会漏光。 |
 | 杏仁水 | 恢复体力。在沙漠缓解过热，在雪山减轻缺氧。 |
 | 红苹果 | 吃下后 25 秒内跑步不消耗体力。效果还在时不会再消耗一个。 |
-| 发条闹钟 | 投出后从落点响 8 秒，巡逻中的怪物会循声查看。别等它扑到面前才扔。 |
+| 发条闹钟 | 投出后从落点响 8 秒，能引走巡逻中的怪物。在停车楼，扔进同层车道还能引车。已经启动的车不会掉头。 |
 | 信号灯 | 投出后在落点亮 13 秒。旅馆的飞蛾和管廊的笑魇看得见它。墙后看不到，终章也照不亮。 |
 
 ### 关卡操作

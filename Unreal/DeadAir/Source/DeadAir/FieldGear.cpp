@@ -369,6 +369,7 @@ void ADADesk::TickGear(float Dt) {
             SoundAtDrop(Piece,Bell,.79f,1.28f,4650.f);
             if(auto* Loose=Cast<ADALooseKit>(Piece))Loose->Echo();
             if(auto* Lead=InCrew()?FloorDesk():this;Lead && Lead->HasAuthority()) {
+                if(Lead->InPark)Lead->CallTraffic(At);
                 if(Lead->Hunter) {
                     if(Lead->InWard)Lead->Hunter->Provoke(At,4650);
                     else Lead->Hunter->Hear(At,4650);

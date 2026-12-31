@@ -10,6 +10,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 namespace {
 void RollTyres(AActor* Body,double SignedCm) {
@@ -23,7 +24,7 @@ void RollTyres(AActor* Body,double SignedCm) {
 DAPark::Device ADADesk::ParkDevice(const AActor* Target) {
     if (Target) {
         static const FName Tags[]={TEXT("Donor"),TEXT("JumpPack"),TEXT("Roller"),TEXT("Winch"),
-                                    TEXT("Reverser"),TEXT("Pay"),TEXT("Grid")};
+                                    TEXT("Reverser"),TEXT("Pay"),TEXT("Grid"),TEXT("GroundCall"),TEXT("RelayCall")};
         for (int I=0;I<UE_ARRAY_COUNT(Tags);++I)
             if (Target->ActorHasTag(Tags[I])) return static_cast<DAPark::Device>(I+1);
     }
@@ -48,7 +49,7 @@ void FDeckVehicle::Lights(bool On) {
 
 void ADADesk::StartPark() {
     Parking.EntryTicket=FMath::RandBool();
-    for (const TCHAR* Cue:{TEXT("EngineCar"),TEXT("ImpactCar"),TEXT("Chain"),TEXT("Lift")}) {
+    for (const TCHAR* Cue:{TEXT("EngineCar"),TEXT("ImpactCar"),TEXT("Chain"),TEXT("Lift"),TEXT("Bell")}) {
         const FString Path=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue);
         BayClips.Add(FName(Cue),LoadObject<USoundBase>(nullptr,*Path));
     }
@@ -60,6 +61,12 @@ void ADADesk::StartPark() {
             if (It->ActorHasTag(TEXT("GateBlue"))) BlueLight=Lamp->GetLightComponent();
             if (It->ActorHasTag(TEXT("GateAmber"))) AmberLight=Lamp->GetLightComponent();
         }
+        if (It->ActorHasTag(TEXT("CallHandle"))) PullHandles.Add(*It);
+        auto Lens=[&](const TCHAR* Tag,TWeakObjectPtr<UStaticMeshComponent>& Slot) {
+            if(It->ActorHasTag(Tag))Slot=It->FindComponentByClass<UStaticMeshComponent>();
+        };
+        Lens(TEXT("CallLens"),CallLens); Lens(TEXT("LoopLens"),LoopLens);
+        Lens(TEXT("CircuitLens"),CircuitLens); Lens(TEXT("BlueLens"),BlueLens); Lens(TEXT("AmberLens"),AmberLens);
         if (It->ActorHasTag(TEXT("EntryArm"))) EntryArm=*It;
         if (It->ActorHasTag(TEXT("ExitArm"))) ExitArm=*It;
         if (It->ActorHasTag(TEXT("Occupied"))) Vacant.Add(*It);
@@ -93,6 +100,7 @@ void ADADesk::StartPark() {
         Vacant.Sort([](const auto& A,const auto& B){return A->GetActorLocation().X<B->GetActorLocation().X;});
     }
     UpdateParkLamps();
+    UpdateCall(0);
     Say(TEXT("Level 35   一座空荡荡的停车场    /    烧坏的车里还夹着一张票。"),5.f);
 }
 
@@ -103,10 +111,67 @@ void ADADesk::UpdateParkLamps() {
         Light->SetLightColor(Blue?FLinearColor(.08f,.54f,1.f):FLinearColor(1.f,.39f,.053f));
     };
     const bool Live=Parking.Powered && !Parking.Blackout();
+    const int32 Circuit=Parking.Powered | Live<<1 | Parking.EntryCircuit<<2 | Parking.EntryTicket<<3;
+    if(Circuit==LastCircuit)return;
+    LastCircuit=Circuit;
+    auto Pilot=[](UStaticMeshComponent* Lens,bool On,bool Blue) {
+        if(Lens)Lens->SetVectorParameterValueOnMaterials(TEXT("Glow"),On?
+            (Blue?FVector(.14,2.5,6.):FVector(5.,1.35,.04)):FVector::ZeroVector);
+    };
+    Pilot(LoopLens.Get(),Parking.Powered,Parking.EntryTicket);
+    Pilot(CircuitLens.Get(),Live,Parking.EntryCircuit);
+    Pilot(BlueLens.Get(),Live && Parking.EntryCircuit,true);
+    Pilot(AmberLens.Get(),Live && !Parking.EntryCircuit,false);
     Set(LoopLight.Get(),Parking.Powered,Parking.EntryTicket);
     Set(CircuitLight.Get(),Live,Parking.EntryCircuit);
     Set(BlueLight.Get(),Live && Parking.EntryCircuit,true);
     Set(AmberLight.Get(),Live && !Parking.EntryCircuit,false);
+}
+
+bool ADADesk::CallTraffic(FVector At) {
+    bool Answered=false;
+    for(auto& V:Traffic)if(auto* Body=V.Body.Get()) {
+        const FVector Here=Body->GetActorLocation();
+        if(!V.Motion.Answer(At.X,At.Y-Here.Y,At.Z-Here.Z))continue;
+        V.Lights(true);
+        BaySound(TEXT("EngineCar"),Here,.78f);
+        Answered=true;
+    }
+    if(Answered)UpdateCall(0);
+    return Answered;
+}
+
+DAPark::Event ADADesk::UsePark(DAPark::Device Device) {
+    using D=DAPark::Device;
+    using E=DAPark::Event;
+    if(Device!=D::GroundCall && Device!=D::RelayCall)return Parking.Use(Device);
+    if(Parking.Finished)return E::None;
+    // Both switches power the bell at the unoccupied end of the ground aisle.
+    // Its emergency circuit survives the brief outage when the boom lifts.
+    for(const auto& V:Traffic)if(V.Body.IsValid() && V.Body->GetActorLocation().Z<50.) {
+        const bool East=V.Motion.X<0;
+        if(CallTraffic(FVector(East?1670.:-1670.,706.,5.)))return East?E::CallEast:E::CallWest;
+    }
+    return E::Busy;
+}
+
+void ADADesk::UpdateCall(float Dt) {
+    for(const auto& V:Traffic)if(V.Body.IsValid() && V.Body->GetActorLocation().Z<50.) {
+        const auto& Car=V.Motion;
+        const bool Pulled=Car.Lured && Car.Active();
+        const int32 State=Car.Active()?1:(Car.Mode==DAPark::Phase::Cooling?2:0);
+        if(State!=LastCall) {
+            LastCall=State;
+            const FVector Tint[]={FVector(2.8,.85,.08),FVector(6.,.045,.015),FVector(.06,3.,.83)};
+            if(CallLens.IsValid())CallLens->SetVectorParameterValueOnMaterials(TEXT("Glow"),Tint[State]);
+        }
+        const float Next=FMath::FInterpConstantTo(PullAngle,Pulled?41.f:0.f,Dt,185.f);
+        if(Next!=PullAngle) {
+            PullAngle=Next;
+            for(auto& Handle:PullHandles)if(Handle.IsValid())Handle->SetActorRotation(FRotator(0,0,PullAngle));
+        }
+        break;
+    }
 }
 
 void ADADesk::ParkEvent(DAPark::Event Event) {
@@ -115,6 +180,11 @@ void ADADesk::ParkEvent(DAPark::Event Event) {
     using E=DAPark::Event;
     const FVector Ramp=Roller.IsValid()?Roller->GetActorLocation():FVector::ZeroVector;
     switch(Event) {
+    case E::CallEast: case E::CallWest:
+        BaySound(TEXT("Bell"),FVector(Event==E::CallEast?1670.:-1670.,706.,170.),1.1f);
+        Say(Event==E::CallEast?TEXT("一楼的车往闸口冲了。等绿灯再过。"):TEXT("一楼的车开走了。等绿灯再过。"),3.6f);
+        break;
+    case E::Busy: Say(LastCall==2?TEXT("车停了，趁现在。"):TEXT("车还没停，先别过。"),1.35f);break;
     case E::Ticket:
         Say(Parking.EntryTicket ? TEXT("票上盖了蓝章，走入口。背面写着“四楼，松手刹”。"):
                                   TEXT("票上盖了黄章，走出口。背面写着“四楼，松手刹”。"),6.f);break;
@@ -219,6 +289,7 @@ void ADADesk::TickPark(float Dt) {
         for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)
             if(auto* Peer=Cast<ADADesk>(It->Get());Peer && Peer!=this && Peer->Briefed)Peer->ClientPulse(0,uint8(Event));
     TickTraffic(Dt);
+    UpdateCall(Dt);
 }
 void ADADesk::RenderGarage(bool WasRolling,DAPark::Event Event) {
     if (WasRolling && Roller.IsValid()) {
@@ -240,7 +311,11 @@ void ADADesk::RenderGarage(bool WasRolling,DAPark::Event Event) {
         UpdateParkLamps();
         for (auto& Weak:Mains) if (auto* A=Weak.Get()) {
             if (auto* L=Cast<ALight>(A)) L->GetLightComponent()->SetVisibility(!LightsOut);
-            else A->SetActorHiddenInGame(LightsOut);
+            else if(auto* Fixture=A->FindComponentByClass<UStaticMeshComponent>()) {
+                // Only the phosphor loses power. Keep the frame and dark tube.
+                if(auto* Tube=Fixture->CreateDynamicMaterialInstance(1))
+                    Tube->SetScalarParameterValue(TEXT("Mains"),LightsOut?0.f:1.f);
+            }
         }
     }
     if (!Filled && LightsOut && HasAuthority()) {
@@ -290,7 +365,7 @@ void ADADesk::SavePark(FDAWatchFrame& Frame) {
     Frame.Convoy.SetNum(Traffic.Num());
     for(int I=0;I<Traffic.Num();++I) {
         const auto& Car=Traffic[I].Motion;
-        Frame.Convoy[I]=FMath::Clamp(FMath::RoundToInt(Car.X)+2048,0,4095) | (int(Car.Mode)<<12) | ((Car.Sign<0)<<14);
+        Frame.Convoy[I]=FMath::Clamp(FMath::RoundToInt(Car.X)+2048,0,4095) | (int(Car.Mode)<<12) | ((Car.Sign<0)<<14) | (int(Car.Lured)<<15);
     }
 }
 void ADADesk::ReceivePark(float Dt) {
@@ -322,6 +397,7 @@ void ADADesk::ReceivePark(float Dt) {
         const bool Before=Car.Active();
         Car.Sign=Packed&(1<<14)?-1:1;
         Car.Mode=DAPark::Phase((Packed>>12)&3);
+        Car.Lured=(Packed&(1<<15))!=0;
         const float Final=float(int(Packed&4095)-2048);
         const auto Here=V.Body->GetActorLocation();
         Car.X=(!HasFrame || !Car.Active())?Final:FMath::FInterpTo(float(Here.X),Final,Dt,30);
@@ -336,4 +412,5 @@ void ADADesk::ReceivePark(float Dt) {
     }
     RenderGarage(Parking.Travel!=Old.Travel,Parking.Open()?DAPark::Event::Released:DAPark::Event::None);
     UpdateParkLamps();
+    UpdateCall(Dt);
 }

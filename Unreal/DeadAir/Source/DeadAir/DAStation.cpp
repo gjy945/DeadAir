@@ -517,6 +517,35 @@ void ADADesk::StartLocalChapter() {
             for (FDeckVehicle& V:Traffic)
                 if (FMath::Abs(V.Body->GetActorLocation().Z-600)<10) {V.Motion.Sign=-1;V.Lights(true);}
         } else if (Still==TEXT("Roof")) SetControlRotation(FRotator(-7,-9,0));
+        // Fixed eye heights on the fourth-storey approach, third-storey
+        // winch, second-storey changeover and the ground-floor receipt lane.
+        auto Landing=[&](double X,double Y,double Floor,double Yaw,double Pitch) {
+            GetPawn()->SetActorLocation(FVector(X,Y,Floor+92.),false,nullptr,ETeleportType::TeleportPhysics);
+            SetControlRotation(FRotator(Pitch,Yaw,0));
+        };
+        if(Still==TEXT("ParkRamp"))Landing(1748,138,900,-122,-9);
+        if(Still==TEXT("WinchBay"))Landing(-1120,132,600,-142,-9);
+        if(Still==TEXT("Changeover"))Landing(968,105,300,24,-7);
+        if(Still==TEXT("BellReady") || Still==TEXT("BellPull") || Still==TEXT("BellClear")) {
+            Landing(1182,562,5,-80,-15);
+            if(Still!=TEXT("BellReady")) {
+                UsePark(DAPark::Device::GroundCall);
+                const int Steps=Still==TEXT("BellPull")?6:95;
+                for(int I=0;I<Steps;++I) {
+                    TickTraffic(.05f);
+                    UpdateCall(.05f);
+                }
+            }
+        }
+        if(Still==TEXT("PayGate") || Still==TEXT("GateDark")) {
+            Landing(765,518,5,38,-6);
+            Parking.Powered=true;
+            Parking.Travel=DAPark::Route::Run;
+            Parking.EntryTicket=Parking.EntryCircuit=true;
+            if(Still==TEXT("GateDark"))Parking.Authorized=true;
+            RenderGarage(true,DAPark::Event::None);
+            UpdateParkLamps();
+        }
 #endif
         return;
     }
@@ -739,7 +768,7 @@ void ADADesk::Use(AActor* Target) {
     if (InPark) {
         const auto D=ParkDevice(Target);
         if (D==DAPark::Device::None) return;
-        const auto Event=Parking.Use(D);
+        const auto Event=UsePark(D);
         if (Event==DAPark::Event::Battery) {
             Target->SetActorEnableCollision(false);
             Target->SetActorHiddenInGame(true);
@@ -1502,13 +1531,20 @@ void ADAScope::DrawHUD() {
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+CityVerb,Paper,W*.5f-45*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* Verb=P->WardPrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+Verb,Paper,W*.5f-42*K,H*.56f,nullptr,1.3f*K);
+        else if (P->InPark && ADADesk::ParkDevice(Focus)!=DAPark::Device::None) {
+            static const TCHAR* Verbs[]={TEXT(""),TEXT("取停车票"),TEXT("拿搭电宝"),TEXT("松手刹"),
+                TEXT("收紧绞盘"),TEXT("切换闸机供电"),TEXT("刷票"),TEXT("接通电网"),
+                TEXT("拉铃引车"),TEXT("拉响一楼警铃")};
+            Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+Verbs[int(ADADesk::ParkDevice(Focus))],
+                  W*.5f-51*K,H*.56f,14.f,Paper);
+        }
         else if (P->InBay && Focus && Focus->ActorHasTag(TEXT("Torch")))
             Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  拿起巡检灯"),W*.5f-48*K,H*.56f,14.f,Paper);
         else if (P->InBay && Focus) {
             if(const TCHAR* BayVerb=BayAction(BayDevice(Focus),P->Bay))
                 Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+BayVerb,W*.5f-48*K,H*.56f,14.f,Paper);
         } else if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
-            ADADesk::ParkDevice(Focus)!=DAPark::Device::None || ADADesk::PowerDevice(Focus)!=DAPower::Device::None ||
+            ADADesk::PowerDevice(Focus)!=DAPower::Device::None ||
             ADADesk::FarmDevice(Focus)!=DAHarvest::Device::None ||
             ADADesk::TideDevice(Focus)!=DATide::Device::None ||
             ADADesk::HotelDevice(Focus)!=DAHotel::Device::None ||
