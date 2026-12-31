@@ -37,6 +37,24 @@ bool ADADesk::CheckCourt(bool Transfer) {
         const auto Name=FString::Printf(TEXT("%s%d"),Tag,i);
         if(!Check(Landmark(FName(*Name))!=nullptr,*Name))return false;
     }
+    // The user can press at any phase of the ringing animation. Check a
+    // grazing line above each resting phone at both limits of its travel.
+    for(int Index=0;Index<3;++Index) {
+        const FName Key(*FString::Printf(TEXT("YHook%d"),Index));
+        auto* Phone=Landmark(Key);
+        auto* Receiver=Phone->FindComponentByClass<UBoxComponent>();
+        if(!Check(Receiver && Receiver->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Ignore,
+                  TEXT("receiver must not block walking")))return false;
+        const auto Base=Receiver->GetComponentLocation();
+        const auto Edge=Base+FVector(0,0,Receiver->GetScaledBoxExtent().Z-.45);
+        for(double Step:{0.,1.97,0.}) {
+            Phone->SetActorLocation(ErgParts.FindChecked(Key).Rest.GetLocation()+FVector(0.,0.,Step));
+            FHitResult Ring;
+            if(!Check(Base.Equals(Receiver->GetComponentLocation(),.01) &&
+                World->LineTraceSingleByChannel(Ring,Edge+FVector(98.,0.,0.),Edge,ECC_Visibility,ShellQuery) &&
+                Ring.GetActor()==Phone,TEXT("receiver moved off key-down ray")))return false;
+        }
+    }
     if(!Check(!Landmark(TEXT("YEntry"))->IsHidden() && Landmark(TEXT("YProofSpare"))->IsHidden() &&
         Landmark(TEXT("YSeaBlind"))->GetActorEnableCollision() && Witness->IsHidden(),TEXT("entrance and unopened exit")))return false;
     auto* Move=Agent->GetCharacterMovement();

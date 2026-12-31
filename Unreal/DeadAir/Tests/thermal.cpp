@@ -2,7 +2,66 @@
 #include <cassert>
 #include <cstdio>
 using namespace DAThermal;
+namespace {
+int PartyCases() {
+    int Count=0;
+    for(const int N:{2,3,4})for(const int Rate:{24,60,144})for(const int Operator:{0,1}) {
+        const double Dt=1./Rate;
+        Spring Basin,Player[4];
+        Basin.Flow=2.9;Basin.SetPoint=.55;
+        auto& Dial=Player[Operator];
+        auto& Lead=Player[1-Operator];
+        assert(Dial.Handle()==Cue::Dial);
+        for(int I=0;I<Rate*4 && !Basin.Diverted;++I) {
+            Basin.Time+=Dt;
+            for(int J=0;J<N;++J) {
+                auto& P=Player[J];
+                P.CopyBasin(Basin);
+                const auto Step=P.Operate(Dt,0.,P.Temperature()>32.46?1.:0.);
+                if(J==Operator)Basin.CopyBasin(P);
+                else assert(!P.Busy() && Step==Cue::None);
+            }
+        }
+        assert(Basin.Diverted && Basin.Time<2.5 && Basin.Time>1.5);
+        Lead.CopyBasin(Basin);
+        assert(Lead.Fall()==Cue::Grip);
+        for(int I=0;I<5*Rate;++I) {
+            Basin.Time+=Dt;Lead.CopyBasin(Basin);Lead.Operate(Dt,1.,0.);
+            Basin.CopyBasin(Lead);
+        }
+        assert(Lead.Upstream && !Basin.Upstream && !Dial.Upstream);
+        assert(Lead.Plate()==Cue::Exposed);Basin.CopyBasin(Lead);Dial.CopyBasin(Basin);
+        assert(Dial.Film && Dial.Rescue()==Cue::None && Lead.Rescue()==Cue::Lift);
+        for(int I=0;I<Rate*2;++I)Lead.Operate(Dt,1.,0.);
+        for(int I=0;I<Rate*3;++I)Lead.Operate(Dt,-1.,0.);
+        assert(!Lead.Busy() && Lead.Upstream && !Lead.Outside);
+        Lead.Time=1.22;
+        for(int I=0;I<Rate;++I)Lead.Exposure(Dt,{36.,Shoal(36.)+.63,6.});
+        Dial.CopyBasin(Lead);
+        assert(Lead.Steam==1. && Dial.Steam==0.);
+        for(int Hidden=0;Hidden<N;++Hidden) {
+            Spring::Witnesses Climbing,Looking,Watching,Missing,Ready;
+            for(int J=0;J<N;++J) {
+                Climbing.Include(J!=Hidden,false,false,true);
+                Looking.Include(true,J==Hidden,false,true);
+                Watching.Include(true,false,J==Hidden,true);
+                Missing.Include(true,false,false,J!=Hidden);
+                Ready.Include(true,false,false,true);
+            }
+            assert(!Climbing.Cover() && !Climbing.Develop() && !Climbing.Cross());
+            assert(!Looking.Cover() && !Watching.Develop() && !Missing.Cross());
+            assert(Ready.Cover() && Ready.Develop() && Ready.Cross());
+            ++Count;
+        }
+    }
+    Spring::Witnesses Empty;
+    assert(!Empty.Cover() && !Empty.Develop() && !Empty.Cross());
+    return Count;
+}
+}
+
 int main() {
+    printf("Spring crew: %d valve, climb, heat, gaze and muster cases passed.\n",PartyCases());
     int Checks=0;
     for(int Rate:{20,24,30,45,60,72,90,120,144})
     for(bool Throttle:{false,true})for(bool Film:{false,true})

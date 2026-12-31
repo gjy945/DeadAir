@@ -330,6 +330,22 @@ struct FDADiveFrame {
 };
 
 USTRUCT()
+struct FDARillFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() float Phase=0;
+    UPROPERTY() uint16 Bits=0;
+    UPROPERTY() uint16 Grip=0;
+    UPROPERTY() uint16 Valve=0;
+    UPROPERTY() uint16 Target=0;
+    UPROPERTY() uint8 Steam=0;
+    UPROPERTY() uint8 Landed=0;
+    UPROPERTY() int8 Direction=0;
+    UPROPERTY() FVector_NetQuantize10 Offset=FVector::ZeroVector;
+    UPROPERTY() FVector_NetQuantize10 Landing=FVector::ZeroVector;
+};
+
+USTRUCT()
 struct FDACanopyFrame {
     GENERATED_BODY()
     UPROPERTY() float Time=0;
@@ -394,6 +410,7 @@ struct FDAWatchFrame {
     UPROPERTY() FDADiveFrame Sea;
     UPROPERTY() FDAKarstFrame Cave;
     UPROPERTY() FDACanopyFrame Garden;
+    UPROPERTY() FDARillFrame Bathhouse;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;

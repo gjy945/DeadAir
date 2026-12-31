@@ -1,4 +1,5 @@
 #include "DAStation.h"
+#include "Components/BoxComponent.h"
 
 #if WITH_EDITOR
 #include <initializer_list>

@@ -45,7 +45,7 @@ DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks
 # their own finishes. Only instances authored for the interchange change.
 FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py",
               "crossing_finish.py","erg_surfaces.py","strand_light.py",
-              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py","karst_light.py","canopy_light.py","canopy_map.py")
+              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py","karst_light.py","canopy_light.py","canopy_map.py","thermal_light.py")
 TRANSIT={
     "TransitRed":"Rail/metal_plate_02",
     "TransitBody":"Oxide/flaking", "TransitHandle":"Rail/metal_plate_02",
@@ -90,6 +90,7 @@ TERMINAL={
     "TerminalPlaster":("Limewash/chalkwall","3970_380"),
 }
 CROSSING=("PaneOpacity","PaneNormalDX","SaltationOpacity","SaltationNormalDX")
+THERMAL_MASTERS=("M_TravertineRun","M_QuarryWater","M_RillVeil","M_HotSpringPlume","M_ObsidianZenith","Shore/M_StillCup")
 GARDEN_MASTERS=("M_BotanicLoam","M_BotanicTrunk","M_BotanicRunner","M_BotanicBrook","M_Apology","M_BasketWood")
 CAVE_MASTERS=("M_Speleothem","M_SawnSpan","M_PitchBlack","M_Cistern","Shore/M_CaissonOak")
 CAVE_INPUTS=("Fault/rock_face_03","Scree/shale","Washout/mud","GraveMoss/moss")
@@ -152,6 +153,10 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    yield "Imported/Sets/Squall/squall"
+    for name in THERMAL_MASTERS:yield "Imported/Surfaces/"+name
+    for key in ("Sinter/calcite","ScreePool/flint"):
+        for tail in ("","-n","-arm"):yield "Imported/Surfaces/"+key+tail
     for name in GARDEN_MASTERS:yield "Imported/Surfaces/"+name
     for key in ("WetDuff/mud_forest","GiantBark/metasequoia_bark","ClutchRoots/roots"):
         for tail in ("-color","-normal","-arm"):yield "Imported/Surfaces/"+key+tail
@@ -260,7 +265,7 @@ def signature(project):
                     for key in ("sources.json",*(stem+".jpg" for stem in ALPINE))})
     sources.update({"Shore/"+key:sha256((project/"Scans/Shore"/key).read_bytes()).hexdigest()
                     for key in ("sources.json",*(stem+".jpg" for stem in SHORE))})
-    return json.dumps([15,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    return json.dumps([16,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -406,6 +411,25 @@ def check_or_repair():
             if not s.E.get_material_property_input_node(mat,pin):
                 raise RuntimeError(f"Unconnected garden material input {name} {pin}")
         u.log("GardenMaterials "+name+" PASS")
+    if fix:
+        import thermal_light
+        thermal_light.finish(load("Imported/Sets/Squall/squall"))
+    for name in THERMAL_MASTERS:
+        mat=load("Imported/Surfaces/"+name)
+        p=s.P
+        if name in ("M_QuarryWater","M_RillVeil"):
+            pins=(p.MP_NORMAL,p.MP_ROUGHNESS,p.MP_BASE_COLOR,p.MP_OPACITY,p.MP_REFRACTION,p.MP_WORLD_POSITION_OFFSET)
+            if not mat.get_editor_property("screen_space_reflections"):
+                raise RuntimeError("Missing thermal water reflections "+name)
+        elif name=="M_ObsidianZenith":pins=(p.MP_EMISSIVE_COLOR,)
+        elif name=="M_HotSpringPlume":pins=(p.MP_EMISSIVE_COLOR,p.MP_OPACITY)
+        else:
+            pins=(p.MP_NORMAL,p.MP_ROUGHNESS,p.MP_BASE_COLOR,p.MP_EMISSIVE_COLOR)
+            if name=="M_TravertineRun":pins+=(p.MP_AMBIENT_OCCLUSION,)
+        for pin in pins:
+            if not s.E.get_material_property_input_node(mat,pin):
+                raise RuntimeError(f"Unconnected thermal material input {name} {pin}")
+        u.log("ThermalMaterials "+name+" PASS")
     import canopy_map
     canopy_map.clear_old_cable()
     canopy_map.finish_dock()

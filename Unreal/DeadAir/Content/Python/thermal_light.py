@@ -7,7 +7,9 @@ from strand_light import call,sample,image,SC,SN,SM,HDR,dial
 def sinter():
     m,n=graph("M_TravertineRun")
     m.set_editor_property("tangent_space_normal",False)
+    E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     pos=n("WorldPosition",-3410,-205)
+    clock=n("Time",-3290,2274)
     normal=wire(n("VertexNormalWS",-3620,330),n("VertexInterpolator",-3300,352))
     w=call(n,-2810,-1130,3,"float3 v=pow(abs(N),4.);return v/max(v.x+v.y+v.z,.0001);",N=normal)
     tiles=[]
@@ -34,22 +36,29 @@ return float2(.84*p.x-.54*p.y,.54*p.x+.84*p.y)+.21*warp+Pos.z*float2(.0012,.0024
 float water=(p.x<2.3 && p.z<2.9)?.14:3.45+1.92*smoothstep(4.,22.,p.x);
 water=lerp(water,5.71,smoothstep(21.,24.,p.x));
 float dist=p.z-water+.04*sin(p.x*4.1+p.y*3.9)+.12*(S.r-.35);
-float wet=1.-smoothstep(.01,.64,dist);
+// Sharp at the waterline, salt wicking further up the porous faces.
+float wet=1.-smoothstep(-.02,.53+.25*S.g,dist);
+wet=saturate(wet+.19*(1.-smoothstep(.2,1.12,dist))*smoothstep(.11,.44,S.b));
 float granules=smoothstep(.82,.98,N.z)*saturate(.34+S.r+.2*sin(p.y*.38+p.x*.65));
 float upper=smoothstep(16.7,18.91,p.z+.27*cos(.54*p.x+.43*p.y));
 float salt=saturate(1.-abs(dist-.14)*13.);
 return float4(wet,granules,upper,salt);""",Pos=pos,N=normal,S=(grit,"RGB"))
     output(call(n,-659,-1080,3,"""float3 rock=lerp(C*float3(.66,.68,.61),Bed*.61,K.y);
-rock=rock*(1.-.52*K.x)+K.w*float3(.096,.082,.05);
-return lerp(rock,Lava*float3(.15,.16,.235)*(.62+.53*Bed.g+.31*C.r),K.z);""",
+rock=rock*(1.-.47*K.x)+K.w*float3(.083,.076,.055)*(.45+1.8*Bed.r);
+float3 shale=Lava*float3(.166,.181,.239)*(.51+.66*Bed.g+.46*C.r);
+return lerp(rock,shale,K.z);""",
                 C=base,Bed=(grit,"RGB"),K=bands,Lava=(lava,"RGB")),P.MP_BASE_COLOR)
     output(call(n,-779,-443,3,"""float3 v=float3(0.,A.xy)*W.x+float3(B.x,0.,B.y)*W.y+float3(C.xy,0.)*W.z;
 v=lerp(lerp(v,float3(G.xy,0.),K.y),float3(H.xy,0.),K.z);
 return normalize(N+.75*(v-dot(v,N)*N));""",W=w,K=bands,N=normal,A=(tiles[0][1],"RGB"),
                 B=(tiles[1][1],"RGB"),C=(tiles[2][1],"RGB"),G=(ripple,"RGB"),H=(cracks,"RGB")),P.MP_NORMAL)
-    output(call(n,-611,123,1,"return lerp(clamp(.19+.61*S.g-.39*K.x+.08*K.y,.14,.84),.48+.37*S.g,K.z);",
-                K=bands,S=orm),P.MP_ROUGHNESS)
-    output(call(n,-670,510,1,"return .09+.91*S.r;",S=orm),P.MP_AMBIENT_OCCLUSION)
+    output(call(n,-611,123,1,"""float dry=clamp(.19+.62*S.g+.06*K.y,.41,.87);
+float wet=clamp(.075+.27*S.g+.16*G.r,.115,.48);
+float shelf=clamp(.28+.41*S.g+.38*G.g-.24*smoothstep(.24,.61,G.b),.21,.81);
+return lerp(lerp(dry,wet,K.x)+.05*K.w,shelf,K.z);""",
+                K=bands,S=orm,G=(grit,"RGB")),P.MP_ROUGHNESS)
+    output(call(n,-670,510,1,"return clamp((.09+.91*S.r)*(.81+.30*G.g),.08,1.);",
+                S=orm,G=(grit,"RGB")),P.MP_AMBIENT_OCCLUSION)
     # Follow the same sinuous ridge as the two steam columns. Use the
     # photographed mineral seams, with a little light returning through them.
     output(call(n,-594,1790,3,"""float3 p=Pos.xyz*.01;
@@ -58,8 +67,15 @@ float y=p.y-(.67+2.33*t*t*(3.-2.*t)-4.63*sin(6.283185*t)*sin(3.141593*t));
 float zone=(1.-smoothstep(2.21,2.63,abs(p.x-36.)))*(1.-smoothstep(1.,2.4,abs(p.z-6.96)));
 float splitDistance=abs(abs(y)-.64+.064*sin(9.1*p.x)+.31*G.r+.14*B.g);
 float edge=(1.-smoothstep(.015,.218,splitDistance))*(.13+.84*saturate(4.*abs(B.r)+2.*abs(G.g)));
-return float3(1.62,.59,.112)*zone*edge*(y<0.?Cold:Hot);""",
-                Pos=pos,B=(tiles[2][1],"RGB"),G=(ripple,"RGB"),
+// Break up the shallow-water bounce with both rock normals. Restrict the
+// moving patterns to submerged and splashed limestone, below the open rim.
+float3 cue=float3(1.62,.59,.112)*zone*edge*(y<0.?Cold:Hot);
+float2 uv=p.xy+float2(.36,-.26)*p.z+.096*G.xy;
+float sw=sin(dot(uv,float2(7.3,4.3))+.84*T+sin(3.8*uv.y-.83*T));
+float crosswave=cos(dot(uv,float2(-3.1,8.7))-.45*T+cos(4.1*uv.x+.71*T));
+float caustic=1.-smoothstep(.015,.26,abs(sw+crosswave+.21*B.x));
+return cue+float3(.031,.069,.064)*caustic*K.x*(1.-K.z)*saturate(.47+.74*B.z);""",
+                Pos=pos,B=(tiles[2][1],"RGB"),G=(ripple,"RGB"),K=bands,T=clock,
                 Cold=dial(n,"WestHeat",2240),Hot=dial(n,"EastHeat",2490)),P.MP_EMISSIVE_COLOR)
     return save(m)
 
@@ -110,7 +126,8 @@ float d=min(length((p.xy-float2(1.71,.67))*float2(1.37,.73)),
             length((p.xy-float2(-.76,-1.67))*float2(.8,1.2)));
 float a=.084*sin(39.*d-6.5*T)+.31*A.x+.39*B.y;
 float ring=(1.-smoothstep(.12,.94,d+a))*(1.-smoothstep(.25,.7,p.z));
-return saturate(.9*ring+.08*(1.-D));""",P=pos,T=clock,A=(x,"RGB"),B=(y,"RGB"),D=fade)
+float strand=saturate(1.-D)*smoothstep(.035,.26,abs(A.x-.69*B.y));
+return saturate(.91*ring+.043*(1.-D)+.34*strand);""",P=pos,T=clock,A=(x,"RGB"),B=(y,"RGB"),D=fade)
         # Narrow the sheet into the waterfall lip. Its broad hidden margins
         # must not extend in front of the rock when viewed from the ladder.
         output(call(n,-645,1368,3,"""float3 p=P*.01;
@@ -124,7 +141,7 @@ float lip=smoothstep(2.92,3.24,p.z)*(1.-smoothstep(2.25,2.61,p.x+.06*A.g));
 return saturate(.19+.34*D+.61*F)*(1.-lip);""",P=pos,D=fade,F=foam,A=(x,"RGB")),P.MP_OPACITY)
         output(call(n,-561,23,3,"return lerp(float3(.006,.052,.051)*(.63+.49*M.r),float3(.56,.69,.64),F);",
                     F=foam,M=(mask,"RGB")),P.MP_BASE_COLOR)
-    output(call(n,-633,432,1,"return .044+.096*V.g+.24*F;",V=(mask,"RGB"),F=foam),P.MP_ROUGHNESS)
+    output(call(n,-633,432,1,"return .037+.103*V.g+.31*F;",V=(mask,"RGB"),F=foam),P.MP_ROUGHNESS)
     output(n("Constant",-460,551,r=.38),P.MP_SPECULAR)
     return save(m)
 
@@ -144,12 +161,18 @@ def fumarole():
         coords.append(sample(n,-1570,-50+i*495,"ScreePool/flint-n" if i else "Sinter/calcite-n",tile,SN))
     fade=n("DepthFade",-1150,826,fade_distance_default=32.,opacity_default=1.)
     output(call(n,-862,-813,1,"""float2 p=U-.5;
-float breakup=.34*A.r+.23*B.r;
-float width=.21+.56*saturate(p.x+.49);
-float shape=1.-smoothstep(.027,.51,length(float2(p.x,(p.y+breakup*.56)/width)));
-return D*shape*clamp(.49+.95*B.g+.85*A.g,.085,.78);""",
+float breakup=.25*A.r+.19*B.r;
+float width=.24+.62*saturate(p.x+.5);
+float shape=1.-smoothstep(.041,.49,length(float2(p.x,(p.y+breakup*.63)/width)));
+float feather=1.-smoothstep(.37,.487,abs(p.y));
+return D*shape*feather*clamp(.46+.96*B.g+.85*A.g,.042,.81);""",
                 U=uv,A=(coords[0],"RGB"),B=(coords[1],"RGB"),D=fade),P.MP_OPACITY)
-    output(n("Constant3Vector",-498,236,constant=u.LinearColor(.98,1.16,1.21,1)),P.MP_EMISSIVE_COLOR)
+    # The low edge catches yellow light from the fracture before the steam
+    # expands into the blue skylight. Fade the card into nearby rock.
+    output(call(n,-535,174,3,"""float h=smoothstep(-.44,.38,U.x-.5+.12*A.g);
+float silver=.75+.22*B.g+.16*A.r;
+return lerp(float3(1.39,.96,.62),float3(.72,1.01,1.17),h)*silver;""",
+                U=uv,A=(coords[0],"RGB"),B=(coords[1],"RGB")),P.MP_EMISSIVE_COLOR)
     return save(m)
 
 
@@ -158,13 +181,67 @@ def plain(sky):
     m.set_editor_property("two_sided",True)
     m.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
     eye=wire(n("CameraVectorWS",-1720,162),n("Multiply",-1420,162,const_b=-1.),"A")
-    pivot=call(n,-1190,-177,3,"return normalize(float3(-D.y,D.x,max(.016,D.z)));",D=eye)
-    cloud=image(n,-911,-81,sky,pivot,HDR)
-    output(call(n,-587,-111,3,"""float3 horizon=float3(.175,.193,.416);
-float3 top=min(.37*C*float3(.44,.51,1.),float3(.225,.261,.59))+float3(.019,.021,.108);
-return lerp(horizon,top,smoothstep(-.05,.72,E.z));""",
-                C=(cloud,"RGB"),E=eye),P.MP_EMISSIVE_COLOR)
+    # Kloofendal overcast. Preserve the cloud bank just above the low,
+    # empty plain and let a second, fainter layer drift at grazing angles.
+    t=n("Time",-1942,644)
+    pivot=call(n,-1360,-315,3,"""float a=.615+.0018*T;
+float2 q=float2(cos(a)*E.x-sin(a)*E.y,sin(a)*E.x+cos(a)*E.y);
+return normalize(float3(q,.105+1.48*max(0.,E.z)));""",E=eye,T=t)
+    high=call(n,-1312,441,3,"""return normalize(float3(E.y,-E.x,.26+1.89*max(0.,E.z)));""",E=eye)
+    cloud=image(n,-955,-286,sky,pivot,HDR)
+    cover=image(n,-955,267,sky,high,HDR)
+    output(call(n,-481,-117,3,"""float luma=dot(C,float3(.21,.72,.07));
+float density=smoothstep(.728,1.98,luma);
+float veil=smoothstep(.77,2.41,B.g);
+float3 blue=lerp(float3(.038,.059,.136),float3(.41,.48,.69),density);
+blue*=.85+.28*veil;
+float h=saturate(E.z);
+float glow=pow(saturate(dot(E.xy,float2(.827,.562))),6.);
+blue+=glow*float3(.175,.133,.102)*(.6+.75*density)*exp(-3.1*h);
+float3 haze=float3(.193,.235,.341)+.083*glow;
+return lerp(blue*(1.-.56*smoothstep(.16,.84,h)),haze,.91*exp(-15.5*h));""",
+                C=(cloud,"RGB"),B=(cover,"RGB"),E=eye),P.MP_EMISSIVE_COLOR)
     return save(m)
+
+
+def saucer():
+    # A small virtual arcade below the surface. Only the cup shows it while
+    # the way out is hidden. No planar capture or second world render.
+    m,n=graph("M_StillCup","/Game/Imported/Surfaces/Shore")
+    time=n("Time",-2480,317)
+    pos=n("WorldPosition",-2300,-278)
+    origin=n("ObjectPositionWS",-2310,8)
+    uv=call(n,-1905,50,2,"return (P.xy-O.xy)*.066+float2(-.009,.014)*T;",P=pos,O=origin,T=time)
+    wave=image(n,-1627,53,L.load_asset("/Game/Imported/Strand/Ripples/waternormals"),uv,SN)
+    iris=call(n,-978,-268,4,"""float2 d=(P.xy-O.xy)/6.423;
+float2 u=float2(dot(d,float2(-.603,.798)),-dot(d,float2(.798,.603)));
+float3 eye=normalize(float3(dot(V.xy,float2(-.603,.798)),-dot(V.xy,float2(.798,.603)),abs(V.z)));
+float rim=1.-smoothstep(.864,.995,length(u));
+float2 v=u+.29*float2(eye.x,eye.y-.468)+.041*N.xy;
+float3 light=float3(0.,0.,0.);
+for(int i=0;i<3;i++) {
+    float depth=.92+.43*float(i);
+    float2 pt=v*depth;
+    float span=length(float2(pt.x,max(0.,pt.y-.164)));
+    float shell=1.-smoothstep(.021,.087,abs(span-.467));
+    float apron=smoothstep(-.665,-.548,pt.y);
+    float edge=1.-smoothstep(.42,.51,span);
+    float joint=step(.044,frac((pt.y+.14*pt.x)*7.8));
+    light+=float3(.62,.86,1.)*(shell*(.56+.39*joint)+.16*edge)*apron/(depth*depth);
+}
+float glint=pow(saturate(dot(eye,normalize(float3(.29,.45,.8)))),33.);
+return float4(rim*(light*1.46+glint*float3(.61,.41,.225)),rim);""",
+              P=pos,O=origin,V=n("CameraVectorWS",-1451,-477),N=(wave,"RGB"))
+    output(wire(iris,n("ComponentMask",-572,-279,r=True,g=True,b=True,a=False)),P.MP_EMISSIVE_COLOR)
+    output(call(n,-613,184,3,"return lerp(float3(.121,.044,.013),float3(.016,.006,.002),K.a);",K=iris),P.MP_BASE_COLOR)
+    output(call(n,-703,533,3,"return normalize(float3(N.xy*.064,1.));",N=(wave,"RGB")),P.MP_NORMAL)
+    output(n("Constant",-470,415,r=.146),P.MP_ROUGHNESS)
+    return save(m)
+
+
+def finish(sky):
+    saucer()
+    return sinter(),mineral(False),mineral(True),plain(sky),fumarole()
 
 
 def assets(load,manifest,transfer,meshes,sky):
@@ -185,4 +262,4 @@ def assets(load,manifest,transfer,meshes,sky):
     L.save_loaded_asset(cliff,False)
     for tag in ("FirstFall","SecondFall","Rivulet"):
         parts[tag]=load(transfer/manifest["geometry"][tag]["file"],"/Game/Imported/HotSpring/"+tag,u.StaticMesh)
-    return parts,(sinter(),mineral(False),mineral(True),plain(sky),fumarole())
+    return parts,finish(sky)

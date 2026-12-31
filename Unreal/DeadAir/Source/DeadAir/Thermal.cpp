@@ -5,6 +5,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
+#include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Sound/SoundAttenuation.h"
@@ -13,6 +14,25 @@
 namespace {
 using SCue=DAThermal::Cue;
 using SHold=DAThermal::Hold;
+void SetBathCup(AActor* Cup) {
+    // Dimensions in the source scan, before the actor's 1.54 scale. The
+    // porcelain lip sits 7.79 cm high with a 4.22 cm inner radius.
+    auto* Disc=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    auto* Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Imported/Surfaces/Shore/M_StillCup.M_StillCup"));
+    if(!Cup || !Disc || !Surface)return;
+    auto* Liquid=NewObject<UStaticMeshComponent>(Cup,TEXT("StillCoffee"));
+    Liquid->SetMobility(EComponentMobility::Movable);
+    Liquid->SetStaticMesh(Disc);
+    Liquid->SetMaterial(0,Surface);
+    Liquid->SetCastShadow(false);
+    Liquid->SetCanEverAffectNavigation(false);
+    Liquid->SetGenerateOverlapEvents(false);
+    Liquid->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Liquid->SetupAttachment(Cup->GetRootComponent());
+    Liquid->SetRelativeLocation(FVector(0,0,7.21));
+    Liquid->SetRelativeScale3D(FVector(.0834,.0834,.0012));
+    Liquid->RegisterComponent();
+}
 FName RillTag(const AActor* Item) {return Item && !Item->Tags.IsEmpty()?Item->Tags[0]:NAME_None;}
 FVector RillPose(DAThermal::Point A,double Half) {return FVector(A.X*100.,A.Y*100.,A.Z*100.+Half);}
 }
@@ -34,6 +54,7 @@ void ADADesk::StartThermal() {
         const auto Id=RillTag(*It);
         if(Id!=TEXT("Torch") && !Id.ToString().StartsWith(TEXT("Rill")))continue;
         ErgParts.Add(Id,FMovingPart{*It,It->GetActorTransform()});
+        if(Id==TEXT("RillCoffee"))SetBathCup(*It);
         if(Id==TEXT("RillCliff"))
             if(auto* Mesh=It->FindComponentByClass<UStaticMeshComponent>())
                 OceanSkin=Mesh->CreateDynamicMaterialInstance(0);
@@ -76,6 +97,10 @@ void ADADesk::StartThermal() {
         if(Shot==TEXT("EmptyChair")) {
             Spring.Outside=Spring.Sealed=true;
             View({62.56,1.08,20.65},{65.71,3.06,19.96});
+        }
+        if(Shot==TEXT("LastCup")) {
+            Spring.Outside=Spring.Sealed=true;
+            View({65.048,2.937,20.273},{65.28,3.11,19.917});
         }
         if(Shot==TEXT("Porcelain")) {
             Spring.Outside=Spring.Sealed=Spring.Coffee=Spring.Arch=true;
@@ -305,5 +330,5 @@ void ADADesk::PoseThermal() {
     ShowPart(TEXT("RillExit"),Spring.Arch,true);
     for(const TCHAR* Name:{TEXT("RillTile0"),TEXT("RillTile1"),TEXT("RillTile2"),TEXT("RillTile3"),TEXT("RillBasin")})
         ShowPart(Name,Spring.Arch);
-    Shine(TEXT("RillBeyond"),Spring.Arch?1380.f:0.f);
+    Shine(TEXT("RillBeyond"),Spring.Arch?767.f:0.f);
 }

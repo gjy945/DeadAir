@@ -9,10 +9,10 @@ void ADADesk::ServerLowerLens_Implementation() {
 
 void ADADesk::ServerCourtGaze_Implementation(FVector_NetQuantizeNormal Sight) {
     const auto* Lead=FloorDesk();
-    if(!Lead || !InCourt || !Briefed || !GetPawn() || Fallen() ||
+    if(!Lead || (!InCourt && !InSpring) || !Briefed || !GetPawn() || Fallen() ||
         Sight.ContainsNaN() || !FMath::IsNearlyEqual(Sight.SizeSquared(),1.,.02))return;
     GuestLook=Sight.GetSafeNormal();
-    LookAtTime=Lead->Yard.Time;
+    LookAtTime=InSpring?Lead->Spring.Time:Lead->Yard.Time;
 }
 
 void ADADesk::SaveCourt(FDAWatchFrame& Frame,const ADADesk* Reader)const {

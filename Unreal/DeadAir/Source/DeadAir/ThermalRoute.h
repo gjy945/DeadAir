@@ -101,8 +101,20 @@ struct Spring {
         if(!Steam && Old>0.)return Cue::Recovered;
         return Cue::None;
     }
+    // Flow, the negative and the disappearing opening belong to the room.
+    // A climber, someone in the steam, and the person at the valve can be
+    // in three different states at the same instant.
+    void CopyBasin(const Spring& Pool) {
+        Time=Pool.Time;Flow=Pool.Flow;Valve=Pool.Valve;SetPoint=Pool.SetPoint;
+        Charge=Pool.Charge;Diverted=Pool.Diverted;Film=Pool.Film;
+        Recording=Pool.Recording;Coffee=Pool.Coffee;Sealed=Pool.Sealed;
+        Arch=Pool.Arch;Complete=Pool.Complete;
+    }
     Cue Tick(double Dt,double Along,double Across) {
         Time+=Dt;
+        return Operate(Dt,Along,Across);
+    }
+    Cue Operate(double Dt,double Along,double Across) {
         if(Mode==Hold::Wheel) {
             Valve=std::clamp(Valve+Across*Dt*.34,0.,1.);
             Charge=std::clamp(Charge+Dt*(std::abs(Temperature()-32.2)<.54?1.9:-3.),0.,1.);
@@ -121,6 +133,18 @@ struct Spring {
         }
         return Cue::None;
     }
+    // Project the view of each living explorer before changing the landscape.
+    struct Witnesses {
+        bool AtRim=true,CanCover=true,CanDevelop=true,Assembled=true;
+        int Count=0;
+        void Include(bool OnRock,bool SeesRig,bool SeesTile,bool ByPool) {
+            ++Count;
+            AtRim&=OnRock;CanCover&=!SeesRig;CanDevelop&=!SeesTile;Assembled&=ByPool;
+        }
+        bool Cover()const {return Count && AtRim && CanCover;}
+        bool Develop()const {return Count && AtRim && CanDevelop;}
+        bool Cross()const {return Count && AtRim && Assembled;}
+    };
     void Restore() {
         Mode=Hold::Free;Steam=Charge=Grip=0.;
     }

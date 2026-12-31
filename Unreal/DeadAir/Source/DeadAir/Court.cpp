@@ -1,4 +1,5 @@
 #include "DAStation.h"
+#include "Components/BoxComponent.h"
 #include "DAPursuer.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -84,6 +85,24 @@ void ADADesk::StartCourt() {
         if(!Lamp.IsNone())ErgParts.Add(Lamp,{*It,It->GetActorTransform()});
         if(Key!=TEXT("Torch") && !Key.ToString().StartsWith(TEXT("Y")))continue;
         ErgParts.Add(Key,{*It,It->GetActorTransform()});
+        if(Key.ToString().StartsWith(TEXT("YHook"))) {
+            // The receiver shakes up to 1.97 cm. Keep its use trace at the
+            // cradle so network delay cannot move a thin edge off the ray.
+            // This volume ignores feet and never reaches behind the desk.
+            FVector Mid,Radius;
+            It->GetActorBounds(true,Mid,Radius);
+            auto* Cradle=NewObject<UBoxComponent>(*It);
+            Cradle->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+            Cradle->SetGenerateOverlapEvents(false);
+            Cradle->SetCanEverAffectNavigation(false);
+            Cradle->SetCollisionResponseToAllChannels(ECR_Ignore);
+            Cradle->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+            Cradle->SetBoxExtent(Radius+FVector(.5,.5,1.5));
+            Cradle->SetupAttachment(It->GetRootComponent());
+            Cradle->SetAbsolute(true,true,true);
+            Cradle->SetWorldLocation(Mid+FVector(0,0,1));
+            Cradle->RegisterComponent();
+        }
     }
     SetControlRotation(FRotator(-8,-13,0));
 #if WITH_EDITOR

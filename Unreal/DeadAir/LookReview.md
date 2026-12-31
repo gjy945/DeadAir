@@ -1937,3 +1937,40 @@ Linux，AMD Radeon Graphics（RADV RENOIR 核显），1600 × 900，内部解析
 | [泉眼](Review/river-WarmRift.webp) | [上次](Review/garden-WarmRift.webp) | 0.00% | 0.04% | 3.84 | 3.51 | 282.31 | 279.84 | 1818.7 | 2658.22 |
 
 八个关内机位平均 3.30–4.32 FPS，游戏线程 P95 为 2.88–4.80 毫秒，GPU P95 为 243.63–326.11 毫秒。本轮采样时另有联机测试在跑，早期样本长度也不同。纹理流送池均未超额。各进程退出时 Vulkan 报告了 23 项未释放分配，共 12,589,232 字节。多次换关是否累积还没有结论。这些核显数据不能判断 Windows 4 GB 独显能否稳帧。
+
+## 岩体泉联机与风暴石平原
+
+从石化花园的树根下钻进去，先是两道水帘。越过礁脊，抬头能看见一块天光。沿绳爬出去，平原上只有一张桌子和一把空椅子。最后一人转过身，身后的水声才停。杯里映着一道拱门。
+
+[连续双人记录](Review/spring-journey.txt) · [四人中途加入与掉线交接](Review/spring-check.txt) · [岩体泉路线](Route.md#level-27-岩体泉)
+
+### 联机回归
+
+- 两个 UE 进程从黄厅连续走到白瓷门，经过 27 关，双方各通过 162 项关内检查。另从石化花园出发，验证两人能先后爬过水帘，在岩壁上停住、继续攀升，等到同伴后再一起进入拱门。
+- 阀轮只接受一人的输入。连接断开后，队友能接手。横杆和上升绳分别占用，水温、分流结果和冲洗的底片由队伍共享。热汽按每人的落脚点结算，实测一人被烫倒后，另一人仍能移动。两人都倒下后，回到温泉重开。
+- 只要还有人在下方或回头看，天井就不会封闭。所有生者转开视线超过 0.23 秒后才合拢，避免一次迟到的视线更新改变场景。白瓷门同样要等所有人移开视线。三人在封口后接入，四个进程各自记录到不同的上层落点，横向相距 1.8 米。
+- 上一轮在百窗庭响铃时发生过一次接听超时。听筒会随铃声晃动，最远约 1.97 厘米。现在三部电话都在底座处保留固定的交互范围，走路时不会撞到它。单人复查了拿起听筒时的边缘瞄准，双人复查了接听、交换线索和海岸换关。原超时的原因尚未确认。
+- UE 5.7.4，Linux 监听房主和独立客户端，UDP 本机回环，每端模拟 35–55 毫秒发包延迟和 1% 丢包。联机测试关闭渲染和声音，用预设站位和加速载具。单人复测三十关进场、补给、交接和两个结局。未测跨机蒲公英和真人通关时间。
+
+### 光线、水面与杯中倒影
+
+洞壁和河床用了 Poly Haven 的[石灰岩](https://polyhaven.com/a/marble_cliff_03)和[浅滩碎石](https://polyhaven.com/a/river_small_rocks)。沿水线叠加湿痕，浅水光斑随水纹起伏。平原上空用 [Kloofendal Overcast](https://polyhaven.com/a/kloofendal_overcast_puresky) 取两层云，地平线和头顶分别调亮度。杯碟来自 Tevy 的 [Cappuccino Cup and Saucer](https://tevy.dev/models/cappuccino-cup-and-saucer)。液面材质用视角和波纹算出隐藏的拱门，靠近杯沿会淡出。瓷拱显现后再亮起门后的灯。六种材质都做了保存和重载检查。
+
+[本轮采样](Review/spring-benchmark.csv) · [上轮采样](Review/thermal-benchmark.csv)
+
+Linux，AMD Radeon Graphics（RADV RENOIR 核显），1600 × 900，内部解析度 100%，Lumen 全局光照与反射、体积雾开启，阴影 4。每机位采 48 帧。黑白两列为原始截图中灰度 ≤5 和 ≥250 的像素占比。帧时间为 P95 毫秒，纹理与 Vulkan 分配峰值不能相加。
+
+| 本轮 | 对照 | 黑 | 白 | 平均 FPS | 1% 低帧 | 总帧 | GPU | 纹理 MiB | Vulkan MB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [联机大厅](Review/spring-LocalRoom.webp) | [上次](Review/river-LocalRoom.webp) | 1.52% | 0.01% | 4.5 | 4.02 | 239.21 | 235.37 | 1604.0 | 2298.38 |
+| [入泉](Review/spring-FirstBath.webp) | [上次](Review/thermal-FirstBath.webp) | 0.01% | 0.00% | 3.75 | 3.26 | 285.42 | 284.49 | 1705.0 | 2596.48 |
+| [瀑顶](Review/spring-AboveVeil.webp) | [上次](Review/thermal-AboveVeil.webp) | 0.00% | 0.00% | 4.16 | 3.85 | 247.09 | 242.82 | 1691.34 | 2588.48 |
+| [底片](Review/spring-SilverPrint.webp) | [上次](Review/thermal-SilverPrint.webp) | 0.01% | 0.00% | 3.66 | 3.31 | 282.39 | 279.37 | 1738.24 | 2588.48 |
+| [汽口](Review/spring-Sulphur.webp) | [上次](Review/thermal-Sulphur.webp) | 0.00% | 0.00% | 3.5 | 3.06 | 315.29 | 303.79 | 1786.41 | 2708.48 |
+| [上升绳](Review/spring-RopeEye.webp) | [上次](Review/thermal-RopeEye.webp) | 0.00% | 0.00% | 4.68 | 3.54 | 254.42 | 258.07 | 1769.96 | 2587.48 |
+| [天井](Review/spring-Indigo.webp) | [上次](Review/thermal-Indigo.webp) | 0.00% | 0.19% | 3.78 | 3.34 | 286.14 | 282.08 | 1769.11 | 2580.48 |
+| [平原](Review/spring-EmptyChair.webp) | [上次](Review/thermal-EmptyChair.webp) | 0.07% | 0.02% | 5.3 | 4.81 | 199.25 | 198.7 | 1696.45 | 2451.48 |
+| [杯中倒影](Review/spring-LastCup.webp) | 新增 | 0.40% | 0.00% | 4.41 | 4.03 | 238.02 | 234.94 | 1700.13 | 2459.48 |
+| [白瓷拱门](Review/spring-Porcelain.webp) | [上次](Review/thermal-Porcelain.webp) | 0.00% | 0.03% | 5.0 | 3.84 | 238.05 | 234.75 | 1685.38 | 2451.48 |
+
+九个关内机位平均 3.50–5.30 FPS，游戏线程 P95 为 2.85–4.55 毫秒，GPU P95 为 198.70–303.79 毫秒。本轮采样时另有联机测试在跑，早期样本长度也不同。纹理流送池均未超额。各进程退出时 Vulkan 报告了 23 项未释放分配，共 12,589,232 字节。多次换关是否累积还没有结论。这些核显数据不能判断 Windows 4 GB 独显能否稳帧。

@@ -163,8 +163,5 @@ if(InGrove) {
         if(!Tap(TEXT("BudWell")))return Fail(TEXT("spring departure"));
         Phase(21);
     }
-    if(ProbePhase==(Guest?20:21) && AtTrialEnd && Grove.Complete && Screen==Page::End) {
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck hot spring PASS"));Phase(22);
-    }
     return;
 }

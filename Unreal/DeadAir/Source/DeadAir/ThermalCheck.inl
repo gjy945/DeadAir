@@ -16,6 +16,19 @@ bool ADADesk::CheckThermal(bool Transfer) {
         TEXT("RillWarnA"),TEXT("RillWarnB"),TEXT("RillLine"),TEXT("RillSeal"),TEXT("RillArm"),TEXT("RillCoffee"),
         TEXT("RillExit"),TEXT("RillArch"),TEXT("RillBasin"),TEXT("RillTile3"),TEXT("RillFlash")})
         if(!Check(Landmark(Id)!=nullptr,Id))return false;
+    // The reflected doorway is a coffee surface, not an interactive
+    // disc or a second blocker in front of the real cup.
+    {
+        TInlineComponentArray<UStaticMeshComponent*> Parts(Landmark(TEXT("RillCoffee")));
+        int32 Matches=0;
+        for(auto* Part:Parts)if(Part->GetFName()==TEXT("StillCoffee")) {
+            if(!Check(Part->GetMaterial(0) && Part->GetMaterial(0)->GetFName()==TEXT("M_StillCup") &&
+                      Part->GetCollisionEnabled()==ECollisionEnabled::NoCollision &&
+                      FMath::Abs(Part->GetComponentLocation().Z-1993.60)<.52,TEXT("cup surface")))return false;
+            ++Matches;
+        }
+        if(!Check(Matches==1,TEXT("one reflected arcade")))return false;
+    }
     if(!Check(Landmark(TEXT("RillSeal"))->IsHidden() && !Landmark(TEXT("RillSeal"))->GetActorEnableCollision() &&
         !Landmark(TEXT("RillArch"))->GetActorEnableCollision(),TEXT("invisible obstacles")))return false;
     Spring.SetPoint=Transfer?.64:.42;Spring.Flow=0.;
