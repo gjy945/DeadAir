@@ -45,7 +45,7 @@ DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks
 # their own finishes. Only instances authored for the interchange change.
 FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py",
               "crossing_finish.py","erg_surfaces.py","strand_light.py",
-              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py","karst_light.py")
+              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py","karst_light.py","canopy_light.py","canopy_map.py")
 TRANSIT={
     "TransitRed":"Rail/metal_plate_02",
     "TransitBody":"Oxide/flaking", "TransitHandle":"Rail/metal_plate_02",
@@ -90,6 +90,7 @@ TERMINAL={
     "TerminalPlaster":("Limewash/chalkwall","3970_380"),
 }
 CROSSING=("PaneOpacity","PaneNormalDX","SaltationOpacity","SaltationNormalDX")
+GARDEN_MASTERS=("M_BotanicLoam","M_BotanicTrunk","M_BotanicRunner","M_BotanicBrook","M_Apology","M_BasketWood")
 CAVE_MASTERS=("M_Speleothem","M_SawnSpan","M_PitchBlack","M_Cistern","Shore/M_CaissonOak")
 CAVE_INPUTS=("Fault/rock_face_03","Scree/shale","Washout/mud","GraveMoss/moss")
 DIVE_MASTERS=("M_TideMark","M_AbyssalFan","M_WaterloggedBow","M_WaterloggedSeaArch","M_WaterloggedBellCab","M_ObservationDome")
@@ -151,6 +152,9 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for name in GARDEN_MASTERS:yield "Imported/Surfaces/"+name
+    for key in ("WetDuff/mud_forest","GiantBark/metasequoia_bark","ClutchRoots/roots"):
+        for tail in ("-color","-normal","-arm"):yield "Imported/Surfaces/"+key+tail
     for key in CAVE_INPUTS:
         for tail in ("","-n","-arm"):yield "Imported/Surfaces/"+key+tail
     for name in (*CAVE_MASTERS,*DIVE_MASTERS,*DIVE_INPUTS):yield "Imported/Surfaces/"+name
@@ -247,13 +251,16 @@ def signature(project):
         stat=(project/"Content"/(name+".uasset")).stat()
         records[name]=(stat.st_size,stat.st_mtime_ns)
     from hashlib import sha256
+    # A restored level can predate the cable fix even when all shader
+    # packages have the expected signatures. Check the small map as well.
+    records["Generated/L023"]=sha256((project/"Content/Generated/L023.umap").read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
     sources.update({"Alpine/"+key:sha256((project/"Scans/Alpine"/key).read_bytes()).hexdigest()
                     for key in ("sources.json",*(stem+".jpg" for stem in ALPINE))})
     sources.update({"Shore/"+key:sha256((project/"Scans/Shore"/key).read_bytes()).hexdigest()
                     for key in ("sources.json",*(stem+".jpg" for stem in SHORE))})
-    return json.dumps([13,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    return json.dumps([15,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -382,6 +389,26 @@ def check_or_repair():
         if s.E.get_material_property_input_node(mat,s.P.MP_EMISSIVE_COLOR):
             raise RuntimeError("Cave rock, wood and water must not glow "+name)
         u.log("CaveMaterials "+name+" PASS")
+    if fix:
+        import canopy_light
+        for layer in ("Loam","Trunk","Runner","Brook"):canopy_light.skin(layer)
+        canopy_light.pollen()
+        canopy_light.basket_wood()
+    for name in GARDEN_MASTERS:
+        mat=load("Imported/Surfaces/"+name)
+        pins=[s.P.MP_BASE_COLOR]
+        if name=="M_Apology":pins.append(s.P.MP_EMISSIVE_COLOR)
+        else:
+            pins.extend((s.P.MP_NORMAL,s.P.MP_ROUGHNESS,s.P.MP_AMBIENT_OCCLUSION))
+            if s.E.get_material_property_input_node(mat,s.P.MP_EMISSIVE_COLOR):
+                raise RuntimeError("Floor and bark must not glow "+name)
+        for pin in pins:
+            if not s.E.get_material_property_input_node(mat,pin):
+                raise RuntimeError(f"Unconnected garden material input {name} {pin}")
+        u.log("GardenMaterials "+name+" PASS")
+    import canopy_map
+    canopy_map.clear_old_cable()
+    canopy_map.finish_dock()
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

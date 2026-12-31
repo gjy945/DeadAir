@@ -2,7 +2,68 @@
 #include <cassert>
 #include <cstdio>
 using namespace DACanopy;
+static int Parties() {
+    int Runs=0;
+    for(int Rate:{20,24,30,60,90,144})for(int Side:{-1,1})for(int Count:{2,3,4}) {
+        Water River,Players[4];
+        River.Wet=Side;
+        River.SpotY=-1.62*Side;River.SpotZ=1.29;
+        const double Dt=1./Rate;
+        auto& Passenger=Players[Count-1];
+        Passenger.ReadRiver(River);
+        assert(Passenger.SetSluice(Side)==Call::Route);
+        assert(Passenger.Ride(Landing::Basin)==Call::Board);
+        River.ReadRiver(Passenger);
+        assert(!River.Heavy());
+        int Stops=0;
+        auto Tick=[&]() {
+            const auto Change=River.FlowStep(Dt);
+            for(int I=0;I<Count;++I) {
+                auto& P=Players[I];
+                P.ReadRiver(River);
+                assert(P.T==River.T && P.Time==River.Time);
+                if(P.Aboard && Change==Call::Dock) {++Stops;P.Aboard=false;}
+                P.SlideStep(Dt);
+            }
+        };
+        for(int I=0;I<16*Rate;++I) {
+            Tick();
+            assert(!Players[0].Aboard);
+            if(I==5*Rate)assert(River.T>.28 && River.T<.35 && Passenger.Aboard);
+        }
+        assert(Stops==1 && Passenger.AtTop());
+        assert(River.Spool()==Call::Cry);
+        auto& Glass=Players[0];
+        Glass.ReadRiver(River);
+        assert(Glass.Focus(-Side)==Call::WrongLeaf && Glass.Focus(Side)==Call::Sight);
+        for(int I=0;I<3*Rate && !River.Pipe;++I) {
+            Tick();
+            Glass.Aim(Dt,Glass.SpotZ>.08?-1.:0.,Glass.SpotY*Side<-.09?Side:0.);
+            River.ReadRiver(Glass);
+            assert(!Passenger.Lens && !River.Lens);
+        }
+        assert(River.Pipe && River.Heat==1. && !Glass.Lens && River.Chorus>0.);
+        assert(Passenger.CatchRain()==Call::None);
+        for(int I=0;I<4*Rate;++I)Tick();
+        assert(Passenger.CatchRain()==Call::Sip && Passenger.Mount()==Call::Slide);
+        for(int I=0;I<2*Rate;++I)Tick();
+        assert(!Glass.Ladle && Glass.Stream<0. && Passenger.Stream>.3);
+        assert(Glass.Share()==Call::None && Glass.Dive()==Call::None);
+        Glass.Stream=0.;
+        for(int I=0;I<5*Rate;++I)Tick();
+        assert(Glass.Stream>.7 && Passenger.Stream<0.);
+        assert(Passenger.Share()==Call::Pour);
+        River.ReadRiver(Passenger);
+        for(int I=0;I<3*Rate;++I)Tick();
+        assert(Glass.Stream<0. && Glass.Dive()==Call::Spring);
+        River.ReadRiver(Glass);
+        assert(River.Complete && !River.Ladle && River.Dive()==Call::None);
+        ++Runs;
+    }
+    return Runs;
+}
 int main() {
+    std::printf("Canopy crew: %d party routes, shared clock, mirror and private slides passed.\n",Parties());
     int Paths=0;double MaxSpeed=0.;
     for (int Rate:{20,24,30,45,60,90,120,144})for (int Wet:{-1,1})
     for (bool Missed:{false,true})for(bool Old:{false,true})for(bool Fell:{false,true}) {

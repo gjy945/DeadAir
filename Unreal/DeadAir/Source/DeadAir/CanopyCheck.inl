@@ -18,6 +18,32 @@ bool ADADesk::CheckGrove(bool Transfer) {
         TEXT("BudRun"),TEXT("BudHeart"),TEXT("BudWell"),TEXT("BudKnotA"),TEXT("BudTangleB"),
         TEXT("BudLink"),TEXT("BudBrace"),TEXT("BudSpotA"),TEXT("BudSpotB")})
         if(!Check(Landmark(Id)!=nullptr,Id))return false;
+    // Trace the real passenger capsule on both branches, including the outboard seats.
+    Grove.Direction=1;PoseGrove();
+    bool ClearRide=true;
+    for(int Arm:{-1,1})for(int Seat=0;Seat<=4;++Seat) {
+        DACanopy::Water Track;
+        Track.Arm=Arm;
+        FVector Start;
+        for(int Sample=0;Sample<=256;++Sample) {
+            Track.T=Sample/256.;
+            const auto Point=DACanopy::Seat(Track.Basket(),Seat);
+            const FVector End(Point.X*100.,Point.Y*100.,Point.Z*100.+109.6);
+            FHitResult Hit;
+            if(Sample && World->SweepSingleByChannel(Hit,Start,End,FQuat::Identity,ECC_Pawn,
+                Agent->GetCapsuleComponent()->GetCollisionShape(),FCollisionQueryParams(NAME_None,false,Agent))) {
+                auto* Obstacle=Hit.GetActor();
+                auto* Part=Cast<UStaticMeshComponent>(Hit.GetComponent());
+                UE_LOG(LogTemp,Error,TEXT("CanopyCheck blocked arm=%d seat=%d actor=%s tag=%s mesh=%s at=%s hit=%s"),
+                    Arm,Seat,*GetNameSafe(Obstacle),Obstacle && Obstacle->Tags.Num()?*Obstacle->Tags[0].ToString():TEXT("-"),
+                    *GetNameSafe(Part?Part->GetStaticMesh():nullptr),*End.ToString(),*Hit.ImpactPoint.ToString());
+                ClearRide=false;break;
+            }
+            Start=End;
+        }
+    }
+    Grove.Direction=0;PoseGrove();
+    if(!Check(ClearRide,TEXT("basket clearance")))return false;
     const int Side=Transfer?1:-1;
     Grove.Wet=Side;Grove.SpotY=-1.62*Side;Grove.SpotZ=1.29;PoseGrove();
     constexpr float Dt=.02f;

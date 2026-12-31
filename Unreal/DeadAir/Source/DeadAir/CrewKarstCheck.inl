@@ -221,9 +221,6 @@ if(InKarst) {
     if(!Guest && ProbePhase==25 && Since()>.72) {
         Stand(Me,{15940,75,-5548});KeyEdge(TEXT("Forward"),true);Phase(26);
     }
-    if(ProbePhase==(Guest?25:26) && AtTrialEnd && Karst.Done && Screen==Page::End) {
-        if(!Guest)KeyEdge(TEXT("Forward"),false);
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck stake 74 PASS"));Phase(27);
-    }
+    // The receiving map verifies stake 74 after both pawns cross.
     return;
 }

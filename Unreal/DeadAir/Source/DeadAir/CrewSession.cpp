@@ -80,7 +80,8 @@ void ADADesk::ServerPresent_Implementation() {
     InAirport=Lead->InAirport;InDesert=Lead->InDesert;
     InSummit=Lead->InSummit;InAerie=Lead->InAerie;
     InCourt=Lead->InCourt;InStrand=Lead->InStrand;InBeacon=Lead->InBeacon;
-    InDive=Lead->InDive;InKarst=Lead->InKarst;
+    InDive=Lead->InDive;InKarst=Lead->InKarst;InGrove=Lead->InGrove;
+    if(InGrove){Grove.ReadRiver(Lead->Grove);Protection=Grove.Time+4.5;}
     if(InKarst)Lead->JoinKarst(this);
     if(InDive)DiverSpawn();
     if(InStrand && Lead->Strand.Pilot())Lead->BoardSkiff(this);
@@ -169,6 +170,7 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InSummit){SaveSummit(Frame,Reader);return;}
     if(InAerie){SaveAerie(Frame,Reader);return;}
     if(InCourt){SaveCourt(Frame,Reader);return;}
+    if(InGrove){SaveGrove(Frame,Reader);return;}
     if(InKarst){SaveKarst(Frame,Reader);return;}
     if(InDive){SaveDive(Frame,Reader);return;}
     if(InBeacon){SaveBeacon(Frame,Reader);return;}
@@ -218,8 +220,8 @@ void ADADesk::UpdateGuest(float Dt) {
         }
         return;
     }
-    if(!Hunter && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InDive && !InKarst && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
-    if(Hunter && !InCity && !InSummit) {
+    if(!Hunter && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InDive && !InKarst && !InGrove && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if(Hunter && !InCity && !InSummit && !InGrove) {
         const auto Role=InUtility?ECastRole::Passenger:InOffice?ECastRole::Duller:
             InWard?ECastRole::Clump:InTide?ECastRole::StairHound:
             InStage?ECastRole::Understudy:InBay?ECastRole::Keeper:
@@ -253,6 +255,7 @@ void ADADesk::UpdateGuest(float Dt) {
     else if(InBeacon)ReceiveBeacon(Dt);
     else if(InDive)ReceiveDive(Dt);
     else if(InKarst)ReceiveKarst(Dt);
+    else if(InGrove)ReceiveGrove(Dt);
     else if(InUtility)ReceiveUtility(Dt);
     else if(InOffice)ReceiveOffice(Dt);
     else if(InCity)ReceiveCity(Dt);
@@ -315,6 +318,7 @@ void ADADesk::UpdateHost(float Dt) {
         else if(InBeacon)TickCapeCrew(Dt);
         else if(InDive)TickDiveCrew(Dt);
         else if(InKarst)TickKarstCrew(Dt);
+        else if(InGrove)TickGroveCrew(Dt);
         else if(InUtility)TickUtility(Dt);
         else if(InOffice)TickOffice(Dt);
         else if(InCity)TickCity(Dt);
@@ -332,7 +336,7 @@ void ADADesk::UpdateHost(float Dt) {
             Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
                 GetPawn()->GetVelocity().SizeSquared2D()>100.;
         }
-        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst)GroupWipe(!LivingReaders().IsEmpty());
+        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove)GroupWipe(!LivingReaders().IsEmpty());
         else if(Introduced)HuntCrew(Dt);
     }
     CrewList(GetWorld(),[&](ADADesk* Reader) {
@@ -355,6 +359,7 @@ void ADADesk::CrewTick(float Dt) {
         Motorway->BeginDrive(this);
     }
     if(InKarst && !Fallen())KarstInput();
+    if(InGrove && !Fallen())GroveInput();
     TickGear(Dt);
     if(HasAuthority())UpdateHost(Dt);
     else UpdateGuest(Dt);
@@ -362,7 +367,7 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("过了 74 号桩，前面就是石化花园。联机试玩到此结束。");
+        Feedback=TEXT("穿过泉眼，前面就是岩体泉。联机试玩到此结束。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -440,7 +445,7 @@ void ADADesk::DieHere(ADAOperator* Who) {
         if(SecondSmile)SecondSmile->BreakOff();
         SecondQuarry.Reset();
     }
-    if(!InCity && !InSummit && ((!InDrain && !InUtility && !InOffice) || Quarry.Get()==Who)) {
+    if(!InCity && !InSummit && !InGrove && ((!InDrain && !InUtility && !InOffice) || Quarry.Get()==Who)) {
         if(Hunter && !(InWard && Hunter->Striking()))Hunter->BreakOff();
         Quarry.Reset();
     }
@@ -472,7 +477,7 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L023"))) {
+    if(Level.EndsWith(TEXT("L027"))) {
         AtTrialEnd=true;return;
     }
     if(!Retry) {

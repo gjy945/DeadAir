@@ -4,6 +4,8 @@
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -17,6 +19,56 @@ FName BudId(const AActor* Part) {return Part && !Part->Tags.IsEmpty()?Part->Tags
 FName BudSide(const TCHAR* Base,int Side) {return FName(*(FString(Base)+(Side<0?TEXT("A"):TEXT("B"))));}
 FName BudNum(const TCHAR* Base,int I) {return FName(*FString::Printf(TEXT("%s%d"),Base,I));}
 FVector Rider(const DACanopy::Point& Pt) {return FVector(Pt.X,Pt.Y,Pt.Z+1.096)*100.;}
+// Hang fittings on the actual moving deck. The rope, lantern and warm
+// pool move as one, without adding another interactive or blocking shape.
+void OutfitPannier(AActor* Deck) {
+    if(!Deck)return;
+    auto Lash=[&](const TCHAR* Asset,FVector Location,double Size,double Angle) {
+        auto* Shape=LoadObject<UStaticMesh>(nullptr,Asset);
+        if(!Shape)return;
+        auto* Prop=NewObject<UStaticMeshComponent>(Deck);
+        Prop->SetMobility(EComponentMobility::Movable);
+        Prop->SetStaticMesh(Shape);Prop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Prop->SetGenerateOverlapEvents(false);Prop->SetCanEverAffectNavigation(false);
+        Prop->SetupAttachment(Deck->GetRootComponent());
+        Prop->SetAbsolute(false,false,true);
+        Prop->RegisterComponent();
+        Location.Z-=Shape->GetBoundingBox().Min.Z*Size;
+        Prop->SetWorldTransform(FTransform(FRotator(0,Angle,0),Location,FVector(Size)));
+    };
+    Lash(TEXT("/Game/Imported/Summit/StormLight/StormLight/StaticMeshes/StormLight.StormLight"),
+        {1502.,-94.,114.},1.05,31.);
+    Lash(TEXT("/Game/Imported/Tide/BoatLine/BoatLine/StaticMeshes/BoatLine.BoatLine"),
+        {1320.,-78.,114.},1.21,-24.);
+    auto* Glow=NewObject<UPointLightComponent>(Deck);
+    Glow->SetMobility(EComponentMobility::Movable);
+    Glow->SetupAttachment(Deck->GetRootComponent());
+    Glow->SetAbsolute(false,false,true);
+    Glow->SetIntensityUnits(ELightUnits::Lumens);
+    Glow->SetIntensity(173.f);Glow->SetAttenuationRadius(526.f);Glow->SetSourceRadius(10.f);
+    Glow->SetLightColor(FLinearColor(1.f,.51f,.208f));
+    Glow->SetVolumetricScatteringIntensity(.38f);Glow->SetCastShadows(true);
+    Glow->ComponentTags.Add(TEXT("BasketLantern"));
+    Glow->RegisterComponent();Glow->SetWorldLocation({1493.,-85.,142.});
+}
+
+// Catch the upper landing through the holes between the trunks. The two
+// shafts land at different heights and leave the rest of the crown in shade.
+void SlantLight(AActor* Bank,FVector Source,FVector Target,float Lumens,float Outer) {
+    if(!Bank)return;
+    auto* Shaft=NewObject<USpotLightComponent>(Bank);
+    Shaft->SetMobility(EComponentMobility::Movable);
+    Shaft->SetupAttachment(Bank->GetRootComponent());
+    Shaft->SetAbsolute(true,true,true);
+    Shaft->SetWorldLocationAndRotation(Source,(Target-Source).Rotation());
+    Shaft->SetIntensityUnits(ELightUnits::Lumens);Shaft->SetIntensity(Lumens);
+    Shaft->SetUseTemperature(true);Shaft->SetTemperature(6450.f);
+    Shaft->SetInnerConeAngle(Outer*.36f);Shaft->SetOuterConeAngle(Outer);
+    Shaft->SetAttenuationRadius((Target-Source).Size()+1190.f);
+    Shaft->SetSourceRadius(64.f);Shaft->SetVolumetricScatteringIntensity(1.14f);
+    Shaft->SetCastShadows(true);Shaft->RegisterComponent();
+}
+
 }
 
 void ADADesk::StartGrove() {
@@ -61,6 +113,10 @@ void ADADesk::StartGrove() {
             Sense->AttachToComponent(It->GetRootComponent(),FAttachmentTransformRules::KeepWorldTransform);
         }
     }
+    OutfitPannier(Landmark(TEXT("BudCar")));
+    auto* Bank=Landmark(TEXT("BudCrownBank"));
+    SlantLight(Bank,{3940.,-474.,2740.},{4850.,-1360.,1520.},12480.f,28.f);
+    SlantLight(Bank,{4240.,723.,2580.},{5260.,1860.,1690.},10320.f,31.f);
     SnowDog.Home=FVector(6740,348,1900);
     DuneHeight(SnowDog.Home);
     SnowDog.Feet=SnowDog.Home;SnowDog.Angle=-155.;
@@ -82,6 +138,11 @@ void ADADesk::StartGrove() {
             Grove.Arm=-1;Grove.T=.48;
             auto A=Rider(Grove.Basket())*.01;
             View(A+FVector(-.51,0,.65),{54.,-13.7,20.4});
+        }
+        if(Shot==TEXT("Wicker")) {
+            Grove.Arm=-1;Grove.T=.38;
+            const auto A=Rider(Grove.Basket())*.01;
+            View(A+FVector(-1.28,.74,.64),A+FVector(1.,-.66,-.62));
         }
         if(Shot==TEXT("RootWalk"))View({32.7,25.39,12.57},{52.,25.48,20.1});
         if(Shot==TEXT("TapedVoices"))View({54.86,-14.31,20.72},{61.,-14.5,20.79});
@@ -109,9 +170,9 @@ const TCHAR* ADADesk::GrovePrompt(const AActor* Target) const {
     if((Id==TEXT("BudCar") || Id==TEXT("BudHandle")) && !Grove.Direction)
         return Grove.AtBasin()?TEXT("乘篮上树"):TEXT("回到河床");
     if(Id==TEXT("BudTapeA") || Id==TEXT("BudTapeB"))return Grove.Lure<=0.?TEXT("播放旧磁带"):nullptr;
-    if(!Grove.Pipe && (Id==TEXT("BudLensA") || Id==TEXT("BudLensB")))return TEXT("接手反光盘");
-    if(Id==TEXT("BudCup") && !Grove.Ladle && !Grove.Restored)return TEXT("用陶壶接水");
-    if(Id==TEXT("BudRun"))return Grove.Pipe?(Grove.Ladle || Grove.Restored?TEXT("顺水槽滑下去"):TEXT("检查水槽")):TEXT("查看干槽");
+    if(!Grove.Pipe && (Id==TEXT("BudLensA") || Id==TEXT("BudLensB")))return GlassBusy?TEXT("队友在调反光盘"):TEXT("接手反光盘");
+    if(Id==TEXT("BudCup") && !JarOut && !Grove.Ladle && !Grove.Restored)return TEXT("用陶壶接水");
+    if(Id==TEXT("BudRun"))return Grove.Pipe?(InCrew() || Grove.Ladle || Grove.Restored?TEXT("顺水槽滑下去"):TEXT("检查水槽")):TEXT("查看干槽");
     if(Id==TEXT("BudHeart") && !Grove.Restored)return TEXT("给水之心灌水");
     if(Id==TEXT("BudWell"))return TEXT("潜入泉眼");
     return nullptr;
@@ -326,6 +387,13 @@ void ADADesk::GroveHunt(double Dt,FVector Here) {
             Dog.NextCry=Now+2.36;
         }
     }
+    GuideGardenHound(Dt,Afraid,Lured,Spotted,Running);
+}
+
+// Local and shared hunts use identical path clearance, turning and search.
+void ADADesk::GuideGardenHound(double Dt,bool Afraid,bool Lured,bool Spotted,bool Running) {
+    auto& Dog=SnowDog;
+    const double Now=Grove.Time;
     const bool Search=Dog.Pursuit && !Spotted && !Running && (FVector::Dist2D(Dog.Feet,Dog.Last)<102. ||
         (Dog.Trail.IsEmpty() && Dog.NextPath>Now));
     if(Search) {
@@ -448,7 +516,8 @@ void ADADesk::PoseGrove() {
                 23.97-4.22*FMath::Square(FMath::Fmod(Now*1.15+.193*I,1.))));
     }
     if(OceanSkin)OceanSkin->SetScalarParameterValue(TEXT("Rain"),float(Grove.Pressure));
-    Visible(TEXT("BudCup"),!Grove.Ladle && !Grove.Restored,!Grove.Ladle && !Grove.Restored);
+    const bool JarHere=!JarOut && !Grove.Ladle && !Grove.Restored;
+    Visible(TEXT("BudCup"),JarHere,JarHere);
     SetFlux(TEXT("BudCry"),Grove.Chorus>0.?702.+332.*FMath::Sin(21.*Now):0.);
     SetFlux(TEXT("BudSpring"),208.+Grove.Drip*1680.);
     for(int Side:{-1,1})for(int I=0;I<5;++I) {

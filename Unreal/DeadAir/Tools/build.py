@@ -221,7 +221,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L008","Watermark"),("L008","ForkEcho"),("L008","AnchorLip"),("L008","DescentLine"),
            ("L008","SurveyCamp"),("L008","SlateSpan"),("L008","TarShelf"),("L008","MothNest"),
            ("L008","Belay"),("L008","SumpLift"),("L008","BrakeHouse"),("L008","RootWindow"),
-           ("L023","FernGrotto"),("L023","PollenDock"),("L023","CrownRide"),("L023","RootWalk"),
+           ("L023","FernGrotto"),("L023","PollenDock"),("L023","CrownRide"),("L023","Wicker"),("L023","RootWalk"),
            ("L023","TapedVoices"),("L023","SapDial"),("L023","HollowDog"),("L023","RainJar"),
            ("L023","HeartRun"),("L023","WarmRift"),
            ("L027","FirstBath"),("L027","FlowDial"),("L027","AboveVeil"),("L027","Feeder"),

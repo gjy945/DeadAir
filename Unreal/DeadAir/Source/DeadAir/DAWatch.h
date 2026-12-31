@@ -330,6 +330,26 @@ struct FDADiveFrame {
 };
 
 USTRUCT()
+struct FDACanopyFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() uint32 Flags=0;
+    UPROPERTY() uint16 Cable=0;
+    UPROPERTY() uint16 Stream=0;
+    UPROPERTY() int16 AimY=0;
+    UPROPERTY() int16 AimZ=0;
+    UPROPERTY() uint8 Heat=0;
+    UPROPERTY() uint8 Pressure=0;
+    UPROPERTY() uint8 Drip=0;
+    UPROPERTY() uint8 Lure=0;
+    UPROPERTY() uint8 Chorus=0;
+    UPROPERTY() int8 Slot=0;
+    UPROPERTY() uint8 Landed=0;
+    UPROPERTY() FVector_NetQuantize10 Offset=FVector::ZeroVector;
+    UPROPERTY() FVector_NetQuantize10 Landing=FVector::ZeroVector;
+};
+
+USTRUCT()
 struct FDAKarstFrame {
     GENERATED_BODY()
     UPROPERTY() float Time=0;
@@ -373,6 +393,7 @@ struct FDAWatchFrame {
     UPROPERTY() FDACapeFrame Cape;
     UPROPERTY() FDADiveFrame Sea;
     UPROPERTY() FDAKarstFrame Cave;
+    UPROPERTY() FDACanopyFrame Garden;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;

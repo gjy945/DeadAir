@@ -6,6 +6,41 @@ from canopy_light import FORM
 from surfaces import L,motorway_materials
 
 
+# The old tip caught the front right passenger on the ascent. Keep the rock
+# solid and seat it farther along the bank, below the steeper part of the cable.
+SPRING_SPIRE=(48.5,6.6,-2.64)
+
+
+def clear_old_cable():
+    """Update only the affected stone on previously imported maps."""
+    levels=u.get_editor_subsystem(u.LevelEditorSubsystem)
+    if not levels.load_level("/Game/Generated/L023"):
+        raise RuntimeError("Cannot inspect the garden cable")
+    actors=u.get_editor_subsystem(u.EditorActorSubsystem)
+    def near(a,b):return max(abs(a.x-b.x),abs(a.y-b.y),abs(a.z-b.z))<.5
+    original=u.Vector(4500.,690.,-264.)
+    position=u.Vector(*(100.*n for n in SPRING_SPIRE))
+    for holder in actors.get_all_level_actors():
+        group=holder.get_component_by_class(u.HierarchicalInstancedStaticMeshComponent)
+        if not group:continue
+        mesh=group.get_editor_property("static_mesh")
+        if not mesh or mesh.get_name()!="Spire":continue
+        for i in range(group.get_instance_count()):
+            pose=group.get_instance_transform(i,world_space=True)
+            if near(pose.translation,position):
+                u.log("Spring bank clearance verified")
+                return
+            if not near(pose.translation,original):continue
+            group.modify()
+            pose.translation=position
+            if not group.update_instance_transform(i,pose,world_space=True,mark_render_state_dirty=True,teleport=True):
+                raise RuntimeError("Cannot move old garden spire")
+            if not levels.save_current_level():raise RuntimeError("Cannot save the spring bank")
+            u.log("Spring bank clearance updated")
+            return
+    raise RuntimeError("Missing spring bank spire")
+
+
 def moving(tag):
     return bool(tag and tag.startswith("Bud") and tag[3:] not in FORM)
 
@@ -274,7 +309,7 @@ def assemble(spawn,body,p,mats,bulbs,light,skins,chasm,haze,sky,hdr,world):
     put("Rucksack",22.71,-2.52,.02,5.,1.18)
     wick(23.,-2.29,.005,263)
     lightwell(24.,-1.4,2.1,1186,737,5170,True,(.56,.99,.79))
-    put("Spire",45.,6.9,-2.64,-26.,1.94,solid=True,mat=stone)
+    put("Spire",*SPRING_SPIRE,-26.,1.94,solid=True,mat=stone)
     put("Spire",48.,-6.16,-3.8,47.,1.84,solid=True,mat=stone)
     put("Nodule",43.32,1.21,-1.57,-25.,1.33,mat=stone)
     put("ScoopPail",43.28,.94,-.76,0,1.54,"BudWell",True,bank=21.)
@@ -296,7 +331,7 @@ def assemble(spawn,body,p,mats,bulbs,light,skins,chasm,haze,sky,hdr,world):
         for q in range(5):
             put("Wisp",roll(38.,45.),roll(1.,3.2)*side,.64,roll(0,180),(4.13,4.68,1.),
                 "BudMist"+str(side)+"_"+str(q),pitch=88.,mat=haze)
-    shaft((33.,-3.,11.42),(41.,.65,-.6),6680,1850,34.,6940)
+    shaft((33.,-3.,11.42),(41.,.65,-.6),2650,1850,34.,6940)
 
     # Layer the understory in colonies, leaving the landings and the
     # projected sightlines above the central gap open.
@@ -389,3 +424,73 @@ def assemble(spawn,body,p,mats,bulbs,light,skins,chasm,haze,sky,hdr,world):
     c.set_light_color(u.LinearColor(1.,.84,.59,1.))
     c.set_cast_shadows(True)
     u.log(f"Photic: {sum(len(v) for v in groups.values())} fixed details, one spring and two cable runs")
+
+
+def finish_dock():
+    """Fit the scanned boards and two stationary cable guides to new and cached levels."""
+    levels=u.get_editor_subsystem(u.LevelEditorSubsystem)
+    actors=u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
+    parts={str(t):a for a in actors for t in a.get_editor_property("tags")}
+    deck=parts["BudCar"]
+    wood=L.load_asset("/Game/Imported/Surfaces/M_BasketWood")
+    panels=[parts[name].get_component_by_class(u.StaticMeshComponent) for name in ("BudCar","BudSkirt-1","BudSkirt1")]
+    if not wood or not all(panels):raise RuntimeError("Missing lift boards")
+    if "LowerCableSaddles" in parts:
+        if any(panel.get_material(0)!=wood for panel in panels):raise RuntimeError("Stale lift boards")
+        u.log("Lift boards and cable saddles verified")
+        return
+    for panel in panels:
+        panel.modify()
+        panel.set_material(0,wood)
+    # Build the two split bearing blocks as a single instanced group. The
+    # standing stays and shafts attach to the lower bank, never to a rider.
+    world=u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+    metal=parts["BudLink"].get_component_by_class(u.StaticMeshComponent).get_material(0)
+    def batch(key,mat):
+        return [L.load_asset("/Engine/BasicShapes/"+key),mat,[]]
+    posts=batch("Cube",wood)
+    bearings=batch("Cylinder",metal)
+    plates=batch("Cube",metal)
+    def add(group,x,y,z,scale,pitch=0.,yaw=0.):
+        t=u.Transform()
+        t.translation=u.Vector(x*100.,y*100.,z*100.)
+        t.rotation=u.Rotator(pitch=pitch,yaw=yaw).quaternion()
+        t.scale3d=u.Vector(*scale)
+        group[2].append(t)
+    for side in (-1,1):
+        y=side*1.38
+        add(posts,12.04,y,2.30,(.157,.162,3.084))
+        add(posts,12.755,y,2.196,(3.41,.117,.126),-64.)
+        add(posts,12.05,y+side*.695,2.172,(3.40,.125,.129),-65.,side*90.)
+        add(plates,12.05,y+side*1.28,.92,(.177,.176,.197))
+        add(plates,13.33,y,.98,(.179,.163,.169))
+        add(posts,12.24,y,1.31,(1.06,.22,.16))
+        add(plates,12.035,y,3.45,(.36,.34,.178))
+        for rise in (1.25,2.33,3.19):
+            add(plates,12.04,y,rise,(.217,.245,.075))
+        add(bearings,12.04,y,4.086,(.108,.108,.57),90.)
+        for sign in (-1,1):
+            add(plates,12.04+sign*.15,y,3.82,(.044,.17,.69))
+            add(bearings,12.04+sign*.196,y,4.086,(.193,.193,.068),90.)
+            add(bearings,12.04+sign*.248,y,4.086,(.114,.114,.084),90.)
+            for z in (3.51,3.72):
+                add(bearings,12.04+sign*.179,y,z,(.051,.051,.087),90.)
+    add(posts,12.04,0.,3.29,(.131,3.16,.153))
+    for side in (-1,1):
+        add(posts,12.04,.99*side,2.98,(1.04,.102,.113),-41.,90.*side)
+        add(bearings,11.912,side*1.38,3.29,(.093,.093,.155),90.)
+    for mesh,material,bodies in (posts,bearings,plates):
+        if u.DAMapAuthor.plant(world,mesh,material,bodies,False)!=len(bodies):
+            raise RuntimeError("Incomplete lower rig")
+    for actor in actors:
+        at=actor.get_actor_location()
+        if abs(at.x-3300.)<1. and abs(at.y+300.)<1. and abs(at.z-1142.)<1.:
+            light=actor.get_component_by_class(u.SpotLightComponent)
+            if light:
+                light.modify()
+                light.set_intensity(2650.)
+                light.set_editor_property("source_radius",38.)
+    deck.modify()
+    deck.set_editor_property("tags",list(deck.get_editor_property("tags"))+[u.Name("LowerCableSaddles")])
+    if not levels.save_current_level():raise RuntimeError("Cannot save lift fittings")
+    u.log("Lift boards and cable saddles updated")

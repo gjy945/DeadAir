@@ -51,6 +51,10 @@ void ADADesk::CrewProbe(float Dt) {
     const bool SummitOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewSummit"));
     const bool AerieOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewAerie"));
     const bool CourtOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewCourt"));
+    const bool GardenOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewCanopy"));
+    const bool BerryCrew=FParse::Param(FCommandLine::Get(),TEXT("DACrewBasket"));
+    const bool OrphanLens=FParse::Param(FCommandLine::Get(),TEXT("DACrewGlass"));
+    const bool PairLight=FParse::Param(FCommandLine::Get(),TEXT("DACrewGlint"));
     const bool KarstOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewKarst"));
     const bool Fracture=FParse::Param(FCommandLine::Get(),TEXT("DACrewFracture"));
     const bool WinchTest=FParse::Param(FCommandLine::Get(),TEXT("DACrewWinch"));
@@ -121,7 +125,8 @@ void ADADesk::CrewProbe(float Dt) {
             RoomAddress=Normal;SelectRow(2);
         }
         UE_LOG(LogTemp,Display,TEXT("CrewCheck dial %s"),Guest?TEXT("join"):TEXT("host"));
-        if(!Guest && KarstOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L008"),true,TEXT("listen"));
+        if(!Guest && GardenOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L023"),true,TEXT("listen"));
+        else if(!Guest && KarstOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L008"),true,TEXT("listen"));
         else if(!Guest && DiveOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L007"),true,TEXT("listen"));
         else if(!Guest && CapeOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L097"),true,TEXT("listen"));
         else if(!Guest && (CourtOnly || StrandOnly))UGameplayStatics::OpenLevel(this,
@@ -154,6 +159,18 @@ void ADADesk::CrewProbe(float Dt) {
     if(Me->Joints.Bind.Num()<90)return Fail(TEXT("wardrobe"));
     ADAOperator* Other=nullptr;
     for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(*It!=Me)Other=*It;
+    if(!Guest && InGrove && OrphanLens && ProbePhase==4 && !GlassBusy && !GlassHand.IsValid()) {
+        const auto Point=FVector(6397.,Grove.Wet*1550.,2008.);
+        Me->SetActorLocation(Point,false,nullptr,ETeleportType::TeleportPhysics);
+        auto* Disc=Landmark(Grove.Wet<0?TEXT("BudLensA"):TEXT("BudLensB"));
+        const auto Face=(Disc->GetActorLocation()-Point-FVector(0,0,70)).Rotation();
+        SetControlRotation(Face);Me->Eye->SetWorldLocationAndRotation(Point+FVector(0,0,70),Face);
+        if(Me->Aim()!=Disc)return Fail(TEXT("vacant mirror aim"));
+        Press(Binding(TEXT("Use")));
+        if(Grove.Lens!=Grove.Wet || GlassHand.Get()!=this)return Fail(TEXT("mirror stuck after disconnect"));
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck free mirror PASS"));ProbePhase=5;
+        return;
+    }
     if(!Guest && InCourt && Postcard && !Other && !Yard.Printed) {
         Yard.Camera=Yard.Image=Yard.Called=Yard.Timed=true;Yard.Lights=0;
         CourtEvent(Yard.Immerse());
@@ -214,10 +231,12 @@ void ADADesk::CrewProbe(float Dt) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck %s phase=%d"),*UGameplayStatics::GetCurrentLevelName(this),I);
     };
     auto Since=[&](){return Now-ProbeAt;};
-    if(Since()>((Four || Convoy || Busload || Caravan || Riggers || Shipmates || Lifeline || InKarst || InStrand)?95.:InUtility?42.:22.)) {
+    if(Since()>((Four || Convoy || Busload || Caravan || Riggers || Shipmates || Lifeline || InGrove || InKarst || InStrand)?95.:InUtility?42.:22.)) {
         UE_LOG(LogTemp,Error,TEXT("CrewCheck timeout phase=%d here=%s other=%s fallen=%d/%d pressure=%.3f bypass=%d"),
             ProbePhase,*Me->GetActorLocation().ToString(),*Other->GetActorLocation().ToString(),int(Me->Fallen),int(Other->Fallen),Hotel.Pressure,int(Hotel.Diverted));
         if(InCourt)UE_LOG(LogTemp,Error,TEXT("Court photo=%d called=%d time=%d lights=%d tray=%d change=%d view=%d visitor=%.1f"),Yard.Image,Yard.Called,Yard.Timed,Yard.Lights,Yard.Printed,Yard.Changed,int(Yard.Mode),PaneVisitor.X);
+        if(InGrove)UE_LOG(LogTemp,Error,TEXT("Garden side=%d rope=%.3f seats=%d aboard=%d direction=%d lens=%d spot=%.2f,%.2f heat=%.2f pipe=%d jar=%d hand=%d water=%.2f slide=%.2f spring=%d dog=%s"),
+            Grove.Wet,Grove.T,int(BasketSlot),Grove.Aboard,Grove.Direction,Grove.Lens,Grove.SpotY,Grove.SpotZ,Grove.Heat,Grove.Pipe,JarOut,Grove.Ladle,Grove.Pressure,Grove.Stream,Grove.Restored,*SnowDog.Feet.ToString());
         if(InKarst)UE_LOG(LogTemp,Error,TEXT("Cave camp=%d survey=%d across=%d pin=%d mode=%d echo=%d coil=%d used=%d offset=%.3f depth=%.3f down=%d dir=%d broken=%d tar=%.3f wing=%d target=%d height=%.3f pump=%.1f moored=%d"),
             Karst.Camp,Survey,Karst.Across,Karst.Pin,int(Karst.Mode),Karst.Heard,Karst.Coil,UsedPins,Karst.Offset,Karst.Depth,int(DownRope),int(AcrossRope),Karst.Broken,Karst.Tar,int(Karst.Wing),WingFocus,Karst.Height,Karst.Pump,Karst.Moored);
         if(InDive)UE_LOG(LogTemp,Error,TEXT("Dive where=%d tied=%d open=%d tilt=%.2f air=%.1f strike=%.2f loose=%d clear=%d aimed=%d cast=%d torn=%d exit=%d/%d pose=%x/%x mode=%d/%d"),
@@ -278,6 +297,11 @@ void ADADesk::CrewProbe(float Dt) {
         }
         if(InCourt && !CourtOnly) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck courtyard drop PASS"));
+        }
+        if(InGrove && !GardenOnly) {
+            if(Me->RopeSide || Me->InSea() || !Hunter || !Hunter->Ready() || Grove.Pipe || Grove.Restored || Grove.Heavy())
+                return Fail(TEXT("stale cave rig"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck stake 74 PASS"));
         }
         if(InKarst && !KarstOnly) {
             if(Hunter || Karst.Camp || Karst.Coil || Me->InSea() || Me->RopeSide || Me->GetActorLocation().Z<0.)
@@ -656,6 +680,7 @@ void ADADesk::CrewProbe(float Dt) {
     #include "CrewBeaconCheck.inl"
     #include "CrewDiveCheck.inl"
     #include "CrewKarstCheck.inl"
+    #include "CrewCanopyCheck.inl"
     static bool Lost=false;
     if(InPark || InPower) {
         if(ProbePhase==2 && (Me->Fallen || (Guest && Satchel.Held()!=DABag::Lamp))) {

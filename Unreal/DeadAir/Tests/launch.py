@@ -91,7 +91,8 @@ with TemporaryDirectory() as temp:
         model.parent.mkdir(parents=True,exist_ok=True)
         model.touch()
     cast.stamp(root).write_text(cast.signature(root))
-    for sample in (photos/(cast.CROSSING[0]+".jpg"),snow/"TracksColor.jpg",snow/"sources.json"):
+    for sample in (photos/(cast.CROSSING[0]+".jpg"),snow/"TracksColor.jpg",snow/"sources.json",
+                   root/"Content/Generated/L023.umap"):
         sample.write_bytes(b"new scan")
         assert not cast.ready(root)
         sample.write_bytes(b"")

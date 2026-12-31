@@ -46,16 +46,32 @@ def itinerary(opt):
         ("dive","L007",("dry line","split depth","tank reserve","shared gong","bait release","air pocket","chalk passage")),
         ("karst","L008",("cave echo","shared coil","twin anchors","separate ropes","survey camp",
                           "lamp crossing","crew ashore","lift interlock","water return","partner brake","root assembly","stake 74")),
+        ("canopy","L023",("separate basket","upper stop","tree chorus","shared sun","rain vessel",
+                           "separate chute","spring restored","spring assembly","hot spring")),
     ]
     first=next((i for i,(name,_,_) in enumerate(route) if getattr(opt,name,False)),0)
     return route[first:]
 
-def verify_trip(log,route):
+def verify_trip(log,route,*,guest=False):
     data=log.read_text(encoding="utf8",errors="replace")
     failures=("CrewCheck failed","Fatal error:","Assertion failed:","Ensure condition failed:",
               "Failed to connect to ::1 port","DDCTask.OnLoadComplete: Request Failed","Decoder error:")
     for issue in failures:
         if issue in data:raise RuntimeError(f"{issue} in {log}")
+    # A guest must finish local setup once per map, including restarts,
+    # before it can enter the first joint step. A skipped or late start in
+    # any chapter must fail even when the final handoff was reached.
+    if guest:
+        events=re.findall(r"CrewCheck (?:operator ready (L\d+) PASS|(L\d+) phase=2\b)",data)
+        pending=None
+        for ready,step in events:
+            if ready:
+                if pending:raise RuntimeError(f"Duplicate setup for {pending} in {log}")
+                pending=ready
+            else:
+                if step!=pending:raise RuntimeError(f"Unprepared operator for {step} in {log}")
+                pending=None
+        if pending:raise RuntimeError(f"Incomplete guest entry to {pending} in {log}")
     # Allow a wipe to restart a chapter. Skips or returning to an older
     # chapter after a completed handoff are always failures.
     observed=[]
@@ -108,6 +124,10 @@ def main():
     hills.add_argument("--riggers",action="store_true",help="two late joiners, disconnect the line holder, finish the haul")
     hills.add_argument("--linecut",action="store_true",help="lose the hoist client without sending a leave request")
     hills.add_argument("--court",action="store_true",help="start in the courtyard and take the boat")
+    hills.add_argument("--canopy",action="store_true",help="take the shared basket to the petrified garden")
+    hills.add_argument("--basket",action="store_true",help="carry four passengers to the canopy")
+    hills.add_argument("--glass",action="store_true",help="release the garden mirror after its operator disconnects")
+    hills.add_argument("--glint",action="store_true",help="drive the garden hound away with two different torches")
     hills.add_argument("--karst",action="store_true",help="start at survey stake 72 in the living cave")
     hills.add_argument("--fracture",action="store_true",help="bridge noise, tar death and team recovery at the survey camp")
     hills.add_argument("--winch",action="store_true",help="four riders at the sump and a lost valve operator")
@@ -123,6 +143,7 @@ def main():
     hills.add_argument("--shipmates",action="store_true",help="board two late guests, then lose the pilot")
     hills.add_argument("--turtle",action="store_true",help="rescue and answer the radio instead of using the mirror")
     opt=args.parse_args()
+    if opt.basket or opt.glass or opt.glint:opt.canopy=True
     if opt.fracture or opt.winch:opt.karst=True
     if opt.donor or opt.blackwater or opt.lifeline:opt.dive=True
     if opt.glare:opt.beacon=True
@@ -141,7 +162,7 @@ def main():
     if opt.swipe:opt.ward=True
     if opt.boiler:opt.hotel=True
     if opt.soil:opt.field=True
-    if (opt.karst or opt.dive or opt.beacon or opt.court or opt.strand or opt.summit or opt.aerie or opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
+    if (opt.canopy or opt.karst or opt.dive or opt.beacon or opt.court or opt.strand or opt.summit or opt.aerie or opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
         args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
     if opt.convoy:opt.road=True
@@ -152,7 +173,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("linecut","visitor","postcard","lifeline","donor","blackwater","dive","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
+    scenario=next((key.title()+"-" for key in ("linecut","visitor","postcard","lifeline","donor","blackwater","dive","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
         "convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -170,7 +191,7 @@ def main():
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
-            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
+            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
@@ -215,6 +236,21 @@ def main():
                 for role in ("host","guest"):
                     for setting in ("PktLoss set to 1","PktLagMin set to 35","PktLagMax set to 55"):
                         wait_for(role,setting)
+            if opt.basket:
+                for role in ("third","fourth"):start(role,endpoint)
+                for role in ("host","guest","third","fourth"):
+                    wait_for(role,"CrewCheck four harnesses PASS")
+                    wait_for(role,"CrewCheck canopy landing PASS")
+                    verify_trip(running[role][1],itinerary(opt))
+                return
+            if opt.glass:
+                for role in ("host","guest"):wait_for(role,"CrewCheck mirror claimed PASS")
+                disconnected.add("guest")
+                running["guest"][0].kill()
+                running["guest"][0].wait(timeout=10)
+                wait_for("host","CrewCheck free mirror PASS",seconds=20)
+                for role in ("host","guest"):verify_trip(running[role][1],itinerary(opt))
+                return
             if opt.winch:
                 roles=("host","guest","third","fourth")
                 for role in roles[:2]:wait_for(role,"CrewCheck bank saved PASS")
@@ -398,6 +434,10 @@ def main():
             def both(*checks):
                 for check in checks:
                     for name in ("host","guest"):wait_for(name,"CrewCheck "+check+" PASS")
+            if opt.glint:
+                both("canopy scent","one flash","paired flashes")
+                for role in ("host","guest"):verify_trip(running[role][1],itinerary(opt))
+                return
             if opt.fracture:
                 both("split bridge","moth diversion","tar casualty","survey restart")
                 wait_for("host","CrewCheck remote tar PASS")
@@ -456,7 +496,7 @@ def main():
                 if chapter=="office" and not opt.afterprint:both("two windows")
                 both(*checks)
             for name in ("host","guest"):
-                print(name,"chapters",*verify_trip(running[name][1],route),flush=True)
+                print(name,"chapters",*verify_trip(running[name][1],route,guest=name=="guest"),flush=True)
         finally:
             for child,_ in running.values():
                 if child.poll() is None:child.terminate()

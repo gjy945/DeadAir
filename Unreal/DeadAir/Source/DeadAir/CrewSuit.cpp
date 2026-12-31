@@ -195,7 +195,12 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
     if(!Sea && Walk && D>.02f && (Phase<Old || (Old<.5f && Phase>=.5f)) && !P->IsLocallyControlled()) {
         if(auto* Lead=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Lead && Lead->HasAuthority())
             if(auto* Q=Cast<ADADesk>(P->GetController()))Q->Footstep(Run>.5f);
-        if(auto* Cave=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Cave && Cave->InKarst) {
+        if(auto* Garden=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Garden && Garden->InGrove) {
+            const auto Feet=Here-FVector(0,0,89);
+            const FName Cue=Feet.Z< -32.?TEXT("Puddle"):FMath::Abs(Feet.Y)>2200 && Feet.X<5300?
+                (Phase<.5f?TEXT("OakStep1"):TEXT("OakStep2")):Feet.Z>1750.?TEXT("Boots"):(Phase<.5f?TEXT("Frond1"):TEXT("Frond3"));
+            Garden->BaySound(Cue,Feet,P->bIsCrouched?.08f:Run>.5f?.48f:.26f);
+        } else if(auto* Cave=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Cave && Cave->InKarst) {
             const double X=Here.X*.01,Y=Here.Y*.01;
             const bool WetFeet=X>73. && X<103. && Y<0 && FMath::Abs(Y-DAKarst::Spine(X))>1.72;
             const FName Cue=Cave->Karst.OnBoards(X,Y)?(Phase<.5f?TEXT("OakStep1"):TEXT("OakStep2")):

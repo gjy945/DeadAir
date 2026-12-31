@@ -6,6 +6,13 @@ namespace DACanopy {
 enum class Landing { Basin, Archive, SplitPipe };
 enum class Call { None, Route, Recall, Board, Return, Disembark, Dock, Cry, Lure, Quiet, Drain, Sip, Pour, Full, Spring, Sight, LetGo, WrongLeaf, Slide, Shore, Scald };
 struct Point { double X,Y,Z; };
+inline Point Seat(Point P,int Slot) {
+    if(Slot) {
+        P.X+=((Slot-1)&1)?.49:-.49;
+        P.Y+=((Slot-1)&2)?.43:-.43;
+    }
+    return P;
+}
 inline double Span(Point A,Point B) {
     return std::hypot(A.X-B.X,A.Y-B.Y,A.Z-B.Z);
 }
@@ -110,31 +117,45 @@ struct Water {
         if (Aboard || !Restored || Complete || Drip<1.)return Call::None;
         Complete=true;return Call::Spring;
     }
-    Call Step(double Dt) {
+    // In company only the river advances the pressure, rope and echo clocks.
+    // Each player keeps their own lens, seat, jar and slide progress.
+    void ReadRiver(const Water& W) {
+        Wet=W.Wet;Choice=W.Choice;Arm=W.Arm;Direction=W.Direction;
+        Pipe=W.Pipe;Restored=W.Restored;Complete=W.Complete;Tape=W.Tape;
+        SpotY=W.SpotY;SpotZ=W.SpotZ;Heat=W.Heat;
+        T=W.T;Pressure=W.Pressure;Time=W.Time;Chorus=W.Chorus;Lure=W.Lure;Drip=W.Drip;
+    }
+    Call SlideStep(double Dt) {
+        if(Stream<0.)return Call::None;
+        Stream+=Dt/6.55;
+        if(Stream<1.)return Call::None;
+        Stream=-1.;return Call::Shore;
+    }
+    Call FlowStep(double Dt) {
         Time+=Dt;
         const bool Singing=Chorus>0., Divert=Lure>0., Flow=Drip>=1.;
         Chorus=std::max(0.,Chorus-Dt);
         Lure=std::max(0.,Lure-Dt);
         Pressure=std::min(1.,Pressure+(Pipe?Dt*.21:0.));
         Drip=std::min(1.,Drip+(Restored?Dt*.38:0.));
-        if (Stream>=0.) {
-            Stream+=Dt/6.55;
-            if (Stream>=1.) {Stream=-1.;return Call::Shore;}
-        }
         if (Direction) {
             T=std::clamp(T+Direction*Dt/Duration,0.,1.);
             if (T==0. || T==1.) {
                 Direction=0;
                 if (T==0.)Arm=Choice;
-                const bool Passenger=Aboard;
-                Aboard=false;
-                return Passenger?Call::Disembark:Call::Dock;
+                return Call::Dock;
             }
         }
         if (Singing && Chorus==0.)return Call::Lure;
         if (Divert && Lure==0.)return Call::Quiet;
         if (!Flow && Drip>=1.)return Call::Full;
         return Call::None;
+    }
+    Call Step(double Dt) {
+        const Call Changed=FlowStep(Dt);
+        const Call LandingEvent=SlideStep(Dt);
+        if(Changed==Call::Dock && Aboard) {Aboard=false;return Call::Disembark;}
+        return LandingEvent==Call::None?Changed:LandingEvent;
     }
 };
 }

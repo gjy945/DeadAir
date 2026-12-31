@@ -348,6 +348,13 @@ void ADADesk::SetupInputComponent() {
 void ADADesk::BeginPlay() {
     Super::BeginPlay();
     if(InCrew() && !IsLocalController())return;
+    // The guest controller can enter play before its pawn has replicated.
+    // Start the entire local chapter together, including the pack and audio.
+    if(GetNetMode()!=NM_Client)StartLocalChapter();
+}
+void ADADesk::StartLocalChapter() {
+    if(ChapterReady)return;
+    ChapterReady=true;
     const FString Map=UGameplayStatics::GetCurrentLevelName(this);
     ReadDesk(Map);
     bool Corrupt=false;
@@ -744,6 +751,16 @@ void ADADesk::PlayerTick(float Dt) {
 #endif
         return;
     }
+    if(!ChapterReady) {
+        // Let Super handle ClientRestart and possession while we wait. Both
+        // can precede or follow BeginPlay. No handshake until setup is done.
+        if(!IsValid(Cast<ADAOperator>(GetPawn())))return;
+        StartLocalChapter();
+#if WITH_EDITOR
+        if(FParse::Param(FCommandLine::Get(),TEXT("DACrewProbe")))
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck operator ready %s PASS"),*UGameplayStatics::GetCurrentLevelName(this));
+#endif
+    }
 #if WITH_EDITOR
     if(FParse::Param(FCommandLine::Get(),TEXT("DACrewProbe")))CrewProbe(Dt);
 #endif
@@ -857,7 +874,7 @@ bool ADADesk::Hunted() const {
         auto* Host=FloorDesk();
         return Host && Host!=this && Host->Hunted();
     }
-    if (InGrove) return SnowDog.Pursuit;
+    if (InGrove) return InCrew()?GroveFear:SnowDog.Pursuit;
     if (InKarst) return InCrew()?WingFocus:Karst.Hunting();
     if (InBeacon) return Ghouls.ContainsByPredicate([](const FCastaway& S){return S.Pursuit && !S.Bait;});
     if (InUtility && SecondSmile && SecondSmile->Pursuing()) return true;
@@ -911,8 +928,8 @@ void ADADesk::LowerFootstep(ADAOperator* Agent,bool Running,bool Landing) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
-    if(InCrew() && (InSummit || InAerie || InCourt || InStrand || InBeacon || InKarst) && (!Agent || !Agent->IsLocallyControlled()))return;
-    if(InCrew() && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InKarst) {
+    if(InCrew() && (InSummit || InAerie || InCourt || InStrand || InBeacon || InKarst || InGrove) && (!Agent || !Agent->IsLocallyControlled()))return;
+    if(InCrew() && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InKarst && !InGrove) {
         auto* Lead=FloorDesk();
         if(Lead && Lead->InDesert && Agent && !Agent->Fallen) {
             if(Agent->IsLocallyControlled() || Landing) {
@@ -1201,7 +1218,7 @@ void ADADesk::ChangeSetting(int32 Direction) {
     S->SaveSettings();
 }
 void ADADesk::Press(FKey Key) {
-    if(Departing)return;
+    if(Departing || !ChapterReady)return;
     if(Screen==Page::Pack) {PackKey(Key);return;}
     if (Screen==Page::Play) {
         if (Key==EKeys::Escape && (InCrew() || !Caught())) { Show(Page::Title); return; }
@@ -1273,7 +1290,7 @@ static void CheckHoundFrame(ADADesk* Player,const FString& Label,int32 Width,int
 void ADAScope::DrawHUD() {
     Super::DrawHUD();
     auto* P=Cast<ADADesk>(GetOwningPlayerController());
-    if (!P || !Canvas) return;
+    if (!P || !Canvas || !P->ChapterReady) return;
 #if WITH_EDITOR
     // Capture from the actual game viewport, after streaming and material compilation.
     static const FString Still=[]() {

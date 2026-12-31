@@ -1,0 +1,283 @@
+Dead Air | UE 5.7.4 | Linux | 2027-01-01 CST
+Listen server and separate clients, UDP loopback, NullRHI, NoSound. Test placements and in-game controls. No external VPN or human timing.
+DeadAir Linux Development build succeeded
+DeadAirEditor Linux Development build succeeded
+Editor recompiled after changing only the --glint test fixture. Two independent --glint trials below.
+
+Material save
+GardenMaterials M_BotanicLoam PASS
+GardenMaterials M_BotanicTrunk PASS
+GardenMaterials M_BotanicRunner PASS
+GardenMaterials M_BotanicBrook PASS
+GardenMaterials M_Apology PASS
+GardenMaterials M_BasketWood PASS
+
+Material reload
+GardenMaterials M_BotanicLoam PASS
+GardenMaterials M_BotanicTrunk PASS
+GardenMaterials M_BotanicRunner PASS
+GardenMaterials M_BotanicBrook PASS
+GardenMaterials M_Apology PASS
+GardenMaterials M_BasketWood PASS
+
+CPU checks
+Clean-import bindings for 87 instances PASS.
+Clean-import bindings for 16 instances PASS.
+Canopy crew: 36 party routes, shared clock, mirror and private slides passed.
+Canopy: 128 cable, mirror, recall, loss and sluice paths passed, peak 4.488 m/s
+Crew itinerary: 26 starts, normal and alternate routes, restart and invalid logs PASS.
+StationCheck L023 PASS
+StationCheck L008 PASS
+
+Single player --transfer
+ArrivalCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+CanopyCheck root 196.60 m 59.72 s climb 21.54 m hound 98.73 m nearest 6.58 m repel=1 diversion=1
+EchoCheck erase 69.71 m 38.52 s drop 2.20 m pings 20 track 1
+EchoCheck erase 69.71 m 38.31 s drop 2.20 m pings 20 track -1
+
+$ python3 Tests/crew.py --court --lag
+host L188 L048 L097 L007 L008 L023
+guest L188 L048 L097 L007 L008 L023
+guest operator ready before first joint step: L188 L048 L097 L007 L008 L023
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck entry exposure PASS
+guest CrewCheck entry exposure PASS
+host CrewCheck switchboard call PASS
+guest CrewCheck switchboard call PASS
+host CrewCheck garden clock PASS
+guest CrewCheck garden clock PASS
+host CrewCheck ward standoff PASS
+guest CrewCheck ward standoff PASS
+host CrewCheck rolling cover PASS
+guest CrewCheck rolling cover PASS
+host CrewCheck unwatched blind PASS
+guest CrewCheck unwatched blind PASS
+host CrewCheck old negative PASS
+guest CrewCheck old negative PASS
+host CrewCheck sea window PASS
+guest CrewCheck sea window PASS
+host CrewCheck mirror reply PASS
+guest CrewCheck mirror reply PASS
+host CrewCheck capstan stop PASS
+guest CrewCheck capstan stop PASS
+host CrewCheck pier assembly PASS
+guest CrewCheck pier assembly PASS
+host CrewCheck passenger bearing PASS
+guest CrewCheck passenger bearing PASS
+host CrewCheck reef channel PASS
+guest CrewCheck reef channel PASS
+host CrewCheck lighthouse mooring PASS
+guest CrewCheck lighthouse mooring PASS
+host CrewCheck distress lamp PASS
+guest CrewCheck distress lamp PASS
+host CrewCheck well recording PASS
+guest CrewCheck well recording PASS
+host CrewCheck diverted ray PASS
+guest CrewCheck diverted ray PASS
+host CrewCheck open breaker PASS
+guest CrewCheck open breaker PASS
+host CrewCheck airtight hose PASS
+guest CrewCheck airtight hose PASS
+host CrewCheck dive bag PASS
+guest CrewCheck dive bag PASS
+host CrewCheck dry line PASS
+guest CrewCheck dry line PASS
+host CrewCheck split depth PASS
+guest CrewCheck split depth PASS
+host CrewCheck tank reserve PASS
+guest CrewCheck tank reserve PASS
+host CrewCheck shared gong PASS
+guest CrewCheck shared gong PASS
+host CrewCheck bait release PASS
+guest CrewCheck bait release PASS
+host CrewCheck air pocket PASS
+guest CrewCheck air pocket PASS
+host CrewCheck chalk passage PASS
+guest CrewCheck chalk passage PASS
+host CrewCheck cave echo PASS
+guest CrewCheck cave echo PASS
+host CrewCheck shared coil PASS
+guest CrewCheck shared coil PASS
+host CrewCheck twin anchors PASS
+guest CrewCheck twin anchors PASS
+host CrewCheck separate ropes PASS
+guest CrewCheck separate ropes PASS
+host CrewCheck survey camp PASS
+guest CrewCheck survey camp PASS
+host CrewCheck lamp crossing PASS
+guest CrewCheck lamp crossing PASS
+host CrewCheck crew ashore PASS
+guest CrewCheck crew ashore PASS
+host CrewCheck lift interlock PASS
+guest CrewCheck lift interlock PASS
+host CrewCheck water return PASS
+guest CrewCheck water return PASS
+host CrewCheck partner brake PASS
+guest CrewCheck partner brake PASS
+host CrewCheck root assembly PASS
+guest CrewCheck root assembly PASS
+host CrewCheck stake 74 PASS
+guest CrewCheck stake 74 PASS
+host CrewCheck separate basket PASS
+guest CrewCheck separate basket PASS
+host CrewCheck upper stop PASS
+guest CrewCheck upper stop PASS
+host CrewCheck tree chorus PASS
+guest CrewCheck tree chorus PASS
+host CrewCheck shared sun PASS
+guest CrewCheck shared sun PASS
+host CrewCheck rain vessel PASS
+guest CrewCheck rain vessel PASS
+host CrewCheck separate chute PASS
+guest CrewCheck separate chute PASS
+host CrewCheck spring restored PASS
+guest CrewCheck spring restored PASS
+host CrewCheck spring assembly PASS
+guest CrewCheck spring assembly PASS
+host CrewCheck hot spring PASS
+guest CrewCheck hot spring PASS
+
+$ python3 Tests/crew.py --karst --lag
+host L008 L023
+guest L008 L023
+guest operator ready before first joint step: L008 L023
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck cave echo PASS
+guest CrewCheck cave echo PASS
+host CrewCheck shared coil PASS
+guest CrewCheck shared coil PASS
+host CrewCheck twin anchors PASS
+guest CrewCheck twin anchors PASS
+host CrewCheck separate ropes PASS
+guest CrewCheck separate ropes PASS
+host CrewCheck survey camp PASS
+guest CrewCheck survey camp PASS
+host CrewCheck lamp crossing PASS
+guest CrewCheck lamp crossing PASS
+host CrewCheck crew ashore PASS
+guest CrewCheck crew ashore PASS
+host CrewCheck lift interlock PASS
+guest CrewCheck lift interlock PASS
+host CrewCheck water return PASS
+guest CrewCheck water return PASS
+host CrewCheck partner brake PASS
+guest CrewCheck partner brake PASS
+host CrewCheck root assembly PASS
+guest CrewCheck root assembly PASS
+host CrewCheck stake 74 PASS
+guest CrewCheck stake 74 PASS
+host CrewCheck separate basket PASS
+guest CrewCheck separate basket PASS
+host CrewCheck upper stop PASS
+guest CrewCheck upper stop PASS
+host CrewCheck tree chorus PASS
+guest CrewCheck tree chorus PASS
+host CrewCheck shared sun PASS
+guest CrewCheck shared sun PASS
+host CrewCheck rain vessel PASS
+guest CrewCheck rain vessel PASS
+host CrewCheck separate chute PASS
+guest CrewCheck separate chute PASS
+host CrewCheck spring restored PASS
+guest CrewCheck spring restored PASS
+host CrewCheck spring assembly PASS
+guest CrewCheck spring assembly PASS
+host CrewCheck hot spring PASS
+guest CrewCheck hot spring PASS
+
+$ python3 Tests/crew.py --glass --lag
+host L023
+guest L023
+guest operator ready before first joint step: L023
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck mirror claimed PASS
+guest CrewCheck mirror claimed PASS
+host CrewCheck free mirror PASS
+
+$ python3 Tests/crew.py --glint --lag
+host L023
+Host and guest beam ranges before first flash, cm: 1159.8 1031.1
+guest L023
+guest operator ready before first joint step: L023
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck canopy scent PASS
+guest CrewCheck canopy scent PASS
+host CrewCheck one flash PASS
+guest CrewCheck one flash PASS
+host CrewCheck paired flashes PASS
+guest CrewCheck paired flashes PASS
+
+$ python3 Tests/crew.py --glint --lag
+host L023
+Host and guest beam ranges before first flash, cm: 908.3 773.7
+guest L023
+guest operator ready before first joint step: L023
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck canopy scent PASS
+guest CrewCheck canopy scent PASS
+host CrewCheck one flash PASS
+guest CrewCheck one flash PASS
+host CrewCheck paired flashes PASS
+guest CrewCheck paired flashes PASS
+
+$ python3 Tests/crew.py --basket --lag
+host L023
+host seat 1
+guest L023
+guest operator ready before first joint step: L023
+guest seat 2
+third L023
+third operator ready before first joint step: L023
+third seat 3
+fourth L023
+fourth operator ready before first joint step: L023
+fourth seat 4
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck four harnesses PASS
+host CrewCheck canopy landing PASS
+guest CrewCheck four harnesses PASS
+guest CrewCheck canopy landing PASS
+third CrewCheck four harnesses PASS
+third CrewCheck canopy landing PASS
+fourth CrewCheck four harnesses PASS
+fourth CrewCheck canopy landing PASS
