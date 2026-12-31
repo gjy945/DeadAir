@@ -8,6 +8,22 @@ namespace DAEcho {
 enum class End { Undecided, Air, Wipe };
 enum class Cue { None, Connected, Pulse, Silent, Lost, Restored, Mimic, Close, Calm, Free,
                  Rattle, Set, Broadcast, Erased };
+// A listener changing sides replaces their old choice. Recount from the
+// connected controllers so a dropped link cannot leave a phantom vote.
+struct Ballot {
+    unsigned Present=0,Air=0,Wipe=0;
+    void Add(End Pick) {
+        ++Present;Air+=Pick==End::Air;Wipe+=Pick==End::Wipe;
+    }
+    bool Split()const{return Air!=0 && Wipe!=0;}
+    End Decision()const {
+        if(!Present)return End::Undecided;
+        if(Present==Air)return End::Air;
+        if(Present==Wipe)return End::Wipe;
+        return End::Undecided;
+    }
+    int Lamps()const{return int(Air|(Wipe<<3));}
+};
 struct Booth {
     bool Wearing=false,Scanning=false,Follow=false;
     bool CatchSet=false,Unlocked=false;
@@ -16,6 +32,16 @@ struct Booth {
     End Choice=End::Undecided;
     int Source=1;
     static constexpr double Sweep=1.64;
+    // A late listener inherits the building and the recorded channel.
+    // Headphones, noise and the decision at the desk are personal.
+    void Join(const Booth& Room) {
+        Source=Room.Source;Time=Room.Time;Open=Room.Open;Unlocked=Room.Unlocked;
+        CatchSet=Room.CatchSet;Outage=Room.Outage;Choice=Room.Choice;Tail=Room.Tail;
+    }
+    bool CanHearDoor(double X,double Y)const {
+        return X>15.35 && std::abs(Y)<5.2 && !CatchSet && !Unlocked;
+    }
+    bool Noisy()const {return Audible() || Quiet<.74 || Noise>.23;}
     bool Done()const{return Choice!=End::Undecided;}
     bool Audible()const{return Wearing && Scanning && Outage<=0. && !Done();}
     Cue Phones() {
@@ -42,7 +68,7 @@ struct Booth {
     }
     Cue Handle() {
         if(!Wearing || Unlocked || Done())return Cue::None;
-        if(!CatchSet && (Audible() || Quiet<.74 || Noise>.23)) {
+        if(!CatchSet && Noisy()) {
             return Cue::Rattle;
         }
         Unlocked=true;return Cue::Set;

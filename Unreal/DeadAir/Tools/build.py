@@ -234,7 +234,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L115","Cutout"),("L115","BurntBay"),("L115","FuseOut"),("L115","SpliceRoom"),
            ("L115","Capstan"),("L115","FireExit"),("L006","ThresholdRoom"),("L006","Headset"),
            ("L006","ReturnWave"),("L006","BorrowedSteps"),("L006","QuietSwitch"),("L006","BlankLanding"),
-           ("L006","PitStairs"),("L006","SilenceDoor"),("L006","Wavefront"),("L006","LastTrack")] if args.stills or args.only else []
+           ("L006","PitStairs"),("L006","SilenceDoor"),("L006","Wavefront"),("L006","LastTrack"),("L006","SplitCall")] if args.stills or args.only else []
     if args.encounters or args.only:
         shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern"),("L002","LampChase"),("L002","PipeSmile"),("L004","Duller")))
     if args.looks or args.only:

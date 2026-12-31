@@ -8,7 +8,7 @@ import crew
 config=(crew.project/"Config/DefaultGame.ini").read_text(encoding="utf8")
 levels=re.findall(r'FilePath="/Game/Generated/(L\d{3})"',config)
 route=crew.itinerary(SimpleNamespace(boiler=False,latebell=False))
-assert len(route)==29 and [code for _,code,_ in route]==levels[:len(route)]
+assert len(route)==30 and [code for _,code,_ in route]==levels[:len(route)]
 markers=[test for _,_,checks in route for test in checks]
 assert len(markers)==len(set(markers)), "A previous chapter could satisfy this check"
 for index,(station,level,_) in enumerate(route):
@@ -18,6 +18,18 @@ alternate=crew.itinerary(SimpleNamespace(boiler=True,latebell=True))
 actions=[action for _,_,checks in alternate for action in checks]
 assert {"shared cab","steam loss","emergency release"}<=set(actions)
 assert not {"split cabs","valve handoff","shared stop"}&set(actions)
+
+for track in ("-1","1"):
+    for erase in (False,True):
+        outcome="blank tape" if erase else "broadcast master"
+        actions=["master across aisle PASS wing=", "dark threshold PASS track=", "two headsets PASS track=", outcome+" PASS track="]
+        raw="".join("CrewCheck "+step+track+"\n" for step in actions)+"CrewCheck end credits PASS\n"
+        assert crew.check_master({"host":raw,"guest":raw},archive=True,erase=erase)==int(track)
+        for bad in (raw.replace("track="+track,"track="+str(-int(track)),1),raw.replace("wing=","missing="),
+                    raw.replace("end credits","premature"),raw.replace("blank tape","other").replace("broadcast master","other")):
+            try:crew.check_master({"host":raw,"guest":bad},archive=True,erase=erase)
+            except RuntimeError:continue
+            raise AssertionError("Invalid master handoff accepted")
 
 with TemporaryDirectory() as tmp:
     path=Path(tmp)/"guest.log"
@@ -39,9 +51,9 @@ with TemporaryDirectory() as tmp:
     assert crew.verify_trip(path,route)==levels[:len(route)]
     for broken in (records[:-1],records[:1]+records[2:],records+records[:1],
                    records+["Decoder error:"],records+["Ensure condition failed:"],
-                   records[:-1]+["CrewCheck L115 phase=20"]):
-        path.write_text("".join(broken)+"\nCrewCheck pool telephone PASS\n")
+                   records[:-1]+["CrewCheck L006 phase=20"]):
+        path.write_text("".join(broken)+"\nCrewCheck dark threshold PASS\n")
         try:crew.verify_trip(path,route)
         except RuntimeError:continue
         raise AssertionError("Incorrectly accepted a damaged or incomplete trip")
-print("Crew itinerary: 29 starts, normal and alternate routes, restart and invalid logs PASS.")
+print("Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.")

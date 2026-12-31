@@ -5,6 +5,8 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/PostProcessVolume.h"
+#include "Engine/StaticMesh.h"
+#include "Components/PointLightComponent.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameModeBase.h"
@@ -19,9 +21,12 @@ using EReel=DAEcho::End;
 FName HushTag(const AActor* A) {return A && !A->Tags.IsEmpty()?A->Tags[0]:NAME_None;}
 }
 
+#include "EchoSockets.inl"
+
 void ADADesk::StartEcho() {
     const auto* Game=GetWorld()->GetAuthGameMode();
     Booth.Source=Game && UGameplayStatics::HasOption(Game->OptionsString,TEXT("MasterLeft"))?-1:1;
+    if(InCrew() && HasAuthority())if(auto* Shift=GetGameInstance<UDANightShift>())Booth.Source=Shift->MasterTrack;
     Machinery=NewObject<USoundAttenuation>(this);
     auto& Att=Machinery->Attenuation;
     Att.bSpatialize=true;Att.AttenuationShapeExtents.X=135.f;Att.FalloffDistance=1350.f;
@@ -56,6 +61,7 @@ void ADADesk::StartEcho() {
         Hit->SetRelativeLocation(Bounds.Origin);
         Hit->RegisterComponent();
     }
+    FitEchoSockets();
 #if WITH_EDITOR
     FString Shot;
     Portrait=FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Shot);
@@ -81,6 +87,10 @@ void ADADesk::StartEcho() {
             if(Shot==TEXT("SilenceDoor"))View({24.22,.66,-.63},{27.26,.01,-.98});
             if(Shot==TEXT("Wavefront")) {
                 Booth.Unlocked=true;Booth.Open=1.;View({26.18,-.33,-.69},{32.16,.36,-.88});
+            }
+            if(Shot==TEXT("SplitCall")) {
+                Booth.Unlocked=true;Booth.Open=1.;CallLights=1|(2<<3);
+                View({35.87,-.27,-.75},{35.94,-1.28,-1.26});
             }
             if(Shot==TEXT("LastTrack")) {
                 Booth.Unlocked=true;Booth.Open=1.;View({35.33,.61,-.64},{36.14,-1.19,-1.07});
@@ -171,9 +181,6 @@ void ADADesk::TickEcho(float Dt) {
     auto* Agent=CastChecked<ADAOperator>(GetPawn());
     const auto At=Agent->GetActorLocation();
     const bool Moving=Agent->GetVelocity().SizeSquared2D()>100.;
-    if(At.X> -200 && !EchoReminder && !Booth.Wearing) {
-        EchoReminder=true;Say(TEXT("巡检灯照不进来。回去拿桌上的耳机。"));
-    }
     const double Before=Booth.Tail;
     const int32 Steps=FMath::Max(1,FMath::CeilToInt(Dt*64.f));
     const double Radius=Agent->GetCapsuleComponent()->GetScaledCapsuleRadius()*.01;
@@ -184,6 +191,14 @@ void ADADesk::TickEcho(float Dt) {
             Say(TEXT("按住 ")+Binding(TEXT("Duck")).GetDisplayName().ToString()+
                 TEXT(" 蹲着过，别磕到门框。"),5.6f);
     }
+    LocalEcho(Before);
+}
+
+void ADADesk::LocalEcho(double Before) {
+    const auto At=GetPawn()->GetActorLocation();
+    if(At.X> -200 && !EchoReminder && !Booth.Wearing) {
+        EchoReminder=true;Say(TEXT("巡检灯照不进来。回去拿桌上的耳机。"));
+    }
     PoseEcho();
     if(!Booth.Done() && At.X>1590 && Booth.Time>=NextSurf) {
         NextSurf=Booth.Time+7.7;
@@ -193,10 +208,11 @@ void ADADesk::TickEcho(float Dt) {
         if(Booth.Choice==EReel::Air)BaySound(TEXT("ShutLatch"),FVector(3632.,Booth.Source*91.,-90.),.84f);
         else BaySound(TEXT("Surf"),FVector(3599.,0.,-91.),.73f);
     }
-    if(Booth.Done() && Booth.Tail>=4.)Show(Page::End);
+    if(!InCrew() && Booth.Done() && Booth.Tail>=4.)Show(Page::End);
 }
 
 void ADADesk::PoseEcho() {
+    DisplayEchoSockets();
     auto* Agent=CastChecked<ADAOperator>(GetPawn());
     const double X=Agent->GetActorLocation().X;
     Agent->AbsorbLight(X> -205.);
@@ -206,7 +222,8 @@ void ADADesk::PoseEcho() {
         EchoGlass->SetScalarParameterValue(TEXT("Listen"),Booth.Audible()?1.f:0.f);
         EchoGlass->SetScalarParameterValue(TEXT("Gain"),Booth.Noise);
     }
-    if(auto* Phones=Landmark(TEXT("EchoPhones"));Phones && Phones->IsHidden()!=Booth.Wearing) {
+    // In a room, leave the pickup at the desk for the next listener.
+    if(auto* Phones=Landmark(TEXT("EchoPhones"));!InCrew() && Phones && Phones->IsHidden()!=Booth.Wearing) {
         Phones->SetActorHiddenInGame(Booth.Wearing);
         Phones->SetActorEnableCollision(!Booth.Wearing);
     }

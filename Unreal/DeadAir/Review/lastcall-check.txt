@@ -1,0 +1,178 @@
+Dead Air | UE 5.7.4 | Linux | 2027-01-01 CST
+Listen server and separate clients, UDP loopback, NullRHI, NoSound. Test placements and in-game controls. No external VPN or human timing.
+DeadAir Linux Development build succeeded
+DeadAirEditor Linux Development build succeeded
+
+CPU checks
+Clean-import bindings for 87 instances PASS.
+Clean-import bindings for 16 instances PASS.
+Echo crew: 120 decisions plus independent receivers, channel continuity and late joins passed.
+Echo: 128 voice, blackout, quiet, bypass and ending cases passed.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+StationCheck L006 PASS
+StationCheck L115 PASS
+
+Single player --transfer
+ArrivalCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+EchoCheck air 54.08 m 37.66 s drop 2.20 m pings 14 track 1
+ArchiveCheck isolated 57.13 m 49.44 s peak 0.00 tape 12.00 crates 29
+ArchiveCheck isolated 58.88 m 49.62 s peak 0.00 tape 12.00 crates 29
+EchoCheck erase 69.71 m 38.52 s drop 2.20 m pings 20 track 1
+EchoCheck erase 69.71 m 38.33 s drop 2.20 m pings 20 track -1
+
+$ python3 Tests/crew.py --erase --lag
+host L006
+host CrewCheck two headsets PASS track=-1
+host CrewCheck halted steel PASS door=0.546
+host CrewCheck duck under wheel PASS at X=2750.898 Y=0.000 Z=-149.498
+host CrewCheck blank tape PASS track=-1
+guest L006
+guest operator ready before first joint step: L006
+guest CrewCheck two headsets PASS track=-1
+guest CrewCheck halted steel PASS door=0.187
+guest CrewCheck duck under wheel PASS at X=2753.530 Y=0.000 Z=-149.500
+guest CrewCheck blank tape PASS track=-1
+Both agreed on channel -1 and erasure.
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck private receiver PASS
+guest CrewCheck private receiver PASS
+host CrewCheck two headsets PASS
+guest CrewCheck two headsets PASS
+host CrewCheck silent circuit PASS
+guest CrewCheck silent circuit PASS
+host CrewCheck circuit restored PASS
+guest CrewCheck circuit restored PASS
+host CrewCheck empty booth PASS
+guest CrewCheck empty booth PASS
+host CrewCheck halted steel PASS
+guest CrewCheck halted steel PASS
+host CrewCheck quiet hinge PASS
+guest CrewCheck quiet hinge PASS
+host CrewCheck duck under wheel PASS
+guest CrewCheck duck under wheel PASS
+host CrewCheck studio assembly PASS
+guest CrewCheck studio assembly PASS
+host CrewCheck first decision PASS
+guest CrewCheck first decision PASS
+host CrewCheck split decision PASS
+guest CrewCheck split decision PASS
+host CrewCheck blank tape PASS
+guest CrewCheck blank tape PASS
+host CrewCheck end credits PASS
+guest CrewCheck end credits PASS
+
+$ python3 Tests/crew.py --choir --lag
+host L006
+host CrewCheck four confirm PASS track=1
+guest L006
+guest operator ready before first joint step: L006
+guest CrewCheck four confirm PASS track=1
+third L006
+third operator ready before first joint step: L006
+third CrewCheck four confirm PASS track=1
+fourth L006
+fourth operator ready before first joint step: L006
+fourth CrewCheck four confirm PASS track=1
+All four confirmed channel 1 and reached the end.
+host CrewCheck wheel before join PASS
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck open on arrival PASS
+host CrewCheck four confirm PASS
+host CrewCheck four credits PASS
+guest CrewCheck open on arrival PASS
+guest CrewCheck four confirm PASS
+guest CrewCheck four credits PASS
+third CrewCheck open on arrival PASS
+third CrewCheck four confirm PASS
+third CrewCheck four credits PASS
+fourth CrewCheck open on arrival PASS
+fourth CrewCheck four confirm PASS
+fourth CrewCheck four credits PASS
+
+$ python3 Tests/crew.py --archive --lag
+host L115 L006
+host CrewCheck master across aisle PASS wing=-1
+host CrewCheck dark threshold PASS track=-1
+host CrewCheck two headsets PASS track=-1
+host CrewCheck halted steel PASS door=0.546
+host CrewCheck duck under wheel PASS at X=2750.898 Y=0.000 Z=-149.498
+host CrewCheck broadcast master PASS track=-1
+guest L115 L006
+guest operator ready before first joint step: L115 L006
+guest CrewCheck master across aisle PASS wing=-1
+guest CrewCheck dark threshold PASS track=-1
+guest CrewCheck two headsets PASS track=-1
+guest CrewCheck halted steel PASS door=0.174
+guest CrewCheck duck under wheel PASS at X=2750.893 Y=0.000 Z=-149.509
+guest CrewCheck broadcast master PASS track=-1
+Both agreed on channel -1 and broadcast.
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck listen circuit PASS
+guest CrewCheck listen circuit PASS
+host CrewCheck matched knocks PASS
+guest CrewCheck matched knocks PASS
+host CrewCheck aisle stop PASS
+guest CrewCheck aisle stop PASS
+host CrewCheck master across aisle PASS
+guest CrewCheck master across aisle PASS
+host CrewCheck cold wire PASS
+guest CrewCheck cold wire PASS
+host CrewCheck spinning archive PASS
+guest CrewCheck spinning archive PASS
+host CrewCheck spool handoff PASS
+guest CrewCheck spool handoff PASS
+host CrewCheck tape copy PASS
+guest CrewCheck tape copy PASS
+host CrewCheck archive latch PASS
+guest CrewCheck archive latch PASS
+host CrewCheck fire assembly PASS
+guest CrewCheck fire assembly PASS
+host CrewCheck dark threshold PASS
+guest CrewCheck dark threshold PASS
+host CrewCheck private receiver PASS
+guest CrewCheck private receiver PASS
+host CrewCheck two headsets PASS
+guest CrewCheck two headsets PASS
+host CrewCheck silent circuit PASS
+guest CrewCheck silent circuit PASS
+host CrewCheck circuit restored PASS
+guest CrewCheck circuit restored PASS
+host CrewCheck second footfall PASS
+guest CrewCheck second footfall PASS
+host CrewCheck halted steel PASS
+guest CrewCheck halted steel PASS
+host CrewCheck quiet hinge PASS
+guest CrewCheck quiet hinge PASS
+host CrewCheck duck under wheel PASS
+guest CrewCheck duck under wheel PASS
+host CrewCheck studio assembly PASS
+guest CrewCheck studio assembly PASS
+host CrewCheck first decision PASS
+guest CrewCheck first decision PASS
+host CrewCheck split decision PASS
+guest CrewCheck split decision PASS
+host CrewCheck broadcast master PASS
+guest CrewCheck broadcast master PASS
+host CrewCheck end credits PASS
+guest CrewCheck end credits PASS

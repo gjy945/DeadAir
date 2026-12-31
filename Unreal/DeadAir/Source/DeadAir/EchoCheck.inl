@@ -17,6 +17,20 @@ bool ADADesk::CheckEcho(bool Transfer) {
                   UGameplayStatics::HasOption(Game->OptionsString,TEXT("MasterRight"))!=Left &&
                   Booth.Source==(Left?-1:1),TEXT("single master channel from archive")))return false;
     }
+    for(const auto* Key:{TEXT("EchoSpool"),TEXT("EchoErase")}) {
+        auto* Device=Landmark(Key);
+        if(!Check(Device && Device->GetComponentsByTag(UStaticMeshComponent::StaticClass(),TEXT("CallContact")).Num()==4,
+                  TEXT("four isolated contacts")))return false;
+        for(int Pin=0;Pin<4;++Pin) {
+            const FName Id(*FString::Printf(TEXT("CallLamp%d"),Pin));
+            const auto Parts=Device->GetComponentsByTag(UStaticMeshComponent::StaticClass(),Id);
+            if(!Check(Parts.Num()==3,TEXT("lamp parts")))return false;
+            for(auto* Part:Parts) {
+                auto* Cover=CastChecked<UStaticMeshComponent>(Part);
+                if(!Check(!Cover->IsVisible() && !Cover->IsCollisionEnabled(),TEXT("lamp clearance")))return false;
+            }
+        }
+    }
     auto* Movement=Agent->GetCharacterMovement();
     for(const auto& Pair:BayClips)if(!Check(IsValid(Pair.Value),Pair.Key.ToString()))return false;
     for(const auto* Tag:{TEXT("EchoPhones"),TEXT("EchoWall"),TEXT("EchoTrap"),TEXT("EchoWheel"),
@@ -126,6 +140,8 @@ bool ADADesk::CheckEcho(bool Transfer) {
        !Tap(Transfer?TEXT("EchoErase"):TEXT("EchoSpool")) ||
        !Check(Booth.Choice==(Transfer?DAEcho::End::Wipe:DAEcho::End::Air),TEXT("one ending")) ||
        !Wait(210) || !Check(Screen==Page::End,TEXT("end of tape")))return false;
+    if(!Check(Landmark(Transfer?TEXT("EchoErase"):TEXT("EchoSpool"))->FindComponentByTag<UStaticMeshComponent>(
+        TEXT("CallLamp0"))->IsVisible(),TEXT("pilot confirmation")))return false;
     UE_LOG(LogTemp,Display,TEXT("EchoCheck %s %.2f m %.2f s drop %.2f m pings %d track %d"),
         Transfer?TEXT("erase"):TEXT("air"),Distance,Booth.Time,(Highest-Lowest)*.01,int(Booth.Pings),Booth.Source);
     return true;

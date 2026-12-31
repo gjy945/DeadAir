@@ -51,6 +51,9 @@ void ADADesk::CrewProbe(float Dt) {
     const bool SummitOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewSummit"));
     const bool AerieOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewAerie"));
     const bool CourtOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewCourt"));
+    const bool LastOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewEcho"));
+    const bool EraseReel=FParse::Param(FCommandLine::Get(),TEXT("DACrewErase"));
+    const bool Choir=FParse::Param(FCommandLine::Get(),TEXT("DACrewChoir"));
     const bool FilesOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewArchive"));
     const bool FileLoss=FParse::Param(FCommandLine::Get(),TEXT("DACrewSplice"));
     const bool FileArc=FParse::Param(FCommandLine::Get(),TEXT("DACrewArc"));
@@ -137,7 +140,11 @@ void ADADesk::CrewProbe(float Dt) {
             RoomAddress=Normal;SelectRow(2);
         }
         UE_LOG(LogTemp,Display,TEXT("CrewCheck dial %s"),Guest?TEXT("join"):TEXT("host"));
-        if(!Guest && FilesOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L115"),true,TEXT("listen"));
+        if(!Guest && LastOnly) {
+            GetGameInstance<UDANightShift>()->MasterTrack=EraseReel?-1:1;
+            UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L006"),true,TEXT("listen"));
+        }
+        else if(!Guest && FilesOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L115"),true,TEXT("listen"));
         else if(!Guest && PoolOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L037"),true,TEXT("listen"));
         else if(!Guest && RillOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L027"),true,TEXT("listen"));
         else if(!Guest && GardenOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L023"),true,TEXT("listen"));
@@ -170,10 +177,14 @@ void ADADesk::CrewProbe(float Dt) {
         return;
     }
     auto* Me=Cast<ADAOperator>(GetPawn());
-    if(!Me || !Me->Suit || (!InArchive && !InBath && !InSpring && !InKarst && !InDive && !InCourt && !InStrand && !InBeacon && !InAerie && !InDesert && !InAirport && !InHotel && !InFarm && !InTown && !InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
+    if(!Me || !Me->Suit || (!InEcho && !InArchive && !InBath && !InSpring && !InKarst && !InDive && !InCourt && !InStrand && !InBeacon && !InAerie && !InDesert && !InAirport && !InHotel && !InFarm && !InTown && !InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
     if(Me->Joints.Bind.Num()<90)return Fail(TEXT("wardrobe"));
     ADAOperator* Other=nullptr;
     for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(*It!=Me)Other=*It;
+    if(!Guest && InEcho && Choir && !Other && !Booth.Unlocked) {
+        Booth.Phones();Booth.Bypass();Booth.Handle();
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck wheel before join PASS"));
+    }
     if(!Guest && InArchive && FileFour && !Other && !Vault.Master.Spool) {
         Vault.Master.Carriage=-.9*Vault.Master.Original;
         ArchiveOperate(this,Landmark(Vault.Master.Original<0?TEXT("FileTakeL"):TEXT("FileTakeR")));
@@ -295,10 +306,12 @@ void ADADesk::CrewProbe(float Dt) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck %s phase=%d"),*UGameplayStatics::GetCurrentLevelName(this),I);
     };
     auto Since=[&](){return Now-ProbeAt;};
-    if(Since()>((Four || Convoy || Busload || Caravan || Riggers || Shipmates || Lifeline || InArchive || InBath || InSpring || InGrove || InKarst || InStrand)?95.:InUtility?42.:22.)) {
+    if(Since()>((Four || Convoy || Busload || Caravan || Riggers || Shipmates || Lifeline || InEcho || InArchive || InBath || InSpring || InGrove || InKarst || InStrand)?95.:InUtility?42.:22.)) {
         UE_LOG(LogTemp,Error,TEXT("CrewCheck timeout phase=%d here=%s other=%s fallen=%d/%d pressure=%.3f bypass=%d"),
             ProbePhase,*Me->GetActorLocation().ToString(),*Other->GetActorLocation().ToString(),int(Me->Fallen),int(Other->Fallen),Hotel.Pressure,int(Hotel.Diverted));
         if(InCourt)UE_LOG(LogTemp,Error,TEXT("Court photo=%d called=%d time=%d lights=%d tray=%d change=%d view=%d visitor=%.1f"),Yard.Image,Yard.Called,Yard.Timed,Yard.Lights,Yard.Printed,Yard.Changed,int(Yard.Mode),PaneVisitor.X);
+        if(InEcho)UE_LOG(LogTemp,Error,TEXT("Echo t=%.2f worn=%d scan=%d feed=%d catch=%d door=%.3f vote=%d end=%d tail=%.2f text=%s"),
+            Booth.Time,Booth.Wearing,Booth.Scanning,Booth.Source,Booth.CatchSet,Booth.Open,int(EchoVote),int(Booth.Choice),Booth.Tail,*Feedback);
         if(InArchive)UE_LOG(LogTemp,Error,TEXT("Vault clock=%.3f mode=%d busy=%d rail=%.3f original=%d spool=%d dead=%d tape=%.3f speed=%.3f heat=%.3f open=%.3f"),
             Records.Time,int(Records.Mode),int(FileBusy),Records.Carriage,Records.Original,Records.Spool,Records.Dead,Records.Tape,Records.Speed,Records.Heat,Records.Opening);
         if(InBath)UE_LOG(LogTemp,Error,TEXT("Pool mode=%d height=%.3f seat=%d hand=%.2f boat=%.2f shore=%d slip=%.3f dial=%.2f"),
@@ -367,6 +380,10 @@ void ADADesk::CrewProbe(float Dt) {
         }
         if(InCourt && !CourtOnly) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck courtyard drop PASS"));
+        }
+        if(InEcho && !LastOnly) {
+            if(Hunter || Booth.Done() || Booth.Wearing || Booth.Open!=0. || Me->InSea())return Fail(TEXT("stale deck"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck dark threshold PASS track=%d"),Booth.Source);
         }
         if(InArchive && !FilesOnly) {
             if(Hunter || Records.Spool || Records.Hands() || Records.Tape!=0. || Records.Copied || Me->InSea())
@@ -767,6 +784,7 @@ void ADADesk::CrewProbe(float Dt) {
     #include "CrewKarstCheck.inl"
     #include "CrewCanopyCheck.inl"
     #include "CrewRillCheck.inl"
+    #include "CrewEchoCheck.inl"
     #include "CrewArchiveCheck.inl"
     #include "CrewPoolCheck.inl"
     static bool Lost=false;

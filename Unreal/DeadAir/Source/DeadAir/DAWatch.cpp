@@ -25,7 +25,7 @@ void UDANightShift::Shutdown() {
     Super::Shutdown();
 }
 void UDANightShift::ClearRoom() {
-    Checkpoint.Reset(); SurveyPost=0; Calling=false; Moving=false;
+    Checkpoint.Reset(); SurveyPost=0; MasterTrack=1; Calling=false; Moving=false;
 }
 void UDANightShift::Failure(UWorld* W,UNetDriver* Driver,ENetworkFailure::Type Code,const FString& Text) {
     if(Closing || (W && W->GetGameInstance()!=this))return;

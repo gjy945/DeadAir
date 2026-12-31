@@ -461,6 +461,18 @@ private:
     int8 FileDrive=0;
     double NextFileInput=0.,FileUntil=0.,NextFileWait=0.;
     void StartEcho();
+    void EchoOperate(ADADesk* Reader,AActor* Target);
+    void SaveEcho(FDAWatchFrame& Frame,const ADADesk* Reader)const;
+    void ReceiveEcho(float Dt);
+    void TickEchoCrew(float Dt);
+    void LocalEcho(double Previous);
+    UFUNCTION(Server,Reliable) void ServerEchoToggle();
+    UFUNCTION(Client,Reliable) void ClientEchoCue(uint8 EventId);
+    DAEcho::End EchoVote=DAEcho::End::Undecided;
+    int32 CallLights=0,LastCallLights=-1;
+    void FitEchoSockets();
+    void DisplayEchoSockets();
+    double LastEchoToggle=-1.,NextEchoWait=0.;
     void UseEcho(AActor* Target);
     void EchoEvent(DAEcho::Cue Cue);
     void TickEcho(float Dt);

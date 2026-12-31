@@ -81,7 +81,8 @@ void ADADesk::ServerPresent_Implementation() {
     InSummit=Lead->InSummit;InAerie=Lead->InAerie;
     InCourt=Lead->InCourt;InStrand=Lead->InStrand;InBeacon=Lead->InBeacon;
     InDive=Lead->InDive;InKarst=Lead->InKarst;InGrove=Lead->InGrove;InSpring=Lead->InSpring;
-    InBath=Lead->InBath;InArchive=Lead->InArchive;
+    InBath=Lead->InBath;InArchive=Lead->InArchive;InEcho=Lead->InEcho;
+    if(InEcho)Booth.Join(Lead->Booth);
     if(InArchive)Lead->Vault.Read(Records);
     if(InBath)Lead->Basin.Read(Pool);
     if(InSpring)Lead->JoinRill(this);
@@ -174,6 +175,7 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InSummit){SaveSummit(Frame,Reader);return;}
     if(InAerie){SaveAerie(Frame,Reader);return;}
     if(InCourt){SaveCourt(Frame,Reader);return;}
+    if(InEcho){SaveEcho(Frame,Reader);return;}
     if(InArchive){SaveArchive(Frame,Reader);return;}
     if(InBath){SavePool(Frame,Reader);return;}
     if(InSpring){SaveRill(Frame,Reader);return;}
@@ -227,7 +229,7 @@ void ADADesk::UpdateGuest(float Dt) {
         }
         return;
     }
-    if(!Hunter && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InDive && !InKarst && !InGrove && !InSpring && !InBath && !InArchive && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if(!Hunter && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InDive && !InKarst && !InGrove && !InSpring && !InBath && !InArchive && !InEcho && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     if(Hunter && !InCity && !InSummit && !InGrove) {
         const auto Role=InUtility?ECastRole::Passenger:InOffice?ECastRole::Duller:
             InWard?ECastRole::Clump:InTide?ECastRole::StairHound:
@@ -266,6 +268,7 @@ void ADADesk::UpdateGuest(float Dt) {
     else if(InSpring)ReceiveRill(Dt);
     else if(InBath)ReceivePool(Dt);
     else if(InArchive)ReceiveArchive(Dt);
+    else if(InEcho)ReceiveEcho(Dt);
     else if(InUtility)ReceiveUtility(Dt);
     else if(InOffice)ReceiveOffice(Dt);
     else if(InCity)ReceiveCity(Dt);
@@ -332,6 +335,7 @@ void ADADesk::UpdateHost(float Dt) {
         else if(InSpring)TickRillCrew(Dt);
         else if(InBath)TickPoolCrew(Dt);
         else if(InArchive)TickArchiveCrew(Dt);
+        else if(InEcho)TickEchoCrew(Dt);
         else if(InUtility)TickUtility(Dt);
         else if(InOffice)TickOffice(Dt);
         else if(InCity)TickCity(Dt);
@@ -349,7 +353,7 @@ void ADADesk::UpdateHost(float Dt) {
             Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
                 GetPawn()->GetVelocity().SizeSquared2D()>100.;
         }
-        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || InSpring || InBath || InArchive)GroupWipe(!LivingReaders().IsEmpty());
+        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || InSpring || InBath || InArchive || InEcho)GroupWipe(!LivingReaders().IsEmpty());
         else if(Introduced)HuntCrew(Dt);
     }
     CrewList(GetWorld(),[&](ADADesk* Reader) {
@@ -383,7 +387,8 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("防火门后停了电。联机试玩到此结束。");
+        Feedback=Booth.Choice==DAEcho::End::Wipe?TEXT("磁带转到了头，耳机里只剩海浪。"):
+            Booth.Source<0?TEXT("左声道接通了。总机那头传来一声关门响。"):TEXT("右声道接通了。总机那头传来一声关门响。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -493,9 +498,7 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L006"))) {
-        AtTrialEnd=true;return;
-    }
+    if(InArchive && !Retry && Level.EndsWith(TEXT("L006")))Shift->MasterTrack=int8(Records.Original);
     if(!Retry) {
         Shift->SurveyPost=0;
         Shift->Checkpoint.Reset();

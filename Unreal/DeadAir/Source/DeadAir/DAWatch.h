@@ -330,6 +330,20 @@ struct FDADiveFrame {
 };
 
 USTRUCT()
+struct FDAEchoFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() uint16 Phase=0;
+    UPROPERTY() uint16 Flags=0;
+    UPROPERTY() uint16 Pings=0;
+    UPROPERTY() uint16 Door=0;
+    UPROPERTY() uint8 Noise=0;
+    UPROPERTY() uint8 Outage=0;
+    UPROPERTY() uint8 Quiet=0;
+    UPROPERTY() uint8 Tail=0;
+};
+
+USTRUCT()
 struct FDAArchiveFrame {
     GENERATED_BODY()
     UPROPERTY() float Time=0;
@@ -450,6 +464,7 @@ struct FDAWatchFrame {
     UPROPERTY() FDARillFrame Bathhouse;
     UPROPERTY() FDAPoolFrame Pool;
     UPROPERTY() FDAArchiveFrame Files;
+    UPROPERTY() FDAEchoFrame Echo;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;
@@ -488,6 +503,7 @@ public:
     FString Message,LastAddress;
     TMap<FGuid,FDAEntry> Checkpoint;
     uint8 SurveyPost=0;
+    int8 MasterTrack=1;
     bool Calling=false;
     bool Closing=false;
     bool Moving=false;

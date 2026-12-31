@@ -122,7 +122,8 @@ void ADAOperator::ShowCrew(float Dt) {
     const bool Me=IsLocallyControlled();
     Joints.Draw(this,Dt);
     if(!Me && !Fallen) {
-        const bool On=Wear&8;
+        const auto* Lead=Cast<ADADesk>(GetWorld()->GetFirstPlayerController());
+        const bool On=(Wear&8) && !(Lead && Lead->InEcho && GetActorLocation().X> -205.);
         Beam->SetVisibility(On);Penumbra->SetVisibility(On);GlassSpill->SetVisibility(On);
         const float Pitch=FRotator::NormalizeAxis(GetBaseAimRotation().Pitch);
         if(InSea())Eye->SetWorldLocationAndRotation(GetActorLocation(),DiverLook());
@@ -200,6 +201,11 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
             const FName Cue=Feet.Z< -32.?TEXT("Puddle"):FMath::Abs(Feet.Y)>2200 && Feet.X<5300?
                 (Phase<.5f?TEXT("OakStep1"):TEXT("OakStep2")):Feet.Z>1750.?TEXT("Boots"):(Phase<.5f?TEXT("Frond1"):TEXT("Frond3"));
             Garden->BaySound(Cue,Feet,P->bIsCrouched?.08f:Run>.5f?.48f:.26f);
+        } else if(auto* BoothDesk=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());BoothDesk && BoothDesk->InEcho) {
+            const FVector Feet=Here-FVector(0,0,78.);
+            BoothDesk->BaySound(TEXT("Boots"),Feet,P->bIsCrouched?.07f:Run>.5f?.43f:.21f);
+            if(BoothDesk->HasAuthority() && Feet.X>0.)if(auto* Walker=Cast<ADADesk>(P->GetController()))
+                Walker->Booth.Foot(P->bIsCrouched?.033:Run>.5f?.28:.09);
         } else if(auto* Files=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Files && Files->InArchive) {
             Files->BaySound(TEXT("Boots"),Here-FVector(0,0,74),P->bIsCrouched?.08f:Run>.5f?.39f:.22f);
         } else if(auto* Bath=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Bath && Bath->InBath) {

@@ -928,8 +928,8 @@ void ADADesk::LowerFootstep(ADAOperator* Agent,bool Running,bool Landing) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
-    if(InCrew() && (InSummit || InAerie || InCourt || InStrand || InBeacon || InKarst || InGrove || InSpring || InBath || InArchive) && (!Agent || !Agent->IsLocallyControlled()))return;
-    if(InCrew() && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InKarst && !InGrove && !InSpring && !InBath && !InArchive) {
+    if(InCrew() && (InSummit || InAerie || InCourt || InStrand || InBeacon || InKarst || InGrove || InSpring || InBath || InArchive || InEcho) && (!Agent || !Agent->IsLocallyControlled()))return;
+    if(InCrew() && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InKarst && !InGrove && !InSpring && !InBath && !InArchive && !InEcho) {
         auto* Lead=FloorDesk();
         if(Lead && Lead->InDesert && Agent && !Agent->Fallen) {
             if(Agent->IsLocallyControlled() || Landing) {
@@ -1245,7 +1245,9 @@ void ADADesk::Press(FKey Key) {
                     else ServerReach(LookAt,Side);
                 } else Use(Bridging()?nullptr:Operator->Aim());
             }
-            if (InEcho && Key==Binding(TEXT("Echo"))) EchoEvent(Booth.Toggle());
+            if (InEcho && Key==Binding(TEXT("Echo"))) {
+                if(InCrew())ServerEchoToggle();else EchoEvent(Booth.Toggle());
+            }
             if (Key==Binding(TEXT("Switch"))) {
                 if(InCrew())RoomPress(3);
                 else ActivateGear();

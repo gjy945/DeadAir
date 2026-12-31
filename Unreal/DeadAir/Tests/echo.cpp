@@ -3,6 +3,36 @@
 #include <cstdio>
 using namespace DAEcho;
 int main() {
+    unsigned Votes=0;
+    for(int People=1;People<=4;++People) {
+        int Limit=1;
+        for(int I=0;I<People;++I)Limit*=3;
+        for(int Marks=0;Marks<Limit;++Marks) {
+            Ballot Count;
+            unsigned A=0,W=0;
+            for(int I=0,Code=Marks;I<People;++I,Code/=3) {
+                Count.Add(End(Code%3));A+=Code%3==1;W+=Code%3==2;
+            }
+            assert(Count.Present==unsigned(People) && Count.Split()==bool(A && W));
+            assert(unsigned(Count.Lamps()&7)==A && unsigned(Count.Lamps()>>3)==W);
+            assert(Count.Decision()==(A==Count.Present?End::Air:W==Count.Present?End::Wipe:End::Undecided));++Votes;
+        }
+    }
+    assert(Ballot{}.Decision()==End::Undecided);
+    for(int Side:{-1,1})for(bool Detour:{true,false}) {
+        Booth A,B;A.Source=Side;A.Phones();B.Join(A);
+        assert(B.Source==Side && !B.Wearing && A.Audible() && !B.Audible());
+        B.Phones();A.Toggle();
+        for(int I=0;I<140;++I){A.Tick(1./80.,true,false);B.Tick(1./80.,true,false);}
+        assert(!A.Noisy() && B.Noisy() && B.CanHearDoor(23.,0.) && !B.CanHearDoor(8.,-11.));
+        if(Detour)assert(B.Bypass()==Cue::Free && !B.CanHearDoor(23.,0.));
+        else {B.Toggle();for(int I=0;I<100;++I)B.Tick(.02,true,false);assert(!B.Noisy());}
+        assert(B.Handle()==Cue::Set);
+        for(int I=0;I<100;++I)B.Tick(.02,true,false);
+        Booth C;C.Join(B);
+        assert(C.Open==1. && C.CatchSet==Detour && C.Source==Side && !C.Wearing && C.Noise==0.);
+    }
+    std::printf("Echo crew: %u decisions plus independent receivers, channel continuity and late joins passed.\n",Votes);
     unsigned Total=0;
     for(double Hz:{20.,24.,30.,50.,60.,90.,120.,144.})for(int Source:{-1,1})
     for(bool Detour:{false,true})for(bool Trip:{false,true})

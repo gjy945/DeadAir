@@ -147,8 +147,5 @@ if(InArchive) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck fire assembly PASS"));Phase(22);
     }
     if(!Guest && ProbePhase==22 && Since()>.92){Stand(Other,{3887.,28.,97.});Phase(23);}
-    if(ProbePhase==(Guest?22:23) && Records.Done && AtTrialEnd && Screen==Page::End) {
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck dark threshold PASS"));Phase(24);
-    }
     return;
 }

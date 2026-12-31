@@ -54,9 +54,35 @@ def itinerary(opt):
                         "off mooring","both ashore","gutter slip","dry ledger","archive assembly","pool telephone")),
         ("archive","L115",("listen circuit","matched knocks","aisle stop","master across aisle","cold wire","spinning archive",
                            "spool handoff","tape copy","archive latch","fire assembly","dark threshold")),
+        ("echo","L006",("private receiver","two headsets","silent circuit","circuit restored",
+                       "empty booth" if getattr(opt,"erase",False) else "second footfall",
+                       "halted steel","quiet hinge","duck under wheel","studio assembly","first decision",
+                       "split decision","blank tape" if getattr(opt,"erase",False) else "broadcast master","end credits")),
     ]
     first=next((i for i,(name,_,_) in enumerate(route) if getattr(opt,name,False)),0)
     return route[first:]
+
+def check_master(traces,*,archive,erase):
+    """The reel removed in the archive must reach both receivers and the ending."""
+    tags=["two headsets","blank tape" if erase else "broadcast master"]
+    if archive:tags=["master across aisle","dark threshold"]+tags
+    expected=None
+    for role,raw in traces.items():
+        positions=[]
+        for label in tags:
+            suffix="wing" if label=="master across aisle" else "track"
+            hits=list(re.finditer(r"CrewCheck "+label+r" PASS "+suffix+r"=(-?1)\b",raw))
+            if not hits:raise RuntimeError(f"Missing {role} recording at {label}")
+            match=hits[-1]
+            positions.append(match.start())
+            if expected is None:expected=int(match[1])
+            if int(match[1])!=expected:raise RuntimeError(f"{role} changed master at {label}")
+        if positions!=sorted(positions) or raw.rfind("CrewCheck end credits PASS")<positions[-1]:
+            raise RuntimeError(f"Unexpected {role} ending order")
+        other="broadcast master" if erase else "blank tape"
+        if "CrewCheck "+other+" PASS" in raw:raise RuntimeError(f"Both endings played for {role}")
+    if expected is None:raise RuntimeError("No receiver to compare")
+    return expected
 
 def verify_trip(log,route,*,guest=False):
     data=log.read_text(encoding="utf8",errors="replace")
@@ -130,6 +156,9 @@ def main():
     hills.add_argument("--riggers",action="store_true",help="two late joiners, disconnect the line holder, finish the haul")
     hills.add_argument("--linecut",action="store_true",help="lose the hoist client without sending a leave request")
     hills.add_argument("--court",action="store_true",help="start in the courtyard and take the boat")
+    hills.add_argument("--echo",action="store_true",help="share the last room, hush both sets and broadcast")
+    hills.add_argument("--erase",action="store_true",help="divert sound into the side room and erase the master")
+    hills.add_argument("--choir",action="store_true",help="three later arrivals confirm the same ending")
     hills.add_argument("--archive",action="store_true",help="identify a master and hand off the deck in the archive")
     hills.add_argument("--splice",action="store_true",help="disconnect the guest winding a live reel")
     hills.add_argument("--arc",action="store_true",help="cross a live wire, spectate and restart the archive")
@@ -161,6 +190,7 @@ def main():
     hills.add_argument("--shipmates",action="store_true",help="board two late guests, then lose the pilot")
     hills.add_argument("--turtle",action="store_true",help="rescue and answer the radio instead of using the mirror")
     opt=args.parse_args()
+    if opt.erase or opt.choir:opt.echo=True
     if opt.stacks or opt.arc or opt.splice:opt.archive=True
     if opt.pontoon or opt.mooring or opt.eddy:opt.bath=True
     if opt.rim or opt.valve or opt.plume:opt.thermal=True
@@ -183,7 +213,7 @@ def main():
     if opt.swipe:opt.ward=True
     if opt.boiler:opt.hotel=True
     if opt.soil:opt.field=True
-    if (opt.archive or opt.bath or opt.thermal or opt.canopy or opt.karst or opt.dive or opt.beacon or opt.court or opt.strand or opt.summit or opt.aerie or opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
+    if (opt.echo or opt.archive or opt.bath or opt.thermal or opt.canopy or opt.karst or opt.dive or opt.beacon or opt.court or opt.strand or opt.summit or opt.aerie or opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
         args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
     if opt.convoy:opt.road=True
@@ -194,7 +224,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("linecut","visitor","postcard","lifeline","donor","blackwater","dive","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
+    scenario=next((key.title()+"-" for key in ("linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
         "convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -212,7 +242,7 @@ def main():
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
-            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
+            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","crosswalk","backwash","latebell","busload"):
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
@@ -251,6 +281,7 @@ def main():
             endpoint=f"-DAJoin=127.0.0.1:{port}"
             if opt.layover:wait_for("host","CrewCheck bag before join PASS")
             if opt.afterprint:wait_for("host","CrewCheck printed before join PASS")
+            if opt.choir:wait_for("host","CrewCheck wheel before join PASS")
             if opt.stacks:wait_for("host","CrewCheck stored before join PASS")
             if opt.rim:wait_for("host","CrewCheck sealed before join PASS")
             if opt.postcard:wait_for("host","CrewCheck curtain raised before join PASS")
@@ -259,6 +290,13 @@ def main():
                 for role in ("host","guest"):
                     for setting in ("PktLoss set to 1","PktLagMin set to 35","PktLagMax set to 55"):
                         wait_for(role,setting)
+            if opt.choir:
+                for role in ("third","fourth"):start(role,endpoint)
+                for role in ("host","guest","third","fourth"):
+                    for tag in ("open on arrival","four confirm","four credits"):
+                        wait_for(role,"CrewCheck "+tag+" PASS")
+                    verify_trip(running[role][1],itinerary(opt)[:1],guest=role!="host")
+                return
             if opt.stacks:
                 for role in ("third","fourth"):start(role,endpoint)
                 for role in ("host","guest","third","fourth"):
@@ -574,6 +612,10 @@ def main():
             for chapter,_,checks in route:
                 if chapter=="office" and not opt.afterprint:both("two windows")
                 both(*checks)
+            if route[-1][1]=="L006":
+                tracks={role:running[role][1].read_text(errors="replace") for role in ("host","guest")}
+                channel=check_master(tracks,archive=route[0][1]!="L006",erase=opt.erase)
+                print("Master channel",channel,"erase" if opt.erase else "air",flush=True)
             for name in ("host","guest"):
                 print(name,"chapters",*verify_trip(running[name][1],route,guest=name=="guest"),flush=True)
         finally:
