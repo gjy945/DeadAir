@@ -20,6 +20,9 @@ struct FDARoadFrame {
     UPROPERTY() int16 Mouth=0;
     UPROPERTY() int16 Slip=0;
     UPROPERTY() int16 Shadow=0;
+    UPROPERTY() uint16 MeetingMs=0;
+    UPROPERTY() int16 MeetingX=0;
+    UPROPERTY() int16 MeetingDrift=0;
     UPROPERTY() uint16 Speed=0;
     UPROPERTY() uint16 Flags=0;
     UPROPERTY() uint8 Wheel=127;

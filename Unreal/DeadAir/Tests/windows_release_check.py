@@ -50,6 +50,9 @@ def check():
         assert (docs/"Unreal/DeadAir/Scans/Exchange/sources.json").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Mill/sources.json").read_bytes()==(repo/"Unreal/DeadAir/Scans/Mill/sources.json").read_bytes()
         assert (docs/"Unreal/DeadAir/Scans/Switchroom/sources.json").read_bytes()==(repo/"Unreal/DeadAir/Scans/Switchroom/sources.json").read_bytes()
+        for group in ("Cutting","Windscreen"):
+            scan=Path("Unreal/DeadAir/Scans")/group/"sources.json"
+            assert (docs/scan).read_bytes()==(repo/scan).read_bytes()
         assert (docs/"Unreal/DeadAir/Scans/Gantry/sources.json").is_file()
         for name in ("sources.json","stencil.json","Saira-OFL.txt"):
             assert (docs/"Unreal/DeadAir/Scans/CallPoint"/name).is_file()

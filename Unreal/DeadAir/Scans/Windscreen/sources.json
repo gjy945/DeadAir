@@ -1,0 +1,20 @@
+{
+  "DropNormalDX.png": {
+    "source": "https://www.texturecan.com/details/155/",
+    "license": "CC0-1.0",
+    "licensePage": "https://www.texturecan.com/terms/",
+    "archive": "https://www.texturecan.com/downloads/others_0004/others_0004_2k_k9P8Dc.zip",
+    "archiveSHA256": "e39413d57ddc350fa03c3aec5815b709560d24877229d200bb13ef8e4135019f",
+    "member": "others_0004_normal_directx_2k.png",
+    "sha256": "8827370a91ff1667b05f308595e6a03313a4148839ed9f6ffedfdc422817c2e0"
+  },
+  "DropOpacity.jpg": {
+    "source": "https://www.texturecan.com/details/155/",
+    "license": "CC0-1.0",
+    "licensePage": "https://www.texturecan.com/terms/",
+    "archive": "https://www.texturecan.com/downloads/others_0004/others_0004_2k_k9P8Dc.zip",
+    "archiveSHA256": "e39413d57ddc350fa03c3aec5815b709560d24877229d200bb13ef8e4135019f",
+    "member": "others_0004_opacity_2k.jpg",
+    "sha256": "7cec4d7a5f6823db6444e821ae39f3fa3714e9034c4f7a03259c771741ac8179"
+  }
+}

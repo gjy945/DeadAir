@@ -1,0 +1,68 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 04:52:11 +0800
+Local map SHA256 8d0ea4c360efad4e7353c0cfd5823a0c6d457645a474e75cda744bf0ee899426
+Module SHA256 371a9aecb32dd0549acaf8b5c86ba56c4c187ca4998854ffb457aca80a6e714f
+Gameplay tests: NullRHI. Rendering tested separately. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart
+Road verge PASS instances=90
+Last call PASS sets=3 fittings=528 tray=80.1
+Road surfaces PASS Counter({'WBeam': 3369, 'RoadPin': 1145, 'Palisade': 1121, 'RoadBed': 565, 'Liner': 279, 'Overpass': 14, 'Portal': 3, 'ScreenGlass': 1})
+Check cutting reload PASS
+Windows wrapper simulation: 10 icon sizes, 67 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Cutting: 12 scanned road layers and two rain maps verified.
+Tunnel: 24 full-speed handovers, both curbs, centre return and safe lay-by.
+Counterflow: 36 moving cases and 8 stationary impacts, dipped lights, late dodge and restart.
+Motor: 12 drives at 5/30/60/144 Hz, 555.1 to 600.4 s, impact, water, beam, carrier and restart passed.
+
+L069 -DAStationCheck | verify lane changes, paired lights and wheel alignment, three exits, call, collision after adjusting counter height
+MotorCheck beds=565 rails=3369 bores=279 entries=3 signs=3 gaps=0
+MotorCheck counterflow=7
+MotorCheck AM=819 frames=16653 dismount=226.3
+MotorCheck exit=0 floor=9798 reach=1 sealed=1
+MotorCheck counterflow=7
+MotorCheck AM=864 frames=17327 dismount=226.3
+MotorCheck exit=1 floor=9799 reach=1 sealed=1
+MotorCheck counterflow=7
+MotorCheck AM=927 frames=18000 dismount=226.3
+MotorCheck exit=2 floor=9798 reach=1 sealed=1
+StationCheck L069 PASS
+
+Tests/crew.py --convoy --lag | 4 processes | UDP loopback | NullRHI | NoSound
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+third PktLoss set to 1
+third PktLagMin set to 35
+third PktLagMax set to 55
+fourth PktLoss set to 1
+fourth PktLagMin set to 35
+fourth PktLagMax set to 55
+host CrewCheck four exits PASS
+host seat=0 radio=864
+guest CrewCheck four exits PASS
+guest seat=1 radio=864
+third CrewCheck four exits PASS
+third seat=2 radio=864
+fourth CrewCheck four exits PASS
+fourth seat=3 radio=864
+host CrewCheck dipped traffic PASS
+guest CrewCheck dipped traffic PASS
+host CrewCheck four street PASS
+guest CrewCheck four street PASS
+third CrewCheck four street PASS
+fourth CrewCheck four street PASS
+
+Vulkan, scripted steering / rain / hazard frame sequence
+RoadRun steps=48 travel=12121.3 PASS
+RoadRun effects=7 gap=8.70
+
+Tools/build.py --check | project-wide run before final tray adjustment, verified L069 separately above
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

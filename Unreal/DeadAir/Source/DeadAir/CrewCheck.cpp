@@ -602,7 +602,18 @@ void ADADesk::CrewProbe(float Dt) {
             if(ProbePhase==6 && Since()>.66) {
                 Press(Binding(TEXT("Use")));Phase(7);
             }
-            if(ProbePhase==7 || (ProbePhase==8 && Since()>.85) || (ProbePhase==9 && Since()>.7)) {
+            // At the wrong-way car return to real time. Only the remote
+            // navigator can dip the lamps here. The host must observe the
+            // change and a physical return to the far lane before advancing.
+            if(ProbePhase==71) {
+                if(Car.Dead || Car.Other.Id!=1)return Fail(TEXT("missed live encounter"));
+                if(!Car.High && Car.Other.Slide<-.34 && Car.Other.X<-2.45) {
+                    UE_LOG(LogTemp,Display,TEXT("CrewCheck dipped traffic PASS"));Phase(72);
+                }
+                return;
+            }
+            if(ProbePhase==7 || (ProbePhase==8 && Since()>.85) ||
+                (ProbePhase==72 && Since()>.83) || (ProbePhase==9 && Since()>.7)) {
                 // Run the actual collision integrator faster between checks.
                 // Hold real-time windows for clients to see a figure, an
                 // active tunnel, a stall, and then leave the car themselves.
@@ -610,7 +621,11 @@ void ADADesk::CrewProbe(float Dt) {
                     auto Step=DAMotor::TestDriver(Car);
                     if(Step==DAMotor::Event::Enter || Step==DAMotor::Event::EngineOut)Motorway->Change(Step);
                     if(ProbePhase==7 && Car.Visible && Car.D>1790){Phase(8);break;}
-                    if(ProbePhase==8 && Car.Bore>95){Phase(9);break;}
+                    if(ProbePhase==8 && Car.Other.Id==1) {
+                        if(!Car.High)Press(Binding(TEXT("Use")));
+                        if(Car.Other.Slide>2. && Car.Other.X>-3.5) {Phase(71);break;}
+                    }
+                    if(ProbePhase==72 && Car.Bore>95){Phase(9);break;}
                 }
                 if(Car.Dead)return Fail(TEXT("driver failed obstacle course"));
                 if(Car.Stopped) {
@@ -650,7 +665,14 @@ void ADADesk::CrewProbe(float Dt) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck service bay PASS"));Phase(6);
             }
             if(ProbePhase==6 && Car.Visible && !Car.High && Car.EnemyD>Car.D)Phase(7);
-            if(ProbePhase==7 && Car.Inside() && !Car.Stopped && Car.Bore>10)Phase(8);
+            if(ProbePhase==7 && Car.Other.Id==1 && Car.Other.Slide>.1 && Car.High) {
+                if(Car.Other.D()<=Car.D+27.)return Fail(TEXT("late meeting snapshot"));
+                Press(Binding(TEXT("Switch")));Phase(71);
+            }
+            if(ProbePhase==71 && Car.Other.Id==1 && !Car.High && Car.Other.Slide<-.1) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck dipped traffic PASS"));Phase(72);
+            }
+            if(ProbePhase==72 && Car.Inside() && !Car.Stopped && Car.Bore>10)Phase(8);
             if(ProbePhase==8 && Car.Stopped && Car.Hour()==17) {Press(Binding(TEXT("Use")));Phase(9);}
             if(ProbePhase==9 && OnFoot() && Me->Lit() && Motorway->IsExit(Motorway->Phones[Car.Station].Get()) &&
                 Motorway->TailDoors[Car.Station]->GetActorEnableCollision()) {

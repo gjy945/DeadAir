@@ -82,7 +82,7 @@ void ADAHighway::Change(DAMotor::Event Action) {
     // State transitions are reconstructed from the snapshot, including on
     // late join. Only short-lived impacts and warnings need a separate cue.
     if(Desk->InCrew() && !Car.Dead && (Action==E::Shoulder || Action==E::Water || Action==E::Laugh ||
-        Action==E::Miss || Action==E::Warn))Desk->RelayRoad(uint8(Action));
+        Action==E::Miss || Action==E::Warn || Action==E::Mirror))Desk->RelayRoad(uint8(Action));
 }
 
 void ADAHighway::Restore() {
@@ -106,7 +106,11 @@ void ADAHighway::SaveRide(FDARoadFrame& Out,uint8 Place)const {
     Out.Glass=FMath::RoundToInt(Car.Wet*255.);
     Out.Wiper=FMath::RoundToInt(Car.Sweep*255.);
     Out.Flags=Car.Station | (Place<<2) | (Car.Started<<4) | (Car.High<<5) | (Car.Stopped<<6) |
-        (Car.Walking<<7) | (Car.Visible<<8) | (Car.FromRear<<9) | (Car.Charging<<10) | ((Car.AvoidSide+1)<<11);
+        (Car.Walking<<7) | (Car.Visible<<8) | (Car.FromRear<<9) | (Car.Charging<<10) | ((Car.AvoidSide+1)<<11) |
+        ((Car.Other.Id+1)<<13);
+    Out.MeetingMs=FMath::RoundToInt(Car.Other.Time*1000.);
+    Out.MeetingX=Cm(Car.Other.X);
+    Out.MeetingDrift=Cm(Car.Other.Slide);
     Out.Next=Car.Next;Out.Check=Car.Check;Out.Crash=Crash;
     if(Car.Visible) {
         Out.Figure=Cm(Car.EnemyD);Out.Shadow=Cm(Car.EnemyX);
@@ -147,6 +151,21 @@ void ADAHighway::Follow(const FDARoadFrame& Sample,float Dt) {
     };
     Car.D=Sample.Tunnel<0?Distance(Before.D,Sample.Cm*.01):Sample.Cm*.01;
     Car.Bore=Sample.Tunnel<0?-1.:FMath::Min(DAMotor::StopAt,Distance(Before.Bore,Sample.Tunnel*.01));
+    const int Passing=((Bits>>13)&3)-1;
+    if(Passing<0)Car.Other={};
+    else {
+        const bool Start=Cut || Passing!=Before.Other.Id;
+        const double Clock=Sample.MeetingMs*.001;
+        const double Blend=Start?1.:Alpha;
+        const double Elapsed=Update || Age<.12?FMath::Min(.12,double(Dt)):0.;
+        // Extrapolate the other car's clock separately. Its forward speed
+        // has no relationship to the driver's accelerator pedal.
+        Car.Other.Id=Passing;
+        Car.Other.Time=Start?Clock:FMath::Clamp(FMath::Lerp(Before.Other.Time+Elapsed,Clock+Age,Blend),
+            Before.Other.Time,FMath::Max(Before.Other.Time,Clock+.12));
+        Car.Other.Slide=FMath::Lerp(Before.Other.Slide,Sample.MeetingDrift*.01,Blend);
+        Car.Other.X=FMath::Lerp(Before.Other.X+Car.Other.Slide*Elapsed,Sample.MeetingX*.01+Car.Other.Slide*Age,Blend);
+    }
     Car.Steer=FMath::Lerp(Before.Steer,(Sample.Wheel-127)/127.,Alpha);
     Car.Lateral=FMath::Lerp(Before.Lateral,Sample.Slip*.01,Alpha);
     Car.X=FMath::Lerp(Before.X,Sample.Offset*.01,Alpha);
@@ -164,6 +183,6 @@ void ADAHighway::Follow(const FDARoadFrame& Sample,float Dt) {
     if(Car.Stopped && !Before.Stopped && !(Bits&128))Event(E::EngineOut);
     if(!Before.Dead && Car.Dead)Event(E(Sample.Crash));
     if(Bits&128) {Car.Walking=true;Event(E::Walk);}
-    else if(!Car.Inside() && !Car.Dead)Roadside(Before.D);
+    else if(!Car.Inside() && !Car.Dead)Roadside();
     FirstFrame=false;
 }

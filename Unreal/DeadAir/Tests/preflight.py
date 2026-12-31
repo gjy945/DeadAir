@@ -816,6 +816,26 @@ def verify_scan(folder,file,entry):
     return obj,parts
 
 
+cutting=project/"Scans/Cutting"
+roadbook=json.loads((cutting/"sources.json").read_text(encoding="utf8"))
+assert set(roadbook)=={name+".jpg" for name in imported_materials.CUTTING_TEXTURES}
+for name,desc in roadbook.items():
+    raw=(cutting/name).read_bytes()
+    assert desc["license"]=="CC0-1.0" and desc["authors"]
+    assert desc["source"].startswith("https://polyhaven.com/a/") and desc["url"].startswith("https://dl.polyhaven.org/")
+    assert hashlib.sha256(raw).hexdigest()==desc["sha256"] and len(raw)==desc["size"]
+    assert desc["width"]==(2048 if name.startswith("Runoff") else 4096)
+    assert desc["channel"]==("nor_dx" if "NormalDX" in name else "arm" if "Masks" in name else "Diffuse")
+glass=project/"Scans/Windscreen"
+beads=json.loads((glass/"sources.json").read_text(encoding="utf8"))
+assert set(beads)==set(imported_materials.GLASS_FILES[1:])
+assert len({r["archiveSHA256"] for r in beads.values()})==1
+for name,desc in beads.items():
+    assert desc["license"]=="CC0-1.0" and desc["source"]=="https://www.texturecan.com/details/155/"
+    assert desc["archive"].startswith("https://www.texturecan.com/downloads/others_0004/")
+    assert desc["member"]==("others_0004_normal_directx_2k.png" if "NormalDX" in name else "others_0004_opacity_2k.jpg")
+    assert hashlib.sha256((glass/name).read_bytes()).hexdigest()==desc["sha256"]
+print("Cutting: 12 scanned road layers and two rain maps verified.")
 mill=project/"Scans/Mill"
 floorbook=json.loads((mill/"sources.json").read_text(encoding="utf8"))
 assert set(floorbook)=={name+".jpg" for name in imported_materials.MILL_TEXTURES}

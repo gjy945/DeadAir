@@ -15,7 +15,7 @@ def itinerary(opt):
     # marker is acknowledged on the receiving map, after both pawns arrive.
     route=[
         ("hall","L000",()),("bay","L001",()),("park","L035",()),("power","L003",()),
-        ("road","L069",("passenger switches","service bay","shared road","street arrival")),
+        ("road","L069",("passenger switches","service bay","dipped traffic","shared road","street arrival")),
         ("street","L009",("shared hinges","street tuning","shared tape","shared suburb")),
         ("field","L010",("field escape","shared vane","shared granary","shared projector")),
         ("town","L094",("shared cottage","tripod shutter","town sight","bell diversion","shared curtain")),
@@ -528,6 +528,8 @@ def main():
                     print(name,seat,radio)
                 if seats!={"seat=0","seat=1","seat=2","seat=3"} or len(radios)!=1:
                     raise RuntimeError("Different tunnels or overlapping seats")
+                for name in ("host","guest"):
+                    wait_for(name,"CrewCheck dipped traffic PASS")
                 for name in ("host","guest","third","fourth"):
                     wait_for(name,"CrewCheck four street PASS")
                 return

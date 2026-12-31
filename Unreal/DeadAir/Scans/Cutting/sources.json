@@ -1,0 +1,185 @@
+{
+  "PitsColor.jpg": {
+    "source": "https://polyhaven.com/a/road_damaged_2",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 2200,
+    "channel": "Diffuse",
+    "sha256": "fcfa9f91f7af9e307da5b66d165d0844df9f0ce12d96046c51a575ae7570cd2e",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/road_damaged_2/road_damaged_2_diff_4k.jpg",
+    "md5": "c87cdd39f43808b54a622e257f72a600",
+    "size": 14480380
+  },
+  "PitsNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/road_damaged_2",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 2200,
+    "channel": "nor_dx",
+    "sha256": "9597bb60128cb124d866d6b3bb967a9f4acc96d944aecc11f01efc2156e2330c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/road_damaged_2/road_damaged_2_nor_dx_4k.jpg",
+    "md5": "36fa7b2a80f08c3545cc0efd9c35a1e9",
+    "size": 17401037
+  },
+  "PitsMasks.jpg": {
+    "source": "https://polyhaven.com/a/road_damaged_2",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 2200,
+    "channel": "arm",
+    "sha256": "8a30b0d696e0371fc626837d67ac4ee0185f50e415e4a9a9488a0fcf014d53d5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/road_damaged_2/road_damaged_2_arm_4k.jpg",
+    "md5": "8f068dc056c5b95c651c742a6f1d339e",
+    "size": 12491073
+  },
+  "BlacktopColor.jpg": {
+    "source": "https://polyhaven.com/a/worn_asphalt",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "046f5b44b4001831fb9c3fcd9be067dc955cfcf8df9acd10641b5db5bd416d38",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/worn_asphalt/worn_asphalt_diff_4k.jpg",
+    "md5": "4023b07eaec36156dd32be79c772072b",
+    "size": 13512727
+  },
+  "BlacktopNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/worn_asphalt",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "72b1a853e2c8f7b4077f3684b594d03e4600c9fb73d6b351759f1f14ba223e9a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/worn_asphalt/worn_asphalt_nor_dx_4k.jpg",
+    "md5": "9e60d2ce8aeeb8a10d06c64b185d9b86",
+    "size": 20757712
+  },
+  "BlacktopMasks.jpg": {
+    "source": "https://polyhaven.com/a/worn_asphalt",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "2cf44854c97e53c301a9d4af09f9c6df6fcde201f21595dec2b334f08ca84ec3",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/worn_asphalt/worn_asphalt_arm_4k.jpg",
+    "md5": "d0942fa1cb31077c274ae093c25c461b",
+    "size": 15038825
+  },
+  "ShutterColor.jpg": {
+    "source": "https://polyhaven.com/a/preconcrete_wall_001_long",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 4096,
+    "mm": 4000,
+    "channel": "Diffuse",
+    "sha256": "c720488dcfc02191a8b58f7091a6df85b4a1bd7d8dd0751e160182bd0ec48ffb",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/preconcrete_wall_001_long/preconcrete_wall_001_long_diff_4k.jpg",
+    "size": 3928235,
+    "md5": "8412c68a2bc05e1921f7ee1b57258d9f"
+  },
+  "ShutterNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/preconcrete_wall_001_long",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 4096,
+    "mm": 4000,
+    "channel": "nor_dx",
+    "sha256": "f899d1de214b452b09b8ff0ad61aae37e6f25f07230e95505016f6e3a589a192",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/preconcrete_wall_001_long/preconcrete_wall_001_long_nor_dx_4k.jpg",
+    "size": 5180786,
+    "md5": "a80a5c0739cbdc01c640de8c6d332ed4"
+  },
+  "ShutterMasks.jpg": {
+    "source": "https://polyhaven.com/a/preconcrete_wall_001_long",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 4096,
+    "mm": 4000,
+    "channel": "arm",
+    "sha256": "08122472a017eb846c05607f51f44bdfde7fc1afa7341de2b5009a06280dfd1c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/preconcrete_wall_001_long/preconcrete_wall_001_long_arm_4k.jpg",
+    "size": 3532442,
+    "md5": "5e188c7a445e58084be6c60b24a238b4"
+  },
+  "RunoffColor.jpg": {
+    "source": "https://polyhaven.com/a/wet_mossy_concrete_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "20b3341dd7ada5d87a0581ff27156a2e64a2fe50d4a7088aee0a84fcf9f3e9e6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wet_mossy_concrete_wall/ph-aovyc35lxk66ecb6c4fk6zc6/wet_mossy_concrete_wall_diff_2k.jpg",
+    "md5": "7af8b78230e0ce1a5d27c0133a15f0a3",
+    "size": 3388299
+  },
+  "RunoffNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/wet_mossy_concrete_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "b964da564ac9749f41dc2d046e9b03b8bca925ebc24879cd48c2d0688a18de70",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wet_mossy_concrete_wall/ph-aovyc35lxk66ecb6c4fk6zc6/wet_mossy_concrete_wall_nor_dx_2k.jpg",
+    "md5": "7db5fd4a96edb84865dde2cb83977410",
+    "size": 4695003
+  },
+  "RunoffMasks.jpg": {
+    "source": "https://polyhaven.com/a/wet_mossy_concrete_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "feddbbf6be262b87aa886e57e9d41731c15c8e6e2a1b5fb06c36c512f6b29a83",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wet_mossy_concrete_wall/ph-aovyc35lxk66ecb6c4fk6zc6/wet_mossy_concrete_wall_arm_2k.jpg",
+    "md5": "886bf8bebe9cff24b3debe7830fdccce",
+    "size": 5147307
+  }
+}

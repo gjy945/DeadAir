@@ -47,7 +47,7 @@ ADAHighway::ADAHighway() {
 }
 
 bool ADAHighway::Ready() const {
-    return Agent && Desk && Coach.IsValid() && Wheel.IsValid() && Wiper.IsValid() &&
+    return Mapped && Agent && Desk && Coach.IsValid() && Wheel.IsValid() && Wiper.IsValid() &&
         Screen.IsValid() && Glass && Mist && Witness->GetSkeletalMeshAsset() &&
         Witness->GetSingleNodeInstance() && Lamps.Num()==9 && Bounce.Num()==3 && Clips.Num()==8 &&
         Phones[0].IsValid() && Phones[1].IsValid() && Phones[2].IsValid() &&
@@ -85,6 +85,7 @@ void ADAHighway::BeginDrive(ADADesk* Driver) {
         const FString Path=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Key,Key);
         if (auto* Cue=LoadObject<USoundBase>(nullptr,*Path)) Clips.Add(Key,Cue);
     }
+    Mapped=MapTraffic();
     LightRig();
     if (!Ready()) {UE_LOG(LogTemp,Error,TEXT("Failed to load driving rig"));return;}
     StashedHand=Desk->Satchel.Hand;
@@ -107,17 +108,34 @@ void ADAHighway::BeginDrive(ADADesk* Driver) {
             Car.D=53;Car.X=-1.4;Car.High=true;
             SeatView=Label==TEXT("Navigator")?1:Label==TEXT("LeftSeat")?2:Label==TEXT("BackSeat")?3:0;
         }
+        if (Label==TEXT("Spray") || Label==TEXT("Brush")) {
+            Car.D=1837;Car.Wet=.84;Car.X=.28;Car.High=true;
+            if (Label==TEXT("Brush")) Car.Sweep=.81;
+        }
+        if (Label==TEXT("DoubleBeam") || Label==TEXT("CounterSteer")) {
+            Car.D=Traffic[1].Start-121;Car.High=true;Car.Speed=12.3;
+            while (Car.Next<Count && Beats[Car.Next].At<Car.D) ++Car.Next;
+            for (int I=0;I<540 && !Car.Dead;++I) {
+                if (I==318 && Label==TEXT("CounterSteer"))Car.Use();
+                Car.Tick(1./90.,{});
+                if(Car.Other.Live() && Car.Other.D()-Car.D<(Label==TEXT("DoubleBeam")?37.:12.))break;
+            }
+        }
         if (Label==TEXT("Passenger")) {Car.D=1910;Car.X=1.4;Time=.45;}
         if (Label==TEXT("Exit")) {Car.D=6116;Car.X=3.4;Car.High=true;Glance.Yaw=8;}
         if (Label==TEXT("Bore")) {Car.Bore=427;Car.EnterX=4.6;}
-        if (Label==TEXT("Layby")) {Car.Bore=StopAt;Car.EnterX=4.6;Car.Speed=0;Car.Stopped=true;}
+        if (Label==TEXT("Layby") || Label==TEXT("Hotline")) {Car.Bore=StopAt;Car.EnterX=4.6;Car.Speed=0;Car.Stopped=true;}
         while (Car.Next<Count && Beats[Car.Next].At<Car.D) ++Car.Next;
         Car.Spot();
     }
 #endif
     UpdatePose();
 #if WITH_EDITOR
-    if (Label==TEXT("Layby")) Event(Car.Use());
+    if (Label==TEXT("Layby") || Label==TEXT("Hotline")) Event(Car.Use());
+    if (Label==TEXT("Hotline")) {
+        Agent->SetActorLocation({616754,89034,95});
+        Desk->SetControlRotation(FRotator(-6.,94.,0.));
+    }
 #endif
 }
 
@@ -156,8 +174,10 @@ void ADAHighway::Illuminate(const FVector& Base,FRotator Turn) {
     using namespace DAMotor;
     const bool Tunnel=Car.Inside();
     const double Density=Tunnel?0.:Bank(Car.D);
-    Mist->SetFogDensity(float(Tunnel?.022:.078+.095*Density));
-    const bool Opposite=!Tunnel && Car.Next<Count && Beats[Car.Next].Type==Risk::Glare && Car.Remaining()<152;
+    Mist->SetFogDensity(float(Tunnel?.013+.065*(1.-Saturate(Car.Bore/165.)):.078+.091*Density));
+    const bool Live=Car.Other.Live();
+    const bool Opposite=!Tunnel && (Live || (Car.Next<Count && Beats[Car.Next].Type==Risk::Glare && Car.Remaining()<152));
+    const bool Echo=Live && Car.Other.Id==1 && Car.High;
     for (int I=0;I<2;++I) {
         auto* Head=Lamps[I];
         const double Side=I?1.:-1.;
@@ -172,12 +192,15 @@ void ADAHighway::Illuminate(const FVector& Base,FRotator Turn) {
         auto* Glare=Lamps[2+I];
         Glare->SetVisibility(Opposite);
         if (Opposite) {
-            const auto& E=Beats[Car.Next];
-            const Frame P=Road(E.At-2.52,E.Lane*4+Side*.68);
-            Glare->SetWorldLocationAndRotation(Metres(P,72),FRotator(-4,180+Degrees(P),0));
-            Glare->SetAttenuationRadius(5750);
-            Glare->SetIntensity(3810);
-            Glare->SetTemperature(3830);
+            const auto P=Live?Car.Other.Place():Road(Beats[Car.Next].At,Beats[Car.Next].Lane*4.);
+            const FRotator Yaw(0,180+Degrees(P),0);
+            Glare->SetWorldLocationAndRotation(Metres(P,72)+Yaw.RotateVector({252,Side*68,0}),
+                FRotator(Echo?-2.7:-6.7,Yaw.Yaw+Side*2.1,0));
+            Glare->SetAttenuationRadius(Echo?7640:5740);
+            Glare->SetOuterConeAngle(Echo?16:26);
+            Glare->SetIntensity(Echo?2540:Live?1220:2010);
+            Glare->SetTemperature(Echo?5360:3830);
+            Glare->SetVolumetricScatteringIntensity(Echo?.102f:.18f);
         }
     }
     const auto Here=Car.Place();
@@ -202,7 +225,7 @@ void ADAHighway::Illuminate(const FVector& Base,FRotator Turn) {
         Pool->SetIntensity(float(Tunnel?1300+Progress*3.25:5900*Flicker));
     }
     Bounce[0]->SetWorldLocation(Base+Turn.RotateVector({90,7,112}));
-    Bounce[0]->SetIntensity(Car.Started?6.5f:2.6f);
+    Bounce[0]->SetIntensity(Car.Started?10.5f:3.5f);
     Bounce[1]->SetWorldLocation(Base+Turn.RotateVector({280,0,116}));
     Bounce[1]->SetIntensity(Car.Started && !Car.Stopped?87.f:0.f);
 }
@@ -220,6 +243,8 @@ void ADAHighway::UpdatePose() {
     const auto Arc=FQuat(FVector(.20,0,.98).GetSafeNormal(),FMath::Sin(Car.Sweep*Pi)*1.32);
     Wiper->SetActorLocationAndRotation(Base+Turn.RotateVector({142.7,-65.1,108.24}),Turn.Quaternion()*Arc*FRotator(0,-90,0).Quaternion());
     Glass->SetScalarParameterValue(TEXT("Wet"),Car.Wet);
+    Glass->SetScalarParameterValue(TEXT("Blade"),Car.Sweep);
+    Glass->SetScalarParameterValue(TEXT("Rain"),Car.Inside()?0.:.34+.56*Bank(Car.D));
     Digits->SetWorldLocationAndRotation(Base+Turn.RotateVector({117,0,94}),FRotator(0,Turn.Yaw+180,0));
     const int Speed=FMath::RoundToInt(Car.Speed*3.6),Code=Car.Inside()?Car.Hour():Car.Radio();
     if (Speed!=LastSpeed || Code!=LastCode) {
@@ -228,6 +253,7 @@ void ADAHighway::UpdatePose() {
         Digits->SetText(FText::FromString(Text));
         LastSpeed=Speed;LastCode=Code;
     }
+    PoseTraffic();
     Illuminate(Base,Turn);
     if (!Car.Walking) {
         const FRotator Camera=Turn+Glance+FRotator(-4,0,0);
@@ -355,6 +381,11 @@ void ADAHighway::Event(DAMotor::Event Action) {
     case E::Miss:
         if (!Car.Dead) {Desk->Say(TEXT("频率对不上。继续往前。"),2.f);break;}
         Desk->Say(TEXT("错过了。提前靠向和收音机同号的洞口。"),2.4f);break;
+    case E::Mirror:
+        Desk->Say(TEXT("一开远光，那辆车就往这边靠！"),2.3f);break;
+    case E::HeadOn:
+        Sound(TEXT("GlassHit"));Sound(TEXT("ImpactCar"));
+        Desk->Say(Car.Other.Id==1?TEXT("它跟着远光变道。早点把灯压低。"):TEXT("迎面撞上了。给对面留条道。"),2.f);break;
     case E::Broken:
         Sound(TEXT("GlassHit"));Sound(TEXT("ImpactCar"));
         Desk->Say(TEXT("撞上了。看清缺口，提前变道。"),2.f);break;
@@ -377,22 +408,16 @@ void ADAHighway::TickDrive(float Dt) {
     Time+=Dt;
     DAMotor::Input Keys{Desk->Held(TEXT("Forward")),Desk->Held(TEXT("Back")),
         double(Desk->Held(TEXT("Right")))-double(Desk->Held(TEXT("Left")))};
-    const double Previous=Car.D;
     const auto Step=Car.Tick(Dt,Keys);
     UpdatePose();
     Change(Step);
-    Roadside(Previous);
+    Roadside();
 }
 
-void ADAHighway::Roadside(double Previous) {
-    if (!RadioOn && Car.D>=5750 && !Car.Dead) {
+void ADAHighway::Roadside() {
+    if (!RadioOn && Car.D>=5750 && !Car.Dead && !Car.Inside()) {
         RadioOn=true;
-        Desk->Say(FString::Printf(TEXT("AM %d。找同号的隧道，提前靠到路边。"),Car.Radio()),6.5f);
-    }
-    for (const auto& Portal:DAMotor::Gates) {
-        if (Previous<Portal.At-110 && Car.D>=Portal.At-110 && !Car.Inside())
-            Desk->Say(FString::Printf(TEXT("%s侧出口  %d      收音机  %d"),
-                Portal.Side==1?TEXT("右"):TEXT("左"),Portal.Station,Car.Radio()),3.5f);
+        Desk->Say(TEXT("前面有岔路。看看路牌，再看收音机上的数字。"),4.1f);
     }
 }
 
@@ -426,15 +451,23 @@ bool ADAHighway::Exercise() {
     Desk->Press(Desk->Binding(TEXT("Wipe")));
     if (Car.High || Car.Sweep==0.) return false;
     bool InBore=false,WasStopped=false;
+    int Passed=0;
     int Frames=0;
     for (;Frames<24000 && !Car.Stopped && !Car.Dead;++Frames) {
         const auto Action=DAMotor::TestDriver(Car);
-        if (Action!=DAMotor::Event::None || Frames%15==0) UpdatePose();
+        if (Action!=DAMotor::Event::None || Frames%15==0) {
+            UpdatePose();
+            if(Car.Other.Live()) {
+                if(!CheckMeeting())return false;
+                if(Car.Other.D()<Car.D)Passed|=1<<Car.Other.Id;
+            }
+        }
         if (Action==DAMotor::Event::Enter) InBore=true;
         if (Action==DAMotor::Event::EngineOut) WasStopped=true;
         Event(Action);
     }
-    if (!InBore || !WasStopped || Car.Dead || Car.Hour()!=17 || !Car.Stopped || Car.Next!=DAMotor::Count) return false;
+    UE_LOG(LogTemp,Display,TEXT("MotorCheck counterflow=%d"),Passed);
+    if (Passed!=7 || !InBore || !WasStopped || Car.Dead || Car.Hour()!=17 || !Car.Stopped || Car.Next!=DAMotor::Count) return false;
     const FVector Seat=Agent->GetActorLocation();
     Desk->Press(Use);
     UE_LOG(LogTemp,Display,TEXT("MotorCheck AM=%d frames=%d dismount=%.1f"),Car.Radio(),Frames,

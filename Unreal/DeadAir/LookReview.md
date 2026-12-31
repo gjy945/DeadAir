@@ -150,6 +150,37 @@ UE 5.7.4，Linux，Vulkan，Renoir 核显。最高档，1600 × 900 原生分辨
 
 ## Level 69 苦难之路
 
+### 雨夜会车与出口电话
+
+[路面和挡墙](Scans/Cutting/sources.json)用 Poly Haven 的旧沥青、破损路面、预制墙和湿苔墙。车辙两侧有粗骨料，积水处的粗糙度降到 0.115–0.198。混凝土接缝按墙段排，水流沿着接缝落到墙脚。护栏和反光钉保留原件的划痕和金属度。[玻璃水滴](Scans/Windscreen/sources.json)取自 TextureCan。雨刷沿自己在挡风玻璃上的轨迹刮出一块扇形，视野两端还挂着水。
+
+[涉水](Review/cutting-Spray.webp) · [雨刷](Review/cutting-Brush.webp) · [迎面远光](Review/cutting-DoubleBeam.webp) · [错车](Review/cutting-CounterSteer.webp) · [行车采样](Review/cutting-RoadRun.webp) · [出口电话](Review/cutting-Hotline.webp)
+
+[逐机位数据](Review/cutting-benchmark.csv)和[测试摘录](Review/cutting-check.txt)。本轮各取 48 帧，Linux Renoir 核显、Vulkan、1600 × 900、原生分辨率，开启 Lumen 全局光照、反射、体积雾和最高档阴影。比较用的旧版也是同样的设置。此前的 64 帧记录留在下方。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+|---|---|---:|---:|---:|---:|---:|
+| 高架 | [前](Review/cutting-Drive-before.webp) / [后](Review/cutting-Drive-after.webp) | 4.98 → 4.59 | 202.81 → 222.73 | 200.49 → 221.54 | 1645.01 → 1806.99 | 2290.38 → 2420.38 |
+| 路牌 | [前](Review/cutting-Exit-before.webp) / [后](Review/cutting-Exit-after.webp) | 5.37 → 5.03 | 187.95 → 212.27 | 186.69 → 211.92 | 1643.91 → 1803.34 | 2290.38 → 2419.38 |
+| 隧道 | [前](Review/cutting-Bore-before.webp) / [后](Review/cutting-Bore-after.webp) | 4.8 → 4.7 | 209.38 → 218.54 | 207.75 → 217.31 | 1625.75 → 1811.99 | 2161.38 → 2418.38 |
+| 下车 | [前](Review/cutting-Layby-before.webp) / [后](Review/cutting-Layby-after.webp) | 4.93 → 4.81 | 204.25 → 208.74 | 202.85 → 210.07 | 1645.36 → 1831.55 | 2425.38 → 2682.38 |
+| 笑魇 | [前](Review/cutting-Passenger-before.webp) / [后](Review/cutting-Passenger-after.webp) | 4.94 → 4.68 | 203.75 → 216.76 | 202.38 → 216.43 | 1651.35 → 1813.8 | 2290.38 → 2420.38 |
+
+五个机位帧率的中位数从 4.94 变为 4.7 FPS。帧时间 P95 的逐机位变化中位数为 +13.01 毫秒。新版游戏线程 P95 为 4.12–4.85 毫秒。另取一次行驶、雨刷和避让的连续画面，均值 4.47 FPS，GPU P95 为 240.04 毫秒。所有采样的纹理池超额为零。采样期间有后台测试，数据只作回归参考。核显最高档仍不流畅，分配器还包含共享及预留内存，Windows 4 GB 独显需要另测。
+
+1. 迎面两辆故障车和三辆行驶车辆分别测碰撞。来车不受玩家车速控制。每条路线都核对车灯、轮毂和车体的相对位置，穿过弯道后验证双向转向与停车带回正。12 次定速脚本从点火到熄火用时 555.1–600.4 秒，真人通关时长未测。
+2. 30 张地图分别启动、连续换关、物品传递和三张光照测试图通过。最后单独将电话和台灯从推车扶手高度下移至 80.1 厘米的台面，重载检查三组设备。复测三处出口的下车路径、封闭边界、电话接听与切关。
+3. 四个本机 UE 进程各设置 35–55 毫秒延迟和 1% 丢包。四人座位不重复，频率相同，房主和乘客都核对近光让车，四人抵达郊区。玩法测试关闭渲染和声音，尚未验证四部电脑或蒲公英网络。
+
+在 UE 工程目录复测时使用以下命令。
+
+```sh
+python3 Tools/build.py --benchmark --frames 48 --only Drive Exit Bore Layby Passenger Spray Brush DoubleBeam CounterSteer Hotline RoadRun
+python3 Tests/crew.py --convoy --lag
+```
+
+### 上一轮样片
+
 挡风玻璃、方向盘和雨刷共用车身坐标。驾驶舱按收音机频率、时钟和车速实时绘制仪表。路边混凝土和柏油来自 Poly Haven 的扫描。车头灯缩窄远光锥，调低过曝的白斑，保留反光钉和雾中的轮廓。修改了 glTF 材质在实例化网格上的编译设置。运行时如果材质退回默认棋盘格，截图检查会失败。
 
 在 Linux Renoir 核显上用 Vulkan 测试，1600 × 900，原生 100%，阴影最高档，启用 Lumen 和体积雾，暗角为零。每个机位 64 帧，复测参数为 `--highest --only Drive Exit Bore Layby Passenger --frames 64`。

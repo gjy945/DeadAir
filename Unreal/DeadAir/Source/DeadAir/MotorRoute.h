@@ -51,9 +51,45 @@ inline Frame Tunnel(int Exit,double Metres,double Lane=0) {
     const auto& G=Gates[Exit];
     return {G.At-G.Side*Lane,G.Side*Metres,G.Side*Pi*.5};
 }
+// Three of the five pairs of headlights belong to moving cars. They start
+// at the parked meshes, accelerate according to their own clock, and keep
+// moving even if the driver brakes. The other two cars remain broken down.
+struct Crossing { double Start,Lane,Cruise; };
+inline constexpr Crossing Traffic[]={{2150,4,8.2},{3930,-4,10.8},{5060,4,14.2}};
+inline int Moving(double At) {
+    for(int I=0;I<3;++I)if(At==Traffic[I].Start)return I;
+    return -1;
+}
+struct Oncoming {
+    int Id=-1;
+    double Time=0,X=0,Slide=0;
+    bool Live() const {return Id>=0;}
+    double Travel() const {
+        return Traffic[Id].Cruise*(Time<2.?Time*Time*.25:Time-1.);
+    }
+    double D() const {return Traffic[Id].Start-Travel();}
+    double Speed() const {return Traffic[Id].Cruise*Saturate(Time*.5);}
+    Frame Place() const {
+        auto P=Road(D(),X);
+        P.Yaw-=std::atan2(Slide,std::max(3.,Speed()));
+        return P;
+    }
+    void Advance(double Dt,double Driver,double Side,bool High) {
+        Time+=Dt;
+        if(Id!=1)return;
+        // The second driver echoes our beam, then steers into it. Dipping
+        // early frees the road. At close range the wheels straighten, so
+        // a last-second swerve is also viable without toggling the lights.
+        const double Gap=D()-Driver;
+        const double Target=High?std::clamp(Side,-4.7,4.7):Traffic[Id].Lane;
+        const double Desired=Gap>27. && Time>.76?std::clamp((Target-X)*1.93,-3.3,3.3):0.;
+        Slide+=std::clamp(Desired-Slide,-Dt*7.2,Dt*7.2);
+        X+=Slide*Dt;
+    }
+};
 struct Input { bool Gas=false,Brake=false; double Side=0; };
 enum class Event { None, Ignition, Low, High, Wipe, Broken, Water, Laugh, Strike,
-                   Shoulder, Warn, Miss, Enter, EngineOut, Walk, Done };
+                   Shoulder, Warn, Miss, Enter, EngineOut, Walk, Done, HeadOn, Mirror };
 struct Drive {
     int Station=1,Next=0,Check=0;
     double D=0,Speed=0,X=0,Lateral=0,Steer=0,Wet=0,Sweep=0,Hit=0;
@@ -63,6 +99,8 @@ struct Drive {
     bool Visible=false,FromRear=false,Charging=false;
     double EnemyD=0,EnemyX=0,EnemySpeed=0,Stride=0;
     int AvoidSide=0;
+    Oncoming Other;
+    bool EchoSeen=false;
     bool Started=false,High=false,Stopped=false,Walking=false,Dead=false,Finished=false;
     bool Inside() const {return Bore>=0;}
     bool Seated() const {return !Walking;}
@@ -143,6 +181,27 @@ struct Drive {
         if (EnemyD<D-32) {Visible=Charging=FromRear=false;return Event::None;}
         return !WasCharging && Charging?Event::Laugh:Event::None;
     }
+    Event Meet(double Dt) {
+        if(!Other.Live() && Next<Count && Remaining()<121) {
+            const int I=Moving(Beats[Next].At);
+            if(I>=0)Other={I,0.,Traffic[I].Lane,0.};
+        }
+        if(!Other.Live())return Event::None;
+        Other.Advance(Dt,D,X,High);
+        const double Gap=Other.D()-D;
+        // Both cars have a nose ahead of their pivot. Keep checking the
+        // sides after the noses pass, until the rear bumpers clear.
+        if(std::abs(Gap)<4.89 && std::abs(X-Other.X)<2.12) {
+            Dead=true;
+            return Event::HeadOn;
+        }
+        if(Gap < -4.89 && Next<Count && Moving(Beats[Next].At)==Other.Id)++Next;
+        if(Gap < -42.)Other={};
+        if(Other.Id==1 && High && !EchoSeen && Gap<94. && Gap>27.) {
+            EchoSeen=true;return Event::Mirror;
+        }
+        return Event::None;
+    }
     Event Step(double Dt,Input Keys) {
         if (!Started || Dead || Stopped || !(Dt>0)) return Event::None;
         Hit=std::max(0.,Hit-Dt);
@@ -159,7 +218,21 @@ struct Drive {
             const double Limit=std::sqrt(std::max(0.,2.*3.7*(StopAt-Bore)));
             Speed=std::min(Speed,Limit);
             Bore+=Speed*Dt;
-            Steer+=(Bore<Pi*4?Gates[Station].Side*.86-Steer:-Steer)*std::min(Dt*4.,1.);
+            if(Bore<Pi*4) {
+                Steer+=(Gates[Station].Side*.86-Steer)*std::min(Dt*4.,1.);
+            } else {
+                // Hand back the wheel after the slip road. The last lights
+                // guide the car to a centred, accessible unloading point.
+                const double Free=Saturate((Bore-13.)/10.)*Saturate((StopAt-Bore-82.)/29.);
+                const double Aim=Free*std::clamp(Keys.Side,-1.,1.)-(1.-Free)*X*.55;
+                Steer+=(Aim-Steer)*std::min(7.*Dt,1.);
+                Lateral+=(Steer*std::min(4.7,Speed*.55)-Lateral)*std::min(Dt*7.,1.);
+                X+=Lateral*Dt;
+                if(std::abs(X)>2.47) {
+                    X=std::copysign(2.47,X);
+                    Lateral=0.;
+                }
+            }
             if (Bore>=StopAt-.02) {Bore=StopAt;Speed=0;Stopped=true;return Event::EngineOut;}
             return Event::None;
         }
@@ -180,7 +253,7 @@ struct Drive {
         for (const auto& Gate:Gates) {
             if (Prev<Gate.At-8 && D>=Gate.At-8 && X*Gate.Side>=3.35) {
                 if (Gate.Station==Radio()) {
-                    EnterX=X;X=0;Bore=D-(Gate.At-8);D=Gate.At-8;Visible=Charging=High=false;
+                    EnterX=X;X=Lateral=0;Bore=D-(Gate.At-8);D=Gate.At-8;Visible=Charging=High=false;
                     return Event::Enter;
                 }
                 Result=Event::Miss;
@@ -190,6 +263,9 @@ struct Drive {
         const auto Threat=Approach(Dt);
         if (Threat==Event::Strike) return Threat;
         if (Threat==Event::Laugh) Result=Threat;
+        const auto Encountered=Meet(Dt);
+        if(Encountered!=Event::None)return Encountered;
+        if(Next<Count && Moving(Beats[Next].At)>=0)return Result;
         if (Next<Count && Prev<Beats[Next].At-74 && Remaining()<=74) Result=Event::Warn;
         if (Next>=Count || D<Beats[Next].At-2.3) return Result;
         const auto& Ob=Beats[Next++];
