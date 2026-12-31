@@ -12,11 +12,12 @@ struct Position {
 };
 enum class Threat { Buried, Following, Strike, Sinking };
 struct Furrow {
+    static constexpr double Hearing=52.;
     Position At,Last;
     Threat Mode=Threat::Buried;
     double Memory=0,Warning=0,Cooldown=0;
     void Listen(Position Source) {
-        if (Mode==Threat::Strike || Mode==Threat::Sinking || Source.Distance(At)>52.) return;
+        if (Mode==Threat::Strike || Mode==Threat::Sinking || Source.Distance(At)>Hearing) return;
         Memory=5.;
         Last=Source;
         Mode=Threat::Following;
@@ -61,13 +62,35 @@ struct Furrow {
 
 enum class Device { None, Store, Belt, Vane, Brake, West, East, Film, Dry, Projector, Screen, TapeA, TapeB, TapeC };
 enum class Event { None, Locked, Open, Close, Belt, NeedBelt, Aligned, Crosswind, Start, Backflow,
-                   Draining, Empty, Carry, Gust, Hang, Dry, WrongTrack, Synced, Playing, Done };
+                   Draining, Empty, Carry, Gust, Hang, Dry, WrongTrack, Synced, Playing, Done, Spill, Spent };
 struct Route {
     int Wind=1,Head=0,Low=0,Track=0;
     bool Sync=false;
     double Drying=0;
     bool Door=false,HasBelt=false,Pumping=false,Draining=false,Carry=false,Dry=false,Playing=false,Finished=false;
     double Time=0,Store=0,Drain=0,Doors=0,Pressure=0,Spin=0,Screen=0;
+    // The spare channel only carries one head of water. A pressure
+    // pulse reaches the pond after the player has left the release.
+    static constexpr double Charge=4.8,Delay=.72;
+    static constexpr Position Pond{56.7,20.68};
+    bool Released=false;
+    double Flush=0;
+    bool Rushing() const {return Released && Flush>0 && Flush<=Charge-Delay;}
+    // Five high bits of the existing field word. Code zero is unused,
+    // one is exhausted. Never round a live pulse to either of those.
+    unsigned Relief() const {
+        return !Released?0:Flush<=0?1:1+unsigned(std::clamp(std::ceil(Flush*30./Charge),1.,30.));
+    }
+    void ReadRelief(unsigned Code) {
+        Released=Code!=0;
+        Flush=Code>1?(Code-1)*Charge/30.:0.;
+    }
+    void Listen(Furrow& Wave,const Position* Foot) const {
+        // The water is louder than a runner, but cannot cancel a strike
+        // once the grass has parted. Out-of-range sound does not mask footsteps.
+        if(Rushing() && Pond.Distance(Wave.At)<=Furrow::Hearing)Wave.Listen(Pond);
+        else if(Foot)Wave.Listen(*Foot);
+    }
     double Gust() const {return .54+.31*std::sin(.42*Time)+.15*std::sin(.76*Time+1.);}
     bool Aligned() const {return Head==Wind;}
     Event Use(Device D) {
@@ -90,7 +113,14 @@ struct Route {
             Pumping=true;return Event::Start;
         case Device::West: case Device::East:
             if (!Pumping) return Event::Locked;
-            if (Draining) return Event::None;
+            if (Draining) {
+                if ((D==Device::East)==bool(Low)) return Event::None;
+                if (Released) return Event::Spent;
+                Released=true;
+                Flush=Charge;
+                Pressure=0;
+                return Event::Spill;
+            }
             if ((D==Device::East)!=bool(Low)) {Pressure=4.;return Event::Backflow;}
             Draining=true;return Event::Draining;
         case Device::Film:
@@ -122,6 +152,7 @@ struct Route {
         Time+=Dt;
         if (!Obstructed) Store=Door?std::min(1.,Store+Dt*1.75):std::max(0.,Store-Dt*1.75);
         Pressure=std::max(0.,Pressure-Dt);
+        Flush=std::max(0.,Flush-Dt);
         if (Pumping) Spin=std::fmod(Spin+Dt*(36+174*Gust()),360.);
         if (Drying>0) {
             Drying=std::max(0.,Drying-Dt);

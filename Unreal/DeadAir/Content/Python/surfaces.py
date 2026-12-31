@@ -592,9 +592,11 @@ return normalize(float3(Leaf.xy*.76+lean*.21+Flow.xy*Flow.z*tip*.28,.62+.32*tip)
     diffuse=n("Custom",-812,-782,description="Damp stalks, ripe tips",
         inputs=ports("P","Pigment","Wear"),output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,
         code="""float tip=smoothstep(21.,132.,P.z);
-float ripe=saturate(Wear+.11*sin(P.y*.044+P.x*.026));
-float3 stem=lerp(float3(.18,.206,.157),float3(.53,.463,.329),tip);
-return Pigment*stem*lerp(.78,1.22,ripe);""")
+float clump=sin(P.y*.044+P.x*.026)*cos(P.x*.019-.034*P.y);
+float ripe=saturate(Wear+.28*clump+.14*cos(P.y*.017-P.x*.005));
+float3 stalk=lerp(float3(.117,.146,.111),float3(.516,.48,.393),tip);
+float3 tipColor=lerp(float3(.71,.81,.77),float3(1.34,1.16,.93),ripe);
+return Pigment*stalk*tipColor*(.79+.21*smoothstep(46.,151.,P.z+18.*clump));""")
     wire(pos,diffuse,"P")
     wire(color,diffuse,"Pigment","RGB")
     wire(macro(n,dirt,472),diffuse,"Wear")
@@ -610,8 +612,12 @@ float2 dir = delta/d;
 float wave = .66 + .22*sin(dot(Pos.xy,Flow.xy)*.009 - Clock*2.9)
                      + .12*sin(Pos.x*.019 + Pos.y*.006 - Clock*4.);
 float hit = (1.-smoothstep(95.,320.,d))*Centre.z;
-float2 bend = Flow.xy*(8.+Flow.z*29.)*wave + dir*hit*93.;
-return float3(bend, -hit*117.-dot(bend,bend)*.0013)*h*h;""")
+float tussock = .5+.31*cos(Pos.y*.03-Pos.x*.021)+.19*sin(Pos.x*.041+Pos.y*.033);
+float headland = 1.-smoothstep(174.,529.,abs(Pos.y));
+float lodged = smoothstep(.56,.93,tussock)*(.49+.51*headland);
+float2 bend = Flow.xy*(7.+Flow.z*29.)*wave + dir*hit*93.;
+bend += float2(1.,.38)*lodged*32.*(1.-hit);
+return float3(bend,-hit*117.-dot(bend,bend)*.0013-31.*lodged*(1.-hit)-9.*tussock)*h*h;""")
     for source,pin in ((pos,"Pos"),(wind,"Flow"),(wake,"Centre"),(n("Time",-3067,1157),"Clock")):
         wire(source,v,pin)
     output(v,P.MP_WORLD_POSITION_OFFSET)

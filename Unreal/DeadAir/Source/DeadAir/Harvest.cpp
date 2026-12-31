@@ -13,6 +13,8 @@ DAHarvest::Device ADADesk::FarmDevice(const AActor* Target) {
     using D=DAHarvest::Device;
     if (!Target) return D::None;
     if (Target->ActorHasTag(TEXT("FarmDoorR"))) return D::Store;
+    if (Target->ActorHasTag(TEXT("FarmWheelWest"))) return D::West;
+    if (Target->ActorHasTag(TEXT("FarmWheelEast"))) return D::East;
     if (Target->ActorHasTag(TEXT("FarmVeil")) || Target->ActorHasTag(TEXT("VillageFacade"))) return D::Screen;
     static const FName Tags[]={TEXT("FarmDoorL"),TEXT("FarmBelt"),TEXT("FarmVane"),TEXT("FarmBrake"),
         TEXT("FarmWest"),TEXT("FarmEast"),TEXT("FarmFilm"),TEXT("FarmDry"),TEXT("FarmProjector"),TEXT("FarmScreen"),
@@ -46,11 +48,14 @@ void ADADesk::StartFarm() {
         if (!Code.StartsWith(TEXT("Farm")) && !Code.StartsWith(TEXT("Grain"))) continue;
         FarmPieces.Add(Tag,*It);
         FarmRest.Add(Tag,It->GetActorTransform());
-        if (Tag==TEXT("FarmWheat")) {
+        if (Tag==TEXT("FarmWheat") || Tag==TEXT("FarmMargin")) {
             if (auto* Crop=It->FindComponentByClass<UStaticMeshComponent>()) {
                 if (!Grain) Grain=Crop->CreateDynamicMaterialInstance(0);
                 else Crop->SetMaterial(0,Grain);
             }
+        } else if (Tag==TEXT("FarmPond")) {
+            if (auto* Pond=It->FindComponentByClass<UStaticMeshComponent>())
+                Pond->CreateDynamicMaterialInstance(0);
         } else if (Tag==TEXT("FarmWake")) {
             const FVector Start=It->GetActorLocation();
             Burrow.At={Start.X*.01,Start.Y*.01};
@@ -76,6 +81,15 @@ void ADADesk::StartFarm() {
                 Farm.Doors=Farm.Drain=1.;
             }
         }
+        if (Shot==TEXT("RunoffValve")) {
+            Farm.HasBelt=Farm.Pumping=Farm.Draining=true;
+            Farm.Use(DAHarvest::Device::East);
+            Farm.Flush=2.6;Farm.Drain=.52;Farm.Spin=74.;
+            Burrow.Mode=DAHarvest::Threat::Following;Burrow.At={56.7,18.22};
+            Frame({5974,1570,164},-13,124);
+        }
+        if (Shot==TEXT("Thresher")) Frame({3810,866,161},-9,107);
+        if (Shot==TEXT("Awn")) Frame({2470,-388,135},-12,-71);
         if (Shot==TEXT("Soil")) {
             Burrow.Mode=DAHarvest::Threat::Strike;
             Burrow.Warning=.52;Burrow.At={29.25,4.12};
@@ -128,7 +142,13 @@ void ADADesk::FarmEvent(DAHarvest::Event Event,DAHarvest::Device Device,FVector 
     case E::Backflow:
         BaySound(TEXT("Sluice"),Where);
         Say(TEXT("水倒灌了，换另一条槽。"));break;
-    case E::Draining: BaySound(TEXT("Runoff"),Where);Say(TEXT("谷仓的水位在降。"));break;
+    case E::Draining:
+        BaySound(TEXT("Runoff"),Where);
+        Say(TEXT("谷仓在排水。另一道闸通往水塘，放水能引开土里的东西。"),5.4f);break;
+    case E::Spill:
+        BaySound(TEXT("Crank"),Where,.82f);
+        Say(TEXT("闸开了。等塘边响起来，再过田。"),3.2f);break;
+    case E::Spent: Say(TEXT("槽空了。"));break;
     case E::Carry: PickUp();BaySound(TEXT("Pages"),Where);Say(TEXT("胶片全湿了。通风机在另一头。"));break;
     case E::Gust: Say(TEXT("胶片快被扯断了。等旁边的布垂下来。"),2.f);break;
     case E::Hang:
@@ -220,8 +240,35 @@ void ADADesk::PoseFarm() {
     Slide(TEXT("FarmWater"),{0,0,-56.*Farm.Drain});
     for (int I=0;I<2;++I) {
         const FName Tag=I?TEXT("FarmFloatEast"):TEXT("FarmFloatWest");
-        const double Rise=I==Farm.Low?.15+.74*Farm.Drain:1.+.12*FMath::Min(1.,Farm.Pressure);
+        const double Release=Farm.Released?FMath::SmoothStep(0.,1.3,Farm.Charge-Farm.Flush):0.;
+        const double Rise=I==Farm.Low?.15+.74*Farm.Drain:1.+.12*FMath::Min(1.,Farm.Pressure)-.91*Release;
+        const FName ChannelWheel=I?TEXT("FarmWheelEast"):TEXT("FarmWheelWest");
+        if (auto* Handle=Piece(ChannelWheel)) {
+            const double Travel=I==Farm.Low?FMath::SmoothStep(0.,.17,Farm.Drain):Release;
+            Handle->SetActorRotation(FarmRest.FindRef(ChannelWheel).GetRotation()*FQuat(FVector::ForwardVector,Travel*4.38));
+        }
         if (AActor* Gauge=Piece(Tag)) Gauge->SetActorScale3D(FVector(1.,1.,Rise+.024*FMath::Sin(Farm.Time*4.)));
+    }
+    // A sloping tongue of water reaches out from the old pipe under the bank.
+    // Both the jet and its surface wake use the replicated remaining pressure.
+    if(auto* Jet=Piece(TEXT("FarmSpill"))) {
+        const bool Flow=Farm.Rushing();
+        const bool WasOff=Jet->IsHidden();
+        Jet->SetActorHiddenInGame(!Flow);
+        if (Flow || !WasOff) {
+            if (AActor* Pond=Piece(TEXT("FarmPond"))) {
+                auto* Surface=Pond->FindComponentByClass<UStaticMeshComponent>();
+                if (auto* Water=Surface?Cast<UMaterialInstanceDynamic>(Surface->GetMaterial(0)):nullptr) {
+                    Water->SetScalarParameterValue(TEXT("Outflow"),Flow?Farm.Charge-Farm.Delay-Farm.Flush:0.);
+                }
+            }
+        }
+        if(Flow) {
+            if(WasOff)BaySound(TEXT("Sluice"),Jet->GetActorLocation(),1.05f);
+            const double Head=FMath::SmoothStep(0.,.43,Farm.Flush);
+            Jet->SetActorScale3D(FarmRest.FindRef(TEXT("FarmSpill")).GetScale3D()*
+                FVector(.86+.13*FMath::Sin(Farm.Time*19.),.77+.23*Head,Head));
+        }
     }
     Slide(TEXT("FarmVeil"),{0,0,351.*FMath::SmoothStep(0.,1.,Farm.Screen)});
     Light(TEXT("FarmBeam"),Farm.Playing?830.f:0.f);
@@ -305,7 +352,7 @@ void ADADesk::TickFarm(float Dt) {
         const double Distance=Burrow.At.Distance(Step);
         if(Distance<Nearest){Loudest=Step;Nearest=Distance;}
     }
-    if(Nearest<DBL_MAX)Burrow.Listen(Loudest);
+    Farm.Listen(Burrow,Nearest<DBL_MAX?&Loudest:nullptr);
     if(Burrow.Advance(Dt))for(auto* P:Players) {
         auto* Who=CastChecked<ADAOperator>(P->GetPawn());
         const auto Here=Who->GetActorLocation();

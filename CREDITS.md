@@ -484,6 +484,9 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 
 ### UE5 · Level 10 丰裕
 
+- 以下照片扫描来自 [Poly Haven](https://polyhaven.com/license)，按 CC0 1.0 使用。[原作者、原始尺寸、下载地址及校验值](Unreal/DeadAir/Scans/Furrow/sources.json)随包保留。Amal Kumar 提供[田垄](https://polyhaven.com/a/farm_furrows)、[泥地车辙](https://polyhaven.com/a/muddy_tracks)、[旧金属](https://polyhaven.com/a/rusty_metal_05)和[深色木板](https://polyhaven.com/a/dark_wooden_planks)。Rob Tuytel 提供[湿泥](https://polyhaven.com/a/brown_mud_03)，Dimitrios Savva 提供[旧木外墙](https://polyhaven.com/a/weathered_plank_siding)，Charlotte Baglioni 提供[波纹铁皮](https://polyhaven.com/a/corrugated_iron_03)。
+- 田边麦穗用 [Tevy · Wheat Field Patch](https://tevy.dev/models/wheat-patch)。塘边管口沿用 Level 3 的管件，草丛和岸边杂物复用下文灯塔与海滩的 CC0 模型。
+
 - 沿用上文 Level 10 的授权、场景设定、原版录音和[农具素材](public/field/sources.json)。拆分了风泵转轴、叶轮、分水槽、农具房与谷仓门扇，移除谷仓内部拍摄用的遮挡盒。风泵、胶片放映和地下震动追踪是本作设计。
 - Tevy 的[水塔](https://tevy.dev/models/water-tower)、[橡木桶](https://tevy.dev/models/wooden-barrel)、[折叠屏风](https://tevy.dev/models/torn-hospital-privacy-screen)和[土丘](https://tevy.dev/models/low-termite-mound)按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 使用。采用完整网格并解码贴图。[下载地址与校验值](Unreal/DeadAir/Scans/Harvest/sources.json)。
 - [16mm film reel 24cm](https://www.thingiverse.com/thing:5626561) 由 Jan De Nef（Sto_Efer）创作，依据 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。[原始存档](https://archive.org/details/thingiverse-5626561)中提取侧盘和芯轴，统一毫米单位、装配、展开 UV，使用上列 John Hutcheson 的 Rusted Wheel Rim 01 表面贴图。未使用其车轮模型。

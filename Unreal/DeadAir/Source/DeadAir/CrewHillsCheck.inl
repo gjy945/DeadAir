@@ -66,7 +66,17 @@ if(InFarm || InTown) {
                 if(!Reach(Farm.Low?TEXT("FarmEast"):TEXT("FarmWest"),Me) || !Farm.Draining)
                     return Fail(TEXT("low sluice"));
                 Place(Me,{4260,0,95});
-                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared vane PASS"));Phase(9);
+                if(!Reach(Farm.Low?TEXT("FarmWest"):TEXT("FarmEast"),Other))return Fail(TEXT("guest bypass reach"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared vane PASS"));Phase(16);
+            }
+            if(ProbePhase==16 && Farm.Released) {
+                Place(Other,Track);
+                Phase(17);
+            }
+            if(ProbePhase==17 && Farm.Rushing() && Since()>1.47) {
+                if(Part(TEXT("FarmSpill"))->IsHidden() || Farm.Flush>3.45 || Burrow.Last.Distance(Farm.Pond)>.1)
+                    return Fail(TEXT("host diversion did not reach the pond"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared bypass PASS"));Phase(9);
             }
             if(ProbePhase==9 && Farm.Doors>=1.) {
                 if(!Reach(TEXT("FarmFilm"),Other))return Fail(TEXT("film retrieval"));
@@ -109,8 +119,13 @@ if(InFarm || InTown) {
             if(ProbePhase==5 && Farm.HasBelt && Part(TEXT("FarmBelt"))->IsHidden() && Farm.Aligned() &&
                 TryAt(Part(TEXT("FarmBrake"))))Phase(6);
             if(ProbePhase==6 && Farm.Pumping && Farm.Spin>0 && Farm.Pressure>0 && !Farm.Draining)Phase(7);
-            if(ProbePhase==7 && Farm.Drain>.23 && Farm.Drain<.87 && Farm.Draining) {
-                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared vane PASS"));Phase(8);
+            if(ProbePhase==7 && Farm.Draining && TryAt(Part(Farm.Low?TEXT("FarmWest"):TEXT("FarmEast"))))Phase(16);
+            if(ProbePhase==16 && Farm.Drain>.23 && Farm.Drain<.87 && Farm.Rushing()) {
+                if(Part(TEXT("FarmSpill"))->IsHidden())return Fail(TEXT("guest dry outlet"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared vane PASS"));Phase(17);
+            }
+            if(ProbePhase==17 && Farm.Released && Farm.Flush==0 && Part(TEXT("FarmSpill"))->IsHidden()) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared bypass PASS"));Phase(8);
             }
             if(ProbePhase==8 && Farm.Doors==1. && Part(TEXT("FarmWater"))->GetActorLocation().Z<97. &&
                 TryAt(Part(TEXT("FarmFilm"))))Phase(9);

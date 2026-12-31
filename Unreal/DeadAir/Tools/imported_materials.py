@@ -49,7 +49,11 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "exchange_finish.py","exchange_map.py","hall.py","gantry_finish.py","gantry_map.py","bay.py",
               "park_finish.py","park_map.py","parking.py",
               "switch_finish.py","switch_source.py","switch_map.py","power.py","motor_finish.py","motor_map.py","motor_call.py",
-              "street_finish.py","street_map.py","neighborhood.py")
+              "street_finish.py","street_map.py","neighborhood.py","furrow_finish.py","furrow_map.py","harvest_map.py")
+FURROW_LAYERS=("Earth","Lane","Mound","Barn","Store","Deck","Iron","Zinc","Paling","Waterway","Spill","Pond","Hose","Cask")
+FURROW_TEXTURES=tuple(stem+channel for stem in ("Drill","Rut","Clay","Pump","Iron","Board","Lap")
+                      for channel in ("Color","NormalDX","Masks"))
+FURROW_FILES=("sources.json",*(name+".jpg" for name in FURROW_TEXTURES))
 VERGE_LAYERS=("Crown","Bank","Footway","Boards","Steps","Cladding","Casement","Jamb","Quoin","Gable",
               "Roofing","Partition","Passage","Leaf")
 VERGE_TEXTURES=tuple(stem+channel for stem in ("Clapboard","Floorboard","Shingle","Footway","Bank","Gutter")
@@ -189,6 +193,8 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for layer in FURROW_LAYERS:yield "Imported/Surfaces/M_Furrow"+layer
+    for key in FURROW_TEXTURES:yield "Imported/Surfaces/Furrow/"+key
     yield "Imported/Surfaces/M_VergeOvercast"
     for layer in VERGE_LAYERS:yield "Imported/Surfaces/M_Verge"+layer
     for key in VERGE_TEXTURES:yield "Imported/Surfaces/Verge/"+key
@@ -344,7 +350,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069","L009"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009","L010"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -362,10 +368,10 @@ def signature(project):
                     for key in SWITCH_FILES})
     sources.update({"Mill/"+key:sha256((project/"Scans/Mill"/key).read_bytes()).hexdigest()
                     for key in MILL_FILES})
-    for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES)):
+    for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
-    return json.dumps([22,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    return json.dumps([23,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -545,6 +551,8 @@ def check_or_repair():
     motor_map.apply(project,fix,CUTTING_LAYERS,CUTTING_TEXTURES)
     import street_map
     street_map.apply(project,fix,VERGE_LAYERS,VERGE_TEXTURES)
+    import furrow_map
+    furrow_map.apply(project,fix,FURROW_LAYERS,FURROW_TEXTURES)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

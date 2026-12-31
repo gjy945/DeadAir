@@ -816,17 +816,20 @@ def verify_scan(folder,file,entry):
     return obj,parts
 
 
-verge=project/"Scans/Verge"
-streetbook=json.loads((verge/"sources.json").read_text(encoding="utf8"))
-assert set(streetbook)=={name+".jpg" for name in imported_materials.VERGE_TEXTURES}
-for name,desc in streetbook.items():
-    raw=(verge/name).read_bytes()
-    assert desc["license"]=="CC0-1.0" and desc["authors"]
-    assert desc["source"].startswith("https://polyhaven.com/a/") and desc["url"].startswith("https://dl.polyhaven.org/")
-    assert hashlib.sha256(raw).hexdigest()==desc["sha256"] and len(raw)==desc["size"]
-    assert desc["width"]==(2048 if name.startswith(("Gutter","Footway","Shingle")) else 4096)
-    assert desc["channel"]==("nor_dx" if "NormalDX" in name else "arm" if "Masks" in name else "Diffuse")
-print("Street: 18 building and verge scan layers verified.")
+def verify_landscape(group,textures,small):
+    folder=project/"Scans"/group
+    book=json.loads((folder/"sources.json").read_text(encoding="utf8"))
+    assert set(book)=={name+".jpg" for name in textures}
+    for name,desc in book.items():
+        raw=(folder/name).read_bytes()
+        assert desc["license"]=="CC0-1.0" and desc["authors"]
+        assert desc["source"].startswith("https://polyhaven.com/a/") and desc["url"].startswith("https://dl.polyhaven.org/")
+        assert hashlib.sha256(raw).hexdigest()==desc["sha256"] and len(raw)==desc["size"]
+        assert desc["width"]==(2048 if name.startswith(small) else 4096)
+        assert desc["channel"]==("nor_dx" if "NormalDX" in name else "arm" if "Masks" in name else "Diffuse")
+    print(f"{group}: {len(book)} building and ground scan layers verified.")
+verify_landscape("Verge",imported_materials.VERGE_TEXTURES,("Gutter","Footway","Shingle"))
+verify_landscape("Furrow",imported_materials.FURROW_TEXTURES,("Drill","Pump","Iron","Board"))
 cutting=project/"Scans/Cutting"
 roadbook=json.loads((cutting/"sources.json").read_text(encoding="utf8"))
 assert set(roadbook)=={name+".jpg" for name in imported_materials.CUTTING_TEXTURES}

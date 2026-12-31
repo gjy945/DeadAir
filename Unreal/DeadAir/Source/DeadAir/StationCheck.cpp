@@ -11,6 +11,7 @@
 #include "Engine/Light.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Components/TextRenderComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -661,7 +662,7 @@ bool ADADesk::CheckFarm(bool Transfer) {
     using T=DAHarvest::Threat;
     auto* Agent=Cast<ADAOperator>(GetPawn());
     auto* World=GetWorld();
-    if (!Agent || Hunter || !Grain || !RoomTone || RoomTone->IsOneShot() || !CheckLook(World,DAFilm::Slot::Night)) return false;
+    if (!Agent || Hunter || !Grain || !RoomTone || RoomTone->IsOneShot() || !CheckLook(World,DAFilm::Slot::Night,.129f)) return false;
     bool Valid=true;
     auto Require=[&](bool Result,const TCHAR* What) {
         if (!Result) UE_LOG(LogTemp,Error,TEXT("FarmCheck failure: %s"),What);
@@ -670,6 +671,7 @@ bool ADADesk::CheckFarm(bool Transfer) {
     for (const auto& Pair:BayClips) Require(IsValid(Pair.Value),*Pair.Key.ToString());
     auto Part=[&](FName Id){return FarmPieces.FindRef(Id).Get();};
     for (FName Id:{TEXT("FarmDoorL"),TEXT("FarmDoorR"),TEXT("FarmBelt"),TEXT("FarmVane"),TEXT("FarmBrake"),
+        TEXT("FarmSpill"),TEXT("FarmPond"),TEXT("FarmMargin"),TEXT("FarmWheelWest"),TEXT("FarmWheelEast"),
         TEXT("FarmFloatWest"),TEXT("FarmFloatEast"),TEXT("FarmWest"),TEXT("FarmEast"),TEXT("FarmWake"),TEXT("FarmWheat"),
         TEXT("FarmWater"),TEXT("GrainDoorL"),TEXT("GrainDoorR"),TEXT("FarmFilm"),TEXT("FarmHead"),TEXT("FarmRotor"),
         TEXT("FarmDry"),TEXT("FarmProjector"),TEXT("FarmScreen"),TEXT("FarmVeil"),TEXT("FarmBeam"),TEXT("FarmTown"),
@@ -757,7 +759,27 @@ bool ADADesk::CheckFarm(bool Transfer) {
     Require(!Farm.Draining && Farm.Pressure>0,TEXT("backflow"));
     Operate(Transfer?TEXT("FarmEast"):TEXT("FarmWest"));
     Agent->SetActorLocation(Start);
-    for(int I=0;I<143;++I) TickFarm(.1f);
+    auto* Surface=Part(TEXT("FarmPond"))->FindComponentByClass<UStaticMeshComponent>();
+    auto* Pond=Surface?Cast<UMaterialInstanceDynamic>(Surface->GetMaterial(0)):nullptr;
+    auto Outflow=[Pond](){return Pond?Pond->K2_GetScalarParameterValue(TEXT("Outflow")):-1.f;};
+    Require(Part(TEXT("FarmSpill"))->IsHidden() && !Farm.Released && Outflow()==0,TEXT("dormant outlet"));
+    const FName High=Transfer?TEXT("FarmWest"):TEXT("FarmEast");
+    auto* Wheel=Part(Transfer?TEXT("FarmWheelWest"):TEXT("FarmWheelEast"));
+    const auto Before=Wheel->GetActorQuat();
+    Operate(High);
+    Agent->SetActorLocation(Start);
+    for(int I=0;I<5;++I) TickFarm(.1f);
+    Require(Farm.Released && !Farm.Rushing() && Part(TEXT("FarmSpill"))->IsHidden(),TEXT("pipe delay"));
+    for(int I=0;I<12;++I) TickFarm(.1f);
+    Require(Farm.Rushing() && !Part(TEXT("FarmSpill"))->IsHidden() && !Wheel->GetActorQuat().Equals(Before,.02)
+        && Burrow.Last.Distance(Farm.Pond)<.01 && Outflow()>.3f,TEXT("pond diversion, surface wake and handwheel"));
+    const double Left=Farm.Flush;
+    Operate(Transfer?TEXT("FarmWheelWest"):TEXT("FarmWheelEast"));
+    Require(Farm.Flush==Left,TEXT("second tap cannot refill"));
+    Agent->SetActorLocation(Start);
+    for(int I=0;I<126;++I) TickFarm(.1f);
+    Require(!Farm.Rushing() && Farm.Released && Part(TEXT("FarmSpill"))->IsHidden() && Outflow()==0,TEXT("spent bypass"));
+    UE_LOG(LogTemp,Display,TEXT("FarmCheck spill delay, high wheel, lure, spent head PASS low=%d"),Farm.Low);
     Area=Floors();Log(TEXT("barn"));
     Require(!Caught() && Inside(TEXT("FarmFilm")) && Farm.Doors==1. && Part(TEXT("FarmWater"))->GetActorLocation().Z<97,
         TEXT("drained barn reached on ramp"));

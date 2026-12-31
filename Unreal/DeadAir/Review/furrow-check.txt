@@ -1,0 +1,62 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 05:46:34 +0800
+Local map SHA256 97b717f734c91fe116994f2a3bd85fb64300152eeb8924f226c4415389679902
+Final module SHA256 0a6c099c9ae898c98c29779c47e0207b3a5e78796fc8130a55469d7737baa5bf
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart
+Field verge PASS plants=10911 props=34
+Field light PASS three work lamps, sun, sky and mist
+Field finishes PASS Counter({'Deck': 45, 'Paling': 36, 'Cask': 10, 'Iron': 6, 'Hose': 5, 'Zinc': 4, 'Store': 3, 'Barn': 3, 'Waterway': 2, 'Earth': 1, 'Lane': 1, 'Pond': 1, 'Mound': 1, 'Spill': 1})
+Check furrow reload PASS
+Windows wrapper simulation: 10 icon sizes, 69 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Furrow: 21 building and ground scan layers verified.
+Harvest: 96 wind, water and projection paths, 48 optional sluice diversions, 12 soil encounters, 4 shared strikes and 4 lost trails passed.
+
+L010 -DAStationCheck | includes surface wake and exhausted bypass
+FarmCheck closed floor=111843 min=X=-493.000 Y=-3729.000 Z=0.000 max=X=9682.000 Y=3721.000 Z=109.844 shed=0 barn=0
+FarmCheck shed floor=111855 min=X=-493.000 Y=-3729.000 Z=0.000 max=X=9682.000 Y=3721.000 Z=109.844 shed=1 barn=0
+FarmCheck spill delay, high wheel, lure, spent head PASS low=0
+FarmCheck barn floor=113295 min=X=-493.000 Y=-3729.000 Z=0.000 max=X=9682.000 Y=3721.000 Z=105.635 shed=1 barn=1
+StationCheck L010 PASS
+
+Tests/crew.py --mill --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck shared vane PASS
+host CrewCheck shared bypass PASS
+host CrewCheck shared granary PASS
+host CrewCheck shared projector PASS
+host chapters L010 L094
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck shared vane PASS
+guest CrewCheck shared bypass PASS
+guest CrewCheck shared granary PASS
+guest CrewCheck shared projector PASS
+guest chapters L010 L094
+
+Tests/crew.py --soil --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck burrow loss PASS
+host CrewCheck field restart PASS
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck burrow loss PASS
+guest CrewCheck field restart PASS
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

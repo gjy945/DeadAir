@@ -32,8 +32,31 @@ int main() {
                 assert(F.Pressure>0. && !F.Draining);
             }
             assert(F.Use(Low?Device::East:Device::West)==Event::Draining);
+            if (Wrong) {
+                const auto Other=Low?Device::West:Device::East;
+                assert(!F.Released && F.Relief()==0 && F.Use(Other)==Event::Spill);
+                assert(!F.Rushing() && F.Relief()==31 && F.Pressure==0);
+                assert(F.Use(Other)==Event::Spent && F.Flush==Route::Charge);
+                assert(F.Use(Low?Device::East:Device::West)==Event::None);
+                Furrow W;W.At={45,4};
+                Position Foot{52,-9};
+                F.Listen(W,&Foot);
+                assert(W.Last.Distance(Foot)==0);
+                F.Tick(.8);
+                F.Listen(W,&Foot);
+                assert(F.Rushing() && W.Last.Distance(Route::Pond)==0);
+                Route Replica; Replica.ReadRelief(F.Relief());
+                assert(Replica.Rushing() && std::abs(Replica.Flush-F.Flush)<.161);
+                Furrow Outside; Outside.At={1,8};
+                Position Close{1,2}; F.Listen(Outside,&Close);
+                assert(Outside.Last.Distance(Close)==0);
+                W.Mode=Threat::Strike; W.Last=Foot;
+                F.Listen(W,nullptr);assert(W.Mode==Threat::Strike && W.Last.Distance(Foot)==0);
+            }
             int Opened=0;
             for (int I=0;I<14*Hz;++I) Opened+=F.Tick(Dt)==Event::Empty;
+            assert(!F.Rushing() && F.Relief()==unsigned(Wrong));
+            if (Wrong)assert(F.Use(Low?Device::West:Device::East)==Event::Spent);
             assert(Opened==1 && F.Drain==1. && F.Doors==1. && F.Spin>0. && F.Pressure==0.);
             assert(F.Use(Device::Film)==Event::Carry && F.Use(Device::Projector)==Event::Locked);
             for (int I=0;I<30*Hz && F.Gust()<=.68;++I) F.Tick(Dt);
@@ -98,5 +121,5 @@ int main() {
         for(int I=0;I<7*Hz;++I) Lost.Tick(Dt,{0,6},true,false);
         assert(Lost.Mode==Threat::Buried && Lost.At.X<34 && Lost.At.Y==0);
     }
-    std::printf("Harvest: %d wind, water and projection paths, 12 soil encounters, 4 shared strikes and 4 lost trails passed.\n",Runs);
+    std::printf("Harvest: %d wind, water and projection paths, 48 optional sluice diversions, 12 soil encounters, 4 shared strikes and 4 lost trails passed.\n",Runs);
 }

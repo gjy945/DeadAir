@@ -54,7 +54,7 @@ void ADADesk::SaveFarm(FDAWatchFrame& Out)const {
     F.Time=Farm.Time;
     F.State=Farm.Door | (Farm.HasBelt<<1) | (Farm.Pumping<<2) | (Farm.Draining<<3) |
         (Farm.Carry<<4) | (Farm.Dry<<5) | (Farm.Sync<<6) | (Farm.Playing<<7) |
-        (Farm.Finished<<8) | (uint16(Burrow.Mode)<<9);
+        (Farm.Finished<<8) | (uint16(Burrow.Mode)<<9) | (Farm.Relief()<<11);
     F.Settings=Farm.Wind | Farm.Low<<2 | Farm.Head<<3 | Farm.Track<<5;
     F.Shed=Unit(Farm.Store);F.Barn=Unit(Farm.Doors);F.Drain=Unit(Farm.Drain);
     F.Screen=Unit(Farm.Screen);F.Pressure=Unit(Farm.Pressure/4.);
@@ -70,6 +70,7 @@ void ADADesk::ReceiveFarm(float Dt) {
     const auto Before=Burrow.Mode;
     const int S=F.State;
     Farm.Time=F.Time;
+    Farm.ReadRelief(S>>11);
     Farm.Door=S&1;Farm.HasBelt=S&2;Farm.Pumping=S&4;Farm.Draining=S&8;
     Farm.Carry=S&16;Farm.Dry=S&32;Farm.Sync=S&64;Farm.Playing=S&128;Farm.Finished=S&256;
     Farm.Wind=F.Settings&3;Farm.Low=(F.Settings>>2)&1;Farm.Head=(F.Settings>>3)&3;Farm.Track=(F.Settings>>5)&3;
