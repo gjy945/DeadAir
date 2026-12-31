@@ -482,6 +482,10 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - [门廊雨棚](https://tevy.dev/models/red-wooden-house-porch-roof)、[屋面](https://tevy.dev/models/red-wooden-house-roof-section)、[楼梯](https://tevy.dev/models/red-wooden-house-stairs)、[冰箱](https://tevy.dev/models/refrigerator)、[单人床](https://tevy.dev/models/rumpled-single-bed)、[窗帘](https://tevy.dev/models/sheer-linen-curtains-open)、[衣柜](https://tevy.dev/models/wardrobe)、[双联开关](https://tevy.dev/models/white-double-light-switch)。
 - 家具、收音机和街道扫描件沿用上文署名的 Poly Haven 素材。配乐沿用 Tsorthan Grove 的 Last House on the Left，门锁、积水、犬吠和录音机声取自原版已署名的录音，转为 PCM 导入。郊区沿用上文 Level 9 设定和许可，房屋布局、灯光选台与车库联动为本作设计。
 
+### UE5 · Level 5 恐怖旅馆 · 材质与水阀
+
+[Poly Haven](https://polyhaven.com/license) CC0 1.0。Rohit Seervi 的地毯，colormass、Rico Cilliers 的亚麻布，Rob Tuytel 的大理石、铆接钢板和砖墙，Amal Kumar 的旧红灰泥，Jenelle van Heerden 的胡桃木饰面以及 Dimitrios Savva 的水泥地面。见[作者信息、下载地址和文件校验值](Unreal/DeadAir/Scans/Porter/sources.json)。布草间的放水阀沿用机房的实物模型。
+
 ### UE5 · Level 74 舞台惊魂 · 材质与服装
 
 [Poly Haven](https://polyhaven.com/license) CC0 1.0。幕布和衣料选自 colormass 与 Rico Cilliers 的天鹅绒、提花织物。池座拼花木地板来自 Jenelle van Heerden 与 Sergej Majboroda。Dimitrios Savva 的木饰板，Dario Barresi、Dimitrios Savva 与 Rico Cilliers 的深色木材，Amal Kumar 的花纹粉墙与旧漆，以及 Dimitrios Savva 与 Rico Cilliers 的磨损混凝土用于厅堂和台下。见[来源和文件校验值](Unreal/DeadAir/Scans/Footlights/sources.json)。观众沿用已列明许可的骨骼和动画，隐藏背架、气罐与软管。

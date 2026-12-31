@@ -34,7 +34,9 @@ void ADADesk::SaveHotel(FDAWatchFrame& Out)const {
     F.State=Hotel.Guest | (Hotel.Express<<2) | (Hotel.Signed<<3) | (Hotel.Delivered<<4) |
         (Hotel.Called<<5) | (Hotel.Overhead<<6) | (Hotel.Side<<7) | (Hotel.Key<<8) |
         (Hotel.Diverted<<9) | (Hotel.Fan<<10) | (Hotel.Finished<<11) | ((Hotel.Checked+1)<<12);
-    F.Cabins=(Hotel.Car+1) | (Hotel.Cabins<<2) | (int(Hotel.Phase)<<4);
+    // Bits 0-5 keep the car, occupied cabins and lift motion. The shared
+    // reservoir uses the next byte in tenths of a second, including spent.
+    F.Cabins=(Hotel.Car+1) | (Hotel.Cabins<<2) | (int(Hotel.Phase)<<4) | (Hotel.Tank()<<6);
     F.Depth=HeightFraction(Hotel.Depth);F.Doors=Fraction(Hotel.Sealed);
     F.Rear=Fraction(Hotel.Back);F.Signal=Fraction(Hotel.Signal/3.);
     F.Latch=Fraction(Hotel.Latch/.46);F.Slide=Fraction(Hotel.Slide);
@@ -57,6 +59,7 @@ void ADADesk::ReceiveHotel(float Dt) {
     Hotel.Checked=((F.State>>12)&3)-1;
     Hotel.Car=(F.Cabins&3)-1;Hotel.Cabins=(F.Cabins>>2)&3;
     Hotel.Phase=DAHotel::Lift((F.Cabins>>4)&3);
+    Hotel.ReadTank((F.Cabins>>6)&255);
     Hotel.Depth=F.Depth/65535.;Hotel.Sealed=F.Doors/255.;Hotel.Back=F.Rear/255.;
     Hotel.Signal=F.Signal*(3./255.);Hotel.Latch=F.Latch*(.46/255.);Hotel.Slide=F.Slide/255.;
     Hotel.Pressure=F.Pressure/255.;Hotel.Shutter=F.Shutter/255.;

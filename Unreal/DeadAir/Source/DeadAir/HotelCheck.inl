@@ -10,7 +10,11 @@ bool ADADesk::CheckHotel(bool Transfer) {
         Valid&=Pass;
     };
     Require(Matron.Ready && Matron.Graph.Size()>500,TEXT("route through plant"));
-    Require(StreetDoors.Num()==6 && Plumes.Num()==2,TEXT("guest and linen passages, two steam outlets"));
+    for(auto Name:{TEXT("InnFog0"),TEXT("InnFog1"),TEXT("InnMist")}) {
+        auto* Steam=Inn(Name);
+        Require(Steam && Steam->IsHidden() && !Steam->GetActorEnableCollision(),TEXT("no dry steam or solid plume"));
+    }
+    Require(StreetDoors.Num()==6 && Plumes.Num()==3 && Inn(TEXT("InnRinse")) && Inn(TEXT("InnCold")),TEXT("laundry header, two hot outlets and a cold jet"));
     for(auto Id:{TEXT("InnLedger"),TEXT("InnService"),TEXT("InnTable"),TEXT("InnTiles"),TEXT("InnPiano"),
         TEXT("InnSide"),TEXT("InnKey"),TEXT("InnHandle"),TEXT("InnBait"),TEXT("InnStarter"),
         TEXT("InnCar0"),TEXT("InnCar1"),TEXT("InnPanel0"),TEXT("InnPanel1"),TEXT("InnShutter"),TEXT("InnReceiver"),
@@ -115,6 +119,14 @@ bool ADADesk::CheckHotel(bool Transfer) {
     Require(FMath::Abs(Inn(CarPanel)->GetActorLocation().Z-Hotel.Z()-99)<.1,TEXT("control panel stays with cab"));
     if (Transfer) {
         Require(Near({6130,185,-300},81),TEXT("laundry"));
+        Touch(TEXT("InnRinse"));
+        Require(Hotel.Drained && !Hotel.Spray(),TEXT("cold tank responds to a single press"));
+        Hotel.Tick(.62);PoseHotel();
+        Require(Hotel.Spray() && Plumes[2]->IsVisible() && !Inn(TEXT("InnMist"))->IsHidden(),TEXT("cold plume fills right aisle"));
+        const auto Left=Hotel.Rinse;
+        Touch(TEXT("InnRinse"));
+        Require(Hotel.Rinse==Left,TEXT("header tank cannot be refilled"));
+        UE_LOG(LogTemp,Display,TEXT("HotelCheck laundry tap, plume and spent tank checked"));
         Agent->SetActorLocation({6110,130,-207});
         for(int J=0;J<290 && Agent->GetActorLocation().Y<1080;++J) {
             Agent->AddMovementInput(FVector::RightVector,1.,true);
@@ -132,7 +144,14 @@ bool ADADesk::CheckHotel(bool Transfer) {
         const FVector SeenAt(7970,721,-527);
         const FVector Hidden(6800,0,-527);
         Agent->SetActorLocation(SeenAt);
+        const auto Dry=Hotel;
+        Hotel.Drained=true;Hotel.Rinse=12.;PoseHotel();
         FlyHotel(.05);
+        Require(!Brood.Hunting() && Plumes[2]->IsVisible() && !Inn(TEXT("InnMist"))->IsHidden(),TEXT("spray hides a quiet passenger"));
+        Hotel=Dry;PoseHotel();
+        Require(Inn(TEXT("InnMist"))->IsHidden(),TEXT("spray clears on the same tick as sight"));
+        FlyHotel(.05);
+        UE_LOG(LogTemp,Display,TEXT("HotelCheck wet and clear line of sight checked"));
         Require(Brood.Mode==DAHotel::Flight::Hunt && FVector::Dist2D(Matron.Last,SeenAt)<1.,TEXT("nest sees the near lane"));
         Agent->SetActorLocation(Hidden);
         FlyHotel(.05);
@@ -192,7 +211,7 @@ bool ADADesk::CheckHotel(bool Transfer) {
     for(int I=0;I<84 && !Caught();++I) TickHotel(.09f);
     Require(Hotel.CanSpin() && !Caught(),TEXT("line relieved"));
     Touch(TEXT("InnStarter"));
-    Require(Hotel.Fan && !Hotel.PipeOn(),TEXT("exhaust"));
+    Require(Hotel.Fan && !Hotel.PipeOn() && !Hotel.Spray(),TEXT("exhaust"));
     for(int I=0;I<20;++I) TickHotel(.1f);
     Require(Hotel.Shutter==1. && !Caught(),TEXT("fire curtain raised"));
     Flood(TEXT("fire stair"),{8570,-142,-527});

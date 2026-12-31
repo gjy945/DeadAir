@@ -5,6 +5,36 @@ int main() {
     using namespace DAHotel;
     using D=Device;using R=Result;
     int Count=0;
+    for (int Rate:{5,30,60,144}) for (bool Left:{false,true}) {
+        State Pipe;
+        assert(Pipe.Use(D::Rinse)==R::None && !Pipe.Drained && Pipe.Tank()==0);
+        Pipe.Phase=Lift::Docked;
+        Pipe.Diverted=!Left;
+        const double Y=Left?-820.:820.;
+        auto Sight=[&](bool Lamp=false,bool Fast=false,bool Alarm=false) {
+            return Pipe.Obscured(8390,721,-469,7970,721,-457,Lamp,Fast,Alarm);
+        };
+        assert(!Sight() && Pipe.Hot(Y));
+        assert(Pipe.Obscured(7710,Y,-469,7250,Y,-463,false,false,false));
+        assert(!Pipe.Obscured(7710,-Y,-469,7250,-Y,-463,false,false,false));
+        assert(Pipe.Use(D::Rinse)==R::Flush && !Pipe.Spray());
+        Pipe.Tick(.55);
+        assert(Pipe.Spray() && Sight() && Pipe.Hot(Y));
+        assert(!Sight(true) && !Sight(false,true) && !Sight(false,false,true));
+        assert(!Pipe.Obscured(8390,945,-469,7970,950,-457,false,false,false));
+        assert(!Pipe.Obscured(8480,748,-469,8780,748,-457,false,false,false));
+        assert(!Pipe.Obscured(8220,748,-469,8030,748,-457,false,false,false));
+        const auto Start=Pipe.Rinse;
+        assert(Pipe.Use(D::Rinse)==R::Empty && Pipe.Rinse==Start);
+        for (int Frame=0;Frame<21*Rate;++Frame) {
+            State Remote;
+            Remote.ReadTank(Pipe.Tank());
+            assert(Remote.Drained && std::abs(Remote.Rinse-Pipe.Rinse)<.101);
+            Pipe.Tick(1./Rate);
+        }
+        assert(!Pipe.Spray() && !Sight() && Pipe.Tank()==1 && Pipe.Use(D::Rinse)==R::Empty);
+        Pipe.Rinse=14.;Pipe.Fan=true;assert(!Pipe.Spray() && !Sight());
+    }
     for(int Hz:{5,30,60,144})for(int Fast:{0,1})for(int Starter:{0,1}) {
         State Ride;
         const double Dt=1./Hz;
@@ -105,5 +135,5 @@ int main() {
         assert(M.Hunting());
         ++Count;
     }
-    std::printf("Hotel: %d luggage, moth, lift interlock, chute, pressure and escape sequences passed.\n",Count);
+    std::printf("Hotel: %d luggage, cold spray, moth, lift interlock, chute, pressure and escape sequences passed.\n",Count);
 }

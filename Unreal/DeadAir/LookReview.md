@@ -418,6 +418,39 @@ UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间�
 
 ## Level 5 恐怖旅馆
 
+### 布草房的水箱 · 2027 年 1 月 1 日
+
+错过直达梯会在半层停下。把布草房的阀轮拧开，能看见对面栈道上涌出一股冷雾。一个人可以沿布草斜槽滑到楼下，赶在水箱见底前过去。两个人可以分乘电梯，等同伴到达锅炉旁再放水。
+
+[布草房阀轮](Review/porter-Rinse.webp) · [栈道](Review/porter-ColdWater.webp) · [雾中的巢蛾](Review/porter-InSpray.webp) · [寄存台](Review/porter-CheckIn.webp) · [素材与授权](Scans/Porter/sources.json)
+
+- 旅馆增设了木墙裙、石材镶边、门边压条和走道地毯。墙布按导入后的实际尺寸生成多级纹理。锅炉房用氧化钢、砖和潮湿水泥。核对 27 种表面、29 件新增物件、10 盏灯与三个喷口，客房、电梯和检修阀仍然可以使用。
+- 观察了[旅馆实机流程](https://smart-thomas.com/entry/2023/07/11/095522)和[锅炉房路线说明](https://www.escape-backrooms.wiki/maps/escape-the-backrooms-moth-maze-map)中灯光、噪声与追逐的关系。这里把电梯的错层、斜槽和一次性冷雾连成一条可选路线，原有的引蛾、排风和绕行依旧可用。
+- 三处喷口按场景深度截断雾体，蒸汽从阀门一侧切到另一侧。视线穿过雾层超过 1.02 米才算挡住。冲刺、亮灯、贴身或刚惊动巢蛾时仍有危险。雾不会清空它的追逐记忆。水箱剩余时间和用尽状态由房主同步。
+
+[逐机位数据](Review/porter-benchmark.csv) · [场景、交互、联机和全流程检查记录](Review/porter-check.txt)
+
+UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间接光和反射、体积雾、最高阴影，无暗角。每机位 48 帧。十组同机位复拍和四张补充视角。采样期间另有自动检查，负载不完全相同。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+|---|---|---:|---:|---:|---:|---:|
+| 门厅 | [前](Review/porter-Foyer-before.webp) / [后](Review/porter-Foyer-after.webp) | 4.36 → 4.07 | 233.32 → 269.96 | 231.44 → 266.58 | 1665.6 → 1763.83 | 2318.38 → 2318.38 |
+| 客房走廊 | [前](Review/porter-Guest-before.webp) / [后](Review/porter-Guest-after.webp) | 4.55 → 4.47 | 230.35 → 243.71 | 223.39 → 238.82 | 1688.81 → 1789.8 | 2326.38 → 2326.38 |
+| 套房 | [前](Review/porter-Suite-before.webp) / [后](Review/porter-Suite-after.webp) | 4.8 → 4.55 | 210.34 → 236.6 | 209.68 → 238.66 | 1672.14 → 1769.68 | 2334.38 → 2326.38 |
+| 贝弗利厅 | [前](Review/porter-Beverly-before.webp) / [后](Review/porter-Beverly-after.webp) | 4.38 → 4.22 | 232.19 → 251.88 | 230.8 → 248.81 | 1664.26 → 1750.22 | 2318.38 → 2318.38 |
+| 电梯 | [前](Review/porter-Lift-before.webp) / [后](Review/porter-Lift-after.webp) | 4.77 → 4.43 | 211.19 → 240.93 | 210.01 → 233.85 | 1604.74 → 1712.9 | 2190.38 → 2319.38 |
+| 洗衣房 | [前](Review/porter-Linen-before.webp) / [后](Review/porter-Linen-after.webp) | 5.11 → 4.93 | 197.16 → 211.22 | 195.79 → 208.89 | 1619.6 → 1709.65 | 2314.38 → 2330.38 |
+| 锅炉间 | [前](Review/porter-Furnace-before.webp) / [后](Review/porter-Furnace-after.webp) | 4.72 → 4.66 | 222.42 → 221.08 | 221.97 → 220.02 | 1644.92 → 1692.35 | 2318.38 → 2318.38 |
+| 消防梯 | [前](Review/porter-Stairwell-before.webp) / [后](Review/porter-Stairwell-after.webp) | 5.01 → 4.84 | 200.58 → 217.33 | 199.61 → 212.13 | 1632.0 → 1704.36 | 2293.38 → 2293.38 |
+| 飞蛾 | [前](Review/porter-Scout-before.webp) / [后](Review/porter-Scout-after.webp) | 4.51 → 4.35 | 224.86 → 244.69 | 223.75 → 241.32 | 1680.46 → 1771.77 | 2318.38 → 2462.38 |
+| 巢蛾 | [前](Review/porter-Nest-before.webp) / [后](Review/porter-Nest-after.webp) | 4.89 → 4.68 | 208.15 → 220.97 | 208.06 → 220.34 | 1689.87 → 1793.48 | 2309.38 → 2437.38 |
+
+十个机位的帧率中位数从 4.74 变为 4.51。GPU P95 中位数从 215.99 毫秒变为 236.25 毫秒。纹理池未报超额。核显仍然不流畅。Vulkan 分配峰值包含共享内存，4 GB 独显需要在 Windows 实机测量。
+
+两个 UE 进程通过本机 UDP 收发，双方各模拟 35–55 毫秒发包延迟和 1% 丢包。第一轮，客机在半层开阀，房主在雾里实际向前走过两米，再交接排风。第二轮，两人同乘，房主接触蒸汽死亡，客机独自沿消防梯进入 Level 54。自动操作会预置站位，未计入真人探索时间，未验证外部网络。
+
+### 上一轮样片
+
 前台和贝弗利厅用六米高的石柱、格栅吊顶、拱窗与拼花地面，客房走廊降为 3.48 米。客房红墙纸的粗糙度为 0.77–0.89，法线混合为 0.48。房内地毯为 0.81–0.92 和 0.58。吊灯为 3250 lm，旁边的台灯为 2120 lm。引开雄蛾要改变现场光源，也可以用手电照亮灯罩。两只飞蛾共用原件。每只保留 62,521 个躯干三角面和四片各 3,456 个三角面的翅膀，前后翅错相转动。
 
 2026 年 12 月 28 日，Linux AMD Renoir 核显，UE 5.7.4 编辑器游戏进程，Vulkan 离屏，1600 × 900，原生 100%，Lumen 全局光照和反射，体积雾，最高阴影，暗角关闭。每机位预热后记录 64 帧。复测参数为 `--highest --only Foyer Guest Suite Beverly Lift Linen Furnace Stairwell Scout Nest --frames 64`。

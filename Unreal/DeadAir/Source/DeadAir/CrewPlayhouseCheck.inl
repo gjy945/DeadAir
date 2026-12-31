@@ -162,7 +162,35 @@ if(InHotel) {
             Phase(12);
         }
         if(ProbePhase==12 && Since()>.61) {
-            Place(Me,Pit);Place(Other,{7970,721,-527});Phase(13);
+            Place(Me,Pit);
+            if(!BoilerLoss) {
+                if(!Reach(TEXT("InnRinse"),Other))return Fail(TEXT("reach cold water header"));
+                Phase(61);
+            } else {Place(Other,{7970,721,-527});Phase(13);}
+        }
+        if(ProbePhase==61 && Hotel.Spray()) {
+            // The other player is still at the valve upstairs. Walk the
+            // host through the clear lane on real character movement.
+            Place(Me,{7750,721,-527});Phase(63);
+        }
+        if(ProbePhase==63) {
+            const auto At=Me->GetActorLocation();
+            if(!Hotel.Spray() || Brood.Hunting() || Since()>3. || FMath::Abs(At.Y-721.)>45.)
+                return Fail(TEXT("rinse did not cover partner on foot"));
+            if(At.X<7960.)Me->AddMovementInput(FVector::ForwardVector,1.f,true);
+            else {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck partner walk PASS cm=%.1f"),At.X-7750.);
+                Place(Me,Pit);
+                Place(Other,{7970,721,-527});Phase(62);
+            }
+        }
+        if(ProbePhase==62 && Since()>.97) {
+            if(Brood.Hunting() || !Plumes.IsValidIndex(2) || !Plumes[2]->IsVisible())
+                return Fail(TEXT("moth saw quiet guest through rinse"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck cold curtain PASS"));
+            // Stay on the same sightline. We can skip the tail of the
+            // reservoir in this probe without altering player positions.
+            Hotel.Rinse=.51;Phase(13);
         }
         if(ProbePhase==13 && Brood.Mode==FlightPath::Hunt && Since()>.23) {
             if(Matron.Tracked.Get()!=Other)return Fail(TEXT("moth chose wrong passenger"));
@@ -232,7 +260,12 @@ if(InHotel) {
             else {UE_LOG(LogTemp,Display,TEXT("CrewCheck split cabs PASS"));}
             Phase(11);
         }
-        if(ProbePhase==11 && Brood.Mode==FlightPath::Hunt && Hunted())Phase(12);
+        if(ProbePhase==11 && !BoilerLoss && TryAt(Inn(TEXT("InnRinse"))))Phase(61);
+        if(ProbePhase==61 && Hotel.Spray() && Hotel.Drained && Plumes.IsValidIndex(2) && Plumes[2]->IsVisible()) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck cold curtain PASS"));Phase(62);
+        }
+        if(((BoilerLoss && ProbePhase==11) || (ProbePhase==62 && !Hotel.Spray() && Hotel.Drained)) &&
+           Brood.Mode==FlightPath::Hunt && Hunted())Phase(12);
         if(ProbePhase==12 && Brood.Mode==FlightPath::Search) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck nest search PASS"));Phase(13);
         }

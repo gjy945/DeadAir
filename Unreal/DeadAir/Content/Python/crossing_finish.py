@@ -73,7 +73,7 @@ return float4(lerp(Diffuse*float3(.96,.85,.72),grey*float3(1.29,1.08,.757),.31+.
 }
 
 
-def import_scans(project,keys,repair,load,folder="Crossing"):
+def import_scans(project,keys,repair,load,folder="Crossing",mip_sizes=None):
     root=project/"Scans"/folder
     group=s.FOLDER+"/"+folder
     tag=folder+"SHA256"
@@ -85,6 +85,7 @@ def import_scans(project,keys,repair,load,folder="Crossing"):
         if digest!=sources[src.name]["sha256"]:
             raise RuntimeError("Unverified surface "+name)
         path=group+"/"+name
+        size=(mip_sizes or {}).get(name)
         color=name.endswith("Color")
         kind=(u.TextureCompressionSettings.TC_DEFAULT if color else u.TextureCompressionSettings.TC_NORMALMAP
               if name.endswith("NormalDX") else u.TextureCompressionSettings.TC_MASKS)
@@ -96,12 +97,24 @@ def import_scans(project,keys,repair,load,folder="Crossing"):
             u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
             tex=L.load_asset(path)
             if not tex:raise RuntimeError("Import failed for "+name)
-            tex.set_editor_property("srgb",color)
             tex.set_editor_property("compression_settings",kind)
             tex.set_editor_property("flip_green_channel",False)
+            tex.set_editor_property("srgb",color)
             L.set_metadata_tag(tex,tag,digest)
             L.save_loaded_asset(tex,False)
         tex=textures[name]=load("Imported/Surfaces/"+folder+"/"+name)
+        if size:
+            # A non-power-of-two photograph can lose its mip chain on import.
+            # Build each aligned channel at the same size, retaining the file.
+            opts=dict(power_of_two_mode=u.TexturePowerOfTwoSetting.RESIZE_TO_SPECIFIC_RESOLUTION,
+                      resize_during_build_x=size,resize_during_build_y=size,
+                      mip_gen_settings=u.TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP,
+                      compression_settings=kind,flip_green_channel=False,srgb=color)
+            if repair and any(tex.get_editor_property(k)!=v for k,v in opts.items()):
+                for k,v in opts.items():tex.set_editor_property(k,v)
+                L.save_loaded_asset(tex,False)
+            if any(tex.get_editor_property(k)!=v for k,v in opts.items()):
+                raise RuntimeError("Incorrect mip settings "+name)
         if (tex.get_editor_property("compression_settings")!=kind or tex.get_editor_property("srgb")!=color
             or tex.get_editor_property("flip_green_channel") or L.get_metadata_tag(tex,tag)!=digest):
             raise RuntimeError("Incorrect texture import "+name)

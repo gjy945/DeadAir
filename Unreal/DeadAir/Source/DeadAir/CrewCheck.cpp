@@ -1,4 +1,5 @@
 #include "DAStation.h"
+#include "Components/LocalFogVolumeComponent.h"
 #if WITH_EDITOR
 #include "DAWatch.h"
 #include "Highway.h"

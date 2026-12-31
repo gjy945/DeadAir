@@ -84,13 +84,14 @@ with TemporaryDirectory() as temp:
     mill=root/"Scans/Mill"
     mill.mkdir(parents=True)
     for name in cast.MILL_FILES:(mill/name).touch()
+    porter=root/"Scans/Porter"
     footlights=root/"Scans/Footlights"
     toytown=root/"Scans/Toytown"
     furrow=root/"Scans/Furrow"
     verge=root/"Scans/Verge"
     cutting=root/"Scans/Cutting"
     glass=root/"Scans/Windscreen"
-    for folder,files in ((cutting,cast.CUTTING_FILES),(glass,cast.GLASS_FILES),(verge,cast.VERGE_FILES),(furrow,cast.FURROW_FILES),(toytown,cast.TOYTOWN_FILES),(footlights,cast.FOOTLIGHT_FILES)):
+    for folder,files in ((cutting,cast.CUTTING_FILES),(glass,cast.GLASS_FILES),(verge,cast.VERGE_FILES),(furrow,cast.FURROW_FILES),(toytown,cast.TOYTOWN_FILES),(footlights,cast.FOOTLIGHT_FILES),(porter,cast.PORTER_FILES)):
         folder.mkdir(parents=True)
         for name in files:(folder/name).touch()
     station=root/"Scans/Switchroom"
@@ -119,6 +120,7 @@ with TemporaryDirectory() as temp:
                    exchange/"ExchangeLamp.glb",exchange/"ExchangeHandset.glb",exchange/"sources.json",
                    *(gantry/name for name in cast.GANTRY_FILES),
                    *(mill/name for name in cast.MILL_FILES),
+                   *(porter/name for name in cast.PORTER_FILES),root/"Content/Generated/L005.umap",
                    *(footlights/name for name in cast.FOOTLIGHT_FILES),root/"Content/Generated/L074.umap",
                    *(toytown/name for name in cast.TOYTOWN_FILES),root/"Content/Generated/L094.umap",
                    *(furrow/name for name in cast.FURROW_FILES),root/"Content/Generated/L010.umap",

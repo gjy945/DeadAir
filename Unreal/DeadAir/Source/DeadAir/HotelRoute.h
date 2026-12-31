@@ -6,9 +6,9 @@
 // a car never open together and the car cannot descend across a threshold.
 namespace DAHotel {
 enum class Device { None,Ledger,CaseA,CaseB,CaseC,Service,Table,Piano,SideLamp,
-                    PanelL,PanelR,Bypass,Bait,Fan,Receiver };
+                    PanelL,PanelR,Bypass,Bait,Fan,Receiver,Rinse };
 enum class Result { None,Slip,WrongRoom,Delivered,Lie,NeedSlip,NeedCase,Moth,Blackout,Light,
-                    Key,UseKey,StandClear,Ride,FalseStop,Divert,Lure,Steam,Draught,End };
+                    Key,UseKey,StandClear,Ride,FalseStop,Divert,Lure,Steam,Draught,End,Flush,Empty };
 enum class Lift { Waiting, Closing, Moving, Docked };
 struct State {
     int Guest=0,Express=0,Car=-1;
@@ -21,6 +21,36 @@ struct State {
     double Clock=0.,Signal=0.,Slide=0.,Sealed=0.,Depth=0.,Back=0.,Drive=0.;
     double Lure=0.,Pressure=1.,Shutter=0.,Alarm=0.,Scare=0.,Latch=0.;
     int Checked=-1;
+    // A header tank above the laundry feeds one cold spray on the far
+    // catwalk. Do not reset the tank on repeated presses or a late join.
+    static constexpr double Capacity=19.5,JetX=8120.,JetY=748.,JetZ=-473.;
+    bool Drained=false;
+    double Rinse=0.;
+    bool Spray() const {return Down() && !Fan && Rinse>0. && Rinse<=Capacity-.5;}
+    unsigned Tank() const {return !Drained?0:1+unsigned(std::clamp(std::ceil(Rinse*10.),0.,195.));}
+    void ReadTank(unsigned Code) {
+        Drained=Code>0;
+        Rinse=Drained?(std::min(Code,196u)-1)*.1:0.;
+    }
+    // Measure the chord actually inside the mist, clipped to the eye-to-eye
+    // segment. A grazing ray, a lamp, sprinting or close contact gives away
+    // a hiding place. Steam obscures sight but still burns on contact.
+    bool Obscured(double Ax,double Ay,double Az,double Bx,double By,double Bz,
+                  bool Lit,bool Fast,bool Alert) const {
+        if (!Down() || Fan || Lit || Fast || Alert) return false;
+        const double X=Bx-Ax,Y=By-Ay,Z=Bz-Az,D=X*X+Y*Y+Z*Z;
+        if (D<224.*224.) return false;
+        auto Through=[&](double Cx,double Cy,double R) {
+            const double x=Cx-Ax,y=Cy-Ay,z=JetZ-Az;
+            const double T=(x*X+y*Y+z*Z)/D;
+            const double Half=R*R-(x*x+y*y+z*z-T*T*D);
+            if (Half<=0.) return false;
+            const double Span=std::sqrt(Half/D);
+            return (std::min(1.,T+Span)-std::max(0.,T-Span))*std::sqrt(D)>102.;
+        };
+        return (Spray() && Through(JetX,JetY,172.)) ||
+               (PipeOn() && Through(7480.,Diverted?820.:-820.,151.));
+    }
     bool Wrong() const {return Car>=0 && Car!=Express;}
     bool Down() const {return Phase==Lift::Docked;}
     bool Carries(int Index) const {return Index>=0 && Index<2 && (Index==Car || (Cabins&(1<<Index)));}
@@ -74,6 +104,10 @@ struct State {
             if (!Down() || Fan) return Result::None;
             if (!CanSpin()) {Alarm=5.;return Result::Steam;}
             Fan=true;Alarm=0.;return Result::Draught;
+        case Device::Rinse:
+            if (!Down() || Fan) return Result::None;
+            if (Drained) return Result::Empty;
+            Drained=true;Rinse=Capacity;return Result::Flush;
         case Device::Receiver:
             if (!Fan || Shutter<1.)return Result::None;
             Finished=true;return Result::End;
@@ -103,6 +137,7 @@ struct State {
         } else if (Down()) {
             Back=std::min(1.,Back+Dt*.97);
             Drive+=Dt;
+            Rinse=Fan?0.:std::max(0.,Rinse-Dt);
             Lure=std::max(0.,Lure-Dt);
             Alarm=std::max(0.,Alarm-Dt);
             Pressure=std::clamp(Pressure+(Diverted?-Dt*.118:Dt*.16),0.,1.);
