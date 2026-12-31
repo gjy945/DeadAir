@@ -407,7 +407,16 @@ bool ADAPursuer::Walk(float Dt) {
         if (Length<1.) { ++Next; continue; }
         const double Step=FMath::Min(Length,Left);
         FVector Dest=Here+Delta*(Step/Length);
-        if (!Route.Floor(Dest) || !Route.Free(Here,Dest)) {bDirty=true; return false;}
+        if (!Route.Floor(Dest)) {bDirty=true;return false;}
+        // A long path segment can straddle a landing and an incline.
+        // Spending the step along that chord and then snapping to the
+        // slope gives a frame-rate-dependent burst of extra travel.
+        const double GroundStep=FVector::Dist(Here,Dest);
+        if (GroundStep>Step+.001 && GroundStep<Step/.78) {
+            Dest=FMath::Lerp(Here,Dest,Step/GroundStep);
+            if (!Route.Floor(Dest)) {bDirty=true;return false;}
+        }
+        if (!Route.Free(Here,Dest)) {bDirty=true;return false;}
         const FRotator Aim(0,Delta.Rotation().Yaw,0);
         const FRotator Turn=FMath::RInterpConstantTo(GetActorRotation(),Aim,Step/Speed,510.f);
         if (bStair || bClump) {

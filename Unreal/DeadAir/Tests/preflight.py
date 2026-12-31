@@ -816,6 +816,57 @@ def verify_scan(folder,file,entry):
     return obj,parts
 
 
+mill=project/"Scans/Mill"
+floorbook=json.loads((mill/"sources.json").read_text(encoding="utf8"))
+assert set(floorbook)=={name+".jpg" for name in imported_materials.MILL_TEXTURES}
+for name,desc in floorbook.items():
+    raw=(mill/name).read_bytes()
+    assert desc["license"]=="CC0-1.0" and desc["authors"]
+    assert desc["source"].startswith("https://polyhaven.com/a/") and desc["url"].startswith("https://dl.polyhaven.org/")
+    assert hashlib.sha256(raw).hexdigest()==desc["sha256"] and len(raw)==desc["size"]
+    assert desc["width"]==(4096 if name.startswith(("Fired","Bedding")) else 2048)
+    assert desc["channel"]==("nor_dx" if "NormalDX" in name else "arm" if "Masks" in name else "Diffuse")
+import switch_source
+switchroom=project/"Scans/Switchroom"
+interlocks=json.loads((switchroom/"sources.json").read_text(encoding="utf8"))
+assert set(interlocks)=={k+".glb" for k in imported_materials.SWITCH_MODELS}
+for name,stems in imported_materials.SWITCH_MODELS.items():
+    entry=interlocks[name+".glb"]
+    model,parts=verify_scan(switchroom,name+".glb",entry)
+    blob=(switchroom/(name+".glb")).read_bytes()
+    staged,pictures=switch_source.split(blob,stems)
+    def chunks(raw):
+        n=struct.unpack_from("<I",raw,12)[0]
+        doc=json.loads(raw[20:20+n])
+        def payload(idx):
+            v=doc["bufferViews"][idx]
+            i=28+n+v.get("byteOffset",0)
+            return raw[i:i+v["byteLength"]]
+        return doc,payload
+    source,before=chunks(blob)
+    geom,after=chunks(staged)
+    assert not geom.get("images") and not geom.get("textures")
+    assert source["meshes"]==geom["meshes"] and source["nodes"]==geom["nodes"]
+    assert len(geom["accessors"])==len(source["accessors"])
+    for old,new in zip(source["accessors"],geom["accessors"]):
+        assert before(old["bufferView"])==after(new["bufferView"])
+    assert pictures=={i["name"]:before(i["bufferView"])for i in source.get("images",[])}
+    if not stems:
+        base=entry["reuse"].split(":")[0]+".glb"
+        assert entry["original"]==interlocks[base]["original"] and not model.get("images")
+        assert len(parts)==1 and "material" not in parts[0]
+        continue
+    assert len(parts)==len(stems) and len(model["images"])==3*len(stems)
+    for mesh,key in zip(parts,stems):
+        instance=model["materials"][mesh["material"]]
+        assert instance["name"]==key
+        pbr=instance["pbrMetallicRoughness"]
+        for tex,suffix in ((pbr["baseColorTexture"],"diff"),(pbr["metallicRoughnessTexture"],"arm"),
+                           (instance["normalTexture"],"nor_gl")):
+            bitmap=model["images"][model["textures"][tex["index"]]["source"]]
+            assert bitmap["name"]==key+"_"+suffix+"_2k"
+            assert "bufferView" in bitmap and "uri" not in bitmap
+print("Switchroom: 12 CC0 meshes including moving parts, 10 industrial maps and source hashes passed.")
 callpoints=project/"Scans/CallPoint"
 lettering=json.loads((callpoints/"stencil.json").read_text(encoding="utf8"))
 assert lettering["license"]=="OFL-1.1" and lettering["author"] in (callpoints/"Saira-OFL.txt").read_text()

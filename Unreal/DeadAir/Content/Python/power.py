@@ -15,6 +15,13 @@ DEVICES={
 }
 
 
+def ramp_centre(end,run):
+    # Rotate about the centre of the slab, then align its *walking surface*
+    # with the floor and the landing. The old pivot left a 31-34 mm air gap.
+    length=hypot(run,RISE)
+    return end-.5*run+10.5*RISE/length*(1 if run>0 else -1),631,RISE*.5-10.5*abs(run)/length
+
+
 def assemble(spawn,body,box,models,kit,sets,garage,power,light,cube,liquid):
     def prop(key,x,y,z,yaw=0,size=1.,tag=None,pitch=0,collision=True):
         scale=size if isinstance(size,tuple) else (size,)*3
@@ -132,7 +139,7 @@ def assemble(spawn,body,box,models,kit,sets,garage,power,light,cube,liquid):
         x=end-run/2
         pitch=degrees(atan2(RISE,abs(run)))*(1 if run>0 else -1)
         length=hypot(run,RISE)
-        box("Rail",(x,631,145.6),(length,378,21),pitch=pitch)
+        box("Rail",ramp_centre(end,run),(length,378,21),pitch=pitch)
         for y in (452,810):
             box("Rail",(x,y,247),(length,7,6),pitch=pitch)
             box("Rail",(x,y,201),(length,4,4),pitch=pitch)

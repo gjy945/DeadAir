@@ -241,8 +241,9 @@ void ADADesk::CheckTransfer() {
         Valid&=Parking.Finished;
     } else if (Agent && InPower) {
         Valid&=Agent->Carrying() && Agent->Equipped() && Agent->Lit() && Screen==Page::Play;
-        Act(TEXT("Diesel")); Act(TEXT("Selector")); Act(TEXT("Purge"));
-        for (int I=0;I<15;++I) TickPower(.1f);
+        const FName Leads[]={TEXT("BranchOne"),TEXT("BranchTwo"),TEXT("BranchThree")};
+        Act(TEXT("Diesel")); Act(Leads[Power.Fault]); Act(TEXT("Selector")); Act(TEXT("Purge"));
+        for (int I=0;I<27;++I) TickPower(.1f);
         Act(TEXT("Tie"));
         for (int I=0;I<26;++I) TickPower(.1f);
         Act(TEXT("Road"));
@@ -1358,6 +1359,10 @@ void ADADesk::CheckStation() {
         for (const auto& Pair:BayClips) Valid&=IsValid(Pair.Value);
         UE_LOG(LogTemp,Display,TEXT("PowerCheck devices=%d floor=%d bridge=%d"),int(Valid),Area.Num(),BridgeLights.Num());
         Valid=Hunter && Hunter->Exercise() && Valid;
+        Valid&=BoxCover.IsValid() && Manometer.IsValid() && CraneSpan.IsValid() &&
+               SyncLens[0].IsValid() && SyncLens[1].IsValid();
+        for(int I=0;I<3;++I)
+            Valid&=Cutout[I].IsValid() && HotJacket[I].IsValid() && FaultGlow[I].IsValid() && BankPilot[I].IsValid();
         auto Duct=[&](float Half) {
             return !World->SweepTestByChannel(FVector(2380,3074,Half+3),FVector(3180,3074,Half+3),
                 FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(33,Half),FCollisionQueryParams(NAME_None,false,Agent));
@@ -1365,7 +1370,8 @@ void ADADesk::CheckStation() {
         UE_LOG(LogTemp,Display,TEXT("PowerCheck crouch=%d standing=%d"),int(Duct(50)),int(Duct(90)));
         Valid&=Duct(50) && !Duct(90);
         TMap<FName,AActor*> Devices;
-        for (const TCHAR* Tag:{TEXT("Torch"),TEXT("Diesel"),TEXT("Selector"),TEXT("PhaseDial"),TEXT("Purge"),TEXT("Tie"),TEXT("Road")}) {
+        for (const TCHAR* Tag:{TEXT("Torch"),TEXT("Diesel"),TEXT("Selector"),TEXT("PhaseDial"),TEXT("Purge"),TEXT("Tie"),TEXT("Road"),
+                               TEXT("BranchOne"),TEXT("BranchTwo"),TEXT("BranchThree"),TEXT("CraneWest"),TEXT("CraneEast")}) {
             TArray<AActor*> Found;
             UGameplayStatics::GetAllActorsWithTag(World,Tag,Found);
             if (Found.Num()==1) Devices.Add(Tag,Found[0]);
@@ -1375,7 +1381,8 @@ void ADADesk::CheckStation() {
             Valid&=Reach!=(FString(Tag)==TEXT("Road"));
             if (FString(Tag)==TEXT("PhaseDial")) Valid&=Stand.Z>390;
         }
-        if (Devices.Num()==7 && Panel && Agent && Valve.IsValid()) {
+        if (Devices.Num()==12 && Panel && Agent && Valve.IsValid() && CraneSpan.IsValid() &&
+            Manometer.IsValid() && BoxCover.IsValid()) {
             const auto Low=ReachableFloor(World,Agent,true);
             const bool AtValve=CanReach(World,Valve.Get(),Agent,Low);
             const bool AtBreaker=CanReach(World,Devices.FindRef(TEXT("Tie")),Agent,Low);
@@ -1400,17 +1407,49 @@ void ADADesk::CheckStation() {
                 Agent->Eye->SetWorldRotation(Aim+FRotator(0,135,0));
                 Agent->SetActorLocation(Origin);
             };
-            const FRotator Closed=Valve->GetActorRotation();
-            Act(TEXT("Diesel")); Act(TEXT("PhaseDial"));
-            Valid&=!Power.Ready();
-            TickPower(1);
+            const FName Leads[]={TEXT("BranchOne"),TEXT("BranchTwo"),TEXT("BranchThree")};
+            for(int Hot=0;Hot<3;++Hot) {
+                Power={};Power.Fault=Hot;UpdatePowerLights();
+                Act(TEXT("Diesel"));
+                Act(Leads[(Hot+1)%3]);
+                TickPower(.35f);
+                Valid&=Power.Primed && !Power.Isolated() && Power.Rejected==(Hot+1)%3 &&
+                       CutAngle[(Hot+1)%3]<-40;
+                Act(Leads[Hot]);Valid&=!Power.Isolated();
+                TickPower(1.4f);Act(Leads[Hot]);TickPower(.4f);
+                Valid&=Power.Isolated() && Power.Rejected<0 && CutAngle[Hot]<-40 &&
+                       CutAngle[(Hot+1)%3]>40;
+            }
+            UE_LOG(LogTemp,Display,TEXT("PowerCheck three branches including wrong cut and re-arm=%d"),int(Valid));
+            Act(TEXT("CraneWest"));
+            TickPower(3.2f);
+            Valid&=Power.Direction==1 && FMath::Abs(CraneSpan->GetActorLocation().X-2977.5)<.5;
+            Act(TEXT("CraneEast"));
+            Valid&=Power.Direction==1;
+            TickPower(3.3f);
+            Valid&=Power.Direction==0 && FMath::Abs(CraneSpan->GetActorLocation().X-4385.)<.5;
+            Act(TEXT("CraneEast"));TickPower(6.5f);
+            Valid&=Power.Direction==0 && FMath::Abs(CraneSpan->GetActorLocation().X-1570.)<.5;
+            UE_LOG(LogTemp,Display,TEXT("PowerCheck crane round trip=%d"),int(Valid));
+            Power={};Act(TEXT("Diesel"));Act(Leads[Power.Fault]);
             Act(TEXT("PhaseDial"));
+            TickPower(.6f);
+            Valid&=Power.Unlatched && !Power.Matched && BoxCover->GetActorRotation().Yaw>106;
+            Act(TEXT("PhaseDial"));Valid&=!Power.Ready();
+            TickPower(.5f);Act(TEXT("PhaseDial"));
             Valid&=Power.Matched && Power.Ready();
+            UE_LOG(LogTemp,Display,TEXT("PowerCheck cover and contacts=%d"),int(Valid));
+            const auto Needle=Manometer->GetActorLocation();
+            const FRotator Closed=Valve->GetActorRotation();
             Power={};
-            Act(TEXT("Diesel")); Act(TEXT("Selector")); Act(TEXT("Purge"));
+            Act(TEXT("Diesel"));Act(Leads[Power.Fault]);Act(TEXT("Selector"));Act(TEXT("Purge"));
             SetControlRotation(FRotator(0,-82,0));
             TickPower(1);
+            Valid&=!Power.Ready() && !Manometer->GetActorLocation().Equals(Needle,1.);
+            Act(TEXT("Tie"));Valid&=!Power.Connected;
+            TickPower(1.6f);
             Valid&=Power.Ready() && !Power.Matched && !Valve->GetActorRotation().Equals(Closed,1);
+            UE_LOG(LogTemp,Display,TEXT("PowerCheck pressure drop and needle=%d"),int(Valid));
             Act(TEXT("Tie"));
             for (int I=0;I<30;++I) TickPower(.1f);
             const auto Open=ReachableFloor(World,Agent);

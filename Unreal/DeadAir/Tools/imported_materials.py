@@ -47,7 +47,20 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "crossing_finish.py","erg_surfaces.py","strand_light.py",
               "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py","karst_light.py","canopy_light.py","canopy_map.py","thermal_light.py",
               "exchange_finish.py","exchange_map.py","hall.py","gantry_finish.py","gantry_map.py","bay.py",
-              "park_finish.py","park_map.py","parking.py")
+              "park_finish.py","park_map.py","parking.py",
+              "switch_finish.py","switch_source.py","switch_map.py","power.py")
+MILL_TEXTURES=(*(key+channel for key in ("Fired","Bedding","Grip") for channel in ("Color","NormalDX","Masks")),"WearColor")
+MILL_FILES=("sources.json",*(name+".jpg" for name in MILL_TEXTURES))
+SWITCH_MODELS={
+    "BridgeCrab":("overhead_crane_trim","overhead_crane"),
+    "Plenum":("modular_airduct_rectangular_01_parts02","modular_airduct_rectangular_01_parts01"),
+    "Flange":("modular_industrial_pipes_01_group01",),"Bypass":("modular_industrial_pipes_01_group02",),
+    "CablePair":("modular_electric_cables",),"Disconnector":("modular_electric_cables_boxes",),
+    "BusCabinet":("power_box_01",),"FuelTin":("metal_jerrycan_green",),"Stillson":("pipe_wrench",),
+    "Elbow":(),"Grille":(),"BusCover":(),
+}
+SWITCH_FILES=("sources.json",*(key+".glb" for key in SWITCH_MODELS))
+SWITCH_LAYERS=("Brick","Concrete","Floor","Catwalk","Porcelain","Jacket")
 PARK_MODELS={"PullBox":"fire_alarm","PullHandle":None,"FireBottle":"korean_fire_extinguisher_01",
              "WaterWall":"concrete_road_barrier_02","WallLight":"security_light","FloorStencil":None}
 PARK_FILES=("sources.json","stencil.json","Saira-OFL.txt",*(key+".glb" for key in PARK_MODELS))
@@ -165,6 +178,16 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    yield "Imported/Surfaces/M_SwitchIron"
+    for name in MILL_TEXTURES:yield "Imported/Surfaces/Mill/"+name
+    for role in SWITCH_LAYERS:yield "Imported/Surfaces/M_Switch"+role
+    for key,stems in SWITCH_MODELS.items():
+        path=f"Imported/Switchroom/{key}/"
+        yield path+"StaticMeshes/"+key
+        for stem in stems:
+            yield "Imported/Surfaces/MI_Mill_"+stem
+            for channel in ("diff","nor_gl","arm"):
+                yield "Imported/Surfaces/SwitchMaps/"+stem+"_"+channel+"_2k"
     for role in PARK_LAYERS:yield "Imported/Surfaces/M_Park"+role
     for key,stem in PARK_MODELS.items():
         path=f"Imported/CallPoint/{key}/"
@@ -304,7 +327,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035"):
+    for code in ("L000","L001","L023","L035","L003"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -318,7 +341,11 @@ def signature(project):
                     for key in GANTRY_FILES})
     sources.update({"CallPoint/"+key:sha256((project/"Scans/CallPoint"/key).read_bytes()).hexdigest()
                     for key in PARK_FILES})
-    return json.dumps([19,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    sources.update({"Switchroom/"+key:sha256((project/"Scans/Switchroom"/key).read_bytes()).hexdigest()
+                    for key in SWITCH_FILES})
+    sources.update({"Mill/"+key:sha256((project/"Scans/Mill"/key).read_bytes()).hexdigest()
+                    for key in MILL_FILES})
+    return json.dumps([20,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -492,6 +519,8 @@ def check_or_repair():
     gantry_map.apply(project,fix,GANTRY_MODELS,GANTRY_LAYERS)
     import park_map
     park_map.apply(project,fix,PARK_MODELS,PARK_LAYERS)
+    import switch_map
+    switch_map.apply(project,fix,SWITCH_MODELS,SWITCH_LAYERS,MILL_TEXTURES)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

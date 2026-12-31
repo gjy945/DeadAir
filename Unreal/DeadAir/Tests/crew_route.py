@@ -21,13 +21,19 @@ assert not {"split cabs","valve handoff","shared stop"}&set(actions)
 
 # The isolated parking route is complete only after the guest and host
 # have both seen the signal change and the corresponding gate open.
-for mode in ("exchange_only","gantry_only","park_only","campaign"):
+for mode in ("exchange_only","gantry_only","park_only","crane","campaign"):
     seen=[]
     crew.hall_checks(lambda player,mark:seen.append((player,mark)),**({mode:True} if mode!="campaign" else {}))
     for player in ("guest","host"):
         assert ((player,"CrewCheck ground bell PASS") in seen)==(mode=="park_only")
-        assert ((player,"CrewCheck shared park PASS") in seen)==(mode in ("park_only","campaign"))
-        assert ((player,"CrewCheck shared power PASS") in seen)==(mode=="campaign")
+        assert ((player,"CrewCheck shared park PASS") in seen)==(mode in ("park_only","crane","campaign"))
+        for milestone in ("branch matched","shared power"):
+            assert ((player,"CrewCheck "+milestone+" PASS") in seen)==(mode in ("campaign","crane"))
+        marker=(player,"CrewCheck travelling crane PASS")
+        assert (marker in seen)==(mode=="crane")
+        if mode=="crane":
+            assert seen.index((player,"CrewCheck branch matched PASS"))<seen.index(marker)
+            assert seen.index(marker)<seen.index((player,"CrewCheck shared power PASS"))
         if mode=="park_only":
             assert seen.index((player,"CrewCheck ground bell PASS"))<seen.index((player,"CrewCheck shared park PASS"))
 

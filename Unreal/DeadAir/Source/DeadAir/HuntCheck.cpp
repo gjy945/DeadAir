@@ -115,6 +115,48 @@ bool ADAPursuer::Exercise() {
                 1./Dt,*GetActorLocation().ToString(),Clear,Caught);
             Require(Clear && Caught && GetActorLocation().Z<-1430,TEXT("track down the steps without warping"));
         }
+        if (bHound && !bStreet && !bStair) {
+            // The crane is 7 m overhead. Follow its sound on the floor
+            // through one of the two actual passages, in both directions.
+            for (int End=0;End<2;++End) {
+                const FVector West(1570,1130,0),East(4385,1130,0);
+                const FVector From=End?East:West,To=End?West:East;
+                Reset(From);
+                Hear(To,6700.f);
+                bool Clear=Investigating() && Goal.Equals(To,.1);
+                bool Crossed=false;
+                int Blocked=0;
+                float Travel=0;
+                for(int Step=0;Step<28.f/Dt && Investigating();++Step) {
+                    const FVector Before=GetActorLocation();
+                    Advance(Dt,Hidden);
+                    const FVector Now=GetActorLocation();
+                    const float Moved=FVector::Dist(Before,Now);
+                    Travel+=Moved;
+                    if (Moved>262*Dt+.25 || !Route.Free(Before,Now)) {
+                        if(Clear)UE_LOG(LogTemp,Display,TEXT("HuntCheck fast %.3f %s -> %s"),Moved,*Before.ToString(),*Now.ToString());
+                        Clear=false;
+                    }
+                    Blocked=Moved<.01f?Blocked+1:0;
+                    if(Blocked>12) {
+                        UE_LOG(LogTemp,Display,TEXT("HuntCheck stuck %s next=%s dirty=%d"),
+                            *Now.ToString(),Waypoints.IsValidIndex(Next)?*Waypoints[Next].ToString():TEXT("none"),bDirty);
+                        break;
+                    }
+                    if (FMath::Abs(Now.X-2740.)<10.)
+                        Crossed|=(Now.Z>280. && Now.Y<850.) || (Now.Y>2825. && Now.Y<3335.);
+                }
+                const bool Arrived=Mode==ETrack::Search && FVector::Dist(GetActorLocation(),To)<70.;
+                UE_LOG(LogTemp,Display,TEXT("HuntCheck crane %.0f Hz end=%d cm=%.1f clear=%d crossed=%d arrived=%d"),
+                       1./Dt,End,Travel,Clear,Crossed,Arrived);
+                Require(Clear && Crossed && Arrived,TEXT("crane sound across firewall without warping"));
+            }
+            Reset(Start);
+            Advance(Dt,Front);
+            const auto PlayerGoal=Goal;
+            Hear({4385,1130,0},6700.f);
+            Require(Pursuing() && Goal.Equals(PlayerGoal,.1),TEXT("crane cannot cancel an active chase"));
+        }
         Reset(Start);
         Require(!Advance(Dt,Front) && Pursuing(),TEXT("first frame detection"));
         bool Hit=false;

@@ -856,6 +856,12 @@ void ADADesk::CrewProbe(float Dt) {
         return;
     }
     if(InPower) {
+        const FName Leads[]={TEXT("BranchOne"),TEXT("BranchTwo"),TEXT("BranchThree")};
+        const bool Overhead=FParse::Param(FCommandLine::Get(),TEXT("DACrewSwitchroom"));
+        auto AtCraneEnd=[&]() {
+            return Power.Direction==0 && Power.Crab>=1 && CraneSpan.IsValid() &&
+                   FMath::Abs(CraneSpan->GetActorLocation().X-4385)<.5;
+        };
         if(!Guest) {
             if(ProbePhase==2 && Since()>.5) {
                 // One player is the nearer target. Their partner, behind
@@ -876,19 +882,40 @@ void ADADesk::CrewProbe(float Dt) {
                 if(!Reach(TEXT("Diesel"),Other))return Fail(TEXT("diesel location"));
                 Me->SetActorLocation(FVector(184,1765,93));Phase(3);
             }
-            if(ProbePhase==3 && Power.Source==DAPower::Feed::Bridge && Since()>.8) {
-                if(!Reach(TEXT("Selector"),Me) || Power.Source!=DAPower::Feed::Fan)return Fail(TEXT("fan source"));
-                Phase(4);
+            if(ProbePhase==3 && Power.Primed && Since()>.5) {
+                if(Power.Isolated() || !Reach(Leads[Power.Fault],Other))return Fail(TEXT("remote cutout location"));
+                Phase(31);
+            }
+            if(ProbePhase==31 && Power.Source==DAPower::Feed::Bridge && Since()>.56) {
+                if(CutAngle[Power.Fault]>-42.f)return Fail(TEXT("physical cutout"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck branch matched PASS"));
+                if(Overhead) {
+                    if(!Reach(TEXT("CraneWest"),Other))return Fail(TEXT("travelling crane location"));
+                    Phase(61);
+                } else {
+                    if(!Reach(TEXT("Selector"),Me) || Power.Source!=DAPower::Feed::Fan)return Fail(TEXT("fan source"));
+                    Phase(4);
+                }
+            }
+            if(ProbePhase==61 && Power.Direction==1 && Power.Crab>.045f) {
+                if(!Reach(TEXT("PhaseDial"),Me) || !Power.Unlatched)return Fail(TEXT("relay lid"));
+                Me->SetActorLocation(FVector(266,1805,93));
+                Phase(62);
+            }
+            if(ProbePhase==62 && Power.Lid==1 && Power.Left() && Power.Right() && Since()>.86) {
+                if(!Reach(TEXT("PhaseDial"),Me) || !Power.Matched)return Fail(TEXT("contact overlap"));
+                Me->SetActorLocation(FVector(266,1805,93));Phase(63);
+            }
+            if(ProbePhase==63 && AtCraneEnd() && BoxCover.IsValid() && BoxCover->GetActorRotation().Yaw>106) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck travelling crane PASS"));Phase(5);
             }
             if(ProbePhase==4 && Since()>.6) {
                 if(!Reach(TEXT("Purge"),Me) || !Power.Bleeding)return Fail(TEXT("red valve"));
-                Phase(5);
+                Me->SetActorLocation(FVector(245,1782,93));Phase(5);
             }
             if(ProbePhase==5 && Power.Ready() && Since()>1.4) {
                 if(!Reach(TEXT("Tie"),Me) || !Power.Connected)return Fail(TEXT("power up"));
-                // Wait by the starting bay while the noisy shutter attracts the hound.
-                Me->SetActorLocation(FVector(184,1765,93));
-                Phase(6);
+                Me->SetActorLocation(FVector(184,1765,93));Phase(6);
             }
             if(ProbePhase==6 && Power.Open() && Since()>3.) {
                 if(!Reach(TEXT("Road"),Me) || !Power.Finished)return Fail(TEXT("road switch"));
@@ -907,7 +934,16 @@ void ADADesk::CrewProbe(float Dt) {
                 }
             }
             if(ProbePhase==54 && Me->Lit() && TryAt(Tagged(TEXT("Diesel"))))Phase(3);
-            if(ProbePhase==3 && Power.Source==DAPower::Feed::Bridge)Phase(4);
+            if(ProbePhase==3 && Power.Primed && !Power.Isolated() && TryAt(Tagged(Leads[Power.Fault])))Phase(31);
+            if(ProbePhase==31 && Power.Isolated() && CutAngle[Power.Fault]<-42) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck branch matched PASS"));Phase(Overhead?61:4);
+            }
+            if(ProbePhase==61 && TryAt(Tagged(TEXT("CraneWest"))))Phase(62);
+            if(ProbePhase==62 && Power.Direction==1 && Power.Crab>.1f && Power.Crab<.88f &&
+               CraneSpan.IsValid() && CraneSpan->GetActorLocation().X>1590)Phase(63);
+            if(ProbePhase==63 && AtCraneEnd() && Power.Matched && BoxCover.IsValid() && BoxCover->GetActorRotation().Yaw>106) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck travelling crane PASS"));Phase(5);
+            }
             if(ProbePhase==4 && Power.Source==DAPower::Feed::Fan && Power.Bleeding && Power.Valve>.2f)Phase(5);
             if(ProbePhase==5 && Power.Open() && Panel->GetActorLocation().Z>ClosedPosition.Z+360) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck shared power PASS"));Phase(6);

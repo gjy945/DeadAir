@@ -254,6 +254,7 @@ public:
     static DASuburb::Device StreetDevice(const AActor* Target);
     bool IsStreetDoor(const AActor* Target) const;
     static DAPower::Device PowerDevice(const AActor* Target);
+    const TCHAR* PowerVerb(const AActor* Target) const;
     static DAPark::Device ParkDevice(const AActor* Target);
     void Say(const FString& Message,float Duration=4.f);
 private:
@@ -1048,11 +1049,19 @@ private:
     FVector BellAt=FVector::ZeroVector;
     float StreetNoise=0;
     void StartPower();
-    void UsePower(AActor* Target);
+    DAPower::Event UsePower(AActor* Target);
+    void PlayPower(DAPower::Device D,DAPower::Event Event);
+    void MoveSwitchgear(float Dt);
+    void SavePower(FDAWatchFrame& Frame) const;
+    void ReceivePower(float Dt);
     void TickPower(float Dt);
     void UpdatePowerLights();
     DAPower::Route Power;
-    TWeakObjectPtr<AActor> Valve;
+    TWeakObjectPtr<AActor> Valve,BoxCover,Manometer,CraneSpan;
+    TWeakObjectPtr<AActor> Cutout[3],FaultGlow[3],HotJacket[3],BankPilot[3],SyncLens[2];
+    float CutAngle[3]={},CraneBeat=0,CraneVisual=0;
+    int32 ArcStep=-1;
+    bool CraneRunning=false;
     TArray<TWeakObjectPtr<AActor>> BridgeLights,WaterLights,TunnelLights;
     TWeakObjectPtr<AActor> LeftPulse,RightPulse;
     float NextArc=0;

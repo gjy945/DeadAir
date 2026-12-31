@@ -129,14 +129,7 @@ void ADADesk::ClientPulse_Implementation(uint8 Source,uint8 Action) {
         if(DAPark::Event(Action)!=DAPark::Event::Complete)ParkEvent(DAPark::Event(Action));
         return;
     }
-    if(InPower) {
-        if(Action && Action<=6)for(TActorIterator<AActor> It(GetWorld());It;++It)
-            if(PowerDevice(*It)==DAPower::Device(Action)) {
-                BaySound(Action==4 || Action==2?TEXT("BleedHiss"):Action==5?TEXT("Chain"):TEXT("Catch"),It->GetActorLocation());
-                break;
-            }
-        return;
-    }
+    if(InPower) {PlayPower(DAPower::Device(Source),DAPower::Event(Action));return;}
     if(InBay) {
         const auto Result=DABay::Result(Action);
         if(Result==DABay::Result::Complete)return;
@@ -192,13 +185,7 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InTown){SaveTown(Frame,Reader);return;}
     if(InStreet){SaveStreet(Frame);return;}
     if(InPark){SavePark(Frame);return;}
-    if(InPower) {
-        Frame.Panel=uint16(Power.Source) | Power.Matched<<2 | Power.Bleeding<<3 | Power.Connected<<4 | Power.Finished<<5;
-        Frame.PowerTime=FMath::RoundToInt(Power.Phase*1000);
-        Frame.Travel=FMath::RoundToInt(Power.Valve*1000);
-        Frame.Door=FMath::RoundToInt(Power.Lift*255);
-        return;
-    }
+    if(InPower){SavePower(Frame);return;}
     if(InBay) {
         Frame.Panel=Bay.Powered | Bay.Spur<<1 | Bay.Dispatched<<2 | Bay.Fault<<3 | Bay.Repaired<<4 |
             Bay.Hook<<5 | Bay.Docked<<6 | Bay.Finished<<7 | (Bay.Direction<0)<<8 | Bay.Latched<<9;
@@ -277,14 +264,8 @@ void ADADesk::UpdateGuest(float Dt) {
     else if(InTown)ReceiveTown(Dt);
     else if(InStreet)ReceiveStreet(Dt);
     else if(InPark)ReceivePark(Dt);
-    else if(InPower) {
-        const float PriorLift=Power.Lift,PriorValve=Power.Valve;
-        Power.Source=DAPower::Feed(Bits&3);
-        Power.Matched=Bits&4;Power.Bleeding=Bits&8;Power.Connected=Bits&16;Power.Finished=Bits&32;
-        Power.Phase=.001f*Shared.PowerTime;Power.Valve=.001f*Shared.Travel;Power.Lift=Opened;
-        RenderPower(PriorLift,PriorValve);
-        UpdatePowerLights();
-    } else if(InBay) {
+    else if(InPower)ReceivePower(Dt);
+    else if(InBay) {
         Bay.Powered=Bits&1;Bay.Spur=Bits&2;Bay.Dispatched=Bits&4;Bay.Fault=Bits&8;Bay.Repaired=Bits&16;
         Bay.Hook=Bits&32;Bay.Docked=Bits&64;Bay.Finished=Bits&128;
         Bay.Direction=Bits&256?-1:1;

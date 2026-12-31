@@ -558,19 +558,40 @@ void ADADesk::StartLocalChapter() {
     // Keep reference compositions identical while shaders finish. The live hunt
     // and collision probes never have DAStill set.
     Portrait=FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Label);
+    auto Energize=[&](){
+        Power.Use(DAPower::Device::Diesel);
+        Power.Use(DAPower::Branch(Power.Fault));
+        Power.Tick(1.f,false);
+    };
     if (Label==TEXT("Power")) {
         GetPawn()->SetActorLocation(FVector(1100,1880,94));
         SetControlRotation(FRotator(7,20,0));
     } else if (Label==TEXT("Gallery")) {
         GetPawn()->SetActorLocation(FVector(2329,678,404));
         SetControlRotation(FRotator(-4,12,0));
-        Power.Use(DAPower::Device::Diesel);
-        Power.Tick(1.f,false);
-    } else if (Label==TEXT("Contacts")) {
+        Energize();
+    } else if (Label==TEXT("Contacts") || Label==TEXT("OpenContacts")) {
         GetPawn()->SetActorLocation(FVector(3000,733,404));
         SetControlRotation(FRotator(-12,-73,0));
+        Energize();
+        if(Label==TEXT("OpenContacts")) {
+            Power.Use(DAPower::Device::PhaseDial);
+            Power.Tick(.58f,false);
+        }
+    } else if (Label==TEXT("TripBoard")) {
+        GetPawn()->SetActorLocation(FVector(1330,1090,94));
+        SetControlRotation(FRotator(-3,179,0));
         Power.Use(DAPower::Device::Diesel);
-        Power.Tick(1.f,false);
+    } else if (Label==TEXT("ShortCircuit")) {
+        GetPawn()->SetActorLocation(FVector(2230,3084,94));
+        SetControlRotation(FRotator(11,0,0));
+        Power.Use(DAPower::Device::Diesel);
+    } else if (Label==TEXT("RunCrane")) {
+        GetPawn()->SetActorLocation(FVector(1730,600,245));
+        SetControlRotation(FRotator(14,19,0));
+        Energize();
+        Power.Use(DAPower::Device::CraneWest);
+        Power.Tick(3.2f,false);
     } else if (Label==TEXT("Duct")) {
         GetPawn()->SetActorLocation(FVector(1965,3114,94));
         SetControlRotation(FRotator(-4,-6,0));
@@ -1543,8 +1564,9 @@ void ADAScope::DrawHUD() {
         else if (P->InBay && Focus) {
             if(const TCHAR* BayVerb=BayAction(BayDevice(Focus),P->Bay))
                 Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+BayVerb,W*.5f-48*K,H*.56f,14.f,Paper);
+        } else if (P->InPower && P->PowerVerb(Focus)) {
+            Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+P->PowerVerb(Focus),W*.5f-54*K,H*.56f,14.f,Paper);
         } else if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
-            ADADesk::PowerDevice(Focus)!=DAPower::Device::None ||
             ADADesk::FarmDevice(Focus)!=DAHarvest::Device::None ||
             ADADesk::TideDevice(Focus)!=DATide::Device::None ||
             ADADesk::HotelDevice(Focus)!=DAHotel::Device::None ||

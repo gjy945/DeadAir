@@ -1,0 +1,595 @@
+{
+  "BridgeCrab.glb": {
+    "source": "https://polyhaven.com/a/overhead_crane",
+    "authors": [
+      "Timothy3D"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/overhead_crane/overhead_crane_2k.gltf",
+    "conversion": "Crane bridge and winch in the authored pose. Both original material slots kept. Rails are fitted to the hall.",
+    "triangles": 89908,
+    "sha256": "404d5667de5bc7e9abea28b7f6a4a1cb86bf7fdd4f742ac51e6e55a89b8a442b",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/overhead_crane/overhead_crane_2k.gltf",
+        "size": 9310,
+        "md5": "bb56d6c9d56bde407857e781a01876af"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/overhead_crane/overhead_crane_trim_nor_gl_2k.jpg",
+        "size": 3264905,
+        "md5": "141255bf82b693466bdf7710723b8587"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/overhead_crane/overhead_crane_trim_diff_2k.jpg",
+        "size": 1884375,
+        "md5": "879d5f98e248b37d735f6826cf03b570"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/overhead_crane/overhead_crane_trim_arm_2k.jpg",
+        "size": 2993980,
+        "md5": "328d01288b062b8af906df30a7ddf1dd"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/overhead_crane/overhead_crane_nor_gl_2k.jpg",
+        "size": 3246311,
+        "md5": "cfcc1b177480ecfaf8d2f60add4a1ac4"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/overhead_crane/overhead_crane_diff_2k.jpg",
+        "size": 2244557,
+        "md5": "3aaf3bbf8072745a8c02ad569409b44a"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/overhead_crane/overhead_crane_arm_2k.jpg",
+        "size": 2767592,
+        "md5": "167de1c8f5abe066cd0659382fb7a7d6"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/overhead_crane/overhead_crane.bin",
+        "size": 3022220,
+        "md5": "5bb23b84cbd931824b458c87f587400b"
+      }
+    ]
+  },
+  "Flange.glb": {
+    "source": "https://polyhaven.com/a/modular_industrial_pipes_01",
+    "authors": [
+      "Jorge Camacho"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_2k.gltf",
+    "conversion": "Isolated pipe02 with both mating flanges.",
+    "triangles": 648,
+    "sha256": "e4a2c8ca29abdccd23fa367775d6d71e2c96a9eacdbdb24e5142539063204133",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_2k.gltf",
+        "size": 15014,
+        "md5": "bbebab7237a94e81b515705590912085"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_nor_gl_2k.jpg",
+        "size": 2788490,
+        "md5": "99560301689fdf0a73c11c556b6d1007"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_arm_2k.jpg",
+        "size": 3197008,
+        "md5": "d08cbdc8251a683bd13e4a8647c18b3d"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_industrial_pipes_01/modular_industrial_pipes_01.bin",
+        "size": 515160,
+        "md5": "a18d063dc719e19b9c20d2f8c0a8bec4"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_nor_gl_2k.jpg",
+        "size": 2840017,
+        "md5": "abdd30e0897de12a41860d242f395ab2"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_arm_2k.jpg",
+        "size": 3302784,
+        "md5": "4f158e99ce400d82fd73f598cbf3581d"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_diff_2k.jpg",
+        "size": 2024502,
+        "md5": "eb892cae76bb2ddee13128c365f3b61e"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_diff_2k.jpg",
+        "size": 1934173,
+        "md5": "a0e9a3734c94e78233be0e594b193d37"
+      }
+    ]
+  },
+  "Bypass.glb": {
+    "source": "https://polyhaven.com/a/modular_industrial_pipes_01",
+    "authors": [
+      "Jorge Camacho"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_2k.gltf",
+    "conversion": "Valve body and its handwheel, local pipe axis.",
+    "triangles": 5788,
+    "sha256": "cf28dfdd3a72ea71fcdd901f4108615c4d74b4a8a7779df8267541d6aa905074",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_2k.gltf",
+        "size": 15014,
+        "md5": "bbebab7237a94e81b515705590912085"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_nor_gl_2k.jpg",
+        "size": 2788490,
+        "md5": "99560301689fdf0a73c11c556b6d1007"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_arm_2k.jpg",
+        "size": 3197008,
+        "md5": "d08cbdc8251a683bd13e4a8647c18b3d"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_industrial_pipes_01/modular_industrial_pipes_01.bin",
+        "size": 515160,
+        "md5": "a18d063dc719e19b9c20d2f8c0a8bec4"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_nor_gl_2k.jpg",
+        "size": 2840017,
+        "md5": "abdd30e0897de12a41860d242f395ab2"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_arm_2k.jpg",
+        "size": 3302784,
+        "md5": "4f158e99ce400d82fd73f598cbf3581d"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_diff_2k.jpg",
+        "size": 2024502,
+        "md5": "eb892cae76bb2ddee13128c365f3b61e"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_diff_2k.jpg",
+        "size": 1934173,
+        "md5": "a0e9a3734c94e78233be0e594b193d37"
+      }
+    ]
+  },
+  "Elbow.glb": {
+    "source": "https://polyhaven.com/a/modular_industrial_pipes_01",
+    "authors": [
+      "Jorge Camacho"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_2k.gltf",
+    "conversion": "Pipe04 return bend in local space. Same first atlas as pipe02.",
+    "triangles": 840,
+    "sha256": "4d33b94722a88a91a89ceb51eb52f2a74470e9a5cbbb7c3fb5f4864f0ff5048b",
+    "reuse": "Flange",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_2k.gltf",
+        "size": 15014,
+        "md5": "bbebab7237a94e81b515705590912085"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_nor_gl_2k.jpg",
+        "size": 2788490,
+        "md5": "99560301689fdf0a73c11c556b6d1007"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_arm_2k.jpg",
+        "size": 3197008,
+        "md5": "d08cbdc8251a683bd13e4a8647c18b3d"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_industrial_pipes_01/modular_industrial_pipes_01.bin",
+        "size": 515160,
+        "md5": "a18d063dc719e19b9c20d2f8c0a8bec4"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_nor_gl_2k.jpg",
+        "size": 2840017,
+        "md5": "abdd30e0897de12a41860d242f395ab2"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_arm_2k.jpg",
+        "size": 3302784,
+        "md5": "4f158e99ce400d82fd73f598cbf3581d"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_diff_2k.jpg",
+        "size": 2024502,
+        "md5": "eb892cae76bb2ddee13128c365f3b61e"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_diff_2k.jpg",
+        "size": 1934173,
+        "md5": "a0e9a3734c94e78233be0e594b193d37"
+      }
+    ]
+  },
+  "Plenum.glb": {
+    "source": "https://polyhaven.com/a/modular_airduct_rectangular_01",
+    "authors": [
+      "James Ray Cock"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_2k.gltf",
+    "conversion": "Triple sheet-metal duct in local space. Retained both texture sets and flange lips.",
+    "triangles": 3176,
+    "sha256": "0334aa915dbb8fc4b9d85795a00cf23efcb2b345324ba71b88d8690ad277ce54",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_2k.gltf",
+        "size": 37157,
+        "md5": "6573f5173aba875fedfb714d1babc1a4"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts01_arm_2k.jpg",
+        "size": 775803,
+        "md5": "05888ab8f1a6db7cb41613e18e4ec74f"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts02_nor_gl_2k.jpg",
+        "size": 276798,
+        "md5": "4639550b8bb5f31fbe53beb2418d0b1a"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts02_diff_2k.jpg",
+        "size": 544079,
+        "md5": "9b43cd770eeaac1523037a3ceeb42c83"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts01_diff_2k.jpg",
+        "size": 602952,
+        "md5": "743e4e6d4ddb2aba2d59d87e2e938a90"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts02_arm_2k.jpg",
+        "size": 583018,
+        "md5": "8b98774d639d973869489b726e5b484c"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_airduct_rectangular_01/modular_airduct_rectangular_01.bin",
+        "size": 1795116,
+        "md5": "e9d9ce22429985630952fc26fe24e2f5"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts01_nor_gl_2k.jpg",
+        "size": 210877,
+        "md5": "341769bc5d610d6097451df744e21af8"
+      }
+    ]
+  },
+  "Grille.glb": {
+    "source": "https://polyhaven.com/a/modular_airduct_rectangular_01",
+    "authors": [
+      "James Ray Cock"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_2k.gltf",
+    "conversion": "Vent insert shares the duct hardware atlas.",
+    "triangles": 538,
+    "sha256": "25ce2892b3d4ccb281dcd60d092e6c3414c0034f2470d6c5ea775934bfbd9e32",
+    "reuse": "Plenum:1",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_2k.gltf",
+        "size": 37157,
+        "md5": "6573f5173aba875fedfb714d1babc1a4"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts01_arm_2k.jpg",
+        "size": 775803,
+        "md5": "05888ab8f1a6db7cb41613e18e4ec74f"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts02_nor_gl_2k.jpg",
+        "size": 276798,
+        "md5": "4639550b8bb5f31fbe53beb2418d0b1a"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts02_diff_2k.jpg",
+        "size": 544079,
+        "md5": "9b43cd770eeaac1523037a3ceeb42c83"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts01_diff_2k.jpg",
+        "size": 602952,
+        "md5": "743e4e6d4ddb2aba2d59d87e2e938a90"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts02_arm_2k.jpg",
+        "size": 583018,
+        "md5": "8b98774d639d973869489b726e5b484c"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_airduct_rectangular_01/modular_airduct_rectangular_01.bin",
+        "size": 1795116,
+        "md5": "e9d9ce22429985630952fc26fe24e2f5"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_airduct_rectangular_01/modular_airduct_rectangular_01_parts01_nor_gl_2k.jpg",
+        "size": 210877,
+        "md5": "341769bc5d610d6097451df744e21af8"
+      }
+    ]
+  },
+  "Disconnector.glb": {
+    "source": "https://polyhaven.com/a/modular_electric_cables",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_electric_cables/modular_electric_cables_2k.gltf",
+    "conversion": "Switch aligned to face the room. Origin centered behind the switch.",
+    "triangles": 3330,
+    "sha256": "ea92d6ba6b0bf2ad3d7cbc8588412dc4c3c5fcbc6e5f7f0f03525f8773508e71",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_electric_cables/modular_electric_cables_2k.gltf",
+        "size": 82607,
+        "md5": "f2142760a00c34109c50b8407cd9e656"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_nor_gl_2k.jpg",
+        "size": 3532531,
+        "md5": "6eeac85eb146c27ee0737a28925dbdae"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_diff_2k.jpg",
+        "size": 1628766,
+        "md5": "dd06b628c4680404173c0a11289e5adf"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_arm_2k.jpg",
+        "size": 2679133,
+        "md5": "7195e2938ab35a74fbce0c999b6e211f"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_boxes_nor_gl_2k.jpg",
+        "size": 2707023,
+        "md5": "0dece50fce1d1764bb1cb4f8c2d59fd9"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_boxes_diff_2k.jpg",
+        "size": 2327515,
+        "md5": "5d5a194eebee6ab8dcd45b71328734d4"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_boxes_arm_2k.jpg",
+        "size": 3140374,
+        "md5": "02a8a4eb52d7e35aaa659e205b74573e"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/modular_electric_cables/modular_electric_cables.bin",
+        "size": 1563316,
+        "md5": "1444b0e21d201c344a99e86937bbe5fc"
+      }
+    ]
+  },
+  "CablePair.glb": {
+    "source": "https://polyhaven.com/a/modular_electric_cables",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_electric_cables/modular_electric_cables_2k.gltf",
+    "conversion": "Double cable and its saddle kept in local space.",
+    "triangles": 1620,
+    "sha256": "a1d76d4d28b627b677632598b49be8cd7a054803d52a8d17359ad4d71c0656d1",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_electric_cables/modular_electric_cables_2k.gltf",
+        "size": 82607,
+        "md5": "f2142760a00c34109c50b8407cd9e656"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_nor_gl_2k.jpg",
+        "size": 3532531,
+        "md5": "6eeac85eb146c27ee0737a28925dbdae"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_diff_2k.jpg",
+        "size": 1628766,
+        "md5": "dd06b628c4680404173c0a11289e5adf"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_arm_2k.jpg",
+        "size": 2679133,
+        "md5": "7195e2938ab35a74fbce0c999b6e211f"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_boxes_nor_gl_2k.jpg",
+        "size": 2707023,
+        "md5": "0dece50fce1d1764bb1cb4f8c2d59fd9"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_boxes_diff_2k.jpg",
+        "size": 2327515,
+        "md5": "5d5a194eebee6ab8dcd45b71328734d4"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_electric_cables/modular_electric_cables_boxes_arm_2k.jpg",
+        "size": 3140374,
+        "md5": "02a8a4eb52d7e35aaa659e205b74573e"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/modular_electric_cables/modular_electric_cables.bin",
+        "size": 1563316,
+        "md5": "1444b0e21d201c344a99e86937bbe5fc"
+      }
+    ]
+  },
+  "BusCabinet.glb": {
+    "source": "https://polyhaven.com/a/power_box_01",
+    "authors": [
+      "Rico Cilliers",
+      "Yann Kervran"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/power_box_01/power_box_01_2k.gltf",
+    "conversion": "Open distribution box and its terminal rail.",
+    "triangles": 19856,
+    "sha256": "1abfde35b655e5b2f002c80b3fc5b75f37593ffedbb56fb0580051ead08f2231",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/power_box_01/power_box_01_2k.gltf",
+        "size": 4417,
+        "md5": "d0549520e06ea7437906992f4e9152f3"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/power_box_01/power_box_01_nor_gl_2k.jpg",
+        "size": 2733825,
+        "md5": "453ff402c8af7f09a53644fcdc604e7f"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/power_box_01/power_box_01_arm_2k.jpg",
+        "size": 3011906,
+        "md5": "af49a41c1fa2c50456e3f7c2eaabd3b0"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/power_box_01/power_box_01.bin",
+        "size": 782096,
+        "md5": "e76df413e15ce8a76eb50971266d2450"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/power_box_01/power_box_01_diff_2k.jpg",
+        "size": 1883678,
+        "md5": "c911f1ffb29ea558069498a01d5ccc5a"
+      }
+    ]
+  },
+  "BusCover.glb": {
+    "source": "https://polyhaven.com/a/power_box_01",
+    "authors": [
+      "Rico Cilliers",
+      "Yann Kervran"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/power_box_01/power_box_01_2k.gltf",
+    "conversion": "Door split at the original hinge. Uses the adjacent cabinet texture set.",
+    "triangles": 1416,
+    "sha256": "60a42ae88cf04ab5cceb1dc2466b044663b5a19b6bae4d70be6ed0eb37b72468",
+    "reuse": "BusCabinet",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/power_box_01/power_box_01_2k.gltf",
+        "size": 4417,
+        "md5": "d0549520e06ea7437906992f4e9152f3"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/power_box_01/power_box_01_nor_gl_2k.jpg",
+        "size": 2733825,
+        "md5": "453ff402c8af7f09a53644fcdc604e7f"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/power_box_01/power_box_01_arm_2k.jpg",
+        "size": 3011906,
+        "md5": "af49a41c1fa2c50456e3f7c2eaabd3b0"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/power_box_01/power_box_01.bin",
+        "size": 782096,
+        "md5": "e76df413e15ce8a76eb50971266d2450"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/power_box_01/power_box_01_diff_2k.jpg",
+        "size": 1883678,
+        "md5": "c911f1ffb29ea558069498a01d5ccc5a"
+      }
+    ]
+  },
+  "FuelTin.glb": {
+    "source": "https://polyhaven.com/a/metal_jerrycan_green",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/metal_jerrycan_green/metal_jerrycan_green_2k.gltf",
+    "conversion": "Retained latch, pin, cap and fastener on the can.",
+    "triangles": 9636,
+    "sha256": "c7e459be579ea96b3ca8add522e6b6b29cfceaa187f87a667a5bf6aafdaf6452",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/metal_jerrycan_green/metal_jerrycan_green_2k.gltf",
+        "size": 9539,
+        "md5": "1859a183b07c6b10ff6e83bb0ea6df5c"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/metal_jerrycan_green/metal_jerrycan_green_nor_gl_2k.jpg",
+        "size": 3015642,
+        "md5": "0a2cbae4d1a70ef08c64704144873762"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/metal_jerrycan_green/metal_jerrycan_green_diff_2k.jpg",
+        "size": 2155082,
+        "md5": "500b0639e58a66d638feb6e8b67b6e1c"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/metal_jerrycan_green/metal_jerrycan_green_arm_2k.jpg",
+        "size": 3930892,
+        "md5": "05de4231d9c4109dc2a4cc95f15e9715"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/metal_jerrycan_green/metal_jerrycan_green.bin",
+        "size": 273368,
+        "md5": "d413746af56ec6ed4b2b532eda0c4800"
+      }
+    ]
+  },
+  "Stillson.glb": {
+    "source": "https://polyhaven.com/a/pipe_wrench",
+    "authors": [
+      "Will Evarts"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/pipe_wrench/pipe_wrench_2k.gltf",
+    "conversion": "Maintenance tool in local space.",
+    "triangles": 10746,
+    "sha256": "9fda43e59d82a95a337fec93033e5fdfe8fbdb48f2147476f09958a6562f16cd",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/pipe_wrench/pipe_wrench_2k.gltf",
+        "size": 2756,
+        "md5": "8991e4014478e7150533c346f757c43f"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pipe_wrench/pipe_wrench_nor_gl_2k.jpg",
+        "size": 4228959,
+        "md5": "0115bba6f32858859dd8f789f7921af6"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pipe_wrench/pipe_wrench_diff_2k.jpg",
+        "size": 3067542,
+        "md5": "2e86675d31aebbad402b6e81b7be24c3"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/pipe_wrench/pipe_wrench.bin",
+        "size": 284764,
+        "md5": "1c6c1974d94fc2656055d3d7830dd9fb"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pipe_wrench/pipe_wrench_arm_2k.jpg",
+        "size": 2889323,
+        "md5": "0a60c2ce87d655413eee5931dcb961cd"
+      }
+    ]
+  }
+}

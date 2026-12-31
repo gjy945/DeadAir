@@ -1,0 +1,109 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 04:08:11 +0800
+Local map SHA256 5e61835781cae9c1ca867c97ea57f71ccee8a07748ab7c01414654c036397f2a
+Module SHA256 6b1ae7953c45df128ca02f378345acf8413543f9bacba2c6ff3982e1acfcfec4
+Gameplay tests: NullRHI. Rendering tested separately. No physical LAN, WAN or human timing.
+
+Asset checks on cold editor restart
+Switchroom surfaces Counter({'Steel': 115, 'Strip': 18, 'Concrete': 17, 'Brick': 14, 'Bridge': 6, 'Catwalk': 4, 'Floor': 2, 'Ramp': 2, 'Pulse': 2, 'Landing': 1, 'Box': 1})
+Switchroom PASS batches=27 instances=557 devices=19 lamps=11
+Check switchroom reload PASS
+Windows wrapper simulation: 10 icon sizes, 65 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Switchroom: 12 CC0 meshes including moving parts, 10 industrial maps and source hashes passed.
+Power: 24 fault, branch, exposure, contact and gate paths plus 8 crane trips passed.
+Windows wrapper simulation: 10 icon sizes, 65 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+L003 -DAStationCheck | Both ramps, trip selection, bridge isolation, wet duct, air valve and lift door
+PowerCheck devices=1 floor=20559 bridge=9
+HuntCheck crane 30 Hz end=0 cm=5065.8 clear=1 crossed=1 arrived=1
+HuntCheck crane 30 Hz end=1 cm=5025.1 clear=1 crossed=1 arrived=1
+HuntCheck crane 60 Hz end=0 cm=5065.4 clear=1 crossed=1 arrived=1
+HuntCheck crane 60 Hz end=1 cm=5024.9 clear=1 crossed=1 arrived=1
+HuntCheck crane 144 Hz end=0 cm=5068.4 clear=1 crossed=1 arrived=1
+HuntCheck crane 144 Hz end=1 cm=5026.2 clear=1 crossed=1 arrived=1
+HuntCheck Hound patrol=11 detours=7 rates=30/60/144 PASS
+PowerCheck crouch=1 standing=0
+PowerCheck Torch count=1 reach=1 at X=459.000 Y=1890.000 Z=93.000
+PowerCheck Diesel count=1 reach=1 at X=509.000 Y=1690.000 Z=93.000
+PowerCheck Selector count=1 reach=1 at X=784.000 Y=1815.000 Z=93.000
+PowerCheck PhaseDial count=1 reach=1 at X=2909.000 Y=565.000 Z=403.000
+PowerCheck Purge count=1 reach=1 at X=3459.000 Y=3040.000 Z=93.000
+PowerCheck Tie count=1 reach=1 at X=4834.000 Y=1440.000 Z=93.000
+PowerCheck Road count=1 reach=0 at X=0.000 Y=0.000 Z=0.000
+PowerCheck BranchOne count=1 reach=1 at X=1084.000 Y=1215.000 Z=93.000
+PowerCheck BranchTwo count=1 reach=1 at X=1059.000 Y=1340.000 Z=93.000
+PowerCheck BranchThree count=1 reach=1 at X=984.000 Y=1465.000 Z=93.000
+PowerCheck CraneWest count=1 reach=1 at X=1009.000 Y=2090.000 Z=93.000
+PowerCheck CraneEast count=1 reach=1 at X=4809.000 Y=2590.000 Z=93.000
+PowerCheck lower path=1 samples=18974 purge=1 breaker=1 reachUp=0 from X=0.000 Y=0.000 Z=0.000
+PowerCheck press Diesel aim=1
+PowerCheck press BranchTwo aim=1
+PowerCheck press BranchOne aim=1
+PowerCheck press BranchOne aim=1
+PowerCheck press Diesel aim=1
+PowerCheck press BranchThree aim=1
+PowerCheck press BranchTwo aim=1
+PowerCheck press BranchTwo aim=1
+PowerCheck press Diesel aim=1
+PowerCheck press BranchOne aim=1
+PowerCheck press BranchThree aim=1
+PowerCheck press BranchThree aim=1
+PowerCheck three branches including wrong cut and re-arm=1
+PowerCheck press CraneWest aim=1
+PowerCheck press CraneEast aim=1
+PowerCheck press CraneEast aim=1
+PowerCheck crane round trip=1
+PowerCheck press Diesel aim=1
+PowerCheck press BranchTwo aim=1
+PowerCheck press PhaseDial aim=1
+PowerCheck press PhaseDial aim=1
+PowerCheck press PhaseDial aim=1
+PowerCheck cover and contacts=1
+PowerCheck press Diesel aim=1
+PowerCheck press BranchTwo aim=1
+PowerCheck press Selector aim=1
+PowerCheck press Purge aim=1
+PowerCheck press Tie aim=1
+PowerCheck pressure drop and needle=1
+PowerCheck press Tie aim=1
+PowerCheck lift=540.0 road=1
+StationCheck L003 PASS
+
+Tests/crew.py --switchroom --lag | 2 processes | UDP loopback | NullRHI | NoSound
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+guest CrewCheck client kit PASS
+host CrewCheck replicated movement PASS
+host CrewCheck crouch PASS
+host CrewCheck shared hall PASS
+host CrewCheck server travel PASS
+guest CrewCheck shared hall PASS
+guest CrewCheck server travel PASS
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+host CrewCheck team restore PASS
+host CrewCheck shared bay PASS
+guest CrewCheck team restore PASS
+guest CrewCheck shared bay PASS
+host CrewCheck shared park PASS
+guest CrewCheck shared park PASS
+host CrewCheck partner flash PASS
+host CrewCheck branch matched PASS
+guest CrewCheck branch matched PASS
+host CrewCheck travelling crane PASS
+guest CrewCheck travelling crane PASS
+host CrewCheck shared power PASS
+guest CrewCheck shared power PASS
+
+Tools/build.py --transfer | automatic level travel, inventory and entry save verification
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

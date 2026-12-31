@@ -48,6 +48,8 @@ def check():
         assert (docs/"Unreal/DeadAir/Content/Lettering/OFL.txt").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Hotel/sources.json").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Exchange/sources.json").is_file()
+        assert (docs/"Unreal/DeadAir/Scans/Mill/sources.json").read_bytes()==(repo/"Unreal/DeadAir/Scans/Mill/sources.json").read_bytes()
+        assert (docs/"Unreal/DeadAir/Scans/Switchroom/sources.json").read_bytes()==(repo/"Unreal/DeadAir/Scans/Switchroom/sources.json").read_bytes()
         assert (docs/"Unreal/DeadAir/Scans/Gantry/sources.json").is_file()
         for name in ("sources.json","stencil.json","Saira-OFL.txt"):
             assert (docs/"Unreal/DeadAir/Scans/CallPoint"/name).is_file()

@@ -281,8 +281,7 @@ void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
         }
         ParkEvent(Change);LastCue=uint8(Change);
     } else if(InPower) {
-        UsePower(Target);
-        LastCue=Device;
+        LastCue=uint8(UsePower(Target));
     } else if(InBay) {
         const auto Result=Bay.Use(DABay::Device(Device));
         if(Relay)UGameplayStatics::PlaySound2D(this,Relay,.48f);
