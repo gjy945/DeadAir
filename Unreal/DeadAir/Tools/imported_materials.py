@@ -45,7 +45,7 @@ DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks
 # their own finishes. Only instances authored for the interchange change.
 FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py",
               "crossing_finish.py","erg_surfaces.py","strand_light.py",
-              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py")
+              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py","karst_light.py")
 TRANSIT={
     "TransitRed":"Rail/metal_plate_02",
     "TransitBody":"Oxide/flaking", "TransitHandle":"Rail/metal_plate_02",
@@ -90,6 +90,8 @@ TERMINAL={
     "TerminalPlaster":("Limewash/chalkwall","3970_380"),
 }
 CROSSING=("PaneOpacity","PaneNormalDX","SaltationOpacity","SaltationNormalDX")
+CAVE_MASTERS=("M_Speleothem","M_SawnSpan","M_PitchBlack","M_Cistern","Shore/M_CaissonOak")
+CAVE_INPUTS=("Fault/rock_face_03","Scree/shale","Washout/mud","GraveMoss/moss")
 DIVE_MASTERS=("M_TideMark","M_AbyssalFan","M_WaterloggedBow","M_WaterloggedSeaArch","M_WaterloggedBellCab","M_ObservationDome")
 DIVE_INPUTS=("Pile/Carpet015_2K-JPG_Color","Pile/Carpet015_2K-JPG_NormalGL",
              *(f"{key}{suffix}" for key in ("Wear/dirty_carpet","Fault/rock_face_03","Oxide/flaking") for suffix in ("","-n","-arm")))
@@ -149,7 +151,9 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
-    for name in (*DIVE_MASTERS,*DIVE_INPUTS):yield "Imported/Surfaces/"+name
+    for key in CAVE_INPUTS:
+        for tail in ("","-n","-arm"):yield "Imported/Surfaces/"+key+tail
+    for name in (*CAVE_MASTERS,*DIVE_MASTERS,*DIVE_INPUTS):yield "Imported/Surfaces/"+name
     for key,stem in (("Bow","shipwreck_bow"),("BellCab","submersible"),("SeaArch","cave_entrance")):
         for channel in ("normal","color"):yield f"Imported/Diving/{key}/{key}/Textures/{stem}_lod0_{channel}"
     yield from CAPE_INPUTS
@@ -249,7 +253,7 @@ def signature(project):
                     for key in ("sources.json",*(stem+".jpg" for stem in ALPINE))})
     sources.update({"Shore/"+key:sha256((project/"Scans/Shore"/key).read_bytes()).hexdigest()
                     for key in ("sources.json",*(stem+".jpg" for stem in SHORE))})
-    return json.dumps([12,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    return json.dumps([13,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -364,6 +368,20 @@ def check_or_repair():
         if s.E.get_material_property_input_node(mat,s.P.MP_EMISSIVE_COLOR):
             raise RuntimeError("Underwater equipment and floor must not glow "+name)
         u.log("DiveMaterials "+name+" PASS")
+    if fix:
+        import karst_light
+        karst_light.lime()
+        karst_light.timber()
+        karst_light.caisson()
+        for oil in (True,False):karst_light.pool(oil)
+    for name in CAVE_MASTERS:
+        mat=load("Imported/Surfaces/"+name)
+        for pin in (s.P.MP_BASE_COLOR,s.P.MP_NORMAL,s.P.MP_ROUGHNESS,s.P.MP_AMBIENT_OCCLUSION):
+            if not s.E.get_material_property_input_node(mat,pin):
+                raise RuntimeError(f"Unconnected cave material input {name} {pin}")
+        if s.E.get_material_property_input_node(mat,s.P.MP_EMISSIVE_COLOR):
+            raise RuntimeError("Cave rock, wood and water must not glow "+name)
+        u.log("CaveMaterials "+name+" PASS")
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

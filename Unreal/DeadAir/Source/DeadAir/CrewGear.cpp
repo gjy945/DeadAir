@@ -203,7 +203,7 @@ void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
     if(!Target)Target=Wall.GetActor();
     // A scope or splash can reach past the hand trace. Keep the ray sampled
     // on key-down and resolve it against the server's own scene.
-    if((Host->InAirport || Host->InDesert || Host->InSummit || Host->InAerie || Host->InCourt || Host->InStrand || Host->InBeacon) && (!Target ||
+    if((Host->InAirport || Host->InDesert || Host->InSummit || Host->InAerie || Host->InCourt || Host->InStrand || Host->InBeacon || Host->InKarst) && (!Target ||
        (!Target->ActorHasTag(TEXT("Torch")) && !Host->Supplies.Contains(Target)) ||
        Air.Viewing || Erg.Viewing || Bridging() || Host->Hauler.Get()==this || Host->DishHand.Get()==this)) {
         if(Target && Target==RecentUse.Get() && Now-RecentStation<.065f)return;

@@ -80,7 +80,8 @@ void ADADesk::ServerPresent_Implementation() {
     InAirport=Lead->InAirport;InDesert=Lead->InDesert;
     InSummit=Lead->InSummit;InAerie=Lead->InAerie;
     InCourt=Lead->InCourt;InStrand=Lead->InStrand;InBeacon=Lead->InBeacon;
-    InDive=Lead->InDive;
+    InDive=Lead->InDive;InKarst=Lead->InKarst;
+    if(InKarst)Lead->JoinKarst(this);
     if(InDive)DiverSpawn();
     if(InStrand && Lead->Strand.Pilot())Lead->BoardSkiff(this);
     if(InAerie)SafePlank=GetPawn()->GetActorLocation();
@@ -168,6 +169,7 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InSummit){SaveSummit(Frame,Reader);return;}
     if(InAerie){SaveAerie(Frame,Reader);return;}
     if(InCourt){SaveCourt(Frame,Reader);return;}
+    if(InKarst){SaveKarst(Frame,Reader);return;}
     if(InDive){SaveDive(Frame,Reader);return;}
     if(InBeacon){SaveBeacon(Frame,Reader);return;}
     if(InStrand){SaveStrand(Frame,Reader);return;}
@@ -216,7 +218,7 @@ void ADADesk::UpdateGuest(float Dt) {
         }
         return;
     }
-    if(!Hunter && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InDive && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if(!Hunter && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InDive && !InKarst && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     if(Hunter && !InCity && !InSummit) {
         const auto Role=InUtility?ECastRole::Passenger:InOffice?ECastRole::Duller:
             InWard?ECastRole::Clump:InTide?ECastRole::StairHound:
@@ -250,6 +252,7 @@ void ADADesk::UpdateGuest(float Dt) {
     else if(InStrand)ReceiveStrand(Dt);
     else if(InBeacon)ReceiveBeacon(Dt);
     else if(InDive)ReceiveDive(Dt);
+    else if(InKarst)ReceiveKarst(Dt);
     else if(InUtility)ReceiveUtility(Dt);
     else if(InOffice)ReceiveOffice(Dt);
     else if(InCity)ReceiveCity(Dt);
@@ -311,6 +314,7 @@ void ADADesk::UpdateHost(float Dt) {
         else if(InStrand)TickSkiff(Dt);
         else if(InBeacon)TickCapeCrew(Dt);
         else if(InDive)TickDiveCrew(Dt);
+        else if(InKarst)TickKarstCrew(Dt);
         else if(InUtility)TickUtility(Dt);
         else if(InOffice)TickOffice(Dt);
         else if(InCity)TickCity(Dt);
@@ -328,7 +332,7 @@ void ADADesk::UpdateHost(float Dt) {
             Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
                 GetPawn()->GetVelocity().SizeSquared2D()>100.;
         }
-        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive)GroupWipe(!LivingReaders().IsEmpty());
+        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst)GroupWipe(!LivingReaders().IsEmpty());
         else if(Introduced)HuntCrew(Dt);
     }
     CrewList(GetWorld(),[&](ADADesk* Reader) {
@@ -350,6 +354,7 @@ void ADADesk::CrewTick(float Dt) {
         Motorway=GetWorld()->SpawnActor<ADAHighway>();
         Motorway->BeginDrive(this);
     }
+    if(InKarst && !Fallen())KarstInput();
     TickGear(Dt);
     if(HasAuthority())UpdateHost(Dt);
     else UpdateGuest(Dt);
@@ -357,7 +362,7 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("渔网已经撕开了。水下的洞口通往岩洞。联机试玩到此结束。");
+        Feedback=TEXT("过了 74 号桩，前面就是石化花园。联机试玩到此结束。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -467,10 +472,11 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L008"))) {
+    if(Level.EndsWith(TEXT("L023"))) {
         AtTrialEnd=true;return;
     }
     if(!Retry) {
+        Shift->SurveyPost=0;
         Shift->Checkpoint.Reset();
         CrewList(GetWorld(),[&](ADADesk* Reader){
             if(Reader->Briefed)Shift->Checkpoint.Add(Reader->CrewTicket,FDAEntry{Reader->Satchel,Reader->RoomLamp});

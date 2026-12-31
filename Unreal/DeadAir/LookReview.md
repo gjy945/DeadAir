@@ -1863,3 +1863,39 @@ Linux，AMD Radeon Graphics（RADV RENOIR 核显），1600 × 900，内部解析
 | [洞口](Review/abyss-IntoChalk.webp) | [上次](Review/dive-IntoChalk.webp) | 0.27% | 0.00% | 4.5 | 4.33 | 230.14 | 221.78 | 1675.96 | 2362.73 |
 
 八个游戏机位平均 4.05–5.40 FPS，游戏线程 P95 为 2.77–4.75 毫秒，GPU P95 为 185.24–252.17 毫秒。客厅的 GPU P95 从上次 236.43 升至 252.17 毫秒，两次采样帧数不同，需要更长的走动测试才能判断波动。各机位均未超出纹理流送池预算。进程退出时 Vulkan 仍报告 23 项未释放分配，共 12,589,232 字节，尚未验证重复换关是否累积。这里没有 Windows 4 GB 独显上的运行数据。
+
+## 岩洞联机与井下光照
+
+一个人留在岔口看落尘，另一个人敲钢钎。拿齐绳包和安全扣，两个人能同时下井。井底左边是焦油滩，另一边是断桥。桥上跑得太快，先听到木头响，再看见飞蛾掉头。引蛾灯滑出去后可以悄悄走过去，手电直照和跑步仍会把它引回来。
+
+### 联机回归
+
+[双人连续换关](Review/cavern-journey.txt) · [双人和四人专项](Review/cavern-check.txt) · [单人路线](Route.md#level-8-岩洞)
+
+- 两个 UE 游戏进程从黄厅进到岩洞，依次走过 25 关，每端通过 141 项关内检查。另从 Level 7 沉没出发，核对气穴到岩洞的交接。两条绳分别占用和释放，下井时能各自控制速度和横移。
+- 双人踩断桥后放灯引开飞蛾。河滩上的同伴能看见焦油里的手向落水者伸去。第一人遇难后切到同伴视角，检测手的位置随生还者变化。两人都死后，从井底测绘站重开，恢复安全扣、绳包和完整桥面。
+- 房主和第一位队员过河，另外两人从对岸集合点加入。四人登台后，测试程序结束了开阀客户端。剩下三人的进程都确认可以由别人压住棘爪。单人另测松早回流、再次开阀和整套固定件跟随浮台升降。
+- Linux 上使用 UE 5.7.4，房主监听，客户端经本机回环连接。所有端模拟发包延迟 35–55 毫秒、丢包 1%。网络测试关闭渲染与音频，操作点间设有预置站位。尚未验证跨机器蒲公英、真人通关时间和 Windows 实际打包。单人从黄厅到终章检查 30 次进场、补给和交接，复测两种结局。
+
+### 同机位画面
+
+洞壁用[岩面](https://polyhaven.com/a/rock_face_03)、[湿泥](https://polyhaven.com/a/brown_mud_rocks_01)和[苔岩](https://polyhaven.com/a/mossy_rock)扫描。竖向渗痕在低处汇成深色水线，水线边缘有不连续的白色沉积。井底水面和焦油取相同的两层流动法线，扰动幅度分别为 0.335 和 0.085。洞壁、桥板、水面、焦油和浮台五种材质已用两个独立进程保存和重载。
+
+浮台用了[风化木](https://polyhaven.com/a/wood_planks_dirt)、[苔木](https://polyhaven.com/a/moss_wood)和[金属板](https://polyhaven.com/a/metal_plate_02)。木纹随台面上升，外沿和接缝吸水更深。压条、螺帽和底座共用一组实例。两卷[绳](https://tevy.dev/models/coiled-rope)、[工具箱](https://polyhaven.com/a/metal_toolbox)、[扳手](https://tevy.dev/models/combination-wrench)和[风灯](https://tevy.dev/models/storm-lantern)固定在边上，不参与交互射线和角色碰撞。
+
+[本轮帧时间](Review/cavern-benchmark.csv) · [上次帧时间](Review/karst-benchmark.csv) · [旧台面近景](Review/cavern-BrakeHouse-before.webp) · [新台面近景](Review/cavern-BrakeHouse.webp)
+
+绳降队友用游戏中的模型和抓绳姿势在固定机位摆拍。其余画面也取自 UE 游戏进程。Linux，AMD Radeon Graphics（RADV RENOIR 核显），1600 × 900，内部解析度 100%，Lumen 全局光照与反射、体积雾开启，阴影 4。每个机位采 48 帧。黑白两列为原始截图中灰度 ≤5 和 ≥250 的像素占比。帧时间为 P95 毫秒。纹理与 Vulkan 分配峰值口径不同，不能相加。
+
+| 本轮 | 上次 | 黑 | 白 | 平均 FPS | 1% 低帧 | 总帧 | GPU | 纹理 MiB | Vulkan MB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [联机大厅](Review/cavern-LocalRoom.webp) | [上次](Review/abyss-LocalRoom.webp) | 1.52% | 0.01% | 4.61 | 4.54 | 219.7 | 216.65 | 1604.0 | 2298.38 |
+| [测量桩](Review/cavern-Watermark.webp) | [上次](Review/karst-Watermark.webp) | 0.00% | 0.17% | 4.38 | 4.23 | 232.54 | 230.95 | 1728.53 | 2626.52 |
+| [绳降队友](Review/cavern-Belay.webp) | 新增 | 0.33% | 0.00% | 4.31 | 4.15 | 236.59 | 233.89 | 1710.98 | 2482.52 |
+| [栈桥](Review/cavern-SlateSpan.webp) | [上次](Review/karst-SlateSpan.webp) | 0.28% | 0.03% | 4.02 | 3.95 | 251.27 | 249.15 | 1800.02 | 2618.52 |
+| [焦油滩](Review/cavern-TarShelf.webp) | [上次](Review/karst-TarShelf.webp) | 0.00% | 0.00% | 4.03 | 3.78 | 254.86 | 251.0 | 1831.75 | 2746.52 |
+| [进水井](Review/cavern-SumpLift.webp) | [上次](Review/karst-SumpLift.webp) | 0.00% | 0.00% | 4.17 | 3.9 | 249.77 | 243.3 | 1710.8 | 2609.52 |
+| [阀门近景](Review/cavern-BrakeHouse.webp) | [上次](Review/cavern-BrakeHouse-before.webp) | 0.00% | 0.00% | 4.46 | 4.18 | 228.4 | 228.68 | 1730.71 | 2593.52 |
+| [石化花园入口](Review/cavern-RootWindow.webp) | [上次](Review/karst-RootWindow.webp) | 0.28% | 0.00% | 4.43 | 4.27 | 231.45 | 227.93 | 1653.63 | 2473.52 |
+
+七个关内机位平均 4.02–4.46 FPS，游戏线程 P95 为 2.66–4.52 毫秒，GPU P95 为 227.93–251.00 毫秒。浮台远景 GPU P95 上次为 231.85 毫秒，本轮为 243.3 毫秒。两次采样长度不同。纹理流送池均未超额。各进程退出时 Vulkan 报告了 23 项未释放分配，共 12,589,232 字节。多次换关是否累积还没有结论。这些核显数据不能判断 Windows 4 GB 独显能否稳帧。

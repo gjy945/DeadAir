@@ -16,6 +16,12 @@ bool ADADesk::CheckKarst(bool Transfer) {
         TEXT("PitCoilR"),TEXT("PitChime"),TEXT("PitImago"),TEXT("PitForeR"),TEXT("PitLantern"),TEXT("PitLoose"),
         TEXT("PitPlate"),TEXT("PitHand0"),TEXT("PitValve"),TEXT("PitFloat"),TEXT("PitRail"),TEXT("PitRaft")})
         if (!Check(Landmark(Id)!=nullptr,Id))return false;
+    auto* Woodwork=Landmark(TEXT("PitRaft"))->FindComponentByClass<UInstancedStaticMeshComponent>();
+    auto* Deck=Woodwork?Cast<UStaticMeshComponent>(Woodwork->GetAttachParent()):nullptr;
+    if(!Check(Deck && Deck->GetMaterial(0) && Deck->GetMaterial(0)->GetFName()==TEXT("M_CaissonOak") &&
+              Woodwork->GetInstanceCount()==58 && !Woodwork->IsCollisionEnabled(),TEXT("float fittings")))return false;
+    FTransform LowClamp,HighClamp;
+    if(!Check(Woodwork->GetInstanceTransform(0,LowClamp,true),TEXT("lower clamp")))return false;
     const int Side=Transfer?1:-1;
     Karst.Pocket=Side;PoseKarst();
     auto* Move=Agent->GetCharacterMovement();
@@ -128,6 +134,9 @@ bool ADADesk::CheckKarst(bool Transfer) {
         if (!Wait(84) || !Check(!Karst.Moored && !Karst.Busy(),TEXT("release early")) || !Tap(TEXT("PitValve")))return false;
     }
     if (!Wait(475) || !Check(Karst.Band(),TEXT("two yellow marks")))return false;
+    if(!Check(Woodwork->GetInstanceTransform(0,HighClamp,true) &&
+              (HighClamp.GetLocation()-LowClamp.GetLocation()).Equals(FVector(0,0,Karst.Height*100.),.15),
+              TEXT("fittings follow the deck")))return false;
     Press(Binding(TEXT("Use")));
     if (!Wait(39) || !Check(Karst.Moored && Move->IsMovingOnGround(),TEXT("top landing")) ||
         !Walk(137.,0.) || !Walk(152.,-1.) || !Walk(162.,0.) ||

@@ -29,23 +29,40 @@ def lime():
     grains=sample(n,-2240,982,"Scree/shale-n",uv,SN)
     mud=sample(n,-2410,1390,"Washout/mud",macro,SC)
     moss=sample(n,-2090,1420,"GraveMoss/moss",macro,SC)
+    # Wash a vertical projection down each face. The waterline follows
+    # the physical spillway, including the back wall behind the float.
+    drips=call(n,-3040,1990,2,"""float3 p=Pos.xyz*.01;
+return float2(.41*(p.x+p.y),.073*p.z)+float2(.31,.62);""",Pos=pos)
+    leach=sample(n,-2560,1970,"GraveMoss/moss-arm",drips,SM)
+    stain=call(n,-1760,2070,3,"""float3 p=Pos.xyz*.01;
+float pit=smoothstep(118.,122.,p.x)*(1.-smoothstep(130.5,132.5,p.x));
+float wall=1.-smoothstep(.43,.86,abs(N.z));
+float lineZ=-63.78+pit*6.58;
+float seam=p.z-lineZ+.19*(A.g-.52)+.043*(L.r-.5);
+float tide=pit*wall*(1.-smoothstep(-.31,.34,seam));
+float lime=pit*wall*(1.-smoothstep(.017,.14,abs(seam)));
+float runs=smoothstep(.32,.81,.39*L.r+.68*L.g-.19*A.r+.18*D.g);
+return float3(tide,lime,runs*wall);""",Pos=pos,N=normal,A=arm,L=(leach,"RGB"),D=(mud,"RGB"))
     mask=call(n,-1370,890,4,"""float3 p=Pos.xyz*.01;
 float s=smoothstep(.57,.94,N.z);
 float bed=p.z< -30. ? (-64.+7.6*step(130.,p.x)) : 0.;
 float flow=sin(.33*p.y+.53*p.x-.34*p.z)+.36*sin(p.x*1.31+.82*p.z);
 float stain=saturate(B.r*2.47+flow*.15);
-float wet=saturate(.17+(.78-.71*stain)*(1.-smoothstep(-.29,1.95,p.z-bed))+.24*(1.-s));
+float wet=saturate(.12+(.87-.84*stain)*(1.-smoothstep(-.29,1.95,p.z-bed))+.13*(1.-s)+.4*R.x+.28*R.z);
 float green=smoothstep(127.,155.,p.x)*saturate(.34+stain+flow*.28);
 float ridge=smoothstep(71.,76.,p.x)*(1.-smoothstep(101.,105.,p.x))*
    (1.-smoothstep(.81,1.75,abs(p.y+5.7-1.39*sin((p.x-72.)*.285))));
-return float4(s,wet,green,ridge);""",Pos=pos,N=normal,B=(mud,"RGB"))
+return float4(s,wet,green,ridge);""",Pos=pos,N=normal,B=(mud,"RGB"),R=stain)
     colour=call(n,-746,-835,3,"""float3 rock=C*float3(.93,.93,.89);
 float3 sand=G*float3(.56,.59,.58);
 float3 bed=lerp(sand,1.16*B,smoothstep(.32,.77,K.y));
 float3 ground=lerp(rock,bed,K.x*.74);
 ground=lerp(ground,lerp(ground*float3(.73,.89,.62),M,.65),K.z);
-ground*=lerp(1.,.59,K.y);
-return ground*(.89+.33*A.r)+K.w*(C*.43+G*.13);""",C=base,A=arm,G=(gravel,"RGB"),B=(mud,"RGB"),K=mask,M=(moss,"RGB"))
+ground*=lerp(1.,.54,K.y);
+ground=lerp(ground,ground*float3(.66,.79,.76)+M*.082,R.x);
+ground=lerp(ground,float3(.34,.307,.24)*(.57+A.r*.42),R.y*.63);
+ground*=lerp(1.03,.76,R.z);
+return ground*(.89+.33*A.r)+K.w*(C*.43+G*.13);""",C=base,A=arm,G=(gravel,"RGB"),B=(mud,"RGB"),K=mask,M=(moss,"RGB"),R=stain)
     bump=call(n,-728,-372,3,"""float3 tx=float3(0.,X.x,X.y);
 float3 ty=float3(Y.x,0.,Y.y);
 float3 tz=float3(Z.x,Z.y,0.);
@@ -55,7 +72,7 @@ return normalize(N+(b-dot(b,N)*N)*.84);""",X=(tex[0][1],"RGB"),Y=(tex[1][1],"RGB
               Z=(tex[2][1],"RGB"),G=(grains,"RGB"),N=normal,W=weight,K=mask)
     output(colour,P.MP_BASE_COLOR)
     output(bump,P.MP_NORMAL)
-    output(call(n,-695,35,1,"return clamp(.29+.5*A.g-.29*K.y+.18*K.z,.19,.86);",A=arm,K=mask),P.MP_ROUGHNESS)
+    output(call(n,-695,35,1,"return clamp(.23+.61*A.g-.35*K.y+.17*K.z+.07*(1.-A.r),.165,.91);",A=arm,K=mask),P.MP_ROUGHNESS)
     output(call(n,-655,279,1,"return lerp(.34,.49,K.y);",K=mask),P.MP_SPECULAR)
     output(call(n,-634,483,1,"return saturate(A.r*.96+.04);",A=arm),P.MP_AMBIENT_OCCLUSION)
     return save(m)
@@ -73,13 +90,59 @@ return float2(p.y*.48+frac(index*.392),p.x*.52+frac(index*.669)+p.z*.48);""",Pos
     c=sample(n,-1580,-420,"WakeOak/weathered",uv,SC)
     g=sample(n,-1580,90,"WakeOak/weathered-n",uv,SN)
     pack=sample(n,-1580,590,"WakeOak/weathered-arm",uv,SM)
-    worn=call(n,-975,902,1,"""float2 q=Pos.xy*.01;
-return smoothstep(.18,1.17,abs(q.y-5.36)+.079*sin(q.x*16.));""",Pos=pos)
+    moss=sample(n,-1520,1420,"MossBeam/lichen",uv,SC)
+    worn=call(n,-975,902,3,"""float2 q=Pos.xy*.01;
+float joint=abs(frac((q.x-71.7245)/.311)-.5);
+float endgrain=smoothstep(.26,1.25,abs(q.y-5.36)+.35*D.r+.16*A.g);
+float wick=smoothstep(.33,.495,joint);
+float damp=saturate(endgrain*.52+.28*wick+(.76-A.g)*1.12+.42*D.g);
+return float3(endgrain,wick,damp);""",Pos=pos,A=(pack,"RGB"),D=(moss,"RGB"))
     output(call(n,-710,-510,3,"""float a=dot(C,float3(.23,.68,.09));
-return lerp(C,a.xxx,.46)*float3(.43,.354,.29)*lerp(1.,.52,W);""",C=(c,"RGB"),W=worn),P.MP_BASE_COLOR)
+float3 oak=lerp(C,a.xxx,.38)*float3(.45,.371,.313);
+oak=lerp(oak,D*float3(.25,.28,.24),W.x*W.z*.51);
+return oak*(1.-.42*W.z)*(1.-.22*W.y);""",C=(c,"RGB"),W=worn,D=(moss,"RGB")),P.MP_BASE_COLOR)
     output(call(n,-710,-123,3,"return normalize(float3(B.yx*.84,B.z));",B=(g,"RGB")),P.MP_NORMAL)
-    output(call(n,-690,277,1,"return clamp(.31+.37*P.g-.18*W,.24,.77);",P=(pack,"RGB"),W=worn),P.MP_ROUGHNESS)
+    output(call(n,-690,277,1,"return clamp(.24+.52*P.g-.285*W.z+.14*W.y,.19,.85);",P=(pack,"RGB"),W=worn),P.MP_ROUGHNESS)
     output(pack,P.MP_AMBIENT_OCCLUSION,"R")
+    return save(m)
+
+
+def caisson():
+    # The float translates 7.6 m vertically. Project only onto XY, so knots,
+    # screw holes and mineral deposits travel with the planks as it rises.
+    m,n=graph("M_CaissonOak","/Game/Imported/Surfaces/Shore")
+    pos=n("WorldPosition",-3180,0)
+    board=call(n,-2740,-421,4,"""float2 p=Pos.xy*.01-float2(126.,0.);
+float row=(p.y+2.685)*26./5.37;
+float i=floor(row);
+float hash=frac(i*.7548777+.123);
+return float4(p.x+1.78*hash,p.y+.813*hash,frac(row)-.5,hash);""",Pos=pos)
+    uv=call(n,-2390,-802,2,"return P.xy*float2(.42,.54);",P=board)
+    c=sample(n,-2010,-1323,"WakeOak/weathered",uv,SC)
+    g=sample(n,-2010,-870,"WakeOak/weathered-n",uv,SN)
+    pack=sample(n,-2010,-463,"WakeOak/weathered-arm",uv,SM)
+    macro=call(n,-2530,493,2,"return Pos.xy*.0037;",Pos=pos)
+    moss=sample(n,-2040,30,"MossBeam/lichen",macro,SC)
+    damp=sample(n,-2040,523,"Washout/mud-arm",macro,SM)
+    edge=call(n,-1580,210,4,"""float2 p=Pos.xy*.01-float2(126.,0.);
+float side=min(4.07-abs(p.x),2.685-abs(p.y));
+float tide=1.-smoothstep(.03,.73,side+.31*(D.g-.71)+.29*(C.r-.36));
+float seam=abs(P.z)+.014*(D.r-.65);
+float split=smoothstep(.469,.498,seam);
+float wick=smoothstep(.325,.491,seam);
+float wet=saturate(.24+.45*tide+.27*wick+.63*(.71-D.g)+.38*D.r-.29*C.r);
+return float4(tide,wet,split,wick);""",Pos=pos,P=board,D=(damp,"RGB"),C=(c,"RGB"))
+    output(call(n,-950,-1012,3,"""float l=dot(C,float3(.29,.63,.08));
+float3 oak=lerp(C,l*float3(1.09,.95,.81),.45)*(.66+.32*P.w);
+oak=lerp(oak,M*float3(.42,.52,.43),.36*E.x+.14*E.w);
+return oak*(1.-.49*E.y)*(1.-.83*E.z)*(1.-.25*E.w);""",
+                C=(c,"RGB"),E=edge,P=board,M=(moss,"RGB")),P.MP_BASE_COLOR)
+    output(call(n,-950,-434,3,"""float2 grain=N.xy*(1.-.34*E.y);
+grain.y+=sign(P.z)*.47*E.w*(1.-E.z);
+return normalize(float3(grain,max(.41,N.z)));""",N=(g,"RGB"),P=board,E=edge),P.MP_NORMAL)
+    output(call(n,-916,127,1,"return clamp(.39+.51*A.g-.47*E.y+.38*E.z,.196,.88);",
+                A=(pack,"RGB"),E=edge),P.MP_ROUGHNESS)
+    output(call(n,-925,587,1,"return A.r*(1.-.67*E.z-.13*E.w);",A=(pack,"RGB"),E=edge),P.MP_AMBIENT_OCCLUSION)
     return save(m)
 
 
@@ -93,13 +156,25 @@ def pool(oil):
     b=call(n,-2170,342,2,"return Pos.yx*.00213+float2(-.013,-.009)*T;",Pos=pos,T=clock)
     n1=image(n,-1690,-173,tex,a,SN)
     n2=image(n,-1690,358,tex,b,SN)
-    s=sample(n,-1690,877,"Washout/mud-arm",b,SM)
+    # Keep ripples moving but anchor silt to the basin. Most of the
+    # surface should reflect the vault, with a broken meniscus at the rim.
+    bed=call(n,-2190,965,2,"return Pos.xy*.0024;",Pos=pos)
+    s=sample(n,-1690,877,"Washout/mud-arm",bed,SM)
+    fine=sample(n,-1690,1320,"Washout/mud",bed,SC)
+    skim=call(n,-1135,966,2,"""float2 p=Pos.xy*.01;
+float edge=min(4.02-abs(p.x-126.),abs(abs(p.y)-2.67));
+float rim=smoothstep(121.75,122.35,p.x)*(1.-smoothstep(129.7,130.3,p.x));
+float froth=rim*(1.-smoothstep(.01,.26,abs(edge)))*saturate(.53+2.*A.x-1.7*B.y+S.r*.31);
+return float2(froth,smoothstep(.13,.95,.62*S.g+.32*S.r+.63*(A.y-B.y)));""",
+              Pos=pos,A=(n1,"RGB"),B=(n2,"RGB"),S=(s,"RGB"))
     output(call(n,-775,-349,3,"return normalize(float3((A.xy+B.yx)*"+
-                (".045" if oil else ".17")+",1.));",A=(n1,"RGB"),B=(n2,"RGB")),P.MP_NORMAL)
-    output(call(n,-720,78,3,"return "+("float3(.015,.011,.007)" if oil else "float3(.013,.055,.065)")+
-                "*(.72+S.r*.72);",S=(s,"RGB")),P.MP_BASE_COLOR)
-    output(call(n,-655,491,1,"return .067+.175*S.g;",S=(s,"RGB")),P.MP_ROUGHNESS)
-    output(n("Constant",-637,735,r=.57 if oil else .39),P.MP_SPECULAR)
+                (".085" if oil else ".335")+"*(.69+D.g),1.));",A=(n1,"RGB"),B=(n2,"RGB"),D=skim),P.MP_NORMAL)
+    output(call(n,-720,78,3,"return "+("float3(.012,.008,.005)" if oil else "float3(.006,.018,.019)")+
+                "*(.38+.81*S.r+.31*D.g)+C*(.033+.053*D.g)+D.r*float3(.124,.14,.139);",
+                S=(s,"RGB"),D=skim,C=(fine,"RGB")),P.MP_BASE_COLOR)
+    output(call(n,-655,491,1,"return .068+.141*D.g+.32*D.r;",D=skim),P.MP_ROUGHNESS)
+    output(n("Constant",-637,735,r=.53 if oil else .31),P.MP_SPECULAR)
+    output(s,P.MP_AMBIENT_OCCLUSION,"R")
     return save(m)
 
 
@@ -120,4 +195,5 @@ def assets(load,manifest,transfer,meshes):
                 meshes.set_nanite_settings(model,settings,True)
             u.DAMapAuthor.use_surface_collision(model)
         L.save_loaded_asset(model,False)
+    caisson()
     return result,(lime(),pool(True),pool(False),timber())

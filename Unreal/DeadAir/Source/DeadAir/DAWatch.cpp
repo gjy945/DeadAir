@@ -25,7 +25,7 @@ void UDANightShift::Shutdown() {
     Super::Shutdown();
 }
 void UDANightShift::ClearRoom() {
-    Checkpoint.Reset(); Calling=false; Moving=false;
+    Checkpoint.Reset(); SurveyPost=0; Calling=false; Moving=false;
 }
 void UDANightShift::Failure(UWorld* W,UNetDriver* Driver,ENetworkFailure::Type Code,const FString& Text) {
     if(Closing || (W && W->GetGameInstance()!=this))return;
@@ -320,7 +320,7 @@ void UDAStride::UpdateFromCompressedFlags(uint8 Flags) {
         if(Reader->Tethered()){MaxWalkSpeed=85.f;return;}
     }
     MaxWalkSpeed=Sprint?537.f:298.f;
-    if(Reader && Reader->InStrand) {
+    if(Reader && (Reader->InStrand || Reader->InKarst)) {
         MaxWalkSpeed*=Reader->CoastPace();
         MaxWalkSpeedCrouched=158.f*Reader->CoastPace();
     }

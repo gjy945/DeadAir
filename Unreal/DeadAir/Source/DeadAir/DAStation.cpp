@@ -858,7 +858,7 @@ bool ADADesk::Hunted() const {
         return Host && Host!=this && Host->Hunted();
     }
     if (InGrove) return SnowDog.Pursuit;
-    if (InKarst) return Karst.Hunting();
+    if (InKarst) return InCrew()?WingFocus:Karst.Hunting();
     if (InBeacon) return Ghouls.ContainsByPredicate([](const FCastaway& S){return S.Pursuit && !S.Bait;});
     if (InUtility && SecondSmile && SecondSmile->Pursuing()) return true;
     if (InDrain && Drain.Teeth.Warning()) return true;
@@ -911,8 +911,8 @@ void ADADesk::LowerFootstep(ADAOperator* Agent,bool Running,bool Landing) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
-    if(InCrew() && (InSummit || InAerie || InCourt || InStrand || InBeacon) && (!Agent || !Agent->IsLocallyControlled()))return;
-    if(InCrew() && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon) {
+    if(InCrew() && (InSummit || InAerie || InCourt || InStrand || InBeacon || InKarst) && (!Agent || !Agent->IsLocallyControlled()))return;
+    if(InCrew() && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InKarst) {
         auto* Lead=FloorDesk();
         if(Lead && Lead->InDesert && Agent && !Agent->Fallen) {
             if(Agent->IsLocallyControlled() || Landing) {

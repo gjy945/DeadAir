@@ -95,6 +95,7 @@ public:
     // The capsule stays upright. This describes a body in the sideways
     // flat, suspended from its line or floating freely at depth.
     UPROPERTY(Replicated) uint32 DivePose=0;
+    UPROPERTY(Replicated) int8 RopeSide=0;
     FQuat DiverLook()const;
     double RoomTilt()const;
     bool InSea()const {return (DivePose&(1u<<24))!=0;}
@@ -500,6 +501,27 @@ private:
     int32 GroveShelter=0,RoamIndex=0;
     FVector RideOffset=FVector::ZeroVector;
     void StartKarst();
+    void SaveKarst(FDAWatchFrame& Frame,const ADADesk* Reader)const;
+    void ReceiveKarst(float Dt);
+    void TickKarstCrew(float Dt);
+    void JoinKarst(ADADesk* Reader);
+    void KarstOperate(ADADesk* Reader,AActor* Target);
+    void KarstInput();
+    UFUNCTION(Server,Unreliable) void ServerKarstGrip(int8 Down,int8 Side);
+    void CaveHarness(bool Active);
+    bool PlaceClimber(bool Lift,bool Sweep);
+    void PoseCaveLines();
+    void KarstHunt(double Dt,const FReaders& Players);
+    void FlyToMark(double Dt,const AActor* Ignore);
+    void KarstOutcome(ADADesk* Reader,DAKarst::Event Signal);
+    void SaveSurvey(uint8 Post);
+    TWeakObjectPtr<ADADesk> WingTarget;
+    TWeakObjectPtr<UStaticMeshComponent> SpareTail;
+    FVector CaveSafe=FVector::ZeroVector;
+    double NextRopeInput=0.,GripTimeout=0.,ValveAt=-1.;
+    int8 DownRope=0,AcrossRope=0;
+    uint8 CaveLanding=0,Survey=0,UsedPins=0;
+    bool WingFocus=false,AtRoots=false,LastAir=false;
     void UseKarst(AActor* Target);
     void ResetKarst();
     void TickKarst(float Dt);

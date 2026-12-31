@@ -2,6 +2,10 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/BoxComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Sound/SoundAttenuation.h"
@@ -16,6 +20,65 @@ FVector FlyingLamp(double Beam) {
     const double T=DAKarst::Ease(FMath::Min((23.-Beam)/7.3,Beam/5.));
     return FVector(65.+34.5*T,5.4+2.1*T,-62.82+3.85*T-.55*FMath::Sin(T*PI));
 }
+
+// The deck is a scaled, moving mesh. Fasten the salvage to it in world
+// units so a 22 cm spanner stays that length throughout the lift stroke.
+void FitSumpDeck(AActor* Raft) {
+    if(!Raft)return;
+    auto* Deck=Raft->FindComponentByClass<UStaticMeshComponent>();
+    auto* Oak=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Imported/Surfaces/Shore/M_CaissonOak.M_CaissonOak"));
+    if(Deck && Oak)Deck->SetMaterial(0,Oak);
+    // One instanced batch for all of the packing strips, square-headed
+    // fasteners and the flange under the valve. No new player collision.
+    auto* Iron=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Imported/Surfaces/M_Rail.M_Rail"));
+    if(Deck && Deck->GetStaticMesh() && Iron) {
+        auto* Straps=NewObject<UInstancedStaticMeshComponent>(Raft);
+        Straps->SetMobility(EComponentMobility::Movable);
+        Straps->SetStaticMesh(Deck->GetStaticMesh());
+        Straps->SetMaterial(0,Iron);
+        Straps->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Straps->SetCanEverAffectNavigation(false);
+        Straps->SetGenerateOverlapEvents(false);
+        Straps->SetupAttachment(Deck);
+        Straps->SetAbsolute(false,false,true);
+        Straps->RegisterComponent();
+        const auto Base=Deck->GetComponentLocation();
+        const double Surface=Deck->Bounds.GetBox().Max.Z;
+        auto Clamp=[&](double X,double Y,double Z,FVector Size,double Angle=0.) {
+            Straps->AddInstance(FTransform(FRotator(0.,Angle,0.),FVector(Base.X+X,Base.Y+Y,Surface+Z),Size*.01),true);
+        };
+        for(double Side:{-1.,1.}) {
+            Clamp(0.,Side*252.,.36,{813.,9.,1.12});
+            for(int I=-6;I<=6;++I)Clamp(63.*I,Side*252.,1.32,{3.5,3.5,1.13},I*7.);
+            Clamp(Side*391.,0.,.36,{7.,489.,1.12});
+            for(int I=-5;I<=5;++I)Clamp(Side*391.,45.*I,1.32,{3.5,3.5,1.13},I*11.);
+        }
+        Clamp(122.,112.,1.1,{45.,46.,2.6});
+        Clamp(122.,112.,4.5,{28.,31.,6.});
+        for(double X:{105.,139.})for(double Y:{95.,129.})Clamp(X,Y,3.3,{4.1,4.1,2.1},24.);
+    }
+    auto Lash=[&](const TCHAR* Folder,const TCHAR* Key,FVector Spot,double Heading,double Size) {
+        const FString File=FString::Printf(TEXT("/Game/Imported/%s/%s/%s/StaticMeshes/%s.%s"),Folder,Key,Key,Key,Key);
+        auto* Model=LoadObject<UStaticMesh>(nullptr,*File);
+        if(!Model)return;
+        auto* Part=NewObject<UStaticMeshComponent>(Raft);
+        Part->SetMobility(EComponentMobility::Movable);
+        Part->SetStaticMesh(Model);
+        Part->SetGenerateOverlapEvents(false);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetupAttachment(Raft->GetRootComponent());
+        Part->SetAbsolute(false,false,true);
+        Part->RegisterComponent();
+        const auto Base=Model->GetBoundingBox().Min.Z;
+        Part->SetWorldTransform(FTransform(FRotator(0.,Heading,0.),Spot-FVector(0,0,Base*Size),FVector(Size)));
+    };
+    Lash(TEXT("Tide"),TEXT("BoatLine"),{12891.,-200.,-6399.},-16.,1.75);
+    Lash(TEXT("Tide"),TEXT("BoatLine"),{12893.,-202.,-6391.},28.,1.51);
+    Lash(TEXT("Props"),TEXT("Toolbox"),{12794.,186.,-6399.},-9.,1.04);
+    Lash(TEXT("Culvert"),TEXT("Spanner"),{12736.,161.,-6399.},34.,1.24);
+    Lash(TEXT("Summit"),TEXT("StormLight"),{12850.,218.,-6399.},76.,1.02);
+}
+
 }
 
 void ADADesk::StartKarst() {
@@ -58,6 +121,7 @@ void ADADesk::StartKarst() {
             Handle->AttachToComponent(It->GetRootComponent(),FAttachmentTransformRules::KeepWorldTransform);
         }
     }
+    FitSumpDeck(Landmark(TEXT("PitRaft")));
 #if WITH_EDITOR
     FString Shot;
     Portrait=FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Shot);
@@ -76,6 +140,15 @@ void ADADesk::StartKarst() {
             Karst.Pin=-1;Karst.Mode=KRide::Descent;Karst.Depth=19.;Karst.Offset=1.68;
             View({48.37,1.68,-17.4},{51.,-.68,-25.});
         }
+        if (Shot==TEXT("Belay")) {
+            View({47.3,-1.49,-15.37},{49.,1.37,-17.5});
+            if(auto* Buddy=GetWorld()->SpawnActor<ADAOperator>(FVector(4892,136,-1754),FRotator::ZeroRotator)) {
+                Buddy->GetCharacterMovement()->DisableMovement();
+                Buddy->SetActorEnableCollision(false);Buddy->RopeSide=1;
+                Buddy->StandIn();UsedPins=2;
+            }
+        }
+        if (Shot==TEXT("BrakeHouse"))View({123.03,-1.18,-62.39},{128.,.91,-63.17});
         if (Shot==TEXT("SurveyCamp"))View({52.,1.37,-62.38},{64.,1.4,-62.03});
         if (Shot==TEXT("SlateSpan"))View({69.5,4.2,-62.38},{87.,5.9,-60.6});
         if (Shot==TEXT("TarShelf")) {Karst.Tar=.57;View({77.,-4.32,-62.4},{83.,-5.28,-62.3});}
@@ -87,6 +160,7 @@ void ADADesk::StartKarst() {
         if (Shot==TEXT("RootWindow")) {Karst.Height=7.6;View({135.3,.72,-54.82},{148.,-1.3,-54.04});}
     }
 #endif
+    if(InCrew() && HasAuthority())JoinKarst(this);
     PoseKarst();
 }
 
@@ -98,7 +172,8 @@ const TCHAR* ADADesk::KarstPrompt(const AActor* Target) const {
     if (Id==TEXT("PitCase") && !Karst.Clip)return TEXT("取安全扣");
     if (Id==TEXT("PitChime") && !Karst.Coil)return TEXT("敲一下钢钎");
     if ((Id==TEXT("PitCoilL") || Id==TEXT("PitCoilR")) && !Karst.Coil)return TEXT("拿走静力绳");
-    if (Id==TEXT("PitPinL") || Id==TEXT("PitPinR"))return TEXT("挂绳下井");
+    if (!Karst.Camp && (Id==TEXT("PitPinL") || Id==TEXT("PitPinR")))
+        return (UsedPins&(Id==TEXT("PitPinL")?1:2))?TEXT("队友在这根绳上"):TEXT("挂绳下井");
     if (Id==TEXT("PitSend") && !Karst.Across && Karst.Beacon<=0.)return TEXT("把灯滑过去");
     if (Id==TEXT("PitValve") && !Karst.Moored)return TEXT("开进水阀");
     return nullptr;
@@ -202,31 +277,14 @@ void ADADesk::StepKarst(double Dt,double Down,double Side) {
     const double Before=Karst.Height;
     const auto Action=Karst.Move(Dt,Down,Side);
     if (Was!=KRide::Free) {
-        FVector Goal;
-        if (Was==KRide::Lifting) {
-            Goal=RopeFrom+FVector(0,0,Karst.Height);
-            if (Before<7.05 && Karst.Band()) {BaySound(TEXT("Relay"),Agent->GetActorLocation());Say(TEXT("两道线齐了！"),1.24f);}
-        } else {
-            const FVector Edge(48.45,Karst.Offset,1.03-Karst.Depth);
-            // The steel post also blocks the capsule. Step clear of the
-            // cleat before swinging out, and retrace that arc on the way up.
-            const double PinY=Karst.Pin*1.72;
-            const double Sideways=RopeFrom.Y<PinY?-1.:1.;
-            const FVector Bypass(RopeFrom.X,PinY+Sideways*1.14,FMath::Max(1.09,RopeFrom.Z));
-            const double T=Karst.Slide;
-            Goal=T<.29?FMath::Lerp(RopeFrom,Bypass,DAKarst::Ease(T/.29)):
-                         FMath::Lerp(Bypass,Edge,DAKarst::Ease((T-.29)/.71));
-            if (Was==KRide::Descent && Karst.Time>=Drip && Down!=0.) {
-                Drip=Karst.Time+.81;
-                BaySound(Karst.Wash()?TEXT("Runoff"):TEXT("Drape"),Agent->GetActorLocation(),Karst.Wash()?.64f:.27f);
-            }
+        if (Was==KRide::Lifting && Before<7.05 && Karst.Band()) {
+            BaySound(TEXT("Relay"),Agent->GetActorLocation());Say(TEXT("两道线齐了！"),1.24f);
         }
-        FHitResult Hit;
-        Agent->SetActorLocation(Goal*100.,true,&Hit);
-        if (Hit.IsValidBlockingHit() && FVector::Dist(Agent->GetActorLocation(),Goal*100.)>18.) {
-            UE_LOG(LogTemp,Warning,TEXT("Pitch obstructed by %s at %s"),*GetNameSafe(Hit.GetActor()),*Hit.ImpactPoint.ToString());
-            KarstEvent(KEvent::Fall);return;
+        if (Was==KRide::Descent && Karst.Time>=Drip && Down!=0.) {
+            Drip=Karst.Time+.81;
+            BaySound(Karst.Wash()?TEXT("Runoff"):TEXT("Drape"),Agent->GetActorLocation(),Karst.Wash()?.64f:.27f);
         }
+        if (!PlaceClimber(Was==KRide::Lifting,true)) {KarstEvent(KEvent::Fall);return;}
     }
     KarstEvent(Action);
     if (Caught())return;
@@ -254,6 +312,9 @@ void ADADesk::FlyKarst(double Dt,FVector Here,bool Fast) {
     if (Sees && Karst.Hunting())MothLast=Here+FVector(0,0,.32);
     if (!Sees && Noise && Previous!=Karst.Wing && Karst.Wing==KWing::Search)
         MothLast=FVector(Here.X,5.4,-62.8);
+    FlyToMark(Dt,Agent);
+}
+void ADADesk::FlyToMark(double Dt,const AActor* Ignore) {
     FVector Aim=MothPerch;
     if (Karst.Wing==KWing::Drawn)Aim=FlyingLamp(Karst.Beacon)+FVector(.62,.61,.46);
     else if (Karst.Hunting()) {
@@ -270,7 +331,7 @@ void ADADesk::FlyKarst(double Dt,FVector Here,bool Fast) {
             FHitResult Hit;
             const auto From=MothHere*100.;
             GetWorld()->SweepSingleByChannel(Hit,From,From+Advance,FQuat::Identity,ECC_Visibility,
-                FCollisionShape::MakeSphere(37.),FCollisionQueryParams(NAME_None,true,Agent));
+                FCollisionShape::MakeSphere(37.),FCollisionQueryParams(NAME_None,true,Ignore));
             MothHere+=Advance*.01*(Hit.bBlockingHit?Hit.Time:1.);
             return Hit;
         };
@@ -278,7 +339,7 @@ void ADADesk::FlyKarst(double Dt,FVector Here,bool Fast) {
         if (Hit.IsValidBlockingHit())Sweep(FVector::VectorPlaneProject(Travel,Hit.Normal)*(1.-Hit.Time));
         if (Flutter<Karst.Time) {
             Flutter=Karst.Time+(Karst.Hunting()?.51:1.23);
-            BaySound(TEXT("Wings"),MothHere*100.,Karst.Hunting()?.87f:.53f);
+            JourneySound(TEXT("Wings"),MothHere*100.,Karst.Hunting()?.87f:.53f);
         }
     } else MothYaw=FMath::FixedTurn(MothYaw,178.,Dt*68.);
 }
@@ -299,24 +360,27 @@ void ADADesk::PoseKarst() {
     Toggle(TEXT("PitClip"),!Karst.Clip,false);
     Toggle(TEXT("PitCoilL"),Left && !Karst.Coil,true);
     Toggle(TEXT("PitCoilR"),!Left && !Karst.Coil,true);
-    Toggle(TEXT("PitLineL"),Karst.Pin<0,false);
-    Toggle(TEXT("PitLineR"),Karst.Pin>0,false);
-    // Each free section pivots about the actual descender on the harness.
-    if (Karst.Pin!=0) {
-        auto HangSection=[&](FName Id,FVector A,FVector B) {
-            if (auto* Piece=Landmark(Id)) {
-                const FVector Axis=B-A;
-                Piece->SetActorScale3D(FVector(.043,.043,Axis.Size()));
-                Piece->SetActorLocationAndRotation((A+B)*50.,FQuat::FindBetweenNormals(FVector::UpVector,Axis.GetSafeNormal()));
-            }
-        };
-        const double Y=Karst.Pin*1.72;
-        FVector Clip(48.89,Y,-63.82);
-        if (Karst.Mode==KRide::Descent)Clip=FVector(48.89,Karst.Offset,FMath::Min(1.24,1.43-Karst.Depth));
-        HangSection(Karst.Pin<0?TEXT("PitLineL"):TEXT("PitLineR"),FVector(48.89,Y,1.3),Clip);
-        HangSection(TEXT("PitTail"),Clip,FVector(48.89,Y,-63.98));
+    if(InCrew() || UsedPins)PoseCaveLines();
+    else {
+        Toggle(TEXT("PitLineL"),Karst.Pin<0,false);
+        Toggle(TEXT("PitLineR"),Karst.Pin>0,false);
+        // Each free section pivots about the actual descender on the harness.
+        if (Karst.Pin!=0) {
+            auto HangSection=[&](FName Id,FVector A,FVector B) {
+                if (auto* Piece=Landmark(Id)) {
+                    const FVector Axis=B-A;
+                    Piece->SetActorScale3D(FVector(.043,.043,Axis.Size()));
+                    Piece->SetActorLocationAndRotation((A+B)*50.,FQuat::FindBetweenNormals(FVector::UpVector,Axis.GetSafeNormal()));
+                }
+            };
+            const double Y=Karst.Pin*1.72;
+            FVector Clip(48.89,Y,-63.82);
+            if (Karst.Mode==KRide::Descent)Clip=FVector(48.89,Karst.Offset,FMath::Min(1.24,1.43-Karst.Depth));
+            HangSection(Karst.Pin<0?TEXT("PitLineL"):TEXT("PitLineR"),FVector(48.89,Y,1.3),Clip);
+            HangSection(TEXT("PitTail"),Clip,FVector(48.89,Y,-63.98));
+        }
+        Toggle(TEXT("PitTail"),Karst.Pin!=0,false);
     }
-    Toggle(TEXT("PitTail"),Karst.Pin!=0,false);
     if (auto* Tap=Landmark(TEXT("PitChime")))Tap->SetActorRotation(FRotator(0,0,12.*FMath::Sin(Karst.Echo*37.)*Karst.Echo));
     for (int I=0;I<14;++I) {
         const FName Key(*FString::Printf(TEXT("PitDust%d"),I));
@@ -347,18 +411,29 @@ void ADADesk::PoseKarst() {
                                           FRotator((I%2?-1.:1.)*73.*D,0,9.*D));
         }
     }
-    const FVector Here=GetPawn()->GetActorLocation()*.01;
+    // Visible from either bank and in spectator view. React to the
+    // nearest living body, even when it belongs to a remote player.
+    TArray<FVector,TInlineAllocator<4>> Feet;
+    if(InCrew()) {
+        for(TActorIterator<ADAOperator> It(GetWorld());It;++It)
+            if(!It->Fallen)Feet.Add(It->GetActorLocation()*.01);
+    } else Feet.Add(GetPawn()->GetActorLocation()*.01);
     for (int I=0;I<10;++I) {
         const FName Key(*FString::Printf(TEXT("PitHand%d"),I));
         if (auto* Item=ErgParts.Find(Key)) {
-            const auto Dist=FVector::Dist2D(Here,Item->Rest.GetLocation()*.01);
-            const double Reach=DAKarst::Ease((5.1-Dist)*.28);
-            Place(Key,FVector(0,0,Reach*(.81+.13*FMath::Sin(3.*T+I)+Karst.Tar*.33)));
+            double Height=0.;
+            for(const auto& Foot:Feet) {
+                const double Dist=FVector::Dist2D(Foot,Item->Rest.GetLocation()*.01);
+                const double Reach=DAKarst::Ease((5.1-Dist)*.28);
+                const double Sink=InCrew()?DAKarst::Ease((FMath::Abs(Foot.Y-DAKarst::Spine(Foot.X))-1.68)*1.8):Karst.Tar;
+                Height=FMath::Max(Height,Reach*(.81+.13*FMath::Sin(3.*T+I)+Sink*.33));
+            }
+            Place(Key,FVector(0,0,Height));
         }
     }
     for (const FName Id:{FName(TEXT("PitRaft")),FName(TEXT("PitSill")),FName(TEXT("PitValve")),FName(TEXT("PitSpindle")),
                           FName(TEXT("PitFloat")),FName(TEXT("PitFoam")),FName(TEXT("PitRail")),FName(TEXT("PitPaint"))})
         Place(Id,FVector(0,0,Karst.Height));
-    Toggle(TEXT("PitRaft"),true,Karst.Mode!=KRide::Lifting);
+    Toggle(TEXT("PitRaft"),true,!Karst.RunningLift());
     if (auto* Wheel=Landmark(TEXT("PitValve")))Wheel->SetActorRotation(FRotator(0,0,Karst.Height*278.));
 }

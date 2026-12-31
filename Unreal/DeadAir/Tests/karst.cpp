@@ -45,6 +45,11 @@ int main() {
             assert(K.Send()==Event::Line && K.Send()==Event::None);
             K.Track(Dt,false,false,false,18.,20.,1.);
             assert(K.Wing==Moth::Drawn);
+            assert(K.Track(Dt,true,false,false,.9,1.,1.)==Event::None && K.Wing==Moth::Drawn);
+            Passage Noisy=K;
+            assert(Noisy.Track(Dt,true,true,false,7.,1.,1.)==Event::Alarm);
+            assert(K.Track(Dt,true,false,true,9.,1.,1.)==Event::Alarm);
+            K.Wing=Moth::Drawn;K.Search=K.Pursuit=0.;
         }
         for(int I=0;I<16*Hz;++I) {
             const double X=72.+2.*I*Dt;
@@ -78,5 +83,54 @@ int main() {
         assert(Fly.Track(Dt,true,false,false,.91,.4,8.)==Event::Sting);
         ++paths;
     }
+    int groups=0;
+    for(int Hz:{24,30,60,144})for(int Size:{2,3,4}) {
+        Passage World,Person[4];
+        const double Dt=1./Hz;
+        World.Clip=World.Coil=true;
+        assert(World.Strike()==Event::Click);
+        for(int J=0;J<Size;++J) {
+            Person[J].ReadWorld(World);
+            if(J<2)assert(Person[J].Attach(J?1:-1)==Event::Tie);
+        }
+        int Echoes=0;
+        for(int I=0;I<Hz*5;++I) {
+            if(World.ClockStep(Dt)==Event::Long)++Echoes;
+            for(int J=0;J<Size;++J) {
+                auto& Body=Person[J];
+                Body.ReadWorld(World);
+                assert(Body.LineStep(Dt,J==0?1.:0.,0.)!=Event::Fall);
+                assert(Body.Time==World.Time && Body.OnLine()==(J<2));
+                if(I>=2*Hz && J<2)assert(Body.Mode==Ride::Descent);
+            }
+        }
+        assert(Echoes==1 && std::abs(World.Time-5.)<.001);
+        assert(Person[0].Depth>7.8 && Person[0].Pin==-1 && !Person[1].Depth && Person[1].Pin==1);
+        assert(!World.Busy() && !World.Depth && !World.Wet);
+        int Cracks=0,Breaks=0;
+        for(int I=0;I<Hz;++I) {
+            auto E=World.BridgeStep(Dt,true);
+            Cracks+=E==Event::Crack;Breaks+=E==Event::Break;
+            for(int J=0;J<Size;++J) {
+                auto& Body=Person[J];Body.Camp=true;Body.Mode=Ride::Free;
+                Body.ReadWorld(World);Body.Footing(Dt,82.,J?5.4:-9.,-63.,false);
+                assert(Body.Broken==World.Broken);
+            }
+        }
+        assert(Cracks==1 && Breaks==1 && Person[0].Tar>.4 && !Person[1].Tar);
+        assert(Passage::Aboard(124.,-1.,-63.08) && !Passage::Aboard(124.,-1.,-55.42));
+        assert(!Passage::Aboard(126.,3.,-63.08) && !Passage::Aboard(121.,0.,-63.08));
+        assert(World.OperateLift()==Event::Draw);
+        for(int I=0;I<Hz*10;++I) {
+            World.LiftStep(Dt);
+            for(int J=0;J<Size;++J)Person[J].ReadWorld(World);
+        }
+        assert(std::abs(World.Height-7.9)<.001 && World.Band() && Person[1].Band());
+        assert(World.OperateLift()==Event::Lock && World.OperateLift()==Event::None);
+        for(int I=0;I<Hz;++I)World.LiftStep(Dt);
+        assert(World.Moored && !World.RunningLift() && World.Height==7.6);
+        ++groups;
+    }
+    std::cout<<"Karst crew: "<<groups<<" shared clocks, independent control and raft runs passed.\n";
     std::cout<<"Karst: "<<paths<<" pitch, bridge, tar, moth memory and lift routes passed.\n";
 }

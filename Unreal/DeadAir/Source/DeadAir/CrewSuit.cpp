@@ -21,6 +21,7 @@ void ADAOperator::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ADAOperator,Wear);
     DOREPLIFETIME(ADAOperator,DivePose);
+    DOREPLIFETIME(ADAOperator,RopeSide);
     DOREPLIFETIME(ADAOperator,Fallen);
     DOREPLIFETIME(ADAOperator,Aisle);
 }
@@ -174,7 +175,7 @@ static FVector CrewBend(FVector A,FVector& End,double Upper,double Lower,FVector
 
 void FDASuit::Draw(ADAOperator* P,float Dt) {
     const auto Here=P->GetActorLocation();
-    const bool Sea=P->InSea(),Wet=P->Underwater(),Rope=Sea && (P->DivePose&(1u<<27));
+    const bool Sea=P->InSea(),Wet=P->Underwater(),Rope=!P->Fallen && (P->RopeSide!=0 || (Sea && (P->DivePose&(1u<<27))));
     const auto Yaw=FRotator::DecompressAxisFromByte(P->DivePose&255);
     const auto Gravity=FRotator(-90.*P->RoomTilt(),0,0).Quaternion();
     const auto Bearing=Gravity*FRotator(0,Yaw,0).Quaternion();
@@ -194,7 +195,13 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
     if(!Sea && Walk && D>.02f && (Phase<Old || (Old<.5f && Phase>=.5f)) && !P->IsLocallyControlled()) {
         if(auto* Lead=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Lead && Lead->HasAuthority())
             if(auto* Q=Cast<ADADesk>(P->GetController()))Q->Footstep(Run>.5f);
-        if(auto* Desert=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Desert && (Desert->InDesert || Desert->InSummit || Desert->InAerie || Desert->InStrand || Desert->InBeacon)) {
+        if(auto* Cave=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Cave && Cave->InKarst) {
+            const double X=Here.X*.01,Y=Here.Y*.01;
+            const bool WetFeet=X>73. && X<103. && Y<0 && FMath::Abs(Y-DAKarst::Spine(X))>1.72;
+            const FName Cue=Cave->Karst.OnBoards(X,Y)?(Phase<.5f?TEXT("OakStep1"):TEXT("OakStep2")):
+                WetFeet?TEXT("Puddle"):(Phase<.5f?TEXT("Dirt"):TEXT("Boots"));
+            Cave->BaySound(Cue,Here-FVector(0,0,85),P->bIsCrouched?.08f:Run>.5f?.49f:.28f);
+        } else if(auto* Desert=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Desert && (Desert->InDesert || Desert->InSummit || Desert->InAerie || Desert->InStrand || Desert->InBeacon)) {
             const DASummit::Point Feet{Here.X*.01,Here.Y*.01};
             const bool Board=DASummit::OnBridge(Feet) || Feet.X>222.;
             const bool Dock=(Desert->InBeacon && Here.X< -6260.) || (Desert->InStrand && ((FMath::Abs(Here.X)<900 && FMath::Abs(Here.Y+2400)<150 && Here.Z>815) ||
@@ -224,6 +231,7 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
     Reach=FMath::FInterpTo(Reach,Held?1.f:0.f,Dt,13);
     const float Gait=2*PI*Phase;
     const double Breath=FMath::Sin(Time*2.18);
+    const double Feed=P->RopeSide?FMath::Sin(Here.Z*.039):0.;
     const double Pitch=FMath::Clamp(double(FRotator::NormalizeAxis(Sea?FRotator::DecompressAxisFromByte((P->DivePose>>8)&255):P->GetBaseAimRotation().Pitch)),-62.,55.);
     const auto Shift=FVector(2.*Weight*FMath::Sin(Gait),-Duck*12.,
         -30.*Duck-Weight*(5.+2.*Run+2.3*FMath::Cos(2*Gait))+.43*Breath);
@@ -261,7 +269,7 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
         // A trailing foot folds at the knee before the downward kick.
         const double Kick=Sign*FMath::Sin(Gait+.45);
         if(Wet)Shoe={Sign*(14.+2.*Breath),-9.+Kick*(5.+22.*Weight),10.+(1.-Kick)*(4.+Weight*6.)};
-        if(Rope)Shoe={Sign*15.,18.-Sign*11.,15.+Sign*9.};
+        if(Rope)Shoe={Sign*15.,18.-Sign*(11.+4.*Feed),15.+Sign*(9.+5.*Feed)};
         const auto Foot=Limb(Leg,Rest(Leg)+Shift,Shoe,{.18*Sign,1.,.1});
         auto Rock=FQuat(FVector::ForwardVector,Wet?-.8+.25*Kick:-Lift*.026);
         for(int I=Boot;I<=Boot+2;++I)Place(I,Foot+Rock.RotateVector(Rest(I)-Rest(Boot)),Rock);
@@ -275,6 +283,7 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
             if(Side && Held)Grip=Shoulder+FVector(-7.,33.,23.+Pitch*.37);
         }
         if(Rope)Grip=Shoulder+FVector(-Sign*12.,31.,8.+Sign*19.);
+        if(P->RopeSide && Rope)Grip=Shoulder+FVector(-Sign*16.,42.,-13.+Sign*(19.+Feed*11.));
         const auto Wrist=Limb(Arm,Shoulder,Grip,{.45*Sign,-1.,-.75});
         const FQuat WristSpin=FQuat(FVector::ForwardVector,Side?Reach*1.16:.1);
         for(int I=Hand;I<Hand+25;++I)Place(I,Wrist+WristSpin.RotateVector(Rest(I)-Rest(Hand)),WristSpin);
@@ -302,6 +311,10 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
         const auto Center=Here+P->GetActorQuat().RotateVector(Smooth);
         P->Suit->SetWorldLocationAndRotation(Center-SwimFacing.RotateVector(FVector(0,0,154.-90.*Sink)),
             SwimFacing*FRotator(0,-90,0).Quaternion()*Roll);
+    } else if(P->RopeSide && Rope) {
+        // The belt stays fixed to the line while the camera turns.
+        P->Suit->SetWorldLocationAndRotation(Here+P->GetActorQuat().RotateVector(Smooth)+FVector(0,0,Feet),
+            FRotator(0,-90,0).Quaternion());
     } else P->Suit->SetRelativeLocationAndRotation(FVector(Smooth.X-53.*Sink,Smooth.Y,Feet+Sink*19.),FRotator(0,-90,0).Quaternion()*Roll);
     const uint8 Look=P->Fallen?0:P->Wear;
     if(Previous!=Look || (Held && !P->Tool->GetStaticMesh())) {

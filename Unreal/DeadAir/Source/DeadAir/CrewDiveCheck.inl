@@ -264,9 +264,6 @@ if(InDive) {
         MoveKey(Binding(TEXT("Forward")),IE_Pressed);
         Phase(21);
     }
-    if(ProbePhase==(Guest?20:21) && AtTrialEnd && Dive.Done && Screen==Page::End) {
-        if(!Guest)MoveKey(Binding(TEXT("Forward")),IE_Released);
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck chalk passage PASS"));Phase(22);
-    }
+    // The receiving controller confirms both arrivals on L008.
     return;
 }

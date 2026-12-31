@@ -330,6 +330,27 @@ struct FDADiveFrame {
 };
 
 USTRUCT()
+struct FDAKarstFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() uint32 Bits=0;
+    UPROPERTY() uint16 Height=0;
+    UPROPERTY() uint16 Depth=0;
+    UPROPERTY() int16 Across=0;
+    UPROPERTY() uint8 Slide=0;
+    UPROPERTY() uint8 Echo=0;
+    UPROPERTY() uint8 Tar=0;
+    UPROPERTY() uint8 Wash=0;
+    UPROPERTY() uint8 Beacon=0;
+    UPROPERTY() uint8 Dust=0;
+    UPROPERTY() uint8 Split=0;
+    UPROPERTY() uint8 Landing=0;
+    UPROPERTY() uint16 Yaw=0;
+    UPROPERTY() FVector_NetQuantize10 Moth=FVector::ZeroVector;
+    UPROPERTY() FVector_NetQuantize10 Origin=FVector::ZeroVector;
+};
+
+USTRUCT()
 struct FDAWatchFrame {
     GENERATED_BODY()
     UPROPERTY() FDARoadFrame Road;
@@ -351,6 +372,7 @@ struct FDAWatchFrame {
     UPROPERTY() FDAStrandFrame Strand;
     UPROPERTY() FDACapeFrame Cape;
     UPROPERTY() FDADiveFrame Sea;
+    UPROPERTY() FDAKarstFrame Cave;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;
@@ -388,6 +410,7 @@ public:
     void Failure(UWorld* World, UNetDriver* Driver, ENetworkFailure::Type Code, const FString& Message);
     FString Message,LastAddress;
     TMap<FGuid,FDAEntry> Checkpoint;
+    uint8 SurveyPost=0;
     bool Calling=false;
     bool Closing=false;
     bool Moving=false;

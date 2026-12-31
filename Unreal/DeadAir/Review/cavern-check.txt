@@ -1,0 +1,142 @@
+Dead Air | UE 5.7.4 | Linux | 2026-12-31 CST
+Listen server and separate clients, UDP loopback, NullRHI, NoSound. Test placements and in-game controls. No external VPN or human timing.
+DeadAir Linux Development build succeeded
+DeadAirEditor Linux Development build succeeded
+
+Material save
+CaveMaterials M_Speleothem PASS
+CaveMaterials M_SawnSpan PASS
+CaveMaterials M_PitchBlack PASS
+CaveMaterials M_Cistern PASS
+CaveMaterials Shore/M_CaissonOak PASS
+
+Material reload
+CaveMaterials M_Speleothem PASS
+CaveMaterials M_SawnSpan PASS
+CaveMaterials M_PitchBlack PASS
+CaveMaterials M_Cistern PASS
+CaveMaterials Shore/M_CaissonOak PASS
+
+CPU checks
+Clean-import bindings for 87 instances PASS.
+Clean-import bindings for 16 instances PASS.
+Karst crew: 12 shared clocks, independent control and raft runs passed.
+Karst: 24 pitch, bridge, tar, moth memory and lift routes passed.
+Crew itinerary: 25 starts, normal and alternate routes, restart and invalid logs PASS.
+StationCheck L008 PASS
+StationCheck L007 PASS
+
+Single player --transfer
+ArrivalCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+KarstCheck bridge 240.20 m 88.46 s height 7.60 m closest moth 3.77 m
+EchoCheck erase 69.71 m 38.49 s drop 2.20 m pings 20 track 1
+EchoCheck erase 69.71 m 38.31 s drop 2.20 m pings 20 track -1
+
+$ python3 Tests/crew.py --dive --lag
+host L007 L008
+guest L007 L008
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck dry line PASS
+guest CrewCheck dry line PASS
+host CrewCheck split depth PASS
+guest CrewCheck split depth PASS
+host CrewCheck tank reserve PASS
+guest CrewCheck tank reserve PASS
+host CrewCheck shared gong PASS
+guest CrewCheck shared gong PASS
+host CrewCheck bait release PASS
+guest CrewCheck bait release PASS
+host CrewCheck air pocket PASS
+guest CrewCheck air pocket PASS
+host CrewCheck chalk passage PASS
+guest CrewCheck chalk passage PASS
+host CrewCheck cave echo PASS
+guest CrewCheck cave echo PASS
+host CrewCheck shared coil PASS
+guest CrewCheck shared coil PASS
+host CrewCheck twin anchors PASS
+guest CrewCheck twin anchors PASS
+host CrewCheck separate ropes PASS
+guest CrewCheck separate ropes PASS
+host CrewCheck survey camp PASS
+guest CrewCheck survey camp PASS
+host CrewCheck lamp crossing PASS
+guest CrewCheck lamp crossing PASS
+host CrewCheck crew ashore PASS
+guest CrewCheck crew ashore PASS
+host CrewCheck lift interlock PASS
+guest CrewCheck lift interlock PASS
+host CrewCheck water return PASS
+guest CrewCheck water return PASS
+host CrewCheck partner brake PASS
+guest CrewCheck partner brake PASS
+host CrewCheck root assembly PASS
+guest CrewCheck root assembly PASS
+host CrewCheck stake 74 PASS
+guest CrewCheck stake 74 PASS
+
+$ python3 Tests/crew.py --fracture --lag
+host L008
+guest L008
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck split bridge PASS
+guest CrewCheck split bridge PASS
+host CrewCheck moth diversion PASS
+guest CrewCheck moth diversion PASS
+host CrewCheck tar casualty PASS
+guest CrewCheck tar casualty PASS
+host CrewCheck survey restart PASS
+guest CrewCheck survey restart PASS
+host CrewCheck remote tar PASS
+guest CrewCheck spectator tar PASS
+
+$ python3 Tests/crew.py --winch --lag
+host L008
+guest L008
+third L008
+fourth L008
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck bank saved PASS
+guest CrewCheck bank saved PASS
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck four aboard PASS
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck four aboard PASS
+third CrewCheck bank arrival PASS
+third PktLoss set to 1
+third PktLagMin set to 35
+third PktLagMax set to 55
+third CrewCheck four aboard PASS
+fourth CrewCheck bank arrival PASS
+fourth PktLoss set to 1
+fourth PktLagMin set to 35
+fourth PktLagMax set to 55
+fourth CrewCheck four aboard PASS
+host CrewCheck winch takeover PASS
+third CrewCheck winch takeover PASS
+fourth CrewCheck winch takeover PASS
