@@ -25,6 +25,7 @@ struct FPrey {
     double TravelSpeed=0.;
     FVector Relay=FVector::ZeroVector;
     FVector Portable=FVector::ZeroVector;
+    bool Seated=false;
 };
 
 UCLASS()

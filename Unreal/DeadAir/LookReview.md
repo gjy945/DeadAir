@@ -359,6 +359,37 @@ UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间�
 
 ## Level 74 舞台惊魂
 
+### 混进观众席 · 2027 年 1 月 1 日
+
+左廊的开场开关落下，池座两侧的细脚灯跟着掌声变亮。熄灯蹲在灯旁，看着演员谢幕，可以等替身从走道上经过。同伴能趁这段时间去锁追光。如果替身目睹你躲进人群，它还会走到原来的位置，贴近就会识破。
+
+[细脚灯](Review/footlights-GhostLight.webp) · [观众席](Review/footlights-DressCircle.webp) · [衣帽寄存](Review/footlights-SideGallery.webp) · [扫描素材和授权](Scans/Footlights/sources.json)
+
+- 二十排座椅、八扇侧门、两道楼梯以及升降台维持原来的尺寸。观众撤掉气罐、软管、腰包与滤芯，换成深红、烟褐、蓝黑三种面料。保留衣褶和眼部的原模型纹理。72 名观众仍然只用三个鼓掌时钟，三名演员各自鞠躬。
+- 木饰板绕着门洞走，拼花木地板在走道磨得更亮，绒面幕布跟着布景和台车移动。台下旧砖沿用动画镇的墙砖扫描。两侧过道分别摆放行李、衣架和听戏用的收音机。初拍时灯泡把自己投成大圆斑，修正后灯架和行人照常投影。台口竖板和地板各自投射纹理。
+- 掌声与灯光共用舞台时钟。潜伏只影响替身的视线，无法抹掉追击记忆。服务端分开核对每个活人的位置、朝向、速度、灯光和蹲姿，只向当事人发送反馈。单人和多人都能直接通过，潜伏属于可选战术。
+
+[逐机位数据](Review/footlights-benchmark.csv) · [场景、交互、联机和全流程检查记录](Review/footlights-check.txt)
+
+UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间接光和反射、体积雾、最高阴影，无暗角。每机位 48 帧。八组同机位复拍和三张补充视角。采样期间有其他自动检查运行，两轮负载有差异。全程串关检查在最后一次降低四盏顶灯亮度前启动，单关和双人检查在调光后重跑。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+|---|---|---:|---:|---:|---:|---:|
+| 池座 | [前](Review/footlights-Stalls-before.webp) / [后](Review/footlights-Stalls-after.webp) | 3.7 → 3.26 | 273.86 → 330.3 | 273.71 → 324.11 | 1680.71 → 1852.93 | 2570.45 → 2722.45 |
+| 左廊 | [前](Review/footlights-Aisle-before.webp) / [后](Review/footlights-Aisle-after.webp) | 4.72 → 4.3 | 213.39 → 242.02 | 212.21 → 239.73 | 1628.89 → 1923.97 | 2433.45 → 2690.45 |
+| 鞠躬 | [前](Review/footlights-Bow-before.webp) / [后](Review/footlights-Bow-after.webp) | 4.0 → 3.65 | 251.96 → 310.44 | 251.01 → 305.93 | 1687.64 → 1885.56 | 2561.45 → 2689.45 |
+| 换景车 | [前](Review/footlights-Flies-before.webp) / [后](Review/footlights-Flies-after.webp) | 3.99 → 3.78 | 252.35 → 270.45 | 251.14 → 269.02 | 1693.83 → 1906.13 | 2553.45 → 2705.45 |
+| 台下 | [前](Review/footlights-Understage-before.webp) / [后](Review/footlights-Understage-after.webp) | 4.6 → 4.36 | 218.79 → 233.64 | 217.92 → 231.9 | 1690.32 → 1899.06 | 2561.45 → 2690.45 |
+| 电话 | [前](Review/footlights-Landing-before.webp) / [后](Review/footlights-Landing-after.webp) | 4.58 → 4.5 | 220.14 → 224.97 | 218.7 → 224.27 | 1668.89 → 1877.25 | 2561.45 → 2690.45 |
+| 替身 | [前](Review/footlights-Mask-before.webp) / [后](Review/footlights-Mask-after.webp) | 3.97 → 3.6 | 253.35 → 280.15 | 252.01 → 278.94 | 1705.43 → 1973.91 | 2450.45 → 2834.45 |
+| 观众 | [前](Review/footlights-Applause-before.webp) / [后](Review/footlights-Applause-after.webp) | 3.78 → 3.44 | 268.16 → 294.25 | 266.51 → 292.47 | 1655.15 → 1831.57 | 2442.45 → 2730.45 |
+
+八个机位的帧率中位数从 4.00 变为 3.71。GPU P95 中位数从 251.07 毫秒变为 273.98 毫秒。纹理池未报超额。核显仍然不流畅。Vulkan 分配峰值包含共享内存，4 GB 独显需要在 Windows 实机测量。
+
+两个 UE 进程通过本机 UDP 收发，双方各模拟 35–55 毫秒发包延迟和 1% 丢包。客机锁住追光后立即转身，按蹲键混进观众席，再起身给换景车让路，乘舞台升降台进入旅馆。自动操作会预置站位，未计入真人探索时间，未验证外部网络。
+
+### 上一轮样片
+
 舞台上方的灯架、幕布、座椅和旅馆的护墙、地毯与天花板来自 Tevy。舞台用 Old Planks 02 的颜色、粗糙度、法线与遮蔽，木纹按世界位置对齐，基础粗糙度范围为 0.38–0.64，法线强度为 0.59。演员身后只用低处的暖光擦亮布褶，留出轮廓。观众席四盏灯从开场前的 3180 lm 降到 730 lm，散场后降到 140 lm。追光从扫台的 355 lm 提至定住时的 553 lm。工作灯亮起后为 3550 lm，台板能否下降取决于灯与台板之间的实际遮挡。
 
 2026 年 12 月 28 日，Linux Renoir 核显、Vulkan、UE 5.7.4 编辑器游戏进程离屏，1600 × 900、原生 100%、Lumen、体积雾、最高阴影、无暗角。每个固定机位记录 64 帧。复测参数为 `--highest --only Stalls Aisle Bow Flies Understage Landing Mask Applause --frames 64`。

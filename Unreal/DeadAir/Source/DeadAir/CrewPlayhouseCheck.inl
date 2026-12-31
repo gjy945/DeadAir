@@ -27,6 +27,13 @@ if(InStage) {
             if(!Stage.Clapping() || Stage.Beam()!=1 || !Stage.Catches(1))return Fail(TEXT("follow spot latched late"));
             UE_LOG(LogTemp,Display,TEXT("CrewCheck spotlight PASS"));
             Hunter->Portrait(Mark,FRotator(0,180,0));
+            Place(Other,{1168,889,93});Phase(51);
+        }
+        if(ProbePhase==51 && Partner->QuietSeat.Joined) {
+            if(QuietSeat.Joined || !Other->bIsCrouched || !Stage.Clapping())return Fail(TEXT("wrong ticket holder"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck guest in audience PASS"));Phase(52);
+        }
+        if(ProbePhase==52 && !Partner->QuietSeat.Joined && !Other->bIsCrouched) {
             Place(Other,{3330,521,233});
             if(!Reach(TEXT("ShowBrake"),Me))return Fail(TEXT("release scenery"));
             Place(Me,{3670,-763,233});Phase(6);
@@ -62,7 +69,15 @@ if(InStage) {
             SetControlRotation(FRotator(5,0,0));Press(Binding(TEXT("Use")));
             SetControlRotation(FRotator(0,162,0));Phase(5);
         }
-        if(ProbePhase==5 && Stage.Held && Stage.Released && Stage.Travel==0. && !Hunter->IsHidden()) {
+        if(ProbePhase==5 && Stage.Held && FVector::Dist2D(Me->GetActorLocation(),FVector(1168,889,93))<15.) {
+            SetControlRotation(FRotator::ZeroRotator);
+            MoveKey(Binding(TEXT("Duck")),IE_Pressed);Phase(51);
+        }
+        if(ProbePhase==51 && Me->bIsCrouched && Feedback.Contains(TEXT("当观众"))) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck guest in audience PASS"));
+            MoveKey(Binding(TEXT("Duck")),IE_Released);Phase(52);
+        }
+        if(ProbePhase==52 && Stage.Held && Stage.Released && Stage.Travel==0. && !Hunter->IsHidden()) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck spotlight PASS"));Phase(6);
         }
         if(ProbePhase==6 && Stage.Travel==1. && StageCovered()) {

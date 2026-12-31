@@ -14,6 +14,26 @@ int main() {
         assert(R.Use(Device::Landing)==Event::Locked);
         assert(R.Use(Device::Program)==Event::Read && R.Use(Device::Program)==Event::None);
         assert(R.Use(Device::House)==Event::Applause && R.Clapping());
+        for (int Side:{-1,1}) {
+            Audience A;
+            Route Test=R;
+            auto Wait=[&](bool Crouch=true,bool Ground=true,double Pace=0.,double Facing=1.,bool Lit=false) {
+                A.Tick(Test,.3,Audience::Beside(1168.,Side*889.,51.),Crouch,Ground,Pace,Facing,Lit);
+            };
+            assert(!Audience::Beside(930.,Side*889.,50.) && !Audience::Beside(1168.,Side*1073.,52.));
+            Wait(false);assert(!A.Joined);
+            Wait(true,false);assert(!A.Joined);
+            Wait(true,true,12.);assert(!A.Joined);
+            Wait(true,true,0.,.4);assert(!A.Joined);
+            Wait(true,true,0.,1.,true);assert(!A.Joined);
+            Wait();assert(A.Joined);
+            Test.Tick(4.1);Wait();assert(A.Joined && !Test.Clapping());
+            Test.Tick(8.1);Wait();assert(!A.Joined && A.Spent);
+            Wait();assert(!A.Joined);
+            Wait(false);Wait();assert(A.Joined);
+            Wait(true,true,0.,1.,true);assert(!A.Joined);
+            Test.Open=true;Wait();assert(!A.Joined);
+        }
         assert(std::abs(R.Bow(Mark)-R.Bow((Mark+1)%3))>.65);
         assert(R.Bow((Mark+1)%3)==R.Bow((Mark+2)%3));
         assert(!R.Heard(true,false) && !R.Heard(false,false,true) && R.Heard(false,true));
@@ -44,5 +64,5 @@ int main() {
         assert(R.Use(Device::Landing)==Event::Finish && R.Use(Device::Landing)==Event::None);
         ++Count;
     }
-    std::printf("Stage: %d applause, follow spot, blocked truck, cover and escape cases passed.\n",Count);
+    std::printf("Stage: %d audience, applause, follow spot, blocked truck, cover and escape cases passed.\n",Count);
 }

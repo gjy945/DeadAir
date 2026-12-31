@@ -5,10 +5,14 @@
 #include "Components/AudioComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/SpotLightComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/SkeletalMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 
@@ -51,12 +55,39 @@ void ADADesk::SeatPlayers() {
             UE_LOG(LogTemp,Error,TEXT("Theatre cast not installed: %s"),*Id);
             return;
         }
+        // Use the skinned coat and head only. Attachments (tanks, hoses,
+        // filter canisters, webbing and radio) are separate source sections.
+        TArray<int32> Hardware;
+        int32 Cloth=INDEX_NONE,Head=INDEX_NONE;
+        UMaterialInterface* Wardrobe[4]={};
+        if (Seated) {
+            const auto& Slots=Skin->GetMaterials();
+            for (int32 Slot=0;Slot<Slots.Num();++Slot) {
+                const auto Name=Slots[Slot].MaterialSlotName;
+                if (Name==TEXT("kostum")) Cloth=Slot;
+                else if (Name==TEXT("gasmask")) Head=Slot;
+                else if (Name==TEXT("komptuter") || Name==TEXT("mag_holder") ||
+                         Name==TEXT("filtr") || Name==TEXT("details")) Hardware.Add(Slot);
+            }
+            static const TCHAR* FabricNames[]={TEXT("Wine"),TEXT("Ink"),TEXT("Smoke"),TEXT("Shell")};
+            for (int32 I=0;I<4;++I) {
+                const auto Path=FString::Printf(TEXT("/Game/Imported/Surfaces/M_Footlights%s.M_Footlights%s"),FabricNames[I],FabricNames[I]);
+                Wardrobe[I]=LoadObject<UMaterialInterface>(nullptr,*Path);
+            }
+        }
         auto Place=[&](FVector At,double Yaw,float Scale,int Group) {
             auto* Part=NewObject<USkeletalMeshComponent>(Company);
             Part->SetupAttachment(Root);
             Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Part->SetGenerateOverlapEvents(false);
             Part->SetSkeletalMesh(Skin);
+            if (Seated) {
+                const int32 Dye=FMath::Abs(FMath::RoundToInt(At.X*.13+At.Y*.09))%3;
+                if (Cloth>=0 && Wardrobe[Dye]) Part->SetMaterial(Cloth,Wardrobe[Dye]);
+                if (Head>=0 && Wardrobe[3]) Part->SetMaterial(Head,Wardrobe[3]);
+                for (int32 Slot:Hardware) for (int32 Lod=0;Lod<Skin->GetLODNum();++Lod)
+                    Part->ShowMaterialSection(Slot,Slot,false,Lod);
+            }
             Part->SetRelativeLocationAndRotation(At,FRotator(0,Yaw-90.,0));
             Part->SetRelativeScale3D(FVector(Scale));
             Part->SetBoundsScale(1.3f);
@@ -103,6 +134,10 @@ void ADADesk::StartStage() {
         const FString Id=Name.ToString();
         if (!Id.StartsWith(TEXT("Show"))) continue;
         Theatre.Add(Name,*It);
+        if (Id.StartsWith(TEXT("ShowMantle"))) {
+            if (auto* Glass=It->FindComponentByClass<UStaticMeshComponent>())
+                Glass->CreateDynamicMaterialInstance(1);
+        }
         if(auto* Beam=It->FindComponentByClass<USpotLightComponent>()) {
             if(Name==TEXT("ShowBeam")) {
                 Beam->SetSourceRadius(8.f);
@@ -140,6 +175,9 @@ void ADADesk::StartStage() {
         };
         Stage.Playing=Stage.Read=true;
         Stage.Mark=2;Stage.Show=10.51;Stage.LightTime=4.74;
+        if (Shot==TEXT("GhostLight")) Frame({875,-857,151},-5.,-21.);
+        if (Shot==TEXT("DressCircle")) Frame({1528,926,147},7.,-147.);
+        if (Shot==TEXT("SideGallery")) Frame({1746,-1162,167},-7.,-171.);
         if (Shot==TEXT("Stalls")) Frame({328,-50,176},4.,-1.);
         if (Shot==TEXT("Aisle")) Frame({360,-1214,161},-2.,-4.);
         if (Shot==TEXT("Applause")) Frame({2070,72,156},-8.,-137.);
@@ -170,6 +208,19 @@ bool ADADesk::StageCovered() const {
 }
 
 void ADADesk::PoseStage() {
+    // Both aisles share the stage clock, including late joiners.
+    const double Warm=Stage.Open?0.:Stage.Clapping()?.82+.18*FMath::Sin(10.*Stage.Show):.12;
+    for (const auto Tag:{TEXT("ShowGhostL"),TEXT("ShowGhostR")}) {
+        auto* Stand=Prop(Tag);
+        auto* Lamp=Stand?Stand->FindComponentByClass<UPointLightComponent>():nullptr;
+        if (Lamp) Lamp->SetIntensity(float(11.+Warm*87.));
+    }
+    for (const auto Tag:{TEXT("ShowMantleL"),TEXT("ShowMantleR")}) {
+        auto* Stand=Prop(Tag);
+        auto* Glass=Stand?Stand->FindComponentByClass<UStaticMeshComponent>():nullptr;
+        if (auto* Bulb=Glass?Cast<UMaterialInstanceDynamic>(Glass->GetMaterial(1)):nullptr)
+            Bulb->SetScalarParameterValue(TEXT("FootCandle"),float(.67+Warm*3.31));
+    }
     const double Rise=Stage.Playing?FMath::SmoothStep(8.,10.,Stage.Show):0.;
     auto Move=[&](FName Tag,double Y,double Z) {
         if (AActor* Part=Prop(Tag)) {
@@ -192,7 +243,7 @@ void ADADesk::PoseStage() {
     // The aisle is a sequence of overlapping light pools. Keep the
     // front row dark enough to read the three bows against the drape.
     static constexpr float Output[]={.68f,1.07f,.52f,.84f};
-    for(int I=0;I<4;++I)Intensity(Rows[I],Output[I]*(Stage.Open?188:Stage.Playing?816:3220));
+    for(int I=0;I<4;++I)Intensity(Rows[I],Output[I]*(Stage.Open?188:Stage.Playing?1055:3220));
     Intensity(TEXT("ShowPilot"),Stage.Playing?28:208);
     Intensity(TEXT("ShowConsole"),Stage.Playing && !Stage.Held?285:88);
     Intensity(TEXT("ShowBeam"),Stage.Open || !Stage.Playing?0:Stage.Held?332:206);
@@ -289,6 +340,7 @@ void ADADesk::UseStage(AActor* Target,ADADesk* Caller) {
 }
 
 void ADADesk::ResetShow() {
+    for (auto* Reader:LivingReaders()) Reader->QuietSeat={};
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if (!Agent) return;
     const bool NearBack=Hunter && Hunter->GetActorLocation().X<1200.;
@@ -300,6 +352,29 @@ void ADADesk::ResetShow() {
     RetryAt=0;
     PlayerCameraManager->StartCameraFade(1.f,0.f,.38f,FLinearColor::Black,true,false);
     Say(Stage.Held?TEXT("追光还停在原处。"):TEXT("幕还开着。先听掌声。"));
+}
+
+void ADADesk::AttendStage(ADADesk* Reader,float Dt) {
+    auto* Who=Cast<ADAOperator>(Reader->GetPawn());
+    auto& Place=Reader->QuietSeat;
+    if (!Who || Who->Fallen || Stage.Open || !Stage.Playing) {Place={};return;}
+    const FVector Pos=Who->GetActorLocation();
+    const bool Beside=DAStage::Audience::Beside(Pos.X,Pos.Y,Pos.Z);
+    const bool Was=Place.Joined;
+    const bool Lit=InCrew()?bool(Who->Wear&8):Who->Lit();
+    Place.Tick(Stage,Dt,Beside,Who->bIsCrouched,Who->GetCharacterMovement()->IsMovingOnGround(),
+               Who->GetVelocity().Size2D(),Who->GetBaseAimRotation().Vector().X,Lit);
+    auto Tell=[&](const TCHAR* Text,float Duration) {
+        if (Reader==this) Say(Text,Duration);
+        else Reader->ClientInfo(Text,Duration);
+    };
+    if (Was!=Place.Joined) {
+        if (Place.Joined) Tell(TEXT("它把我当观众了。别动。"),2.f);
+        else if (Place.Spent) Tell(TEXT("又在鼓掌。该走了。"),1.6f);
+    } else if (!Place.Hinted && Beside && !Place.Joined) {
+        Place.Hinted=true;
+        Tell(TEXT("灯边空着。等掌声响，熄灯蹲下，看着台上。"),3.4f);
+    }
 }
 
 void ADADesk::TickStage(float Dt) {
@@ -319,6 +394,7 @@ void ADADesk::TickStage(float Dt) {
     const auto Update=Stage.Tick(Dt,Blocked);
     StageCue(Update.Sound,Here);
     if (Update.Stopped) StageCue(SE::Cleared,Here);
+    for (auto* Reader:Players) AttendStage(Reader,Dt);
     PoseStage();
     if (!Stage.Playing || Stage.Open) return;
     // The locked beam arrests the understudy only while its body is inside

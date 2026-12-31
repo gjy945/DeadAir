@@ -50,7 +50,13 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "park_finish.py","park_map.py","parking.py",
               "switch_finish.py","switch_source.py","switch_map.py","power.py","motor_finish.py","motor_map.py","motor_call.py",
               "street_finish.py","street_map.py","neighborhood.py","furrow_finish.py","furrow_map.py","harvest_map.py",
-              "toytown_finish.py","toytown_map.py","town_map.py")
+              "toytown_finish.py","toytown_map.py","town_map.py",
+              "footlights_finish.py","footlights_map.py","stage_map.py")
+FOOTLIGHT_LAYERS=("Boiserie","Lobby","Flies","Cellar","Parquet","Vault","Board","Rail","Velvet","Runner",
+                  "Chair","Wine","Ink","Smoke","Shell","Ghost","HouseDoor")
+FOOTLIGHT_TEXTURES=tuple(stem+channel for stem in ("Velour","Damask","Parquet","Case","Oak","Plaster","Cellar","Paint")
+                         for channel in ("Color","NormalDX","Masks"))
+FOOTLIGHT_FILES=("sources.json",*(name+".jpg" for name in FOOTLIGHT_TEXTURES))
 TOYTOWN_LAYERS=("Green","Fair","House","Tile","Parquet","Floor","Door","Masonry","Ashlar","Slate","Tower","Piano","Shellac","Lamppost","Clockwork","Enamel","Deck","Bulb")
 TOYTOWN_TEXTURES=tuple(stem+channel for stem in ("CurtainWall","Slate","Facade","Setts","Square","Herring","Paper","Trail")
                        for channel in ("Color","NormalDX","Masks"))
@@ -198,6 +204,8 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for layer in FOOTLIGHT_LAYERS:yield "Imported/Surfaces/M_Footlights"+layer
+    for key in FOOTLIGHT_TEXTURES:yield "Imported/Surfaces/Footlights/"+key
     for layer in TOYTOWN_LAYERS:yield "Imported/Surfaces/M_Toytown"+layer
     for key in TOYTOWN_TEXTURES:yield "Imported/Surfaces/Toytown/"+key
     for layer in FURROW_LAYERS:yield "Imported/Surfaces/M_Furrow"+layer
@@ -357,7 +365,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -375,10 +383,10 @@ def signature(project):
                     for key in SWITCH_FILES})
     sources.update({"Mill/"+key:sha256((project/"Scans/Mill"/key).read_bytes()).hexdigest()
                     for key in MILL_FILES})
-    for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES),("Toytown",TOYTOWN_FILES)):
+    for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES),("Toytown",TOYTOWN_FILES),("Footlights",FOOTLIGHT_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
-    return json.dumps([24,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    return json.dumps([25,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -562,6 +570,8 @@ def check_or_repair():
     furrow_map.apply(project,fix,FURROW_LAYERS,FURROW_TEXTURES)
     import toytown_map
     toytown_map.apply(project,fix,TOYTOWN_LAYERS,TOYTOWN_TEXTURES)
+    import footlights_map
+    footlights_map.apply(project,fix,FOOTLIGHT_LAYERS,FOOTLIGHT_TEXTURES)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

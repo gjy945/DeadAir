@@ -1141,6 +1141,33 @@ bool ADADesk::CheckStage(bool Transfer) {
         const double First=Height(Ballet[0].Get()),Second=Height(Ballet[1].Get()),Late=Height(Ballet[2].Get());
         UE_LOG(LogTemp,Display,TEXT("StageCheck head heights %.1f %.1f %.1f"),First,Second,Late);
         Require(FMath::Abs(First-Second)<1. && Late-First>12.,TEXT("visible late bow"));
+        for (int Side:{-1,1}) {
+            auto* Pole=Prop(Side<0?TEXT("ShowGhostL"):TEXT("ShowGhostR"));
+            Require(Pole && FMath::Abs(Pole->GetActorLocation().X-DAStage::Audience::LampX)<1. &&
+                FMath::Abs(Pole->GetActorLocation().Y-Side*DAStage::Audience::LampY)<1.,TEXT("ghost light alignment"));
+            const FVector Edge(1168.,Side*889.,2.);
+            FPrey Guest{Edge,Edge+FVector(0,0,98)};
+            Hunter->Portrait(Edge+FVector(402,0,0),FRotator(0,180,0));
+            Require(Hunter->Sees(Guest),TEXT("exposed aisle is visible"));
+            Guest.Seated=true;
+            Require(!Hunter->Sees(Guest),TEXT("audience hides the still visitor"));
+            Guest.Lamp=true;
+            Require(Hunter->Sees(Guest),TEXT("torch breaks the pose"));
+            Guest.Lamp=false;
+            Hunter->Portrait(Edge+FVector(183,0,0),FRotator(0,180,0));
+            Require(Hunter->Sees(Guest),TEXT("understudy recognises impostor close up"));
+        }
+        TSet<FName> Coats;
+        for (auto* Person:CastMembers) {
+            if (!Person || Person->GetNumMaterials()!=6) continue;
+            auto* Garment=Person->GetMaterial(4);
+            if (Garment && Garment->GetName().StartsWith(TEXT("M_Footlights"))) Coats.Add(Garment->GetFName());
+            Require(Person->IsMaterialSectionShown(4,0) && Person->IsMaterialSectionShown(3,0) &&
+                    !Person->IsMaterialSectionShown(5,0) && !Person->IsMaterialSectionShown(2,0),
+                    TEXT("spectator costume, face and equipment"));
+        }
+        Require(Coats.Num()==3,TEXT("three audience fabrics"));
+        UE_LOG(LogTemp,Display,TEXT("StageCheck ghost lights both aisles, pose, torch, close sight and %d costumes checked"),Coats.Num());
         Agent->SetActorLocation({1960,-905,93});
         Footstep(true); Footstep(false,true);
         Require(!Hunter->Investigating(),TEXT("applause masks running and landing"));

@@ -978,6 +978,8 @@ private:
     UPROPERTY() TObjectPtr<AActor> Company;
     UPROPERTY() TObjectPtr<UAudioComponent> Audience;
     DAStage::Route Stage;
+    DAStage::Audience QuietSeat;
+    void AttendStage(ADADesk* Reader,float Dt);
     bool InStage=false;
     void StartTown();
     void TickTown(float Dt);

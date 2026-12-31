@@ -402,6 +402,7 @@ void ADADesk::HuntCrew(float Dt) {
         }
         // Never choose a hidden nearer player over a visible one. Keep
         // tracking the last sighting when the entire team breaks sight.
+        Query.Seated=InStage && Reader->QuietSeat.Joined;
         const bool Visible=Hunter->Sees(Query);
         const double Range=FVector::Distance(Feet,Hunter->GetActorLocation());
         double Rating=Range+(Visible?0.:100000.)+(Quarry.Get()==Who?(Visible?-180.:-30000.):0.);

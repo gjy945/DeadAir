@@ -342,6 +342,9 @@ bool ADAPursuer::Sees(const FPrey& Visitor) const {
     if (GuideOnly || (bKeeper && Visitor.InAmber)) return false;
     const FVector Here=GetActorLocation();
     const FVector Offset=Visitor.Feet-Here;
+    // Never clear a pursuit here. At arm's reach a seated impostor is
+    // recognisable, and hearing / last-seen tracking continue independently.
+    if (bTheatre && Visitor.Seated && !Visitor.Lamp && Offset.SizeSquared2D()>230.*230.) return false;
     const double Range=bDuller?(Visitor.Lamp?2350.:1090.):bUtility?(Visitor.Lamp?2980.:1670.):bClump?(Visitor.Lamp?2110.:1500.):bTheatre ? (Visitor.Lamp?2150:853) : bStreet ? (Visitor.Dark && !Visitor.Lamp?920:2670) : bHound ? 2050 : bKeeper ? (Visitor.Dark?2580:1320) : 1710;
     if (Offset.SizeSquared()>Range*Range ||
         FVector::DotProduct(Offset.GetSafeNormal2D(),GetActorForwardVector())<(bKeeper?.54:.44)) return false;

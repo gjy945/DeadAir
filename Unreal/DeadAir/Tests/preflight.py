@@ -831,6 +831,7 @@ def verify_landscape(group,textures,small):
 verify_landscape("Verge",imported_materials.VERGE_TEXTURES,("Gutter","Footway","Shingle"))
 verify_landscape("Furrow",imported_materials.FURROW_TEXTURES,("Drill","Pump","Iron","Board"))
 verify_landscape("Toytown",imported_materials.TOYTOWN_TEXTURES,("Slate","Facade","Square","Paper","Trail"))
+verify_landscape("Footlights",imported_materials.FOOTLIGHT_TEXTURES,("Velour","Case","Damask","Plaster","Cellar","Paint"))
 cutting=project/"Scans/Cutting"
 roadbook=json.loads((cutting/"sources.json").read_text(encoding="utf8"))
 assert set(roadbook)=={name+".jpg" for name in imported_materials.CUTTING_TEXTURES}

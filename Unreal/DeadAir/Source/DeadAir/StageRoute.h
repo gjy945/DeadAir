@@ -73,4 +73,30 @@ struct Route {
         return {Sound,Process && Travel>=1.};
     }
 };
+
+// The two unoccupied aisle places borrow the same twelve-second clock as
+// the applause. Players may join late but must leave on the next downbeat.
+struct Audience {
+    static constexpr double LampX=1168.,LampY=1008.,SeatY=889.;
+    double Still=0.,Until=0.;
+    bool Joined=false,Spent=false,Hinted=false;
+    static bool Beside(double X,double Y,double Z) {
+        return std::abs(X-LampX)<=88. && std::abs(std::abs(Y)-SeatY)<=79. && Z>=-8. && Z<=125.;
+    }
+    void Tick(const Route& R,double Dt,bool BesideSeat,bool Crouched,bool Grounded,
+              double Speed,double LookX,bool Lit) {
+        if (!R.Playing || R.Open || !BesideSeat || !Crouched || !Grounded || Speed>5. || LookX<.64 || Lit) {
+            Still=Until=0.;Joined=Spent=false;
+            return;
+        }
+        if (Joined && R.Show>=Until) {Joined=false;Spent=true;}
+        if (Joined || Spent) return;
+        if (!R.Clapping()) {Still=0.;return;}
+        Still+=Dt;
+        if (Still>=.27) {
+            Joined=true;
+            Until=R.Show-R.Beat()+20.;
+        }
+    }
+};
 }

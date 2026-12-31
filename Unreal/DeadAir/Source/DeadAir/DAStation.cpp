@@ -1219,8 +1219,9 @@ void ADADesk::TickHunt(float Dt) {
     if (!Hunter || !Agent || Caught()) return;
     const FVector Here=Agent->GetActorLocation();
     const FVector Feet=Here-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-    const FPrey Visitor{Feet,Agent->Eye->GetComponentLocation(),InAmber(Here),InStreet?StreetDark(Here):InBay && Bay.Dark(),
+    FPrey Visitor{Feet,Agent->Eye->GetComponentLocation(),InAmber(Here),InStreet?StreetDark(Here):InBay && Bay.Dark(),
                         Agent->Eye->GetForwardVector(),Agent->Lit()};
+    Visitor.Seated=InStage && QuietSeat.Joined;
     const bool Fled=Hunter->Repelled(),Stared=Hunter->Hesitates();
     if (!Hunter->Advance(Dt,Visitor)) {
         if ((InPower || InStreet || InTide || InDrain) && !Fled && Hunter->Repelled()) Say(TEXT("它躲开了。快走。"),1.7f);

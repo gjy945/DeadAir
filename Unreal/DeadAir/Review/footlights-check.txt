@@ -1,0 +1,55 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 06:36:06 +0800
+Local map SHA256 7980a4f1d1d63edd011c5090d5a245846f7c6b31e40f83ae1d22bdd882f236c1
+Final module SHA256 831dbf720eeb78c96f5e3e4ebffed91a93f259cce77fe5a79608fbf0747ee01d
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart
+Matinee props PASS items=42 lights=13
+Matinee light PASS 16 wall lamps
+Matinee finishes PASS Counter({'Rail': 48, 'Board': 39, 'Velvet': 30, 'Runner': 17, 'HouseDoor': 16, 'Boiserie': 13, 'Lobby': 6, 'Flies': 5, 'Vault': 3, 'Cellar': 3, 'Ghost': 2, 'Parquet': 1, 'Chair': 1})
+Check footlights reload PASS
+Windows wrapper simulation: 10 icon sizes, 71 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Footlights: 24 building and ground scan layers verified.
+Stage: 36 audience, applause, follow spot, blocked truck, cover and escape cases passed.
+
+L074 -DAStationCheck | includes 400 seats, 8 doors, recognition, both stairs and working lift
+StageCheck floor count=7324 min=X=-150.000 Y=-1025.000 Z=0.000 max=X=3875.000 Y=1025.000 Z=158.000
+StageCheck head heights 273.6 273.6 302.1
+StageCheck ghost lights both aisles, pose, torch, close sight and 3 costumes checked
+StageCheck floor count=9816 min=X=-150.000 Y=-1400.000 Z=0.000 max=X=3875.000 Y=1400.000 Z=158.000
+StageCheck stair -1 ends at X=2951.713 Y=-916.000 Z=232.054
+StageCheck stair 1 ends at X=2951.713 Y=916.000 Z=232.054
+StageCheck floor count=9816 min=X=-150.000 Y=-1400.000 Z=0.000 max=X=3875.000 Y=1400.000 Z=158.000
+StageCheck lift ends at X=3620.000 Y=0.000 Z=-117.850 seats=400 performers=75
+StageCheck floor count=3247 min=X=2895.000 Y=-1025.000 Z=-210.500 max=X=4695.000 Y=1025.000 Z=-175.720
+StationCheck L074 PASS
+
+Tests/crew.py --matinee --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck playbill PASS
+host CrewCheck spotlight PASS
+host CrewCheck guest in audience PASS
+host CrewCheck truck clearance PASS
+host CrewCheck stage descent PASS
+host chapters L074 L005
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck playbill PASS
+guest CrewCheck spotlight PASS
+guest CrewCheck guest in audience PASS
+guest CrewCheck truck clearance PASS
+guest CrewCheck stage descent PASS
+guest chapters L074 L005
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.
