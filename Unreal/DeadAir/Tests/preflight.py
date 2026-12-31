@@ -833,6 +833,18 @@ verify_landscape("Furrow",imported_materials.FURROW_TEXTURES,("Drill","Pump","Ir
 verify_landscape("Toytown",imported_materials.TOYTOWN_TEXTURES,("Slate","Facade","Square","Paper","Trail"))
 verify_landscape("Footlights",imported_materials.FOOTLIGHT_TEXTURES,("Velour","Case","Damask","Plaster","Cellar","Paint"))
 verify_landscape("Porter",imported_materials.PORTER_TEXTURES,("Carpet","Linen","Oxide","Rivet","Cement"))
+verify_landscape("Ballast",imported_materials.BALLAST_TEXTURES,("Sheet","Steel","Ward","Salt"))
+shoal=project/"Scans/Shoal"
+record=json.loads((shoal/"sources.json").read_text())["Salmon.glb"]
+fish=(shoal/"Salmon.glb").read_bytes()
+assert record["source"]=="https://mint.gg/free-3d-models/atlantic-salmon" and record["license"]=="CC0-1.0"
+assert record["sha256"]==hashlib.sha256(fish).hexdigest() and record["size"]==len(fish)
+assert struct.unpack_from("<4sII",fish)==(b"glTF",2,len(fish))
+salmon=json.loads(fish[20:20+struct.unpack_from("<I",fish,12)[0]])
+primitive=salmon["meshes"][0]["primitives"][0]
+assert salmon["accessors"][primitive["indices"]]["count"]==record["triangles"]*3==56982
+assert {t["name"] for t in salmon["images"]}=={"diffuse","orm","normal"}
+print("Shoal: original salmon, 18994 triangles, diffuse, ORM and normal maps verified.")
 cutting=project/"Scans/Cutting"
 roadbook=json.loads((cutting/"sources.json").read_text(encoding="utf8"))
 assert set(roadbook)=={name+".jpg" for name in imported_materials.CUTTING_TEXTURES}

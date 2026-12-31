@@ -1,0 +1,81 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 07:36:38 +0800
+Local map SHA256 78df97014b3453ae002803c8834e9765a28ca5f377943681a159817d4db4825b
+Final module SHA256 270ebf374891de1fcde11dfe431cef588490473f7efe32b1d3d48553a18ae80e
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart
+Ballast shoal PASS fish=3 triangles=18994 lights=8 lead=9
+Ballast finishes PASS Counter({'Flake': 299, 'Rail': 125, 'Wall': 59, 'Landing': 14, 'Flight': 7, 'Pier': 5, 'Rafter': 5, 'Glaze': 5, 'Rope': 5, 'Header': 5, 'Bench': 4, 'Valve': 3, 'Sheet': 3, 'Vessel': 3, 'Salmon': 3, 'Railings': 2, 'Sash': 2, 'Chair': 2, 'Gurney': 2, 'Silt': 1, 'Anchor': 1, 'Floor': 1, 'Lath': 1, 'Bypass': 1})
+Check ballast reload PASS
+Windows wrapper simulation: 10 icon sizes, 74 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Ballast: 21 building and ground scan layers verified.
+Shoal: original salmon, 18994 triangles, diffuse, ORM and normal maps verified.
+Tide: 60 crest, slack, manual override and drain sequences passed
+Tide: 96 tide, brake, flow, overshoot and bypass cases passed
+
+L054 -DAStationCheck | includes inclines, bridge deck, hound, sump, crest, anchor and pump valves
+TideCheck disconnected count=2228 low=X=-804.000 Y=-693.000 Z=-480.000 high=X=1971.000 Y=1507.000 Z=9.767
+TideCheck connected count=6367 low=X=-804.000 Y=-693.000 Z=-1920.000 high=X=2096.000 Y=1782.000 Z=9.767
+TideCheck walk X=0.000 Y=0.000 Z=0.000 to X=1200.000 Y=0.000 Z=-240.000 got X=1177.040 Y=0.000 Z=-239.850 grounded=1
+TideCheck walk X=1200.000 Y=0.000 Z=-240.000 to X=1200.000 Y=1200.000 Z=-480.000 got X=1200.000 Y=1177.040 Z=-479.850 grounded=1
+TideCheck walk X=1200.000 Y=1200.000 Z=-480.000 to X=0.000 Y=1200.000 Z=-720.000 got X=22.960 Y=1200.000 Z=-719.850 grounded=1
+TideCheck walk X=0.000 Y=1200.000 Z=-720.000 to X=0.000 Y=0.000 Z=-960.000 got X=0.000 Y=22.960 Z=-959.850 grounded=1
+TideCheck walk X=0.000 Y=0.000 Z=-960.000 to X=1200.000 Y=0.000 Z=-1200.000 got X=1177.040 Y=0.000 Z=-1199.850 grounded=1
+TideCheck walk X=1200.000 Y=0.000 Z=-1200.000 to X=1200.000 Y=1200.000 Z=-1440.000 got X=1200.000 Y=1177.040 Z=-1439.850 grounded=1
+TideCheck walk X=1200.000 Y=1200.000 Z=-1440.000 to X=0.000 Y=1200.000 Z=-1680.000 got X=22.960 Y=1200.000 Z=-1679.850 grounded=1
+TideCheck walk X=0.000 Y=1200.000 Z=-1680.000 to X=0.000 Y=0.000 Z=-1920.000 got X=0.000 Y=22.960 Z=-1919.850 grounded=1
+TideCheck walk X=0.000 Y=0.000 Z=-960.000 to X=1200.000 Y=1200.000 Z=-1440.000 got X=1185.846 Y=1185.846 Z=-1439.849 grounded=1
+TideCheck walk X=1200.000 Y=1200.000 Z=-1440.000 to X=0.000 Y=0.000 Z=-960.000 got X=14.154 Y=14.154 Z=-959.850 grounded=1
+TideCheck shoal crest, siphon, slack drop and pump fallback PASS
+TideCheck ward count=7138 low=X=-1204.000 Y=-693.000 Z=-1920.000 high=X=2096.000 Y=1782.000 Z=9.767
+StationCheck L054 PASS
+
+Tests/crew.py --highwater --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck bridge stop PASS
+host CrewCheck anchor fall PASS
+host CrewCheck drain plug PASS
+host CrewCheck shared water PASS
+host CrewCheck flood gate PASS
+host chapters L054 L109
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck bridge stop PASS
+guest CrewCheck anchor fall PASS
+guest CrewCheck drain plug PASS
+guest CrewCheck shared water PASS
+guest CrewCheck flood gate PASS
+guest chapters L054 L109
+
+Tests/crew.py --handpump --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck bridge stop PASS
+host CrewCheck anchor fall PASS
+host CrewCheck shared water PASS
+host CrewCheck flood gate PASS
+host chapters L054 L109
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck bridge stop PASS
+guest CrewCheck anchor fall PASS
+guest CrewCheck shared water PASS
+guest CrewCheck flood gate PASS
+guest chapters L054 L109
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

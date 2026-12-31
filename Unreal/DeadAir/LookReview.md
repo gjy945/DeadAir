@@ -482,6 +482,37 @@ UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间�
 
 ## Level 54 螺旋楼梯间
 
+### 抬头看水位 · 2027 年 1 月 1 日
+
+从吊桥能看见鲑鱼在空中迎着潮水缓缓转身。鱼背升到高处的那一刻，系锚的绳子绷紧，旁边泛起蓝光。松手的时机决定了锚会带走排水塞，还是只发出一声巨响。
+
+[井里的空游鱼](Review/ballast-SkyFish.webp) · [绳盘](Review/ballast-Cleat.webp) · [水井下游](Review/ballast-HeadWater.webp) · [扫描表面](Scans/Ballast/sources.json) · [鲑鱼模型](Scans/Shoal/sources.json)
+
+- [Level 54 档案](https://backrooms-wiki.wikidot.com/level-54)和[中文译文](https://backrooms-wiki-cn.wikidot.com/level-54)中的浅蓝霉墙、旧楼梯和空游鱼是这次的依据。[参考游戏的楼梯章节](https://steamcommunity.com/sharedfiles/filedetails/?id=3546940540)主要借鉴了从高处观察落点的节奏。这里的潮水、闸门与锚绳联动是《失频》的玩法。
+- 按实物尺度铺设蓝漆板和风化木，井壁的湿痕往下加深。磨损、法线和粗糙度分开采样。拆下六张平面反光片，调低栏杆斑驳程度。旁通改成能转动的绿阀轮，绞车的配重保留。底层墙砖和防滑地面提前引入病区的色调。
+- 三条鱼共用 Mint 的大西洋鲑鱼模型，保留每条 18,994 个三角面和原始三张纹理。尾鳍的弯曲从鳃边传到鱼尾。鲑鱼不参与碰撞。房主判定放锚时机，客户端用同步时钟在两帧之间更新游姿。绳盘与绞车之间的九段缆绳随潮涨落，放锚后随绳盘收走。蓝光只在桥落稳、水位还能下降且没有人工接管时出现。
+
+[逐机位数据](Review/ballast-benchmark.csv) · [场景、交互、联机和全流程检查记录](Review/ballast-check.txt)
+
+UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间接光和反射、体积雾、最高阴影，无暗角。每机位 48 帧。八组同机位复拍和三张补充视角。采样期间另有自动检查，负载不完全相同。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+|---|---|---:|---:|---:|---:|---:|
+| 下楼 | [前](Review/ballast-Descent-before.webp) / [后](Review/ballast-Descent-after.webp) | 4.51 → 4.2 | 224.45 → 257.16 | 222.71 → 257.13 | 1659.15 → 1728.63 | 2317.38 → 2317.38 |
+| 海窗 | [前](Review/ballast-Seaward-before.webp) / [后](Review/ballast-Seaward-after.webp) | 4.72 → 4.81 | 215.94 → 216.48 | 215.1 → 214.46 | 1675.87 → 1784.45 | 2429.38 → 2557.38 |
+| 绞车 | [前](Review/ballast-Hoist-before.webp) / [后](Review/ballast-Hoist-after.webp) | 4.73 → 4.68 | 215.03 → 229.19 | 212.97 → 225.48 | 1676.75 → 1797.29 | 2309.38 → 2437.38 |
+| 吊桥 | [前](Review/ballast-Trestle-before.webp) / [后](Review/ballast-Trestle-after.webp) | 4.66 → 4.45 | 216.67 → 233.79 | 215.06 → 229.36 | 1705.96 → 1810.56 | 2446.38 → 2582.38 |
+| 泵房 | [前](Review/ballast-Bilge-before.webp) / [后](Review/ballast-Bilge-after.webp) | 4.59 → 4.52 | 223.18 → 237.6 | 221.69 → 232.76 | 1716.77 → 1825.69 | 2437.38 → 2565.38 |
+| 急诊 | [前](Review/ballast-Infirmary-before.webp) / [后](Review/ballast-Infirmary-after.webp) | 4.6 → 4.63 | 220.53 → 230.54 | 218.66 → 222.71 | 1717.11 → 1782.73 | 2309.38 → 2437.38 |
+| 坡道 | [前](Review/ballast-Sounding-before.webp) / [后](Review/ballast-Sounding-after.webp) | 4.64 → 4.56 | 216.72 → 233.43 | 215.42 → 230.6 | 1696.05 → 1786.64 | 2437.38 → 2565.38 |
+| 井口 | [前](Review/ballast-Below-before.webp) / [后](Review/ballast-Below-after.webp) | 4.29 → 4.16 | 235.56 → 252.61 | 234.03 → 247.86 | 1736.99 → 1834.8 | 2461.38 → 2590.38 |
+
+八个机位的帧率中位数从 4.62 变为 4.54。GPU P95 中位数从 217.04 毫秒变为 229.98 毫秒。纹理池未报超额。核显仍然不流畅。Vulkan 分配峰值包含共享内存，4 GB 独显需要在 Windows 实机测量。
+
+两个 UE 进程通过本机 UDP 收发，双方各模拟 35–55 毫秒发包延迟和 1% 丢包。两人协作制动。第一轮由客机在浪头放锚，第二轮在低潮落锚，再分头操作旁通和水泵。两人都要看见同一水位、闸门开启，并进入 Level 109。自动操作会预置站位，未计入真人探索时间，未验证外部网络。
+
+### 上一轮样片
+
 木梯、风灯、系缆绳、吊桥、推床等采用 13 件 Tevy 的 CC0 模型，来源与文件校验值见 [Tide 清单](Scans/Tide/sources.json)。踏板保留橡木梯原件的几何细节，表面用 Poly Haven 的旧木板扫描。粗糙度范围为梯面 0.34–0.63、平台 0.33–0.65、旧木漆 0.47–0.65、剥落墙面 0.76–0.91。海窗和室内环境照明共用 Secluded Beach 全景。雾、曝光与镜头采用 Works 预设。光线从窗缝、灯笼和井中蓝球进入，平台反光不额外产生镜面高光。
 
 2026 年 12 月 28 日，Linux AMD Renoir 核显，UE 5.7.4 编辑器游戏进程，Vulkan 离屏，1600 × 900，原生 100%，Lumen 全局光照与反射、体积雾、最高阴影，镜头暗角和动态模糊关闭。每机位预热后记录 64 帧。复测参数为 `--highest --only Descent Seaward Hoist Trestle Bilge Infirmary Sounding Below --frames 64`。

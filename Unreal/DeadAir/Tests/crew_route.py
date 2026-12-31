@@ -14,6 +14,9 @@ assert len(markers)==len(set(markers)), "A previous chapter could satisfy this c
 for index,(station,level,_) in enumerate(route):
     opt=SimpleNamespace(boiler=False,latebell=False,**{station:True})
     assert crew.itinerary(opt)==route[index:]
+high=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,tide=True,highwater=True))
+assert high[0]==("tide","L054",("bridge stop","anchor fall","drain plug","shared water","flood gate"))
+assert high[1:]==route[11:] and "drain plug" not in markers
 alternate=crew.itinerary(SimpleNamespace(boiler=True,latebell=True))
 actions=[action for _,_,checks in alternate for action in checks]
 assert {"shared cab","steam loss","emergency release"}<=set(actions)

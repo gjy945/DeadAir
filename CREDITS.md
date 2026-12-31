@@ -482,6 +482,12 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - [门廊雨棚](https://tevy.dev/models/red-wooden-house-porch-roof)、[屋面](https://tevy.dev/models/red-wooden-house-roof-section)、[楼梯](https://tevy.dev/models/red-wooden-house-stairs)、[冰箱](https://tevy.dev/models/refrigerator)、[单人床](https://tevy.dev/models/rumpled-single-bed)、[窗帘](https://tevy.dev/models/sheer-linen-curtains-open)、[衣柜](https://tevy.dev/models/wardrobe)、[双联开关](https://tevy.dev/models/white-double-light-switch)。
 - 家具、收音机和街道扫描件沿用上文署名的 Poly Haven 素材。配乐沿用 Tsorthan Grove 的 Last House on the Left，门锁、积水、犬吠和录音机声取自原版已署名的录音，转为 PCM 导入。郊区沿用上文 Level 9 设定和许可，房屋布局、灯光选台与车库联动为本作设计。
 
+### UE5 · Level 54 螺旋楼梯间 · 井壁、踏板与空游鱼
+
+[Mint 大西洋鲑鱼](https://mint.gg/free-3d-models/atlantic-salmon)，CC0 1.0。保留源网格、颜色、法线和组合遮罩，鱼尾摆动、浮游和潮汐联动由本作实现。[文件记录](Unreal/DeadAir/Scans/Shoal/sources.json)。
+
+[Poly Haven](https://polyhaven.com/license) CC0 1.0。Dimitrios Savva 和 Rico Cilliers 的风化木板，Rob Tuytel 的涂漆木板、锈钢和蓝色地砖，Amal Kumar 的受损抹灰和锈铁皮，Charlotte Baglioni 的旧油毡。另用 Shore 的蓝灰泥和 Mill 的防滑钢板。[原始网址、作者与校验值](Unreal/DeadAir/Scans/Ballast/sources.json)。
+
 ### UE5 · Level 5 恐怖旅馆 · 材质与水阀
 
 [Poly Haven](https://polyhaven.com/license) CC0 1.0。Rohit Seervi 的地毯，colormass、Rico Cilliers 的亚麻布，Rob Tuytel 的大理石、铆接钢板和砖墙，Amal Kumar 的旧红灰泥，Jenelle van Heerden 的胡桃木饰面以及 Dimitrios Savva 的水泥地面。见[作者信息、下载地址和文件校验值](Unreal/DeadAir/Scans/Porter/sources.json)。布草间的放水阀沿用机房的实物模型。

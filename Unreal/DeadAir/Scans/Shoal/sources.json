@@ -1,0 +1,14 @@
+{
+  "Salmon.glb": {
+    "source": "https://mint.gg/free-3d-models/atlantic-salmon",
+    "original": "https://mint.gg/free-3d-models/download/atlantic-salmon.glb",
+    "license": "CC0-1.0",
+    "authors": [
+      "Mint"
+    ],
+    "licensePage": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "1a3fa6a871bb59febabf5fa312560cb2b072b2ab8b902526f12d621d1e343bb5",
+    "triangles": 18994,
+    "size": 2158580
+  }
+}

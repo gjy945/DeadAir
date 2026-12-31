@@ -59,8 +59,14 @@ void ADADesk::StartTide() {
             if(auto* Lamp=It->FindComponentByClass<UPointLightComponent>()) {
                 if(FMath::Abs(At.X-644.)<1. && FMath::Abs(At.Y-637.)<1.) {
                     // Broad indirect light coming up from the flooded shaft.
-                    Lamp->SetIntensity(At.Z<-1200.?1360.f:1155.f);
+                    // The suspended fish swim within a metre of the upper
+                    // bounce. Keep detail in the silver belly at the crest.
+                    Lamp->SetIntensity(At.Z<-1200.?1360.f:At.Z<0.?312.f:875.f);
                     Lamp->SetVolumetricScatteringIntensity(.18f);
+                } else if(At.Equals(FVector(-376,-151,-931),1.)) {
+                    Lamp->SetIntensity(36.f);
+                    Lamp->SetSourceRadius(12.f);
+                    Lamp->SetSpecularScale(.29f);
                 } else if(Lamp->CastShadows) {
                     Lamp->SetSourceRadius(5.f);
                     Lamp->SetSoftSourceRadius(12.f);
@@ -113,6 +119,9 @@ void ADADesk::StartTide() {
         Tide.Time=3.61;Tide.Sea=0;Tide.Mark=.425;
         Tide.Vented=true;Tide.Sash=1.;
         if (Frame==TEXT("Descent")) View({-46,72,158},-19,11);
+        if (Frame==TEXT("SkyFish")) View({142,880,-536},-11,-15);
+        if (Frame==TEXT("Cleat")) View({-90,67,-803},-21,-151);
+        if (Frame==TEXT("HeadWater")) {Tide.Door=.71;Tide.Water=.425;View({1201,211,-975},-20,131);}
         if (Frame==TEXT("Seaward")) View({1393,-283,-78},-4,-111);
         if (Frame==TEXT("Hoist")) View({1438,1266,-316},-8,-18);
         if (Frame==TEXT("Trestle")) View({1152,1190,-322},-24,184);
@@ -139,7 +148,7 @@ void ADADesk::UseTide(AActor* Target) {
     if(Result==Wake::Quiet)return;
     if(Result==Wake::End){TravelTo(TEXT("/Game/Generated/L109"));return;}
     const uint8 Detail=Tide.Between()?0:Tide.Water>Tide.Mark?1:2;
-    TideCue(Result,Here,Detail);
+    TideCue(Result,Here,Result==Wake::Drop?uint8(Tide.Siphon):Detail);
     PoseTide();
 }
 
@@ -158,7 +167,7 @@ void ADADesk::TideCue(DATide::Result Result,FVector Here,uint8 Detail) {
         Say(TEXT("吊桥在往下放。"));break;
     case Wake::Drop:
         BaySound(TEXT("Chain"),Here);
-        Say(TEXT("锚绳松了。"));break;
+        Say(Detail?TEXT("绳绷住了。锚把排水塞带出来了。"):TEXT("锚沉下去了。"));break;
     case Wake::Slow:BaySound(TEXT("Crank"),Here);Say(TEXT("旁通开了。下面的浮子会慢一点。"));break;
     case Wake::Fill:case Wake::Empty:case Wake::Fighting:case Wake::Shut:
         BaySound(TEXT("Crank"),Here);
@@ -177,7 +186,44 @@ void ADADesk::TideCue(DATide::Result Result,FVector Here,uint8 Detail) {
     default:break;
     }
 }
-void ADADesk::PoseTide() {
+void ADADesk::PoseTide(double VisualTime) {
+    // Keep clear of the approach, the two diagonal cable runs and the
+    // descending anchor. The fish have their heads along mesh-local +Y.
+    const double At=VisualTime<0.?Tide.Time:VisualTime;
+    static const FName Shoal[]={TEXT("TideSalmon0"),TEXT("TideSalmon1"),TEXT("TideSalmon2")};
+    for(int I=0;I<3;++I) if(auto* Fish=Tidal(Shoal[I])) {
+        const double Phase=At*.73+I*(2.*PI/3.);
+        const double Lift=At*1.61-I*.106;
+        const double C=FMath::Cos(Phase),S=FMath::Sin(Phase);
+        const FVector Here(418.+127.*C,801.+79.*C+94.*S,-648.+91.*FMath::Cos(Lift)-I*27.);
+        const FVector Speed(-92.71*S,68.62*C-57.67*S,-146.51*FMath::Sin(Lift));
+        const auto Aim=FRotationMatrix::MakeFromYZ(Speed.GetSafeNormal(),FVector::UpVector).ToQuat();
+        Fish->SetActorLocationAndRotation(Here,Aim);
+    }
+    // The lead from the coil to the winch straightens before the crest.
+    // These cosmetic sections cannot catch a pawn or steal the use trace.
+    static const auto Leads=[]() {
+        TArray<FName> Names;
+        for(int I=0;I<9;++I)Names.Emplace(*FString::Printf(TEXT("TideLead%d"),I));
+        return Names;
+    }();
+    const double Slack=Tide.Released?0.:1.-FMath::SmoothStep(.15,.8,DATide::State::Wave(At));
+    const auto Cable=[Slack](double T) {
+        const double Bend=4.*T*(1.-T)*Slack;
+        return FVector(-355.-66.*T+31.*Bend,-82.+246.*T,
+                       FMath::Max(-958.3,-954.+107.*T-55.*Bend));
+    };
+    for(int I=0;I<Leads.Num();++I)if(auto* Link=Tidal(Leads[I])) {
+        if(Link->IsHidden()!=Tide.Released)Link->SetActorHiddenInGame(Tide.Released);
+        if(Tide.Released)continue;
+        const FVector A=Cable(double(I)/Leads.Num()),B=Cable(double(I+1)/Leads.Num());
+        Link->SetActorTransform(FTransform(FRotationMatrix::MakeFromZ(B-A).ToQuat(),
+            (A+B)*.5,FVector(.029,.029,((B-A).Size()+.76)*.01)));
+    }
+    if(auto* A=Tidal(TEXT("TideWash"))) {
+        if(auto* C=A->FindComponentByClass<ULightComponent>())
+            C->SetIntensity(Tide.Taut()?184.:Tide.Released?0.:7.+24.*Tide.Swell());
+    }
     auto Move=[this](FName Id,FVector Delta) {
         if (auto* Part=Tidal(Id)) Part->SetActorLocation(TideOrigins.FindRef(Id)+Delta);
     };
@@ -214,7 +260,7 @@ void ADADesk::PoseTide() {
     for (FName Tag:{TEXT("TideFeed"),TEXT("TideWaste"),TEXT("TideBypass")}) {
         if (auto* A=Tidal(Tag)) {
             const bool Turning=Tag==FName(TEXT("TideFeed"))?Tide.Fill:Tag==FName(TEXT("TideWaste"))?Tide.Dump:Tide.Bypassed;
-            A->SetActorRotation(FRotator(0,0,Turning?117:0));
+            A->SetActorRotation(FRotator(0,Tag==FName(TEXT("TideBypass"))?90:0,Turning?117:0));
         }
     }
     const double Gate=FMath::SmoothStep(0.,1.,Tide.Door);
@@ -260,6 +306,18 @@ void ADADesk::TickTide(float Dt) {
     TideAmbience(Before);
     if(Result==Wake::Open)TideCue(Result,{-212,0,-1778},0);
     if(Tide.Docked()) {
+        auto Hint=[this](ADADesk* Reader) {
+            const APawn* Observer=Reader->GetPawn();
+            if(!Observer || Reader->SawMooring || FVector::DistSquared(Observer->GetActorLocation(),FVector(-363,-98,-868))>550.*550.)return;
+            Reader->SawMooring=true;
+            const FString Text=TEXT("看鱼群。它们浮上来的时候，蓝光会照到锚绳上。");
+            if(Reader==this)Say(Text,3.7f);
+            else Reader->ClientInfo(Text,3.7f);
+        };
+        if(!Tide.Released && !Tide.Drained && !Tide.Bypassed) {
+            if(InCrew()){for(auto* Reader:LivingReaders())Hint(Reader);}
+            else Hint(this);
+        }
         if(InCrew())HuntCrew(Dt);
         else TickHunt(Dt);
     }
@@ -278,9 +336,13 @@ void ADADesk::TideAmbience(const DATide::State& Last) {
         BaySound(TEXT("Chain"),{1885,1061,-369},.6f);
     if (!Last.Docked() && Tide.Docked()) {
         BaySound(TEXT("Catch"),{999,1200,-480});
-        Say(TEXT("桥接上了。下面有东西在刨木板。"),3.6f);
+        Say(TEXT("桥接上了。听，下面有东西在刨木板。"),3.6f);
+    }
+    if (!Last.Taut() && Tide.Taut()) {
+        BaySound(TEXT("Chain"),{-363,-98,-925},.56f);
     }
     if (Last.Chain<1. && Tide.Chain>=1.) {
+        if (Tide.Siphon) BaySound(TEXT("Runoff"),{332,741,-1840},1.04f);
         BaySound(TEXT("Sluice"),{877,325,-1953});
         if (HasAuthority() && Hunter) Hunter->Hear({0,1200,-1680},6800.f);
     }

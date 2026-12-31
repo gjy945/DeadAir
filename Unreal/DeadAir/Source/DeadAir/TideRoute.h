@@ -13,7 +13,16 @@ struct State {
     bool Vented=false,Latched=false,Released=false,Bypassed=false;
     bool Fill=false,Dump=false,Drained=false,Finished=false;
     double Time=0,Sash=0,Bridge=0,Chain=0,Water=.86,Mark=.42,Still=0,Door=0;
-    double Swell() const {return .5+.5*std::cos(Time*1.61);}
+    // Only one drop. At high water the chain can pull the drain plug.
+    // Missing the crest still produces the normal decoy. Opening either
+    // manual valve vents the siphon immediately and restores manual control.
+    bool Siphon=false;
+    static double Wave(double At) {return .5+.5*std::cos(At*1.61);}
+    double Swell() const {return Wave(Time);}
+    bool Taut() const {
+        return Docked() && !Released && !Bypassed && !Fill && !Dump &&
+            !Drained && Water>Mark+.071 && Swell()>=.78;
+    }
     double Weight() const {return Latched?0.:std::sin((Time-CatchStart)*1.91);}
     bool Docked() const {return Bridge>=1;}
     bool Between() const {return std::abs(Water-Mark)<=.071;}
@@ -36,14 +45,15 @@ struct State {
             return R::Lower;
         case Device::Anchor:
             if (!Docked() || Released) return R::Quiet;
-            Released=true;
+            Siphon=Taut();Released=true;
             return R::Drop;
         case Device::Bypass:
             if (!Docked() || Bypassed || Drained) return R::Quiet;
-            Bypassed=true;
+            Siphon=false;Bypassed=true;
             return R::Slow;
         case Device::Feed:case Device::Waste:
             if (!Docked() || Drained) return R::Quiet;
+            Siphon=false;
             if (D==Device::Feed) Fill=!Fill;
             else Dump=!Dump;
             Still=0;
@@ -62,11 +72,12 @@ struct State {
         if (Released) Chain=std::min(1.,Chain+Dt/.93);
         if (Drained) Door=std::min(1.,Door+Dt/2.4);
         else if (Docked()) {
+            if(Siphon && Chain>=1.)Water=std::max(Mark,Water-.123*Dt);
             const int Flow=int(Fill)-int(Dump);
             Water=std::clamp(Water+Flow*(Bypassed?.058:.173)*Dt,.02,.98);
             // Both open looks stable but vents the pressure through the return.
             Still=!Fill && !Dump && Between()?Still+Dt:0.;
-            if (Still>=1.4) {Drained=true;return Result::Open;}
+            if (Still>=1.4) {Siphon=false;Drained=true;return Result::Open;}
         }
         return Result::Quiet;
     }

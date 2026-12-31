@@ -18,22 +18,29 @@ void ADADesk::SaveTide(FDAWatchFrame& Out)const {
     const int Band=FMath::Clamp(FMath::RoundToInt((Tide.Mark-.26)/.165),0,2);
     F.State=Tide.Sea | (Band<<1) | (Tide.Vented<<3) | (Tide.Latched<<4) |
         (Tide.Released<<5) | (Tide.Bypassed<<6) | (Tide.Fill<<7) |
-        (Tide.Dump<<8) | (Tide.Drained<<9) | (Tide.Finished<<10);
+        (Tide.Dump<<8) | (Tide.Drained<<9) | (Tide.Finished<<10) | (Tide.Siphon<<11);
     F.Sash=ShortStroke(Tide.Sash);F.Chain=ShortStroke(Tide.Chain);
     F.Bridge=Stroke(Tide.Bridge);F.Water=Stroke(Tide.Water);F.Gate=Stroke(Tide.Door);
 }
 
-void ADADesk::ReceiveTide() {
+void ADADesk::ReceiveTide(float Dt) {
     const auto Before=Tide;
     const auto& F=Shared.Tide;
     Tide.Time=F.Clock;Tide.CatchStart=F.CatchStart;
     Tide.Sea=F.State&1;Tide.Mark=.26+.165*((F.State>>1)&3);
     Tide.Vented=F.State&8;Tide.Latched=F.State&16;Tide.Released=F.State&32;
     Tide.Bypassed=F.State&64;Tide.Fill=F.State&128;Tide.Dump=F.State&256;
-    Tide.Drained=F.State&512;Tide.Finished=F.State&1024;
+    Tide.Drained=F.State&512;Tide.Finished=F.State&1024;Tide.Siphon=F.State&2048;
     Tide.Sash=F.Sash/255.;Tide.Chain=F.Chain/255.;
     Tide.Bridge=F.Bridge/65535.;Tide.Water=F.Water/65535.;Tide.Door=F.Gate/65535.;
-    PoseTide();
+    // Smooth the shoal between snapshots without predicting the latch,
+    // the float, player movement or the authoritative rope interaction.
+    if(!HasFrame || FMath::Abs(SwimClock-Tide.Time)>.24)SwimClock=Tide.Time;
+    else {
+        const double Drift=FMath::Clamp(Tide.Time-SwimClock,-.12,.12);
+        SwimClock=FMath::Min(Tide.Time+.08,SwimClock+Dt*(1.+Drift*3.));
+    }
+    PoseTide(SwimClock);
     if(HasFrame)TideAmbience(Before);
 }
 

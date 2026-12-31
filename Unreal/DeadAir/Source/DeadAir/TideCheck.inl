@@ -19,11 +19,18 @@ bool ADADesk::CheckTide(bool Transfer) {
         auto* Mesh=It->FindComponentByClass<UStaticMeshComponent>();
         if(!Mesh || !Mesh->GetStaticMesh() || Mesh->GetStaticMesh()->GetFName()!=TEXT("OakFlight"))continue;
         ++StairModels;
-        Require(Mesh->GetMaterial(0) && Mesh->GetMaterial(0)->GetFName()==TEXT("M_LandingOak"),
+        Require(Mesh->GetMaterial(0) && Mesh->GetMaterial(0)->GetFName()==TEXT("M_BallastFlight"),
             TEXT("stair actor uses new oak material"));
     }
     Require(StairModels>=6,TEXT("stair models"));
     Require(Hunter && Hunter->Ready(),TEXT("hound ready"));
+    for(auto Key:{TEXT("TideSalmon0"),TEXT("TideSalmon1"),TEXT("TideSalmon2")}) {
+        const auto* Fish=Tidal(Key);
+        const auto* Body=Fish?Fish->FindComponentByClass<UStaticMeshComponent>():nullptr;
+        Require(Body && !Fish->GetActorEnableCollision() && Body->GetMaterial(0) &&
+                Body->GetMaterial(0)->GetFName()==TEXT("M_BallastSalmon"),TEXT("saltwater shoal"));
+    }
+    Require(Tidal(TEXT("TideWash"))!=nullptr,TEXT("cleat reflection"));
     if (!Valid) return false;
     const FVector Start=Agent->GetActorLocation();
     Tide.Sea=Transfer?1:0;Tide.Mark=Transfer?.26:.59;
@@ -128,7 +135,28 @@ bool ADADesk::CheckTide(bool Transfer) {
     Require(Caught(),TEXT("sump recovery"));
     ResetTide();
     Require(!Caught() && Tide.Docked() && Agent->GetActorLocation().Z>-656,TEXT("resume above sump"));
-    Touch(TEXT("TideAnchor"));Require(Tide.Released,TEXT("anchor leaves cleat"));
+    // Check both states against the actual actors, then restore the scene
+    // to exercise the standard route, including the grazing wheel traces.
+    const auto Saved=Tide;
+    Tide.Time=0.;PoseTide();
+    const FVector Crest=Tidal(TEXT("TideSalmon0"))->GetActorLocation();
+    const auto* Lead=Tidal(TEXT("TideLead4"));
+    Require(Lead && !Lead->GetActorEnableCollision() && !Lead->IsHidden() &&
+        Lead->GetActorLocation().Z>-910.,TEXT("taut physical lead"));
+    Require(Tide.Taut(),TEXT("strain at crest"));
+    Touch(TEXT("TideAnchor"));
+    Require(Tide.Siphon,TEXT("release plug"));
+    // Allow for the full .86 to .26 drop, chain travel, pressure dwell and door stroke.
+    int OpenSignals=0;
+    for(int J=0;J<105;++J)if(Tide.Tick(.1)==DATide::Result::Open)++OpenSignals;
+    PoseTide();
+    Require(Lead && Lead->IsHidden(),TEXT("line released with coil"));
+    Require(OpenSignals==1 && Tide.Drained && Tide.Door==1. && !Tide.Siphon && !Tide.Fill && !Tide.Dump,TEXT("siphon opens gate once"));
+    Tide=Saved;Tide.Time=PI/1.61;PoseTide();
+    Require(Lead && !Lead->IsHidden() && Lead->GetActorLocation().Z<-940.,TEXT("lead slack on ebb"));
+    Require(Crest.Z-Tidal(TEXT("TideSalmon0"))->GetActorLocation().Z>170. && !Tide.Taut(),TEXT("shoal follows ebb"));
+    Touch(TEXT("TideAnchor"));Require(Tide.Released && !Tide.Siphon,TEXT("slack anchor only makes noise"));
+    UE_LOG(LogTemp,Display,TEXT("TideCheck shoal crest, siphon, slack drop and pump fallback PASS"));
     if (Transfer) Touch(TEXT("TideBypass"));
     Require(Tide.Bypassed==Transfer,TEXT("optional bypass"));
     if(!Transfer) {

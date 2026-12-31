@@ -925,14 +925,16 @@ private:
     bool InWard=false;
     double NextScrape=2.,NextTone=1.;
     void SaveTide(FDAWatchFrame& Frame)const;
-    void ReceiveTide();
+    void ReceiveTide(float Dt);
+    double SwimClock=0.;
+    bool SawMooring=false;
     void TideCue(DATide::Result Result,FVector At,uint8 Detail);
     void TideAmbience(const DATide::State& Before);
     void LowerFootstep(ADAOperator* Agent,bool Running,bool Landing);
     void StartTide();
     void UseTide(AActor* Target);
     void TickTide(float Dt);
-    void PoseTide();
+    void PoseTide(double VisualTime=-1.);
     void ResetTide();
     AActor* Tidal(FName Name) const {return TidePieces.FindRef(Name).Get();}
     TMap<FName,TWeakObjectPtr<AActor>> TidePieces;

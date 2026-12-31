@@ -240,7 +240,7 @@ void ADADesk::UpdateGuest(float Dt) {
     if(Motorway)Motorway->Follow(Shared.Road,Dt);
     else if(InStage)ReceiveStage();
     else if(InHotel)ReceiveHotel(Dt);
-    else if(InTide)ReceiveTide();
+    else if(InTide)ReceiveTide(Dt);
     else if(InWard)ReceiveWard();
     else if(InAirport)ReceiveFlight(Dt);
     else if(InDesert)ReceiveErg(Dt);

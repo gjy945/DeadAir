@@ -23,7 +23,7 @@ def itinerary(opt):
         ("hotel","L005",("luggage","scout lure","lift reversal","shared cab" if opt.boiler else "split cabs",
                          *(() if opt.boiler else ("cold curtain",)),"nest search",
                          "steam loss" if opt.boiler else "valve handoff","hotel stairs")),
-        ("tide","L054",("bridge stop","anchor fall","shared water","flood gate")),
+        ("tide","L054",("bridge stop","anchor fall",*(("drain plug",) if getattr(opt,"highwater",False) else ()),"shared water","flood gate")),
         ("ward","L109",("ward clearance","shared film","cart obstruction","ward line","ambulance bay")),
         ("city","L011",("shared ticket","all aboard","riding together","emergency release" if opt.latebell else "shared stop",
                         "pressure release","open shaft")),
@@ -141,6 +141,8 @@ def main():
     hills.add_argument("--scald",action="store_true",help="share a cab, lose a rider to steam and reach the stairwell")
     hills.add_argument("--hotel",action="store_true",help="enter the hotel and take both lifts")
     hills.add_argument("--boiler",action="store_true",help="share one car and finish after the host is scalded")
+    hills.add_argument("--highwater",action="store_true",help="release the anchor at the crest to drain the well")
+    hills.add_argument("--handpump",action="store_true",help="miss the crest and operate both pump valves")
     hills.add_argument("--tide",action="store_true",help="enter at the flooded staircase and continue to the ward")
     hills.add_argument("--ward",action="store_true",help="enter at the emergency ward")
     hills.add_argument("--undertow",action="store_true",help="lose one player at the missing span, then wipe")
@@ -223,7 +225,7 @@ def main():
     if opt.afterprint:opt.office=True
     if opt.busload or opt.latebell or opt.crosswalk:opt.city=True
     if opt.backwash:opt.drain=True
-    if opt.undertow:opt.tide=True
+    if opt.undertow or opt.highwater or opt.handpump:opt.tide=True
     if opt.swipe:opt.ward=True
     if opt.scald:opt.boiler=True
     if opt.boiler or opt.laundry:opt.hotel=True
@@ -244,7 +246,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","scald","laundry","boiler","hotel","matinee","stage","soil","mill","field","fair","town","four",
+    scenario=next((key.title()+"-" for key in ("switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","highwater","handpump","undertow","swipe","tide","ward","scald","laundry","boiler","hotel","matinee","stage","soil","mill","field","fair","town","four",
         "porch","convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -267,6 +269,7 @@ def main():
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
+            if opt.highwater:flags.append("-DACrewHighwater")
             if opt.boiler:flags.append("-DACrewBoiler")
             if opt.field:flags.append("-DACrewField")
             if opt.soil:flags.append("-DACrewSoil")
@@ -609,9 +612,10 @@ def main():
                     if log.read_text(errors="replace").count("CrewCheck L010 phase=2\n")<2:
                         raise RuntimeError("No return to the field after wipe: "+str(log))
                 return
-            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald:
+            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump:
                 route=itinerary(opt)[:2]
-                chapters=(["L010","L094"] if opt.mill else ["L074","L005"] if opt.matinee else
+                chapters=(["L054","L109"] if opt.highwater or opt.handpump else
+                          ["L010","L094"] if opt.mill else ["L074","L005"] if opt.matinee else
                           ["L005","L054"] if opt.laundry or opt.scald else ["L094","L074"])
                 if [row[1] for row in route]!=chapters:args.error("Select just one chapter pair")
                 both(*route[0][2])

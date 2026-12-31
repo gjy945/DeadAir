@@ -49,15 +49,24 @@ if(InTide) {
         }
         Phase(7);
     }
-    if(Guest && ProbePhase==7 && TryAt(Tidal(TEXT("TideAnchor"))))Phase(8);
+    // Press in the middle of the visible band, clear of the latency margins.
+    const bool Crest=FParse::Param(FCommandLine::Get(),TEXT("DACrewHighwater"));
+    if(Guest && ProbePhase==7 && (Crest?Tide.Swell()>.96:Tide.Swell()<.32)
+        && TryAt(Tidal(TEXT("TideAnchor"))))Phase(8);
     if((Guest?ProbePhase==8:ProbePhase==7) && Tide.Released && Tide.Chain>.1 && Tide.Chain<1. &&
         Tidal(TEXT("TideAnchor"))->IsHidden() && !Tidal(TEXT("TideAnchor"))->GetActorEnableCollision())Phase(9);
     if(ProbePhase==9 && Tide.Chain==1.) {
+        if(Tide.Siphon!=Crest)return Fail(TEXT("anchor phase mismatch"));
         UE_LOG(LogTemp,Display,TEXT("CrewCheck anchor fall PASS"));
-        if(!Guest && (!Reach(TEXT("TideBypass"),Me) || !Tide.Bypassed ||
+        if(Crest)Phase(79);
+        else if(!Guest && (!Reach(TEXT("TideBypass"),Me) || !Tide.Bypassed ||
             !Reach(TEXT("TideFeed"),Me) || !Tide.Fill || !Reach(TEXT("TideWaste"),Other)))
             return Fail(TEXT("pump handoff"));
-        Phase(10);
+        if(!Crest)Phase(10);
+    }
+    if(ProbePhase==79 && !Tide.Drained && Tide.Water<.782) {
+        if(!Tide.Siphon || Tide.Fill || Tide.Dump || Tide.Bypassed)return Fail(TEXT("siphon took manual route"));
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck drain plug PASS"));Phase(13);
     }
     // The scripted jump to the pump moves a capsule down 4 metres. Wait
     // until it has settled on the floor before aiming at this narrow valve.
@@ -75,8 +84,8 @@ if(InTide) {
         if(!Guest && (!Reach(TEXT("TideFeed"),Me) || Tide.Fill))return Fail(TEXT("stop fill"));
         Phase(13);
     }
-    if(Guest && ProbePhase==13 && !Tide.Fill && Tide.Dump && Tide.Water<Tide.Mark+.022 &&
-        TryAt(Tidal(TEXT("TideWaste"))))Phase(14);
+    if(Guest && ProbePhase==13 && (Crest || (!Tide.Fill && Tide.Dump && Tide.Water<Tide.Mark+.022 &&
+        TryAt(Tidal(TEXT("TideWaste"))))))Phase(14);
     if((Guest?ProbePhase==14:ProbePhase==13) && Tide.Drained && Tide.Between() &&
         !Tide.Dump && !Tide.Fill && Tide.Door<1. && Tide.Door>.1) {
         if(FMath::Abs(Lift(TEXT("TideFloat"))+89.-145.*Tide.Water)>.1)return Fail(TEXT("float out of sync"));
