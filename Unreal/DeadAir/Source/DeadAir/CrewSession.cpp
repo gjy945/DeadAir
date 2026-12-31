@@ -201,7 +201,7 @@ void ADADesk::Publish(ADADesk* Reader) {
     }
     if(InBay) {
         Frame.Panel=Bay.Powered | Bay.Spur<<1 | Bay.Dispatched<<2 | Bay.Fault<<3 | Bay.Repaired<<4 |
-            Bay.Hook<<5 | Bay.Docked<<6 | Bay.Finished<<7 | (Bay.Direction<0)<<8;
+            Bay.Hook<<5 | Bay.Docked<<6 | Bay.Finished<<7 | (Bay.Direction<0)<<8 | Bay.Latched<<9;
         Frame.PowerTime=FMath::RoundToInt(Bay.Clock*1000);
         Frame.Travel=FMath::RoundToInt(Bay.TravelCm*10);
     } else {
@@ -288,6 +288,7 @@ void ADADesk::UpdateGuest(float Dt) {
         Bay.Powered=Bits&1;Bay.Spur=Bits&2;Bay.Dispatched=Bits&4;Bay.Fault=Bits&8;Bay.Repaired=Bits&16;
         Bay.Hook=Bits&32;Bay.Docked=Bits&64;Bay.Finished=Bits&128;
         Bay.Direction=Bits&256?-1:1;
+        Bay.Latched=Bits&512;
         Bay.Clock=Shared.PowerTime*.001f;
         const float Before=Bay.TravelCm;
         Bay.TravelCm=HasFrame?FMath::FInterpTo(Before,Shared.Travel*.1f,Dt,20):Shared.Travel*.1f;

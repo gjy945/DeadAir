@@ -2156,3 +2156,42 @@ Linux 的 UE 5.7.4 编辑器模块和独立游戏目标均已编译。使用编�
 python3 Tools/build.py --benchmark --frames 48 --only Hall ReceiverWall CeilingRun CarpetEdge ExtensionPair SleeperAisle Title Wire
 python3 Tests/crew.py --exchange --lag
 ```
+
+## Level 1 宜居区的装卸仓库
+
+从发电机往里看，吊篮的工作灯照着轨道下的地面。断电后，冷色主灯熄灭，护笼和吊链还在。玩家可以跟着移动的灯走，也可以留在固定的黄灯下。检修台旁的高窗仍有光，能看见守库人从隔墙后面走出来。
+
+- [四组原件与转换记录](Scans/Gantry/sources.json)列出作者、原始文件和校验值。主灯和工作灯共用一套 2K 贴图，卷帘和导轨共用另一套。卷帘原件的正面分成 42 道折边。导轨和卷轴固定，帘片按碰撞面的位移升起。
+- 地面接缝改用连续的世界坐标。排水沟、泵旁和卷闸口按地面磨损与潮斑分布改变反光和微表面法线。砖墙用连续砖缝和旧漆腰线标出高度。入口、检修台和卸货口之间的距离没有加长。
+- 直轨可以主动拉闸抢修，停车保留实际刹车位置。吊篮黄线进入两块挡板之间时，制动台和轨道上的灯同时变绿。北线接钩放迟了，吊篮会沿原路退回弯道。两条路线的操作和出处见[仓库说明](Route.md#level-1-宜居区的装卸仓库)。
+
+### 仓库实拍与帧时间
+
+UE 5.7.4，Linux，AMD Radeon Graphics 核显，Vulkan RADV Renoir，1600 × 900 原生分辨率，最高画质。Lumen 全局光照与反射、体积雾、第 4 档阴影开启，镜头暗角关闭。每个机位独立启动，预热后采 48 帧。下表为改造前 → 改造后。实拍仅转成 WebP。[逐机位数据](Review/gantry-benchmark.csv)包含游戏线程、渲染线程、GPU 时间、纹理池和亮度分布。
+
+| 机位 | 实拍 | 平均 FPS | P95 毫秒 | 纹理 MiB | Vulkan 分配器峰值 MB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 入口与发电机 | [前](Review/gantry-Warehouse-before.webp) / [后](Review/gantry-Warehouse-after.webp) | 4.42 → 4.37 | 231.25 → 232.94 | 1641.03 → 1647.1 | 2417.38 → 2418.38 |
+| 道岔箱与排水沟 | [前](Review/gantry-BaySwitch-before.webp) / [后](Review/gantry-BaySwitch-after.webp) | 4.77 → 4.7 | 212.65 → 217.93 | 1604.37 → 1610.44 | 2417.38 → 2418.38 |
+| 北线接钩 | [前](Review/gantry-BaySpur-before.webp) / [后](Review/gantry-BaySpur-after.webp) | 4.79 → 4.83 | 218.1 → 209.99 | 1541.06 → 1547.1 | 2281.38 → 2281.38 |
+| 断电时的检修台 | [前](Review/gantry-BayFailure-before.webp) / [后](Review/gantry-BayFailure-after.webp) | 4.78 → 4.7 | 213.08 → 219.09 | 1553.4 → 1559.43 | 2280.38 → 2281.38 |
+| 制动台与吊篮 | [前](Review/gantry-BayBrake-before.webp) / [后](Review/gantry-BayBrake-after.webp) | 4.81 → 4.74 | 210.82 → 216.58 | 1571.55 → 1576.76 | 2289.38 → 2290.38 |
+| 卷帘门 | [前](Review/gantry-BayDock-before.webp) / [后](Review/gantry-BayDock-after.webp) | 4.97 → 5.01 | 208.85 → 202.96 | 1531.93 → 1537.77 | 2281.38 → 2282.38 |
+| 守库人 | [前](Review/gantry-Keeper-before.webp) / [后](Review/gantry-Keeper-after.webp) | 4.65 → 4.59 | 220.35 → 220.73 | 1572.6 → 1578.63 | 2297.38 → 2298.38 |
+| 手电照明 | [前](Review/gantry-Torch-before.webp) / [后](Review/gantry-Torch-after.webp) | 4.31 → 4.26 | 236.77 → 237.74 | 1680.32 → 1686.39 | 2425.38 → 2426.38 |
+
+八个机位平均帧率的中位数由 4.78 变成 4.70 FPS。逐机位 P95 帧时间变化的中位数为 +1.33 毫秒。新版游戏线程 P95 为 3.63–3.96 毫秒，GPU P95 为 200.32–236.35 毫秒。核显上运行这档画质仍然很慢。采样期间纹理池没有超额。Vulkan 分配器峰值包括共享分配和预留，无法据此判断 Windows 4 GB 独显的可用显存和稳定帧率。
+
+### 仓库玩法回归
+
+1. 从旧地图升级，再用新进程重开，核对 55 块地坪、86 件混凝土构件、8 面砖墙、12 盏主灯、5 盏应急灯和吊篮工作灯。断电和复电时同时检查 24 个市电光源与 12 具灯管，卷闸开启前后分别检查可达性。三十关单人换关和两条母带交接通过。
+2. 四种时间步长共测 16 种路线组合、4 次主动断电和 8 次倒车接钩。另测制动边界内外、断电停驶、避险和接钩连续性。脚本可以快进行车时间，不能作为真人通关时长。
+3. 两个本机 UE 进程模拟每个发送方向 35–55 毫秒延迟和 1% 丢包。两条路线都检查了死亡观战、拾回队友的手电、全队重生和卷闸。直轨由房主拉闸、队友修理、房主刹车，队友端比对房主记录的停车位置。北线由队友放钩、房主换轨发车，队友端核对夹钩和吊篮在装卸位汇合。跨机、蒲公英和四人全程待测。
+
+在 UE 工程目录执行以下命令可复测，新机需先准备素材和引擎，设置 `UE_ROOT`。
+
+```sh
+python3 Tools/build.py --benchmark --frames 48 --only Warehouse BaySwitch BaySpur BayFailure BayBrake BayDock Keeper Torch
+python3 Tests/crew.py --cutout --lag
+python3 Tests/crew.py --gantry --lag
+```

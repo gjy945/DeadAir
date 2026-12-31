@@ -123,6 +123,8 @@ def main():
     args.add_argument("--alarm",action="store_true",help="leave the street alarm connected")
     args.add_argument("--convoy",action="store_true",help="four people in the same car, continue to the street")
     hills=args.add_mutually_exclusive_group()
+    hills.add_argument("--gantry",action="store_true",help="ride the bypass with a remote catch operator")
+    hills.add_argument("--cutout",action="store_true",help="isolate the jammed feed and repair it from a second machine")
     hills.add_argument("--exchange",action="store_true",help="check both switchboard light states, opening wall and first server travel")
     hills.add_argument("--field",action="store_true",help="start at the wheat field and continue to town")
     hills.add_argument("--town",action="store_true",help="start at the clockwork town")
@@ -191,8 +193,8 @@ def main():
     hills.add_argument("--shipmates",action="store_true",help="board two late guests, then lose the pilot")
     hills.add_argument("--turtle",action="store_true",help="rescue and answer the radio instead of using the mirror")
     opt=args.parse_args()
-    if opt.exchange and (opt.road or opt.rejoin or opt.convoy or opt.four):
-        args.error("--exchange starts a pair in the hall")
+    if (opt.exchange or opt.gantry or opt.cutout) and (opt.road or opt.rejoin or opt.convoy or opt.four):
+        args.error("--exchange, --gantry and --cutout start a pair in the hall")
     if opt.erase or opt.choir:opt.echo=True
     if opt.stacks or opt.arc or opt.splice:opt.archive=True
     if opt.pontoon or opt.mooring or opt.eddy:opt.bath=True
@@ -227,7 +229,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
+    scenario=next((key.title()+"-" for key in ("gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","field","town","four",
         "convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -256,6 +258,7 @@ def main():
             if opt.convoy:flags.append("-DACrewConvoy")
             if opt.alarm:flags.append("-DACrewAlarm")
             if opt.rejoin:flags.append("-DACrewRejoin")
+            if opt.cutout:flags.append("-DACrewCutout")
             if opt.four:flags.append("-DACrewFour")
             if opt.lag:flags.extend(["-PktLagMin=35","-PktLagMax=55","-PktLoss=1"])
             with log.open("wb") as target:
@@ -611,8 +614,8 @@ def main():
                 return
             route=itinerary(opt)
             if route[0][0]=="hall":
-                hall_checks(wait_for,exchange_only=opt.exchange)
-                if opt.exchange:return
+                hall_checks(wait_for,exchange_only=opt.exchange,gantry_only=opt.gantry or opt.cutout,cutout=opt.cutout)
+                if opt.exchange or opt.gantry or opt.cutout:return
             if opt.rejoin:both("cabin rejoin")
             for chapter,_,checks in route:
                 if chapter=="office" and not opt.afterprint:both("two windows")
@@ -632,7 +635,7 @@ def main():
                     child.kill()
                     child.wait()
 
-def hall_checks(wait_for,*,exchange_only=False):
+def hall_checks(wait_for,*,exchange_only=False,gantry_only=False,cutout=False):
     wait_for("guest","CrewCheck client kit PASS")
     wait_for("host","CrewCheck replicated movement PASS")
     wait_for("host","CrewCheck crouch PASS")
@@ -642,9 +645,14 @@ def hall_checks(wait_for,*,exchange_only=False):
     if exchange_only:return
     wait_for("guest","CrewCheck spectate PASS")
     wait_for("host","CrewCheck recovered loot PASS")
+    if cutout:
+        wait_for("host","CrewCheck isolated feeder PASS")
+        wait_for("guest","CrewCheck isolated repair PASS")
+        wait_for("host","CrewCheck matched marks PASS")
     for name in ("host","guest"):
         wait_for(name,"CrewCheck team restore PASS")
         wait_for(name,"CrewCheck shared bay PASS")
+    if gantry_only:return
     for name in ("host","guest"):wait_for(name,"CrewCheck shared park PASS")
     wait_for("host","CrewCheck partner flash PASS")
     for name in ("host","guest"):wait_for(name,"CrewCheck shared power PASS")

@@ -9,7 +9,7 @@ enum class Device : uint8_t { None, Starter, Diverter, Dispatch, Repair, Catcher
 enum class Result : uint8_t {
     None, NoPower, Started, Spur, Direct, Moving, Locked, TooFar, Obstruction, Repaired,
     NoFault, ReturnPower, Hooked, Docked, Behind, Ahead, NotDocked, Complete, Blackout,
-    Warning, Restored, Danger
+    Warning, Restored, Danger, Isolated, Recall, Captured
 };
 
 struct Position { float X, Y; };
@@ -28,11 +28,13 @@ inline Position Track(float S, bool Spur) {
 }
 struct State {
     bool Powered=false, Spur=false, Dispatched=false, Fault=false, Repaired=false;
-    bool Hook=false, Docked=false, Finished=false;
+    bool Hook=false, Latched=false, Docked=false, Finished=false;
     float Clock=0, TravelCm=0, Exposure=0;
     int Direction=1;
     static constexpr float Period=32, WarnAt=21, DarkAt=25;
-    static constexpr float FaultAt=1780;
+    static constexpr float FaultAt=1780, CatchAt=3800, HalfWindow=105;
+    bool Returning() const {return Spur && Hook && !Latched && Dispatched && TravelCm>CatchAt;}
+    bool Aligned() const {return Dispatched && std::abs(TravelCm-Dock())<=HalfWindow;}
     float Dock() const {return Spur ? 6100.f : 3900.f;}
     bool Dark() const {return Powered && !Docked && Clock>=DarkAt;}
     bool Warning() const {return Powered && !Docked && Clock>=WarnAt && !Dark();}
@@ -58,15 +60,28 @@ struct State {
         if (D==Device::Catcher) {
             if (Hook) return Result::Locked;
             Hook=true;
+            // The pawl is at the north turn. A cage past it must physically
+            // travel back, even if the operator pulls the lever in a blackout.
+            if(Returning()) {
+                Direction=-1;
+                return Result::Recall;
+            }
             return Result::Hooked;
         }
         if (!Powered) return Result::NoPower;
+        // With a jammed contact shoe the points cannot be moved. The same
+        // cabinet can isolate the bus early for a runner or a second worker.
+        if (D==Device::Diverter && Fault && !Dark()) {
+            Clock=DarkAt;
+            return Result::Isolated;
+        }
         if (D==Device::Repair) {
             if (!Fault) return Result::NoFault;
             // The blackout disconnects the bus. A live shoe cannot be removed.
             if (!Dark()) return Result::ReturnPower;
             Fault=false;
             Repaired=true;
+            Clock=std::max(Clock,Period-1.5f);
             return Result::Repaired;
         }
         if (Dark()) return Result::Blackout;
@@ -81,8 +96,8 @@ struct State {
             return Result::Moving;
         case Device::Brake:
             if (!Dispatched || TravelCm<Dock()-420) return Result::TooFar;
-            if (TravelCm<Dock()-105) return Result::Behind;
-            if (TravelCm>Dock()+105) return Result::Ahead;
+            if (TravelCm<Dock()-HalfWindow) return Result::Behind;
+            if (TravelCm>Dock()+HalfWindow) return Result::Ahead;
             return DockNow();
         default: return Result::None;
         }
@@ -109,13 +124,24 @@ struct State {
             // Exposure warns the player. Only a physical strike can kill.
             if (Dark() || !Dispatched || Fault) continue;
             const float Before=TravelCm;
-            TravelCm+=Direction*Step*(Before<Dock()-450 ? 158.f : 89.f);
+            const bool Recall=Returning();
+            TravelCm+=Direction*Step*(Before<Dock()-450 || Recall ? 158.f : 89.f);
             if (!Spur && !Repaired && TravelCm>=FaultAt) {
                 TravelCm=FaultAt;
                 Fault=true;
                 Ticket=Result::Obstruction;
             }
-            if (Spur && Hook && (Before-Dock())*(TravelCm-Dock())<=0) {
+            if (Spur && Hook && !Latched && (Before-CatchAt)*(TravelCm-CatchAt)<=0) {
+                // No snap or jump at the 90 degree bend. The return winch
+                // reverses only at the actual location of the latch.
+                TravelCm=CatchAt;
+                Latched=true;
+                Direction=1;
+                Ticket=Result::Captured;
+                continue;
+            }
+            if (Recall) continue;
+            if (Latched && (Before-Dock())*(TravelCm-Dock())<=0) {
                 TravelCm=Dock();
                 return DockNow();
             }

@@ -798,6 +798,33 @@ for opened in (False,True):
     for name,(tx,ty) in targets.items():
         close = min((20*x-tx)**2+(20*y-ty)**2 for x,y in seen) <= 200**2
         assert close==(opened or name!="Gate"),name
+gantry=project/"Scans/Gantry"
+manifest=json.loads((gantry/"sources.json").read_text(encoding="utf8"))
+assert set(manifest)=={"Bay"+name+".glb" for name in ("Freight","Pendant","Worklight","Refuge","Shutter","Drum")}
+for file,entry in manifest.items():
+    blob=(gantry/file).read_bytes()
+    assert entry["license"]=="CC0-1.0" and entry["sha256"]==hashlib.sha256(blob).hexdigest()
+    assert entry["authors"] and entry["source"].startswith("https://polyhaven.com/a/")
+    assert all(part["url"].startswith("https://dl.polyhaven.org/") and part["size"]>0
+               and re.fullmatch("[0-9a-f]{32}",part["md5"]) for part in entry["files"])
+    assert struct.unpack_from("<4sII",blob)==(b"glTF",2,len(blob))
+    size,kind=struct.unpack_from("<I4s",blob,12)
+    obj=json.loads(blob[20:20+size])
+    assert kind==b"JSON" and len(obj["meshes"])==len(obj["nodes"])==1
+    parts=obj["meshes"][0]["primitives"]
+    assert all(set(v["attributes"])>={"NORMAL","TEXCOORD_0","POSITION"} for v in parts)
+    assert sum(obj["accessors"][v["indices"]]["count"] for v in parts)==entry["triangles"]*3
+    assert len(parts)==(2 if file=="BayRefuge.glb" else 1)
+    if file in ("BayWorklight.glb","BayDrum.glb"):
+        assert not obj.get("images") and "material" not in parts[0]
+    else:
+        illuminated=file in ("BayPendant.glb","BayRefuge.glb")
+        assert len(obj["images"])==(4 if illuminated else 3)
+        assert all("bufferView" in v and "uri" not in v for v in obj["images"])
+        surface=obj["materials"][parts[0]["material"]]
+        assert "normalTexture" in surface and "metallicRoughnessTexture" in surface["pbrMetallicRoughness"]
+        assert ("emissiveTexture" in surface)==illuminated
+print("Gantry: six meshes, original UVs, shared maps, sources and GLB hashes verified.")
 exchange=project/"Scans/Exchange"
 sources=json.loads((exchange/"sources.json").read_text(encoding="utf8"))
 assert set(sources)=={"ExchangeLamp.glb","ExchangeHandset.glb"}

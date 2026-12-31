@@ -1056,6 +1056,42 @@ void ADADesk::CrewProbe(float Dt) {
         return;
     }
     if(ProbePhase<20)return;
+    const bool Isolate=FParse::Param(FCommandLine::Get(),TEXT("DACrewCutout"));
+    if(Isolate && ProbePhase<25) {
+        if(!Guest) {
+            if(ProbePhase==20 && Since()>.45) {
+                if(!Reach(TEXT("Starter"),Me) || !Bay.Powered)return Fail(TEXT("direct generator"));
+                Phase(21);
+            }
+            if(ProbePhase==21 && Since()>.3) {
+                if(!Reach(TEXT("Dispatch"),Me) || !Bay.Dispatched)return Fail(TEXT("direct track"));
+                for(int I=0;I<150 && !Bay.Fault;++I)TickBay(.1f);
+                if(!Bay.Fault || Bay.Dark() || Bay.Spur || !Reach(TEXT("Repair"),Other))
+                    return Fail(TEXT("maintenance stand"));
+                Phase(22);
+            }
+            if(ProbePhase==22 && Since()>.9) {
+                if(!Reach(TEXT("Diverter"),Me) || !Bay.Dark() || !Bay.Fault)return Fail(TEXT("isolate"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck isolated feeder PASS"));
+                Phase(23);
+            }
+            if(ProbePhase==23 && Bay.Repaired && !Bay.Dark()) {
+                for(int I=0;I<300 && !Bay.Aligned();++I)TickBay(.05f);
+                if(!Bay.Aligned() || Bay.Hook || Bay.Latched || !Reach(TEXT("Brake"),Me) || !Bay.Docked)
+                    return Fail(TEXT("manual capture"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck matched marks PASS"));
+                Phase(25);
+            }
+        } else {
+            if(ProbePhase==20 && Bay.Fault && !Bay.Dark())Phase(21);
+            if(ProbePhase==21 && Bay.Fault && Bay.Dark() && LightsOut && TryAt(Tagged(TEXT("Repair"))))Phase(23);
+            if(ProbePhase==23 && Bay.Repaired && !Bay.Fault) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck isolated repair PASS"));
+                Phase(25);
+            }
+        }
+        return;
+    }
     if(!Guest) {
         if(ProbePhase==20 && Since()>.45) {
             if(!Reach(TEXT("Catcher"),Other))return Fail(TEXT("catcher stand"));
@@ -1077,7 +1113,7 @@ void ADADesk::CrewProbe(float Dt) {
         }
         if(ProbePhase==24 && Since()>.75) {
             for(int I=0;I<1000 && !Bay.Docked;++I)TickBay(.1f);
-            if(!Bay.Docked)return Fail(TEXT("bay stop"));
+            if(!Bay.Docked || !Bay.Latched)return Fail(TEXT("bay stop"));
             Phase(25);
         }
         if(ProbePhase==25 && Since()>2.6) {
@@ -1088,9 +1124,17 @@ void ADADesk::CrewProbe(float Dt) {
     } else {
         if(ProbePhase==20 && TryAt(Tagged(TEXT("Catcher"))))Phase(21);
         if(ProbePhase==21 && Bay.Hook && Bay.Spur && Bay.Dispatched && Bay.TravelCm>30)Phase(22);
-        if(ProbePhase==22 && Bay.Docked && Progress>=1.f && Panel->GetActorLocation().Z>ClosedPosition.Z+350 &&
-            FMath::Abs(Bay.TravelCm-Bay.Dock())<2.) {
-            UE_LOG(LogTemp,Display,TEXT("CrewCheck shared bay PASS"));Phase(23);
+        if(ProbePhase==(Isolate?25:22) && Bay.Docked && Progress>=1.f && Panel->GetActorLocation().Z>ClosedPosition.Z+350 &&
+            FMath::Abs(Bay.TravelCm-Shared.Travel*.1f)<.12f) {
+            // Manual brakes hold the true stop position. Only a latched
+            // load should be exactly centred in the receiving frame.
+            if(FMath::Abs(Bay.TravelCm-Bay.Dock())>(Isolate?DABay::State::HalfWindow+.12f:.12f))
+                return Fail(TEXT("gantry stopping position"));
+            if(Bay.Latched==Isolate || Bay.Spur==Isolate || !BayCurtain.IsValid() ||
+               BayCurtain->GetActorLocation().Z<360. || BaySignalState!=2)return Fail(TEXT("gantry appearance"));
+            if(!Isolate && (!BayPawl.IsValid() || !BayPawl->GetActorLocation().Equals(FVector(1200,1100,0),2.1)))
+                return Fail(TEXT("pawl position"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck shared bay PASS"));Phase(26);
         }
     }
 }

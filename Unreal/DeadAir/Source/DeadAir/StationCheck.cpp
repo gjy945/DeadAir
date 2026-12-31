@@ -8,6 +8,7 @@
 #include "Engine/Engine.h"
 #include "Highway.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Light.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -224,6 +225,9 @@ void ADADesk::CheckTransfer() {
         Valid&=Agent->Lit();
         for (const TCHAR* Tag:{TEXT("Catcher"),TEXT("Starter"),TEXT("Diverter"),TEXT("Dispatch")}) Act(Tag);
         for (int I=0;I<1200 && !Bay.Docked;++I) TickBay(.1f);
+        for (int I=0;I<20;++I)TickBay(.1f);
+        Valid&=Bay.Latched && Bay.Docked && BayCurtain.IsValid() && BayCurtain->GetActorLocation().Z>360. &&
+                BayPawl.IsValid() && BayPawl->GetActorLocation().Equals(FVector(1200,1100,0),.1);
         Act(TEXT("Exit"));
         Valid&=Bay.Finished;
     } else if (Agent && InPark) {
@@ -1542,7 +1546,32 @@ void ADADesk::CheckStation() {
     bool Valid=Agent && Bell && Relay && Panel && Screen==Page::Play &&
         CheckLook(World,InBay?DAFilm::Slot::Works:DAFilm::Slot::Hall);
     if (InBay) {
-        Valid=Valid && Carriage.Num()==9 && Refuges.Num()==5 && Mains.Num()==36 && BayClips.Num()==5;
+        Valid=Valid && Carriage.Num()==12 && Refuges.Num()==5 && Mains.Num()==36 && BayClips.Num()==5;
+        Valid=Valid && BayCurtain.IsValid() && BayPawl.IsValid() && BaySignal.IsValid();
+        auto CheckPower=[&](bool Dark) {
+            int Tubes=0,Lamps=0;
+            for(auto& Weak:Mains)if(auto* A=Weak.Get()) {
+                if(auto* Bulb=Cast<ALight>(A)) {
+                    if(Bulb->GetLightComponent()->IsVisible()==Dark)return false;
+                    ++Lamps;
+                } else if(A->ActorHasTag(TEXT("GuardLight"))) {
+                    auto* Fixture=A->FindComponentByClass<UStaticMeshComponent>();
+                    float Ballast=-1.f;
+                    if(!Fixture || !Fixture->GetMaterial(0) || A->IsHidden() ||
+                       !Fixture->GetMaterial(0)->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Ballast")),Ballast) ||
+                       Ballast!=(Dark?0.f:1.f))return false;
+                    ++Tubes;
+                }
+            }
+            return Tubes==12 && Lamps==24;
+        };
+        Bay.Powered=true;Bay.Clock=DABay::State::DarkAt;
+        RenderBay(0,false);
+        Valid=Valid && CheckPower(true);
+        Bay={};
+        RenderBay(0,false);
+        Valid=Valid && CheckPower(false);
+        UE_LOG(LogTemp,Display,TEXT("GantryCheck fittings=%d carriage=%d"),int(Valid),Carriage.Num());
         for (const auto& Pair:BayClips) Valid=Valid && IsValid(Pair.Value);
         Valid=Valid && InAmber({850,2100,90}) && InAmber({1900,890,90}) && !InAmber({2150,2510,90});
     }

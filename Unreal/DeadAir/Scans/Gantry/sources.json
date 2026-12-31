@@ -1,0 +1,267 @@
+{
+  "BayPendant.glb": {
+    "source": "https://polyhaven.com/a/caged_hanging_light",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/caged_hanging_light/caged_hanging_light_2k.gltf",
+    "conversion": "Guarded industrial light, original 2K maps including its emissive mask. Packed with UVs and normals.",
+    "triangles": 22893,
+    "sha256": "a499465b1c38a4ee4f03047bd241daf98d03ebf7ca253db1c8906c8c35909c75",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/caged_hanging_light/caged_hanging_light_2k.gltf",
+        "size": 3098,
+        "md5": "e397480373c40e505387c85bec06540a"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/caged_hanging_light/caged_hanging_light_emissive_2k.jpg",
+        "size": 215883,
+        "md5": "a87b12eeb4d8457e193a7aa29f8914b6"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/caged_hanging_light/caged_hanging_light_nor_gl_2k.jpg",
+        "size": 2654221,
+        "md5": "441c203535abb5d5980d15b84d5a22fa"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/caged_hanging_light/caged_hanging_light_diff_2k.jpg",
+        "size": 2099065,
+        "md5": "76af733fdddea589e7159b663e6bbac4"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/caged_hanging_light/caged_hanging_light_arm_2k.jpg",
+        "size": 3331285,
+        "md5": "137f4d9b636255c5bddd3d304473d5fa"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/caged_hanging_light/caged_hanging_light.bin",
+        "size": 711056,
+        "md5": "73e9a79c4971df680e554bc5aeac30da"
+      }
+    ]
+  },
+  "BayWorklight.glb": {
+    "source": "https://polyhaven.com/a/caged_hanging_light",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/caged_hanging_light/caged_hanging_light_2k.gltf",
+    "conversion": "Underslung fitting with the suspension chain removed. Shares maps with BayPendant.",
+    "triangles": 17115,
+    "sha256": "35e5ed12c2ea97af3b6a54171eab6953f0465db20eaf547512e03c05718bdaf6",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/caged_hanging_light/caged_hanging_light_2k.gltf",
+        "size": 3098,
+        "md5": "e397480373c40e505387c85bec06540a"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/caged_hanging_light/caged_hanging_light_emissive_2k.jpg",
+        "size": 215883,
+        "md5": "a87b12eeb4d8457e193a7aa29f8914b6"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/caged_hanging_light/caged_hanging_light_nor_gl_2k.jpg",
+        "size": 2654221,
+        "md5": "441c203535abb5d5980d15b84d5a22fa"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/caged_hanging_light/caged_hanging_light_diff_2k.jpg",
+        "size": 2099065,
+        "md5": "76af733fdddea589e7159b663e6bbac4"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/caged_hanging_light/caged_hanging_light_arm_2k.jpg",
+        "size": 3331285,
+        "md5": "137f4d9b636255c5bddd3d304473d5fa"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/caged_hanging_light/caged_hanging_light.bin",
+        "size": 711056,
+        "md5": "73e9a79c4971df680e554bc5aeac30da"
+      }
+    ]
+  },
+  "BayRefuge.glb": {
+    "source": "https://polyhaven.com/a/hanging_industrial_lamp",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/hanging_industrial_lamp/hanging_industrial_lamp_2k.gltf",
+    "conversion": "Industrial pendant with two separate slots for the original metal shade and frosted glass.",
+    "triangles": 9530,
+    "sha256": "7c9e97dd048ca0caaeae67c653c65126dada6f9a6d992d137dc1a76569e0d4bb",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/hanging_industrial_lamp/hanging_industrial_lamp_2k.gltf",
+        "size": 5436,
+        "md5": "64634e8343f1d5135f5087472f976df6"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_industrial_lamp/hanging_industrial_lamp_emissive_2k.jpg",
+        "size": 129864,
+        "md5": "a1f82c6646641bb3336e540ef731c585"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_industrial_lamp/hanging_industrial_lamp_nor_gl_2k.jpg",
+        "size": 3184982,
+        "md5": "52095697199ad9f560ec8a6195d1bda3"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_industrial_lamp/hanging_industrial_lamp_diff_2k.jpg",
+        "size": 2822561,
+        "md5": "bec827d30fddd04f7d92511bfe47e851"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_industrial_lamp/hanging_industrial_lamp_arm_2k.jpg",
+        "size": 3131470,
+        "md5": "ae581c944b8eb27c7621d8948d9c1cf1"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hanging_industrial_lamp/hanging_industrial_lamp_glass_nor_gl_2k.jpg",
+        "size": 2355589,
+        "md5": "844feacf83c4883523d3a6868a2d7adc"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/hanging_industrial_lamp/hanging_industrial_lamp.bin",
+        "size": 344252,
+        "md5": "7148574f0db05abe68f7e51565abe2ce"
+      }
+    ]
+  },
+  "BayShutter.glb": {
+    "source": "https://polyhaven.com/a/rollershutter_door",
+    "authors": [
+      "MP"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rollershutter_door/rollershutter_door_2k.gltf",
+    "conversion": "Isolated the curtain and stops, profiled the original surface into 42 folded slats with the same UVs. The clear opening was widened to three metres without stretching guide widths.",
+    "triangles": 546,
+    "sha256": "57566ed9ed0247f75227231efd995d6dfe45bfa37849da7936ad86c34d3bb522",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rollershutter_door/rollershutter_door_2k.gltf",
+        "size": 5378,
+        "md5": "0b4c5a09d0abfcb2249b3eaa8f7ddaf9"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rollershutter_door/rollershutter_door.bin",
+        "size": 46192,
+        "md5": "9df2ea3372b84dca7959d81cd5818d29"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_graffiti_diff_2k.jpg",
+        "size": 2536479,
+        "md5": "78d7e5798da1e8e62d13084e4dda2962"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_diff_2k.jpg",
+        "size": 2321049,
+        "md5": "6c85c2341fdf020e36c5b2ca07846bc0"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_nor_gl_2k.jpg",
+        "size": 1471465,
+        "md5": "b56d9639a89f08c93cf0096371613fc5"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_arm_2k.jpg",
+        "size": 2284955,
+        "md5": "da0f9ec575f447db858c311fa3c5ec6d"
+      }
+    ]
+  },
+  "BayDrum.glb": {
+    "source": "https://polyhaven.com/a/rollershutter_door",
+    "authors": [
+      "MP"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rollershutter_door/rollershutter_door_2k.gltf",
+    "conversion": "Fixed guides, hood and fasteners. Uses BayShutter finish at the original UV coordinates.",
+    "triangles": 412,
+    "sha256": "902aab506e51b6420d072116233429c849b75329c21a76b61df869caf441f68c",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rollershutter_door/rollershutter_door_2k.gltf",
+        "size": 5378,
+        "md5": "0b4c5a09d0abfcb2249b3eaa8f7ddaf9"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rollershutter_door/rollershutter_door.bin",
+        "size": 46192,
+        "md5": "9df2ea3372b84dca7959d81cd5818d29"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_graffiti_diff_2k.jpg",
+        "size": 2536479,
+        "md5": "78d7e5798da1e8e62d13084e4dda2962"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_diff_2k.jpg",
+        "size": 2321049,
+        "md5": "6c85c2341fdf020e36c5b2ca07846bc0"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_nor_gl_2k.jpg",
+        "size": 1471465,
+        "md5": "b56d9639a89f08c93cf0096371613fc5"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_arm_2k.jpg",
+        "size": 2284955,
+        "md5": "da0f9ec575f447db858c311fa3c5ec6d"
+      }
+    ]
+  },
+  "BayFreight.glb": {
+    "source": "https://polyhaven.com/a/wooden_crate_02",
+    "authors": [
+      "James Ray Cock",
+      "Jurita Burger"
+    ],
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_crate_02/wooden_crate_02_2k.gltf",
+    "conversion": "Joined crate and lid at the original transform. Original 2K maps and UVs.",
+    "triangles": 5176,
+    "sha256": "12e845784d1278d414b8584fe03f3fcf2d2d269708f4ea4b23d4e0ad69b3fac6",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_crate_02/wooden_crate_02_2k.gltf",
+        "size": 4150,
+        "md5": "4f403fad26973a4c59f8f0f76df882e8"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_crate_02/wooden_crate_02_nor_gl_2k.jpg",
+        "size": 2280942,
+        "md5": "c3ea9a69401a666d7410cfc8173414f3"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_crate_02/wooden_crate_02_arm_2k.jpg",
+        "size": 2983795,
+        "md5": "204ec1fd40b1d2f0662c1ffafa8a2a43"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_crate_02/wooden_crate_02_diff_2k.jpg",
+        "size": 2739157,
+        "md5": "7a33065ca4727aec5b6d0c01434159f5"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_crate_02/wooden_crate_02.bin",
+        "size": 150064,
+        "md5": "08d98507231cdeda1070d1a2d0646254"
+      }
+    ]
+  }
+}

@@ -46,7 +46,11 @@ DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks
 FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py",
               "crossing_finish.py","erg_surfaces.py","strand_light.py",
               "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py","karst_light.py","canopy_light.py","canopy_map.py","thermal_light.py",
-              "exchange_finish.py","exchange_map.py","hall.py")
+              "exchange_finish.py","exchange_map.py","hall.py","gantry_finish.py","gantry_map.py","bay.py")
+GANTRY_MODELS={"Pendant":"caged_hanging_light","Worklight":None,"Refuge":"hanging_industrial_lamp",
+               "Shutter":"rollershutter_door","Drum":None,"Freight":"wooden_crate_02"}
+GANTRY_FILES=("sources.json",*("Bay"+key+".glb" for key in GANTRY_MODELS))
+GANTRY_LAYERS=("Slab","Concrete","Masonry","Steel","Mark","Signal","Glass","Lamp","Work","Shade","Freight","Shutter")
 EXCHANGE_FILES=("ExchangeLamp.glb","ExchangeHandset.glb","sources.json")
 EXCHANGE_LAYERS=("Paper","Lift","Tile","Pile","Tube","Enamel","Receiver","Housing","Flex","Skirting")
 TRANSIT={
@@ -156,6 +160,16 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for role in GANTRY_LAYERS:yield "Imported/Surfaces/M_Gantry"+role
+    for key,stem in GANTRY_MODELS.items():
+        path=f"Imported/Gantry/Bay{key}/"
+        yield path+"StaticMeshes/Bay"+key
+        if not stem:continue
+        yield path+"Materials/"+stem
+        if key=="Refuge":yield path+"Materials/FrostedGlass"
+        for channel in ("diff","nor_gl","arm"):
+            yield path+"Textures/"+stem+"_"+channel+"_2k"
+        if key in ("Refuge","Pendant"):yield path+"Textures/"+stem+"_emissive_2k"
     for role in EXCHANGE_LAYERS:yield "Imported/Surfaces/M_Exchange"+role
     for kind in ("Lamp","Handset"):
         yield f"Imported/Exchange/{kind}/Exchange{kind}/StaticMeshes/Exchange{kind}"
@@ -273,7 +287,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L023"):
+    for code in ("L000","L001","L023"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -283,7 +297,9 @@ def signature(project):
                     for key in ("sources.json",*(stem+".jpg" for stem in SHORE))})
     sources.update({"Exchange/"+key:sha256((project/"Scans/Exchange"/key).read_bytes()).hexdigest()
                     for key in EXCHANGE_FILES})
-    return json.dumps([17,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    sources.update({"Gantry/"+key:sha256((project/"Scans/Gantry"/key).read_bytes()).hexdigest()
+                    for key in GANTRY_FILES})
+    return json.dumps([18,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -453,6 +469,8 @@ def check_or_repair():
     canopy_map.finish_dock()
     import exchange_map
     exchange_map.apply(project,fix,EXCHANGE_LAYERS)
+    import gantry_map
+    gantry_map.apply(project,fix,GANTRY_MODELS,GANTRY_LAYERS)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

@@ -710,3 +710,9 @@ Level 93 的营地、绳桥和山路补入 ambientCG 的 [Snow 013](https://ambi
 ## UE5 · Level 0 夜间总机
 
 双管日光灯采用 Ulan Cabanilla 的 [Mounted Fluorescent Lights](https://polyhaven.com/a/mounted_fluorescent_lights) 中的 F 型灯具。灯架和灯管沿用原模型的 UV 与 2K 贴图，灯管亮度由总机房电源控制。三部壁挂机的听筒取自 Tevy 的 [Office Desk Phone](https://tevy.dev/models/office-desk-phone)，保留原模型的法线和表面纹理。两项均为 CC0 1.0。[原文件、作者与转换记录](Unreal/DeadAir/Scans/Exchange/sources.json)。
+
+## UE5 · Level 1 装卸仓库
+
+护笼主灯和吊篮工作灯使用 Ulan Cabanilla 的 [Caged Hanging Light](https://polyhaven.com/a/caged_hanging_light)。应急灯使用 Kuutti Siitonen 的 [Hanging Industrial Lamp](https://polyhaven.com/a/hanging_industrial_lamp)。卷帘门采用 MP 的 [Rollershutter Door](https://polyhaven.com/a/rollershutter_door)，将帘片与固定导轨拆开，按三米开口调整。木箱来自 James Ray Cock 和 Jurita Burger 的 [Wooden Crate 02](https://polyhaven.com/a/wooden_crate_02)。
+
+四组模型与原始 2K 贴图均按 [Poly Haven CC0](https://polyhaven.com/license) 使用。工作灯沿用护笼灯的贴图，卷轴沿用帘片的贴图。详见[原件、转换说明及校验值](Unreal/DeadAir/Scans/Gantry/sources.json)。

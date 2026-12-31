@@ -34,6 +34,53 @@ static void drive(bool bypass, bool hook, float dt) {
     assert(b.Use(Device::Exit)==Result::Complete);
     assert(b.Use(Device::Exit)==Result::None);
 }
+static void isolate(float dt) {
+    State b;
+    b.Use(Device::Starter);
+    b.Use(Device::Dispatch);
+    while(!b.Fault && b.Clock<20)b.Advance(dt,false);
+    assert(b.Fault && !b.Dark() && b.TravelCm==State::FaultAt);
+    assert(b.Use(Device::Repair)==Result::ReturnPower);
+    assert(b.Use(Device::Diverter)==Result::Isolated);
+    assert(b.Dark() && !b.Spur && b.Use(Device::Diverter)==Result::Blackout);
+    b.Advance(4.5f,true);
+    assert(b.Fault && b.TravelCm==State::FaultAt && b.Use(Device::Repair)==Result::Repaired);
+    b.Advance(1.8f,true);
+    assert(!b.Dark() && b.TravelCm>State::FaultAt && !b.Fault && b.Repaired);
+    for(int i=0;i*dt<40 && !b.Aligned();i++)b.Advance(dt,false);
+    assert(b.Aligned() && b.Use(Device::Brake)==Result::Docked);
+}
+static void recall(float dt,bool dark) {
+    State late;
+    late.Use(Device::Starter);
+    late.Use(Device::Diverter);
+    late.Use(Device::Dispatch);
+    for (int i=0;i*dt<90;i++) late.Advance(dt,true);
+    assert(!late.Docked && !late.Latched && late.TravelCm>State::CatchAt);
+    if(dark)late.Clock=State::DarkAt+1.f;
+    const float start=late.TravelCm;
+    assert(late.Use(Device::Catcher)==Result::Recall);
+    assert(late.Returning() && late.Direction==-1 && start==late.TravelCm);
+    if(dark) {
+        late.Advance(3,true);
+        assert(late.TravelCm==start && !late.Latched);
+    }
+    int captures=0;
+    for(int i=0;i*dt<64 && !late.Docked;i++) {
+        const auto before=late.Load();
+        const auto distance=late.TravelCm;
+        const bool latched=late.Latched;
+        late.Advance(dt,true);
+        assert(DistanceSquared(before,late.Load())<=std::pow(158.f*dt+.08f,2));
+        if(!late.Latched)assert(distance>=late.TravelCm && late.TravelCm>=State::CatchAt);
+        if(late.Latched && !latched) {
+            assert(std::abs(late.TravelCm-State::CatchAt)<=158.f*dt+.01f);
+            assert(late.Direction==1 && !late.Returning());
+            ++captures;
+        }
+    }
+    assert(captures==1 && late.Latched && late.Docked && late.Aligned());
+}
 int main() {
     for (float dt:{1.f/144,1.f/60,1.f/20,.31f})
         for (bool bypass:{false,true}) for (bool hook:{false,true}) drive(bypass,hook,dt);
@@ -48,14 +95,19 @@ int main() {
     assert(shelter.Exposure==0);
     assert(b.Advance(2,false)==Result::None);
     assert(b.Use(Device::Catcher)==Result::Hooked);
-    State late;
-    late.Use(Device::Starter);
-    late.Use(Device::Diverter);
-    late.Use(Device::Dispatch);
-    for (int i=0;i<900;i++) late.Advance(.1f,true);
-    assert(!late.Docked);
-    late.Use(Device::Catcher);
-    for (int i=0;i<200;i++) late.Advance(.1f,true);
-    assert(late.Docked);
-    puts("Bay: 16 route/cadence cases, late catch, dark exposure and shelter passed.");
+    for (float dt:{1.f/144,1.f/60,1.f/20,.31f}) {
+        isolate(dt);
+        recall(dt,false);
+        recall(dt,true);
+    }
+    State limit;
+    limit.Powered=limit.Dispatched=limit.Repaired=true;
+    for(float side:{-1.f,1.f}) {
+        State outside=limit;
+        outside.TravelCm=outside.Dock()+side*(State::HalfWindow+.5f);
+        assert(!outside.Aligned() && outside.Use(Device::Brake)==(side<0?Result::Behind:Result::Ahead));
+        outside.TravelCm=outside.Dock()+side*State::HalfWindow;
+        assert(outside.Aligned() && outside.Use(Device::Brake)==Result::Docked);
+    }
+    puts("Bay: 16 routes, 4 manual isolation runs, 8 physical recalls, brake limits and shelter passed.");
 }

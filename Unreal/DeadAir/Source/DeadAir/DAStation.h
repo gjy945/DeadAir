@@ -1084,6 +1084,9 @@ private:
     TArray<FVector> Refuges;
     TArray<TWeakObjectPtr<AActor>> Mains;
     TArray<TWeakObjectPtr<AActor>> Carriage;
+    TWeakObjectPtr<AActor> BayCurtain,BayPawl,BaySignal;
+    float PawlLift=46.f;
+    int8 BaySignalState=-1;
     TArray<FVector> Offsets;
     UPROPERTY() TMap<FName,TObjectPtr<USoundBase>> BayClips;
     float NextClank=0;

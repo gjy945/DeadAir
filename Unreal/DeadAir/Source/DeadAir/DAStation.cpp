@@ -61,6 +61,26 @@ DABay::Device BayDevice(const AActor* Actor) {
         if (Actor->ActorHasTag(Ids[I])) return static_cast<DABay::Device>(I+1);
     return DABay::Device::None;
 }
+// Preview the same transition on a copy. A live feeder and a jammed
+// feeder share one lever, so a fixed "switch tracks" prompt is misleading.
+const TCHAR* BayAction(DABay::Device Input,DABay::State Preview) {
+    using R=DABay::Result;
+    switch(Preview.Use(Input)) {
+    case R::Started: return TEXT("启动发电机");
+    case R::Spur: return TEXT("切到北线");
+    case R::Direct: return TEXT("切回直轨");
+    case R::Isolated: return TEXT("拉闸断电");
+    case R::Moving: return TEXT("发车");
+    case R::ReturnPower: return TEXT("检查触点");
+    case R::Repaired: return TEXT("更换接触靴");
+    case R::Hooked: return TEXT("放下接钩");
+    case R::Recall: return TEXT("倒车接钩");
+    case R::Behind: case R::Ahead: case R::TooFar: case R::Docked: return TEXT("刹车");
+    case R::Complete: return TEXT("走下卸货坡");
+    case R::NoPower: return TEXT("检查电源");
+    default: return nullptr;
+    }
+}
 struct DAKey { FName Action; FKey Key; const TCHAR* Title; };
 const TArray<DAKey>& Defaults() {
     static const TArray<DAKey> List={
@@ -561,12 +581,39 @@ void ADADesk::StartLocalChapter() {
         for (TActorIterator<AActor> It(GetWorld());It;++It) {
             if (It->ActorHasTag(TEXT("Refuge"))) Refuges.Add(It->GetActorLocation());
             if (It->ActorHasTag(TEXT("Mains")) || It->ActorHasTag(TEXT("Tube")) || It->ActorHasTag(TEXT("Return"))) Mains.Add(*It);
-            if (It->ActorHasTag(TEXT("Load"))) {
+            if (It->ActorHasTag(TEXT("BayCurtain"))) BayCurtain=*It;
+            if (It->ActorHasTag(TEXT("BayPawl"))) BayPawl=*It;
+            if (It->ActorHasTag(TEXT("BaySignal"))) BaySignal=*It;
+            if (It->ActorHasTag(TEXT("Load")) || It->ActorHasTag(TEXT("BayCargo"))) {
                 Carriage.Add(*It);
                 Offsets.Add(It->GetActorLocation()-FVector(850,2100,0));
             }
             if (It->ActorHasTag(TEXT("BayDoor"))) { Panel=*It; ClosedPosition=Panel->GetActorLocation(); }
         }
+        RenderBay(0.f,false);
+#if WITH_EDITOR
+        // Reproducible eye heights. The ramp rises 20 cm for every metre east.
+        auto Walkway=[&](FVector At,float Pitch,float Yaw) {
+            GetPawn()->SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);
+            SetControlRotation(FRotator(Pitch,Yaw,0));
+        };
+        if(Label==TEXT("BaySwitch"))Walkway({1182,2073,92},7,-29);
+        if(Label==TEXT("BaySpur"))Walkway({2419,882,92},5,2);
+        if(Label==TEXT("BayFailure")) {
+            Walkway({2120,2280,92},6,-4);
+            Bay.Powered=Bay.Dispatched=Bay.Fault=true;
+            Bay.TravelCm=DABay::State::FaultAt;
+            Bay.Clock=DABay::State::DarkAt+1;
+            RenderBay(.01f,true);
+        }
+        if(Label==TEXT("BayBrake")) {
+            Walkway({4580,2805,332},-7,-88);
+            Bay.Powered=Bay.Dispatched=Bay.Repaired=true;
+            Bay.TravelCm=Bay.Dock()-24;
+            RenderBay(.01f,true);
+        }
+        if(Label==TEXT("BayDock"))Walkway({4098,2226,92},3,-4);
+#endif
         Show(Page::Play);
         Say(TEXT("Level 1   宜居区    /    卷闸没电。黄灯旁有台发电机。"),6.f);
         return;
@@ -1149,19 +1196,22 @@ void ADADesk::BayEvent(DABay::Result Event) {
     switch (Event) {
     case R::Started:
         BaySound(TEXT("Lift"),{680,2390,65});
-        Say(TEXT("发电机接上了。工具车能发车，旁边的开关能换轨。"),6);break;
+        Say(TEXT("发电机接上了。工具车能发车，砖墙边的道岔箱能换轨。"),6);break;
     case R::NoPower: Say(TEXT("没电。先找发电机。"));break;
     case R::Spur: Say(TEXT("行车绕北边走。弯道尽头有个接钩。"));break;
     case R::Direct: Say(TEXT("拨回直轨了。高台上能刹车。"));break;
     case R::Moving:
         BaySound(TEXT("Chain"),Cage);
         Say(Bay.Spur?TEXT("往北拐了。断电时跟紧吊篮。"):TEXT("直轨发车。上高台能看清停车位。"));break;
-    case R::Hooked: BaySound(TEXT("Catch"),{3550,735,106}); Say(TEXT("接钩放下了。只有北轨经过这里。"));break;
-    case R::Obstruction: BaySound(TEXT("Catch"),Cage);Say(TEXT("接触靴卡住了。等断电，用篮子下的工具箱。"),6);break;
-    case R::ReturnPower: Say(TEXT("有电，不能碰。"));break;
-    case R::Repaired: BaySound(TEXT("Catch"),Cage);Say(TEXT("接触靴复位。来电后上高台刹车。"));break;
+    case R::Hooked: BaySound(TEXT("Catch"),{3550,735,106}); Say(TEXT("北边的钩子放下来了。"));break;
+    case R::Recall: BaySound(TEXT("Chain"),Cage);Say(TEXT("吊篮开过头了，正在倒回去接钩。"));break;
+    case R::Captured: BaySound(TEXT("Catch"),{3550,1000,445});Say(TEXT("钩住了。到卷闸那边等它靠站。"));break;
+    case R::Isolated: BaySound(TEXT("Catch"),{1570,1650,110});Say(TEXT("闸拉下来了，趁现在去工具箱换接触靴。"),4);break;
+    case R::Obstruction: BaySound(TEXT("Catch"),Cage);Say(TEXT("吊篮卡住了。道岔箱能拉闸，等停电也行。"),6);break;
+    case R::ReturnPower: Say(TEXT("还有电。先去道岔箱拉闸。"));break;
+    case R::Repaired: BaySound(TEXT("Catch"),Cage);Say(TEXT("换好了。上高台，黄线对上再刹车。"));break;
     case R::NoFault: Say(TEXT("接触靴完好。"));break;
-    case R::TooFar: case R::Behind: Say(TEXT("还没到位。等吊篮与高台对齐。"),1.6f);break;
+    case R::TooFar: case R::Behind: Say(TEXT("还差一点。等黄线进两个挡块中间。"),1.6f);break;
     case R::Ahead: Say(TEXT("过头了，等它退回来。"),1.6f);break;
     case R::NotDocked: Say(TEXT("吊篮还没停稳。"));break;
     case R::Warning: BaySound(TEXT("Chain"),Cage,.6f);Say(TEXT("要跳闸了。去黄灯下，或跟着吊篮。"),3);break;
@@ -1201,12 +1251,37 @@ void ADADesk::RenderBay(float Dt,bool Moved) {
         LightsOut=Out;
         for (auto& Weak:Mains) if (auto* A=Weak.Get()) {
             if (auto* Lamp=Cast<ALight>(A)) Lamp->GetLightComponent()->SetVisibility(!Out);
-            else A->SetActorHiddenInGame(Out);
+            else if(A->ActorHasTag(TEXT("GuardLight"))) {
+                // Extinguish the filament, never the opaque guard or its chain.
+                if(auto* Fitting=A->FindComponentByClass<UStaticMeshComponent>())
+                    Fitting->SetScalarParameterValueOnMaterials(TEXT("Ballast"),Out?0.f:1.f);
+            } else A->SetActorHiddenInGame(Out);
         }
     }
-    if (Bay.Docked && Panel && Progress<1.f) {
+    // The fixed guides stay put. Keep the visible slats welded to the
+    // collision panel, including a client that first sees an open shutter.
+    if (Bay.Docked && Panel && Progress<1.f)
         Progress=FMath::Min(1.f,Progress+Dt*.58f);
-        Panel->SetActorLocation(ClosedPosition+FVector(0,0,365*FMath::SmoothStep(0.f,1.f,Progress)));
+    if (Bay.Docked && Panel) {
+        const double Rise=365.*FMath::SmoothStep(0.f,1.f,Progress);
+        if(!FMath::IsNearlyEqual(Panel->GetActorLocation().Z,ClosedPosition.Z+Rise,.01)) {
+            Panel->SetActorLocation(ClosedPosition+FVector(0,0,Rise));
+            if(auto* Curtain=BayCurtain.Get())Curtain->SetActorLocation({5187.,2150.,Rise});
+        }
+    }
+    if(auto* Pawl=BayPawl.Get()) {
+        PawlLift=FMath::FInterpConstantTo(PawlLift,Bay.Hook?0.f:46.f,Dt,122.f);
+        // The clamp only leaves its stand after physical contact at the bend.
+        const auto At=DABay::Track(Bay.Latched?FMath::Max(Bay.TravelCm,DABay::State::CatchAt):DABay::State::CatchAt,true);
+        const FVector Location(At.X-3550.,At.Y-1000.,PawlLift);
+        if(!Pawl->GetActorLocation().Equals(Location,.01))Pawl->SetActorLocation(Location);
+    }
+    const int8 Current=Bay.Docked?2:(!Out && Bay.Aligned()?1:0);
+    if(Current!=BaySignalState) {
+        if(auto* Marker=BaySignal.Get())
+            if(auto* Lens=Marker->FindComponentByClass<UStaticMeshComponent>())
+                Lens->SetScalarParameterValueOnMaterials(TEXT("Tolerance"),float(Current));
+        BaySignalState=Current;
     }
 }
 
@@ -1427,7 +1502,12 @@ void ADAScope::DrawHUD() {
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+CityVerb,Paper,W*.5f-45*K,H*.56f,nullptr,1.3f*K);
         else if (const TCHAR* Verb=P->WardPrompt(Focus))
             DrawText(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+Verb,Paper,W*.5f-42*K,H*.56f,nullptr,1.3f*K);
-        else if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
+        else if (P->InBay && Focus && Focus->ActorHasTag(TEXT("Torch")))
+            Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  拿起巡检灯"),W*.5f-48*K,H*.56f,14.f,Paper);
+        else if (P->InBay && Focus) {
+            if(const TCHAR* BayVerb=BayAction(BayDevice(Focus),P->Bay))
+                Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+BayVerb,W*.5f-48*K,H*.56f,14.f,Paper);
+        } else if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
             ADADesk::ParkDevice(Focus)!=DAPark::Device::None || ADADesk::PowerDevice(Focus)!=DAPower::Device::None ||
             ADADesk::FarmDevice(Focus)!=DAHarvest::Device::None ||
             ADADesk::TideDevice(Focus)!=DATide::Device::None ||
