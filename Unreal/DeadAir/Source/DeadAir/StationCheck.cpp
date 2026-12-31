@@ -831,11 +831,11 @@ bool ADADesk::CheckTown(bool Transfer) {
     const auto* MistActor=Cast<AExponentialHeightFog>(Toy(TEXT("TownFog")));
     const auto* Mist=MistActor?MistActor->GetComponent():nullptr;
     Require(Mist && FMath::IsNearlyEqual(Mist->VolumetricFogDistance,13000.f) &&
-            FMath::IsNearlyEqual(Mist->StartDistance,320.f) &&
+            FMath::IsNearlyEqual(Mist->StartDistance,217.f) && FMath::IsNearlyEqual(Mist->FogHeightFalloff,.344f) &&
             FMath::IsNearlyEqual(Mist->VolumetricFogExtinctionScale,.89f),TEXT("daylight fog extent"));
     const FVector Start=Agent->GetActorLocation();
     for (const auto& Pair:BayClips) Require(IsValid(Pair.Value),*Pair.Key.ToString());
-    for (auto Name:{TEXT("TownPiano"),TEXT("TownPrint"),TEXT("TownTripod"),TEXT("TownLens"),TEXT("TownCrown"),
+    for (auto Name:{TEXT("TownPiano"),TEXT("TownPrint"),TEXT("TownTripod"),TEXT("TownLens"),TEXT("TownFlash"),TEXT("TownCrown"),
         TEXT("TownNutcracker"),TEXT("TownMandible"),TEXT("TownWoodLegL"),TEXT("TownWoodLegR"),
         TEXT("TownWoodArmL"),TEXT("TownWoodArmR"),TEXT("TownScanner"),TEXT("TownPatrol"),TEXT("TownPrism"),
         TEXT("TownModelLeft"),TEXT("TownModelRight"),TEXT("TownBell"),TEXT("TownCurtain"),TEXT("TownGlass"),
@@ -934,6 +934,30 @@ bool ADADesk::CheckTown(bool Transfer) {
     const FVector EndOfRoad(3000,-270,0);
     TArray<FVector> Route;
     if (Doll.Ready && Guard.Ready) {
+        const auto Loose=Doll.Feet;
+        // The tour opened all four doors. The camera looks through the
+        // bedroom doorway here, so check this exact ray shut and open.
+        auto* Bedroom=StreetDoors.FindByPredicate([&](const FStreetDoor& Door) {
+            return Door.Body.Get()==Toy(TEXT("TownLeaf2"));
+        });
+        if (!Bedroom) return false;
+        const float OpenAngle=Bedroom->Goal;
+        const auto BeforeFlash=Town;
+        Doll.Feet={2700.,1100.,36.};
+        Bedroom->Goal=0;
+        Bedroom->Swing(.67f,Camera,Doll.Feet);
+        Operate(TEXT("TownTripod"));
+        Require(Bedroom->Angle==0 && !Town.Fired,TEXT("flash blocked by closed door"));
+        Bedroom->Goal=OpenAngle;
+        Bedroom->Swing(.67f,Camera,Doll.Feet);
+        Operate(TEXT("TownTripod"));
+        Require(Bedroom->Angle==OpenAngle && Town.Fired,TEXT("flash through open door"));
+        Town=BeforeFlash;
+        PoseTown();
+        Doll.Feet={4150.,0.,196.};
+        Operate(TEXT("TownTripod"));
+        Require(!Town.Fired,TEXT("no flash beyond bulb reach"));
+        Doll.Feet=Loose;
         Require(Doll.Graph.Path(Doll.Feet,EndOfRoad,Route),TEXT("toy can leave hill"));
         Require(Guard.Graph.Path(Guard.Feet,FVector(8920,813,1180),Route),TEXT("clock distraction reachable"));
         // Exercise the same street used by the Wooden camera. The body
@@ -956,6 +980,20 @@ bool ADADesk::CheckTown(bool Transfer) {
                     FVector::Dist2D(Piece->GetActorLocation(),Doll.Feet)<32.,Id);
         }
         const FVector Memory=Doll.Last;
+        const FVector Held=Doll.Feet;
+        const double Footfall=Doll.Distance;
+        Operate(TEXT("TownTripod"));
+        auto* Bulb=Toy(TEXT("TownFlash"))->FindComponentByClass<ULightComponent>();
+        Require(Town.Fired && Town.Hold>4. && Bulb && Bulb->Intensity>1000.,TEXT("bulb exposed"));
+        Town.Tick(.92);March(Doll,.92);PoseTown();
+        Operate(TEXT("TownTripod"));
+        Require(Town.Hold<3.4 && Bulb && Bulb->Intensity==0,TEXT("spent bulb and lamp decay"));
+        Town.Tick(3.12);March(Doll,3.12);
+        Require(Town.Hold>0 && Doll.Feet.Equals(Held) && Doll.Chase && Doll.Distance==Footfall,
+                TEXT("wooden pose held without footfalls"));
+        Town.Tick(.23);
+        Require(Town.Fired && !Town.Hold,TEXT("magnesium flash exhausted"));
+        UE_LOG(LogTemp,Display,TEXT("TownCheck bulb wall, range, pose, silence and spent plate checked"));
         Agent->SetActorLocation({2700,1100,129});
         Require(!TownSight(Doll),TEXT("cottage blocks line of sight"));
         March(Doll,.05);

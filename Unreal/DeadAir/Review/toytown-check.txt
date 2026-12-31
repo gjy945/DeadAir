@@ -1,0 +1,57 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 06:08:14 +0800
+Local map SHA256 00b2b72edd94e6a9dcb8967dc529f767c4e0098365ae33d6144a09ddb959745e
+Final module SHA256 205a0e6c690afece51bb547aef159d2075ec372f14cfb95bf566c083825b68ba
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart
+Toytown props PASS items=36 grass=3052 shadowed flash
+Toytown interiors PASS two rooms, clear shelf, six local lights and sun
+Toytown finishes PASS Counter({'Ashlar': 36, 'Floor': 27, 'Masonry': 21, 'House': 20, 'Parquet': 12, 'Enamel': 9, 'Tile': 6, 'Lamppost': 6, 'Clockwork': 6, 'Door': 4, 'Slate': 4, 'Piano': 2, 'Shellac': 2, 'Tower': 2, 'Green': 1, 'Fair': 1, 'Deck': 1, 'Bulb': 1})
+Check toytown reload PASS
+Windows wrapper simulation: 10 icon sizes, 70 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Toytown: 24 building and ground scan layers verified.
+Town: 48 solar, flash plate, exposure, mirror, sentry and gaze routes passed.
+
+L094 -DAStationCheck | includes occlusion, pose, footsteps and pursuit memory
+TownCheck closed count=41950 min=X=-526.000 Y=-2633.000 Z=-10.234 max=X=4949.000 Y=2617.000 Z=443.189
+TownCheck homes count=42161 min=X=-526.000 Y=-2633.000 Z=-10.234 max=X=4949.000 Y=2617.000 Z=443.189
+TownCheck walk roof ended at X=4182.403 Y=-763.328 Z=372.189 in 476 frames
+TownCheck bulb wall, range, pose, silence and spent plate checked
+TownCheck patrol first step, sight, occlusion, four-second search and release checked
+TownCheck gate count=55239 min=X=-526.000 Y=-2633.000 Z=-10.234 max=X=11599.001 Y=2617.000 Z=1224.018
+TownCheck walk glass walk and gate ended at X=8991.280 Y=0.000 Z=1272.150 in 884 frames
+TownCheck retry X=6990.000 Y=0.000 Z=1215.245 distance to walkable span 12.51 cm
+TownCheck theatre count=55354 min=X=-526.000 Y=-2633.000 Z=-10.234 max=X=11599.001 Y=2617.000 Z=1224.018
+StationCheck L094 PASS
+
+Tests/crew.py --fair --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck shared cottage PASS
+host CrewCheck tripod shutter PASS
+host CrewCheck held frame PASS
+host CrewCheck town sight PASS
+host CrewCheck bell diversion PASS
+host CrewCheck shared curtain PASS
+host chapters L094 L074
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck shared cottage PASS
+guest CrewCheck tripod shutter PASS
+guest CrewCheck held frame PASS
+guest CrewCheck town sight PASS
+guest CrewCheck bell diversion PASS
+guest CrewCheck shared curtain PASS
+guest chapters L094 L074
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

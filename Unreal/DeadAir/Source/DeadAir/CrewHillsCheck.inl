@@ -190,7 +190,15 @@ if(InFarm || InTown) {
             if(ProbePhase==10 && Doll.Chase && Since()>.48) {
                 if(Doll.Tracked.Get()!=Other || TownSight(Doll) || Town.Sun()!=0)
                     return Fail(TEXT("town rear sight or wrong quarry"));
+                if(!Reach(TEXT("TownTripod"),Me) || !Town.Fired || Town.Hold<4.)
+                    return Fail(TEXT("night flash from camera"));
                 Place(Other,{2700,1100,129});Place(Me,{4600,0,325});
+                Phase(21);
+            }
+            if(ProbePhase==21 && Since()>1.12) {
+                if(Town.Hold<=0 || Town.Hold>3.5 || !Doll.Chase || FVector::Dist2D(Doll.Last,Echo)>10.)
+                    return Fail(TEXT("escaped during exposure"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck held frame PASS"));
                 Phase(11);
             }
             if(ProbePhase==11 && Doll.Survey>3.35) {
@@ -254,7 +262,10 @@ if(InFarm || InTown) {
             if(ProbePhase==9 && Town.Exposed && !Aiming && Town.Clock>=166.) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck tripod shutter PASS"));Phase(10);
             }
-            if(ProbePhase==10 && Town.Night() && Doll.Chase && Doll.Distance>25. && Hunted())Phase(11);
+            if(ProbePhase==10 && Town.Night() && Doll.Chase && Doll.Distance>25. && Hunted() && Town.Hold>0)Phase(21);
+            if(ProbePhase==21 && Since()>.95 && Town.Fired && Town.Hold>0 && Town.Hold<3.5 && Doll.Chase) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck held frame PASS"));Phase(11);
+            }
             if(ProbePhase==11 && Town.Night() && !Doll.Chase && FVector::Dist2D(Doll.Feet,Echo)<85.) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck town sight PASS"));Phase(12);
             }

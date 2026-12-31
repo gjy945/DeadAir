@@ -482,6 +482,10 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 - [门廊雨棚](https://tevy.dev/models/red-wooden-house-porch-roof)、[屋面](https://tevy.dev/models/red-wooden-house-roof-section)、[楼梯](https://tevy.dev/models/red-wooden-house-stairs)、[冰箱](https://tevy.dev/models/refrigerator)、[单人床](https://tevy.dev/models/rumpled-single-bed)、[窗帘](https://tevy.dev/models/sheer-linen-curtains-open)、[衣柜](https://tevy.dev/models/wardrobe)、[双联开关](https://tevy.dev/models/white-double-light-switch)。
 - 家具、收音机和街道扫描件沿用上文署名的 Poly Haven 素材。配乐沿用 Tsorthan Grove 的 Last House on the Left，门锁、积水、犬吠和录音机声取自原版已署名的录音，转为 PCM 导入。郊区沿用上文 Level 9 设定和许可，房屋布局、灯光选台与车库联动为本作设计。
 
+### UE5 · Level 94 动画镇
+
+来自 [Poly Haven](https://polyhaven.com/license) 的 CC0 1.0 照片扫描，见[作者、规格、下载地址及文件校验值](Unreal/DeadAir/Scans/Toytown/sources.json)。Rob Tuytel 的城砖、板岩、旧墙纸和草径，Charlotte Baglioni 的铺路石，Sơn Nguyễn 的青苔石路，以及 Jenelle van Heerden、Sergej Majboroda 的人字拼木地板。房屋沿用郊区的木挂板与屋瓦，旋转木马与琴房保留原模型的贴图。
+
 ### UE5 · Level 10 丰裕
 
 - 以下照片扫描来自 [Poly Haven](https://polyhaven.com/license)，按 CC0 1.0 使用。[原作者、原始尺寸、下载地址及校验值](Unreal/DeadAir/Scans/Furrow/sources.json)随包保留。Amal Kumar 提供[田垄](https://polyhaven.com/a/farm_furrows)、[泥地车辙](https://polyhaven.com/a/muddy_tracks)、[旧金属](https://polyhaven.com/a/rusty_metal_05)和[深色木板](https://polyhaven.com/a/dark_wooden_planks)。Rob Tuytel 提供[湿泥](https://polyhaven.com/a/brown_mud_03)，Dimitrios Savva 提供[旧木外墙](https://polyhaven.com/a/weathered_plank_siding)，Charlotte Baglioni 提供[波纹铁皮](https://polyhaven.com/a/corrugated_iron_03)。

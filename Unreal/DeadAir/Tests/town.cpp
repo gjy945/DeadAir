@@ -24,6 +24,22 @@ int main() {
             int Dusk=0,Dawn=0;
             for (int I=0;I<Hz*18;++I) Dusk+=R.Tick(Dt)==Event::Dark;
             assert(Dusk==!Late && R.Sun()==0 && R.Night());
+            Route Plate=R,Guest;
+            assert(!Plate.Fired && Plate.Mounted() && Plate.Plate()==0);
+            assert(Plate.Fire(false)==Event::None && Plate.Mounted());
+            assert(Plate.Fire(true)==Event::Still && Plate.Plate()==15);
+            for(int i=0;i<Hz*5;++i) {
+                Guest.ReadPlate(Plate.Plate());
+                assert(Guest.Fired && (Guest.Hold>0)==(Plate.Hold>0));
+                assert(std::abs(Plate.Hold-Guest.Hold)<.301);
+                assert(Plate.Fire(true)==Event::None);
+                Plate.Tick(Dt);
+            }
+            assert(Plate.Plate()==1 && !Plate.Mounted());
+            Plate.Clock=232.99;Plate.Tick(.02);
+            assert(!Plate.Hold && !Plate.Plate() && !Plate.Mounted() && Plate.Fire(true)==Event::None);
+            Plate.Clock=201;assert(Plate.Mounted());
+            Plate.Exposed=false;assert(Plate.Fire(true)==Event::None);
             for(int I=1;I<=Target;++I)
                 assert(R.Use(Device::Prism)==(I==Target?Event::Reflected:Event::Misaligned));
             assert(R.Bridge && R.Use(Device::Brake)==Event::Locked);
@@ -52,5 +68,5 @@ int main() {
             ++Routes;
         }
     }
-    std::printf("Town: %d solar, exposure, mirror, sentry and gaze routes passed.\n",Routes);
+    std::printf("Town: %d solar, flash plate, exposure, mirror, sentry and gaze routes passed.\n",Routes);
 }

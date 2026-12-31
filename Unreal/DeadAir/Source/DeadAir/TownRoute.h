@@ -6,7 +6,7 @@
 namespace DATown {
 enum class Device { None, Print, Piano, Tripod, Prism, Bell, Brake, ModelLeft, ModelRight, Crown, Curtain, Hide };
 enum class Event { None, Locked, Photo, OffBeat, Wound, Cropped, Taken, Misaligned, Reflected,
-                   Bait, Spotted, Stop, Wrong, Matched, Invited, Rise, Finish, Dark, Dawn };
+                   Bait, Spotted, Stop, Wrong, Matched, Invited, Rise, Finish, Dark, Dawn, Still };
 struct Route {
     double Time=0,Clock=0,Gate=0,Roundabout=0,Decoy=0,Scale=1.,Opening=0;
     int Bearing=0,Target=1;
@@ -17,6 +17,24 @@ struct Route {
     double Bar() const {return std::fmod(Time,3.5);}
     bool LongNote() const {return Bar()>=2.1 && Bar()<3.3;}
     bool Night() const {return Clock>=180 && Clock<233;}
+    // A single magnesium bulb per night. The plate holds the current
+    // frame without moving the doll or wiping its last sighting.
+    static constexpr double Exposure=4.2;
+    bool Fired=false;
+    double Hold=0.;
+    bool Mounted() const {return Exposed && Night() && !Fired && !Finished;}
+    Event Fire(bool Clear) {
+        if (!Mounted() || !Clear) return Event::None;
+        Fired=true;Hold=Exposure;
+        return Event::Still;
+    }
+    unsigned Plate() const {
+        return !Fired?0:Hold<=0?1:1+unsigned(std::clamp(std::ceil(Hold*14./Exposure),1.,14.));
+    }
+    void ReadPlate(unsigned Code) {
+        Fired=Code!=0;
+        Hold=Code>1?(Code-1)*Exposure/14.:0.;
+    }
     double Sun() const {return std::clamp(std::max((180.-Clock)/14.,(Clock-233.)/7.),0.,1.);}
     Event Use(Device D,bool InFrame=false,bool Watched=false) {
         if (Finished) return Event::None;
@@ -72,6 +90,8 @@ struct Route {
         const bool WasDark=Night();
         Time+=Dt;
         Clock=std::fmod(Clock+Dt,240.);
+        if (!Night() || Dt>=240.) ReadPlate(0);
+        else Hold=std::max(0.,Hold-Dt);
         Decoy=std::max(0.,Decoy-Dt);
         if (Bridge) Gate=std::min(1.,Gate+.59*Dt);
         if (!Stopped) Roundabout=std::fmod(Roundabout+Dt*21.,360.);

@@ -69,6 +69,8 @@ void ADADesk::StartTown() {
         if (Tag==TEXT("SpanDetail")) GlassTrim.Add(*It);
         if (!Code.StartsWith(TEXT("Town"))) continue;
         TownPieces.Add(Tag,*It);
+        if (Tag==TEXT("TownReflector"))
+            if (auto* Mount=It->FindComponentByClass<UStaticMeshComponent>()) Mount->CreateDynamicMaterialInstance(1);
         if (Tag==TEXT("TownSky"))
             if (auto* Dome=It->FindComponentByClass<UStaticMeshComponent>()) SkyTime=Dome->CreateDynamicMaterialInstance(0);
     }
@@ -110,10 +112,18 @@ void ADADesk::StartTown() {
         };
         Town.Right=true;
         if (Shot==TEXT("Green")) Frame({42,-144,163},5,2);
+        if (Shot==TEXT("Cottage")) Frame({2556,1166,198},-15,-16);
+        if (Shot==TEXT("MarketStalls")) Frame({1932,-183,162},-5,-20);
         if (Shot==TEXT("Pianola")) Frame({1663,-957,199},-9,-134);
         if (Shot==TEXT("Belfry") || Shot==TEXT("Dusk")) {
             Town.Clock=Shot==TEXT("Dusk")?181:168;Town.Exposed=true;
             Frame({2245,22,163},9,-1);
+        }
+        if (Shot==TEXT("Bulb")) {
+            Town.Clock=197.;Town.Exposed=Town.Music=Town.Found=true;Town.Fire(true);
+            Town.Hold=3.91;
+            Doll.Feet={2082,-136,0};Doll.Angle=21;Doll.Distance=78;Doll.Chase=true;
+            Frame({2711,-37,167},-5,179);
         }
         if (Shot==TEXT("Wooden")) {
             Town.Clock=196; Doll.Feet={2091,-226,0}; Doll.Angle=165; Doll.Distance=116; Doll.Chase=true;
@@ -164,7 +174,26 @@ void ADADesk::UseTown(AActor* Target,ADADesk* Caller) {
         return;
     }
     if (D==TD::Tripod && Town.Music) {
-        if (Town.Exposed) {Tell(Town.Right?TEXT("底片右边的水塔亮着。"):TEXT("底片左边的水塔亮着。"));return;}
+        if (Town.Exposed) {
+            const TCHAR* Mark=Town.Right?TEXT("底片右边的水塔亮着。"):TEXT("底片左边的水塔亮着。");
+            if (Town.Mounted() && Doll.Ready) {
+                auto* Lens=Toy(TEXT("TownLens"));
+                if (!Lens) return;
+                const FVector Bulb=Lens->GetActorLocation()+FVector(0,0,42);
+                const FVector Face=Doll.Feet+FVector(0,0,154);
+                FCollisionQueryParams Trace(NAME_None,true,Lens);
+                Trace.AddIgnoredActor(Toy(TEXT("TownTripod")));
+                Trace.AddIgnoredActor(Agent);
+                const bool Clear=FVector::DistSquared(Bulb,Face)<=FMath::Square(1420.)
+                    && !GetWorld()->LineTraceTestByChannel(Bulb,Face,ECC_Visibility,Trace);
+                if (Town.Fire(Clear)==TE::Still) {
+                    TownEvent(TE::Still,Bulb);
+                    return;
+                }
+                Tell(FString(Mark)+TEXT("等木偶走到街上再闪。"));
+            } else Tell(Mark);
+            return;
+        }
         Caller->Aiming=true;
         Tell(TEXT("站在相机后，对准城楼再按一次快门。"),6.f);
         return;
@@ -195,6 +224,10 @@ void ADADesk::TownEvent(TE E,FVector At) {
     case TE::Taken:
         BaySound(TEXT("Tilt"),At);
         Say(TEXT("拍到了。一座水塔亮了，坡顶的镜子也有了反光。"),6);break;
+    case TE::Still:
+        BaySound(TEXT("Snap"),At,1.16f);
+        Say(TEXT("木偶停住了，快过街！"),2.1f);
+        break;
     case TE::Misaligned: BaySound(TEXT("Crank"),At);Say(TEXT("光还没落到桥头。"));break;
     case TE::Reflected: BaySound(TEXT("Chain"),At);Say(TEXT("光照出了玻璃桥。城门在升。"));break;
     case TE::Bait: BaySound(TEXT("Bell"),At);Guard.Repath=0;Say(TEXT("机械犬在找钟声。"));break;
@@ -205,7 +238,7 @@ void ADADesk::TownEvent(TE E,FVector At) {
     case TE::Invited: BaySound(TEXT("Rattle"),At);Say(TEXT("你看得越久，它就长得越大。"),5);break;
     case TE::Rise: BaySound(TEXT("Chain"),At);Say(TEXT("幕布升起来了。"));break;
     case TE::Finish: TravelTo(TEXT("/Game/Generated/L074"));break;
-    case TE::Dark: if (GetPawn() && GetPawn()->GetActorLocation().X<7000) Say(TEXT("音乐停了。别让木偶看见手电。"));break;
+    case TE::Dark: if (GetPawn() && GetPawn()->GetActorLocation().X<7000) Say(Town.Mounted()?TEXT("相机还剩一只闪光灯泡。等木偶靠近再按。"):TEXT("音乐停了。别让木偶看见手电。"));break;
     case TE::Dawn: if (GetPawn() && GetPawn()->GetActorLocation().X<7000) Say(TEXT("天亮了。木偶不动了。"));break;
     default:break;
     }
@@ -242,6 +275,7 @@ void ADADesk::March(FTownPatrol& Figure,double Dt) {
         Figure.Chase=false;Figure.Remember=Figure.Survey=0.;Figure.Repath=0;
         return;
     }
+    if (!IsGuard && Town.Hold>0) return;
     const bool Bait=IsGuard && Town.Decoy>0;
     const auto Players=LivingReaders();
     if(Players.IsEmpty())return;
@@ -392,12 +426,12 @@ void ADADesk::PoseTown() {
         if (SkyTime) SkyTime->SetScalarParameterValue(TEXT("Daylight"),Sun);
         if (auto* Light=Toy(TEXT("TownSun"))) {
             if (auto* Source=Light->FindComponentByClass<ULightComponent>()) {
-                Source->SetIntensity(.62+34.38*Sun);
-                Source->SetLightColor(FMath::Lerp(FLinearColor(.47,.68,1.),FLinearColor(1.,.84,.68),Sun));
+                Source->SetIntensity(.68+26.82*Sun);
+                Source->SetLightColor(FMath::Lerp(FLinearColor(.47,.68,1.),FLinearColor(1.,.79,.59),Sun));
             }
         }
         if (auto* Scatter=Toy(TEXT("TownScatter")))
-            if (auto* Sky=Scatter->FindComponentByClass<USkyLightComponent>()) Sky->SetIntensity(.068+.54*Sun);
+            if (auto* Sky=Scatter->FindComponentByClass<USkyLightComponent>()) Sky->SetIntensity(.085+.397*Sun);
         if (auto* Grade=Cast<APostProcessVolume>(Toy(TEXT("TownGrade")))) {
             auto& S=Grade->Settings;
             S.AmbientCubemapTint=FLinearColor(.058,.082,.125)+FLinearColor(.23,.26,.29)*Sun;
@@ -410,9 +444,9 @@ void ADADesk::PoseTown() {
             auto* Mist=Fog->GetComponent();
             Mist->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.088,.135,.23),FLinearColor(.61,.70,.78),Sun));
             Mist->SetFogDensity(.046-.021*Sun);
-            Mist->SetFogHeightFalloff(.21f);
+            Mist->SetFogHeightFalloff(.344f);
             Mist->SetFogMaxOpacity(.66f);
-            Mist->SetStartDistance(320.f);
+            Mist->SetStartDistance(217.f);
             Mist->SetVolumetricFogDistance(13000.f);
             Mist->SetVolumetricFogScatteringDistribution(.43f);
             Mist->SetVolumetricFogExtinctionScale(1.15f-.26f*Sun);
@@ -426,8 +460,8 @@ void ADADesk::PoseTown() {
                     Bulb->SetIntensity(Lumens);
                 }
         };
-        constexpr float LaneLights[]={1230,930,860,1190,720,980};
-        constexpr float Tower[]={2380,1860,1120,1630};
+        constexpr float LaneLights[]={1170,514,910,1330,483,814};
+        constexpr float Tower[]={1550,1034,768,1225};
         for (int I=0;I<6;++I) SetLantern(TEXT("Street"),I,LaneLights[I]*(1.-Sun),8.f,1.76f);
         for (int I=0;I<4;++I) SetLantern(TEXT("Battlement"),I,Tower[I]*(1.-Sun)+185.,24.f,.84f);
         if (IsValid(MusicBox)) {
@@ -440,8 +474,16 @@ void ADADesk::PoseTown() {
     // The short flashes are followed by a longer fourth exposure.
     const double Beat=Town.Bar();
     Lamp(TEXT("TownPulse"),Town.Music?94.:Town.LongNote()?614.:Beat<2.1&&FMath::Fmod(Beat,.7)<.21?424.:12.);
-    Lamp(TEXT("TownBeaconLeft"),Town.Exposed && !Town.Right?14800:0);
-    Lamp(TEXT("TownBeaconRight"),Town.Exposed && Town.Right?14800:0);
+    Lamp(TEXT("TownBeaconLeft"),Town.Exposed && !Town.Right?7510:0);
+    Lamp(TEXT("TownBeaconRight"),Town.Exposed && Town.Right?7510:0);
+    // Only the light at the camera flashes. No white overlay or view kick.
+    const double Bulb=Town.Hold>0?FMath::SmoothStep(.0,.48,Town.Hold-(Town.Exposure-.48)):0.;
+    Lamp(TEXT("TownFlash"),Town.Mounted()?18.:Bulb*1420.);
+    if (auto* Reflector=Toy(TEXT("TownReflector"))) {
+        auto* Mount=Reflector->FindComponentByClass<UStaticMeshComponent>();
+        if (auto* Glass=Mount?Cast<UMaterialInstanceDynamic>(Mount->GetMaterial(1)):nullptr)
+            Glass->SetScalarParameterValue(TEXT("Magnesium"),Town.Mounted()?1.25f:float(Bulb*11.));
+    }
     Lamp(TEXT("TownSignal"),Town.Bridge?490:Town.Exposed?195:0);
     Lamp(TEXT("TownFootlights"),Town.Opening*1240);
     if (Town.Bridge!=BridgeShown) {
@@ -488,7 +530,7 @@ void ADADesk::ResumeTown() {
     SetControlRotation(FRotator(OnSpan?13.:0.,0.,0.));
     Aiming=Concealed=false;
     Town.Decoy=0.;
-    if (!OnSpan && Town.Clock>=166) Town.Clock=138.;
+    if (!OnSpan && Town.Clock>=166) {Town.Clock=138.;Town.ReadPlate(0);}
     if (!Town.Open) {Town.Scale=1.; Town.Invited=false;}
     for (auto* Figure:{&Guard,&Doll}) {
         Figure->Repath=Figure->Survey=Figure->Remember=0.;

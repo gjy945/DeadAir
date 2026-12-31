@@ -18,7 +18,7 @@ def itinerary(opt):
         ("road","L069",("passenger switches","service bay","dipped traffic","shared road","street arrival")),
         ("street","L009",("shared hinges","street tuning","shared tape","shared suburb")),
         ("field","L010",("field escape","shared vane","shared bypass","shared granary","shared projector")),
-        ("town","L094",("shared cottage","tripod shutter","town sight","bell diversion","shared curtain")),
+        ("town","L094",("shared cottage","tripod shutter","held frame","town sight","bell diversion","shared curtain")),
         ("stage","L074",("playbill","spotlight","truck clearance","stage descent")),
         ("hotel","L005",("luggage","scout lure","lift reversal","shared cab" if opt.boiler else "split cabs",
                          "nest search","steam loss" if opt.boiler else "valve handoff","hotel stairs")),
@@ -131,6 +131,7 @@ def main():
     hills.add_argument("--exchange",action="store_true",help="check both switchboard light states, opening wall and first server travel")
     hills.add_argument("--mill",action="store_true",help="check the field bypass and both arrivals at the clockwork town")
     hills.add_argument("--field",action="store_true",help="start at the wheat field and continue to town")
+    hills.add_argument("--fair",action="store_true",help="check night exposure and both arrivals at the theatre")
     hills.add_argument("--town",action="store_true",help="start at the clockwork town")
     hills.add_argument("--soil",action="store_true",help="verify a burrow strike, spectating and a team wipe")
     hills.add_argument("--stage",action="store_true",help="enter the theatre and continue through the hotel")
@@ -222,6 +223,7 @@ def main():
     if opt.swipe:opt.ward=True
     if opt.boiler:opt.hotel=True
     if opt.soil or opt.mill:opt.field=True
+    if opt.fair:opt.town=True
     if (opt.echo or opt.archive or opt.bath or opt.thermal or opt.canopy or opt.karst or opt.dive or opt.beacon or opt.court or opt.strand or opt.summit or opt.aerie or opt.airport or opt.desert or opt.utility or opt.office or opt.city or opt.drain or opt.field or opt.town or opt.stage or opt.hotel or opt.tide or opt.ward) and (opt.road or opt.rejoin or opt.four or opt.convoy):
         args.error("Choose only one starting map")
     if opt.convoy and opt.rejoin:args.error("Use --convoy or --rejoin separately")
@@ -236,7 +238,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","mill","field","town","four",
+    scenario=next((key.title()+"-" for key in ("switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","crosswalk","backwash","latebell","busload","city","drain","undertow","swipe","tide","ward","boiler","hotel","stage","soil","mill","field","fair","town","four",
         "porch","convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -601,11 +603,12 @@ def main():
                     if log.read_text(errors="replace").count("CrewCheck L010 phase=2\n")<2:
                         raise RuntimeError("No return to the field after wipe: "+str(log))
                 return
-            if opt.mill:
+            if opt.mill or opt.fair:
                 route=itinerary(opt)[:2]
-                if [row[1] for row in route]!=["L010","L094"]:args.error("Use --mill without another start")
+                chapters=["L010","L094"] if opt.mill else ["L094","L074"]
+                if [row[1] for row in route]!=chapters:args.error("Select just one chapter pair")
                 both(*route[0][2])
-                for name in ("host","guest"):wait_for(name,"CrewCheck L094 phase=2")
+                for name in ("host","guest"):wait_for(name,"CrewCheck "+chapters[-1]+" phase=2")
                 for name in ("host","guest"):
                     print(name,"chapters",*verify_trip(running[name][1],route,guest=name=="guest"),flush=True)
                 return

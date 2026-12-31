@@ -100,7 +100,7 @@ void ADADesk::SaveTown(FDAWatchFrame& Out,ADADesk* Reader)const {
     F.Time=Town.Time;
     F.State=Town.Right | (Town.Found<<1) | (Town.Music<<2) | (Town.Exposed<<3) |
         (Town.Bridge<<4) | (Town.Stopped<<5) | (Town.Set<<6) | (Town.Invited<<7) |
-        (Town.Open<<8) | (Town.Finished<<9) | (Reader->Aiming<<10) | (Reader->Concealed<<11);
+        (Town.Open<<8) | (Town.Finished<<9) | (Reader->Aiming<<10) | (Reader->Concealed<<11) | (Town.Plate()<<12);
     F.Clock=FMath::FloorToInt(Town.Clock*250.);
     F.Gate=Unit(Town.Gate);F.Curtain=Unit(Town.Opening);
     F.Ride=FRotator::CompressAxisToShort(Town.Roundabout);
@@ -124,7 +124,7 @@ void ADADesk::ReceiveTown(float Dt) {
     Town.Time=F.Time;Town.Clock=F.Clock*.004;
     Town.Right=S&1;Town.Found=S&2;Town.Music=S&4;Town.Exposed=S&8;
     Town.Bridge=S&16;Town.Stopped=S&32;Town.Set=S&64;Town.Invited=S&128;
-    Town.Open=S&256;Town.Finished=S&512;
+    Town.Open=S&256;Town.Finished=S&512;Town.ReadPlate(S>>12);
     Aiming=S&1024;Concealed=S&2048;
     Town.Gate=F.Gate/255.;Town.Opening=F.Curtain/255.;
     Town.Roundabout=FRotator::DecompressAxisFromShort(F.Ride);

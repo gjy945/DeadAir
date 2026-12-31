@@ -84,11 +84,12 @@ with TemporaryDirectory() as temp:
     mill=root/"Scans/Mill"
     mill.mkdir(parents=True)
     for name in cast.MILL_FILES:(mill/name).touch()
+    toytown=root/"Scans/Toytown"
     furrow=root/"Scans/Furrow"
     verge=root/"Scans/Verge"
     cutting=root/"Scans/Cutting"
     glass=root/"Scans/Windscreen"
-    for folder,files in ((cutting,cast.CUTTING_FILES),(glass,cast.GLASS_FILES),(verge,cast.VERGE_FILES),(furrow,cast.FURROW_FILES)):
+    for folder,files in ((cutting,cast.CUTTING_FILES),(glass,cast.GLASS_FILES),(verge,cast.VERGE_FILES),(furrow,cast.FURROW_FILES),(toytown,cast.TOYTOWN_FILES)):
         folder.mkdir(parents=True)
         for name in files:(folder/name).touch()
     station=root/"Scans/Switchroom"
@@ -117,6 +118,7 @@ with TemporaryDirectory() as temp:
                    exchange/"ExchangeLamp.glb",exchange/"ExchangeHandset.glb",exchange/"sources.json",
                    *(gantry/name for name in cast.GANTRY_FILES),
                    *(mill/name for name in cast.MILL_FILES),
+                   *(toytown/name for name in cast.TOYTOWN_FILES),root/"Content/Generated/L094.umap",
                    *(furrow/name for name in cast.FURROW_FILES),root/"Content/Generated/L010.umap",
                    *(verge/name for name in cast.VERGE_FILES),root/"Content/Generated/L009.umap",
                    *(cutting/name for name in cast.CUTTING_FILES),
