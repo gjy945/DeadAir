@@ -193,6 +193,17 @@ for name,item in snow_sources.items():
     assert item["member"]==asset+"_2K-JPG_"+name[len(label):]
     assert hashlib.sha256((alpine/name).read_bytes()).hexdigest()==item["sha256"],name
 print("Snow cover: five ambientCG scans verified.")
+shore=project/"Scans/Shore"
+shore_sources=json.loads((shore/"sources.json").read_text())
+assert set(shore_sources)=={stem+".jpg" for stem in imported_materials.SHORE}
+for name,item in shore_sources.items():
+    slug=next(v for prefix,v in (("Pier","wood_floor_deck"),("Weathering","blue_plaster_weathered"),
+                               ("Porcelain","interior_tiles")) if name.startswith(prefix))
+    channel="Diffuse" if "Color" in name else "nor_dx" if "NormalDX" in name else "arm"
+    assert item["license"]=="CC0-1.0" and item["source"]=="https://polyhaven.com/a/"+slug
+    assert item["channel"]==channel and item["original"].startswith("https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/"+slug+"/")
+    assert hashlib.sha256((shore/name).read_bytes()).hexdigest()==item["sha256"],name
+print("Courtyard and jetty: nine original Poly Haven scans verified.")
 for name,cert in office_sources.items():
     assert cert["license"]=="CC0-1.0"
     if cert.get("library"):

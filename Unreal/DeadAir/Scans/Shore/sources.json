@@ -1,0 +1,101 @@
+{
+  "WeatheringColor.jpg": {
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "source": "https://polyhaven.com/a/blue_plaster_weathered",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "channel": "Diffuse",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_diff_2k.jpg",
+    "sha256": "eed0bd3b1484730adb8e79ee767ba9119beeb14ea80d348e4f4ac35e0c530ed9"
+  },
+  "WeatheringNormalDX.jpg": {
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "source": "https://polyhaven.com/a/blue_plaster_weathered",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "channel": "nor_dx",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_nor_dx_2k.jpg",
+    "sha256": "56f05561f61cff209bb95173dc8e49a23805effa845c6e6f6a8a5eaa416170ea"
+  },
+  "WeatheringMasks.jpg": {
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "source": "https://polyhaven.com/a/blue_plaster_weathered",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "channel": "arm",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/blue_plaster_weathered/blue_plaster_weathered_arm_2k.jpg",
+    "sha256": "e30c6823a68ad779cfd79ee78f8ded87a382fdfe1e115a5c3d4a252315e76d81"
+  },
+  "PorcelainColor.jpg": {
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "source": "https://polyhaven.com/a/interior_tiles",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "channel": "Diffuse",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/interior_tiles/interior_tiles_diff_2k.jpg",
+    "sha256": "57d3ce95255500e7b0fa677b99b258427a1b1676bd452e90f710eb4ac41f531f"
+  },
+  "PorcelainNormalDX.jpg": {
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "source": "https://polyhaven.com/a/interior_tiles",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "channel": "nor_dx",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/interior_tiles/interior_tiles_nor_dx_2k.jpg",
+    "sha256": "096855642e40dd1246f49088d8613e072a04767a4aefb9efbde7afa0143a332a"
+  },
+  "PorcelainMasks.jpg": {
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "source": "https://polyhaven.com/a/interior_tiles",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "channel": "arm",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/interior_tiles/interior_tiles_arm_2k.jpg",
+    "sha256": "a0c9e96712f5184f569537b3efaf7179d15d4a6398c1fa69ededefc8227e30e1"
+  },
+  "PierColor.jpg": {
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "source": "https://polyhaven.com/a/wood_floor_deck",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "channel": "Diffuse",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_deck/wood_floor_deck_diff_2k.jpg",
+    "sha256": "1b55c67104cf6398ab976ee7fe4f0d0831c8c9808c13ab286dfc1cf0e4fcf2d0"
+  },
+  "PierNormalDX.jpg": {
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "source": "https://polyhaven.com/a/wood_floor_deck",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "channel": "nor_dx",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_deck/wood_floor_deck_nor_dx_2k.jpg",
+    "sha256": "165e77b68a158cd096c16354f49a82d3b8e4addfd15398d8644451853d198f20"
+  },
+  "PierMasks.jpg": {
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "source": "https://polyhaven.com/a/wood_floor_deck",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "channel": "arm",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor_deck/wood_floor_deck_arm_2k.jpg",
+    "sha256": "d1b6894ccba6a296ea7d3b7a6807d245353541f62c773537407295b4dc719b6e"
+  }
+}

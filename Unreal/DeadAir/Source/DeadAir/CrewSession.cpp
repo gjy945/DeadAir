@@ -79,6 +79,8 @@ void ADADesk::ServerPresent_Implementation() {
     InUtility=Lead->InUtility;InOffice=Lead->InOffice;
     InAirport=Lead->InAirport;InDesert=Lead->InDesert;
     InSummit=Lead->InSummit;InAerie=Lead->InAerie;
+    InCourt=Lead->InCourt;InStrand=Lead->InStrand;
+    if(InStrand && Lead->Strand.Pilot())Lead->BoardSkiff(this);
     if(InAerie)SafePlank=GetPawn()->GetActorLocation();
     if(InDesert && Lead->Erg.At!=DAErg::Step::Camp)Erg.Water=3;
     if(InCity)Lead->JoinShuttle(this);
@@ -163,6 +165,8 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InDesert){SaveErg(Frame,Reader);return;}
     if(InSummit){SaveSummit(Frame,Reader);return;}
     if(InAerie){SaveAerie(Frame,Reader);return;}
+    if(InCourt){SaveCourt(Frame,Reader);return;}
+    if(InStrand){SaveStrand(Frame,Reader);return;}
     if(InUtility){SaveUtility(Frame);return;}
     if(InOffice){SaveOffice(Frame);return;}
     if(InCity){SaveCity(Frame);return;}
@@ -208,7 +212,7 @@ void ADADesk::UpdateGuest(float Dt) {
         }
         return;
     }
-    if(!Hunter && !InSummit && !InAerie && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if(!Hunter && !InSummit && !InAerie && !InCourt && !InStrand && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     if(Hunter && !InCity && !InSummit) {
         const auto Role=InUtility?ECastRole::Passenger:InOffice?ECastRole::Duller:
             InWard?ECastRole::Clump:InTide?ECastRole::StairHound:
@@ -238,6 +242,8 @@ void ADADesk::UpdateGuest(float Dt) {
     else if(InDesert)ReceiveErg(Dt);
     else if(InSummit)ReceiveSummit(Dt);
     else if(InAerie)ReceiveAerie(Dt);
+    else if(InCourt)ReceiveCourt(Dt);
+    else if(InStrand)ReceiveStrand(Dt);
     else if(InUtility)ReceiveUtility(Dt);
     else if(InOffice)ReceiveOffice(Dt);
     else if(InCity)ReceiveCity(Dt);
@@ -295,6 +301,8 @@ void ADADesk::UpdateHost(float Dt) {
         else if(InDesert)TickDesert(Dt);
         else if(InSummit)TickSummit(Dt);
         else if(InAerie)TickAerie(Dt);
+        else if(InCourt)TickCourt(Dt);
+        else if(InStrand)TickSkiff(Dt);
         else if(InUtility)TickUtility(Dt);
         else if(InOffice)TickOffice(Dt);
         else if(InCity)TickCity(Dt);
@@ -312,7 +320,7 @@ void ADADesk::UpdateHost(float Dt) {
             Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
                 GetPawn()->GetVelocity().SizeSquared2D()>100.;
         }
-        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie)GroupWipe(!LivingReaders().IsEmpty());
+        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand)GroupWipe(!LivingReaders().IsEmpty());
         else if(Introduced)HuntCrew(Dt);
     }
     CrewList(GetWorld(),[&](ADADesk* Reader) {
@@ -321,7 +329,7 @@ void ADADesk::UpdateHost(float Dt) {
         if(auto* Who=Cast<ADAOperator>(Reader->GetPawn());Who && !Who->Fallen) {
             auto* M=CastChecked<UDAStride>(Who->GetCharacterMovement());
             const bool Charge=M->Sprint && M->IsMovingOnGround() && Who->GetVelocity().Size2D()>320;
-            Who->Stamina=Hunted() || Reader->Fed>0?1.f:FMath::Clamp(Who->Stamina+Dt*(Charge?-.06f:.16f),0.f,1.f);
+            Who->Stamina=Reader->Hunted() || Reader->Fed>0?1.f:FMath::Clamp(Who->Stamina+Dt*(Charge?-.06f:.16f),0.f,1.f);
         }
         Publish(Reader);
     });
@@ -341,7 +349,7 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("穿过云层，下面是百窗庭。联机试玩到此结束。");
+        Feedback=TEXT("船靠岸了。前面是灯塔。联机试玩到此结束。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -451,7 +459,7 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L188"))) {
+    if(Level.EndsWith(TEXT("L097"))) {
         AtTrialEnd=true;return;
     }
     if(!Retry) {

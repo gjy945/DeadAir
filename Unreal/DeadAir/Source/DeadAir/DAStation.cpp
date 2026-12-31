@@ -174,7 +174,7 @@ void ADAOperator::SetupPlayerInputComponent(UInputComponent* Input) {
     Hand->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Imported/Kit/Glove/Glove/StaticMeshes/Glove.Glove")));
     Lamp->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Imported/Kit/Inspection/Inspection/StaticMeshes/Inspection.Inspection")));
     Click=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Snap.Snap"));
-    if (UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L046") && UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L093") && UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L063"))
+    if (UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L046") && UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L093") && UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L063") && UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L048"))
         Footfall=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Boots.Boots"));
     Input->BindAxis(TEXT("LookX"),this,&ADAOperator::Turn);
     Input->BindAxis(TEXT("LookY"),this,&ADAOperator::Look);
@@ -840,6 +840,7 @@ void ADADesk::PlayerTick(float Dt) {
 }
 
 bool ADADesk::Hunted() const {
+    if(InCourt)return PaneVisitor.Alarm;
     if(InCrew() && !IsLocalController()) {
         auto* Host=FloorDesk();
         return Host && Host!=this && Host->Hunted();
@@ -849,7 +850,6 @@ bool ADADesk::Hunted() const {
     if (InBeacon) return Ghouls.ContainsByPredicate([](const FCastaway& S){return S.Pursuit && !S.Bait;});
     if (InUtility && SecondSmile && SecondSmile->Pursuing()) return true;
     if (InDrain && Drain.Teeth.Warning()) return true;
-    if (InCourt) return PaneVisitor.Alarm;
     if (InSummit) return Rescue.HoundAwake() && SnowDog.Pursuit;
     if (InDesert) return Spirits.ContainsByPredicate([](const FSpirit& S){return S.Pursuit;});
     if (InHotel) return Brood.Hunting();
@@ -899,8 +899,8 @@ void ADADesk::LowerFootstep(ADAOperator* Agent,bool Running,bool Landing) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
-    if(InCrew() && (InSummit || InAerie) && (!Agent || !Agent->IsLocallyControlled()))return;
-    if(InCrew() && !InSummit && !InAerie) {
+    if(InCrew() && (InSummit || InAerie || InCourt || InStrand) && (!Agent || !Agent->IsLocallyControlled()))return;
+    if(InCrew() && !InSummit && !InAerie && !InCourt && !InStrand) {
         auto* Lead=FloorDesk();
         if(Lead && Lead->InDesert && Agent && !Agent->Fallen) {
             if(Agent->IsLocallyControlled() || Landing) {

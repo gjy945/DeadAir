@@ -41,7 +41,18 @@ void ADADesk::StartStrand() {
         auto Path=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue);
         BayClips.Add(FName(Cue),LoadObject<USoundBase>(nullptr,*Path));
     }
+    // SaltOak is shared with the office. Give only this shore's planks
+    // the weathered deck scan, including pre-existing imported maps.
+    auto* DeckPaint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Imported/Surfaces/Shore/M_TidalDeck.M_TidalDeck"));
+    int PierCount=0;
     for(TActorIterator<AActor> It(GetWorld());It;++It) {
+        if(DeckPaint)if(auto* Surface=It->FindComponentByClass<UStaticMeshComponent>()) {
+            const auto* Paint=Surface->GetMaterial(0);
+            if(Paint && Paint->GetFName()==TEXT("M_SaltOak")) {
+                Surface->SetMaterial(0,DeckPaint);
+                ++PierCount;
+            }
+        }
         if(It->Tags.IsEmpty())continue;
         auto Id=It->Tags[0];
         if(Id!=TEXT("Torch") && !Id.ToString().StartsWith(TEXT("Surf")))continue;
@@ -52,6 +63,7 @@ void ADADesk::StartStrand() {
             if(Id==TEXT("SurfFlat"))SandSkin=Mesh->CreateDynamicMaterialInstance(0);
         }
     }
+    UE_LOG(LogTemp,Display,TEXT("Shore deck bindings %d"),PierCount);
     Strand.Offset=FMath::FRandRange(0.f,56.f);
     Strand.Loaded=FMath::RandRange(0,1);
     Strand.Mark=34.*(FMath::RandRange(0,4)-2);
@@ -130,7 +142,13 @@ void ADADesk::ShoreView(bool Active) {
     auto* Agent=CastChecked<ADAOperator>(GetPawn());
     auto* Move=Agent->GetCharacterMovement();
     Move->StopMovementImmediately();
-    Agent->SetActorHiddenInGame(Active);
+    Strand.Current=Active?DAStrand::Mode::Scope:DAStrand::Mode::Walk;
+    if(!IsLocalController()) {
+        if(Active)Move->DisableMovement();
+        else Move->SetMovementMode(MOVE_Walking);
+        return;
+    }
+    if(!InCrew())Agent->SetActorHiddenInGame(Active);
     if(Active) {
         LandAim=GetControlRotation();SightReady=false;
         Move->DisableMovement();
@@ -149,15 +167,18 @@ void ADADesk::ShoreView(bool Active) {
 }
 
 void ADADesk::UseStrand(AActor* Target) {
+    ShoreOperate(Target,this,GetControlRotation().Vector());
+}
+
+void ADADesk::ShoreOperate(AActor* Target,ADADesk* Reader,FVector Sight) {
     using A=CoastAction;
-    if(Strand.Aiming()) {
-        const FRotator View=GetControlRotation();
-        StrandEvent(Strand.Interact(A::Shutter,View.Yaw,View.Pitch));
-    } else if(Strand.Pilot())StrandEvent(Strand.Interact(A::Call));
+    if(Strand.Done)return;
+    A Act=A::Brake;
+    if(Strand.Pilot())Act=A::Call;
+    else if(Reader->Strand.Aiming())Act=A::Shutter;
     else {
-        if(!StrandPrompt(Target))return;
+        if(!Target || Target->IsHidden() || Target->Tags.IsEmpty())return;
         const auto Id=Target->Tags[0];
-        A Act=A::Brake;
         if(Id==TEXT("SurfMirror"))Act=A::Mirror;
         else if(Id==TEXT("SurfGlass"))Act=A::Stand;
         else if(Id==TEXT("SurfCleat0"))Act=A::LeftLine;
@@ -165,71 +186,99 @@ void ADADesk::UseStrand(AActor* Target) {
         else if(Id==TEXT("SurfRadio"))Act=A::Radio;
         else if(Id==TEXT("SurfCapstan"))Act=A::Clutch;
         else if(Mooring(Id))Act=A::Boat;
-        StrandEvent(Strand.Interact(Act));
+        else if(Id!=TEXT("SurfBrake-1") && Id!=TEXT("SurfBrake1"))return;
+        if(InCrew() && Act==A::Boat && Strand.Cast && Strand.Slip>=1.) {
+            for(auto* Peer:LivingReaders()) {
+                const auto Delta=Peer->GetPawn()->GetActorLocation()-FVector(7900,380,190);
+                if(Peer->CanHoldEquipment() && (Delta.Size2D()>720. || FMath::Abs(Delta.Z)>280.)) {
+                    Announce(TEXT("还有人没到。到栈桥头集合，再解缆。"),3.f);
+                    return;
+                }
+            }
+        }
     }
+    const auto View=Sight.Rotation();
+    const auto Result=Strand.Operate(Act,Reader->Strand.Current,View.Yaw,View.Pitch);
+    if(Strand.Contact)for(auto* Peer:LivingReaders())if(Peer->Strand.Aiming())Peer->ShoreView(false);
+    StrandEvent(Result,Reader);
     PoseStrand();
 }
 
-void ADADesk::StrandEvent(CoastResult What) {
+void ADADesk::StrandEvent(CoastResult What,ADADesk* Reader) {
     using R=CoastResult;
-    auto* Agent=CastChecked<ADAOperator>(GetPawn());
+    if(What==R::None)return;
+    if(!Reader)Reader=this;
+    auto Tell=[&](const FString& Message,float Seconds=4.f){
+        if(!InCrew())Say(Message,Seconds);
+        else if(What==R::NoKit || What==R::Sighting || What==R::Miss || What==R::Slack ||
+                What==R::SetBrake || What==R::SignalFirst || What==R::BrakeSlip)Reader->ClientInfo(Message,Seconds);
+        else Announce(Message,Seconds);
+    };
+    auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
     const FVector Here=Agent->GetActorLocation();
-    auto Play=[&](FName Cue,float Level=.71f){BaySound(Cue,Here,Level);};
+    auto Play=[&](FName Cue,float Level=.71f){JourneySound(Cue,Here,Level);};
     switch(What) {
     case R::Kit:
         Play(TEXT("Snap"));
-        Say(TEXT("阳台下有三脚架。把镜子装上去。"));break;
-    case R::NoKit:Say(TEXT("镜架空着。刚才那间房的桌上有镜子。"));break;
+        Tell(TEXT("阳台下有三脚架。把镜子装上去。"));break;
+    case R::NoKit:Tell(TEXT("镜架空着。刚才那间房的桌上有镜子。"));break;
     case R::Sighting:
         Play(TEXT("Crank"));
-        ShoreView(true);
-        Say(TEXT("两座礁石中间，日头正好能照到船。移动可以放下镜子。"),5.f);break;
-    case R::Miss:Play(TEXT("Snap"));Say(TEXT("没回应。镜心对着落日再试一次。"),2.6f);break;
+        Reader->ShoreView(true);
+        Tell(TEXT("两座礁石中间，日头正好能照到船。移动可以放下镜子。"),5.f);break;
+    case R::Miss:Play(TEXT("Snap"));Tell(TEXT("没回应。镜心对着落日再试一次。"),2.6f);break;
     case R::Answered:
-        ShoreView(false);Play(TEXT("Relay"));
-        Say(TEXT("船上有人回了灯。顺海滩往左，东湾有下水的船台。"),5.5f);break;
-    case R::Slack:Play(TEXT("Drape"));Say(TEXT("这根是松的。另一根绷在网上。"),2.9f);break;
+        Reader->ShoreView(false);Play(TEXT("Relay"));
+        Tell(TEXT("船上有人回了灯。顺海滩往左，东湾有下水的船台。"),5.5f);break;
+    case R::Slack:Play(TEXT("Drape"));Tell(TEXT("这根是松的。另一根绷在网上。"),2.9f);break;
     case R::Free:
         Play(TEXT("OakCreak"));Play(TEXT("Sluice"),.35f);
-        Say(Strand.Contact?TEXT("网松了。它游向了沙洲。"):TEXT("渔船看见了浮绳。东湾小屋里有台电台。"),4.7f);break;
-    case R::Hauling:Play(TEXT("Chain"));Say(TEXT("配重落下去了。桥面正在升起。"));break;
-    case R::Spanned:Play(TEXT("OakCreak"));Say(TEXT("桥面齐了。东湾船台在坡下。"));break;
+        Tell(Strand.Contact?TEXT("网松了。它游向了沙洲。"):TEXT("渔船看见了浮绳。东湾小屋里有台电台。"),4.7f);break;
+    case R::Hauling:Play(TEXT("Chain"));Tell(TEXT("配重落下去了。桥面正在升起。"));break;
+    case R::Spanned:Play(TEXT("OakCreak"));Tell(TEXT("桥面齐了。东湾船台在坡下。"));break;
     case R::RadioContact:
-        Play(TEXT("Static"),.4f);Say(TEXT("「这边能看到你。船放下去，沿着扫光往白塔走。」"),5.4f);break;
+        Play(TEXT("Static"),.4f);Tell(TEXT("「这边能看到你。船放下去，沿着扫光往白塔走。」"),5.4f);break;
     case R::SignalFirst:
         Play(TEXT("Static"),.24f);
-        Say(Strand.Rescue?TEXT("接一下东湾小屋的电台，船上有人在叫。"):
+        Tell(Strand.Rescue?TEXT("接一下东湾小屋的电台，船上有人在叫。"):
             TEXT("海上没人接应。西滩有信号镜，渔网下也压着一条浮绳。"),5.5f);break;
-    case R::SetBrake:Say(TEXT("船还卡在滑轨上。绞盘在栈桥左边。"));break;
-    case R::RunDrum:Play(TEXT("Chain"));Say(TEXT("等指针和那颗黄灯碰到一起，再刹车。"));break;
-    case R::BrakeSlip:Play(TEXT("Crank"));Say(TEXT("没卡进槽。等它转回来。"),2.2f);break;
+    case R::SetBrake:Tell(TEXT("船还卡在滑轨上。绞盘在栈桥左边。"));break;
+    case R::RunDrum:Play(TEXT("Chain"));Tell(TEXT("等指针和那颗黄灯碰到一起，再刹车。"));break;
+    case R::BrakeSlip:Play(TEXT("Crank"));Tell(TEXT("没卡进槽。等它转回来。"),2.2f);break;
     case R::Launch:
-        Play(TEXT("Tilt"));Say(TEXT("小船下水了。到栈桥尽头，拉住缆绳上船。"));break;
+        Play(TEXT("Tilt"));Tell(TEXT("小船下水了。到栈桥尽头，拉住缆绳上船。"));break;
     case R::Board: {
         Play(TEXT("OakCreak"));
+        if(InCrew()) {
+            Skipper=Reader;CastOff=Strand.Time;
+            BoardSkiff(Reader);
+            for(auto* Peer:LivingReaders())if(Peer!=Reader)BoardSkiff(Peer);
+            SeatCrew();
+            break;
+        }
         Agent->GetCharacterMovement()->StopMovementImmediately();
         Agent->GetCharacterMovement()->DisableMovement();
         Agent->SetActorEnableCollision(false);
         Agent->SetActorHiddenInGame(true);
         RideStart=Here;LandAim=GetControlRotation();Cockpit=0.;
         auto K=[this](const TCHAR* N){return Binding(N).GetDisplayName().ToString();};
-        Say(FString::Printf(TEXT("%s 前进   %s 倒船   %s / %s 掌舵   %s 问方位。往白塔走。"),
+        Tell(FString::Printf(TEXT("%s 前进   %s 倒船   %s / %s 掌舵   %s 问方位。往白塔走。"),
             *K(TEXT("Forward")),*K(TEXT("Back")),*K(TEXT("Left")),*K(TEXT("Right")),*K(TEXT("Use"))),7.6f);
         break;
     }
     case R::Rock:Play(TEXT("OakCreak"),.88f);Play(TEXT("Puddle"),.36f);
-        Say(TEXT("船底蹭礁了。倒一点再打舵。"),2.67f);break;
+        Tell(TEXT("船底蹭礁了。倒一点再打舵。"),2.67f);break;
     case R::Fix: {
         Play(TEXT("Static"),.32f);
         const double Angle=Strand.TowerBearing(),Arc=FMath::Abs(Angle);
         const TCHAR* Side=Arc<12.?TEXT("船头正前方"):Arc>156.?TEXT("船尾方向"):
             Arc>97.?(Angle<0.?TEXT("左后方"):TEXT("右后方")):
             Arc>61.?(Angle<0.?TEXT("左舷"):TEXT("右舷")):(Angle<0.?TEXT("左前方"):TEXT("右前方"));
-        Say(FString::Printf(TEXT("「白塔在你%s，约%d米。%s」"),Side,FMath::RoundToInt(Strand.Range()*.1)*10,
+        Tell(FString::Printf(TEXT("「白塔在你%s，约%d米。%s」"),Side,FMath::RoundToInt(Strand.Range()*.1)*10,
             Strand.ReefAhead()?TEXT("当心，船头有礁。"):TEXT("")),3.6f);
         break;
     }
-    case R::Beacon:if(!DockNotice){Say(TEXT("船底碰到缆绳了。可以靠岸。"),3.f);DockNotice=true;}break;
+    case R::Beacon:if(!DockNotice){Tell(TEXT("船底碰到缆绳了。可以靠岸。"),3.f);DockNotice=true;}break;
     case R::Moored:Play(TEXT("Chain"));TravelTo(TEXT("/Game/Generated/L097"));break;
     default:break;
     }
@@ -338,7 +387,7 @@ void ADADesk::PoseStrand() {
         auto* Agent=CastChecked<ADAOperator>(GetPawn());
         // Keep the horizon stable. Only the hull and its storm lantern roll.
         const FVector Seat=FRotator(0.,Strand.Heading,0.).RotateVector(FVector(-43.,0.,0.));
-        Agent->SetActorLocation(FMath::Lerp(RideStart,FVector(U*100.,V*100.,Z*100.+54.)+Seat,Ease(Cockpit)));
+        if(!InCrew())Agent->SetActorLocation(FMath::Lerp(RideStart,FVector(U*100.,V*100.,Z*100.+54.)+Seat,Ease(Cockpit)));
         if(auto* Sun=Landmark(TEXT("SurfSun"))) {
             if(auto* Lamp=Sun->FindComponentByClass<UDirectionalLightComponent>())Lamp->SetIntensity(40.-36.*Mist);
         }
@@ -353,8 +402,6 @@ void ADADesk::TickStrand(float Dt) {
 
 void ADADesk::AdvanceStrand(float Dt,double Drive,double Rudder) {
     if(Strand.Done)return;
-    auto* Agent=CastChecked<ADAOperator>(GetPawn());
-    const auto Here=Agent->GetActorLocation()*.01;
     const double Before=Strand.Heading;
     const bool Embarking=Strand.Pilot() && Cockpit<1.;
     const auto Change=Strand.Tick(Dt,Embarking?0.:Drive,Embarking?0.:Rudder);
@@ -370,15 +417,30 @@ void ADADesk::AdvanceStrand(float Dt,double Drive,double Rudder) {
                 DAStrand::Ease(Cockpit)).Rotator();
         } else Turn.Yaw+=DAStrand::Wrap(Strand.Heading-Before);
         SetControlRotation(Turn);
+    }
+    ShoreLocal(Dt);
+    PoseStrand();
+}
+
+void ADADesk::ShoreWade(ADADesk* Reader) {
+    auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
+    const double Depth=Strand.Level()-(Agent->GetActorLocation().Z-Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight())*.01;
+    Reader->WadeSpeed=1.-.67*DAStrand::Ease((Depth-.03)/.68);
+}
+
+void ADADesk::ShoreLocal(float Dt) {
+    auto* Agent=CastChecked<ADAOperator>(GetPawn());
+    const auto Here=Agent->GetActorLocation()*.01;
+    if(Strand.Pilot()) {
         if(Strand.Time>BoatFoot && FMath::Abs(Strand.Speed)>.64) {
             BoatFoot=Strand.Time+1.31;
             BaySound(TEXT("Puddle"),Agent->GetActorLocation()+Agent->GetActorRightVector()*82.,.19);
         }
-    } else {
+    } else if(!Strand.Aiming()) {
         auto* Move=Agent->GetCharacterMovement();
         const double Heel=Here.Z-Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()*.01;
         const double Depth=Strand.Level()-Heel;
-        WadeSpeed=1.-.67*DAStrand::Ease((Depth-.03)/.68);
+        ShoreWade(this);
         const bool InCut=FMath::Abs(Here.X)<28. && Here.Y>4.4 && Here.Y<17.;
         if(!NetNotice && !Strand.Rescue && std::hypot(Here.X+44.,Here.Y+3.)<7.8) {
             NetNotice=true;Say(TEXT("网下有只海龟。看哪根绳一直绷到网边。"));
@@ -398,7 +460,7 @@ void ADADesk::AdvanceStrand(float Dt,double Drive,double Rudder) {
         if(Depth>.52 && Move->IsMovingOnGround()) {
             const auto Flow=InCut?FVector(Here.X<0.?-1.:1.,-.052,0.):FVector(0,-1.,0.);
             const double Push=FMath::Min(1.,(Depth-.52)*5.);
-            Move->AddForce(Flow*(Move->Mass*5900.*Push));
+            if(!InCrew())Move->AddForce(Flow*(Move->Mass*5900.*Push));
             if(!FlowWarning) {
                 FlowWarning=true;
                 Say(InCut?TEXT("潮水漫过第二道白漆了。往最近的岸上走。"):TEXT("水深了，脚下站不住。"),2.91f);
@@ -411,7 +473,6 @@ void ADADesk::AdvanceStrand(float Dt,double Drive,double Rudder) {
             Strand.Pilot()?Here.Y*100.+470.:FMath::Max(170.,Here.Y*100.-148.),Strand.Level()*100.);
         BaySound(TEXT("Surf"),Breaker,Strand.Pilot()?.52:.76);
     }
-    PoseStrand();
 }
 
 #if WITH_EDITOR

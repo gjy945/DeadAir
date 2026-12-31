@@ -11,6 +11,11 @@ bool ADADesk::CheckStrand(bool Transfer) {
     if(!Check(Agent && !Hunter && RoomTone && !RoomTone->IsOneShot() && SkyTime && OceanSkin && SandSkin &&
         CheckLook(World,DAFilm::Slot::Bath) && Agent->Carrying()==Transfer,TEXT("land, water, sound, grade and inventory")))return false;
     for(const auto& Pair:BayClips)if(!Check(IsValid(Pair.Value),*Pair.Key.ToString()))return false;
+    int Decks=0;
+    for(TActorIterator<AActor> It(GetWorld());It;++It)
+        if(const auto* Cover=It->FindComponentByClass<UStaticMeshComponent>())
+            if(const auto* Paint=Cover->GetMaterial(0);Paint && Paint->GetFName()==TEXT("M_TidalDeck"))++Decks;
+    if(!Check(Decks>=5,TEXT("weathered slipway and verandas")))return false;
     for(auto Key:{TEXT("SurfFlat"),TEXT("SurfSea"),TEXT("SurfMirror"),TEXT("SurfGlass"),TEXT("SurfBoat"),
             TEXT("SurfCapstan"),TEXT("SurfGate"),TEXT("SurfPainter"),TEXT("SurfHorn"),TEXT("SurfSearch"),TEXT("SurfTower"),TEXT("SurfTrawler"),
             TEXT("SurfTurtle"),TEXT("SurfBrake-1"),TEXT("SurfLift"),TEXT("SurfRadio"),TEXT("Torch")})

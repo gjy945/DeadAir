@@ -88,9 +88,14 @@ struct Passage {
         return Event::Develop;
     }
     Event Pick(int i) {
-        if(Mode!=View::Compare || !Printed || !Changed || Solved || i<0 || i>2)return Event::None;
+        if(Mode!=View::Compare)return Event::None;
+        auto result=CheckPrint(i);
+        if(result==Event::Opened)Mode=View::Walk;
+        return result;
+    }
+    Event CheckPrint(int i) {
+        if(!Printed || !Changed || Solved || i<0 || i>2)return Event::None;
         if(i!=Flip)return Event::WrongPane;
-        Mode=View::Walk;
         Solved=true;
         return Event::Opened;
     }
@@ -127,19 +132,27 @@ struct Visitor {
         return std::abs(X-600.*std::round(X/600.))<101. && std::abs(X)<702.;
     }
     Event Advance(double dt,double x,bool within,bool cover,bool facing,bool visible,double cart) {
+        Move(dt,x,within,cover,cart);
+        const auto result=Inspect(dt,x,within,cover,facing,visible);
+        if(result==Event::Retreat || result==Event::Grab)Shy=result==Event::Retreat?2.68:3.8;
+        return result;
+    }
+    void Move(double dt,double x,bool within,bool cover,double cart) {
         Shy=std::max(0.,Shy-dt);
         const double target=cover?cart:Shy>0.?(X<0.?-922.:922.):within?std::clamp(x,-860.,860.):874.;
         const double speed=cover?337.:Shy>0.?434.:within?311.:174.;
         X+=std::clamp(target-X,-speed*dt,speed*dt);
+    }
+    Event Inspect(double dt,double x,bool within,bool cover,bool facing,bool visible) {
         const bool danger=within && !cover && Shy<=0. && visible && Aperture() && std::abs(X-x)<214.;
         Focus=danger && facing?Focus+dt:0.;
         Reach=std::clamp(Reach+dt*(danger?(facing?.45:1.31):-2.34),0.,1.);
         if(Focus>=.37) {
-            Reach=Focus=0.;Alarm=false;Shy=2.68;
+            Reach=Focus=0.;Alarm=false;
             return Event::Retreat;
         }
         if(Reach>=1.) {
-            Reach=Focus=0.;Alarm=false;Shy=3.8;
+            Reach=Focus=0.;Alarm=false;
             return Event::Grab;
         }
         if(!danger)Alarm=false;

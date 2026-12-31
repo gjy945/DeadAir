@@ -45,7 +45,7 @@ DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks
 # their own finishes. Only instances authored for the interchange change.
 FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py",
               "crossing_finish.py","erg_surfaces.py","strand_light.py",
-              "alpine_finish.py","alpine_surfaces.py","aerie_light.py")
+              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py")
 TRANSIT={
     "TransitRed":"Rail/metal_plate_02",
     "TransitBody":"Oxide/flaking", "TransitHandle":"Rail/metal_plate_02",
@@ -90,6 +90,8 @@ TERMINAL={
     "TerminalPlaster":("Limewash/chalkwall","3970_380"),
 }
 CROSSING=("PaneOpacity","PaneNormalDX","SaltationOpacity","SaltationNormalDX")
+SHORE=tuple(key+suffix for key in ("Weathering","Porcelain","Pier") for suffix in ("Color","NormalDX","Masks"))
+SHORE_MASTERS=("M_LimeStucco","M_PoolPlaster","M_WardRunoff","M_NursesTile","M_Intertidal","M_VolcanicShelf","Shore/M_TidalDeck")
 ALPINE=("PowderDisplacement","PowderNormalDX","TracksColor","TracksNormalDX","TracksRoughness")
 ALPINE_MASTERS=("M_NorthFace","M_Ice","M_SpanOak","M_SilverRail","M_WindSlab","M_HoistRungs")
 VINES={"Ivy":"ivy","DrapeVine":"vine_curtain","RunnerVine":"vine_long","Tassel":"vine_short","Garland":"vine_swag"}
@@ -142,6 +144,13 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for key in SHORE:
+        yield "Imported/Surfaces/Shore/"+key
+    for name in SHORE_MASTERS:yield "Imported/Surfaces/"+name
+    for key in ("LimeStucco/white","NursesTile/ward","StormRunoff/rain","Wrack/bank","Mangrove/leaf",
+                "BasaltReef/reef","Strand/sand","Foreshore/tide","RoseSand/dry","Littoral/shore"):
+        for suffix in ("","-n","-arm"):
+            yield "Imported/Surfaces/"+key+suffix
     for key in ALPINE:
         yield "Imported/Surfaces/Alpine/"+key
     for name in ALPINE_MASTERS:
@@ -226,7 +235,9 @@ def signature(project):
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
     sources.update({"Alpine/"+key:sha256((project/"Scans/Alpine"/key).read_bytes()).hexdigest()
                     for key in ("sources.json",*(stem+".jpg" for stem in ALPINE))})
-    return json.dumps([9,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    sources.update({"Shore/"+key:sha256((project/"Scans/Shore"/key).read_bytes()).hexdigest()
+                    for key in ("sources.json",*(stem+".jpg" for stem in SHORE))})
+    return json.dumps([10,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -308,6 +319,8 @@ def check_or_repair():
         crossing_finish.formation(key,formation(key),slots,fix,load)
     import alpine_finish
     alpine_finish.apply(project,ALPINE,ALPINE_MASTERS,VINES,fix,load)
+    import shore_finish
+    shore_finish.apply(project,SHORE,SHORE_MASTERS,fix,load)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

@@ -91,6 +91,26 @@ int main() {
         assert(!Drive(s,leg,throttle,helm) && !s.Strikes && leg==Legs && s.AtPier());
         assert(std::abs(s.Distance*100.-TravelCm)<.05 && s.Haze()>.99);
     }
+    Passage shared;
+    Mode guest=Mode::Walk;
+    assert(shared.Operate(Action::Stand,guest)==Result::NoKit);
+    assert(shared.Interact(Action::Mirror)==Result::Kit);
+    assert(shared.Operate(Action::Stand,guest)==Result::Sighting);
+    assert(guest==Mode::Scope && !shared.Aiming());
+    assert(shared.Interact(Action::Brake)==Result::Hauling);
+    assert(shared.Operate(Action::Shutter,guest,12.,5.)==Result::Miss);
+    assert(!shared.Contact && shared.Hoist && guest==Mode::Scope);
+    assert(shared.Operate(Action::Shutter,guest,68.,6.15)==Result::Answered);
+    assert(shared.Contact && shared.Current==Mode::Walk && guest==Mode::Walk);
+    assert(shared.Interact(Action::Stand)==Result::Already);
+    assert(shared.Operate(Action::Clutch,guest)==Result::RunDrum);
+    for(int t=0;t<370 && !shared.Matched();++t)shared.Tick(.02);
+    assert(shared.Interact(Action::Clutch)==Result::Launch);
+    assert(shared.Operate(Action::Boat,guest)==Result::SetBrake);
+    shared.Tick(4.);
+    assert(shared.Operate(Action::Boat,guest)==Result::Board && shared.Pilot());
+    assert(shared.Interact(Action::Call)==Result::Fix);
+    assert(shared.Operate(Action::Call,guest)==Result::None);
     Passage port;port.Current=Mode::Pilot;
     port.Tick(2.,0.,1.);
     assert(port.Heading==90. && port.Y==3.82 && port.TowerBearing()<0.);

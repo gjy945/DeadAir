@@ -55,6 +55,9 @@ struct Passage {
     }
     bool Matched()const{return std::abs(Needle-Mark)<15.;}
     Result Interact(Action A,double Bearing=0.,double Elevation=0.) {
+        return Operate(A,Current,Bearing,Elevation);
+    }
+    Result Operate(Action A,Mode& View,double Bearing=0.,double Elevation=0.) {
         using R=Result;
         if(Done)return R::None;
         if(Pilot()) {
@@ -64,11 +67,11 @@ struct Passage {
             LastCall=Time;
             return R::Fix;
         }
-        if(Aiming()) {
+        if(View==Mode::Scope) {
             if(A!=Action::Shutter)return R::None;
             Flash=.21;
             if(AimError(Bearing,Elevation)>2.75)return R::Miss;
-            Current=Mode::Walk;
+            View=Mode::Walk;
             Contact=true;ContactTime=Time;
             return R::Answered;
         }
@@ -79,7 +82,7 @@ struct Passage {
         case Action::Stand:
             if(Contact)return R::Already;
             if(!Lens)return R::NoKit;
-            Current=Mode::Scope;return R::Sighting;
+            View=Mode::Scope;return R::Sighting;
         case Action::LeftLine:case Action::RightLine:
             if(Rescue)return R::None;
             if((A==Action::RightLine?1:0)!=Loaded)return R::Slack;

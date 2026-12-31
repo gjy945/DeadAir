@@ -308,8 +308,5 @@ if(InAerie) {
         Place(Other,{13200,100.*DAAerie::Jetty(Crossing.Outlet),635});
         Other->GetCharacterMovement()->SetMovementMode(MOVE_Falling);Phase(28);
     }
-    if(ProbePhase==(Guest?27:28) && Crossing.Done && AtTrialEnd && Screen==Page::End) {
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck courtyard drop PASS"));Phase(29);
-    }
     return;
 }

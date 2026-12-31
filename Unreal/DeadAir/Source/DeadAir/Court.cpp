@@ -4,6 +4,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/LightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -23,6 +24,36 @@ FName YardId(const TCHAR* Prefix,int Index) {
 FVector PicturePoint(int i) {return FVector(-2214.,600.*(i-1),1533.);}
 constexpr double ClockY=-2679.;
 constexpr double ClockZ=1060.;
+
+// The shipped room kit uses the same tag for every fill. Select only the
+// practical sources over the desks, the trolley and the developing tray.
+FName CourtPractical(AActor& Fixture,FName Key) {
+    if(Key!=TEXT("Infirmary") && Key!=TEXT("DarkRed"))return NAME_None;
+    auto* Light=Fixture.FindComponentByClass<UPointLightComponent>();
+    if(!Light)return NAME_None;
+    const FVector At=Fixture.GetActorLocation();
+    const bool Phone=At.Equals(FVector(-1750,-2790,188),1.);
+    const bool Desks=At.Equals(FVector(-1438,-2717,383),1.);
+    const bool Trolley=At.Equals(FVector(-339,2521,1255),1.);
+    if(!Phone && !Desks && !Trolley && Key!=TEXT("DarkRed"))return NAME_None;
+    const bool Tube=Desks || Trolley;
+    if(Tube)Light->SetWorldRotation(FRotator(90,Desks?90:0,0));
+    Light->SetSourceLength(Tube?117.f:6.f);
+    Light->SetSourceRadius(Tube?5.f:7.f);
+    Light->SetSoftSourceRadius(Tube?12.f:9.f);
+    Light->SetSpecularScale(Phone?.68f:.83f);
+    Light->SetVolumetricScatteringIntensity(.42f);
+    Light->SetCastShadows(true);
+    Light->ContactShadowLengthInWS=true;
+    Light->ContactShadowLength=12.f;
+    if(Phone) {
+        Light->SetIntensity(314.f);
+        Light->SetAttenuationRadius(318.f);
+    }
+    Light->MarkRenderStateDirty();
+    return FName(Phone?TEXT("YCallLight"):Desks?TEXT("YDeskLight"):
+                 Trolley?TEXT("YBedLight"):TEXT("YTrayLight"));
+}
 }
 
 void ADADesk::StartCourt() {
@@ -49,6 +80,8 @@ void ADADesk::StartCourt() {
     for(TActorIterator<AActor> It(GetWorld());It;++It) {
         if(It->Tags.IsEmpty())continue;
         const FName Key=It->Tags[0];
+        const FName Lamp=CourtPractical(**It,Key);
+        if(!Lamp.IsNone())ErgParts.Add(Lamp,{*It,It->GetActorTransform()});
         if(Key!=TEXT("Torch") && !Key.ToString().StartsWith(TEXT("Y")))continue;
         ErgParts.Add(Key,{*It,It->GetActorTransform()});
     }
@@ -125,25 +158,24 @@ void ADADesk::StartCourt() {
 
 bool ADADesk::CourtFrame() const {
     const auto* Agent=Cast<ADAOperator>(GetPawn());
-    if(!Agent || !Yard.Camera || Yard.Image || !Yard.Entry())return false;
-    const auto Eye=Agent->Eye->GetComponentLocation();
+    return Agent && CourtExposure(Agent,Agent->Eye->GetComponentLocation(),Agent->Eye->GetForwardVector());
+}
+
+bool ADADesk::CourtExposure(const AActor* Agent,FVector Eye,FVector Sight)const {
+    if(!Yard.Camera || Yard.Image || !Yard.Entry())return false;
     if(Eye.X>300 || Eye.X< -2135 || FMath::Abs(Eye.Y)>1250 || Eye.Z>410.)return false;
     const FVector Centre(-2174,0,185);
-    if(FVector::DotProduct((Centre-Eye).GetSafeNormal(),Agent->Eye->GetForwardVector())<.983)return false;
+    if(FVector::DotProduct((Centre-Eye).GetSafeNormal(),Sight)<.983)return false;
     return !GetWorld()->LineTraceTestByChannel(Eye,Centre,ECC_Visibility,FCollisionQueryParams(NAME_None,true,Agent));
 }
 
-int ADADesk::CourtHour() const {
-    const auto* Agent=CastChecked<ADAOperator>(GetPawn());
-    const FVector From=Agent->Eye->GetComponentLocation(),Axis=Agent->Eye->GetForwardVector();
+static int YardHourAt(FVector From,FVector Axis) {
     if(Axis.X<.1)return -1;
     const auto Hit=From+Axis*((2030.-From.X)/Axis.X);
     return DACourt::Sector(Hit.Y-ClockY,Hit.Z-ClockZ);
 }
 
-int ADADesk::CourtPane() const {
-    const auto* Agent=CastChecked<ADAOperator>(GetPawn());
-    const FVector From=Agent->Eye->GetComponentLocation(),Axis=Agent->Eye->GetForwardVector();
+static int YardPaneAt(FVector From,FVector Axis) {
     if(Axis.X>-.14)return -1;
     const auto Hit=From+Axis*((-2214.-From.X)/Axis.X);
     for(int i=0;i<3;++i) {
@@ -151,6 +183,16 @@ int ADADesk::CourtPane() const {
         if(FMath::Abs(D.Y)<122 && FMath::Abs(D.Z)<135)return i;
     }
     return -1;
+}
+
+int ADADesk::CourtHour()const {
+    const auto* Agent=CastChecked<ADAOperator>(GetPawn());
+    return YardHourAt(Agent->Eye->GetComponentLocation(),Agent->Eye->GetForwardVector());
+}
+
+int ADADesk::CourtPane()const {
+    const auto* Agent=CastChecked<ADAOperator>(GetPawn());
+    return YardPaneAt(Agent->Eye->GetComponentLocation(),Agent->Eye->GetForwardVector());
 }
 
 UTexture* ADADesk::CourtPrint() const {
@@ -192,6 +234,11 @@ void ADADesk::CourtView(YView Next) {
     auto* Move=Agent->GetCharacterMovement();
     Move->StopMovementImmediately();
     Yard.Mode=Next;
+    if(!IsLocalController()) {
+        if(Next==YView::Walk)Move->SetMovementMode(MOVE_Walking);
+        else Move->DisableMovement();
+        return;
+    }
     if(Next==YView::Walk) {
         Agent->SetActorHiddenInGame(false);
         SetControlRotation(CourtReturnAim);
@@ -204,7 +251,7 @@ void ADADesk::CourtView(YView Next) {
         CourtReturnAim=GetControlRotation();
         CourtMoveReady=false;
         Move->DisableMovement();
-        Agent->SetActorHiddenInGame(true);
+        if(!InCrew())Agent->SetActorHiddenInGame(true);
         const FVector At=CourtOptics();
         const auto Aim=((Next==YView::Clock?FVector(0,0,19):PicturePoint(1))-At).Rotation();
         SetControlRotation(Aim);
@@ -214,106 +261,125 @@ void ADADesk::CourtView(YView Next) {
 }
 
 void ADADesk::UseCourt(AActor* Target) {
-    if(Yard.Mode==YView::Clock){CourtView(YView::Walk);return;}
-    if(Yard.Mode==YView::Compare) {
-        const int index=CourtPane();
-        if(index<0 || !Yard.Changed){CourtView(YView::Walk);return;}
-        const auto Result=Yard.Pick(index);
-        if(Result==YEvent::Opened)CourtView(YView::Walk);
-        CourtEvent(Result);
+    const auto* Agent=CastChecked<ADAOperator>(GetPawn());
+    CourtOperate(Target,this,Agent->Eye->GetComponentLocation(),Agent->Eye->GetForwardVector());
+}
+
+void ADADesk::CourtOperate(AActor* Target,ADADesk* Reader,FVector Eye,FVector Sight) {
+    if(Yard.Done)return;
+    auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
+    auto Act=[&](YEvent What){CourtEvent(What,Reader);};
+    auto Tip=[&](const FString& Message,float Seconds=4.f){Reader->ClientInfo(Message,Seconds);};
+    if(Reader->Yard.Mode==YView::Clock){Reader->CourtView(YView::Walk);return;}
+    if(Reader->Yard.Mode==YView::Compare) {
+        const int Index=YardPaneAt(Reader->CourtOptics(),Sight);
+        if(Index<0 || !Yard.Changed){Reader->CourtView(YView::Walk);return;}
+        const auto Result=Yard.CheckPrint(Index);
+        if(Result==YEvent::Opened)for(auto* Peer:LivingReaders())
+            if(Peer->Yard.Mode==YView::Compare)Peer->CourtView(YView::Walk);
+        Act(Result);
+        PoseCourt(0.);
         return;
     }
-    if(CourtFrame()) {CourtEvent(Yard.Picture(false));return;}
-    if(!Target || !CourtPrompt(Target))return;
+    if(CourtExposure(Agent,Eye,Sight)){Act(Yard.Picture(false));PoseCourt(0.);return;}
+    if(!Target || Target->IsHidden() || Target->Tags.IsEmpty())return;
     const auto Key=Target->Tags[0];
-    auto* Agent=CastChecked<ADAOperator>(GetPawn());
     for(int i=0;i<2;++i)if(Key==YardId(TEXT("Leaf"),i)) {
         auto& Door=Yard.Doors[i];
         Door.Push(Agent->GetActorLocation().Y<ErgParts[Key].Rest.GetLocation().Y);
-        BaySound(Door.Open?TEXT("OpenLatch"):TEXT("ShutLatch"),Target->GetActorLocation(),.81f);
+        JourneySound(Door.Open?TEXT("OpenLatch"):TEXT("ShutLatch"),Target->GetActorLocation(),.81f);
         return;
     }
     for(int i=0;i<3;++i) {
-        if(Key==YardId(TEXT("Hook"),i)){CourtEvent(Yard.Answer(i));return;}
-        if(Key==YardId(TEXT("Knob"),i)){CourtEvent(Yard.Switch(i));return;}
+        if(Key==YardId(TEXT("Hook"),i)){Act(Yard.Answer(i));PoseCourt(0.);return;}
+        if(Key==YardId(TEXT("Knob"),i)){Act(Yard.Switch(i));PoseCourt(0.);return;}
     }
-    if(Key==TEXT("YCamera"))CourtEvent(Yard.Take());
+    if(Key==TEXT("YCamera"))Act(Yard.Take());
     if(Key==TEXT("YProofSpare")) {
-        if(Yard.Camera)CourtEvent(Yard.Picture(true));
-        else Say(TEXT("得拿上长凳上的相机，里面有胶卷。"));
+        if(Yard.Camera)Act(Yard.Picture(true));
+        else Tip(TEXT("得拿上长凳上的相机，里面有胶卷。"));
     }
-    if(Key==TEXT("YDial"))CourtEvent(Yard.SetClock(CourtHour()));
+    if(Key==TEXT("YDial"))Act(Yard.SetClock(YardHourAt(Eye,Sight)));
     if(Key==TEXT("YClockLens")) {
-        CourtView(YView::Clock);
-        Say(TEXT("从这里能看见木盘上的时针。"),3.f);
+        Reader->CourtView(YView::Clock);
+        Tip(TEXT("从这里能看见木盘上的时针。"),3.f);
     }
-    if(Key==TEXT("YBed") || Key==TEXT("YBlanket"))CourtEvent(Yard.Brake());
-    if(Key==TEXT("YFilmTray"))CourtEvent(Yard.Immerse());
-    if(Key==TEXT("YProbe") || Key==TEXT("YCase")) {
-        if(!Yard.Printed)Say(TEXT("相架是空的。楼下暗房有一盘显影液。"));
+    if(Key==TEXT("YBed") || Key==TEXT("YBlanket"))Act(Yard.Brake());
+    if(Key==TEXT("YFilmTray"))Act(Yard.Immerse());
+    if(!Yard.Solved && (Key==TEXT("YProbe") || Key==TEXT("YCase"))) {
+        if(!Yard.Printed)Tip(TEXT("相架是空的。楼下暗房有一盘显影液。"));
         else {
-            CourtView(YView::Compare);
-            Say(TEXT("看看旧照片。哪一扇窗的帘子动过？"),4.);
+            Reader->CourtView(YView::Compare);
+            Tip(TEXT("看看旧照片。哪一扇窗的帘子动过？"),4.);
         }
     }
-    if((Key==TEXT("YSeaBlind") || Key==TEXT("YSeaWindow")) && !Yard.Solved)Say(TEXT("拉绳连着桥上的三扇窗。"));
-    if(Key==TEXT("YSeaWindow"))CourtEvent(Yard.Leave());
+    if((Key==TEXT("YSeaBlind") || Key==TEXT("YSeaWindow")) && !Yard.Solved)Tip(TEXT("拉绳连着桥上的三扇窗。"));
+    if(Key==TEXT("YSeaWindow"))Act(Yard.Leave());
     PoseCourt(0.);
 }
 
-void ADADesk::CourtEvent(YEvent Result) {
+void ADADesk::CourtEvent(YEvent Result,ADADesk* Reader) {
     using E=YEvent;
-    const auto Here=GetPawn()->GetActorLocation();
-    auto Play=[&](FName Cue,float Amount=.76f){BaySound(Cue,Here,Amount);};
+    if(Result==E::None)return;
+    if(!Reader)Reader=this;
+    const auto Here=Reader->GetPawn()->GetActorLocation();
+    auto Tell=[&](const FString& Message,float Seconds=4.f){
+        if(!InCrew())Say(Message,Seconds);
+        else if(Result==E::Before || Result==E::WrongPane || Result==E::DeadLine ||
+                Result==E::Knock || Result==E::LightLeak)Reader->ClientInfo(Message,Seconds);
+        else Announce(Message,Seconds);
+    };
+    auto Play=[&](FName Cue,float Amount=.76f){JourneySound(Cue,Here,Amount);};
     switch(Result) {
     case E::None:break;
     case E::Camera:
         Play(TEXT("Crank"));
-        Say(Yard.Entry()?TEXT("身后的窗里还有云。趁它没合上，拍下来。"):TEXT("云不见了。长桌上压着一张相片。"));break;
-    case E::Negative:Play(TEXT("Snap"));Say(TEXT("拍下来了。木门那边有电话在响。"));CourtRing=0;break;
-    case E::Missed:Play(TEXT("Drape"));Say(TEXT("窗里暗了。角落的长桌上还有张照片。"));break;
-    case E::Spare:Play(TEXT("Pages"));Say(TEXT("相纸上还能看见云桥。木门后有电话铃。"));CourtRing=0;break;
+        Tell(Yard.Entry()?TEXT("身后的窗里还有云。趁它没合上，拍下来。"):TEXT("云不见了。长桌上压着一张相片。"));break;
+    case E::Negative:Play(TEXT("Snap"));Tell(TEXT("拍下来了。木门那边有电话在响。"));CourtRing=0;break;
+    case E::Missed:Play(TEXT("Drape"));Tell(TEXT("窗里暗了。角落的长桌上还有张照片。"));break;
+    case E::Spare:Play(TEXT("Pages"));Tell(TEXT("相纸上还能看见云桥。木门后有电话铃。"));CourtRing=0;break;
     case E::Before:
-        if(!Yard.Image)Say(TEXT("还缺一张入口的照片。"));
-        else if(!Yard.Called)Say(TEXT("楼下还有一部电话在响。"));
-        else Say(TEXT("楼梯口的钟还没对准。"));
+        if(!Yard.Image)Tell(TEXT("还缺一张入口的照片。"));
+        else if(!Yard.Called)Tell(TEXT("楼下还有一部电话在响。"));
+        else Tell(TEXT("楼梯口的钟还没对准。"));
         break;
     case E::DeadLine: {
         // The source file is a long electricity bed. Play only its tail
         // at the receiver so the next real ring remains audible.
         if(auto* Buzz=BayClips.FindRef(TEXT("Buzz")).Get())
             UGameplayStatics::PlaySoundAtLocation(this,Buzz,Here,.48f,1.f,FMath::Max(0.f,Buzz->GetDuration()-.54f),Machinery);
-        Say(TEXT("听筒里只有电流声。"),1.9);
+        Tell(TEXT("听筒里只有电流声。"),1.9);
         break;
     }
     case E::Line:
-        if(auto* Cradle=Landmark(YardId(TEXT("Hook"),Yard.Phone)))BaySound(TEXT("DeckTape"),Cradle->GetActorLocation(),.58f);
-        Say(TEXT("听筒下压着张纸条。把楼上的钟拨到院子里的时间。"),5.5);
+        if(auto* Cradle=Landmark(YardId(TEXT("Hook"),Yard.Phone)))JourneySound(TEXT("DeckTape"),Cradle->GetActorLocation(),.58f);
+        Tell(TEXT("听筒下压着张纸条。把楼上的钟拨到院子里的时间。"),5.5);
         break;
-    case E::WrongTime:Play(TEXT("Relay"));Say(TEXT("时针卡住了。走到连廊中央，往下看。"),3.);break;
-    case E::Clock:Play(TEXT("Chain"));Say(TEXT("咔哒。桥对面的暗房通电了。"),3.5);break;
-    case E::Wheel:Play(TEXT("OpenLatch"));Say(TEXT("轮子动了。贴着隔帘往前走。"),3.3);break;
+    case E::WrongTime:Play(TEXT("Relay"));Tell(TEXT("时针卡住了。走到连廊中央，往下看。"),3.);break;
+    case E::Clock:Play(TEXT("Chain"));Tell(TEXT("咔哒。桥对面的暗房通电了。"),3.5);break;
+    case E::Wheel:Play(TEXT("OpenLatch"));Tell(TEXT("轮子动了。贴着隔帘往前走。"),3.3);break;
     case E::Lamps:
         Play(TEXT("Snap"));
-        Say(!Yard.Lights?TEXT("白灯全熄了。红灯下面有药盘。"):TEXT("一只开关会牵动旁边的灯。"),2.35);break;
-    case E::LightLeak:Play(TEXT("Pages"));Say(TEXT("底片还没拆。得先关掉白灯。"),2.7);break;
+        Tell(!Yard.Lights?TEXT("白灯全熄了。红灯下面有药盘。"):TEXT("一只开关会牵动旁边的灯。"),2.35);break;
+    case E::LightLeak:Play(TEXT("Pages"));Tell(TEXT("底片还没拆。得先关掉白灯。"),2.7);break;
     case E::Develop:
-        CaptureCourt(); Play(TEXT("Puddle"));Say(TEXT("三扇窗。把这张照片带到上层连廊的相架去。"),5.);break;
-    case E::Swap:BaySound(TEXT("Drape"),PicturePoint(Yard.Flip),.88f);break;
-    case E::WrongPane:Play(TEXT("Pages"));Say(TEXT("这扇窗跟照片上一样。"),2.);break;
-    case E::Opened:Play(TEXT("Drape"));Say(TEXT("走廊尽头的帘子卷起来了。能听见海浪。"));break;
+        CaptureCourt(); Play(TEXT("Puddle"));Tell(TEXT("三扇窗。把这张照片带到上层连廊的相架去。"),5.);break;
+    case E::Swap:JourneySound(TEXT("Drape"),PicturePoint(Yard.Flip),.88f);break;
+    case E::WrongPane:Play(TEXT("Pages"));Tell(TEXT("这扇窗跟照片上一样。"),2.);break;
+    case E::Opened:Play(TEXT("Drape"));Tell(TEXT("走廊尽头的帘子卷起来了。能听见海浪。"));break;
     case E::Exit:TravelTo(TEXT("/Game/Generated/L048"));break;
     case E::Knock:
-        BaySound(TEXT("GlassHit"),BehindGlass->GetActorLocation(),.95f);Say(TEXT("玻璃在响。看着它，往后退。"),1.75);break;
-    case E::Retreat:BaySound(TEXT("DullerBreath"),BehindGlass->GetActorLocation(),.91f);break;
+        JourneySound(TEXT("GlassHit"),BehindGlass->GetActorLocation(),.95f);Tell(TEXT("玻璃在响。看着它，往后退。"),1.75);break;
+    case E::Retreat:JourneySound(TEXT("DullerBreath"),BehindGlass->GetActorLocation(),.91f);break;
     case E::Grab: {
-        BaySound(TEXT("DullerCry"),BehindGlass->GetActorLocation(),.91f);
+        JourneySound(TEXT("DullerCry"),BehindGlass->GetActorLocation(),.91f);
         auto* Agent=CastChecked<ADAOperator>(GetPawn());
+        if(InCrew()){DieHere(CastChecked<ADAOperator>(Reader->GetPawn()));break;}
         Agent->GetCharacterMovement()->StopMovementImmediately();
         if(PlayerCameraManager)PlayerCameraManager->StartCameraFade(1.f,0.f,.75f,FLinearColor(.018,.018,.017),true,false);
         Agent->SetActorLocation(FVector(1200,1980,993),false,nullptr,ETeleportType::TeleportPhysics);
         Agent->GetCharacterMovement()->bForceNextFloorCheck=true;
-        Say(TEXT("回到了连廊。让推床挡在窗户前面。"));
+        Tell(TEXT("回到了连廊。让推床挡在窗户前面。"));
         break;
     }
     }
@@ -334,13 +400,14 @@ void ADADesk::CaptureCourt() {
     PlateCamera->bCaptureEveryFrame=false;
     PlateCamera->bCaptureOnMovement=false;
     PlateCamera->SetWorldLocationAndRotation({-1406,0,1533},FRotator(0,180,0));
-    PlateCamera->HideActorComponents(GetPawn());
+    for(TActorIterator<ADAOperator> It(GetWorld());It;++It)PlateCamera->HideActorComponents(*It);
     PlateCamera->RegisterComponent();
     for(const auto Name:{TEXT("YPaper"),TEXT("YScreen")})if(auto* A=Landmark(Name))
         if(auto* M=A->FindComponentByClass<UStaticMeshComponent>())
             if(auto* Inst=M->CreateDynamicMaterialInstance(0))
                 Inst->SetTextureParameterValue(TEXT("Exposure"),Negative);
-    PlateCamera->CaptureSceneDeferred();
+    if(InCrew())PlateCamera->CaptureScene();
+    else PlateCamera->CaptureSceneDeferred();
 }
 
 void ADADesk::PoseCourt(float Dt) {
@@ -368,6 +435,19 @@ void ADADesk::PoseCourt(float Dt) {
         }
     }
     const bool call=Yard.Image && !Yard.Called;
+    // The bell lamp follows the live line even for a late join. Light the
+    // phone and its surroundings for the whole call, without a strobe.
+    if(auto* Source=Landmark(TEXT("YCallLight"))) {
+        if(auto* Light=Source->FindComponentByClass<UPointLightComponent>()) {
+            if(call) {
+                if(const auto* Hook=ErgParts.Find(YardId(TEXT("Hook"),Yard.Phone))) {
+                    const FVector At=Hook->Rest.GetLocation()+FVector(-78.,0.,131.);
+                    if(!Source->GetActorLocation().Equals(At,.1))Source->SetActorLocation(At);
+                }
+            }
+            if(Light->IsVisible()!=call)Light->SetVisibility(call);
+        }
+    }
     for(int i=0;i<3;++i) {
         const double beat=call && Yard.Phone==i && FMath::Fmod(Yard.Time,2.44)<1.19?1.:0.;
         MovePart(YardId(TEXT("Hook"),i),FVector(0,0,beat*(1.05+.92*FMath::Sin(42.*Yard.Time))));
@@ -403,8 +483,8 @@ void ADADesk::PoseCourt(float Dt) {
     if(auto* Sun=Landmark(TEXT("YRevealLight")))
         if(auto* Light=Sun->FindComponentByClass<ULightComponent>())Light->SetIntensity(1400.f*Raise);
     if(BehindGlass) {
-        const FVector At(PaneVisitor.X,2111.+31.*PaneVisitor.Reach,972.);
-        const double Yaw=90.+FMath::Clamp((PaneVisitor.X-GetPawn()->GetActorLocation().X)*.17,-54.,54.);
+        const FVector At(PaneVisitor.X,2111.+31.*(InCrew()?VisitorArm:PaneVisitor.Reach),972.);
+        const double Yaw=90.+FMath::Clamp((PaneVisitor.X-(InCrew()?VisitorFace:GetPawn()->GetActorLocation().X))*.17,-54.,54.);
         BehindGlass->InGlass(At,FRotator(0,Yaw,0),Dt);
     }
     if(Witness) {
@@ -414,24 +494,88 @@ void ADADesk::PoseCourt(float Dt) {
 }
 
 void ADADesk::TickCourt(float Dt) {
+    if(!GetPawn() || Dt<=0.f || Yard.Done)return;
+    const auto Readers=LivingReaders();
+    struct Observer {
+        ADADesk* Reader;
+        FVector Here,Eye,Forward;
+        bool Within,Cover;
+    };
+    TArray<Observer,TInlineAllocator<4>> People;
+    bool Watching=false,Occupied[2]={false,false};
+    int Target=INDEX_NONE;
+    double Best=DBL_MAX;
+    for(auto* Reader:Readers) {
+        auto* Agent=CastChecked<ADAOperator>(Reader->GetPawn());
+        const auto Here=Agent->GetActorLocation();
+        const auto Eye=Reader->ViewingCourt()?Reader->CourtOptics():
+            Here+FVector(0,0,Agent->bIsCrouched?47:70);
+        const auto Forward=Reader->IsLocalController()?Agent->Eye->GetForwardVector():
+            Yard.Time-Reader->LookAtTime<.4?Reader->GuestLook:Reader->GetControlRotation().Vector();
+        for(int i=0;i<2;++i) {
+            const auto D=Here-ErgParts[YardId(TEXT("Leaf"),i)].Rest.GetLocation();
+            Occupied[i]|=FMath::Abs(D.Z)<268. && FMath::Abs(D.X)<109. && FMath::Abs(D.Y)<157.;
+        }
+        Watching|=Here.Z>1370 && FMath::Abs(Here.Y)<2110 && Reader->CanHoldEquipment() &&
+            FVector::DotProduct(Forward,(PicturePoint(Yard.Flip)-Eye).GetSafeNormal())>.64;
+        const bool Within=Here.Y>2245 && Here.Y<2741 && Here.Z>935 && Here.Z<1175;
+        const bool Cover=Within && Yard.Rolling() && Here.Y>2392. && FMath::Abs(Here.X-Yard.BedX())<117.;
+        const int Index=People.Add(Observer{Reader,Here,Eye,Forward,Within,Cover});
+        const double Cost=FMath::Abs(Here.X-PaneVisitor.X)+(Cover?5000.:0.);
+        if(Within && Cost<Best){Target=Index;Best=Cost;}
+    }
+    CourtEvent(Yard.Advance(Dt,Watching,Occupied[0],Occupied[1]));
+    if(BehindGlass) {
+        // One walker, one position. A stare through the glass can save a
+        // second person, but a moving bed only shields the people behind it.
+        VisitorFace=Target>=0?People[Target].Here.X:0.;
+        PaneVisitor.Move(Dt,VisitorFace,Target>=0,Target>=0 && People[Target].Cover,Yard.BedX());
+        const FVector Other(PaneVisitor.X,2111.+31.*VisitorArm,1117.);
+        ADADesk* Victim=nullptr;
+        ADADesk* Defender=nullptr;
+        VisitorArm=0.;
+        for(const auto& P:People) {
+            const bool Facing=FVector::DotProduct(P.Forward,(Other-P.Eye).GetSafeNormal())>.84;
+            const double Ratio=FMath::Clamp((P.Here.Y-2249.)/FMath::Max(1.,P.Here.Y-Other.Y),0.,1.);
+            const bool Blocked=P.Within && GetWorld()->LineTraceTestByChannel(P.Eye,FMath::Lerp(P.Eye,Other,Ratio),
+                ECC_Visibility,FCollisionQueryParams(NAME_None,true,P.Reader->GetPawn()));
+            auto& Risk=P.Reader->PaneVisitor;
+            Risk.X=PaneVisitor.X;
+            Risk.Shy=PaneVisitor.Shy;
+            const auto Result=Risk.Inspect(Dt,P.Here.X,P.Within,P.Cover,Facing,!Blocked);
+            VisitorArm=FMath::Max(VisitorArm,Risk.Reach);
+            if(Result==YEvent::Retreat)Defender=P.Reader;
+            else if(Result==YEvent::Grab && !Victim)Victim=P.Reader;
+            else if(Result==YEvent::Knock)CourtEvent(Result,P.Reader);
+        }
+        if(Defender || Victim) {
+            VisitorArm=0.;
+            PaneVisitor.Shy=Defender?2.68:3.8;
+            for(auto* Reader:Readers) {
+                Reader->PaneVisitor.Reach=Reader->PaneVisitor.Focus=0.;
+                Reader->PaneVisitor.Alarm=false;
+            }
+            CourtEvent(Defender?YEvent::Retreat:YEvent::Grab,Defender?Defender:Victim);
+        }
+    }
+    CourtLocal(Dt);
+    PoseCourt(Dt);
+}
+
+void ADADesk::CourtLocal(float Dt) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
-    if(!Agent || Dt<=0.f || Yard.Done)return;
+    if(!Agent || Agent->Fallen)return;
     const FVector Here=Agent->GetActorLocation();
     const FVector Eye=Agent->Eye->GetComponentLocation();
     const FVector Forward=Agent->Eye->GetForwardVector();
-    auto Occupied=[&](int i) {
-        const auto Pos=ErgParts[YardId(TEXT("Leaf"),i)].Rest.GetLocation();
-        const auto D=Here-Pos;
-        return FMath::Abs(D.Z)<268. && FMath::Abs(D.X)<109. && FMath::Abs(D.Y)<157.;
-    };
-    // A blind is observed only through the upper gallery, never through a floor.
-    const bool Watching=Here.Z>1370 && FMath::Abs(Here.Y)<2110 &&
-        FVector::DotProduct(Forward,(PicturePoint(Yard.Flip)-Eye).GetSafeNormal())>.64;
-    CourtEvent(Yard.Advance(Dt,Watching,Occupied(0),Occupied(1)));
     if(Yard.Mode!=YView::Walk) {
         const bool Moving=Held(TEXT("Forward")) || Held(TEXT("Back")) || Held(TEXT("Left")) || Held(TEXT("Right"));
         if(!Moving)CourtMoveReady=true;
-        if(Moving && CourtMoveReady)CourtView(YView::Walk);
+        if(Moving && CourtMoveReady) {
+            CourtMoveReady=false;
+            if(HasAuthority())CourtView(YView::Walk);
+            else ServerLowerLens();
+        }
         else if(Yard.Mode==YView::Clock) {
             Agent->Eye->SetFieldOfView(FMath::Lerp(83.,33.,DACourt::Ease(Yard.Zoom)));
             if(!Yard.Read && FVector::DotProduct(Forward,(FVector(0,0,10)-Eye).GetSafeNormal())>.992) {
@@ -460,20 +604,9 @@ void ADADesk::TickCourt(float Dt) {
     if(!CompareNotice && Here.X< -940 && Here.Y>1770 && Here.Z>1410 && Yard.Printed) {
         CompareNotice=true;Say(TEXT("上面的相架正对着第三排窗。"),3.);
     }
-    if(BehindGlass) {
-        const auto Other=BehindGlass->GetActorLocation()+FVector(0,0,145);
-        const bool Facing=FVector::DotProduct(Forward,(Other-Eye).GetSafeNormal())>.84;
-        // The obstruction test stops just inside the ward, before the pane
-        // itself. A trolley off to the side is never global invulnerability.
-        const double ratio=FMath::Clamp((Here.Y-2249.)/FMath::Max(1.,Here.Y-Other.Y),0.,1.);
-        const bool Blocked=corridor && GetWorld()->LineTraceTestByChannel(Eye,FMath::Lerp(Eye,Other,ratio),
-            ECC_Visibility,FCollisionQueryParams(NAME_None,true,Agent));
-        const bool Cover=Yard.Rolling() && Here.Y>2392. && FMath::Abs(Here.X-Yard.BedX())<117.;
-        CourtEvent(PaneVisitor.Advance(Dt,Here.X,corridor,Cover,Facing,!Blocked,Yard.BedX()));
-    }
     if(Yard.Solved && Yard.Time>StepBeat) {
         BaySound(TEXT("Runoff"),FVector(-1290,-3146,1480),.8f);
         StepBeat=Yard.Time+4.4;
     }
-    PoseCourt(Dt);
+
 }

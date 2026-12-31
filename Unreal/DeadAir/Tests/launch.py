@@ -78,6 +78,10 @@ with TemporaryDirectory() as temp:
     snow.mkdir(parents=True)
     for name in ("sources.json",*(k+".jpg" for k in cast.ALPINE)):
         (snow/name).touch()
+    shore=root/"Scans/Shore"
+    shore.mkdir(parents=True)
+    for name in ("sources.json",*(k+".jpg" for k in cast.SHORE)):
+        (shore/name).touch()
     shader=root/"Content/Python/infirmary_finish.py"
     shader.parent.mkdir(parents=True,exist_ok=True)
     for filename in cast.FINISH_FILES:
@@ -235,6 +239,8 @@ with TemporaryDirectory() as temp:
                     cast.sewer_asset("BarrelVault"),"Imported/Surfaces/M_TransitSeat",
                     "Imported/Surfaces/MI_Asphalt_1600_9280","Imported/Surfaces/WetArc/soot-n",
                     "Imported/Surfaces/Crossing/PaneNormalDX","Imported/Surfaces/M_Sandbar",
+                    "Imported/Surfaces/Shore/PierMasks","Imported/Surfaces/Shore/M_TidalDeck",
+                    "Imported/Surfaces/M_WardRunoff","Imported/Surfaces/M_Intertidal",
                     "Imported/Surfaces/Alpine/PowderNormalDX","Imported/Surfaces/M_NorthFace",
                     "Imported/Surfaces/M_SpanOak","Imported/Surfaces/M_SilverRail","Imported/Surfaces/M_Bower_Ivy",
                     "Imported/Desert/Flysheet/Flysheet/StaticMeshes/Flysheet"):

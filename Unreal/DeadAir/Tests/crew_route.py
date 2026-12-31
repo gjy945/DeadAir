@@ -8,7 +8,7 @@ import crew
 config=(crew.project/"Config/DefaultGame.ini").read_text(encoding="utf8")
 levels=re.findall(r'FilePath="/Game/Generated/(L\d{3})"',config)
 route=crew.itinerary(SimpleNamespace(boiler=False,latebell=False))
-assert len(route)==20 and [code for _,code,_ in route]==levels[:len(route)]
+assert len(route)==22 and [code for _,code,_ in route]==levels[:len(route)]
 for index,(station,level,_) in enumerate(route):
     opt=SimpleNamespace(boiler=False,latebell=False,**{station:True})
     assert crew.itinerary(opt)==route[index:]
@@ -26,9 +26,9 @@ with TemporaryDirectory() as tmp:
     assert crew.verify_trip(path,route)==levels[:len(route)]
     for broken in (records[:-1],records[:1]+records[2:],records+records[:1],
                    records+["Decoder error:"],records+["Ensure condition failed:"],
-                   records[:-1]+["CrewCheck L063 phase=20"]):
-        path.write_text("".join(broken)+"\nCrewCheck courtyard drop PASS\n")
+                   records[:-1]+["CrewCheck L048 phase=20"]):
+        path.write_text("".join(broken)+"\nCrewCheck lighthouse mooring PASS\n")
         try:crew.verify_trip(path,route)
         except RuntimeError:continue
         raise AssertionError("Incorrectly accepted a damaged or incomplete trip")
-print("Crew itinerary: 20 starts, normal and alternate routes, restart and invalid logs PASS.")
+print("Crew itinerary: 22 starts, normal and alternate routes, restart and invalid logs PASS.")

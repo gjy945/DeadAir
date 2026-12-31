@@ -264,6 +264,40 @@ struct FDAAerieFrame {
 };
 
 USTRUCT()
+struct FDACourtFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() uint32 State=0;
+    UPROPERTY() uint8 Dark=0;
+    UPROPERTY() uint8 Reveal=0;
+    UPROPERTY() uint16 Bed=0;
+    UPROPERTY() uint8 Leaf0=0;
+    UPROPERTY() uint8 Leaf1=0;
+    UPROPERTY() int16 Visitor=0;
+    UPROPERTY() int16 Face=0;
+    UPROPERTY() uint8 Reach=0;
+};
+
+USTRUCT()
+struct FDAStrandFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() float Offset=0;
+    UPROPERTY() float ContactTime=0;
+    UPROPERTY() float FreedAt=0;
+    UPROPERTY() uint16 State=0;
+    UPROPERTY() int8 Mark=0;
+    UPROPERTY() uint8 Raise=0;
+    UPROPERTY() uint8 Slip=0;
+    UPROPERTY() uint8 Flash=0;
+    UPROPERTY() uint16 Tension=0;
+    UPROPERTY() FVector_NetQuantize10 Boat=FVector::ZeroVector;
+    UPROPERTY() uint16 Heading=0;
+    UPROPERTY() int16 Speed=0;
+    UPROPERTY() int8 Rudder=0;
+};
+
+USTRUCT()
 struct FDAWatchFrame {
     GENERATED_BODY()
     UPROPERTY() FDARoadFrame Road;
@@ -281,6 +315,8 @@ struct FDAWatchFrame {
     UPROPERTY() FDAErgFrame Erg;
     UPROPERTY() FDAAlpineFrame Alpine;
     UPROPERTY() FDAAerieFrame Aerie;
+    UPROPERTY() FDACourtFrame Court;
+    UPROPERTY() FDAStrandFrame Strand;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;

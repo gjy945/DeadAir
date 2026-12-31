@@ -670,6 +670,8 @@ Level 93 的营地、绳桥和山路补入 ambientCG 的 [Snow 013](https://ambi
 
 ## UE5 · Level 188 百窗庭
 
+电话室、病区与庭院外墙使用 Amal Kumar 的 [Blue Plaster Weathered](https://polyhaven.com/a/blue_plaster_weathered)。连廊与暗房地砖使用 Charlotte Baglioni 的 [Interior Tiles](https://polyhaven.com/a/interior_tiles)。两套素材均来自 Poly Haven，按 [CC0](https://polyhaven.com/license) 使用。原始 2K 颜色、法线和遮蔽度／粗糙度／金属度贴图见[文件清单](Unreal/DeadAir/Scans/Shore/sources.json)。
+
 [层级原文、窗户实体及原版配乐](#level-188--百窗庭)沿用本作的署名和许可。原始文件和 SHA-256 见[素材清单](public/court/sources.json)。门扇和把手合并为一个活动部件，保留独立门框。共用道具按原始文件摘要复用。
 
 - Tevy 的 CC0 模型与苔藓材质。[moss carpet](https://tevy.dev/materials/moss-carpet)、[abandoned hospital gurney](https://tevy.dev/models/abandoned-hospital-gurney)、[abandoned instrument trolley](https://tevy.dev/models/abandoned-instrument-trolley)、[celadon bud vase](https://tevy.dev/models/celadon-bud-vase)、[covered drain channel 2 m](https://tevy.dev/models/covered-drain-channel-2-m)、[framed mountain photo](https://tevy.dev/models/framed-mountain-photo)、[framed seascape photo](https://tevy.dev/models/framed-seascape-photo)、[hotel corridor wall lamp](https://tevy.dev/models/hotel-corridor-wall-lamp)、[laundry basket](https://tevy.dev/models/laundry-basket)、[louvred wall vent](https://tevy.dev/models/louvred-wall-vent)、[lying book stack](https://tevy.dev/models/lying-book-stack)、[oak trestle table](https://tevy.dev/models/oak-trestle-table)、[paint tray](https://tevy.dev/models/paint-tray)、[plaster window lining 2 m](https://tevy.dev/models/plaster-window-lining-2-m)、[potted aspidistra](https://tevy.dev/models/potted-aspidistra)、[torn hospital privacy screen](https://tevy.dev/models/torn-hospital-privacy-screen)、[wall exhaust fan](https://tevy.dev/models/wall-exhaust-fan)、[white light switch](https://tevy.dev/models/white-light-switch)、[white roller blind](https://tevy.dev/models/white-roller-blind)、[wooden interior door](https://tevy.dev/models/wooden-interior-door)、[wooden venetian blind](https://tevy.dev/models/wooden-venetian-blind)。
@@ -677,6 +679,8 @@ Level 93 的营地、绳桥和山路补入 ambientCG 的 [Snow 013](https://ambi
 - 海景窗复用 Poly Haven 的 [Secluded Beach](https://polyhaven.com/a/secluded_beach) 和 [Qwantani Sunrise](https://polyhaven.com/a/qwantani_sunrise_puresky) 全景，均为 CC0。水波法线直接引用引擎自带资源。
 
 ## UE5 · Level 48 日落海岸
+
+栈桥和两座木屋的甲板使用 Dimitrios Savva 的 [Wood Floor Deck](https://polyhaven.com/a/wood_floor_deck)，按 [CC0](https://polyhaven.com/license) 使用。原始 2K 贴图、作者和校验值见[文件清单](Unreal/DeadAir/Scans/Shore/sources.json)。
 
 [原文、音乐与实录海浪](#level-48--日落沙滩)沿用原版授权，音源来自本项目已有文件。[沙滩素材](public/coast/sources.json)与[灯塔素材](public/island/sources.json)记录了网格和材质的上游地址、许可和 SHA-256。UE 导入时保留贴图分辨率，合并网格并将轴心移到底部。地形和海面按本作的海图建网，海滩表面、天空、棕榈和近岸道具使用下列资源。
 

@@ -98,6 +98,28 @@ void motion(int hz) {
         }
         assert(grabs==1 && !w.Alarm);
     }
+    // Sampling a second person must not advance the visitor twice, or
+    // transfer a neighbour's cover. Keep the photograph reader independent
+    // from the person studying the clock.
+    Passage shared;
+    shared.Mode=View::Clock;shared.Printed=true;shared.Changed=true;
+    assert(shared.Pick(0)==Event::None);
+    assert(shared.CheckPrint(1)==Event::WrongPane && shared.Mode==View::Clock);
+    assert(shared.CheckPrint(0)==Event::Opened && shared.Mode==View::Clock);
+    assert(shared.CheckPrint(0)==Event::None);
+    Visitor exposed,covered;
+    exposed.X=covered.X=600.;
+    int alarm=0,loss=0;
+    for(int i=0;i<hz;++i) {
+        exposed.Move(dt,600.,true,false,618.);
+        covered.X=exposed.X;
+        auto a=exposed.Inspect(dt,600.,true,false,false,true);
+        alarm+=a==Event::Knock;
+        assert(covered.Inspect(dt,629.,true,true,false,true)==Event::None);
+        assert(!covered.Alarm && covered.Reach==0. && covered.X==exposed.X);
+        if(a==Event::Grab){++loss;break;}
+    }
+    assert(alarm==1 && loss==1);
     v.X=300.;
     for(int i=0;i<hz;++i)assert(v.Advance(dt,300,true,false,false,true,0)==Event::None);
 }

@@ -49,6 +49,8 @@ def check():
         assert (docs/"Unreal/DeadAir/Scans/Hotel/sources.json").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Crossing/sources.json").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Alpine/sources.json").is_file()
+        shore=Path("Unreal/DeadAir/Scans/Shore/sources.json")
+        assert (docs/shore).read_bytes()==(repo/shore).read_bytes()
         assert (docs/"Unreal/DeadAir/Scans/Swell/LICENSE").is_file()
         total=sum(p.is_file() for p in docs.rglob("*"))
         engine=home/"Epic Games/UE_5.7"

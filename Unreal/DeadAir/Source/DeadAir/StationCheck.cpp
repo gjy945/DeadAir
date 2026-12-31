@@ -16,6 +16,7 @@
 #include "Components/LocalFogVolumeComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Components/SpotLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "DAPursuer.h"
 #include "EngineUtils.h"
 #include "FilmLook.h"

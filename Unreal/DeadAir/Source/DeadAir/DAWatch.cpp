@@ -302,6 +302,10 @@ void UDAStride::UpdateFromCompressedFlags(uint8 Flags) {
         if(Reader->Tethered()){MaxWalkSpeed=85.f;return;}
     }
     MaxWalkSpeed=Sprint?537.f:298.f;
+    if(Reader && Reader->InStrand) {
+        MaxWalkSpeed*=Reader->CoastPace();
+        MaxWalkSpeedCrouched=158.f*Reader->CoastPace();
+    }
 }
 
 // Include the conveyor in the saved walking move. Both server corrections
@@ -311,9 +315,21 @@ void UDAStride::PhysWalking(float DeltaTime,int32 Iterations) {
     if(!CharacterOwner || !UpdatedComponent || !IsMovingOnGround() ||
        CharacterOwner->GetLocalRole()==ROLE_SimulatedProxy || GetNetMode()==NM_Standalone)return;
     const auto* Reader=Cast<ADADesk>(CharacterOwner->GetController());
-    if(!Reader || (!Reader->InOffice && !Reader->InAirport && !Reader->InAerie) || Reader->Fallen())return;
+    if(!Reader || (!Reader->InOffice && !Reader->InAirport && !Reader->InAerie && !Reader->InStrand) || Reader->Fallen())return;
     const auto* Lead=Reader->HasAuthority()?Reader->FloorDesk():Reader;
     const auto At=UpdatedComponent->GetComponentLocation();
+    if(Lead && Reader->InStrand) {
+        const double Heel=At.Z-CharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        const double Depth=Lead->Strand.Level()-Heel*.01;
+        if(Depth>.52 && !Reader->Bridging()) {
+            const bool Cut=FMath::Abs(At.X)<2800. && At.Y>440. && At.Y<1700.;
+            const FVector Flow=Cut?FVector(At.X<0.?-1.:1.,-.052,0.):FVector(0,-1.,0.);
+            FHitResult Hit;
+            SafeMoveUpdatedComponent(Flow*(DeltaTime*274.*FMath::Min(1.,(Depth-.52)*5.)),UpdatedComponent->GetComponentQuat(),true,Hit);
+            bForceNextFloorCheck=true;
+        }
+        return;
+    }
     if(Lead && Reader->InAerie) {
         const double Half=CharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
         const double Wind=Lead->Crossing.Wind({At.X*.01,At.Y*.01,(At.Z-Half)*.01},CharacterOwner->bIsCrouched);

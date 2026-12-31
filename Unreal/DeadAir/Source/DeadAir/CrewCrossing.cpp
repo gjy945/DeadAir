@@ -11,6 +11,8 @@ void ADADesk::JourneyRay(ADADesk* Reader,AActor* Target,FVector Eye,FVector Sigh
     const auto Where=Target?Target->GetActorLocation():Eye;
     if(InSummit){UseSummit(Target,Reader);return;}
     if(InAerie){UseAerie(Target,Reader);return;}
+    if(InCourt){CourtOperate(Target,Reader,Eye,Sight);return;}
+    if(InStrand){ShoreOperate(Target,Reader,Sight);return;}
     if(InAirport) {
         const auto Act=TerminalRay(Target,Operator,Reader->Air.Viewing,Eye,Sight);
         AirportOperate(Act,Reader,Where);
@@ -26,7 +28,7 @@ void ADADesk::JourneyRay(ADADesk* Reader,AActor* Target,FVector Eye,FVector Sigh
 }
 
 void ADADesk::ClientJourneySound_Implementation(FName Sound,FVector_NetQuantize At,float Volume) {
-    if(InAirport || InDesert || InSummit || InAerie)BaySound(Sound,At,Volume);
+    if(InAirport || InDesert || InSummit || InAerie || InCourt || InStrand)BaySound(Sound,At,Volume);
 }
 void ADADesk::JourneySound(FName Sound,FVector At,float Volume) {
     BaySound(Sound,At,Volume);

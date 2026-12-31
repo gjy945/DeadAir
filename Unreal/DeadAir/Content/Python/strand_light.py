@@ -81,8 +81,12 @@ float3 v=lerp(beach,E,M.z);
 """+code,M=mask,**{k:(grp[j],"RGB") for k,grp in zip("ABCDE",layers)},**extra)
     color=mix(0,-756,"""float dirt=smoothstep(4.,6.,Pos.z*.01)*.51;
 return lerp(v,leaf,dirt*(1.-M.z))*lerp(.82,.32,M.w)*lerp(1.,.82,M.z);""",leaf=(mud,"RGB"),Pos=pos)
-    normal=mix(1,-148,"return normalize(float3(v.xy*lerp(.84,.19,M.w),v.z));")
-    packed=mix(2,466,"""return float3(v.r,lerp(.62+.29*v.g,.064+.086*v.g,M.w),.26+.14*M.w);""")
+    # Wet sand still shows grains along cracks. Keep the mirror-like film
+    # in hollows only instead of flattening the entire exposed intertidal bed.
+    normal=mix(1,-148,"return normalize(float3(v.xy*lerp(.84,.35,M.w),v.z));")
+    packed=mix(2,466,"""float film=M.w*smoothstep(.15,.84,.79-v.r*.38+R*.64);
+float rough=lerp(.61+.28*v.g,.19+.21*v.g,M.w)-.18*film;
+return float3(v.r,clamp(rough,.092,.896),.258+.151*film);""",R=(broad,"G"))
     output(color,P.MP_BASE_COLOR)
     output(normal,P.MP_NORMAL)
     output(channel(n,packed,"R"),P.MP_AMBIENT_OCCLUSION)
@@ -105,11 +109,19 @@ return float2(p.x*.157+p.y*.121+.034*p.z,p.z*.214+p.y*.04-.035*p.x)
     weather=call(n,-1012,320,2,"""float3 p=Pos.xyz*.01;
 float vein=sin(.61*p.x-.1*p.y+p.z*2.7+.5*sin(p.x*.52+p.y*.66));
 return float2(smoothstep(.32,2.84,p.z-.4*vein),vein);""",Pos=pos)
-    output(call(n,-601,-482,3,"return A*lerp(float3(.28,.34,.31),float3(.67,.63,.57),W.x)*(.91+.09*W.y);",
-                A=(a,"RGB"),W=weather),P.MP_BASE_COLOR)
-    output(normal,P.MP_NORMAL)
+    strata=call(n,-2091,964,2,"return float2(.0068*P.x-.0046*P.y,.0095*P.z+.0021*P.x);",P=pos)
+    algae=sample(n,-1511,729,"Wrack/bank",strata,SC)
+    crust=sample(n,-1511,1139,"Littoral/shore-n",strata,SN)
+    output(call(n,-601,-482,3,"""float salt=smoothstep(.12,.35,W.x)*(1.-smoothstep(.36,.76,W.x));
+float3 damp=lerp(float3(.245,.30,.237),float3(.67,.63,.57),W.x);
+float3 rock=A*damp*(.84+.57*B.g+.067*W.y);
+return rock+salt*smoothstep(.09,.31,B.r)*float3(.069,.064,.051);""",
+                A=(a,"RGB"),W=weather,B=(algae,"RGB")),P.MP_BASE_COLOR)
+    output(call(n,-626,-83,3,"return normalize(float3(A.xy*.77+B.xy*.36,max(.42,A.z)));",
+                A=(normal,"RGB"),B=(crust,"RGB")),P.MP_NORMAL)
     output(arm,P.MP_AMBIENT_OCCLUSION,"R")
-    output(call(n,-496,199,1,"return lerp(.17,.51,W.x)+R*.29;",R=(arm,"G"),W=weather),P.MP_ROUGHNESS)
+    output(call(n,-496,289,1,"return clamp(lerp(.13,.51,W.x)+R*.27+B*.25,.19,.94);",
+                R=(arm,"G"),B=(algae,"G"),W=weather),P.MP_ROUGHNESS)
     return save(m)
 
 def sea(sky,ripples,moon_glint=None,name=None,sky_projection=None):

@@ -1,0 +1,692 @@
+Dead Air / UE 5.7.4 / Linux / 2026-12-31 CST
+Two private UE processes per trip, four for pilot disconnect. Loopback UDP, NullRHI, no audio. No external VPN.
+Test placements between fixtures. The guest drives from the slipway to the lighthouse via bound keys. No human timing.
+
+$ python3 Tests/crew.py
+host distinct chapters L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048
+host sailed 315.7 m, zero reef strikes
+guest distinct chapters L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+guest CrewCheck client kit PASS
+host CrewCheck replicated movement PASS
+host CrewCheck crouch PASS
+host CrewCheck shared hall PASS
+host CrewCheck server travel PASS
+guest CrewCheck shared hall PASS
+guest CrewCheck server travel PASS
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+host CrewCheck team restore PASS
+host CrewCheck shared bay PASS
+guest CrewCheck team restore PASS
+guest CrewCheck shared bay PASS
+host CrewCheck shared park PASS
+guest CrewCheck shared park PASS
+host CrewCheck partner flash PASS
+host CrewCheck shared power PASS
+guest CrewCheck shared power PASS
+host CrewCheck passenger switches PASS
+guest CrewCheck passenger switches PASS
+host CrewCheck service bay PASS
+guest CrewCheck service bay PASS
+host CrewCheck shared road PASS
+guest CrewCheck shared road PASS
+host CrewCheck street arrival PASS
+guest CrewCheck street arrival PASS
+host CrewCheck shared hinges PASS
+guest CrewCheck shared hinges PASS
+host CrewCheck street tuning PASS
+guest CrewCheck street tuning PASS
+host CrewCheck shared tape PASS
+guest CrewCheck shared tape PASS
+host CrewCheck shared suburb PASS
+guest CrewCheck shared suburb PASS
+host CrewCheck field escape PASS
+guest CrewCheck field escape PASS
+host CrewCheck shared vane PASS
+guest CrewCheck shared vane PASS
+host CrewCheck shared granary PASS
+guest CrewCheck shared granary PASS
+host CrewCheck shared projector PASS
+guest CrewCheck shared projector PASS
+host CrewCheck shared cottage PASS
+guest CrewCheck shared cottage PASS
+host CrewCheck tripod shutter PASS
+guest CrewCheck tripod shutter PASS
+host CrewCheck town sight PASS
+guest CrewCheck town sight PASS
+host CrewCheck bell diversion PASS
+guest CrewCheck bell diversion PASS
+host CrewCheck shared curtain PASS
+guest CrewCheck shared curtain PASS
+host CrewCheck playbill PASS
+guest CrewCheck playbill PASS
+host CrewCheck spotlight PASS
+guest CrewCheck spotlight PASS
+host CrewCheck truck clearance PASS
+guest CrewCheck truck clearance PASS
+host CrewCheck stage descent PASS
+guest CrewCheck stage descent PASS
+host CrewCheck luggage PASS
+guest CrewCheck luggage PASS
+host CrewCheck scout lure PASS
+guest CrewCheck scout lure PASS
+host CrewCheck lift reversal PASS
+guest CrewCheck lift reversal PASS
+host CrewCheck split cabs PASS
+guest CrewCheck split cabs PASS
+host CrewCheck nest search PASS
+guest CrewCheck nest search PASS
+host CrewCheck valve handoff PASS
+guest CrewCheck valve handoff PASS
+host CrewCheck hotel stairs PASS
+guest CrewCheck hotel stairs PASS
+host CrewCheck bridge stop PASS
+guest CrewCheck bridge stop PASS
+host CrewCheck anchor fall PASS
+guest CrewCheck anchor fall PASS
+host CrewCheck shared water PASS
+guest CrewCheck shared water PASS
+host CrewCheck flood gate PASS
+guest CrewCheck flood gate PASS
+host CrewCheck ward clearance PASS
+guest CrewCheck ward clearance PASS
+host CrewCheck shared film PASS
+guest CrewCheck shared film PASS
+host CrewCheck cart obstruction PASS
+guest CrewCheck cart obstruction PASS
+host CrewCheck ward line PASS
+guest CrewCheck ward line PASS
+host CrewCheck ambulance bay PASS
+guest CrewCheck ambulance bay PASS
+host CrewCheck shared ticket PASS
+guest CrewCheck shared ticket PASS
+host CrewCheck all aboard PASS
+guest CrewCheck all aboard PASS
+host CrewCheck riding together PASS
+guest CrewCheck riding together PASS
+host CrewCheck shared stop PASS
+guest CrewCheck shared stop PASS
+host CrewCheck pressure release PASS
+guest CrewCheck pressure release PASS
+host CrewCheck open shaft PASS
+guest CrewCheck open shaft PASS
+host CrewCheck shared float PASS
+guest CrewCheck shared float PASS
+host CrewCheck rat diversion PASS
+guest CrewCheck rat diversion PASS
+host CrewCheck water switch PASS
+guest CrewCheck water switch PASS
+host CrewCheck paired glare PASS
+guest CrewCheck paired glare PASS
+host CrewCheck steam return PASS
+guest CrewCheck steam return PASS
+host CrewCheck service ladder PASS
+guest CrewCheck service ladder PASS
+host CrewCheck pressure drop PASS
+guest CrewCheck pressure drop PASS
+host CrewCheck occupied rail PASS
+guest CrewCheck occupied rail PASS
+host CrewCheck counterweight PASS
+guest CrewCheck counterweight PASS
+host CrewCheck carrier switch PASS
+guest CrewCheck carrier switch PASS
+host CrewCheck shared relay PASS
+guest CrewCheck shared relay PASS
+host CrewCheck switchboard arrival PASS
+guest CrewCheck switchboard arrival PASS
+host CrewCheck two windows PASS
+guest CrewCheck two windows PASS
+host CrewCheck contact plate PASS
+guest CrewCheck contact plate PASS
+host CrewCheck open pouch PASS
+guest CrewCheck open pouch PASS
+host CrewCheck safe loading PASS
+guest CrewCheck safe loading PASS
+host CrewCheck darkroom shade PASS
+guest CrewCheck darkroom shade PASS
+host CrewCheck developed sheet PASS
+guest CrewCheck developed sheet PASS
+host CrewCheck ringing line PASS
+guest CrewCheck ringing line PASS
+host CrewCheck broken tape PASS
+guest CrewCheck broken tape PASS
+host CrewCheck shared boarding pass PASS
+guest CrewCheck shared boarding pass PASS
+host CrewCheck reverse walk PASS
+guest CrewCheck reverse walk PASS
+host CrewCheck office departure PASS
+guest CrewCheck office departure PASS
+host CrewCheck bag receipt PASS
+guest CrewCheck bag receipt PASS
+host CrewCheck shared manifest PASS
+guest CrewCheck shared manifest PASS
+host CrewCheck escalator ascent PASS
+guest CrewCheck escalator ascent PASS
+host CrewCheck clock brake PASS
+guest CrewCheck clock brake PASS
+host CrewCheck private lens PASS
+guest CrewCheck private lens PASS
+host CrewCheck aircraft photo PASS
+guest CrewCheck aircraft photo PASS
+host CrewCheck scanner reverse PASS
+guest CrewCheck scanner reverse PASS
+host CrewCheck low crossing PASS
+guest CrewCheck low crossing PASS
+host CrewCheck boarding gate PASS
+guest CrewCheck boarding gate PASS
+host CrewCheck jet bridge PASS
+guest CrewCheck jet bridge PASS
+host CrewCheck canteens PASS
+guest CrewCheck canteens PASS
+host CrewCheck bearing and water PASS
+guest CrewCheck bearing and water PASS
+host CrewCheck well rope PASS
+guest CrewCheck well rope PASS
+host CrewCheck signal gust PASS
+guest CrewCheck signal gust PASS
+host CrewCheck private scope PASS
+guest CrewCheck private scope PASS
+host CrewCheck ridge group PASS
+guest CrewCheck ridge group PASS
+host CrewCheck raised stone PASS
+guest CrewCheck raised stone PASS
+host CrewCheck snow line PASS
+guest CrewCheck snow line PASS
+host CrewCheck shared beacon PASS
+guest CrewCheck shared beacon PASS
+host CrewCheck secured rope PASS
+guest CrewCheck secured rope PASS
+host CrewCheck belay crossing PASS
+guest CrewCheck belay crossing PASS
+host CrewCheck moving snow PASS
+guest CrewCheck moving snow PASS
+host CrewCheck tent card PASS
+guest CrewCheck tent card PASS
+host CrewCheck ice crossing PASS
+guest CrewCheck ice crossing PASS
+host CrewCheck dish operator PASS
+guest CrewCheck dish operator PASS
+host CrewCheck radio reply PASS
+guest CrewCheck radio reply PASS
+host CrewCheck cloud pier PASS
+guest CrewCheck cloud pier PASS
+host CrewCheck rope operator PASS
+guest CrewCheck rope operator PASS
+host CrewCheck ladder locked PASS
+guest CrewCheck ladder locked PASS
+host CrewCheck private ascent PASS
+guest CrewCheck private ascent PASS
+host CrewCheck lantern sight PASS
+guest CrewCheck lantern sight PASS
+host CrewCheck three boards PASS
+guest CrewCheck three boards PASS
+host CrewCheck bridge brake PASS
+guest CrewCheck bridge brake PASS
+host CrewCheck shared landing PASS
+guest CrewCheck shared landing PASS
+host CrewCheck private bars PASS
+guest CrewCheck private bars PASS
+host CrewCheck listening post PASS
+guest CrewCheck listening post PASS
+host CrewCheck courtyard drop PASS
+guest CrewCheck courtyard drop PASS
+host CrewCheck entry exposure PASS
+guest CrewCheck entry exposure PASS
+host CrewCheck switchboard call PASS
+guest CrewCheck switchboard call PASS
+host CrewCheck garden clock PASS
+guest CrewCheck garden clock PASS
+host CrewCheck ward standoff PASS
+guest CrewCheck ward standoff PASS
+host CrewCheck rolling cover PASS
+guest CrewCheck rolling cover PASS
+host CrewCheck unwatched blind PASS
+guest CrewCheck unwatched blind PASS
+host CrewCheck old negative PASS
+guest CrewCheck old negative PASS
+host CrewCheck sea window PASS
+guest CrewCheck sea window PASS
+host CrewCheck mirror reply PASS
+guest CrewCheck mirror reply PASS
+host CrewCheck capstan stop PASS
+guest CrewCheck capstan stop PASS
+host CrewCheck pier assembly PASS
+guest CrewCheck pier assembly PASS
+host CrewCheck passenger bearing PASS
+guest CrewCheck passenger bearing PASS
+host CrewCheck reef channel PASS
+guest CrewCheck reef channel PASS
+host CrewCheck lighthouse mooring PASS
+guest CrewCheck lighthouse mooring PASS
+
+$ python3 Tests/crew.py --lag --alarm
+host distinct chapters L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048
+host sailed 317.3 m, zero reef strikes
+guest distinct chapters L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+guest CrewCheck client kit PASS
+host CrewCheck replicated movement PASS
+host CrewCheck crouch PASS
+host CrewCheck shared hall PASS
+host CrewCheck server travel PASS
+guest CrewCheck shared hall PASS
+guest CrewCheck server travel PASS
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+host CrewCheck team restore PASS
+host CrewCheck shared bay PASS
+guest CrewCheck team restore PASS
+guest CrewCheck shared bay PASS
+host CrewCheck shared park PASS
+guest CrewCheck shared park PASS
+host CrewCheck partner flash PASS
+host CrewCheck shared power PASS
+guest CrewCheck shared power PASS
+host CrewCheck passenger switches PASS
+guest CrewCheck passenger switches PASS
+host CrewCheck service bay PASS
+guest CrewCheck service bay PASS
+host CrewCheck shared road PASS
+guest CrewCheck shared road PASS
+host CrewCheck street arrival PASS
+guest CrewCheck street arrival PASS
+host CrewCheck shared hinges PASS
+guest CrewCheck shared hinges PASS
+host CrewCheck street tuning PASS
+guest CrewCheck street tuning PASS
+host CrewCheck shared tape PASS
+guest CrewCheck shared tape PASS
+host CrewCheck shared suburb PASS
+guest CrewCheck shared suburb PASS
+host CrewCheck field escape PASS
+guest CrewCheck field escape PASS
+host CrewCheck shared vane PASS
+guest CrewCheck shared vane PASS
+host CrewCheck shared granary PASS
+guest CrewCheck shared granary PASS
+host CrewCheck shared projector PASS
+guest CrewCheck shared projector PASS
+host CrewCheck shared cottage PASS
+guest CrewCheck shared cottage PASS
+host CrewCheck tripod shutter PASS
+guest CrewCheck tripod shutter PASS
+host CrewCheck town sight PASS
+guest CrewCheck town sight PASS
+host CrewCheck bell diversion PASS
+guest CrewCheck bell diversion PASS
+host CrewCheck shared curtain PASS
+guest CrewCheck shared curtain PASS
+host CrewCheck playbill PASS
+guest CrewCheck playbill PASS
+host CrewCheck spotlight PASS
+guest CrewCheck spotlight PASS
+host CrewCheck truck clearance PASS
+guest CrewCheck truck clearance PASS
+host CrewCheck stage descent PASS
+guest CrewCheck stage descent PASS
+host CrewCheck luggage PASS
+guest CrewCheck luggage PASS
+host CrewCheck scout lure PASS
+guest CrewCheck scout lure PASS
+host CrewCheck lift reversal PASS
+guest CrewCheck lift reversal PASS
+host CrewCheck split cabs PASS
+guest CrewCheck split cabs PASS
+host CrewCheck nest search PASS
+guest CrewCheck nest search PASS
+host CrewCheck valve handoff PASS
+guest CrewCheck valve handoff PASS
+host CrewCheck hotel stairs PASS
+guest CrewCheck hotel stairs PASS
+host CrewCheck bridge stop PASS
+guest CrewCheck bridge stop PASS
+host CrewCheck anchor fall PASS
+guest CrewCheck anchor fall PASS
+host CrewCheck shared water PASS
+guest CrewCheck shared water PASS
+host CrewCheck flood gate PASS
+guest CrewCheck flood gate PASS
+host CrewCheck ward clearance PASS
+guest CrewCheck ward clearance PASS
+host CrewCheck shared film PASS
+guest CrewCheck shared film PASS
+host CrewCheck cart obstruction PASS
+guest CrewCheck cart obstruction PASS
+host CrewCheck ward line PASS
+guest CrewCheck ward line PASS
+host CrewCheck ambulance bay PASS
+guest CrewCheck ambulance bay PASS
+host CrewCheck shared ticket PASS
+guest CrewCheck shared ticket PASS
+host CrewCheck all aboard PASS
+guest CrewCheck all aboard PASS
+host CrewCheck riding together PASS
+guest CrewCheck riding together PASS
+host CrewCheck shared stop PASS
+guest CrewCheck shared stop PASS
+host CrewCheck pressure release PASS
+guest CrewCheck pressure release PASS
+host CrewCheck open shaft PASS
+guest CrewCheck open shaft PASS
+host CrewCheck shared float PASS
+guest CrewCheck shared float PASS
+host CrewCheck rat diversion PASS
+guest CrewCheck rat diversion PASS
+host CrewCheck water switch PASS
+guest CrewCheck water switch PASS
+host CrewCheck paired glare PASS
+guest CrewCheck paired glare PASS
+host CrewCheck steam return PASS
+guest CrewCheck steam return PASS
+host CrewCheck service ladder PASS
+guest CrewCheck service ladder PASS
+host CrewCheck pressure drop PASS
+guest CrewCheck pressure drop PASS
+host CrewCheck occupied rail PASS
+guest CrewCheck occupied rail PASS
+host CrewCheck counterweight PASS
+guest CrewCheck counterweight PASS
+host CrewCheck carrier switch PASS
+guest CrewCheck carrier switch PASS
+host CrewCheck shared relay PASS
+guest CrewCheck shared relay PASS
+host CrewCheck switchboard arrival PASS
+guest CrewCheck switchboard arrival PASS
+host CrewCheck two windows PASS
+guest CrewCheck two windows PASS
+host CrewCheck contact plate PASS
+guest CrewCheck contact plate PASS
+host CrewCheck open pouch PASS
+guest CrewCheck open pouch PASS
+host CrewCheck safe loading PASS
+guest CrewCheck safe loading PASS
+host CrewCheck darkroom shade PASS
+guest CrewCheck darkroom shade PASS
+host CrewCheck developed sheet PASS
+guest CrewCheck developed sheet PASS
+host CrewCheck ringing line PASS
+guest CrewCheck ringing line PASS
+host CrewCheck broken tape PASS
+guest CrewCheck broken tape PASS
+host CrewCheck shared boarding pass PASS
+guest CrewCheck shared boarding pass PASS
+host CrewCheck reverse walk PASS
+guest CrewCheck reverse walk PASS
+host CrewCheck office departure PASS
+guest CrewCheck office departure PASS
+host CrewCheck bag receipt PASS
+guest CrewCheck bag receipt PASS
+host CrewCheck shared manifest PASS
+guest CrewCheck shared manifest PASS
+host CrewCheck escalator ascent PASS
+guest CrewCheck escalator ascent PASS
+host CrewCheck clock brake PASS
+guest CrewCheck clock brake PASS
+host CrewCheck private lens PASS
+guest CrewCheck private lens PASS
+host CrewCheck aircraft photo PASS
+guest CrewCheck aircraft photo PASS
+host CrewCheck scanner reverse PASS
+guest CrewCheck scanner reverse PASS
+host CrewCheck low crossing PASS
+guest CrewCheck low crossing PASS
+host CrewCheck boarding gate PASS
+guest CrewCheck boarding gate PASS
+host CrewCheck jet bridge PASS
+guest CrewCheck jet bridge PASS
+host CrewCheck canteens PASS
+guest CrewCheck canteens PASS
+host CrewCheck bearing and water PASS
+guest CrewCheck bearing and water PASS
+host CrewCheck well rope PASS
+guest CrewCheck well rope PASS
+host CrewCheck signal gust PASS
+guest CrewCheck signal gust PASS
+host CrewCheck private scope PASS
+guest CrewCheck private scope PASS
+host CrewCheck ridge group PASS
+guest CrewCheck ridge group PASS
+host CrewCheck raised stone PASS
+guest CrewCheck raised stone PASS
+host CrewCheck snow line PASS
+guest CrewCheck snow line PASS
+host CrewCheck shared beacon PASS
+guest CrewCheck shared beacon PASS
+host CrewCheck secured rope PASS
+guest CrewCheck secured rope PASS
+host CrewCheck belay crossing PASS
+guest CrewCheck belay crossing PASS
+host CrewCheck moving snow PASS
+guest CrewCheck moving snow PASS
+host CrewCheck tent card PASS
+guest CrewCheck tent card PASS
+host CrewCheck ice crossing PASS
+guest CrewCheck ice crossing PASS
+host CrewCheck dish operator PASS
+guest CrewCheck dish operator PASS
+host CrewCheck radio reply PASS
+guest CrewCheck radio reply PASS
+host CrewCheck cloud pier PASS
+guest CrewCheck cloud pier PASS
+host CrewCheck rope operator PASS
+guest CrewCheck rope operator PASS
+host CrewCheck ladder locked PASS
+guest CrewCheck ladder locked PASS
+host CrewCheck private ascent PASS
+guest CrewCheck private ascent PASS
+host CrewCheck lantern sight PASS
+guest CrewCheck lantern sight PASS
+host CrewCheck three boards PASS
+guest CrewCheck three boards PASS
+host CrewCheck bridge brake PASS
+guest CrewCheck bridge brake PASS
+host CrewCheck shared landing PASS
+guest CrewCheck shared landing PASS
+host CrewCheck private bars PASS
+guest CrewCheck private bars PASS
+host CrewCheck listening post PASS
+guest CrewCheck listening post PASS
+host CrewCheck courtyard drop PASS
+guest CrewCheck courtyard drop PASS
+host CrewCheck entry exposure PASS
+guest CrewCheck entry exposure PASS
+host CrewCheck switchboard call PASS
+guest CrewCheck switchboard call PASS
+host CrewCheck garden clock PASS
+guest CrewCheck garden clock PASS
+host CrewCheck ward standoff PASS
+guest CrewCheck ward standoff PASS
+host CrewCheck rolling cover PASS
+guest CrewCheck rolling cover PASS
+host CrewCheck unwatched blind PASS
+guest CrewCheck unwatched blind PASS
+host CrewCheck old negative PASS
+guest CrewCheck old negative PASS
+host CrewCheck sea window PASS
+guest CrewCheck sea window PASS
+host CrewCheck mirror reply PASS
+guest CrewCheck mirror reply PASS
+host CrewCheck capstan stop PASS
+guest CrewCheck capstan stop PASS
+host CrewCheck pier assembly PASS
+guest CrewCheck pier assembly PASS
+host CrewCheck passenger bearing PASS
+guest CrewCheck passenger bearing PASS
+host CrewCheck reef channel PASS
+guest CrewCheck reef channel PASS
+host CrewCheck lighthouse mooring PASS
+guest CrewCheck lighthouse mooring PASS
+
+$ python3 Tests/crew.py --court --lag
+host distinct chapters L188 L048
+host sailed 317.2 m, zero reef strikes
+guest distinct chapters L188 L048
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck entry exposure PASS
+guest CrewCheck entry exposure PASS
+host CrewCheck switchboard call PASS
+guest CrewCheck switchboard call PASS
+host CrewCheck garden clock PASS
+guest CrewCheck garden clock PASS
+host CrewCheck ward standoff PASS
+guest CrewCheck ward standoff PASS
+host CrewCheck rolling cover PASS
+guest CrewCheck rolling cover PASS
+host CrewCheck unwatched blind PASS
+guest CrewCheck unwatched blind PASS
+host CrewCheck old negative PASS
+guest CrewCheck old negative PASS
+host CrewCheck sea window PASS
+guest CrewCheck sea window PASS
+host CrewCheck mirror reply PASS
+guest CrewCheck mirror reply PASS
+host CrewCheck capstan stop PASS
+guest CrewCheck capstan stop PASS
+host CrewCheck pier assembly PASS
+guest CrewCheck pier assembly PASS
+host CrewCheck passenger bearing PASS
+guest CrewCheck passenger bearing PASS
+host CrewCheck reef channel PASS
+guest CrewCheck reef channel PASS
+host CrewCheck lighthouse mooring PASS
+guest CrewCheck lighthouse mooring PASS
+
+$ python3 Tests/crew.py --visitor --lag
+host distinct chapters L188
+guest distinct chapters L188
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck ward loss PASS
+guest CrewCheck ward loss PASS
+
+$ python3 Tests/crew.py --postcard --lag
+host distinct chapters L188
+guest distinct chapters L188
+host CrewCheck curtain raised before join PASS
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck late negative PASS
+guest CrewCheck late negative PASS
+
+$ python3 Tests/crew.py --turtle
+host distinct chapters L048
+host sailed 316.4 m, zero reef strikes
+guest distinct chapters L048
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck turtle radio PASS
+guest CrewCheck turtle radio PASS
+host CrewCheck capstan stop PASS
+guest CrewCheck capstan stop PASS
+host CrewCheck pier assembly PASS
+guest CrewCheck pier assembly PASS
+host CrewCheck passenger bearing PASS
+guest CrewCheck passenger bearing PASS
+host CrewCheck reef channel PASS
+guest CrewCheck reef channel PASS
+host CrewCheck lighthouse mooring PASS
+guest CrewCheck lighthouse mooring PASS
+
+$ python3 Tests/crew.py --shipmates --lag
+host CrewCheck under sail PASS
+guest CrewCheck under sail PASS
+host CrewCheck all benches PASS
+guest CrewCheck all benches PASS
+third CrewCheck all benches PASS
+fourth CrewCheck all benches PASS
+host CrewCheck pilot recovery PASS
+third CrewCheck pilot recovery PASS
+fourth CrewCheck pilot recovery PASS
+Passengers confirmed renewed forward motion 5.34s after pilot loss
+
+$ python3 Tests/preflight.py
+Clean-import bindings for 87 instances PASS.
+Clean-import bindings for 16 instances PASS.
+Courtyard and jetty: nine original Poly Haven scans verified.
+Court: 1512 photo, line, clock, lamp and blind permutations; windows, trolley and hinges at four rates.
+Strand: 640 launches, two signals, tide, hoist, brake, steering and landfall. 16 collision recovery checks.
+Benchmark reader, campaign report and rejected capture cases passed.
+Launch arguments, private saves, incomplete checks, failed audio reads and campaign simulation passed on both platforms.
+Crew itinerary: 22 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 58 notices, fresh/cached imports, missing files and failed build passed.
+
+Linux Development non-editor target
+Result: Succeeded
+Total execution time: 118.92 seconds
+
+Tools/imported_materials.py / saved and re-opened in separate editors
+CastBindings mode=repair
+ShoreSource WeatheringColor PASS
+ShoreSource WeatheringNormalDX PASS
+ShoreSource WeatheringMasks PASS
+ShoreSource PorcelainColor PASS
+ShoreSource PorcelainNormalDX PASS
+ShoreSource PorcelainMasks PASS
+ShoreSource PierColor PASS
+ShoreSource PierNormalDX PASS
+ShoreSource PierMasks PASS
+ShoreMaterials M_LimeStucco PASS
+ShoreMaterials M_PoolPlaster PASS
+ShoreMaterials M_WardRunoff PASS
+ShoreMaterials M_NursesTile PASS
+ShoreMaterials M_Intertidal PASS
+ShoreMaterials M_VolcanicShelf PASS
+ShoreMaterials Shore/M_TidalDeck PASS
+CastBindings mode=reload
+ShoreSource WeatheringColor PASS
+ShoreSource WeatheringNormalDX PASS
+ShoreSource WeatheringMasks PASS
+ShoreSource PorcelainColor PASS
+ShoreSource PorcelainNormalDX PASS
+ShoreSource PorcelainMasks PASS
+ShoreSource PierColor PASS
+ShoreSource PierNormalDX PASS
+ShoreSource PierMasks PASS
+ShoreMaterials M_LimeStucco PASS
+ShoreMaterials M_PoolPlaster PASS
+ShoreMaterials M_WardRunoff PASS
+ShoreMaterials M_NursesTile PASS
+ShoreMaterials M_Intertidal PASS
+ShoreMaterials M_VolcanicShelf PASS
+ShoreMaterials Shore/M_TidalDeck PASS
+
+Station checks
+StationCheck L188 PASS
+StationCheck L048 PASS
+StationCheck L006 PASS
+7 deck bindings at L048
+
+$ python3 Tools/build.py --transfer
+ArrivalCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+EchoCheck erase 69.71 m 38.49 s drop 2.20 m pings 20 track 1
+EchoCheck erase 69.71 m 38.31 s drop 2.20 m pings 20 track -1

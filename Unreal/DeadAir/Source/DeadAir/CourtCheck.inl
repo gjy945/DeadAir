@@ -10,6 +10,14 @@ bool ADADesk::CheckCourt(bool Transfer) {
     if(!Check(Agent && BehindGlass && BehindGlass->Ready() && Witness && Witness->Ready() &&
               !Hunter && RoomTone && !RoomTone->IsOneShot() && CheckLook(World,DAFilm::Slot::Hall) &&
               Agent->Carrying()==Transfer,TEXT("lighting, visitor and inventory")))return false;
+    for(const auto Name:{TEXT("YDeskLight"),TEXT("YCallLight"),TEXT("YBedLight"),TEXT("YTrayLight")}) {
+        const auto* Part=Landmark(Name);
+        const auto* Lamp=Part?Part->FindComponentByClass<UPointLightComponent>():nullptr;
+        if(!Check(Lamp && Lamp->CastShadows && Lamp->ContactShadowLengthInWS &&
+                  Lamp->ContactShadowLength>0,Name))return false;
+    }
+    const auto* LineLight=Landmark(TEXT("YCallLight"))->FindComponentByClass<UPointLightComponent>();
+    if(!Check(!LineLight->IsVisible(),TEXT("quiet switchboard")))return false;
     for(const auto& Pair:BayClips)if(!Check(IsValid(Pair.Value),*Pair.Key.ToString()))return false;
     // The opening under the landing must stay walkable, but looking through
     // it from the film tray must never reveal sky over the rear wall.
@@ -106,7 +114,12 @@ bool ADADesk::CheckCourt(bool Transfer) {
        !Walk(-1200,-2550) || !Walk(-1670,-2485))return false;
     auto Indexed=[](const TCHAR* Base,int i) {return FName(*FString::Printf(TEXT("%s%d"),Base,i));};
     auto Call=[&](int i) {return Walk(-1670,-2485-282*i) && Tap(Indexed(TEXT("YHook"),i));};
-    if(!Call((Yard.Phone+1)%3) || !Check(!Yard.Called,TEXT("silent line")) || !Call(Yard.Phone) ||
+    if(!Call((Yard.Phone+1)%3) || !Check(!Yard.Called,TEXT("silent line")))return false;
+    const auto* ActiveHook=Landmark(FName(*FString::Printf(TEXT("YHook%d"),Yard.Phone)));
+    if(!Check(ActiveHook && LineLight->IsVisible() &&
+              FMath::Abs(LineLight->GetComponentLocation().Y-ActiveHook->GetActorLocation().Y)<1.,
+              TEXT("bell lights the correct telephone")) || !Call(Yard.Phone) ||
+       !Check(!LineLight->IsVisible(),TEXT("bell light cancelled on pickup")) ||
        !Check(Yard.Called,TEXT("live line")) || !Walk(-1200,-2680) || !Walk(-680,-2680) ||
        !Walk(220,-2680) || !Walk(1200,-2680) || !Check(Agent->GetActorLocation().Z>982,TEXT("upper landing")) ||
        !Walk(1200,-1960) || !Walk(1200,0) || !Tap(TEXT("YClockLens")))return false;

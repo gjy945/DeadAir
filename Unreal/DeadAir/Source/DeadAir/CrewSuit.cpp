@@ -165,12 +165,12 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
     const auto Here=P->GetActorLocation();
     const auto Velocity=P->GetActorQuat().UnrotateVector(P->GetVelocity());
     const float Speed=Velocity.Size2D();
-    const bool Walk=Speed>7 && !P->Fallen && !P->GetCharacterMovement()->IsFalling();
+    const bool Walk=Speed>7 && !P->OnSkiff && !P->Fallen && !P->GetCharacterMovement()->IsFalling();
     const float Run=FMath::SmoothStep(304.f,505.f,Speed);
     const float D=FMath::Min(float(FVector::Dist2D(Here,Last)),FMath::Max(0.f,Dt*625.f));
     Last=Here;
     Time+=Dt;
-    Duck=FMath::FInterpTo(Duck,P->bIsCrouched?1.f:0.f,Dt,16);
+    Duck=FMath::FInterpTo(Duck,(P->bIsCrouched || P->OnSkiff)?1.f:0.f,Dt,16);
     Weight=FMath::FInterpTo(Weight,Walk?1.f:0.f,Dt,12);
     Air=FMath::FInterpTo(Air,P->GetCharacterMovement()->IsFalling()?1.f:0.f,Dt,15);
     const float Old=Phase;
@@ -179,10 +179,16 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
     if(Walk && D>.02f && (Phase<Old || (Old<.5f && Phase>=.5f)) && !P->IsLocallyControlled()) {
         if(auto* Lead=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Lead && Lead->HasAuthority())
             if(auto* Q=Cast<ADADesk>(P->GetController()))Q->Footstep(Run>.5f);
-        if(auto* Desert=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Desert && (Desert->InDesert || Desert->InSummit || Desert->InAerie)) {
+        if(auto* Desert=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Desert && (Desert->InDesert || Desert->InSummit || Desert->InAerie || Desert->InStrand)) {
             const DASummit::Point Feet{Here.X*.01,Here.Y*.01};
             const bool Board=DASummit::OnBridge(Feet) || Feet.X>222.;
-            const FName Sound=Desert->InDesert?(Phase<.5f?TEXT("SandStep1"):TEXT("SandStep2")):
+            const bool Dock=Desert->InStrand && ((FMath::Abs(Here.X)<900 && FMath::Abs(Here.Y+2400)<150 && Here.Z>815) ||
+                (FMath::Abs(Here.X-7900)<280 && Here.Y>-565 && Here.Y<550) ||
+                (FMath::Abs(Here.X+9200)<745 && FMath::Abs(Here.Y+3000)<580) ||
+                (FMath::Abs(Here.X-6800)<745 && FMath::Abs(Here.Y+2700)<580));
+            const FName Sound=Dock?(Phase<.5f?TEXT("OakStep1"):TEXT("OakStep2")):
+                Desert->InStrand && Here.Z<Desert->Strand.Level()*100.+97.?TEXT("Puddle"):
+                (Desert->InDesert || Desert->InStrand)?(Phase<.5f?TEXT("SandStep1"):TEXT("SandStep2")):
                 Desert->InAerie?(Phase<.5f?TEXT("OakStep1"):TEXT("OakStep2")):
                 Board?TEXT("Boots"):DASummit::InIce(Feet)?(Phase<.5f?TEXT("IceStep1"):TEXT("IceStep2")):
                 (Phase<.5f?TEXT("SnowStep1"):TEXT("SnowStep2"));
@@ -235,7 +241,7 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
         const double Fly=FMath::Clamp((T-Support)/(1.-Support),0.,1.);
         const double Slide=Weight*Stride*(T<Support?.5*Support-T:Support*(FMath::SmoothStep(0.,1.,Fly)-.5));
         const double Lift=FMath::Square(FMath::Sin(Fly*PI))*Weight*(12.+19.*Run);
-        const auto Shoe=FVector(Sign*(13.+3.*Duck),-3.+Sign*(3.+9.*Air),5.5+Lift+Air*(17.+Sign*6.))+Direction*Slide;
+        const auto Shoe=FVector(Sign*(13.+3.*Duck),(P->OnSkiff?21.:-3.)+Sign*(3.+9.*Air),5.5+Lift+Air*(17.+Sign*6.))+Direction*Slide;
         const auto Foot=Limb(Leg,Rest(Leg)+Shift,Shoe,{.18*Sign,1.,.1});
         auto Rock=FQuat(FVector::ForwardVector,-Lift*.026);
         for(int I=Boot;I<=Boot+2;++I)Place(I,Foot+Rock.RotateVector(Rest(I)-Rest(Boot)),Rock);
