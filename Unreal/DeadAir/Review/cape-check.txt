@@ -1,0 +1,176 @@
+Dead Air / UE 5.7.4 / Linux / 2026-12-31 CST
+Two private UE processes per trip, four for pilot and hoist-owner disconnect tests. Loopback UDP, NullRHI, no audio. No external VPN.
+Test placements between fixtures. The guest drives from the slipway to the lighthouse via bound keys. No human timing.
+
+$ python3 Tests/crew.py --beacon --lag
+host distinct chapters L097
+guest distinct chapters L097
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck distress lamp PASS
+guest CrewCheck distress lamp PASS
+host CrewCheck well recording PASS
+guest CrewCheck well recording PASS
+host CrewCheck diverted ray PASS
+guest CrewCheck diverted ray PASS
+host CrewCheck open breaker PASS
+guest CrewCheck open breaker PASS
+host CrewCheck airtight hose PASS
+guest CrewCheck airtight hose PASS
+host CrewCheck dive bag PASS
+guest CrewCheck dive bag PASS
+
+$ python3 Tests/crew.py --glare --lag
+host distinct chapters L097
+guest distinct chapters L097
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck beam shelter PASS
+guest CrewCheck beam shelter PASS
+host CrewCheck survivor radio PASS
+guest CrewCheck survivor radio PASS
+
+$ python3 Tests/crew.py --strand --lag
+host distinct chapters L048 L097
+host recorded 316.8 m under guest control, zero reef strikes
+CrewCheck pump grip PASS recording=0
+guest distinct chapters L048 L097
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck mirror reply PASS
+guest CrewCheck mirror reply PASS
+host CrewCheck capstan stop PASS
+guest CrewCheck capstan stop PASS
+host CrewCheck pier assembly PASS
+guest CrewCheck pier assembly PASS
+host CrewCheck passenger bearing PASS
+guest CrewCheck passenger bearing PASS
+host CrewCheck reef channel PASS
+guest CrewCheck reef channel PASS
+host CrewCheck lighthouse mooring PASS
+guest CrewCheck lighthouse mooring PASS
+host CrewCheck distress lamp PASS
+guest CrewCheck distress lamp PASS
+host CrewCheck well recording PASS
+guest CrewCheck well recording PASS
+host CrewCheck diverted ray PASS
+guest CrewCheck diverted ray PASS
+host CrewCheck open breaker PASS
+guest CrewCheck open breaker PASS
+host CrewCheck airtight hose PASS
+guest CrewCheck airtight hose PASS
+host CrewCheck dive bag PASS
+guest CrewCheck dive bag PASS
+
+$ python3 Tests/crew.py --shipmates --lag
+host CrewCheck under sail PASS
+guest CrewCheck under sail PASS
+host CrewCheck all benches PASS
+guest CrewCheck all benches PASS
+third CrewCheck all benches PASS
+fourth CrewCheck all benches PASS
+host CrewCheck pilot recovery PASS
+third CrewCheck pilot recovery PASS
+fourth CrewCheck pilot recovery PASS
+Passengers confirmed renewed forward motion 5.29s after pilot loss
+
+$ python3 Tests/crew.py --linecut --lag
+third waited for map setup on 2 early controller ticks
+fourth waited for map setup on 5 early controller ticks
+host CrewCheck occupied hoist PASS
+guest CrewCheck occupied hoist PASS
+third CrewCheck occupied hoist PASS
+fourth CrewCheck occupied hoist PASS
+host CrewCheck released hoist PASS
+third CrewCheck released hoist PASS
+fourth CrewCheck released hoist PASS
+hoist released on all survivors after 4.24s
+host CrewCheck hoist handover PASS
+third CrewCheck hoist handover PASS
+fourth CrewCheck hoist handover PASS
+hoist ('2', '3', '1') pulled by third
+
+$ python3 Tests/crew.py --riggers --lag
+third waited for map setup on 3 early controller ticks
+host CrewCheck occupied hoist PASS
+guest CrewCheck occupied hoist PASS
+third CrewCheck occupied hoist PASS
+fourth CrewCheck occupied hoist PASS
+guest CrewCheck returned to menu PASS
+host CrewCheck released hoist PASS
+third CrewCheck released hoist PASS
+fourth CrewCheck released hoist PASS
+host CrewCheck hoist handover PASS
+third CrewCheck hoist handover PASS
+fourth CrewCheck hoist handover PASS
+hoist ('2', '4', '0') pulled by fourth
+
+$ python3 Tests/preflight.py
+Clean-import bindings for 87 instances PASS.
+Clean-import bindings for 16 instances PASS.
+Court: 1512 photo, line, clock, lamp and blind permutations; windows, trolley and hinges at four rates.
+Strand: 640 launches, two signals, tide, hoist, brake, steering and landfall. 16 collision recovery checks.
+Beacon PASS: 36 signal/anchor/leak combinations, missed trip, grip, four independent exposures, occlusion and restart at 4 tick rates.
+Benchmark reader, campaign report and rejected capture cases passed.
+Launch arguments, private saves, incomplete checks, cache loss, failed audio reads and campaign simulation passed on both platforms.
+Crew itinerary: 23 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 58 notices, fresh/cached imports, missing files and failed build passed.
+
+Linux Development non-editor target
+Result: Succeeded
+Total execution time: 15.11 seconds
+
+Tools/imported_materials.py / saved and re-opened in separate editors
+CastBindings mode=repair
+CapeMaterials M_Crescent PASS
+CapeMaterials M_LunarSea PASS
+CapeMaterials M_SaltHeath PASS
+CastBindings mode=reload
+CapeMaterials M_Crescent PASS
+CapeMaterials M_LunarSea PASS
+CapeMaterials M_SaltHeath PASS
+
+Station checks
+StationCheck L097 PASS
+StationCheck L007 PASS
+
+Standalone
+BeaconCheck grip 3 at -14.99 m 38.35 m, t=26.68
+BeaconCheck well releases=1 takes=2 copied=1 t=30.50
+BeaconCheck grip 2 at -10.58 m 37.43 m, t=33.98
+BeaconCheck 327.86 m, 91.26 s, grave 1, earth 0, leak 0, closest 0.35 m, escaped 2, recording tries 2, wall 81 ticks
+
+Campaign
+BeaconCheck grip 2 at -39.98 m 2.36 m, t=14.28
+BeaconCheck grip 3 at -15.00 m 38.40 m, t=28.00
+BeaconCheck well releases=2 takes=2 copied=1 t=31.82
+BeaconCheck grip 3 at -10.60 m 37.43 m, t=36.42
+BeaconCheck grip 0 at 31.89 m 23.38 m, t=50.28
+BeaconCheck grip 1 at 35.61 m -19.17 m, t=61.52
+BeaconCheck 372.34 m, 107.26 s, grave 2, earth 1, leak 1, closest 0.17 m, escaped 5, recording tries 2, wall 81 ticks
+
+$ python3 Tools/build.py --transfer
+Initial shared-cache run excluded: seven failed ZenLocal connections. Replayed the error log through checked_game_log to verify rejection. Clean, serial rerun below.
+ArrivalCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck 30 distinct PASS L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+EchoCheck erase 69.71 m 38.49 s drop 2.20 m pings 20 track 1
+EchoCheck erase 69.71 m 38.31 s drop 2.20 m pings 20 track -1

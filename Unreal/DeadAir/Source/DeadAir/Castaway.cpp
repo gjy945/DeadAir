@@ -9,9 +9,9 @@ void ADADesk::PoseCastaways() {
         if (!S.Body.IsValid())continue;
         auto* Body=S.Body.Get();
         const bool Grip=Watch.Hand==I || (S.Bait && Watch.Grounded);
-        const bool Still=S.Trail.IsEmpty() && !S.Pursuit;
+        const bool Still=S.Trail.IsEmpty() && !S.Pursuit && !S.MirroredWalk;
         Body->SetVisibility(QuietSea<.92);
-        const double Phase=Watch.Off?5.3+FMath::Min(.99,QuietSea*4.6):S.Stunned>0.?FMath::Min(6.29,5.3+(4.2-S.Stunned)*1.32):
+        const double Phase=Watch.Off?5.3+FMath::Min(.99,QuietSea*4.6):S.Stunned>0.?FMath::Min(6.29,5.3+((S.LongStun?DABeacon::ReplayWindow:DABeacon::NormalStun)-S.Stunned)*1.32):
             Grip?4.2+FMath::Frac(Watch.Time*1.1):
             Still?FMath::Fmod(Watch.Time+I*.41,3.):3.1+FMath::Frac(S.Stride);
         FVector Nose=S.Feet+FRotator(0.,S.Angle,0).Vector()*51.;
@@ -22,10 +22,7 @@ void ADADesk::PoseCastaways() {
 }
 
 void ADADesk::MoveCastaways(double Dt) {
-    auto* Agent=CastChecked<ADAOperator>(GetPawn());
-    const FVector Here=Agent->GetActorLocation();
-    const bool Safe=DABeacon::SafeDeck(Here.X*.01,Here.Y*.01) || Watch.Grace>0. || Watch.Off || Watch.Trip>0.;
-    const FCollisionQueryParams Sight(NAME_None,true,Agent);
+    const auto People=LivingReaders();
     for (int I=0;I<Ghouls.Num();++I) {
         auto& S=Ghouls[I];
         if (S.Stunned>0.) {S.Stunned=FMath::Max(0.,S.Stunned-Dt);continue;}
@@ -35,15 +32,35 @@ void ADADesk::MoveCastaways(double Dt) {
         S.Bait=Lure;
         if (Watch.Off) {S.Trail.Reset();S.Pursuit=false;continue;}
         const FVector Eyes=S.Feet+FVector(0.,0.,64.);
-        const FVector Offset=Here-S.Feet;
-        const double Range=Offset.Size2D();
-        const double Facing=FRotator(0.,S.Angle,0.).Vector().Dot(Offset.GetSafeNormal2D());
-        // Sight checks head and chest independently. Noise only draws an
-        // investigation, never a grab through a slab or from behind.
-        const bool Look=!Lure && DABeacon::Visible(Facing,Range*.01,true,Safe);
-        const bool Sees=Look && (!GetWorld()->LineTraceTestByChannel(Eyes,Agent->Eye->GetComponentLocation(),ECC_Visibility,Sight) ||
-                            !GetWorld()->LineTraceTestByChannel(Eyes,Here+FVector(0,0,23),ECC_Visibility,Sight));
+        // Choose only an unobstructed, forward-facing target. A running
+        // player behind the rocks can draw a search, never a direct grab.
+        ADAOperator* Agent=nullptr;
+        ADADesk* Reader=nullptr;
+        FVector Heard=FVector::ZeroVector;
+        double Nearest=DBL_MAX,Noise=1040.;
+        if(!Lure && Watch.Trip<=0. && Watch.Grace<=0.)for(auto* Peer:People) {
+            if(Peer->CapeGrace>0. || Peer->Fallen() || !Peer->CanHoldEquipment())continue;
+            auto* Candidate=CastChecked<ADAOperator>(Peer->GetPawn());
+            const FVector Spot=Candidate->GetActorLocation();
+            if(DABeacon::SafeDeck(Spot.X*.01,Spot.Y*.01))continue;
+            const FVector Delta=Spot-S.Feet;
+            const double D=Delta.Size2D();
+            if(D<Noise && Candidate->GetVelocity().Size2D()>385.) {Noise=D;Heard=Spot;}
+            const double Facing=FRotator(0.,S.Angle,0.).Vector().Dot(Delta.GetSafeNormal2D());
+            if(!DABeacon::Visible(Facing,D*.01,true,false))continue;
+            const double Weight=D-(Candidate==S.Quarry.Get()?95.:0.);
+            if(Weight>=Nearest)continue;
+            const FCollisionQueryParams Ray(NAME_None,true,Candidate);
+            const FVector Head=Candidate->IsLocallyControlled()?Candidate->Eye->GetComponentLocation():
+                Spot+FVector(0,0,Candidate->bIsCrouched?47.:70.);
+            if(GetWorld()->LineTraceTestByChannel(Eyes,Head,ECC_Visibility,Ray) &&
+               GetWorld()->LineTraceTestByChannel(Eyes,Spot+FVector(0,0,23),ECC_Visibility,Ray))continue;
+            Agent=Candidate;Reader=Peer;Nearest=Weight;
+        }
+        const bool Sees=Agent!=nullptr;
+        const FCollisionQueryParams Sight(NAME_None,true,Agent);
         if (Lure) {
+            S.Quarry.Reset();
             const auto* Tape=Landmark(I==0?TEXT("CapeDecoy0"):TEXT("CapeDecoy1"));
             S.Last=Tape->GetActorLocation();
             S.Pursuit=true;
@@ -53,21 +70,30 @@ void ADADesk::MoveCastaways(double Dt) {
                 BeaconEvent(Watch.TakeBait(I),S.Last);continue;
             }
         } else if (Sees) {
-            if (!S.Pursuit) {BaySound(TEXT("ClumpCry"),Eyes,.92f);S.NextPath=0.;S.NextCry=Watch.Time+3.7;}
+            const FVector Here=Agent->GetActorLocation(),Offset=Here-S.Feet;
+            const double Range=Offset.Size2D();
+            S.Quarry=Agent;
+            if (!S.Pursuit) {JourneySound(TEXT("ClumpCry"),Eyes,.92f);S.NextPath=0.;S.NextCry=Watch.Time+3.7;}
             S.Last=Here;S.Pursuit=true;S.Memory=6.;S.Search=0.;S.Listen=0.;
             if (Range<132. && FMath::Abs(Offset.Z-90.)<105. && Agent->GetCharacterMovement()->IsMovingOnGround() &&
-                !GetWorld()->LineTraceTestByChannel(Eyes,Here,ECC_Visibility,Sight) && Watch.Grab(I)) {
+                Reader->Watch.CanHold(Watch.Time,FVector::Dist2D(Here,FVector(-1500,4000,0))<520.) &&
+                !GetWorld()->LineTraceTestByChannel(Eyes,Here,ECC_Visibility,Sight) &&
+                Watch.Grab(I,!InCrew() || TapeReader.Get()==Reader || FVector::Dist2D(Here,FVector(-1500,4000,0))<315.)) {
                 Agent->GetCharacterMovement()->StopMovementImmediately();
-                BaySound(TEXT("ClumpHit"),Eyes,1.f);S.Trail.Reset();
-                Say(TEXT("它抓住了脚！灯塔转过来了。"),2.5f);continue;
+                JourneySound(TEXT("ClumpHit"),Eyes,1.f);S.Trail.Reset();
+                if(InCrew()) {
+                    Captive=Reader;Reader->PinnedAtCape=true;
+                    Reader->ClientInfo(TEXT("脚被抓住了！按交互键挣脱。"),2.5f);
+                } else Say(TEXT("它抓住了脚！灯塔转过来了。"),2.5f);
+                continue;
             }
         } else if (S.Pursuit) {
             S.Memory-=Dt;
             if (S.Memory<=0. || FVector::Dist2D(S.Last,S.Feet)<89.) {
                 S.Pursuit=false;S.Trail.Reset();S.Search=3.85;S.Listen=0.;
             }
-        } else if (!Safe && Range<1040. && Agent->GetVelocity().Size2D()>385. && !Watch.Held()) {
-            S.Last=Here;S.Listen=3.1;S.Search=0.;
+        } else if (Noise<1040. && !Watch.Held()) {
+            S.Last=Heard;S.Listen=3.1;S.Search=0.;
         }
         S.Seen=Sees;
         if (S.Search>0.) {
@@ -76,7 +102,7 @@ void ADADesk::MoveCastaways(double Dt) {
             continue;
         }
         if (S.Pursuit && Watch.Time>S.NextCry) {
-            BaySound(TEXT("ClumpThroat"),Eyes,.74f);S.NextCry=Watch.Time+2.82;
+            JourneySound(TEXT("ClumpThroat"),Eyes,.74f);S.NextCry=Watch.Time+2.82;
         }
         const bool GoingHome=!S.Pursuit && S.Listen<=0.;
         S.Listen=FMath::Max(0.,S.Listen-Dt);
@@ -104,7 +130,7 @@ void ADADesk::MoveCastaways(double Dt) {
         S.Foot+=Step;
         if (S.Foot>=77.) {
             S.Foot-=77.;
-            BaySound(S.Pursuit?TEXT("ClumpHit"):TEXT("ClumpPalm"),P,S.Pursuit?.68f:.39f);
+            JourneySound(S.Pursuit?TEXT("ClumpHit"):TEXT("ClumpPalm"),P,S.Pursuit?.68f:.39f);
         }
     }
 }

@@ -289,8 +289,5 @@ if(InStrand) {
         if(Strand.AtPier())Press(Binding(TEXT("Use")));
         Phase(16);
     }
-    if(ProbePhase==(Guest?15:16) && AtTrialEnd && Strand.Done && Screen==Page::End) {
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck lighthouse mooring PASS"));Phase(17);
-    }
     return;
 }

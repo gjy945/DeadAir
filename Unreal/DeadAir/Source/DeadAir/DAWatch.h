@@ -279,6 +279,18 @@ struct FDACourtFrame {
 };
 
 USTRUCT()
+struct FDACapeFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() uint32 State=0;
+    UPROPERTY() uint16 Heading=0;
+    UPROPERTY() uint16 Tilt=0;
+    UPROPERTY() uint16 Fuse=0;
+    UPROPERTY() uint8 Fog=0;
+    UPROPERTY() FDASpiritFrame Scouts[5];
+};
+
+USTRUCT()
 struct FDAStrandFrame {
     GENERATED_BODY()
     UPROPERTY() float Time=0;
@@ -317,6 +329,7 @@ struct FDAWatchFrame {
     UPROPERTY() FDAAerieFrame Aerie;
     UPROPERTY() FDACourtFrame Court;
     UPROPERTY() FDAStrandFrame Strand;
+    UPROPERTY() FDACapeFrame Cape;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;

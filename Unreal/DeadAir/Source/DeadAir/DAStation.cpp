@@ -633,7 +633,7 @@ void ADADesk::Use(AActor* Target) {
     if (Caught() && !InCrew()) return;
     if (!InCrew() && Target && PickUp(Target))return;
     if (Target && Target->ActorHasTag(TEXT("ShiftPlayer"))) {PlayNote(Target);return;}
-    if (InBeacon && Watch.Held()) {UseBeacon(nullptr);return;}
+    if (InBeacon && CapeHeld()) {UseBeacon(nullptr);return;}
     if (Motorway) {
         if (Motorway->IsExit(Target) &&
             Motorway->Car.Finish(Motorway->Car.Station)==DAMotor::Event::Done) TravelTo(TEXT("/Game/Generated/L009"));
@@ -734,6 +734,16 @@ void ADADesk::TravelTo(const TCHAR* Path) {
 void ADADesk::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
     if(!IsLocalController() || Departing)return;
+    // UE allows PlayerController ticks before BeginPlay. On a late join the
+    // pawn and even a reply can precede the map's cast, levers and pack.
+    // Keep engine input/network ticks, but never interpret that reply as L000.
+    if(!HasActorBegunPlay()) {
+#if WITH_EDITOR
+        if(GetPawn() && !Introduced && FParse::Param(FCommandLine::Get(),TEXT("DACrewProbe")))
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck waiting for chapter setup before handshake"));
+#endif
+        return;
+    }
 #if WITH_EDITOR
     if(FParse::Param(FCommandLine::Get(),TEXT("DACrewProbe")))CrewProbe(Dt);
 #endif
@@ -841,6 +851,7 @@ void ADADesk::PlayerTick(float Dt) {
 
 bool ADADesk::Hunted() const {
     if(InCourt)return PaneVisitor.Alarm;
+    if(InBeacon && InCrew())return ChasedAtCape;
     if(InCrew() && !IsLocalController()) {
         auto* Host=FloorDesk();
         return Host && Host!=this && Host->Hunted();
@@ -899,8 +910,8 @@ void ADADesk::LowerFootstep(ADAOperator* Agent,bool Running,bool Landing) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
-    if(InCrew() && (InSummit || InAerie || InCourt || InStrand) && (!Agent || !Agent->IsLocallyControlled()))return;
-    if(InCrew() && !InSummit && !InAerie && !InCourt && !InStrand) {
+    if(InCrew() && (InSummit || InAerie || InCourt || InStrand || InBeacon) && (!Agent || !Agent->IsLocallyControlled()))return;
+    if(InCrew() && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon) {
         auto* Lead=FloorDesk();
         if(Lead && Lead->InDesert && Agent && !Agent->Fallen) {
             if(Agent->IsLocallyControlled() || Landing) {

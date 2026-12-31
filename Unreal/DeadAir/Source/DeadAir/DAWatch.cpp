@@ -296,6 +296,11 @@ void UDAStride::UpdateFromCompressedFlags(uint8 Flags) {
     const auto* Agent=Cast<ADAOperator>(CharacterOwner);
     Sprint=(Flags&FSavedMove_Character::FLAG_Custom_0) && Agent && Agent->Dashing();
     const auto* Reader=Agent?Cast<ADADesk>(Agent->GetController()):nullptr;
+    if(Reader && Reader->InBeacon && Reader->CapeHeld()) {
+        MaxWalkSpeed=MaxWalkSpeedCrouched=0.f;
+        return;
+    }
+    if(Reader && Reader->InBeacon)MaxWalkSpeedCrouched=158.f;
     if(Reader && Reader->InSummit) {
         if(Reader->ThinAir() && !Reader->Hunted())Sprint=false;
         MaxWalkSpeedCrouched=Reader->Tethered()?85.f:158.f;

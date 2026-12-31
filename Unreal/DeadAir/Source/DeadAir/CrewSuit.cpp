@@ -179,16 +179,17 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
     if(Walk && D>.02f && (Phase<Old || (Old<.5f && Phase>=.5f)) && !P->IsLocallyControlled()) {
         if(auto* Lead=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Lead && Lead->HasAuthority())
             if(auto* Q=Cast<ADADesk>(P->GetController()))Q->Footstep(Run>.5f);
-        if(auto* Desert=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Desert && (Desert->InDesert || Desert->InSummit || Desert->InAerie || Desert->InStrand)) {
+        if(auto* Desert=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Desert && (Desert->InDesert || Desert->InSummit || Desert->InAerie || Desert->InStrand || Desert->InBeacon)) {
             const DASummit::Point Feet{Here.X*.01,Here.Y*.01};
             const bool Board=DASummit::OnBridge(Feet) || Feet.X>222.;
-            const bool Dock=Desert->InStrand && ((FMath::Abs(Here.X)<900 && FMath::Abs(Here.Y+2400)<150 && Here.Z>815) ||
+            const bool Dock=(Desert->InBeacon && Here.X< -6260.) || (Desert->InStrand && ((FMath::Abs(Here.X)<900 && FMath::Abs(Here.Y+2400)<150 && Here.Z>815) ||
                 (FMath::Abs(Here.X-7900)<280 && Here.Y>-565 && Here.Y<550) ||
                 (FMath::Abs(Here.X+9200)<745 && FMath::Abs(Here.Y+3000)<580) ||
-                (FMath::Abs(Here.X-6800)<745 && FMath::Abs(Here.Y+2700)<580));
+                (FMath::Abs(Here.X-6800)<745 && FMath::Abs(Here.Y+2700)<580)));
             const FName Sound=Dock?(Phase<.5f?TEXT("OakStep1"):TEXT("OakStep2")):
                 Desert->InStrand && Here.Z<Desert->Strand.Level()*100.+97.?TEXT("Puddle"):
-                (Desert->InDesert || Desert->InStrand)?(Phase<.5f?TEXT("SandStep1"):TEXT("SandStep2")):
+                Desert->InBeacon && Here.Z<100.?TEXT("Puddle"):
+                (Desert->InDesert || Desert->InStrand || Desert->InBeacon)?(Phase<.5f?TEXT("SandStep1"):TEXT("SandStep2")):
                 Desert->InAerie?(Phase<.5f?TEXT("OakStep1"):TEXT("OakStep2")):
                 Board?TEXT("Boots"):DASummit::InIce(Feet)?(Phase<.5f?TEXT("IceStep1"):TEXT("IceStep2")):
                 (Phase<.5f?TEXT("SnowStep1"):TEXT("SnowStep2"));

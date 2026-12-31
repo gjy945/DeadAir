@@ -137,7 +137,11 @@ void ADADesk::StartBeacon() {
 
 const TCHAR* ADADesk::BeaconPrompt(const AActor* Target) const {
     if (!InBeacon)return nullptr;
-    if (Watch.Held())return TEXT("挣脱");
+    if (CapeHeld())return TEXT("挣脱");
+    return CapeObject(Target);
+}
+
+const TCHAR* ADADesk::CapeObject(const AActor* Target)const {
     const auto Id=CapeTag(Target);
     if (Id==TEXT("CapeRadio"))return TEXT("听船台");
     if (Id==TEXT("CapeDive"))return TEXT("背上潜水袋");
@@ -156,39 +160,68 @@ const TCHAR* ADADesk::BeaconPrompt(const AActor* Target) const {
     }
     return nullptr;
 }
-void ADADesk::UseBeacon(AActor* Target) {
-    if (Watch.Held()) {
-        auto& S=Ghouls[Watch.Hand];
-        S.Stunned=4.2;S.Pursuit=S.Seen=false;S.Search=S.Memory=0.;S.Trail.Reset();
-        BeaconEvent(Watch.Release(),S.Feet);
+void ADADesk::ReleaseGrip() {
+    if(!Watch.Held())return;
+    auto& S=Ghouls[Watch.Hand];
+    // Leave enough time to turn back to the deck, start it again, and
+    // capture a complete 3.8 second phrase even after a network round trip.
+    S.LongStun=Watch.Found && !Watch.Copied && FVector::Dist2D(S.Feet,FVector(-1500,4000,0))<520.;
+    if(S.LongStun) {
+        if(ADADesk* Reader=InCrew()?Captive.Get():this)Reader->Watch.RepelAtWell(Watch.Time);
+    }
+    S.Stunned=S.LongStun?DABeacon::ReplayWindow:DABeacon::NormalStun;
+    S.Pursuit=S.Seen=false;S.Search=S.Memory=0.;S.Trail.Reset();
+    S.Quarry.Reset();
+    const auto Result=Watch.Release();
+    if(InCrew()) {
+        if(auto* Victim=Captive.Get()) {
+            Victim->CapeGrace=Watch.Grace;
+            Victim->CapeExposure=0.;
+            Victim->PinnedAtCape=false;
+        }
+        Watch.Grace=0.;
+        Captive.Reset();
+    }
+    BeaconEvent(Result,S.Feet);
+}
+
+void ADADesk::UseBeacon(AActor* Target,ADADesk* Reader) {
+    if(!Reader)Reader=this;
+    if(Reader->CapeHeld()) {
+        if(!InCrew() || Captive.Get()==Reader)ReleaseGrip();
         return;
     }
-    if (!Target || !BeaconPrompt(Target))return;
+    if(!Target || Target->IsHidden() || !CapeObject(Target) || Watch.Done)return;
+    auto Hint=[&](const FString& Advice,float Duration=3.f) {
+        if(InCrew())Reader->ClientInfo(Advice,Duration);
+        else Say(Advice,Duration);
+    };
     using E=Response97;
     auto Event=E::None;
     const auto Id=CapeTag(Target);
     if (Id==TEXT("CapeRadio"))Event=Watch.Radio();
     else if (Id==TEXT("CapeDive")) {
         Event=Watch.Board();
-        if (Event==E::None)Say(!Watch.Full?TEXT("气瓶空了。沿着跳板旁的粗管子找泵。"):TEXT("水下还有亮光。得先把塔灯关了。"),4.f);
+        if (Event==E::None)Hint(!Watch.Full?TEXT("气瓶空了。沿着跳板旁的粗管子找泵。"):TEXT("水下还有亮光。得先把塔灯关了。"),4.f);
     } else if (Id==TEXT("CapeRecord")) {
         Event=Watch.Record();
-        if (!Watch.Found)Say(TEXT("机子里没磁带。墓地里那三盏灯还在闪。"),4.f);
+        if(Event==E::Silence)TapeReader=Reader;
+        if (!Watch.Found)Hint(TEXT("机子里没磁带。墓地里那三盏灯还在闪。"),4.f);
         if (Watch.Copied)Event=E::Copied;
     } else if (Id==TEXT("CapeBreak")) {
         Event=Watch.Breaker();
-        if (Event==E::None)Say(TEXT("闸刀焊死了。两根地线一直通到锚上。"),4.f);
+        if (Event==E::None)Hint(TEXT("闸刀焊死了。两根地线一直通到锚上。"),4.f);
     } else if (Id==TEXT("CapePump"))Event=Watch.Pump();
     else for (int I=0;I<3;++I) {
         if (Id==CapeName(TEXT("Grave"),I)) {
             Event=Watch.Answer(I);
-            if (!Watch.Heard)Say(TEXT("三盏灯的节奏不一样。先听船台。"));
+            if (!Watch.Heard)Hint(TEXT("三盏灯的节奏不一样。先听船台。"));
         }
         if (I==2)break;
         if (Id==CapeName(TEXT("Valve"),I))Event=Watch.Valve(I);
         if (Id==CapeName(TEXT("Earth"),I) || Id==CapeName(TEXT("Iron"),I)) {
             Event=Watch.Decoy==I?Watch.Retrieve(I):Watch.LeaveTape(I);
-            if (Event==E::None) Say(Watch.Copied?TEXT("录音机还绑在锚上。"):TEXT("锚环上缠着半截磁带。旁边有根地线。"));
+            if (Event==E::None) Hint(Watch.Copied?TEXT("录音机还绑在锚上。"):TEXT("锚环上缠着半截磁带。旁边有根地线。"));
         }
     }
     BeaconEvent(Event,Target->GetActorLocation());
@@ -197,33 +230,37 @@ void ADADesk::UseBeacon(AActor* Target) {
 
 void ADADesk::BeaconEvent(DABeacon::Event Event,FVector At) {
     using E=Response97;
-    auto Play=[&](FName Cue){BaySound(Cue,At,.91f);};
+    auto Play=[&](FName Cue){JourneySound(Cue,At,.91f);};
+    auto Tell=[&](const FString& Message,float Duration=3.f) {
+        if(InCrew())Announce(Message,Duration);
+        else Say(Message,Duration);
+    };
     switch(Event) {
     case E::Call:
         Play(TEXT("Static"));
-        Say(FString(TEXT("船台敲了三下，"))+Knocks97(Watch.LongBeat)+TEXT("。墓地里有盏灯在回它。"),6.f);break;
+        Tell(FString(TEXT("船台敲了三下，"))+Knocks97(Watch.LongBeat)+TEXT("。墓地里有盏灯在回它。"),6.f);break;
     case E::Miss:
-        Play(TEXT("Chain"));Say(TEXT("声音对不上。石墙后面有东西在爬。"));
+        Play(TEXT("Chain"));Tell(TEXT("声音对不上。石墙后面有东西在爬。"));
         Ghouls[2].Last=At;Ghouls[2].Listen=6.;Ghouls[2].NextPath=0.;break;
-    case E::Found:Play(TEXT("Snap"));Say(TEXT("铭牌下压着一盒空带。壳上写着「井边，录三下」。海边的井亮着灯。"),6.f);break;
-    case E::Silence:Play(TEXT("DeckTape"));Say(TEXT("在井边停几秒，别把脚步录进去。"),4.f);break;
-    case E::Interrupted:Play(TEXT("Snap"));Say(TEXT("脚步声盖住了敲击声。站稳再录。"));break;
-    case E::Copied:Play(TEXT("DeckTape"));Say(TEXT("回放里还有句话。「塔后面有两只锚。挑一只，绑好机子就跑，去电箱等我。」"),8.f);break;
-    case E::Set:Play(TEXT("Static"));Say(TEXT("录音在响。沿地线去白塔背后的电箱。"),5.f);break;
-    case E::Recovered:Play(TEXT("Snap"));Say(TEXT("录音机收回来了。磁带还能用。"));break;
-    case E::Pin:Play(TEXT("ClumpCry"));Say(TEXT("它抱住了录音机。塔灯在往锚上转。"));break;
-    case E::Tripped:Play(TEXT("SwitchArc"));Say(TEXT("地线烧红了！趁灯灭着，快拉总闸。"),5.f);break;
-    case E::Reset:Play(TEXT("Relay"));Say(TEXT("塔灯又亮了。备用带还能用，再引它去抱锚。"),5.f);break;
-    case E::Open:Play(TEXT("Relay"));Say(Watch.Full?TEXT("灯灭了。回船拿潜水袋。"):TEXT("灯灭了。沿跳板右边那根粗管找气泵，给潜水袋充气。"),6.f);break;
+    case E::Found:Play(TEXT("Snap"));Tell(TEXT("铭牌下压着一盒空带。壳上写着「井边，录三下」。海边的井亮着灯。"),6.f);break;
+    case E::Silence:Play(TEXT("DeckTape"));Tell(TEXT("在井边停几秒，别把脚步录进去。"),4.f);break;
+    case E::Interrupted:Play(TEXT("Snap"));Tell(TEXT("脚步声盖住了敲击声。站稳再录。"));break;
+    case E::Copied:Play(TEXT("DeckTape"));Tell(TEXT("回放里还有句话。「塔后面有两只锚。挑一只，绑好机子就跑，去电箱等我。」"),8.f);break;
+    case E::Set:Play(TEXT("Static"));Tell(TEXT("录音在响。沿地线去白塔背后的电箱。"),5.f);break;
+    case E::Recovered:Play(TEXT("Snap"));Tell(TEXT("录音机收回来了。磁带还能用。"));break;
+    case E::Pin:Play(TEXT("ClumpCry"));Tell(TEXT("它抱住了录音机。塔灯在往锚上转。"));break;
+    case E::Tripped:Play(TEXT("SwitchArc"));Tell(TEXT("地线烧红了！趁灯灭着，快拉总闸。"),5.f);break;
+    case E::Reset:Play(TEXT("Relay"));Tell(TEXT("塔灯又亮了。备用带还能用，再引它去抱锚。"),5.f);break;
+    case E::Open:Play(TEXT("Relay"));Tell(Watch.Full?TEXT("灯灭了。回船拿潜水袋。"):TEXT("灯灭了。沿跳板右边那根粗管找气泵，给潜水袋充气。"),6.f);break;
     case E::Free:Play(TEXT("ClumpHit"));
-        Say(Watch.Found && !Watch.Copied && FVector::Dist2D(At,FVector(-1500,4000,0))<520.?
+        Tell(Watch.Found && !Watch.Copied && FVector::Dist2D(At,FVector(-1500,4000,0))<520.?
             TEXT("它松手了，趁现在重新录。"):TEXT("松手了，跑！"),2.2f);break;
-    case E::Pump:Play(TEXT("Crank"));Say(TEXT("有一路在漏气。靠近阀门，听是哪边。"),4.f);break;
-    case E::Vent:Play(TEXT("BleedHiss"));Say(TEXT("两边都关死了。把通往船上的那一路打开，再开泵。"),4.f);break;
-    case E::Empty:Play(TEXT("Crank"));Say(TEXT("气泵停了。"));break;
-    case E::Closed:case E::Turned:Play(TEXT("Crank"));Say(Watch.Running && Watch.Shut[Watch.Leak] && !Watch.Shut[1-Watch.Leak]?
+    case E::Pump:Play(TEXT("Crank"));Tell(TEXT("有一路在漏气。靠近阀门，听是哪边。"),4.f);break;
+    case E::Vent:Play(TEXT("BleedHiss"));Tell(TEXT("两边都关死了。把通往船上的那一路打开，再开泵。"),4.f);break;
+    case E::Empty:Play(TEXT("Crank"));Tell(TEXT("气泵停了。"));break;
+    case E::Closed:case E::Turned:Play(TEXT("Crank"));Tell(Watch.Running && Watch.Shut[Watch.Leak] && !Watch.Shut[1-Watch.Leak]?
         TEXT("漏气声停了。瓶里有压力了。"):Event==E::Closed?TEXT("阀门关上了。"):TEXT("阀门开了。"));break;
-    case E::Air:Play(TEXT("Snap"));Say(Watch.Off?TEXT("气瓶满了。回船取潜水袋。"):TEXT("气瓶满了。下水前还得切掉塔灯。"),5.f);break;
+    case E::Air:Play(TEXT("Snap"));Tell(Watch.Off?TEXT("气瓶满了。回船取潜水袋。"):TEXT("气瓶满了。下水前还得切掉塔灯。"),5.f);break;
     case E::Depart:Play(TEXT("Puddle"));TravelTo(TEXT("/Game/Generated/L007"));break;
     case E::Burn:
         if (Caught())return;
@@ -291,7 +328,7 @@ void ADADesk::PoseBeacon() {
         }
     }
 }
-bool ADADesk::BeaconLit(FVector At) const {
+bool ADADesk::BeaconLit(FVector At,const AActor* Subject) const {
     if (!Watch.Sweeping() || DABeacon::SafeDeck(At.X*.01,At.Y*.01))return false;
     const FVector Ray=At-Lens97();
     const FVector Unit=Ray.GetSafeNormal();
@@ -302,7 +339,7 @@ bool ADADesk::BeaconLit(FVector At) const {
         const FVector Axis=Project97(Watch,I).Vector();
         const FVector From=Lens97()+Axis*477.;
         if (Axis.Dot(Unit)<.979 || Axis.Dot((At-From).GetSafeNormal())<.9936)continue;
-        if (!GetWorld()->LineTraceTestByChannel(From,At,ECC_Visibility,FCollisionQueryParams(NAME_None,true,GetPawn())))
+        if (!GetWorld()->LineTraceTestByChannel(From,At,ECC_Visibility,FCollisionQueryParams(NAME_None,true,Subject?Subject:GetPawn())))
             return true;
     }
     return false;
@@ -336,6 +373,13 @@ void ADADesk::TickBeacon(float Delta) {
         const bool Quiet=FVector::Dist2D(Here,FVector(-1500,4000,0))<315. && Agent->GetVelocity().Size2D()<56.;
         BeaconEvent(Watch.Equipment(Dt,Quiet),Watch.Recording?FVector(-1500,4000,532):FVector(-2800,-3400,510));
     }
+    CapeLocal(Delta);
+}
+void ADADesk::CapeLocal(float Delta) {
+    const auto* Agent=CastChecked<ADAOperator>(GetPawn());
+    const FVector Here=Agent->GetActorLocation();
+    const FVector Feet=Here-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    const bool Safe=DABeacon::SafeDeck(Here.X*.01,Here.Y*.01);
     const double Lead=DABeacon::Wrap(Here.Rotation().Yaw-Watch.Yaw);
     if (!Safe && !Watch.Diverted() && Watch.Sweeping() && Lead>12 && Lead<32 &&
         Here.Size2D()>1780. && Watch.Time>WarningAt) {

@@ -217,7 +217,7 @@ public:
     const TCHAR* StrandPrompt(const AActor* Target) const;
     FVector CourtOptics() const;
     bool ViewingCourt() const {return InCourt && Yard.Mode!=DACourt::View::Walk;}
-    bool Bridging() const {return (InArchive && Records.Hands()) || (InBath && Pool.Busy()) || (InSpring && Spring.Busy()) || (InGrove && Grove.Heavy()) || (InKarst && Karst.Busy()) || (InBeacon && Watch.Held()) || (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
+    bool Bridging() const {return (InArchive && Records.Hands()) || (InBath && Pool.Busy()) || (InSpring && Spring.Busy()) || (InGrove && Grove.Heavy()) || (InKarst && Karst.Busy()) || (InBeacon && CapeHeld()) || (InStrand && (Strand.Pilot() || Strand.Aiming())) || ViewingCourt() || (InAerie && CloudRide!=DAAerie::Ride::Free);}
     bool Binoculars() const {return (InAirport && Air.Viewing) || (InDesert && Erg.Viewing) || Sighted() || (InAerie && CloudRide==DAAerie::Ride::Glass) || (InCourt && Yard.Mode==DACourt::View::Clock);}
     float ViewDrop() const {return SeatDrop;}
     const TCHAR* CourtPrompt(const AActor* Target) const;
@@ -523,11 +523,21 @@ private:
     bool DiveAdvice=false,DeepAdvice=false,BellAdvice=false;
 
     void TickBeacon(float Dt);
-    void UseBeacon(AActor* Target);
+    void UseBeacon(AActor* Target,ADADesk* Reader=nullptr);
+    void SaveBeacon(FDAWatchFrame& Frame,const ADADesk* Reader)const;
+    void ReceiveBeacon(float Dt);
+    void CapeLocal(float Delta);
+    void ReleaseGrip();
+    const TCHAR* CapeObject(const AActor* Target)const;
+    void TickCapeCrew(float Delta);
+    bool CapeHeld()const {return InCrew()?PinnedAtCape:Watch.Held();}
+    TWeakObjectPtr<ADADesk> Captive,TapeReader;
+    bool PinnedAtCape=false,ChasedAtCape=false;
+    double CapeExposure=0.,CapeGrace=0.;
     void PoseBeacon();
     void BeaconEvent(DABeacon::Event Event,FVector At);
     void ResetBeacon();
-    bool BeaconLit(FVector At) const;
+    bool BeaconLit(FVector At,const AActor* Subject=nullptr) const;
     void MoveCastaways(double Dt);
     void PoseCastaways();
     DABeacon::Night Watch;
@@ -679,7 +689,7 @@ private:
     };
     struct FCastaway : FSpirit {
         double Stunned=0.,Memory=0.,Listen=0.;
-        bool Bait=false;
+        bool Bait=false,LongStun=false;
     };
     TArray<FCastaway> Ghouls;
     TArray<FSpirit> Spirits;

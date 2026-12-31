@@ -200,6 +200,8 @@ with TemporaryDirectory() as temp:
                 text+="".join(f"ArrivalCheck {code} PASS\n" for code in maps if not (missing=="save" and code=="L010"))
                 text+="".join(f"SupplyCheck {code} PASS count={3 if code in ('L000','L069') else 1}\n"
                               for code in maps if not (missing=="reach" and code=="L007"))
+            if missing=="cache" and "-DAArrivalCheck" in args:
+                text+="\nLogDerivedDataCache: Display: ZenLocal: Error response received from GetCacheValues RPC: Failed to connect to ::1 port 8558"
             if missing=="chunk" and "-DAArrivalCheck" in args:
                 text+="\nLogAudio: Warning: FAudioChunkCache::KickOffAsyncLoad -> DDCTask.OnLoadComplete: Request Failed. ChunkIdx: 1"
             if missing=="seek" and "-DAArchiveLeft" in args:
@@ -214,7 +216,8 @@ with TemporaryDirectory() as temp:
                 assert missing is None and len(profiles)==2
             except SystemExit as error:
                 assert missing and str(error).startswith({"save":"Lost entry saves","desk":"Missing menu",
-                        "gear":"Missing gear","reach":"Missing supply","chunk":"Audio stream failure",
+                        "gear":"Missing gear","reach":"Missing supply","cache":"Local asset cache interrupted",
+                        "chunk":"Audio stream failure",
                         "seek":"Audio stream failure","decode":"Audio stream failure"}[missing]),error
         assert all(not p.exists() for p in profiles)
 
@@ -251,7 +254,7 @@ with TemporaryDirectory() as temp:
         missing_asset(os_name,kit/"Pictures/PackApple.uasset",False)
         missing_asset(os_name,kit/"RedSignal/RedSignal/StaticMeshes/RedSignal.uasset",False)
         missing_asset(os_name,kit.parent/"Audio/AppleBite.uasset",False)
-        for invalid in (None,"desk","save","gear","reach","chunk","seek","decode"):
+        for invalid in (None,"desk","save","gear","reach","cache","chunk","seek","decode"):
             arrivals(os_name,invalid)
         campaign(os_name)
         command(os_name,["--campaign","--only","Hall"],None)
@@ -267,4 +270,4 @@ with TemporaryDirectory() as temp:
         command(os_name,["--launch","--level","6"],"L006")
         command(os_name,["--level","7"],None)
         command(os_name,["--launch","--level","999"],None)
-print("Launch arguments, private saves, incomplete checks, failed audio reads and campaign simulation passed on both platforms.")
+print("Launch arguments, private saves, incomplete checks, cache loss, failed audio reads and campaign simulation passed on both platforms.")

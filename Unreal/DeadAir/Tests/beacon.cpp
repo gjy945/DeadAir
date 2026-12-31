@@ -46,6 +46,19 @@ int main() {
     }
     // The air branch is independent. A repair can precede a visit to the
     // cemetery and must survive a failed recording or a missed trip.
+    Night Apart;
+    Apart.Radio();Apart.Answer(0);
+    assert(Apart.Record()==E::Silence && Apart.Equipment(1.,true)==E::None);
+    assert(Apart.Grab(1,false) && Apart.Recording && Apart.Copy==1.);
+    assert(Apart.Equipment(2.85,true)==E::Copied);
+    assert(ReplayWindow-3.8>=2.5);
+    Night Operator,Partner;
+    Operator.RepelAtWell(26.68);
+    assert(!Operator.CanHold(29.74,true) && !Operator.CanHold(32.8,true));
+    assert(Partner.CanHold(29.74,true) && Operator.CanHold(29.74,false));
+    assert(Operator.CanHold(33.19,true) && Operator.Expose(.43,true)==E::Burn);
+    Operator.Restart();
+    assert(Operator.CanHold(29.74,true));
     Night PumpFirst;
     assert(PumpFirst.Valve(0)==E::Closed && PumpFirst.Pump()==E::Pump);
     assert(PumpFirst.Equipment(4.,true)==E::Air && PumpFirst.Board()==E::None);
@@ -59,6 +72,20 @@ int main() {
     for (int Hz:{24,30,60,120}) {
         Night N;
         const double Dt=1./Hz;
+        // All four clients see one beam. A person behind the stone or in
+        // post-release grace must not accumulate someone else's exposure.
+        double Dose[4]={};
+        int Hits=0;
+        for(int Tick=0;Tick<Hz/2;++Tick) {
+            N.Turn(Dt,-20.,-16.);
+            for(int P=0;P<4;++P) {
+                const bool Lit=P==0 || P==2 || (P==3 && Tick%3!=0);
+                const auto Result=N.Expose(Dt,Lit,Dose[P],P==2?1.:0.);
+                if(Result==E::Burn){assert(P==0);++Hits;}
+            }
+        }
+        assert(Hits>0 && !Dose[1] && !Dose[2] && Dose[3]<.1);
+        assert(!N.Exposure && N.Time<.501);
         assert(N.Grab(4) && !N.Grab(3));
         for (int I=0;I<Hz*2;++I) {
             assert(N.Turn(Dt,-20.,-16.)==E::None && N.Expose(Dt,true)==E::None);
@@ -75,5 +102,5 @@ int main() {
         N.Restart();
         assert(!N.Held() && !N.Exposure && !N.Grounded && N.Decoy==-1 && N.Grace>0.);
     }
-    std::cout<<"Beacon PASS: 36 signal/anchor/leak combinations, missed trip, grip, occlusion and restart at 4 tick rates.\n";
+    std::cout<<"Beacon PASS: 36 signal/anchor/leak combinations, missed trip, grip, four independent exposures, occlusion and restart at 4 tick rates.\n";
 }

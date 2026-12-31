@@ -51,6 +51,8 @@ void ADADesk::CrewProbe(float Dt) {
     const bool SummitOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewSummit"));
     const bool AerieOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewAerie"));
     const bool CourtOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewCourt"));
+    const bool CapeOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewBeacon"));
+    const bool BeamTest=FParse::Param(FCommandLine::Get(),TEXT("DACrewGlare"));
     const bool StrandOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewStrand"));
     const bool VisitorTest=FParse::Param(FCommandLine::Get(),TEXT("DACrewVisitor"));
     const bool Postcard=FParse::Param(FCommandLine::Get(),TEXT("DACrewPostcard"));
@@ -110,7 +112,8 @@ void ADADesk::CrewProbe(float Dt) {
             RoomAddress=Normal;SelectRow(2);
         }
         UE_LOG(LogTemp,Display,TEXT("CrewCheck dial %s"),Guest?TEXT("join"):TEXT("host"));
-        if(!Guest && (CourtOnly || StrandOnly))UGameplayStatics::OpenLevel(this,
+        if(!Guest && CapeOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L097"),true,TEXT("listen"));
+        else if(!Guest && (CourtOnly || StrandOnly))UGameplayStatics::OpenLevel(this,
             StrandOnly?TEXT("/Game/Generated/L048"):TEXT("/Game/Generated/L188"),true,TEXT("listen"));
         else if(!Guest && (SummitOnly || AerieOnly))UGameplayStatics::OpenLevel(this,
             AerieOnly?TEXT("/Game/Generated/L063"):TEXT("/Game/Generated/L093"),true,TEXT("listen"));
@@ -136,7 +139,7 @@ void ADADesk::CrewProbe(float Dt) {
         return;
     }
     auto* Me=Cast<ADAOperator>(GetPawn());
-    if(!Me || !Me->Suit || (!InCourt && !InStrand && !InAerie && !InDesert && !InAirport && !InHotel && !InFarm && !InTown && !InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
+    if(!Me || !Me->Suit || (!InCourt && !InStrand && !InBeacon && !InAerie && !InDesert && !InAirport && !InHotel && !InFarm && !InTown && !InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
     if(Me->Joints.Bind.Num()<90)return Fail(TEXT("wardrobe"));
     ADAOperator* Other=nullptr;
     for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(*It!=Me)Other=*It;
@@ -184,6 +187,8 @@ void ADADesk::CrewProbe(float Dt) {
         // to the team even though the map was correctly reset.
         if(InCourt && !CourtOnly && (Yard.Camera || Yard.Printed || ViewingCourt() || Hunter))
             return Fail(TEXT("stale courtyard"));
+        if(InBeacon && !CapeOnly && (Watch.Off || Watch.Done || Watch.Held() || Watch.Heard || Hunter || Me->OnSkiff))
+            return Fail(TEXT("stale lighthouse"));
         if(InStrand && !StrandOnly && (Strand.Contact || Strand.Pilot() || Strand.Lens || Hunter))
             return Fail(TEXT("stale shoreline"));
         ProbePhase=1;ProbeAt=Now;
@@ -199,6 +204,8 @@ void ADADesk::CrewProbe(float Dt) {
         UE_LOG(LogTemp,Error,TEXT("CrewCheck timeout phase=%d here=%s other=%s fallen=%d/%d pressure=%.3f bypass=%d"),
             ProbePhase,*Me->GetActorLocation().ToString(),*Other->GetActorLocation().ToString(),int(Me->Fallen),int(Other->Fallen),Hotel.Pressure,int(Hotel.Diverted));
         if(InCourt)UE_LOG(LogTemp,Error,TEXT("Court photo=%d called=%d time=%d lights=%d tray=%d change=%d view=%d visitor=%.1f"),Yard.Image,Yard.Called,Yard.Timed,Yard.Lights,Yard.Printed,Yard.Changed,int(Yard.Mode),PaneVisitor.X);
+        if(InBeacon)UE_LOG(LogTemp,Error,TEXT("Beam held=%d me=%d tape=%d copy=%d decoy=%d trip=%.3f off=%d full=%d yaw=%.2f"),
+            Watch.Hand,PinnedAtCape,Watch.Recording,Watch.Copied,Watch.Decoy,Watch.Trip,Watch.Off,Watch.Full,Watch.Yaw);
         if(InStrand)UE_LOG(LogTemp,Error,TEXT("Boat contact=%d cast=%d heading=%.2f x=%.1f y=%.1f drive=%d"),Strand.Contact,Strand.Cast,Strand.Heading,Strand.X,Strand.Y,AtHelm);
         if(InSummit)UE_LOG(LogTemp,Error,TEXT("Peak stage=%d t=%.2f snow=%.2f dish=%d yaw=%.2f dial=%d dog=%d"),
             int(Rescue.At),Rescue.Time,Rescue.SlideAge,HoldingDish(),Rescue.DishYaw,Rescue.Dial,Rescue.HoundAwake());
@@ -252,6 +259,9 @@ void ADADesk::CrewProbe(float Dt) {
         }
         if(InCourt && !CourtOnly) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck courtyard drop PASS"));
+        }
+        if(InBeacon && !CapeOnly) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck lighthouse mooring PASS"));
         }
         if(InStrand && !StrandOnly) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck sea window PASS"));
@@ -616,6 +626,7 @@ void ADADesk::CrewProbe(float Dt) {
     #include "CrewCrossingCheck.inl"
     #include "CrewAlpineCheck.inl"
     #include "CrewSeaCheck.inl"
+    #include "CrewBeaconCheck.inl"
     static bool Lost=false;
     if(InPark || InPower) {
         if(ProbePhase==2 && (Me->Fallen || (Guest && Satchel.Held()!=DABag::Lamp))) {

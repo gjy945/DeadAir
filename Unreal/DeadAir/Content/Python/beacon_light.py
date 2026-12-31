@@ -1,34 +1,51 @@
 """A starless marine night. The LROC near side, key and wave glint share one vector."""
 import unreal as u
 from surfaces import L,P,graph,wire,output,save,grade_source
-from strand_light import SC,SN,SM,call,image,sample,channel,sea,survey_meshes
+from strand_light import SC,SN,SM,HDR,call,image,sample,channel,sea,survey_meshes
 
 MOON="""float3 moon=normalize(float3(.88,-.35,.34));
 """
-GLINT=MOON+"""float3 dir=reflect(-V,N);
-float fres=.026+.93*pow(1.-saturate(dot(V,N)),5.);
-float hot=pow(saturate(dot(dir,moon)),710.);
-float3 sky=min(S,float3(.52,.58,.63))*float3(.067,.091,.133)+float3(.012,.019,.025);
-return (sky+hot*float3(3.2,4.1,4.75))*fres*(1.-.95*F.x);"""
+# Overcast Soil is an original lat-long survey. Apply exactly the same
+# rotation and cloud speed to the sky and to the reflected water ray.
+def cloud_ray(n,view,x,y):
+    clock=n("Time",x-330,y+160)
+    return call(n,x,y,3,"""float t=.0019*T;
+float2 uv=float2(D.x*cos(t)-D.y*sin(t),D.y*cos(t)+D.x*sin(t));
+return normalize(float3(uv,.084+.91*abs(D.z)));""",D=view,T=clock)
 
-def firmament(texture):
+CLOUDS="""float l=dot(C,float3(.2126,.7152,.0722));
+float layer=smoothstep(.10,1.24,l-.74*D.z);
+float thin=smoothstep(.38,1.12,l-.36*D.z);
+float3 base=lerp(float3(.026,.044,.073),float3(.003,.006,.015),smoothstep(.0,.76,D.z));
+float3 sky=base*(.53+.85*layer)+float3(.029,.044,.062)*layer*layer;
+float veil=lerp(.93,.24,thin);
+"""
+GLINT=MOON+"""float3 D=reflect(-V,N);
+float3 C=S;
+"""+CLOUDS+"""float fres=.026+.93*pow(1.-saturate(dot(V,N)),5.);
+float hot=pow(saturate(dot(D,moon)),1370.);
+return (sky+hot*float3(2.9,3.65,4.25)*veil)*fres*(1.-.95*F.x);"""
+
+def firmament(texture,cloud):
     mat,n=graph("M_Crescent")
     mat.set_editor_property("two_sided",True)
     mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
     d=wire(n("CameraVectorWS",-2200,-310),n("Multiply",-2020,-274,const_b=-1.),"A")
     ray=call(n,-1675,78,4,MOON+"""float3 east=normalize(cross(float3(0,0,1),moon));
-float2 uv=float2(dot(D,east),dot(D,cross(moon,east)))/.105;
+float2 uv=float2(dot(D,east),dot(D,cross(moon,east)))/.035;
 float r=dot(uv,uv);
 return float4(uv,sqrt(saturate(1.-r)),length(moon-D));""",D=d)
     uv=call(n,-1300,240,2,"""return float2(.5+atan2(Q.x,max(.0001,Q.z))*.159155,.5-asin(clamp(Q.y,-.9999,.9999))*.31831);""",Q=ray)
     rock=image(n,-934,220,texture,uv,SC)
-    shade=call(n,-511,-270,3,"""float3 sky=lerp(float3(.031,.063,.095),float3(.0019,.006,.018),smoothstep(.0,.64,D.z));
-float3 halo=float3(.2,.28,.35)*(.4*exp(-Q.w*5.)+.53*exp(-abs(.098-Q.w)*23.));
+    v=call(n,-1990,-734,3,"return float3(-.532*V.x+.8467*V.y,-.8467*V.x-.532*V.y,V.z);",V=d)
+    bank=image(n,-936,-604,cloud,cloud_ray(n,v,-1462,-752),HDR)
+    shade=call(n,-511,-270,3,CLOUDS+"""
+float3 halo=float3(.14,.195,.24)*(.42*exp(-Q.w*6.)+1.4*exp(-Q.w*36.))*(.64+.69*layer);
 float face=dot(Q.xyz,normalize(float3(-.79,.38,-.51)));
 float sun=smoothstep(-.025,.055,face)*(.13+.72*saturate(face));
-float3 stone=(Albedo+.008)*float3(.91,.99,1.05)*(.34+45.*sun);
-return lerp(sky+halo,stone+.026+halo*.39,1.-smoothstep(.1049,.1066,Q.w));""",
-               Q=ray,D=d,Albedo=(rock,"RGB"))
+float3 stone=(Albedo+.008)*float3(.91,.99,1.05)*(.18+28.*sun);
+return sky+halo+((stone+.01)*veil-halo*.35)*(1.-smoothstep(.0344,.0356,Q.w));""",
+               Q=ray,D=d,Albedo=(rock,"RGB"),C=(bank,"RGB"))
     output(shade,P.MP_EMISSIVE_COLOR)
     return save(mat)
 
@@ -57,8 +74,8 @@ return float4(beach,mud,turf,salt);""",Pos=pos,R=(d,"R"))
 float3 val=lerp(mix0,D,M.x);
 """+code,M=mask,**{k:(g[j],"RGB") for k,g in zip("ABCD",layers)})
     color=mix(0,-627,"return val*lerp(float3(.71,.68,.61),float3(.22,.26,.24),M.w);")
-    normal=mix(1,-72,"return normalize(val*float3(.88,.88,1.));")
-    orm=mix(2,554,"return float3(val.x,lerp(.47+.42*val.y,.095+.22*val.y,M.w),.18);")
+    normal=mix(1,-72,"return normalize(val*float3(.68,.68,1.));")
+    orm=mix(2,554,"return float3(val.x,lerp(.49+.44*val.y,.17+.24*val.y,M.w),.21);")
     output(color,P.MP_BASE_COLOR)
     output(normal,P.MP_NORMAL)
     for k,p in zip("RGB",(P.MP_AMBIENT_OCCLUSION,P.MP_ROUGHNESS,P.MP_SPECULAR)):output(channel(n,orm,k),p)
@@ -108,4 +125,6 @@ def assets(load,manifest,transfer,meshes,hdr,project,coast):
     assert ripple
     boards={"plankdeck":timber("M_MainDeck","WakeOak/weathered"),
             "planksides":timber("M_Bulwark","HoneyOak/beam")}
-    return result,(firmament(moon),sea(hdr,ripple,GLINT),heath(),boards)
+    cloud=L.load_asset("/Game/Imported/Sets/Cloud/cloud")
+    if not cloud:raise RuntimeError("Missing overcast sky survey")
+    return result,(firmament(moon,cloud),sea(cloud,ripple,GLINT,sky_projection=cloud_ray),heath(),boards)

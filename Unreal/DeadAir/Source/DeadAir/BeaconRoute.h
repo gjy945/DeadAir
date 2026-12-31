@@ -7,6 +7,8 @@
 namespace DABeacon {
 constexpr double Sweep=360./49.;
 constexpr double ShuntWindow=17.;
+constexpr double ReplayWindow=6.5;
+constexpr double NormalStun=4.2;
 constexpr double LensZ=32.4;
 inline double Wrap(double Angle) {return std::remainder(Angle,360.);}
 inline bool SafeDeck(double X,double Y) {
@@ -26,15 +28,21 @@ enum class Event { None, Call, Miss, Found, Silence, Copied, Interrupted, Set, R
 struct Night {
     int LongBeat=0,Order=0,Leak=0,Hand=-1,Decoy=-1;
     double Time=0.,Yaw=165.,Aim=-36.,Elapsed=0.,Exposure=0.,Grace=0.,Trip=0.,Copy=0.,Tank=0.;
+    // Personal time in server clock units. Another castaway may be in
+    // reach before the first one has recovered from being kicked off.
+    double WellRecovery=0.;
+    bool CanHold(double Now,bool NearWell)const {return !NearWell || Now>=WellRecovery;}
+    void RepelAtWell(double Now){WellRecovery=Now+ReplayWindow;}
     bool Heard=false,Found=false,Copied=false,Recording=false,Grounded=false,Off=false;
     bool Running=false,Shut[2]={false,false},Full=false,Done=false;
     int Pattern(int Grave) const {return (Order+Grave)%3;}
     bool Held() const {return Hand>=0;}
     bool Diverted() const {return Held() || Grounded;}
     bool Sweeping() const {return !Off && Trip<=0.;}
-    bool Grab(int Index) {
+    bool Grab(int Index,bool AtMicrophone=true) {
         if (!Sweeping() || Grace>0. || Diverted())return false;
-        Hand=Index;Elapsed=Exposure=0.;Recording=false;Copy=0.;
+        Hand=Index;Elapsed=Exposure=0.;
+        if(AtMicrophone){Recording=false;Copy=0.;}
         return true;
     }
     Event Release() {
@@ -87,7 +95,7 @@ struct Night {
         // Keep the recovered tape, completed repairs and torch. Never strand
         // a replacement player in a death loop under the same incoming ray.
         Hand=Decoy=-1;Grounded=Recording=false;
-        Trip=Copy=Elapsed=Exposure=0.;Grace=4.;
+        Trip=Copy=Elapsed=Exposure=WellRecovery=0.;Grace=4.;
     }
     Event Equipment(double Dt,bool Quiet) {
         if (Recording) {
@@ -129,10 +137,11 @@ struct Night {
         }
         return Event::None;
     }
-    Event Expose(double Dt,bool Lit) {
-        if (!Lit || !Sweeping() || Grace>0. || (Diverted() && Elapsed<2.7)) Exposure=0.;
-        else Exposure+=Dt;
-        return Exposure>=.42?Event::Burn:Event::None;
+    Event Expose(double Dt,bool Lit,double& Dose,double Shield) const {
+        if (!Lit || !Sweeping() || Shield>0. || (Diverted() && Elapsed<2.7)) Dose=0.;
+        else Dose+=Dt;
+        return Dose>=.42?Event::Burn:Event::None;
     }
+    Event Expose(double Dt,bool Lit) {return Expose(Dt,Lit,Exposure,Grace);}
 };
 }

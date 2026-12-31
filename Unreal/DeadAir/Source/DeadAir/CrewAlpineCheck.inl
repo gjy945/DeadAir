@@ -160,7 +160,12 @@ if(InSummit) {
 
 if(InAerie) {
     using Ride=DAAerie::Ride;
-    if(Hunter || Me->Fallen || Other->Fallen || Turntable.Num()!=27)return Fail(TEXT("cloud rig"));
+    if(Hunter || Me->Fallen || Other->Fallen || Turntable.Num()!=27) {
+        UE_LOG(LogTemp,Error,TEXT("CrewCheck cloud rig pursuer=%s fallen=%d/%d parts=%d pawn=%s other=%s"),
+            *GetNameSafe(Hunter),int(Me->Fallen),int(Other->Fallen),Turntable.Num(),
+            *Me->GetActorLocation().ToString(),*Other->GetActorLocation().ToString());
+        return Fail(TEXT("cloud rig"));
+    }
     const auto* Runner=Guest?Me:Other;
     const auto At=Runner->GetActorLocation();
     int Rope=0;

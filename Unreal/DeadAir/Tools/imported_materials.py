@@ -45,7 +45,7 @@ DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks
 # their own finishes. Only instances authored for the interchange change.
 FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py",
               "crossing_finish.py","erg_surfaces.py","strand_light.py",
-              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py")
+              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py")
 TRANSIT={
     "TransitRed":"Rail/metal_plate_02",
     "TransitBody":"Oxide/flaking", "TransitHandle":"Rail/metal_plate_02",
@@ -90,6 +90,8 @@ TERMINAL={
     "TerminalPlaster":("Limewash/chalkwall","3970_380"),
 }
 CROSSING=("PaneOpacity","PaneNormalDX","SaltationOpacity","SaltationNormalDX")
+CAPE_MASTERS=("M_Crescent","M_LunarSea","M_SaltHeath")
+CAPE_INPUTS=("Imported/Beacon/Moon/lroc","Imported/Sets/Cloud/cloud","Imported/Strand/Ripples/waternormals")
 SHORE=tuple(key+suffix for key in ("Weathering","Porcelain","Pier") for suffix in ("Color","NormalDX","Masks"))
 SHORE_MASTERS=("M_LimeStucco","M_PoolPlaster","M_WardRunoff","M_NursesTile","M_Intertidal","M_VolcanicShelf","Shore/M_TidalDeck")
 ALPINE=("PowderDisplacement","PowderNormalDX","TracksColor","TracksNormalDX","TracksRoughness")
@@ -144,6 +146,10 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    yield from CAPE_INPUTS
+    for key in CAPE_MASTERS:yield "Imported/Surfaces/"+key
+    for key in ("StingingGrass/grass","GraveMoss/moss","Washout/mud","Scree/shale","Tarnish/lichen"):
+        for suffix in ("","-n","-arm"):yield "Imported/Surfaces/"+key+suffix
     for key in SHORE:
         yield "Imported/Surfaces/Shore/"+key
     for name in SHORE_MASTERS:yield "Imported/Surfaces/"+name
@@ -237,7 +243,7 @@ def signature(project):
                     for key in ("sources.json",*(stem+".jpg" for stem in ALPINE))})
     sources.update({"Shore/"+key:sha256((project/"Scans/Shore"/key).read_bytes()).hexdigest()
                     for key in ("sources.json",*(stem+".jpg" for stem in SHORE))})
-    return json.dumps([10,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    return json.dumps([11,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -321,6 +327,20 @@ def check_or_repair():
     alpine_finish.apply(project,ALPINE,ALPINE_MASTERS,VINES,fix,load)
     import shore_finish
     shore_finish.apply(project,SHORE,SHORE_MASTERS,fix,load)
+    import beacon_light
+    moon,cloud,waves=map(load,CAPE_INPUTS)
+    if fix:
+        beacon_light.firmament(moon,cloud)
+        beacon_light.sea(cloud,waves,beacon_light.GLINT,sky_projection=beacon_light.cloud_ray)
+        beacon_light.heath()
+    for name in CAPE_MASTERS:
+        mat=load("Imported/Surfaces/"+name)
+        pins=[s.P.MP_EMISSIVE_COLOR] if name=="M_Crescent" else [s.P.MP_BASE_COLOR,s.P.MP_NORMAL,s.P.MP_ROUGHNESS]
+        if name=="M_LunarSea":pins.extend([s.P.MP_WORLD_POSITION_OFFSET,s.P.MP_EMISSIVE_COLOR])
+        for pin in pins:
+            if not s.E.get_material_property_input_node(mat,pin):
+                raise RuntimeError(f"Unconnected lighthouse input {name} {pin}")
+        u.log("CapeMaterials "+name+" PASS")
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

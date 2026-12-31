@@ -48,6 +48,8 @@ bool ADADesk::CheckBeacon(bool Transfer) {
         Walked+=Step*.01;
         for(const auto& S:Ghouls)Nearest=FMath::Min(Nearest,FVector::Dist2D(Old,S.Feet));
         if(Watch.Held() && Watch.Elapsed>.72) {
+            UE_LOG(LogTemp,Display,TEXT("BeaconCheck grip %d at %.2f m %.2f m, t=%.2f"),Watch.Hand,
+                Agent->GetActorLocation().X*.01,Agent->GetActorLocation().Y*.01,Watch.Time);
             Face({21.,-115.,0.});Press(Binding(TEXT("Use")));++Releases;
             if(!Check(!Watch.Held() && Watch.Grace>1.,TEXT("break grip while looking away")))return false;
         }
@@ -96,8 +98,11 @@ bool ADADesk::CheckBeacon(bool Transfer) {
         }
         if (!Frame())return false;
     }
+    UE_LOG(LogTemp,Display,TEXT("BeaconCheck well releases=%d takes=%d copied=%d t=%.2f"),Releases,Attempts,Watch.Copied,Watch.Time);
     if (!Check(Watch.Copied && Releases>0 && Attempts>0,TEXT("record after breaking a real grip")))return false;
-    if (Transfer) {
+    // Both anchors share the exposed strip beyond the well. Use the
+    // sheltered approach and read the actual beam before crossing it.
+    {
         if (!Walk(-10.54,37.42))return false;
         const double Before=Watch.Time;
         while(DABeacon::Wrap(105.73-Watch.Yaw)>-14. && Watch.Time-Before<22.)

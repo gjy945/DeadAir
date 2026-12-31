@@ -126,6 +126,11 @@ def checked_game_log(path):
     # handled audio ensure, even with every gameplay marker present.
     text=path.read_text(encoding="utf8",errors="replace")
     for line in text.splitlines():
+        # A second editor closing can take the local cache down during a
+        # transfer. A missing texture may still leave a full run of PASS lines.
+        if ("LogDerivedDataCache:" in line and "ZenLocal:" in line and
+                ("Failed to connect to" in line or "Post recovery status: Unhealthy" in line)):
+            sys.exit(f"Local asset cache interrupted in {path}\n{line.strip()}")
         if ("DDCTask.OnLoadComplete: Request Failed" in line and ("LogAudio" in line or "FAudioChunk" in line)
                 or "Decoder error:" in line
                 or "Ensure condition failed: FStreamedAudioChunkSeekTable::Parse" in line):
