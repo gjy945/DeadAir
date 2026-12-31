@@ -18,6 +18,8 @@
 #include "GameFramework/PlayerStart.h"
 #include "Engine/Light.h"
 #include "Components/LightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "Components/TextRenderComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 extern bool CrewReachPoint(AActor*,ADAOperator*,FVector&,FRotator&);
@@ -979,17 +981,29 @@ void ADADesk::CrewProbe(float Dt) {
                 Phase(7);
             }
             if(ProbePhase==7 && TryAt(Tagged(TEXT("Call"))))Phase(8);
+            auto BankMatches=[&](float Expected) {
+                for(TActorIterator<AActor> It(GetWorld());It;++It) {
+                    if(!It->ActorHasTag(TEXT("ExchangeBank")))continue;
+                    auto* Fixture=It->FindComponentByClass<UStaticMeshComponent>();
+                    const auto* Glass=Fixture?Fixture->GetMaterial(1):nullptr;
+                    float TubePower=-1.f;
+                    return Glass && Glass->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Mains")),TubePower)
+                        && TubePower==Expected;
+                }
+                return false;
+            };
             if(ProbePhase==8 && Line.Answered && Line.Quiet) {
                 int Lamps=0;
                 for(TActorIterator<ALight> It(GetWorld());It;++It)if(It->ActorHasTag(TEXT("Bank"))) {
                     if(It->GetLightComponent()->IsVisible())return Fail(TEXT("lit bank on guest"));
                     ++Lamps;
                 }
-                if(Lamps<1)return Fail(TEXT("bank was not found"));
+                if(Lamps!=4 || !BankMatches(0.f))return Fail(TEXT("recorder tubes still lit"));
                 Phase(9);
             }
             if(ProbePhase==9 && Line.Open && Line.Patched && Line.Heard && !Line.Quiet && Progress>=1. &&
                 Panel && Panel->GetActorLocation().Z-ClosedPosition.Z>350.) {
+                if(!BankMatches(1.f))return Fail(TEXT("recorder tubes did not restart"));
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck shared hall PASS"));Phase(10);
             }
         }

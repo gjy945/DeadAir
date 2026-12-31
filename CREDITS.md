@@ -706,3 +706,7 @@ Level 93 的营地、绳桥和山路补入 ambientCG 的 [Snow 013](https://ambi
 - Tevy（CC0）提供[weathered pointed top gravestone](https://tevy.dev/models/weathered-pointed-top-gravestone)、[weathered round top gravestone](https://tevy.dev/models/weathered-round-top-gravestone)、[weathered stone cross gravestone](https://tevy.dev/models/weathered-stone-cross-gravestone)、[wooden barrel](https://tevy.dev/models/wooden-barrel)。
 - Poly Haven（CC0）提供[brown mud rocks 01](https://polyhaven.com/a/brown_mud_rocks_01)、[castle wall slates](https://polyhaven.com/a/castle_wall_slates)、[defense wall 02](https://polyhaven.com/a/defense_wall_02)、[gravelly sand](https://polyhaven.com/a/gravelly_sand)、[leafy grass](https://polyhaven.com/a/leafy_grass)、[lichen rock](https://polyhaven.com/a/lichen_rock)。
 - Poly Haven（CC0）提供[mossy rock](https://polyhaven.com/a/mossy_rock)。
+
+## UE5 · Level 0 夜间总机
+
+双管日光灯采用 Ulan Cabanilla 的 [Mounted Fluorescent Lights](https://polyhaven.com/a/mounted_fluorescent_lights) 中的 F 型灯具。灯架和灯管沿用原模型的 UV 与 2K 贴图，灯管亮度由总机房电源控制。三部壁挂机的听筒取自 Tevy 的 [Office Desk Phone](https://tevy.dev/models/office-desk-phone)，保留原模型的法线和表面纹理。两项均为 CC0 1.0。[原文件、作者与转换记录](Unreal/DeadAir/Scans/Exchange/sources.json)。

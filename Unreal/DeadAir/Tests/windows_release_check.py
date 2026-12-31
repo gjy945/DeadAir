@@ -47,6 +47,7 @@ def check():
         assert (docs/"public/audio/KENNEY-LICENSE.txt").is_file()
         assert (docs/"Unreal/DeadAir/Content/Lettering/OFL.txt").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Hotel/sources.json").is_file()
+        assert (docs/"Unreal/DeadAir/Scans/Exchange/sources.json").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Crossing/sources.json").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Alpine/sources.json").is_file()
         shore=Path("Unreal/DeadAir/Scans/Shore/sources.json")

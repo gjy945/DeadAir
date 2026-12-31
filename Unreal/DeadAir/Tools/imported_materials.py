@@ -45,7 +45,10 @@ DETAIL=("PoolPlaster/damp","BayFloor/concrete_floor_worn_02","Tread/stair_planks
 # their own finishes. Only instances authored for the interchange change.
 FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_finish.py","pipework_finish.py",
               "crossing_finish.py","erg_surfaces.py","strand_light.py",
-              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py","karst_light.py","canopy_light.py","canopy_map.py","thermal_light.py")
+              "alpine_finish.py","alpine_surfaces.py","aerie_light.py","shore_finish.py","beacon_light.py","dive_light.py","karst_light.py","canopy_light.py","canopy_map.py","thermal_light.py",
+              "exchange_finish.py","exchange_map.py","hall.py")
+EXCHANGE_FILES=("ExchangeLamp.glb","ExchangeHandset.glb","sources.json")
+EXCHANGE_LAYERS=("Paper","Lift","Tile","Pile","Tube","Enamel","Receiver","Housing","Flex","Skirting")
 TRANSIT={
     "TransitRed":"Rail/metal_plate_02",
     "TransitBody":"Oxide/flaking", "TransitHandle":"Rail/metal_plate_02",
@@ -153,6 +156,18 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for role in EXCHANGE_LAYERS:yield "Imported/Surfaces/M_Exchange"+role
+    for kind in ("Lamp","Handset"):
+        yield f"Imported/Exchange/{kind}/Exchange{kind}/StaticMeshes/Exchange{kind}"
+    lamp="Imported/Exchange/Lamp/ExchangeLamp/"
+    for part in ("mounted_fluorescent_lights","mounted_fluorescent_lights_glass"):
+        yield lamp+"Materials/"+part
+    for suffix in ("diff","nor_gl","metal-mounted_fluorescent_lights_rough","emission"):
+        yield lamp+"Textures/mounted_fluorescent_lights_"+suffix
+    phone="Imported/Exchange/Handset/ExchangeHandset/"
+    yield phone+"Materials/office-desk-phone"
+    for suffix in ("color","normal","orm"):
+        yield phone+"Textures/office-desk-phone_"+suffix+"_256"
     yield "Imported/Sets/Squall/squall"
     for name in THERMAL_MASTERS:yield "Imported/Surfaces/"+name
     for key in ("Sinter/calcite","ScreePool/flint"):
@@ -258,14 +273,17 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    records["Generated/L023"]=sha256((project/"Content/Generated/L023.umap").read_bytes()).hexdigest()
+    for code in ("L000","L023"):
+        records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
     sources.update({"Alpine/"+key:sha256((project/"Scans/Alpine"/key).read_bytes()).hexdigest()
                     for key in ("sources.json",*(stem+".jpg" for stem in ALPINE))})
     sources.update({"Shore/"+key:sha256((project/"Scans/Shore"/key).read_bytes()).hexdigest()
                     for key in ("sources.json",*(stem+".jpg" for stem in SHORE))})
-    return json.dumps([16,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    sources.update({"Exchange/"+key:sha256((project/"Scans/Exchange"/key).read_bytes()).hexdigest()
+                    for key in EXCHANGE_FILES})
+    return json.dumps([17,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -433,6 +451,8 @@ def check_or_repair():
     import canopy_map
     canopy_map.clear_old_cable()
     canopy_map.finish_dock()
+    import exchange_map
+    exchange_map.apply(project,fix,EXCHANGE_LAYERS)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

@@ -353,6 +353,7 @@ private:
     void ShiftTo(const FString& Level,bool Retry=false);
     void Publish(ADADesk* Reader);
     void Announce(const FString& Text,float Duration=3.f);
+    void ApplyExchangePower();
     void ApplyPanel(float Dt);
     void TouchInRoom(FVector Direction,int8 Lean);
     void CrewUse(ADADesk* Caller,AActor* Target);

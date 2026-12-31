@@ -123,6 +123,7 @@ def main():
     args.add_argument("--alarm",action="store_true",help="leave the street alarm connected")
     args.add_argument("--convoy",action="store_true",help="four people in the same car, continue to the street")
     hills=args.add_mutually_exclusive_group()
+    hills.add_argument("--exchange",action="store_true",help="check both switchboard light states, opening wall and first server travel")
     hills.add_argument("--field",action="store_true",help="start at the wheat field and continue to town")
     hills.add_argument("--town",action="store_true",help="start at the clockwork town")
     hills.add_argument("--soil",action="store_true",help="verify a burrow strike, spectating and a team wipe")
@@ -190,6 +191,8 @@ def main():
     hills.add_argument("--shipmates",action="store_true",help="board two late guests, then lose the pilot")
     hills.add_argument("--turtle",action="store_true",help="rescue and answer the radio instead of using the mirror")
     opt=args.parse_args()
+    if opt.exchange and (opt.road or opt.rejoin or opt.convoy or opt.four):
+        args.error("--exchange starts a pair in the hall")
     if opt.erase or opt.choir:opt.echo=True
     if opt.stacks or opt.arc or opt.splice:opt.archive=True
     if opt.pontoon or opt.mooring or opt.eddy:opt.bath=True
@@ -607,7 +610,9 @@ def main():
                 both("separate passengers","pipe loss","partner vent")
                 return
             route=itinerary(opt)
-            if route[0][0]=="hall":hall_checks(wait_for)
+            if route[0][0]=="hall":
+                hall_checks(wait_for,exchange_only=opt.exchange)
+                if opt.exchange:return
             if opt.rejoin:both("cabin rejoin")
             for chapter,_,checks in route:
                 if chapter=="office" and not opt.afterprint:both("two windows")
@@ -627,13 +632,14 @@ def main():
                     child.kill()
                     child.wait()
 
-def hall_checks(wait_for):
+def hall_checks(wait_for,*,exchange_only=False):
     wait_for("guest","CrewCheck client kit PASS")
     wait_for("host","CrewCheck replicated movement PASS")
     wait_for("host","CrewCheck crouch PASS")
     for name in ("host","guest"):
         wait_for(name,"CrewCheck shared hall PASS")
         wait_for(name,"CrewCheck server travel PASS")
+    if exchange_only:return
     wait_for("guest","CrewCheck spectate PASS")
     wait_for("host","CrewCheck recovered loot PASS")
     for name in ("host","guest"):

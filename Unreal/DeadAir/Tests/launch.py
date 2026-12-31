@@ -78,6 +78,9 @@ with TemporaryDirectory() as temp:
     snow.mkdir(parents=True)
     for name in ("sources.json",*(k+".jpg" for k in cast.ALPINE)):
         (snow/name).touch()
+    exchange=root/"Scans/Exchange"
+    exchange.mkdir(parents=True)
+    for name in cast.EXCHANGE_FILES:(exchange/name).touch()
     shore=root/"Scans/Shore"
     shore.mkdir(parents=True)
     for name in ("sources.json",*(k+".jpg" for k in cast.SHORE)):
@@ -92,7 +95,8 @@ with TemporaryDirectory() as temp:
         model.touch()
     cast.stamp(root).write_text(cast.signature(root))
     for sample in (photos/(cast.CROSSING[0]+".jpg"),snow/"TracksColor.jpg",snow/"sources.json",
-                   root/"Content/Generated/L023.umap"):
+                   exchange/"ExchangeLamp.glb",exchange/"ExchangeHandset.glb",exchange/"sources.json",
+                   root/"Content/Generated/L000.umap",root/"Content/Generated/L023.umap"):
         sample.write_bytes(b"new scan")
         assert not cast.ready(root)
         sample.write_bytes(b"")

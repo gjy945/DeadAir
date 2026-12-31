@@ -11,6 +11,16 @@ void ADADesk::PoseDesk(const FString& Shot) {
         Capturing=Shot==TEXT("KeyListening");
     } else {
         Show(Page::Play);
+        // All viewpoints stay inside the playable footprint at normal eye height.
+        auto HallView=[this](FVector Position,double Pitch,double Yaw) {
+            GetPawn()->SetActorLocation(Position,false,nullptr,ETeleportType::TeleportPhysics);
+            SetControlRotation(FRotator(Pitch,Yaw,0.));
+        };
+        if(Shot==TEXT("ReceiverWall"))HallView({836.,2702.,92.},-3.,-51.);
+        if(Shot==TEXT("CeilingRun"))HallView({593.,2654.,92.},22.,-4.);
+        if(Shot==TEXT("ExtensionPair"))HallView({3974.,1228.,92.},5.,-3.);
+        if(Shot==TEXT("CarpetEdge"))HallView({513.,3128.,92.},-27.,-35.);
+        if(Shot==TEXT("SleeperAisle"))HallView({699.,2637.,92.},-3.,.7);
         if(Shot==TEXT("Partner") || Shot==TEXT("PartnerLow")) {
             auto* Person=GetWorld()->SpawnActor<ADAOperator>(FVector(609,3076,93),FRotator(0,145,0));
             if(Person) {

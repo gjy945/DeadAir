@@ -302,8 +302,7 @@ void ADADesk::UpdateGuest(float Dt) {
         const auto Before=Line;
         Line.Answered=Bits&1;Line.Quiet=Bits&2;Line.Heard=Bits&4;Line.Patched=Bits&8;Line.Open=Bits&16;
         Line.Done=Bits&32;Line.East=Bits&64;
-        if(!HasFrame || Before.Quiet!=Line.Quiet)for(TActorIterator<ALight> It(GetWorld());It;++It)
-            if(It->ActorHasTag(TEXT("Bank")))It->GetLightComponent()->SetVisibility(!Line.Quiet);
+        if(!HasFrame || Before.Quiet!=Line.Quiet)ApplyExchangePower();
         if((Line.Answered && !Before.Answered) || (Line.Open && !Before.Open))Ring(NAME_None);
         if(Line.Patched && !Before.Patched && !Line.Open)Ring(TEXT("Seam"));
         ApplyPanel(Dt);

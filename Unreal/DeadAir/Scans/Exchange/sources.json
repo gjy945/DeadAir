@@ -1,0 +1,55 @@
+{
+  "ExchangeLamp.glb": {
+    "license": "CC0-1.0",
+    "licensePage": "https://polyhaven.com/license",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "source": "https://polyhaven.com/a/mounted_fluorescent_lights",
+    "original": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_2k.gltf",
+    "sha256": "33ca0608f6bcc76e6daa32af2edf71efc06f3c0c4b2aa2dcc9d05ed3c5a23636",
+    "conversion": "Variant f, unchanged mesh and 2K textures, packed into one GLB without the display offset.",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_2k.gltf",
+        "size": 21071,
+        "md5": "2097c576c255b6943b568a0dd9c8df6f"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_nor_gl_2k.jpg",
+        "size": 772169,
+        "md5": "425bc3892fe7994461f61e58989f9ea5"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_diff_2k.jpg",
+        "size": 1176268,
+        "md5": "180cb2c1f3abbccfff3b0d2386ebf705"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_arm_2k.jpg",
+        "size": 2442201,
+        "md5": "d26b0c2e92b92d1df2871d9b719f7d84"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/mounted_fluorescent_lights/mounted_fluorescent_lights_emission_2k.jpg",
+        "size": 204959,
+        "md5": "880b3f1a77da14d7eee3e06f5cafcbad"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/mounted_fluorescent_lights/mounted_fluorescent_lights.bin",
+        "size": 551720,
+        "md5": "8b7c24b1af686525c973f0c9d72440d6"
+      }
+    ]
+  },
+  "ExchangeHandset.glb": {
+    "license": "CC0-1.0",
+    "original": "https://tevy.dev/models/office-desk-phone/v1/lod0.glb",
+    "originalHash": "a13289868706e5f5fb4b68585c67fd38e7217503beb76f90f032cd284d9bba7e",
+    "sha256": "c56d8b1b2e90a240ecd0e783290ab4a2092a44e3aa7cd5af254e2e204ad1665e",
+    "source": "https://tevy.dev/models/office-desk-phone",
+    "triangles": 1356,
+    "conversion": "Detached the handset, reoriented to vertical. Source materials and UVs retained.",
+    "derivedFrom": "Ward/office-desk-phone.glb"
+  }
+}

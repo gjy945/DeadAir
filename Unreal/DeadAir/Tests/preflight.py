@@ -798,6 +798,26 @@ for opened in (False,True):
     for name,(tx,ty) in targets.items():
         close = min((20*x-tx)**2+(20*y-ty)**2 for x,y in seen) <= 200**2
         assert close==(opened or name!="Gate"),name
+exchange=project/"Scans/Exchange"
+sources=json.loads((exchange/"sources.json").read_text(encoding="utf8"))
+assert set(sources)=={"ExchangeLamp.glb","ExchangeHandset.glb"}
+for file,entry in sources.items():
+    blob=(exchange/file).read_bytes()
+    assert entry["license"]=="CC0-1.0" and entry["sha256"]==hashlib.sha256(blob).hexdigest()
+    assert struct.unpack_from("<4sII",blob)==(b"glTF",2,len(blob))
+    size,kind=struct.unpack_from("<I4s",blob,12)
+    obj=json.loads(blob[20:20+size])
+    assert kind==b"JSON" and len(obj["meshes"])==len(obj["nodes"])==1
+    assert all("bufferView" in v and "uri" not in v for v in obj["images"])
+    parts=obj["meshes"][0]["primitives"]
+    assert all(set(part["attributes"])>={"NORMAL","TEXCOORD_0","POSITION"} for part in parts)
+    if file=="ExchangeLamp.glb":
+        assert len(parts)==2 and "emissiveTexture" in obj["materials"][parts[1]["material"]]
+        assert len(entry["files"])==6 and len(obj["images"])==4
+    else:
+        assert len(parts)==1 and obj["accessors"][parts[0]["indices"]]["count"]==entry["triangles"]*3
+        assert (exchange.parent/entry["derivedFrom"]).is_file()
+assert len(hall.LAMPS)==33 and hall.BANK=={(10,9),(11,11)}
 print("Hall:",hall.check(),"connected bays, all devices within reach, exit gated.")
 print("Verified:", {k:len(v) for k,v in files.items()})
 with tempfile.TemporaryDirectory() as d:

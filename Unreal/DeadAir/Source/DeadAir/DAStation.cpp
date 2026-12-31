@@ -1,5 +1,6 @@
 #include "DAStation.h"
 #include "DAKeyCaption.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "PlayMeter.h"
 #include "TapeStore.h"
 #include "DAPursuer.h"
@@ -615,6 +616,20 @@ void ADADesk::Say(const FString& Message,float Duration) {
     Feedback=Message;
     Until=GetWorld()->GetTimeSeconds()+Duration;
 }
+// Switch the visible phosphor and both types of light together. Only the
+// recorder bank has a dynamic glass slot. The other fittings stay batched.
+void ADADesk::ApplyExchangePower() {
+    for(TActorIterator<ALight> It(GetWorld());It;++It)
+        if(It->ActorHasTag(TEXT("Bank")))It->GetLightComponent()->SetVisibility(!Line.Quiet);
+    for(TActorIterator<AActor> It(GetWorld());It;++It) {
+        if(!It->ActorHasTag(TEXT("ExchangeBank")))continue;
+        if(auto* Fixture=It->FindComponentByClass<UStaticMeshComponent>()) {
+            if(auto* Glass=Fixture->CreateDynamicMaterialInstance(1))
+                Glass->SetScalarParameterValue(TEXT("Mains"),Line.Quiet ? 0.f : 1.f);
+        }
+    }
+}
+
 void ADADesk::Ring(FName Tag) {
     if (IsValid(Signal)) Signal->Stop();
     if (Tag.IsNone() || !Bell) return;
@@ -706,8 +721,7 @@ void ADADesk::Use(AActor* Target) {
     case Event::Busy: Say(TEXT("听筒里只剩电流声。")); break;
     case Event::MainsOn:
     case Event::MainsOff:
-        for(TActorIterator<ALight> It(GetWorld());It;++It)
-            if(It->ActorHasTag(TEXT("Bank"))) It->GetLightComponent()->SetVisibility(!Line.Quiet);
+        ApplyExchangePower();
         Say(Line.Quiet ? TEXT("灯灭了。录音机还在转。") : TEXT("分机通电了。")); break;
     case Event::MotorMasked: Say(TEXT("镇流器太响了。听不清。")); break;
     case Event::PlayBack:
