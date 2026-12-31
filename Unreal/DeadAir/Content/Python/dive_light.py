@@ -30,6 +30,24 @@ float window=smoothstep(.54,.76,-c);
 float3 below=float3(.005,.028,.046)+window*(.18+sky)*float3(.25,.67,.74);
 return lerp(light,below,1.-smoothstep(-.25,.02,V.z))*(1.-.63*F.x);"""
 
+HULLS=(("Bow","shipwreck_bow_lod0"),("BellCab","submersible_lod0"),("SeaArch","cave_entrance_lod0"))
+
+def refracted(n,pos,albedo):
+    # Two projections of the offshore normal scan meet along moving folds.
+    # Modulate reflected light only. The underside of the wreck stays dark.
+    waves=L.load_asset("/Game/Imported/Strand/Ripples/waternormals")
+    clock=n("Time",-3420,1480)
+    uv1=call(n,-2870,1420,2,"return (Pos.xy+float2(.29,-.36)*Pos.z)*.00147+float2(.012,-.008)*T;",Pos=pos,T=clock)
+    uv2=call(n,-2870,1760,2,"return (float2(-Pos.y,Pos.x)+float2(.36,.29)*Pos.z)*.00213+float2(.019,.007)*T;",Pos=pos,T=clock)
+    a=image(n,-2450,1370,waves,uv1,SN)
+    b=image(n,-2450,1740,waves,uv2,SN)
+    focus=call(n,-1700,1390,1,"""float2 slope=A.xy+.72*float2(B.y,-B.x);
+float ridge=1.-smoothstep(.009,.118,abs(slope.x+.39*slope.y));
+float depth=max(0.,-Pos.z*.01);
+float shallow=smoothstep(.05,.94,depth)*exp(-.081*depth);
+return shallow*(ridge*ridge*(.56+.27*B.x)-.082);""",Pos=pos,A=(a,"RGB"),B=(b,"RGB"))
+    return call(n,-280,-1024,3,"return C*(1.+F*float3(.57,.89,1.));",C=albedo,F=focus)
+
 def seabed():
     m,n=graph("M_AbyssalFan")
     pos=n("WorldPosition",-3267,116)
@@ -44,7 +62,8 @@ return smoothstep(.08,.29,D+riffle-.24*smoothstep(-5.,1.,p.z));""",D=(mud,"R"),P
         a=sample(n,-2355,y,"BasaltReef/reef"+suffix,uv,kind)
         b=sample(n,-1960,y+180,"Foreshore/tide"+suffix,plane,kind)
         return call(n,-1075,y,3,"float3 C=lerp(A,B,F);"+code,A=(a,"RGB"),B=(b,"RGB"),F=blend,Pos=pos)
-    output(layer(-860,"",SC,"return C*lerp(float3(.26,.47,.53),float3(.57,.63,.61),smoothstep(-630.,50.,Pos.z));"),P.MP_BASE_COLOR)
+    sand=layer(-860,"",SC,"return C*lerp(float3(.26,.47,.53),float3(.57,.63,.61),smoothstep(-630.,50.,Pos.z));")
+    output(refracted(n,pos,sand),P.MP_BASE_COLOR)
     output(layer(-365,"-n",SN,"return normalize(C*float3(.85,.85,1.));"),P.MP_NORMAL)
     mask=layer(185,"-arm",SM,"return float3(C.x,.22+.48*C.y,.18);")
     for k,p in zip("RGB",(P.MP_AMBIENT_OCCLUSION,P.MP_ROUGHNESS,P.MP_SPECULAR)):output(channel(n,mask,k),p)
@@ -78,8 +97,7 @@ def assets(load,manifest,transfer,meshes,hdr):
         L.save_loaded_asset(model,False)
     survey_meshes(load,manifest,transfer,meshes,result,"Diving","OceanFloor","HighWater")
     ripple=L.load_asset("/Game/Imported/Strand/Ripples/waternormals")
-    paint={k:weathered(k,stem+"_lod0") for k,stem in
-           (("Bow","shipwreck_bow"),("BellCab","submersible"),("SeaArch","cave_entrance"))}
+    paint={k:weathered(k,stem) for k,stem in HULLS}
     paint["Acrylic"]=bubble()
     return result,(squall(hdr),sea(hdr,ripple,RETURN,"M_SoundingSea",squall_ray),seabed(),damp(),paint)
 
@@ -95,13 +113,17 @@ def damp():
     leak=sample(n,-1834,40,"Wear/dirty_carpet",wide,SC)
     fluff=sample(n,-1834,387,"Wear/dirty_carpet-n",wide,SN)
     fibers=sample(n,-1800,795,"Wear/dirty_carpet-arm",wide,SM)
-    wet=call(n,-1206,670,1,"""float d=Pos.z-450.+.33*abs(Pos.y)+16.*sin(.044*Pos.y)+96.*(Stain-.2);
-return 1.-smoothstep(9.,146.,d);""",Pos=pos,Stain=(leak,"R"))
+    edge=sample(n,-1845,1190,"Tarnish/lichen",wide,SC)
+    wet=call(n,-1206,670,1,"""float w=abs(Pos.y-14.);
+float pooling=Pos.z-464.+.43*w+14.*sin(.039*Pos.y)+128.*(Stain-.2);
+float doorway=1.-smoothstep(5.,184.,pooling+94.*(R-.19));
+float sill=(1.-smoothstep(5.,62.,356.-abs(Pos.y)+97.*(R-.18)))*.63;
+return max(doorway,sill);""",Pos=pos,Stain=(leak,"R"),R=(edge,"G"))
     output(call(n,-597,-784,3,"""float3 dye=A*float3(.37,.51,.56);
-return lerp(dye,.45*B,.39)*lerp(1.,.27,W)*(.73+.41*B.r);""",A=(wool,"RGB"),B=(leak,"RGB"),W=wet),P.MP_BASE_COLOR)
+return lerp(dye,.45*B,.46)*lerp(1.,.29,W)*(.63+.62*B.r);""",A=(wool,"RGB"),B=(leak,"RGB"),W=wet),P.MP_BASE_COLOR)
     output(call(n,-597,-300,3,"return normalize(float3((A.xy+B.xy*.4)*(1.-.61*W),1.));",
                 A=(pad,"RGB"),B=(fluff,"RGB"),W=wet),P.MP_NORMAL)
-    output(call(n,-558,200,1,"return lerp(.74+.16*R,.16+.23*R,W);",W=wet,R=(fibers,"G")),P.MP_ROUGHNESS)
+    output(call(n,-558,200,1,"return lerp(.72+.19*R,.105+.26*R,W);",W=wet,R=(fibers,"G")),P.MP_ROUGHNESS)
     output(fibers,P.MP_AMBIENT_OCCLUSION,"R")
     return save(m)
 
@@ -132,12 +154,15 @@ return float2(p.y*.33+p.x*.23-.111*p.z,p.z*.31+.19*p.x-.15*p.y)*Factor;""",
 return 1.-smoothstep(.399,.59,s);""",P=(packed,"RGB"),B=(broad,"RGB"))
     blend="""float3 tint=float3(.32,.38,.36)+2.1*D;
 return (.49*A*tint+.31*D)*lerp(.59,1.23,B.g);""" if cave else """float3 paint=A*(.63+.59*D)*float3(.94,.86,.74);
-float3 rust=D*float3(.39,.28,.21);
-return lerp(paint,rust,.14+.69*W)*(.73+.83*B.g);"""
-    output(call(n,-653,-781,3,blend,A=(original[0],"RGB"),D=(d,"RGB"),B=(broad,"RGB"),W=wear),P.MP_BASE_COLOR)
+float3 rust=D*float3(.46,.33,.26);
+float edge=smoothstep(.35,.83,W);
+float3 patina=lerp(float3(.62,.74,.66),float3(.98,.94,.86),saturate(B.g*3.7));
+return lerp(paint*patina,rust,.08+.81*edge)*(.76+.94*B.g);"""
+    coating=call(n,-653,-781,3,blend,A=(original[0],"RGB"),D=(d,"RGB"),B=(broad,"RGB"),W=wear)
+    output(refracted(n,pos,coating) if key=="Bow" else coating,P.MP_BASE_COLOR)
     output(call(n,-647,-283,3,"return normalize(float3(A.xy+B.xy*(.56+.46*W),max(.32,A.z)));",
                 A=(original[1],"RGB"),B=(nd,"RGB"),W=wear),P.MP_NORMAL)
-    output(call(n,-652,198,1,"return clamp(.19+.46*R+.13*W,.25,.78);",R=(packed,"G"),W=wear),P.MP_ROUGHNESS)
+    output(call(n,-652,198,1,"return clamp(.136+.47*R+.19*W,.205,.79);",R=(packed,"G"),W=wear),P.MP_ROUGHNESS)
     output(packed,P.MP_AMBIENT_OCCLUSION,"R")
     output(n("Constant",-570,548,r=.21 if cave else .29),P.MP_SPECULAR)
     if not cave:output(call(n,-551,760,1,"return .39-.31*W;",W=wear),P.MP_METALLIC)

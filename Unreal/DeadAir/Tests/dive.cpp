@@ -73,5 +73,41 @@ int main() {
         assert(std::abs((Frames+1)*Dt-(Harpoon?.49:.64))<=Dt+.0001);
         ++paths;
     }
+    for(int Hz:{24,30,60,120}) {
+        Descent Lead,Swimmer;
+        assert(Lead.Tie()==R::Rig && Lead.Door()==R::Unlatch);
+        for(int i=0;i<Hz*2;i++)Lead.SeaStep(1./Hz);
+        Swimmer.ReadSea(Lead);
+        assert(Swimmer.Rope()==R::Down && !Lead.Moving());
+        for(int i=0;i<Hz*3;i++){
+            Lead.SeaStep(1./Hz);Swimmer.ReadSea(Lead);
+            Swimmer.DiverStep(1./Hz,.48,false);
+        }
+        assert(Swimmer.Swimming() && !Lead.Swimming() && Lead.Breath==96.);
+        assert(Swimmer.Salvage()==R::Barbed && Swimmer.Winch()==R::Quiet);
+        Lead.ReadSea(Swimmer);
+        assert(Lead.Clear && !Lead.Spear && Lead.Where==Stage::Flat);
+        assert(Swimmer.Project()==R::Hook && Swimmer.Throw(true)==R::Cast);
+        Lead.ReadSea(Swimmer);
+        Descent Extra[2];
+        int Miss=0;
+        for(int i=0;i<20*Hz;i++) {
+            Miss+=Lead.SeaStep(1./Hz)==R::Miss;
+            for(auto* P:{&Swimmer,&Extra[0],&Extra[1]}) {
+                P->ReadSea(Lead);P->DiverStep(1./Hz,-49.,P==&Swimmer);
+                assert(P->Set==(i+1<19*Hz) || i+1==19*Hz);
+            }
+        }
+        assert(Miss==1 && Swimmer.Spear && std::abs(Swimmer.Breath-(96.-20.*1.21*1.68))<1.e-6);
+        assert(Lead.Breath==96. && !Lead.Equalize(Swimmer));
+        Lead.Where=Stage::Ocean;
+        Swimmer.Breath=14.;Swimmer.Warn=true;
+        assert(Lead.Equalize(Swimmer) && Lead.Breath==55. && Swimmer.Breath==55. && !Swimmer.Warn);
+        assert(!Lead.Equalize(Swimmer) && !Swimmer.Equalize(Lead));
+        Swimmer.Breath=0.;assert(!Lead.Equalize(Swimmer));
+        Swimmer.Breath=9.;Lead.Breath=50.;assert(!Lead.Equalize(Swimmer));
+        Swimmer.Breath=17.;assert(Swimmer.Bottle()==R::Refill && Lead.Breath==50. && !Lead.Winded);
+    }
+    std::cout<<"Dive team: 4 rates, independent air and rope, shared lure, conservation and empty cylinder PASS.\n";
     std::cout<<"Dive: "<<paths<<" air, return line, lead release, predator and lamp paths passed.\n";
 }

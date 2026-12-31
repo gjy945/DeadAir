@@ -29,7 +29,7 @@ void ADADesk::JourneyRay(ADADesk* Reader,AActor* Target,FVector Eye,FVector Sigh
 }
 
 void ADADesk::ClientJourneySound_Implementation(FName Sound,FVector_NetQuantize At,float Volume) {
-    if(InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon)BaySound(Sound,At,Volume);
+    if(InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive)BaySound(Sound,At,Volume);
 }
 void ADADesk::JourneySound(FName Sound,FVector At,float Volume) {
     BaySound(Sound,At,Volume);

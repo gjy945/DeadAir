@@ -85,8 +85,5 @@ if(InBeacon) {
         Phase(11);
     }
     if(Guest && ProbePhase==11 && TryAt(Landmark(TEXT("CapeDive"))))Phase(12);
-    if(ProbePhase==(Guest?12:11) && AtTrialEnd && Watch.Done && Screen==Page::End) {
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck dive bag PASS"));Phase(13);
-    }
     return;
 }

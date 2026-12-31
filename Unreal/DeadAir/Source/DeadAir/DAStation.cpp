@@ -198,7 +198,7 @@ void ADAOperator::Tick(float Dt) {
     ADADesk* P=Cast<ADADesk>(Controller);
     if (!P || P->Screen!=ADADesk::Page::Play || P->Caught() || P->Driving()) return;
     auto* Movement=GetCharacterMovement();
-    if (P->Diving()) {P->PlaceDiveEye();Carry(Dt);return;}
+    if (P->Diving()) {if(P->InCrew())P->DiveControls(Dt);P->PlaceDiveEye();Carry(Dt);return;}
     if (P->RidingBus() || P->Bridging()) {
         // Preserve free look and equipment when carried by a bus, ladder or handrail.
         StepDistance=0;
@@ -850,6 +850,7 @@ void ADADesk::PlayerTick(float Dt) {
 }
 
 bool ADADesk::Hunted() const {
+    if(InDive)return InCrew()?(FinFocus || JawFocus):(Dive.Track>0. || Dive.Gleam>0.);
     if(InCourt)return PaneVisitor.Alarm;
     if(InBeacon && InCrew())return ChasedAtCape;
     if(InCrew() && !IsLocalController()) {

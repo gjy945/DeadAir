@@ -92,6 +92,13 @@ public:
     virtual void BeginPlay() override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps)const override;
     UPROPERTY(Replicated) uint8 Wear=0;
+    // The capsule stays upright. This describes a body in the sideways
+    // flat, suspended from its line or floating freely at depth.
+    UPROPERTY(Replicated) uint32 DivePose=0;
+    FQuat DiverLook()const;
+    double RoomTilt()const;
+    bool InSea()const {return (DivePose&(1u<<24))!=0;}
+    bool Underwater()const {return (DivePose&(1u<<25))!=0;}
     UPROPERTY(ReplicatedUsing=FallDown) bool Fallen=false;
     UPROPERTY() TObjectPtr<UPoseableMeshComponent> Suit;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Tool;
@@ -505,13 +512,30 @@ private:
     FVector RopeFrom=FVector::ZeroVector,MothPerch=FVector(92.,6.8,-59.2),MothHere=MothPerch,MothLast=MothPerch;
     double MothYaw=178.,Flutter=0.,Drip=0.,Clack=0.,DustUntil=0.;
     void StartDive();
+    void DiverSpawn();
+    void DiveControls(float Dt);
+    void DivePhysics(double Dt,FVector Input,bool Boost,bool Duck);
+    void DiveTravel(double Dt,FVector Input,bool Fast,bool Duck);
+    void DiveSlide();
+    void DiveHint(FVector Here);
+    void DiveFootage(double Travel,FVector Here);
+    void TickDiveCrew(float Dt);
+    void SaveDive(FDAWatchFrame& Frame,const ADADesk* Reader)const;
+    void ReceiveDive(float Dt);
+    void DiveReach(ADADesk* Reader,FVector Sight);
+    ADAOperator* LowPartner(FVector Sight)const;
+    void SeaPose(ADAOperator* Person);
+    bool FinFocus=false,JawFocus=false,HasHarpoon=false,AtAirPocket=false,AimOccupied=false;
+    double LastStroke=-1.,LastBoost=-1.,SightTimeout=0.;
+    TWeakObjectPtr<ADADesk> PilotLamp,Harpoon,FinTarget,JawTarget;
+    FVector LureSight=FVector::ForwardVector;
     void UseDive(AActor* Target);
     void ResetDive();
     void TickDive(float Dt);
     void Swim(double Dt,FVector Input,bool Boost);
     void PoseDive();
     void HuntDive(double Dt,FVector Here,bool Fast,bool Stroke);
-    void DiveEvent(DADive::Result Value);
+    void DiveEvent(DADive::Result Value,ADADesk* Reader=nullptr);
     void StartBeacon();
     DADive::Descent Dive;
     bool InDive=false;

@@ -80,6 +80,8 @@ void ADADesk::ServerPresent_Implementation() {
     InAirport=Lead->InAirport;InDesert=Lead->InDesert;
     InSummit=Lead->InSummit;InAerie=Lead->InAerie;
     InCourt=Lead->InCourt;InStrand=Lead->InStrand;InBeacon=Lead->InBeacon;
+    InDive=Lead->InDive;
+    if(InDive)DiverSpawn();
     if(InStrand && Lead->Strand.Pilot())Lead->BoardSkiff(this);
     if(InAerie)SafePlank=GetPawn()->GetActorLocation();
     if(InDesert && Lead->Erg.At!=DAErg::Step::Camp)Erg.Water=3;
@@ -166,6 +168,7 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InSummit){SaveSummit(Frame,Reader);return;}
     if(InAerie){SaveAerie(Frame,Reader);return;}
     if(InCourt){SaveCourt(Frame,Reader);return;}
+    if(InDive){SaveDive(Frame,Reader);return;}
     if(InBeacon){SaveBeacon(Frame,Reader);return;}
     if(InStrand){SaveStrand(Frame,Reader);return;}
     if(InUtility){SaveUtility(Frame);return;}
@@ -213,7 +216,7 @@ void ADADesk::UpdateGuest(float Dt) {
         }
         return;
     }
-    if(!Hunter && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
+    if(!Hunter && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InDive && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     if(Hunter && !InCity && !InSummit) {
         const auto Role=InUtility?ECastRole::Passenger:InOffice?ECastRole::Duller:
             InWard?ECastRole::Clump:InTide?ECastRole::StairHound:
@@ -246,6 +249,7 @@ void ADADesk::UpdateGuest(float Dt) {
     else if(InCourt)ReceiveCourt(Dt);
     else if(InStrand)ReceiveStrand(Dt);
     else if(InBeacon)ReceiveBeacon(Dt);
+    else if(InDive)ReceiveDive(Dt);
     else if(InUtility)ReceiveUtility(Dt);
     else if(InOffice)ReceiveOffice(Dt);
     else if(InCity)ReceiveCity(Dt);
@@ -306,6 +310,7 @@ void ADADesk::UpdateHost(float Dt) {
         else if(InCourt)TickCourt(Dt);
         else if(InStrand)TickSkiff(Dt);
         else if(InBeacon)TickCapeCrew(Dt);
+        else if(InDive)TickDiveCrew(Dt);
         else if(InUtility)TickUtility(Dt);
         else if(InOffice)TickOffice(Dt);
         else if(InCity)TickCity(Dt);
@@ -323,7 +328,7 @@ void ADADesk::UpdateHost(float Dt) {
             Introduced=ChapterIndex>0 || GetWorld()->GetNumPlayerControllers()>1 || RecentStation>0 ||
                 GetPawn()->GetVelocity().SizeSquared2D()>100.;
         }
-        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon)GroupWipe(!LivingReaders().IsEmpty());
+        if(InFarm || InTown || InStage || InHotel || InTide || InWard || InCity || InDrain || InUtility || InOffice || InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive)GroupWipe(!LivingReaders().IsEmpty());
         else if(Introduced)HuntCrew(Dt);
     }
     CrewList(GetWorld(),[&](ADADesk* Reader) {
@@ -352,7 +357,7 @@ void ADADesk::CrewTick(float Dt) {
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
-        Feedback=TEXT("潜水袋已经充满。下一站是海底。联机试玩到此结束。");
+        Feedback=TEXT("渔网已经撕开了。水下的洞口通往岩洞。联机试玩到此结束。");
         Until=GetWorld()->GetTimeSeconds()+3600;
     }
 }
@@ -450,8 +455,8 @@ void ADADesk::WatchThrough(float Dt) {
         ViewRig->GetCameraComponent()->bConstrainAspectRatio=false;
         ViewRig->GetCameraComponent()->SetFieldOfView(79);
     }
-    const auto Look=FRotator(-12,Observing->GetActorRotation().Yaw,0);
-    const FVector Eyes=Observing->GetActorLocation()+FVector(0,0,Observing->bIsCrouched?38:61);
+    const auto Look=InDive?Observing->DiverLook().Rotator():FRotator(-12,Observing->GetActorRotation().Yaw,0);
+    const FVector Eyes=Observing->GetActorLocation()+(InDive?FVector::ZeroVector:FVector(0,0,Observing->bIsCrouched?38:61));
     const auto Offset=Look.RotateVector(FVector(-212,34,12));
     FHitResult Hit;
     const bool Block=GetWorld()->SweepSingleByChannel(Hit,Eyes,Eyes+Offset,FQuat::Identity,
@@ -462,7 +467,7 @@ void ADADesk::WatchThrough(float Dt) {
 void ADADesk::ShiftTo(const FString& Level,bool Retry) {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || !HasAuthority() || Shift->Moving)return;
-    if(Level.EndsWith(TEXT("L007"))) {
+    if(Level.EndsWith(TEXT("L008"))) {
         AtTrialEnd=true;return;
     }
     if(!Retry) {

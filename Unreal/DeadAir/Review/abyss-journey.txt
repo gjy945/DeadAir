@@ -1,0 +1,66 @@
+UE 5.7.4 | Linux | listen + client | UDP loopback | NullRHI | NoSound
+Tests/crew.py --lag --alarm | 2026-12-31 22:49:53 - 22:59:40 CST
+Module SHA256 47ecdcd3d98e350df00d8e15b23772982fb94d3b4a75d6caa78fc2e23ddf6f52
+Tested with controller fixtures and in-game movement. No rendering, internet or human timing.
+
+host 35-55 ms outgoing, 1% loss
+L000  0 additional checks
+L001  0 additional checks
+L035  0 additional checks
+L003  0 additional checks
+L069  4 additional checks  passenger switches, service bay, shared road, street arrival
+L009  4 additional checks  shared hinges, street tuning, shared tape, shared suburb
+L010  4 additional checks  field escape, shared vane, shared granary, shared projector
+L094  5 additional checks  shared cottage, tripod shutter, town sight, bell diversion, shared curtain
+L074  4 additional checks  playbill, spotlight, truck clearance, stage descent
+L005  7 additional checks  luggage, scout lure, lift reversal, split cabs, nest search, valve handoff, hotel stairs
+L054  4 additional checks  bridge stop, anchor fall, shared water, flood gate
+L109  5 additional checks  ward clearance, shared film, cart obstruction, ward line, ambulance bay
+L011  6 additional checks  shared ticket, all aboard, riding together, shared stop, pressure release, open shaft
+L034  6 additional checks  shared float, rat diversion, water switch, paired glare, steam return, service ladder
+L002  6 additional checks  pressure drop, occupied rail, counterweight, carrier switch, shared relay, switchboard arrival
+L004  10 additional checks  contact plate, open pouch, safe loading, darkroom shade, developed sheet, ringing line, broken tape, shared boarding pass, reverse walk, office departure
+L036  10 additional checks  bag receipt, shared manifest, escalator ascent, clock brake, private lens, aircraft photo, scanner reverse, low crossing, boarding gate, jet bridge
+L046  8 additional checks  canteens, bearing and water, well rope, signal gust, private scope, ridge group, raised stone, snow line
+L093  9 additional checks  shared beacon, secured rope, belay crossing, moving snow, tent card, ice crossing, dish operator, radio reply, cloud pier
+L063  10 additional checks  rope operator, ladder locked, private ascent, lantern sight, three boards, bridge brake, shared landing, private bars, listening post, courtyard drop
+L188  8 additional checks  entry exposure, switchboard call, garden clock, ward standoff, rolling cover, unwatched blind, old negative, sea window
+L048  6 additional checks  mirror reply, capstan stop, pier assembly, passenger bearing, reef channel, lighthouse mooring
+L097  6 additional checks  distress lamp, well recording, diverted ray, open breaker, airtight hose, dive bag
+L007  7 additional checks  dry line, split depth, tank reserve, shared gong, bait release, air pocket, chalk passage
+[2026.12.31-14.58.52:682][932]LogTemp: Display: CrewCheck reef channel PASS sailed=316.9
+[2026.12.31-14.59.23:087][626]LogTemp: Display: CrewCheck split depth PASS
+[2026.12.31-14.59.25:171][751]LogTemp: Display: CrewCheck tank reserve PASS bar=196.46 z=-311.6
+[2026.12.31-14.59.35:354][362]LogTemp: Display: CrewCheck air pocket PASS x=-1725.91
+[2026.12.31-14.59.39:954][638]LogTemp: Display: CrewCheck chalk passage PASS
+
+guest 35-55 ms outgoing, 1% loss
+L000  0 additional checks
+L001  0 additional checks
+L035  0 additional checks
+L003  0 additional checks
+L069  4 additional checks  passenger switches, service bay, shared road, street arrival
+L009  4 additional checks  shared hinges, street tuning, shared tape, shared suburb
+L010  4 additional checks  field escape, shared vane, shared granary, shared projector
+L094  5 additional checks  shared cottage, tripod shutter, town sight, bell diversion, shared curtain
+L074  4 additional checks  playbill, spotlight, truck clearance, stage descent
+L005  7 additional checks  luggage, scout lure, lift reversal, split cabs, nest search, valve handoff, hotel stairs
+L054  4 additional checks  bridge stop, anchor fall, shared water, flood gate
+L109  5 additional checks  ward clearance, shared film, cart obstruction, ward line, ambulance bay
+L011  6 additional checks  shared ticket, all aboard, riding together, shared stop, pressure release, open shaft
+L034  6 additional checks  shared float, rat diversion, water switch, paired glare, steam return, service ladder
+L002  6 additional checks  pressure drop, occupied rail, counterweight, carrier switch, shared relay, switchboard arrival
+L004  10 additional checks  contact plate, open pouch, safe loading, darkroom shade, developed sheet, ringing line, broken tape, shared boarding pass, reverse walk, office departure
+L036  10 additional checks  bag receipt, shared manifest, escalator ascent, clock brake, private lens, aircraft photo, scanner reverse, low crossing, boarding gate, jet bridge
+L046  8 additional checks  canteens, bearing and water, well rope, signal gust, private scope, ridge group, raised stone, snow line
+L093  9 additional checks  shared beacon, secured rope, belay crossing, moving snow, tent card, ice crossing, dish operator, radio reply, cloud pier
+L063  10 additional checks  rope operator, ladder locked, private ascent, lantern sight, three boards, bridge brake, shared landing, private bars, listening post, courtyard drop
+L188  8 additional checks  entry exposure, switchboard call, garden clock, ward standoff, rolling cover, unwatched blind, old negative, sea window
+L048  6 additional checks  mirror reply, capstan stop, pier assembly, passenger bearing, reef channel, lighthouse mooring
+L097  6 additional checks  distress lamp, well recording, diverted ray, open breaker, airtight hose, dive bag
+L007  7 additional checks  dry line, split depth, tank reserve, shared gong, bait release, air pocket, chalk passage
+[2026.12.31-14.58.52:726][363]LogTemp: Display: CrewCheck reef channel PASS sailed=0.0
+[2026.12.31-14.59.23:157][ 63]LogTemp: Display: CrewCheck split depth PASS
+[2026.12.31-14.59.25:141][182]LogTemp: Display: CrewCheck tank reserve PASS bar=196.66 z=-314.7
+[2026.12.31-14.59.35:408][798]LogTemp: Display: CrewCheck air pocket PASS x=-1725.91
+[2026.12.31-14.59.40:008][ 74]LogTemp: Display: CrewCheck chalk passage PASS

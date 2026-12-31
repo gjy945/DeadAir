@@ -1,0 +1,176 @@
+Dead Air / UE 5.7.4 / Linux / 2026-12-31 CST
+UE listen server and separate clients, UDP loopback, NullRHI, NoSound. Test placements and in-game controls. No external VPN or human timing.
+DeadAir Linux Development build succeeded
+DeadAirEditor Linux Development build succeeded
+
+Material save
+DiveMaterials M_TideMark PASS
+DiveMaterials M_AbyssalFan PASS
+DiveMaterials M_WaterloggedBow PASS
+DiveMaterials M_WaterloggedSeaArch PASS
+DiveMaterials M_WaterloggedBellCab PASS
+DiveMaterials M_ObservationDome PASS
+
+Material reload
+DiveMaterials M_TideMark PASS
+DiveMaterials M_AbyssalFan PASS
+DiveMaterials M_WaterloggedBow PASS
+DiveMaterials M_WaterloggedSeaArch PASS
+DiveMaterials M_WaterloggedBellCab PASS
+DiveMaterials M_ObservationDome PASS
+
+CPU checks
+Clean-import bindings for 87 instances PASS.
+Clean-import bindings for 16 instances PASS.
+Dive team: 4 rates, independent air and rope, shared lure, conservation and empty cylinder PASS.
+Dive: 12 air, return line, lead release, predator and lamp paths passed.
+Crew itinerary: 24 starts, normal and alternate routes, restart and invalid logs PASS.
+StationCheck L007 PASS
+StationCheck L097 PASS
+
+Single player --transfer
+ArrivalCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+DiveCheck harpoon 167.72 m 100.42 s closest Tiny 3.21 m giant 2.90 m reserve 80.0 bar
+EchoCheck erase 69.71 m 38.50 s drop 2.20 m pings 20 track 1
+EchoCheck erase 69.71 m 38.31 s drop 2.20 m pings 20 track -1
+
+$ python3 Tests/crew.py --dive --lag
+host L007
+guest L007
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck dry line PASS
+guest CrewCheck dry line PASS
+host CrewCheck split depth PASS
+guest CrewCheck split depth PASS
+host CrewCheck tank reserve PASS
+guest CrewCheck tank reserve PASS
+host CrewCheck shared gong PASS
+guest CrewCheck shared gong PASS
+host CrewCheck bait release PASS
+guest CrewCheck bait release PASS
+host CrewCheck air pocket PASS
+guest CrewCheck air pocket PASS
+host CrewCheck chalk passage PASS
+guest CrewCheck chalk passage PASS
+
+$ python3 Tests/crew.py --beacon --lag
+host L097 L007
+guest L097 L007
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck distress lamp PASS
+guest CrewCheck distress lamp PASS
+host CrewCheck well recording PASS
+guest CrewCheck well recording PASS
+host CrewCheck diverted ray PASS
+guest CrewCheck diverted ray PASS
+host CrewCheck open breaker PASS
+guest CrewCheck open breaker PASS
+host CrewCheck airtight hose PASS
+guest CrewCheck airtight hose PASS
+host CrewCheck dive bag PASS
+guest CrewCheck dive bag PASS
+host CrewCheck dry line PASS
+guest CrewCheck dry line PASS
+host CrewCheck split depth PASS
+guest CrewCheck split depth PASS
+host CrewCheck tank reserve PASS
+guest CrewCheck tank reserve PASS
+host CrewCheck shared gong PASS
+guest CrewCheck shared gong PASS
+host CrewCheck bait release PASS
+guest CrewCheck bait release PASS
+host CrewCheck air pocket PASS
+guest CrewCheck air pocket PASS
+host CrewCheck chalk passage PASS
+guest CrewCheck chalk passage PASS
+
+$ python3 Tests/crew.py --donor --lag
+host L007
+guest L007
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck coupled air PASS
+guest CrewCheck coupled air PASS
+host CrewCheck diver lost PASS
+guest CrewCheck diver lost PASS
+host CrewCheck free projector PASS
+guest CrewCheck free projector PASS
+
+$ python3 Tests/crew.py --blackwater --lag
+host L007
+guest L007
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck split pursuit PASS
+guest CrewCheck split pursuit PASS
+host CrewCheck dark memory PASS
+guest CrewCheck dark memory PASS
+host CrewCheck lost both PASS
+guest CrewCheck lost both PASS
+
+$ python3 Tests/crew.py --lifeline --lag
+host L007
+guest L007
+third L007
+fourth L007
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck hook secured PASS
+guest CrewCheck hook secured PASS
+host CrewCheck two above two below PASS
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest CrewCheck two above two below PASS
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+third CrewCheck two above two below PASS
+third CrewCheck dry arrival PASS
+third PktLoss set to 1
+third PktLagMin set to 35
+third PktLagMax set to 55
+fourth CrewCheck two above two below PASS
+fourth CrewCheck dry arrival PASS
+fourth PktLoss set to 1
+fourth PktLagMin set to 35
+fourth PktLagMax set to 55
+host CrewCheck loose harpoon PASS
+host CrewCheck hook reassigned PASS
+third CrewCheck loose harpoon PASS
+third CrewCheck hook reassigned PASS
+fourth CrewCheck loose harpoon PASS
+fourth CrewCheck hook reassigned PASS
+Harpoon visible and reclaimed 4.99s after keeper loss

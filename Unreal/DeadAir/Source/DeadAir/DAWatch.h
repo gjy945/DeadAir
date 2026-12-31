@@ -310,6 +310,26 @@ struct FDAStrandFrame {
 };
 
 USTRUCT()
+struct FDADiveFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() uint32 Bits=0;
+    UPROPERTY() uint16 Tank=0;
+    UPROPERTY() uint8 Slide=0;
+    UPROPERTY() uint8 Tip=0;
+    UPROPERTY() uint8 Tar=0;
+    UPROPERTY() uint8 Lure=0;
+    UPROPERTY() uint8 Echo=0;
+    UPROPERTY() uint8 Rest=0;
+    UPROPERTY() FVector_NetQuantize10 Start=FVector::ZeroVector;
+    UPROPERTY() FVector_NetQuantize10 Light=FVector::ZeroVector;
+    UPROPERTY() FVector_NetQuantize10 Fin=FVector::ZeroVector;
+    UPROPERTY() FVector_NetQuantize10 Jaw=FVector::ZeroVector;
+    UPROPERTY() uint16 Tail=0;
+    UPROPERTY() uint16 Gills=0;
+};
+
+USTRUCT()
 struct FDAWatchFrame {
     GENERATED_BODY()
     UPROPERTY() FDARoadFrame Road;
@@ -330,6 +350,7 @@ struct FDAWatchFrame {
     UPROPERTY() FDACourtFrame Court;
     UPROPERTY() FDAStrandFrame Strand;
     UPROPERTY() FDACapeFrame Cape;
+    UPROPERTY() FDADiveFrame Sea;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;
@@ -382,6 +403,7 @@ public:
     virtual FNetworkPredictionData_Client* GetPredictionData_Client()const override;
     virtual void UpdateFromCompressedFlags(uint8 Flags)override;
     virtual void PhysWalking(float DeltaTime,int32 Iterations)override;
+    virtual void PhysCustom(float DeltaTime,int32 Iterations)override;
     bool Sprint=false;
 };
 
@@ -397,6 +419,8 @@ struct FDASuit {
     uint8 Previous=255;
     FVector Last=FVector::ZeroVector;
     float Phase=0,Weight=0,Duck=0,Air=0,Reach=0,Fall=0,Time=0;
+    FQuat SwimFacing=FQuat::Identity;
+    bool SwimStarted=false;
     bool BindTo(UPoseableMeshComponent* Body);
     void Draw(class ADAOperator* Person,float Dt);
 };

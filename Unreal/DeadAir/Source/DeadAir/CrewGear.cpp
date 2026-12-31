@@ -172,6 +172,7 @@ void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if(!Host || !HasAuthority() || Host->Driving() || GetGameInstance<UDANightShift>()->Moving || !Agent || Agent->Fallen || !Briefed || Direction.ContainsNaN() ||
         !FMath::IsNearlyEqual(Direction.SizeSquared(),1.,.02) || Lean<-1 || Lean>1)return;
+    if(Host->InDive) {Host->DiveReach(this,Direction);return;}
     const float Now=GetWorld()->GetTimeSeconds();
     // Resolve the key-down ray using authoritative capsule position. The
     // direction was sampled before a possible mouse turn, never at RPC arrival.

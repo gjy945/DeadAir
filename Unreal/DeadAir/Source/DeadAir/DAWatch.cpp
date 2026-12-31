@@ -199,6 +199,19 @@ void ADAStationMode::RestartPlayer(AController* Player) {
     // A single authored PlayerStart is shared by all players. Check the
     // standing volume and the entire approach, including thin partitions.
     if(GetNetMode()==NM_ListenServer && Player && !Player->IsLocalController() && !Player->GetPawn()) {
+        if(UGameplayStatics::GetCurrentLevelName(this)==TEXT("L007")) {
+            // The sitting room rests on its side. Supporting surfaces are
+            // along -X, not -Z. Reserve standing space in the YZ plane.
+            for(double Z:{1112.,1196.,1028.})for(double Y:{8.,-86.,102.,-180.,196.}) {
+                const FVector At(0,Y,Z);
+                bool Used=false;
+                for(TActorIterator<ADAOperator> It(GetWorld());It;++It)
+                    if(FVector::Dist(It->GetActorLocation(),At)<79.) {Used=true;break;}
+                if(Used || GetWorld()->OverlapBlockingTestByChannel(At,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(34)))continue;
+                RestartPlayerAtTransform(Player,FTransform(FRotator(-8,0,0),At));
+                if(Player->GetPawn())return;
+            }
+        }
         AActor* Mark=FindPlayerStart(Player);
         if(Mark) {
             // Teammates intentionally ignore ECC_Pawn while walking. Their

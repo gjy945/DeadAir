@@ -1,0 +1,62 @@
+UE 5.7.4 | Linux | listen + client | UDP loopback | NullRHI | NoSound
+Revision b497890610e57004fd5df78013a5b5c358b0902c
+Tests/crew.py --lag --alarm | 2026-12-31 08:26:38–08:35:53 CST
+Controller fixtures + real movement segments. No rendering, WAN or human timing measurement.
+
+[host] 35-55 ms outgoing, 1% loss
+L000  1 start(s)  0 checks
+L001  2 start(s)  0 checks
+L035  1 start(s)  0 checks
+L003  1 start(s)  0 checks
+L069  1 start(s)  4 checks  passenger switches, service bay, shared road, street arrival
+L009  1 start(s)  4 checks  shared hinges, street tuning, shared tape, shared suburb
+L010  1 start(s)  4 checks  field escape, shared vane, shared granary, shared projector
+L094  1 start(s)  5 checks  shared cottage, tripod shutter, town sight, bell diversion, shared curtain
+L074  1 start(s)  4 checks  playbill, spotlight, truck clearance, stage descent
+L005  1 start(s)  7 checks  luggage, scout lure, lift reversal, split cabs, nest search, valve handoff, hotel stairs
+L054  1 start(s)  4 checks  bridge stop, anchor fall, shared water, flood gate
+L109  1 start(s)  5 checks  ward clearance, shared film, cart obstruction, ward line, ambulance bay
+L011  1 start(s)  6 checks  shared ticket, all aboard, riding together, shared stop, pressure release, open shaft
+L034  1 start(s)  6 checks  shared float, rat diversion, water switch, paired glare, steam return, service ladder
+L002  1 start(s)  6 checks  pressure drop, occupied rail, counterweight, carrier switch, shared relay, switchboard arrival
+L004  1 start(s)  10 checks  contact plate, open pouch, safe loading, darkroom shade, developed sheet, ringing line, broken tape, shared boarding pass, reverse walk, office departure
+L036  1 start(s)  10 checks  bag receipt, shared manifest, escalator ascent, clock brake, private lens, aircraft photo, scanner reverse, low crossing, boarding gate, jet bridge
+L046  1 start(s)  8 checks  canteens, bearing and water, well rope, signal gust, private scope, ridge group, raised stone, snow line
+L093  1 start(s)  9 checks  shared beacon, secured rope, belay crossing, moving snow, tent card, ice crossing, dish operator, radio reply, cloud pier
+L063  1 start(s)  10 checks  rope operator, ladder locked, private ascent, lantern sight, three boards, bridge brake, shared landing, private bars, listening post, courtyard drop
+L188  1 start(s)  8 checks  entry exposure, switchboard call, garden clock, ward standoff, rolling cover, unwatched blind, old negative, sea window
+L048  1 start(s)  6 checks  mirror reply, capstan stop, pier assembly, passenger bearing, reef channel, lighthouse mooring
+L097  1 start(s)  6 checks  distress lamp, well recording, diverted ray, open breaker, airtight hose, dive bag
+23 chapters  122 expected markers PASS
+[2026.12.31-00.35.32:477][763]LogTemp: Display: CrewCheck reef channel PASS sailed=317.6
+[2026.12.31-00.35.52:492][914]LogTemp: Display: CrewCheck airtight hose PASS
+[2026.12.31-00.35.52:625][922]LogTemp: Display: CrewCheck dive bag PASS
+
+[guest] 35-55 ms outgoing, 1% loss
+L000  1 start(s)  0 checks
+L001  2 start(s)  0 checks
+L035  1 start(s)  0 checks
+L003  1 start(s)  0 checks
+L069  1 start(s)  4 checks  passenger switches, service bay, shared road, street arrival
+L009  1 start(s)  4 checks  shared hinges, street tuning, shared tape, shared suburb
+L010  1 start(s)  4 checks  field escape, shared vane, shared granary, shared projector
+L094  1 start(s)  5 checks  shared cottage, tripod shutter, town sight, bell diversion, shared curtain
+L074  1 start(s)  4 checks  playbill, spotlight, truck clearance, stage descent
+L005  1 start(s)  7 checks  luggage, scout lure, lift reversal, split cabs, nest search, valve handoff, hotel stairs
+L054  1 start(s)  4 checks  bridge stop, anchor fall, shared water, flood gate
+L109  1 start(s)  5 checks  ward clearance, shared film, cart obstruction, ward line, ambulance bay
+L011  1 start(s)  6 checks  shared ticket, all aboard, riding together, shared stop, pressure release, open shaft
+L034  1 start(s)  6 checks  shared float, rat diversion, water switch, paired glare, steam return, service ladder
+L002  1 start(s)  6 checks  pressure drop, occupied rail, counterweight, carrier switch, shared relay, switchboard arrival
+L004  1 start(s)  10 checks  contact plate, open pouch, safe loading, darkroom shade, developed sheet, ringing line, broken tape, shared boarding pass, reverse walk, office departure
+L036  1 start(s)  10 checks  bag receipt, shared manifest, escalator ascent, clock brake, private lens, aircraft photo, scanner reverse, low crossing, boarding gate, jet bridge
+L046  1 start(s)  8 checks  canteens, bearing and water, well rope, signal gust, private scope, ridge group, raised stone, snow line
+L093  1 start(s)  9 checks  shared beacon, secured rope, belay crossing, moving snow, tent card, ice crossing, dish operator, radio reply, cloud pier
+L063  1 start(s)  10 checks  rope operator, ladder locked, private ascent, lantern sight, three boards, bridge brake, shared landing, private bars, listening post, courtyard drop
+L188  1 start(s)  8 checks  entry exposure, switchboard call, garden clock, ward standoff, rolling cover, unwatched blind, old negative, sea window
+L048  1 start(s)  6 checks  mirror reply, capstan stop, pier assembly, passenger bearing, reef channel, lighthouse mooring
+L097  1 start(s)  6 checks  distress lamp, well recording, diverted ray, open breaker, airtight hose, dive bag
+23 chapters  122 expected markers PASS
+[2026.12.31-00.35.32:529][304]LogTemp: Display: CrewCheck reef channel PASS sailed=0.0
+[2026.12.31-00.35.52:546][457]LogTemp: Display: CrewCheck airtight hose PASS
+[2026.12.31-00.35.52:679][465]LogTemp: Display: CrewCheck dive bag PASS

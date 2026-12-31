@@ -88,10 +88,31 @@ struct Descent {
         Where=Stage::Ocean;Breath=96.;Grace=7.;Track=Gleam=Bite=Tar=Winded=Lure=0.;
         Warn=Aiming=Set=false;Cold=Torn?12.:0.;
     }
-    Result Step(double Dt,double Z,bool Boost) {
+    // The lead controller owns the water and both hunters, even if its
+    // own diver has died. Do not advance these timers once per team member.
+    void ReadSea(const Descent& Sea) {
+        Tied=Sea.Tied;Open=Sea.Open;Clear=Sea.Clear;Loose=Sea.Loose;
+        Torn=Sea.Torn;Set=Sea.Set;Done=Sea.Done;Fall=Sea.Fall;Time=Sea.Time;
+        Lure=Sea.Lure;Echo=Sea.Echo;Cold=Sea.Cold;Track=Sea.Track;Gleam=Sea.Gleam;
+    }
+    bool CanGive()const {return Swimming() && !Aiming && !Done && Breath>=51.;}
+    bool NeedsAir()const {return Swimming() && !Done && Breath>0. && Breath<=23.;}
+    bool Equalize(Descent& Friend) {
+        if(!CanGive() || !Friend.NeedsAir())return false;
+        const double Amount=(Breath-Friend.Breath)*.5;
+        Breath-=Amount;Friend.Breath+=Amount;
+        Friend.Warn=false;
+        return true;
+    }
+    Result SeaStep(double Dt) {
         Time+=Dt;
-        for (double* Timer:{&Echo,&Tar,&Track,&Gleam,&Grace,&Winded,&Cold})*Timer=std::max(0.,*Timer-Dt);
-        if (Open)Fall+=Dt;
+        for(double* Timer:{&Echo,&Track,&Gleam,&Cold})*Timer=std::max(0.,*Timer-Dt);
+        if(Open)Fall+=Dt;
+        if(Set && (Lure-=Dt)<=0.) {Set=false;return Result::Miss;}
+        return Result::None;
+    }
+    Result DiverStep(double Dt,double Z,bool Boost) {
+        for(double* Timer:{&Tar,&Grace,&Winded})*Timer=std::max(0.,*Timer-Dt);
         if (Moving()) {
             Slide=std::min(1.,Slide+Dt/2.36);
             if (Slide>=1.) {
@@ -108,8 +129,12 @@ struct Descent {
             if (Breath<=0.)return Result::Drown;
             if (Breath<=23. && !Warn){Warn=true;return Result::Low;}
         }
-        if (Set && (Lure-=Dt)<=0.) {Set=false;return Result::Miss;}
         return Result::None;
+    }
+    Result Step(double Dt,double Z,bool Boost) {
+        const Result Shared=SeaStep(Dt);
+        const Result Body=DiverStep(Dt,Z,Boost);
+        return Body==Result::None?Shared:Body;
     }
     bool Hears(double Range,bool Sprint,bool MovingInWater,double Z) const {
         return Swimming() && !Grace && !Echo && Z<.85 && Z> -32. &&
