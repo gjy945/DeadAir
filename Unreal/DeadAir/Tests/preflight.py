@@ -845,6 +845,7 @@ primitive=salmon["meshes"][0]["primitives"][0]
 assert salmon["accessors"][primitive["indices"]]["count"]==record["triangles"]*3==56982
 assert {t["name"] for t in salmon["images"]}=={"diffuse","orm","normal"}
 print("Shoal: original salmon, 18994 triangles, diffuse, ORM and normal maps verified.")
+verify_landscape("Orderly",imported_materials.ORDERLY_TEXTURES,("Enamel","Sheet","Plaster","Tyre","Form","Traffic"))
 cutting=project/"Scans/Cutting"
 roadbook=json.loads((cutting/"sources.json").read_text(encoding="utf8"))
 assert set(roadbook)=={name+".jpg" for name in imported_materials.CUTTING_TEXTURES}

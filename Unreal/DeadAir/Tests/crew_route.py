@@ -17,6 +17,9 @@ for index,(station,level,_) in enumerate(route):
 high=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,tide=True,highwater=True))
 assert high[0]==("tide","L054",("bridge stop","anchor fall","drain plug","shared water","flood gate"))
 assert high[1:]==route[11:] and "drain plug" not in markers
+callback=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,ward=True,callback=True))
+assert callback[0]==("ward","L109",("return call","remote isolation",*route[11][2]))
+assert callback[1:]==route[12:] and not {"return call","remote isolation"}.intersection(markers)
 alternate=crew.itinerary(SimpleNamespace(boiler=True,latebell=True))
 actions=[action for _,_,checks in alternate for action in checks]
 assert {"shared cab","steam loss","emergency release"}<=set(actions)

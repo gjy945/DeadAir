@@ -4,6 +4,33 @@
 int main() {
     using namespace DAWard;
     using E=Event;
+    int Trips=0;
+    for (int Hz:{5,30,60,144,240}) for(int Source:{0,1}) for(int Mask=0;Mask<4;++Mask) {
+        const int Other=1-Source;
+        const Device Dial{Use::Call,Source},Answer{Use::Call,Other};
+        Route R;
+        assert(R.Touch(Dial)==E::TwoShut && !R.Page);
+        R.Door[4+Other].Open=Mask&1;R.Door[8+Other].Open=Mask&2;
+        R.Door[4+Source].Open=R.Door[8+Source].Open=true;
+        ++Trips;
+        if (!Mask) continue;
+        assert(R.Touch(Dial)==E::Ring && R.Receiving()==Other);
+        assert(R.Touch(Answer)==E::PickedUp && !R.Page);
+        assert(R.Touch(Dial)==E::Ring && R.Touch(Dial,true)==E::Blocked && R.Page);
+        int Extra=0,Off=0;
+        for(int I=0;I<16*Hz;++I) {
+            double Now=R.Time;R.Advance(1./Hz);
+            const auto Bell=R.CheckBell(Now);
+            Extra+=Bell==E::Echo;Off+=Bell==E::PickedUp;
+        }
+        assert(Extra==2 && Off==1 && !R.Page);
+        assert(R.Door[4+Other].Open==bool(Mask&1) && R.Door[8+Other].Open==bool(Mask&2));
+        assert(R.Touch(Dial)==E::Ring && R.Touch(Dial)==E::Seal && !R.Page);
+        assert(!R.Door[4+Other].Open && !R.Door[8+Other].Open);
+        assert(R.Door[4+Source].Open && R.Door[8+Source].Open);
+        assert(R.Touch({Use::Door,4+Other})==E::Opening);
+    }
+    std::printf("Ward: %d operator calls, receiver pickup, interlock and timeout cases passed\n",Trips);
     int Count=0;
     for (int Rate:{5,30,60,144}) {
         const double Dt=1./Rate;

@@ -1,0 +1,81 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 07:48:40 +0800
+Local map SHA256 27ff2e87a29b65e30847a50b7f5e8f6e6431dcba849ba567afad774b388be996
+Final module SHA256 1eff19516fb77b2236de069c4200d9c0f3fc01c1e468a8f20db0c5098149af01
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart
+Orderly props PASS items=30 lights=12
+Orderly finishes PASS Counter({'Kick': 313, 'Bumper': 78, 'Lime': 75, 'Dado': 38, 'Trim': 38, 'Switch': 34, 'Leaf': 20, 'Button': 20, 'Concrete': 17, 'Bank': 12, 'Operating': 9, 'Linen': 8, 'Frame': 6, 'Extension': 6, 'Folding': 6, 'Bottle': 5, 'Seat': 5, 'Baffle': 4, 'Rack': 4, 'Paper': 4, 'Seam': 4, 'Chip': 3, 'Trolley': 3, 'Cabinet': 3, 'Road': 3, 'Sink': 2, 'Grille': 2, 'Intake': 1, 'Ramp': 1})
+Check orderly reload PASS
+Windows wrapper simulation: 10 icon sizes, 75 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Orderly: 24 building and ground scan layers verified.
+Ward: 40 operator calls, receiver pickup, interlock and timeout cases passed
+Ward: 384 bedside, registration and dispatch paths, 40 door reversals, cart and 20 strike cases passed.
+
+L109 -DAStationCheck | includes registration, interlocks, call pickup, film, cart, ambulance bay and clump
+WardCheck observation samples=3121 low=X=-749.000 Y=-750.000 Z=0.000 high=X=851.000 Y=750.000 Z=0.000
+WardHunt detour 3106.4 cm
+WardHunt door rate=30 fingertip y=-825.46 safe=1
+WardHunt door rate=60 fingertip y=-825.46 safe=1
+WardHunt door rate=144 fingertip y=-825.46 safe=1
+WardHunt Head_30 X=79.074 Y=-28.828 Z=85.487
+WardHunt Hand_L_90 X=226.509 Y=-3.294 Z=87.015
+WardHunt IndexFinger3_L_71 X=246.118 Y=-4.622 Z=101.096
+WardHunt rates 30/60/144 PASS
+WardCheck ring samples=7467 low=X=-749.000 Y=-750.000 Z=0.000 high=X=3351.000 Y=750.000 Z=0.000
+WardCheck lab samples=12466 low=X=-749.000 Y=-1525.000 Z=0.000 high=X=3351.000 Y=1525.000 Z=0.000
+WardCheck two loops samples=12490 low=X=-749.000 Y=-1525.000 Z=0.000 high=X=3351.000 Y=1525.000 Z=0.000
+WardCheck both remote bells, pickup, paired door release and obstruction checked
+WardCheck motor court samples=24389 low=X=-749.000 Y=-1525.000 Z=-264.000 high=X=7851.000 Y=1525.000 Z=0.000
+WardCheck ramp X=3140.000 Y=0.000 Z=0.000 to X=5420.000 Y=0.000 Z=-264.000 got X=5397.040 Y=0.000 Z=-263.850 grounded=1
+WardCheck ramp X=5420.000 Y=0.000 Z=-264.000 to X=3140.000 Y=0.000 Z=0.000 got X=3162.960 Y=0.000 Z=0.150 grounded=1
+WardCheck bus stop samples=32187 low=X=-749.000 Y=-1525.000 Z=-264.000 high=X=9926.000 Y=1525.000 Z=0.000
+StationCheck L109 PASS
+
+Tests/crew.py --callback --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck return call PASS
+host CrewCheck remote isolation PASS
+host CrewCheck ward clearance PASS
+host CrewCheck shared film PASS
+host CrewCheck cart obstruction PASS
+host CrewCheck ward line PASS
+host CrewCheck ambulance bay PASS
+host chapters L109 L011
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck return call PASS
+guest CrewCheck remote isolation PASS
+guest CrewCheck ward clearance PASS
+guest CrewCheck shared film PASS
+guest CrewCheck cart obstruction PASS
+guest CrewCheck ward line PASS
+guest CrewCheck ambulance bay PASS
+guest chapters L109 L011
+
+Tests/crew.py --swipe --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck committed sweep PASS
+host CrewCheck crossing hit PASS
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck committed sweep PASS
+guest CrewCheck crossing hit PASS
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

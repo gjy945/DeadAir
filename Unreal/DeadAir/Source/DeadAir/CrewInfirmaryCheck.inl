@@ -137,6 +137,55 @@ if(InWard) {
     auto Marked=[&](){return Ward.Read && Clinic(TEXT("WardPin0"))->GetActorLocation().Equals({1900,261,220},1.)
         && Clinic(TEXT("WardContact00"))->IsHidden()==bool(Ward.Line)
         && Clinic(TEXT("WardContact10"))->IsHidden()!=bool(Ward.Line);};
+    const bool Callback=FParse::Param(FCommandLine::Get(),TEXT("DACrewCallback"));
+    if(Callback && (ProbePhase==2 || ProbePhase>=70)) {
+        const FName Dial(TEXT("WardCall0"));
+        const auto Closed=[&](){return !Ward.Door[5].Open && !Ward.Door[9].Open &&
+            Ward.Door[5].Travel==0. && Ward.Door[9].Travel==0.;};
+        if(!Guest) {
+            if(ProbePhase==2) {
+                if(!Reach(TEXT("WardL_5"),Me) || !Reach(TEXT("WardL_9"),Me))return Fail(TEXT("open receiving room"));
+                Phase(70);
+            }
+            if(ProbePhase==70 && Ward.Door[9].Travel==1. && Ward.Door[5].Travel==1.) {
+                Place(Me,{1470,800,93});
+                if(!Reach(Dial,Other))return Fail(TEXT("page attendant"));
+                Phase(71);
+            }
+            if(ProbePhase==71 && Ward.Page==2) {
+                if(!WardObstructed(5))return Fail(TEXT("operator straddling track"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck return call PASS"));Phase(72);
+            }
+            if(ProbePhase==72 && Since()>1.35) {
+                if(Ward.Page!=2 || !Ward.Door[5].Open || !Ward.Door[9].Open)return Fail(TEXT("sealed on teammate"));
+                Place(Me,{1230,571,93});Phase(73);
+            }
+            if(ProbePhase==73 && Closed() && !Ward.Page) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck remote isolation PASS"));Phase(74);
+            }
+            if(ProbePhase==74 && Since()>.54) {
+                if(!Reach(TEXT("WardDesk"),Me) || !Reach(L,Other))return Fail(TEXT("back to observation"));
+                Phase(3);
+            }
+        } else {
+            if(ProbePhase==2 && Ward.Door[5].Travel==1. && Ward.Door[9].Travel==1. && TryAt(Clinic(Dial)))
+                Phase(70);
+            if(ProbePhase==70 && Ward.Page==2) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck return call PASS"));Phase(71);
+            }
+            if(ProbePhase==71 && Since()>.32 && TryAt(Clinic(Dial)))Phase(72);
+            if(ProbePhase==72 && Since()>.64) {
+                if(Ward.Page!=2 || !Ward.Door[5].Open || !Ward.Door[9].Open)return Fail(TEXT("lost receiver after interlock"));
+                Phase(73);
+            }
+            if(ProbePhase==73 && Since()>1.04 && TryAt(Clinic(Dial)))Phase(74);
+            if(ProbePhase==74 && !Ward.Page && Closed()) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck remote isolation PASS"));Phase(75);
+            }
+            if(ProbePhase==75 && TryAt(Clinic(L)))Phase(3);
+        }
+        return;
+    }
     if(!Guest) {
         if(ProbePhase==2) {
             if(Me->Fallen || Other->Fallen || !Reach(TEXT("WardDesk"),Me) || !Reach(L,Other))

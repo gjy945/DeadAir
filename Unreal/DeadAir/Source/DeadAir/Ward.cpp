@@ -56,7 +56,9 @@ const TCHAR* ADADesk::WardPrompt(const AActor* Focus) const {
     case WUse::Door:return Ward.Door[D.Index].Open?TEXT("关门"):TEXT("开门");
     case WUse::Desk:return TEXT("查交班记录");
     case WUse::Bed:return Ward.Film?nullptr:TEXT("翻看床卡");
-    case WUse::Call:return TEXT("按铃");
+    case WUse::Call:
+        if (!Ward.Page) return TEXT("呼叫对面值班室");
+        return D.Index==Ward.Receiving()?TEXT("接听，停铃"):TEXT("合上对面两扇门");
     case WUse::Viewer:return Ward.Mounted?nullptr:Ward.Film?TEXT("夹入底片"):TEXT("检查灯箱");
     case WUse::Turn:return Ward.Read?nullptr:TEXT("旋转");
     case WUse::Slide:return Ward.Read?nullptr:TEXT("横移");
@@ -89,6 +91,23 @@ void ADADesk::StartWard() {
             const FVector At=It->GetActorLocation();
             const bool Aisle=FMath::Abs(FMath::Abs(At.Y)-533.)<1.;
             const bool Phone=FMath::Abs(FMath::Abs(At.Y)-1188.)<1. && FMath::Abs(At.X-2800.)<1.;
+            // The lab and supply room are separated by two working doors.
+            // Keep the actual ceiling tubes as the key lights so the creature,
+            // trolley and door jambs all cast into the same pool.
+            if (FMath::Abs(FMath::Abs(At.Y)-1188.)<1. && FMath::Abs(At.X-1393.)<1.) {
+                if (auto* Tube=It->FindComponentByClass<UPointLightComponent>()) {
+                    if (FMath::Abs(At.Z-335.)<2.) {
+                        Tube->SetSourceRadius(7.f);
+                        Tube->SetSoftSourceRadius(12.f);
+                        Tube->SetSourceLength(92.f);
+                        Tube->SetWorldRotation(FRotator(0.,0.,0.));
+                        Tube->SetCastShadows(true);
+                        Tube->ContactShadowLengthInWS=true;
+                        Tube->ContactShadowLength=16.f;
+                        Tube->MarkRenderStateDirty();
+                    } else if (FMath::Abs(At.Z-242.)<2.)Tube->SetIntensity(82.f);
+                }
+            }
             if(auto* Lamp=It->FindComponentByClass<UPointLightComponent>(); Lamp && (Aisle || Phone)) {
                 if(FMath::Abs(At.Z-335.)<2.) {
                     // Shape the specular streak along the tube. Keep the
@@ -168,6 +187,16 @@ void ADADesk::StartWard() {
         };
         Ward.Time=2.49;
         Ward.Door[0].Travel=Ward.Door[2].Travel=Ward.Door[4].Travel=1.;
+        if (Frame==TEXT("Callback")) {
+            Ward.Page=1;Ward.HangUp=Ward.Time+15.;
+            View({1428,-1131,153},-7,-128);
+        }
+        if (Frame==TEXT("Isolation")) {
+            Ward.Page=1;Ward.HangUp=Ward.Time+15.;Ward.Door[8].Travel=1.;
+            View({1522,-423,152},-8,-99);
+            if (Hunter && Hunter->Ready())Hunter->Portrait({1420,-1050,0},FRotator(0,-135,0));
+        }
+        if (Frame==TEXT("BedRail")) View({-302,-365,151},-7,-92);
         if (Frame==TEXT("Admit")) View({-625,-160,163},-4,15);
         if (Frame==TEXT("Infusion")) View({82,-285,149},-6,-144);
         if (Frame==TEXT("NightShift")) View({1035,-446,154},-6,-7);
@@ -216,10 +245,16 @@ bool ADADesk::WardObstructed(int Index) const {
 void ADADesk::UseWard(AActor* Target) {
     if (!Target) return;
     const auto Device=WardDevice(Target);
-    const auto Result=Ward.Touch(Device,Device.Kind==WUse::Door && WardObstructed(Device.Index));
+    const bool Closing=Device.Kind==WUse::Call && Ward.Page && Device.Index!=Ward.Receiving();
+    const int Receiver=Ward.Page?Ward.Receiving():1-Device.Index;
+    const bool Blocked=Closing?(WardObstructed(4+Receiver) || WardObstructed(8+Receiver)):
+        Device.Kind==WUse::Door && WardObstructed(Device.Index);
+    const auto Result=Ward.Touch(Device,Blocked);
     if(Result==WEvent::Quiet)return;
     if(Result==WEvent::End){TravelTo(TEXT("/Game/Generated/L011"));return;}
-    WardCue(Result,Target->GetActorLocation(),Ward.Line|(Ward.Film<<1));
+    const FVector Here=(Result==WEvent::Ring || Result==WEvent::Seal)?
+        WardOrigin.FindRef(WardTag(TEXT("Call"),Receiver)):Target->GetActorLocation();
+    WardCue(Result,Here,Device.Kind==WUse::Call?uint8(Receiver):Ward.Line|(Ward.Film<<1));
     PoseWard(true);
 }
 
@@ -252,7 +287,20 @@ void ADADesk::WardCue(DAWard::Event Result,FVector Here,uint8 Detail) {
             TEXT("底片上透出一个三角。东头有扇门也印着三角。"),4.f);
         NextTone=Ward.Time+.31;
         break;
-    case WEvent::Ring:Ring(3620.f);Say(TEXT("另一头响了。地上有东西在爬。"),2.4f);break;
+    case WEvent::Ring:
+        Ring(5950.f);
+        Say(Detail?TEXT("供应间响了。等它进去，再按一次关门。"):
+                   TEXT("化验室响了。等它进去，再按一次关门。"),3.2f);
+        break;
+    case WEvent::Echo:Ring(5950.f);break;
+    case WEvent::PickedUp:BaySound(TEXT("Relay"),Here,.54f);Say(TEXT("铃停了。"),1.2f);break;
+    case WEvent::TwoShut:
+        BaySound(TEXT("Static"),Here,.53f);
+        Say(TEXT("对面两扇门都关着。它进不去。"),2.2f);break;
+    case WEvent::Seal:
+        for (int I:{4,8}) BaySound(TEXT("ShutLatch"),FWardTrack(WardOrigin,I+Detail).Mid,.67f);
+        if (HasAuthority() && Hunter) Hunter->Reconsider();
+        Say(Detail?TEXT("供应间的门在合上。"):TEXT("化验室的门在合上。"),1.9f);break;
     case WEvent::NoLine:BaySound(TEXT("Static"),Here);Say(TEXT("听筒里只有杂音。得先去阅片室。"));break;
     case WEvent::WrongLine:Ring(4700.f);Say(TEXT("这条线打不通。门上的记号和底片不一样。"));break;
     case WEvent::Dispatch:
@@ -309,6 +357,14 @@ void ADADesk::PoseWard(bool Mechanisms) {
         SetLamp(Flashes[I],On?(Ward.Beacon?2130:1275):18);
     }
     SetLamp(TEXT("WardDrive"),Ward.Called?490:112);
+    static const FName Returns[]={TEXT("WardReturn0"),TEXT("WardReturn1")};
+    static const FName Bells[]={TEXT("WardBell0"),TEXT("WardBell1")};
+    for (int I=0;I<2;++I) {
+        const bool To=Ward.Page && Ward.Receiving()==I;
+        const float Lamp=To?float(312.+214.*FMath::Cos(Ward.Time*6.4)):Ward.Page?151.f:16.f;
+        SetLamp(Returns[I],Lamp);
+        SetLamp(Bells[I],To?Lamp*1.22f:8.f);
+    }
     if (!Mechanisms) return;
     for (int I=0;I<Ward.Doors;++I) {
         const FWardTrack Track(WardOrigin,I);
@@ -335,6 +391,7 @@ void ADADesk::PoseWard(bool Mechanisms) {
 }
 
 void ADADesk::ResetWard() {
+    Ward.Page=0;
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if (!Agent) return;
     FVector Place=Ward.Called?FVector(3650,0,93):Ward.Film?FVector(1130,0,93):FVector(-549,0,93);
@@ -375,7 +432,11 @@ void ADADesk::TickWard(float Dt) {
     const bool Blocked=InWay(Hunter,58) || Players.ContainsByPredicate([&](ADADesk* Person) {
         return InWay(Person->GetPawn(),36);
     });
+    const int Page=Ward.Receiving();
+    const double BeforeStep=Ward.Time;
     const auto Event=Ward.Advance(Dt,Blocked);
+    const auto CallPulse=Ward.CheckBell(BeforeStep);
+    if (CallPulse!=WEvent::Quiet)WardCue(CallPulse,WardOrigin.FindRef(WardTag(TEXT("Call"),Page)),uint8(Page));
     Moving|=Cart!=Ward.Cart || Gate!=Ward.Gate || Shutter!=Ward.Shutter;
     Replan|=Event!=WEvent::Quiet || (Cart!=Ward.Cart && (Ward.Cart==0 || Ward.Cart==1 ||
         FMath::FloorToInt(Cart*5)!=FMath::FloorToInt(Ward.Cart*5)));

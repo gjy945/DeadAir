@@ -8,7 +8,7 @@ namespace DAWard {
 enum class Use { None, Bed, Desk, Viewer, Turn, Slide, Phone, Cart, Rescue, Bus, Door, Call };
 struct Device { Use Kind=Use::None; int Index=0; };
 enum class Event { Quiet, Opening, Closing, Blocked, Dispatch, FalseCall, Film, ReadDesk,
-    NoFilm, Mounted, Move, Aligned, NoLine, WrongLine, Rolling, Out, Beacon, City, End, Ring };
+    NoFilm, Mounted, Move, Aligned, NoLine, WrongLine, Rolling, Out, Beacon, City, End, Ring, PickedUp, Seal, TwoShut, Echo };
 
 struct Leaf {
     double Travel=0;
@@ -33,6 +33,33 @@ struct Route {
     bool Film=false, Mounted=false, Read=false, Called=false, Beacon=false, Finished=false;
     double Time=0., Gate=0., Shutter=0., Cart=0.;
     bool Across=false;
+    // 0 idle, 1 laboratory, 2 supply room. Dialling never opens a door.
+    // A second press at the source closes the two leaves at the far end.
+    // The recipient can take the call instead, leaving both tracks alone.
+    int Page=0;
+    double HangUp=0.;
+    int Receiving() const {return Page-1;}
+    Event Switchboard(int From,bool Occupied) {
+        if (From<0 || From>1) return Event::Quiet;
+        if (!Page) {
+            const int To=1-From;
+            if (!Door[4+To].Open && !Door[8+To].Open) return Event::TwoShut;
+            Page=To+1;HangUp=Time+15.;return Event::Ring;
+        }
+        const int To=Receiving();
+        if (To==From) {Page=0;return Event::PickedUp;}
+        if (Occupied) return Event::Blocked;
+        Door[4+To].Open=Door[8+To].Open=false;
+        Page=0;return Event::Seal;
+    }
+    Event CheckBell(double Before) {
+        if (!Page) return Event::Quiet;
+        if (Time>=HangUp) {Page=0;return Event::PickedUp;}
+        // Repeat twice at the actual receiver. A visible chase wins over noise.
+        for (double Left:{11.6,8.2}) if (Before<HangUp-Left && Time>=HangUp-Left)
+            return Event::Echo;
+        return Event::Quiet;
+    }
     void Set(int Empty,int Room,int Clockwise,int Shift) {
         Bed=Empty; Line=Room; Angle=Clockwise; Offset=Shift;
     }
@@ -54,7 +81,7 @@ struct Route {
             if (D.Index!=Bed) return E::FalseCall;
             Film=true;return E::Film;
         case Use::Desk:return E::ReadDesk;
-        case Use::Call:return E::Ring;
+        case Use::Call:return Switchboard(D.Index,Occupied);
         case Use::Viewer:
             if (!Film) return E::NoFilm;
             if (Mounted) return Read?E::Aligned:E::Move;

@@ -89,7 +89,24 @@ bool ADADesk::CheckWard(bool Transfer) {
     Require(FMath::Abs(Clinic(TEXT("WardCart"))->GetActorLocation().Y)<1,TEXT("trolley across"));
     Touch(TEXT("WardCart"));Ward.Advance(1.21);PoseWard(true);
     Require(!Ward.Across && Ward.Cart==0,TEXT("trolley return"));
-    Touch(TEXT("WardCall0"));Touch(TEXT("WardCall1"));
+    for (int I:{0,1}) {
+        Require(Clinic(Id(TEXT("Return"),I)) && Clinic(Id(TEXT("Bell"),I)),TEXT("call lamps"));
+        Touch(Id(TEXT("Call"),1-I));
+        Require(Ward.Receiving()==I,TEXT("other end rings"));
+        Touch(Id(TEXT("Call"),I));
+        Require(!Ward.Page && Ward.Door[4+I].Open && Ward.Door[8+I].Open,TEXT("answer leaves doors open"));
+    }
+    Touch(TEXT("WardCall0"));
+    Agent->SetActorLocation({1470,800,93});
+    Require(WardObstructed(5),TEXT("partner in entrance"));
+    Agent->SetActorLocation(Start);
+    Touch(TEXT("WardCall0"));
+    Require(!Ward.Page && !Ward.Door[5].Open && !Ward.Door[9].Open &&
+            Ward.Door[4].Open && Ward.Door[8].Open,TEXT("close only receiving room"));
+    Ward.Door[5].Advance(.5,false);Ward.Door[9].Advance(.5,false);PoseWard(true);
+    Touch(TEXT("WardCall0"));Require(!Ward.Page,TEXT("no call into shut room"));
+    Open(5);Open(9);
+    UE_LOG(LogTemp,Display,TEXT("WardCheck both remote bells, pickup, paired door release and obstruction checked"));
     Touch(Id(TEXT("Phone"),Ward.Line));Require(!Ward.Called,TEXT("no line until registered"));
     Touch(TEXT("WardViewer"));Require(Ward.Mounted && !Ward.Read,TEXT("mounted"));
     for (int I=0;I<3 && Ward.Angle!=0;++I) Touch(TEXT("WardRotary"));

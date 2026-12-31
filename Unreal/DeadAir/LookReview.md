@@ -548,6 +548,40 @@ UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间�
 
 ## Level 109 霓虹医院
 
+### 电话响在走廊另一头 · 2027 年 1 月 1 日
+
+过了急诊入口，先听哪边在响。过去按下电话，声音落在玩家身边，字幕却说另一头响了。现在通话的两端各有一盏灯，接收端随铃声呼吸。借这十几秒能绕过肢团，或者等它进屋后从对面合上两扇门。
+
+[去电](Review/orderly-Callback.webp) · [接听室](Review/orderly-Isolation.webp) · [床边](Review/orderly-BedRail.webp) · [扫描表面](Scans/Orderly/sources.json)
+
+- [Level 109 档案](https://backrooms-wiki.wikidot.com/level-109)中有留观病区、药房和没有科室标记的门，里面的实体不会主动开门。[肢团](https://backrooms-wiki.wikidot.com/entity-5)在近距离伸手。保留关门隔断的规则。两端电话、推床和底片是《失频》的玩法。
+- 水磨石与釉面长砖使用 4K 表面，墙漆、金属、织物、橡胶和室外地面按尺度分开。二十个开关安装在原有面板上，整块底板仍能按。药瓶、搪瓷器皿、相册和壁灯共十件，推床和门轨上不放杂物。病区、药房和坡道的局部光分开。
+- 响铃用接收室坐标，门关严时不能呼叫。接起听筒会中止响铃。发起侧再按一次会尝试关闭接收室的两扇门。有队友或肢团占着门轨时暂缓，关门中途挡住会重新打开。房主判定响铃、开闭和碰撞。客户端沿用原有病区状态包。
+
+[逐机位数据](Review/orderly-benchmark.csv) · [场景、交互、联机和全流程检查记录](Review/orderly-check.txt)
+
+UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间接光和反射、体积雾、最高阴影，无暗角。每机位 48 帧。十一组同机位复拍和三张补充视角。采样期间另有自动检查，负载不完全相同。两间电话房的顶灯后来加上了投影，隔离门样片的肢团也落到了巡逻地面。去电、接听室两张为单独复拍，未计入前后机位的中位数。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+|---|---|---:|---:|---:|---:|---:|
+| 接诊 | [前](Review/orderly-Admit-before.webp) / [后](Review/orderly-Admit-after.webp) | 4.35 → 3.93 | 236.96 → 276.63 | 234.23 → 273.73 | 1719.8 → 1893.62 | 2458.75 → 2579.75 |
+| 点滴 | [前](Review/orderly-Infusion-before.webp) / [后](Review/orderly-Infusion-after.webp) | 4.53 → 4.4 | 224.26 → 235.32 | 223.31 → 233.04 | 1759.07 → 1807.53 | 2578.75 → 2713.75 |
+| 夜班 | [前](Review/orderly-NightShift-before.webp) / [后](Review/orderly-NightShift-after.webp) | 4.4 → 4.32 | 261.51 → 242.44 | 230.5 → 238.57 | 1740.92 → 1797.27 | 2587.75 → 2578.75 |
+| 灯箱 | [前](Review/orderly-Lightbox-before.webp) / [后](Review/orderly-Lightbox-after.webp) | 4.85 → 4.92 | 229.16 → 213.58 | 228.97 → 210.86 | 1736.25 → 1834.93 | 2586.75 → 2714.75 |
+| 药房 | [前](Review/orderly-Dispensary-before.webp) / [后](Review/orderly-Dispensary-after.webp) | 4.46 → 4.45 | 250.8 → 236.94 | 249.24 → 235.02 | 1740.63 → 1869.23 | 2595.75 → 2722.75 |
+| 红线 | [前](Review/orderly-RedLine-before.webp) / [后](Review/orderly-RedLine-after.webp) | 4.38 → 4.18 | 250.26 → 249.63 | 250.08 → 251.97 | 1745.97 → 1837.44 | 2586.75 → 2713.75 |
+| 坡道 | [前](Review/orderly-Ramp-before.webp) / [后](Review/orderly-Ramp-after.webp) | 4.4 → 4.26 | 251.18 → 251.76 | 249.79 → 246.16 | 1681.51 → 1761.72 | 2578.75 → 2577.75 |
+| 车道 | [前](Review/orderly-MotorCourt-before.webp) / [后](Review/orderly-MotorCourt-after.webp) | 4.58 → 4.11 | 220.3 → 253.64 | 219.68 → 252.4 | 1692.24 → 1681.16 | 2442.75 → 2441.75 |
+| 站台 | [前](Review/orderly-BusStop-before.webp) / [后](Review/orderly-BusStop-after.webp) | 4.8 → 4.39 | 217.82 → 258.11 | 213.92 → 249.65 | 1615.81 → 1627.01 | 2194.75 → 2193.75 |
+| 门槛 | [前](Review/orderly-Threshold-before.webp) / [后](Review/orderly-Threshold-after.webp) | 4.39 → 4.07 | 243.89 → 268.17 | 241.59 → 269.21 | 1748.05 → 1835.29 | 2570.75 → 2698.75 |
+| 肢团 | [前](Review/orderly-Reach-before.webp) / [后](Review/orderly-Reach-after.webp) | 4.29 → 4.13 | 261.44 → 270.57 | 258.49 → 262.89 | 1740.01 → 1844.79 | 2579.75 → 2706.75 |
+
+十一个机位的帧率中位数从 4.40 变为 4.26。GPU P95 中位数从 234.23 毫秒变为 249.65 毫秒。纹理池未报超额。核显仍然不流畅。Vulkan 分配峰值包含共享内存，4 GB 独显需要在 Windows 实机测量。
+
+两个 UE 进程通过本机 UDP 收发，双方各模拟 35–55 毫秒发包延迟和 1% 丢包。第一轮由客机呼叫、房主挡住门轨，房主走开后再合门。双方接着核对底片、推床和卷帘，一起进入 Level 11。第二轮单独验证肢团出手后，另一人闯进攻击范围会被击中。自动操作会预置站位，未计入真人探索时间，未验证外部网络。
+
+### 上一轮样片
+
 [24 组 Tevy 原件](Scans/Ward/sources.json)拆分成 32 件 UE 道具。墙上和灯箱里用了两张带授权的 X 光片，见[署名](../../CREDITS.md#ue5--level-109-霓虹医院)。四种表面采用 Poly Haven 的原始色彩、法线和粗糙度贴图，粗糙度范围为旧地胶 0.29–0.59、上墙灰泥 0.77–0.91、下墙釉砖 0.28–0.57、吸声顶板 0.77–0.90。使用 Works 预设，室内灯管和暖色壁灯分开布置。阅片灯的补光不产生镜面反射。
 
 2026 年 12 月 28 日，Linux AMD Renoir 核显，UE 5.7.4 编辑器游戏进程，Vulkan 离屏。1600 × 900，原生 100%，Lumen 全局光照与反射、体积雾和最高阴影。暗角与动态模糊关闭。每个机位预热后采 64 帧。复测参数为 `--highest --only Admit Infusion NightShift Lightbox Dispensary RedLine Threshold Reach Ramp MotorCourt BusStop --frames 64`。

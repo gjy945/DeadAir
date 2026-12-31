@@ -49,7 +49,7 @@ void ADADesk::SaveWard(FDAWatchFrame& Out)const {
     F.Clock=Ward.Time;
     F.State=Ward.Bed | (Ward.Line<<2) | (Ward.Angle<<3) | ((Ward.Offset+1)<<5) |
         (Ward.Film<<7) | (Ward.Mounted<<8) | (Ward.Read<<9) | (Ward.Called<<10) |
-        (Ward.Across<<11) | (Ward.Beacon<<12) | (Ward.Finished<<13);
+        (Ward.Across<<11) | (Ward.Beacon<<12) | (Ward.Finished<<13) | (Ward.Page<<14);
     F.Cart=Stroke(Ward.Cart);F.Gate=Stroke(Ward.Gate);F.Shutter=Stroke(Ward.Shutter);
     F.Arm=Hunter?Hunter->ArmFrame():0;
     Out.Convoy.SetNum(Ward.Doors);
@@ -70,7 +70,7 @@ void ADADesk::ReceiveWard() {
     Ward.Time=F.Clock;
     Ward.Bed=S&3;Ward.Line=(S>>2)&1;Ward.Angle=(S>>3)&3;Ward.Offset=((S>>5)&3)-1;
     Ward.Film=S&128;Ward.Mounted=S&256;Ward.Read=S&512;Ward.Called=S&1024;
-    Ward.Across=S&2048;Ward.Beacon=S&4096;Ward.Finished=S&8192;
+    Ward.Across=S&2048;Ward.Beacon=S&4096;Ward.Finished=S&8192;Ward.Page=(S>>14)&3;
     Ward.Cart=F.Cart/65535.;Ward.Gate=F.Gate/65535.;Ward.Shutter=F.Shutter/65535.;
     if(Shared.Convoy.Num()==Ward.Doors)for(int I=0;I<Ward.Doors;++I) {
         auto& Leaf=Ward.Door[I];
