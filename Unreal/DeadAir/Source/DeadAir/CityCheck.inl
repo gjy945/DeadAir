@@ -121,6 +121,40 @@ bool ADADesk::CheckCity(bool Transfer) {
     if (!Valid) return false;
     for(int I=0;I<500 && City.Leg!=5;++I) TickCity(.1f);
     Require(City.Leg==5 && !Hunter->Pursuing() && Hunter->GetActorLocation().X==1280.,TEXT("guide across refuge"));
+    const auto Previous=City;
+    if(!Touch(Transfer?TEXT("CityRequest1"):TEXT("CityRequest0")))return false;
+    const double When=City.RequestAt;
+    Set({-1240.,1450.,103.});
+    for(int J=0;J<150 && !City.Safe();++J)TickCity(.1f);
+    Require(City.Safe() && When>=0. && !Caught(),TEXT("all lanes waiting at the second refuge"));
+    for(int I=0;I<4;++I) {
+        const auto* Car=StopPart(*FString::Printf(TEXT("CityCar%d"),I));
+        Require(Car && FMath::Abs(Car->GetActorLocation().Y-City.StopY(I))<.1,TEXT("stop line"));
+    }
+    // Move a grounded player across both kerbs at the game's walk speed.
+    // Tick real car transforms and swept impact tests for every movement step.
+    Set({-1015.,City.Zebra,103.});
+    Motion->StopMovementImmediately();
+    Motion->SetMovementMode(MOVE_Walking);
+    const float PaceBefore=Motion->MaxWalkSpeed;
+    Motion->MaxWalkSpeed=298.f;
+    for (int J=0;J<540 && Agent->GetActorLocation().X<1005. && !Caught();++J) {
+        Agent->AddMovementInput(FVector::ForwardVector,1.f,true);
+        Motion->TickComponent(1.f/60,LEVELTICK_All,&Motion->PrimaryComponentTick);
+        TickCity(1.f/60);
+    }
+    Motion->StopMovementImmediately();
+    Motion->MaxWalkSpeed=PaceBefore;
+    UE_LOG(LogTemp,Display,TEXT("CityCheck north crossing distance=%.1f cm"),Agent->GetActorLocation().X+1015.);
+    Require(!Caught() && City.Safe() && Agent->GetActorLocation().X>=1005.,TEXT("second refuge clear"));
+    for(int J=0;J<440 && City.Pending();++J)TickCity(.1f);
+    Require(!City.Pending() && !Caught(),TEXT("traffic released"));
+    for(int I=0;I<4;++I) {
+        const auto* Vehicle=StopPart(*FString::Printf(TEXT("CityCar%d"),I));
+        Require(Vehicle && FMath::Abs(Vehicle->GetActorLocation().Y-DACity::Car::Y(I,City.Clock))<.1,TEXT("return to traffic"));
+    }
+    UE_LOG(LogTemp,Display,TEXT("CityCheck four stationary cars, second crossing and release checked"));
+    City=Previous;PoseCity(City.Clock,true);
     if (!Transfer) {
         City.Clock=4.4;
         Set({DACity::Car::Lanes[0],DACity::Car::Y(0,City.Clock),92});

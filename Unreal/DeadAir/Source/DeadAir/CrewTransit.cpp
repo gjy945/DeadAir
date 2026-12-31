@@ -14,7 +14,7 @@ void ADADesk::SaveCity(FDAWatchFrame& Frame)const {
     F.State=City.Notches | (City.Change<<2) | (City.Leg<<4) | (uint32(City.Phase)<<7) |
         (City.Ticket<<10) | (City.Studied<<11) | (City.Stamped<<12) | (City.Board<<13) |
         (City.Requested<<14) | (City.Running<<15) | (City.Outlet<<16) | (City.Equalized<<17) |
-        (City.Opened<<18) | (City.Finished<<19);
+        (City.Opened<<18) | (City.Finished<<19) | (uint32(City.RequestCode(F.Clock))<<20);
     F.Guide=FMath::RoundToInt(City.GuideX*10.);
     F.Ride=EncodeTravel<uint16>(City.Ride/City.RideSeconds);
     F.Level=EncodeTravel<uint16>(City.Level);
@@ -33,6 +33,7 @@ void ADADesk::ReceiveCity(float Dt) {
     City.Ticket=S&1024;City.Studied=S&2048;City.Stamped=S&4096;City.Board=S&8192;
     City.Requested=S&16384;City.Running=S&32768;City.Outlet=S&65536;City.Equalized=S&131072;
     City.Opened=S&262144;City.Finished=S&524288;
+    City.DecodeRequest(int(S>>20),F.Clock);
     City.FirstDoor=F.Entrance/255.;City.Door=F.Door/255.;City.Cover=F.Cover/255.;
     City.Level=F.Level/65535.;
     City.GuideX=F.Guide*.1;

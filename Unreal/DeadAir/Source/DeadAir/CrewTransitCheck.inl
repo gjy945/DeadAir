@@ -1,6 +1,7 @@
 // The editor probes move the players between fixtures, then operate each
 // one by normal input. The bus, crossing, colony and gaze run in real time.
 if(InCity) {
+    const bool Refuge=FParse::Param(FCommandLine::Get(),TEXT("DACrewRefuge"));
     if(Crosswalk) {
         if(ProbePhase==2 && !Guest) {
             for(int Lane=0;Lane<4;++Lane) {
@@ -63,6 +64,26 @@ if(InCity) {
     auto CityButton=[&](int I){return FName(*FString::Printf(TEXT("CityPunch%d"),I));};
     auto Part=[&](FName Id){return StopPart(Id);};
     if(Me->Fallen || Other->Fallen)return Fail(TEXT("unexpected traffic loss"));
+    if(Refuge && (ProbePhase==4 || ProbePhase==70 || ProbePhase==71) && City.Stamped && City.FirstDoor==1.) {
+        const FName Switch(TEXT("CityRequest0"));
+        if(ProbePhase==4) {
+            if(!Guest) {
+                if(!Reach(Switch,Other))return Fail(TEXT("refuge call box"));
+                Phase(70);
+            } else if(TryAt(Part(Switch)))Phase(70);
+            return;
+        }
+        if(ProbePhase==70) {
+            if(!City.Safe())return;
+            for(int I=0;I<4;++I) {
+                const auto* Vehicle=Part(*FString::Printf(TEXT("CityCar%d"),I));
+                if(!Vehicle || FMath::Abs(Vehicle->GetActorLocation().Y-City.StopY(I))>.5)
+                    return Fail(TEXT("mismatched stop lines"));
+            }
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck signal stop PASS"));Phase(71);
+        }
+        if(!Guest && Since()<.65)return;
+    }
     if(!Guest) {
         if(ProbePhase==2) {
             if(!Reach(TEXT("CityABell"),Me) || !City.Ticket || !Reach(TEXT("CityMap"),Other))
@@ -74,7 +95,7 @@ if(InCity) {
                !Reach(CityButton(City.Stop()),Other))return Fail(TEXT("reject wrong punch"));
             Phase(4);
         }
-        if(ProbePhase==4 && City.Stamped && City.FirstDoor==1.) {
+        if(ProbePhase==(Refuge?71:4) && City.Stamped && City.FirstDoor==1.) {
             if(!Reach(TEXT("CityReader"),Me) || !City.Board)return Fail(TEXT("reader"));
             UE_LOG(LogTemp,Display,TEXT("CrewCheck shared ticket PASS"));
             Place(Me,{2160,-370,131});Phase(5);
@@ -95,7 +116,7 @@ if(InCity) {
     } else {
         if(ProbePhase==2 && City.Ticket && TryAt(Part(TEXT("CityMap"))))Phase(3);
         if(ProbePhase==3 && City.Studied && TryAt(Part(CityButton(City.Stop()))))Phase(4);
-        if(ProbePhase==4 && City.Board && City.Stamped && City.FirstDoor==1. &&
+        if(ProbePhase==(Refuge?71:4) && City.Board && City.Stamped && City.FirstDoor==1. &&
            !Part(TEXT("CityValid"))->IsHidden()) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck shared ticket PASS"));Phase(5);
         }

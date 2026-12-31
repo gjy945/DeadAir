@@ -1,0 +1,11 @@
+build,level,camera,adapter,width,height,integrated,frames,fps,low1,medianMs,p95Ms,p99Ms,gpuP95Ms,textureMiB,streamingMiB,poolMiB,poolOverMiB,gameP95Ms,renderP95Ms,rhiP95Ms,departureP95Ms,towersP95Ms,terminalP95Ms,localReads,localOverBudgetReads,localPeakMiB,localMinBudgetMiB,localLeastFreeMiB,vulkanAllocatorPeakMB,blackPercent,whitePercent
+before,L011,RoadIsland,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,4.77,4.64,209.45,211.21,215.32,210.52,1749.9,284.61,3000.0,0.0,,,,,,,,,,,,2344.38,0.815,0.0
+before,L011,Interchange,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,4.93,4.86,202.54,204.57,205.8,203.48,1773.59,308.31,3000.0,0.0,,,,,,,,,,,,2352.38,2.654,0.0
+before,L011,Runoff,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,5.18,5.08,192.73,195.07,196.92,193.68,1760.24,294.95,3000.0,0.0,3.78,6.0,186.82,,,,,,,,,2344.38,10.981,0.0
+before,L011,BelowGrade,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,5.43,5.18,183.65,185.52,193.14,184.74,1749.22,292.44,3000.0,0.0,3.78,6.14,178.17,,,,,,,,,2344.38,17.86,0.0
+after,L011,RoadIsland,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,4.35,3.59,226.0,250.89,278.17,250.63,1905.73,439.97,3000.0,0.0,5.23,22.16,215.9,,,,,,,,,2480.38,0.763,0.0
+after,L011,Interchange,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,4.54,3.3,215.95,263.57,302.77,260.86,1926.63,461.06,3000.0,0.0,5.24,19.54,239.14,,,,,,,,,2487.38,2.994,0.001
+after,L011,Runoff,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,4.49,1.54,204.27,311.72,648.01,273.06,1909.27,430.22,3000.0,0.0,7.41,24.25,275.42,,,,,,,,,2480.38,1.575,0.003
+after,L011,BelowGrade,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,5.05,4.83,197.74,201.44,206.89,199.8,1937.51,405.72,3000.0,0.0,4.3,6.32,192.84,,,,,,,,,2607.38,3.331,0.0
+detail,L011,Refuge,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,3.35,1.36,233.81,445.43,732.77,268.18,1909.96,444.67,3000.0,0.0,5.9,16.62,415.73,,,,,,,,,2480.38,0.471,0.084
+detail,L011,Standstill,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,4.46,3.98,221.73,237.68,251.18,235.15,1922.18,456.9,3000.0,0.0,4.83,14.47,218.12,,,,,,,,,2488.38,3.339,0.0

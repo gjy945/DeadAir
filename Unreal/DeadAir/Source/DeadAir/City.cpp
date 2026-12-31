@@ -81,13 +81,16 @@ DACity::Device ADADesk::CityDevice(const AActor* Target) const {
         {TEXT("CityPunch2"),{CAct::Punch,2}}, {TEXT("CityReader"),{CAct::Reader}},
         {TEXT("CityRideBell"),{CAct::Cord}}, {TEXT("CityVent"),{CAct::Bleed}},
         {TEXT("CityPump"),{CAct::Pump}}, {TEXT("CityCover"),{CAct::Cover}},
-        {TEXT("CityLadder"),{CAct::Ladder}}};
+        {TEXT("CityLadder"),{CAct::Ladder}},
+        {TEXT("CityRequest0"),{CAct::Crossing,0}}, {TEXT("CityRequest1"),{CAct::Crossing,1}}};
     return Devices.FindRef(Target->Tags[0]);
 }
 
 const TCHAR* ADADesk::CityPrompt(const AActor* Focus) const {
     const auto D=CityDevice(Focus);
     switch (D.Kind) {
+    case CAct::Crossing:return City.Ticket && !City.Pending() && City.Phase==CTrip::Boarding?
+        TEXT("拉下过街开关"):nullptr;
     case CAct::Arrival:return City.Ticket?TEXT("看票根"):TEXT("按铃取票");
     case CAct::Notice:return City.Stamped?TEXT("核对车票"):TEXT("看改线单");
     case CAct::Punch:return City.Stamped?nullptr:TEXT("打孔");
@@ -200,6 +203,11 @@ void ADADesk::StartCity() {
         if (Shot==TEXT("Aboard")) View({-2531,-1962,198},-7,33);
         else {City.FirstDoor=1.; City.Ticket=true;}
         if (Shot==TEXT("Timetable")) {City.Studied=true;View({-1889,-1704,177},-5,78);}
+        if (Shot==TEXT("Refuge") || Shot==TEXT("Standstill")) {
+            City.RequestAt=2.;City.Clock=18.;
+            if(Shot==TEXT("Refuge"))View({-1026,1287,162},-7,-58);
+            else View({-1240,1810,181},-5,-9);
+        }
         if (Shot==TEXT("RoadIsland")) View({-1021,-993,177},-3,32);
         if (Shot==TEXT("Interchange")) View({1504,-1883,176},-2,64);
         if (Shot==TEXT("Guide")) {
@@ -340,6 +348,10 @@ void ADADesk::CityCue(CEvent Result,FVector Here,uint8 Details) {
         BaySound(TEXT("OpenLatch"),Here);Say(TEXT("排水站到了。车门外有条下坡路。"),3.8f);break;
     case CEvent::Missed:
         BaySound(TEXT("Catch"),Here);Say(TEXT("车停了，门还锁着。拉一下紧急把手。"),4.4f);break;
+    case CEvent::Waiting:
+        BaySound(TEXT("Snap"),Here);Say(TEXT("灯还没变。等四辆车都停下。"),2.75f);break;
+    case CEvent::Released:
+        BaySound(TEXT("Relay"),Here);Say(TEXT("报亭北面的车都停了。"),2.6f);break;
     case CEvent::Impact:BaySound(TEXT("ImpactCar"),Here);break;
     default:return;
     }
@@ -403,6 +415,12 @@ void ADADesk::PoseCity(double Before,bool Force) {
         Place(TEXT("CityCover"),{5450+105*Gap,8800,-211+15*FMath::Min(1.,Gap*7.)});
     }
     const bool Sign=City.WalkSign();
+    static const FName Handles[]={TEXT("CityPedal0"),TEXT("CityPedal1")};
+    if(Force || City.Pending() || Before-City.RequestAt<DACity::Route::Period) {
+        const double T=City.Clock-City.RequestAt;
+        const double Dip=FMath::SmoothStep(0.,.16,T)*(1.-FMath::SmoothStep(37.,39.,T));
+        for(auto Key:Handles)if(auto* Lever=StopPart(Key))Lever->SetActorRotation(FRotator(0,0,58.*Dip));
+    }
     static const FName Cars[]={TEXT("CityCar0"),TEXT("CityCar1"),TEXT("CityCar2"),TEXT("CityCar3")};
     static const FName Signs[]={TEXT("CitySignal0"),TEXT("CitySignal1"),TEXT("CitySignal2"),TEXT("CitySignal3")};
     static const FName TrafficLights[]={TEXT("CityTraffic0"),TEXT("CityTraffic1"),TEXT("CityTraffic2"),
@@ -410,14 +428,15 @@ void ADADesk::PoseCity(double Before,bool Force) {
     for (int I=0;I<4;++I) {
         Visible(Signs[I],(I%2==1)==Sign);
         if (auto* Car=StopPart(Cars[I])) {
-            const double New=CCar::Y(I,City.Clock),Old=Car->GetActorLocation().Y;
+            const double New=CCar::Y(I,City.TrafficTime(I,City.Clock)),Old=Car->GetActorLocation().Y;
             if (FMath::Abs(New-Old)>.001) {
                 if (FMath::Abs(New-Old)<4900) RollCity(Car,CCar::Direction(I)*(New-Old),33.4);
                 Car->SetActorLocation(FVector(CCar::Lanes[I],New,1));
             }
         }
     }
-    const int Colour=Sign?0:std::fmod(City.Clock,10.4)>9.21?1:2;
+    const int Colour=City.Pending()?(Sign?0:City.Stopped()?1:2):
+        Sign?0:std::fmod(City.Clock,10.4)>9.21?1:2;
     for(int I=0;I<6;++I) Visible(TrafficLights[I],I%3==Colour);
     if (Hunter) {
         const double X=City.GuideX;
@@ -451,7 +470,8 @@ bool ADADesk::TrafficHit(FVector Start,FVector End,double Feet,double Prior,doub
     for(int I=0;I<Count;++I) {
         const double A=double(I)/Count,B=double(I+1)/Count;
         const FVector P=FMath::Lerp(Start,End,A),Q=FMath::Lerp(Start,End,B);
-        for(int Lane=0;Lane<4;++Lane)if(CCar::Hit(Lane,Prior+Dt*A,Prior+Dt*B,P.X,P.Y,Q.X,Q.Y))return true;
+        for(int Lane=0;Lane<4;++Lane)if(CCar::Hit(Lane,
+            City.TrafficTime(Lane,Prior+Dt*A),City.TrafficTime(Lane,Prior+Dt*B),P.X,P.Y,Q.X,Q.Y))return true;
     }
     return false;
 }
@@ -466,6 +486,7 @@ void ADADesk::TickCity(float Dt) {
         if(State!=CEvent::None)Result=State;
     }
     PoseCity(Old.Clock,Result==CEvent::Arrived);
+    if (!Old.Safe() && City.Safe() && City.Phase==CTrip::Boarding)CityCue(CEvent::Released,{-929,1134,169},0);
     if(Old.Inside()) {
         if(InCrew())CarryRiders();
         else {

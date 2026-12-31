@@ -73,8 +73,8 @@ return float4(lerp(Diffuse*float3(.96,.85,.72),grey*float3(1.29,1.08,.757),.31+.
 }
 
 
-def import_scans(project,keys,repair,load,folder="Crossing",mip_sizes=None):
-    root=project/"Scans"/folder
+def import_scans(project,keys,repair,load,folder="Crossing",mip_sizes=None,*,source_folder=None):
+    root=project/"Scans"/(source_folder or folder)
     group=s.FOLDER+"/"+folder
     tag=folder+"SHA256"
     sources=json.loads((root/"sources.json").read_text(encoding="utf8"))

@@ -5,6 +5,43 @@ int main() {
     using namespace DACity;
     using A=Action;
     using E=Result;
+    int Checks=0;
+    for (double Dt:{1./20.,1./60.,1./144.}) for (int K=0;K<126;++K) {
+        Route R;
+        R.Clock=K*.1+.0017;
+        assert(R.Touch({A::Crossing})==E::None);
+        R.Ticket=R.Stamped=true;
+        assert(R.Touch({A::Crossing})==E::Waiting);
+        assert(R.Touch({A::Crossing})==E::None);
+        double Open=0.;
+        for(int F=0; F*Dt<41.; ++F) {
+            const double Old=R.Clock,X=R.GuideX;
+            R.Step(Dt);
+            Route Copy;
+            Copy.Clock=R.Clock;
+            const float Time=float(R.Clock);
+            const int Code=R.RequestCode(Time);assert(Code>=0 && Code<=4095);
+            Copy.DecodeRequest(Code,Time);
+            assert(Copy.Safe()==R.Safe());
+            if(R.Safe())Open+=Dt;
+            for(int I=0;I<4;++I) {
+                const double T=R.TrafficTime(I,R.Clock),Last=R.TrafficTime(I,Old);
+                const double Y=Car::Y(I,T),Previous=Car::Y(I,Last);
+                assert(T>=Last-1.e-8 && T<=Last+Dt+1.e-8);
+                assert(std::abs(Y-Car::Y(I,Copy.TrafficTime(I,Copy.Clock)))<.01);
+                if(std::abs(Previous)<6800.)assert(std::abs(Y-Previous)<Dt*1830.);
+                if(R.Safe()){
+                    assert(R.WalkSign() && std::abs(Y-R.StopY(I))<1.e-6);
+                    assert(!Car::Hit(I,Last,T,Car::Lanes[I],R.Zebra,Car::Lanes[I],R.Zebra));
+                }
+                if(R.Leg!=5)assert(!Car::Hit(I,Last,T,X,R.Cross,R.GuideX,R.Cross));
+                if(Code==0)assert(std::abs(Car::Y(I,R.Clock)-Y)<.01);
+            }
+        }
+        assert(R.Leg==5 && Open>9.3 && !R.Pending());
+        ++Checks;
+    }
+    std::printf("City: %d four-lane stops, guide paths, clock round trips and releases passed\n",Checks);
     int Trips=0,Walks=0;
     for(int Hz:{5,30,60,144}) {
         const double Dt=1./Hz;

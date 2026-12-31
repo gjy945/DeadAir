@@ -201,7 +201,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L054","Descent"),("L054","SkyFish"),("L054","Cleat"),("L054","HeadWater"),("L054","Seaward"),("L054","Hoist"),("L054","Trestle"),("L054","Bilge"),("L054","Infirmary"),
            ("L109","Admit"),("L109","Callback"),("L109","Isolation"),("L109","BedRail"),("L109","Infusion"),("L109","NightShift"),("L109","Lightbox"),("L109","Dispensary"),
            ("L109","RedLine"),("L109","Ramp"),("L109","MotorCourt"),("L109","BusStop"),
-           ("L011","Aboard"),("L011","Timetable"),("L011","RoadIsland"),("L011","Interchange"),
+           ("L011","Aboard"),("L011","Refuge"),("L011","Standstill"),("L011","Timetable"),("L011","RoadIsland"),("L011","Interchange"),
            ("L011","Shuttle"),("L011","StopRequest"),("L011","TankFarm"),("L011","Runoff"),("L011","BelowGrade"),
            ("L034","DayHole"),("L034","Drift"),("L034","LowArch"),("L034","Bypass"),("L034","SluiceWheel"),
            ("L034","Blowdown"),("L034","HotWell"),("L002","OilHouse"),("L002","ReturnDial"),("L002","Runaway"),

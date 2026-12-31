@@ -1,0 +1,96 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 07:58:49 +0800
+Local map SHA256 379941cbe8f9ddea410b70a22681653023f7caa3e40807e6cfac0241e06ee99d
+Clean project game module SHA256 176796a6544a34de23f7cdf04678cb689eebc8c5591e8fe35fba76f81328b54f
+Clean project L011 SHA256 5f37c6c2673fd37057935fabb817ef80895612d91f51fd2badf91614128bca92
+Campaign sweep and wide shots in separate build before pole alignment. Final sources compared byte for byte.
+Local single-station test, physical crossing, guest request and close-up repeated after 22.3 cm pole alignment.
+Final module SHA256 98754cd85df170ef91e3ce2de90d617505a388679676ea858dd8988ae9806da3
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart
+Dispatch crossing PASS switches=2 handles=2 lights=6
+Dispatch finishes PASS Counter({'Double': 104, 'White': 82, 'Zinc': 65, 'Hall': 22, 'Slit': 13, 'Road': 10, 'Shoulder': 10, 'Cable': 10, 'Block': 9, 'Pavement': 8, 'Rubber': 6, 'Basin': 5, 'Shutter': 4, 'Bin': 4, 'Crowd': 4, 'Bank': 4, 'Tower': 3, 'Zebra': 2, 'Mast': 2, 'Reel': 2, 'Cast': 1, 'Wheel': 1, 'Island': 1})
+Check dispatch reload PASS
+Windows wrapper simulation: 10 icon sizes, 76 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Crosswalk: 24 building and ground scan layers verified.
+City: 378 four-lane stops, guide paths, clock round trips and releases passed
+City: 72 transfers and pressure releases, 504 safe guide crossings, four traffic lanes passed.
+
+L011 -DAStationCheck | includes ticket, four-lane hold, crossing, riding, stop request, pressure release and ladder
+CityCheck spawn X=-2531.000 Y=-1962.000 Z=128.150 parts=133 moving=43
+CityCheck inside floor=84 low=X=-2531.000 Y=-2487.000 Z=36.000 high=X=-2456.000 Y=-1512.000 Z=36.000
+CityCheck touch CityABell hit=1
+CityCheck walk exit low-floor bus got=X=-2192.960 Y=-1960.000 Z=11.300
+CityCheck interchange floor=72272 low=X=-3106.000 Y=-6162.000 Z=0.000 high=X=3119.000 Y=6163.000 Z=36.000
+CityCheck touch CityMap hit=1
+CityCheck touch CityPunch1 hit=1
+CityCheck touch CityPunch2 hit=1
+CityCheck touch CityPunch0 hit=1
+CityCheck touch CityRequest0 hit=1
+CityCheck north crossing distance=2022.0 cm
+CityCheck four stationary cars, second crossing and release checked
+CityCheck touch CityReader hit=1
+CityCheck walk board shuttle got=X=2174.595 Y=-350.000 Z=36.145
+CityCheck board floor=72373 low=X=-3106.000 Y=-6162.000 Z=0.000 high=X=3119.000 Y=6163.000 Z=36.000
+CityCheck touch CityRideBell hit=1
+CityCheck ride offset=1 requested=1 handRelease=0 distance=9070.0
+CityCheck peak passenger drift 0.00059 cm
+CityCheck walk alight shuttle got=X=2537.040 Y=8720.000 Z=11.150
+CityCheck terminal floor=86023 low=X=-3115.000 Y=-6180.000 Z=-207.000 high=X=6310.000 Y=9745.000 Z=36.000
+CityCheck walk down service ramp got=X=4677.040 Y=8770.000 Z=-206.850
+CityCheck walk up service ramp got=X=3052.960 Y=8770.000 Z=11.150
+CityCheck touch CityCover hit=1
+CityCheck touch CityVent hit=1
+CityCheck touch CityPump hit=1
+CityCheck touch CityPump hit=1
+CityCheck touch CityCover hit=1
+CityCheck touch CityLadder hit=1
+StationCheck L011 PASS
+
+Tests/crew.py --refuge --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck signal stop PASS
+host CrewCheck shared ticket PASS
+host CrewCheck all aboard PASS
+host CrewCheck riding together PASS
+host CrewCheck shared stop PASS
+host CrewCheck pressure release PASS
+host CrewCheck open shaft PASS
+host chapters L011 L034
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck signal stop PASS
+guest CrewCheck shared ticket PASS
+guest CrewCheck all aboard PASS
+guest CrewCheck riding together PASS
+guest CrewCheck shared stop PASS
+guest CrewCheck pressure release PASS
+guest CrewCheck open shaft PASS
+guest chapters L011 L034
+
+Tests/crew.py --crosswalk --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck car impact PASS
+host CrewCheck survivor ticket PASS
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck car impact PASS
+guest CrewCheck survivor ticket PASS
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

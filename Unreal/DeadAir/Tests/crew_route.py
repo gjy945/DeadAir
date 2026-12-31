@@ -20,6 +20,9 @@ assert high[1:]==route[11:] and "drain plug" not in markers
 callback=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,ward=True,callback=True))
 assert callback[0]==("ward","L109",("return call","remote isolation",*route[11][2]))
 assert callback[1:]==route[12:] and not {"return call","remote isolation"}.intersection(markers)
+refuge=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,city=True,refuge=True))
+assert refuge[0]==("city","L011",("signal stop",*route[12][2]))
+assert refuge[1:]==route[13:] and "signal stop" not in markers
 alternate=crew.itinerary(SimpleNamespace(boiler=True,latebell=True))
 actions=[action for _,_,checks in alternate for action in checks]
 assert {"shared cab","steam loss","emergency release"}<=set(actions)

@@ -4,10 +4,10 @@
 
 // The yellow lines lead north (+Y). Distances in centimetres, time in seconds.
 namespace DACity {
-enum class Action { None, Arrival, Notice, Punch, Reader, Cord, Bleed, Pump, Cover, Ladder };
+enum class Action { None, Arrival, Notice, Punch, Reader, Cord, Bleed, Pump, Cover, Ladder, Crossing };
 struct Device { Action Kind=Action::None; int Index=0; };
 enum class Result { None, Slip, Study, Bare, Wrong, Stamped, Admit, Inside, Depart, Early, Requested,
-    Recover, Flush, Close, Hold, Equal, Full, Lift, Climb, Arrived, Missed, Impact };
+    Recover, Flush, Close, Hold, Equal, Full, Lift, Climb, Arrived, Missed, Impact, Waiting, Released };
 enum class Journey { Boarding, Closing, Riding, Halted, Docked };
 
 struct Car {
@@ -60,7 +60,47 @@ struct Route {
     Journey Phase=Journey::Boarding;
     int Terminal(int Row) const {return (Row+Change)%3;}
     int Stop() const {return Terminal(Notches);}
-    bool WalkSign() const {return std::fmod(Clock,10.4)<4.25;}
+    // The second zebra has a demand button. Brake at each driver's next
+    // approach, without rewinding a car already over the stop line.
+    static constexpr double Zebra=1450.,Brake=1.2,Rest=2.*Car::Cycle,Period=40.;
+    double RequestAt=-100.;
+    bool Pending() const {return RequestAt>=0. && Clock-RequestAt<Period;}
+    int RequestCode(float Sample) const {
+        if (!Pending()) return 0;
+        return 1+int(std::round(double(Sample)*100.)-std::round(RequestAt*100.));
+    }
+    void DecodeRequest(int Code,float Sample) {
+        RequestAt=Code?(std::round(double(Sample)*100.)+1.-Code)/100.:-100.;
+    }
+    static double StopY(int Lane) {return Zebra-Car::Direction(Lane)*647.;}
+    double BrakeStart(int Lane) const {
+        // Invert Car::At. Constant deceleration consumes half a brake
+        // interval of travel. Hold for whole laps to rejoin the old clock.
+        const double D=(Car::Direction(Lane)*StopY(Lane)+6900.)/13800.;
+        const double StopTime=20.*D/(1.32+std::sqrt(1.7424-1.28*D));
+        double Wait=StopTime-Brake*.5-Car::Phase(Lane,RequestAt);
+        if(Wait<0.)Wait+=Car::Cycle;
+        return RequestAt+Wait;
+    }
+    double TrafficTime(int Lane,double Now) const {
+        if(RequestAt<0. || Now<RequestAt)return Now;
+        const double Start=BrakeStart(Lane),Dt=Now-Start;
+        if (Dt<=0.) return Now;
+        if (Dt<Brake) return Now-.5*Dt*Dt/Brake;
+        if (Dt<Rest) return Start+.5*Brake;
+        if (Dt<Rest+Brake) return Start+.5*Brake+.5*(Dt-Rest)*(Dt-Rest)/Brake;
+        return Now-Rest;
+    }
+    bool Stopped(double Margin=0.) const {
+        if(!Pending())return false;
+        for(int I=0;I<4;++I) {
+            const double Dt=Clock-BrakeStart(I);
+            if(Dt<Brake || Dt>=Rest-Margin)return false;
+        }
+        return true;
+    }
+    bool Safe() const {return Stopped(2.);}
+    bool WalkSign() const {return Pending()?Safe():std::fmod(Clock,10.4)<4.25;}
     bool Late() const {return Phase==Journey::Halted;}
     bool Inside() const {return Phase==Journey::Closing || Phase==Journey::Riding || Late();}
     double Position() const {
@@ -77,6 +117,10 @@ struct Route {
     Result Touch(Device D,bool OnBus=false) {
         if (Finished) return Result::None;
         switch(D.Kind) {
+        case Action::Crossing:
+            if (!Ticket || Pending() || Phase!=Journey::Boarding)return Result::None;
+            RequestAt=std::floor(Clock*100.)/100.;
+            return Result::Waiting;
         case Action::Arrival:
             Ticket=true;return Result::Slip;
         case Action::Notice:
@@ -131,7 +175,7 @@ struct Route {
         for(int Lane=StartLane;Lane<StartLane+2;++Lane) {
             const double Along=(Car::Lanes[Lane]-(StartLane?0.:-1010.))/255.;
             for(double T=std::max(0.,Along-.95);T<Along+1.04;T+=.075)
-                if (std::abs(Car::Y(Lane,Clock+T)-Cross)<390.) return false;
+                if (std::abs(Car::Y(Lane,TrafficTime(Lane,Clock+T))-Cross)<390.) return false;
         }
         return true;
     }
