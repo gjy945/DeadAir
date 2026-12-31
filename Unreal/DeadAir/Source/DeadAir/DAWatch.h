@@ -330,6 +330,28 @@ struct FDADiveFrame {
 };
 
 USTRUCT()
+struct FDAPoolFrame {
+    GENERATED_BODY()
+    UPROPERTY() float Time=0;
+    UPROPERTY() float Ball=-1;
+    UPROPERTY() float Paper=-1;
+    UPROPERTY() float Water=0;
+    UPROPERTY() int16 Valve=0;
+    UPROPERTY() int16 Side=0;
+    UPROPERTY() int16 Speed=0;
+    UPROPERTY() uint16 Bits=0;
+    UPROPERTY() uint16 Ride=0;
+    UPROPERTY() uint16 Hand=0;
+    UPROPERTY() uint8 Lift=0;
+    UPROPERTY() uint8 Risk=0;
+    UPROPERTY() uint8 Seat=0;
+    UPROPERTY() uint8 Landed=0;
+    UPROPERTY() int8 Direction=0;
+    UPROPERTY() FVector_NetQuantize10 Offset=FVector::ZeroVector;
+    UPROPERTY() FVector_NetQuantize10 Landing=FVector::ZeroVector;
+};
+
+USTRUCT()
 struct FDARillFrame {
     GENERATED_BODY()
     UPROPERTY() float Time=0;
@@ -411,6 +433,7 @@ struct FDAWatchFrame {
     UPROPERTY() FDAKarstFrame Cave;
     UPROPERTY() FDACanopyFrame Garden;
     UPROPERTY() FDARillFrame Bathhouse;
+    UPROPERTY() FDAPoolFrame Pool;
     UPROPERTY() int8 Incline=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;

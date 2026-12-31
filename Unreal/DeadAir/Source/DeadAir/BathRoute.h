@@ -38,6 +38,9 @@ struct Basin {
     // water in the hall above receives the displaced water.
     double Level()const{return .43+Offset;}
     double Header()const{return 3.215-.162*Offset;}
+    double Depth(double X,double Z)const {
+        return (X<25.5?.43:X<40.5?Level():X<61.49?Header():-5.)-Z;
+    }
     double Draft()const{return Ball<0.?0.:Ease((Ball-1.2)/4.12);}
     Point Buoy()const {
         const double T=std::max(Ball,0.);
@@ -116,6 +119,30 @@ struct Basin {
         if(!Ledger || Busy() || Complete)return Cue::None;
         Complete=true;return Cue::Archive;
     }
+    Cue Tow(double Dt,double Along) {
+        Ride=std::clamp(Ride+Along*Dt/11.8,0.,1.);
+        if(Ride<=0. && Along<0.) {Mode=Task::Free;return Cue::Retreat;}
+        if(Ride>=1.) {Over=true;Mode=Task::Free;return Cue::Bank;}
+        return Cue::None;
+    }
+    Cue FloatSlip(double Dt,double Across) {
+        const double Prior=PaperTime;
+        PaperTime=std::min(16.,PaperTime+Dt);
+        Speed=To(Speed,1.33*Across+.81*Crossflow(),Dt*2.36);
+        Lateral=std::clamp(Lateral+Speed*Dt,-2.18,2.18);
+        // The first grate deflects the slip. The dry return slot at the
+        // far end must catch it. Uncaught slips recirculate, without
+        // resetting the pool, respawning the player, or destroying a key.
+        if(Prior<7.96 && PaperTime>=7.96 && std::abs(Lateral)<.55) {
+            Speed=Mirror*1.12;Lateral=Mirror*.59;return Cue::Wake;
+        }
+        if(PaperTime>=16.) {
+            Mode=Task::Free;
+            if(std::abs(Lateral-Outlet())<=.61) {Ledger=true;return Cue::Found;}
+            PaperTime=-1.;return Cue::Lost;
+        }
+        return Cue::None;
+    }
     Cue Tick(double Dt,double Along,double Across) {
         Time+=Dt;
         Cue Result=Cue::None;
@@ -125,7 +152,8 @@ struct Basin {
         }
         if(Mode==Task::Dial) {
             Valve=std::clamp(Valve+Across*Dt*.64,-1.,1.);
-            if(std::abs(Valve)>=.995) {
+            // Re-gripping an end stop must leave time for the opposite input.
+            if((Across<0. && Valve<=-.995) || (Across>0. && Valve>=.995)) {
                 Mode=Task::Free;
                 Valve=Valve<0.?-1.:1.;
                 Result=Valve<0.?Cue::Drain:Cue::Fill;
@@ -143,29 +171,65 @@ struct Basin {
             if(Hand>=1.) {Mode=Task::Free;return Cue::Out;}
         }
         if(Mode==Task::Raft) {
-            Ride=std::clamp(Ride+Along*Dt/11.8,0.,1.);
-            if(Ride<=0. && Along<0.) {Mode=Task::Free;return Cue::Retreat;}
-            if(Ride>=1.) {Over=true;Mode=Task::Free;return Cue::Bank;}
+            const Cue Move=Tow(Dt,Along);
+            if(Move!=Cue::None)return Move;
         }
         if(Mode==Task::Stream) {
-            const double Prior=PaperTime;
-            PaperTime=std::min(16.,PaperTime+Dt);
-            Speed=To(Speed,1.33*Across+.81*Crossflow(),Dt*2.36);
-            Lateral=std::clamp(Lateral+Speed*Dt,-2.18,2.18);
-            // The first grate deflects the slip. The dry return slot at the
-            // far end must catch it. Uncaught slips recirculate, without
-            // resetting the pool, respawning the player, or destroying a key.
-            if(Prior<7.96 && PaperTime>=7.96 && std::abs(Lateral)<.55) {
-                Speed=Mirror*1.12;Lateral=Mirror*.59;return Cue::Wake;
-            }
-            if(PaperTime>=16.) {
-                Mode=Task::Free;
-                if(std::abs(Lateral-Outlet())<=.61) {Ledger=true;return Cue::Found;}
-                PaperTime=-1.;return Cue::Lost;
-            }
+            const Cue Move=FloatSlip(Dt,Across);
+            if(Move!=Cue::None)return Move;
         }
         Lift=To(Lift,Ledger?1.:0.,Dt*.58);
         return Result;
+    }
+};
+
+// Only this copy advances the vents, ball, pontoon and return gutter. Personal
+// footholds, exposure and free hands stay on each individual reader.
+struct SharedPool {
+    Basin Water;
+    int Toward=0;
+    bool HasRoute=false;
+    void Read(Basin& To)const {
+        const auto& W=Water;
+        To.Time=W.Time;To.Clear=W.Clear;To.Mirror=W.Mirror;To.Ball=W.Ball;
+        To.Valve=W.Valve;To.Offset=W.Offset;To.Throw=W.Throw;To.Ride=W.Ride;
+        To.Speed=W.Speed;To.Lateral=W.Lateral;To.PaperTime=W.PaperTime;
+        To.Ledger=W.Ledger;To.Lift=W.Lift;To.Complete=W.Complete;
+        To.ThroughDrain=W.ThroughDrain;
+    }
+    void FirstLanding(bool LowRoute) {
+        if(HasRoute)return;
+        Water.ThroughDrain=LowRoute;HasRoute=true;
+    }
+    // Never flood the siphon on top of another reader. Keep the drain
+    // available at any time, even when a swimmer is in trouble.
+    bool Interlock(bool Occupied,bool Tunnel)const {
+        return Occupied || (Water.Low() && Tunnel);
+    }
+    Cue Sluice(double Dt,bool Turn,int Across) {
+        Water.Mode=Turn?Task::Dial:Task::Free;
+        const Cue Result=Water.Tick(Dt,0.,Across);
+        Water.Mode=Task::Free;
+        return Result;
+    }
+    Cue Boat(double Dt,bool Occupied,int Votes) {
+        Toward=Occupied?(Votes>0)-(Votes<0):0;
+        if(Occupied)return Water.Tow(Dt,Toward);
+        // A continuous trip back along the same cable, including when the
+        // last rider disconnects. Never reset a reader on the far bank.
+        if(Water.Ride>0.) {
+            Toward=-2;Water.Ride=To(Water.Ride,0.,Dt/5.9);
+            if(Water.Ride==0.)return Cue::Retreat;
+        }
+        return Cue::None;
+    }
+    Cue Paper(double Dt,bool Held,int Across) {
+        if(Water.Ledger)return Cue::None;
+        if(!Held) {Water.PaperTime=-1.;return Cue::None;}
+        return Water.FloatSlip(Dt,Across);
+    }
+    static Point Seat(int Index) {
+        return {Index>2?-.38:.38,Index%2?-.42:.42,0.};
     }
 };
 }

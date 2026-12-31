@@ -1,0 +1,147 @@
+Dead Air | UE 5.7.4 | Linux | 2027-01-01 CST
+Listen server and separate clients, UDP loopback, NullRHI, NoSound. Test placements and in-game controls. No external VPN or human timing.
+DeadAir Linux Development build succeeded
+DeadAirEditor Linux Development build succeeded
+
+CPU checks
+Clean-import bindings for 87 instances PASS.
+Clean-import bindings for 16 instances PASS.
+Basin: 288 fork, backwash, water height, raft and paper routes passed. Peak raft 1.674, buoy 3.294 m/s.
+Pool crew: 96 reversals, seat, release, return and outlet cases passed.
+Crew itinerary: 28 starts, normal and alternate routes, restart and invalid logs PASS.
+StationCheck L037 PASS
+StationCheck L027 PASS
+
+Single player --transfer
+ArrivalCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck 30 L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+BathCheck raft 95.78 m 92.92 s rise 2.85 m crawl 0.00 m risk 0.00 gate 1.00
+EchoCheck erase 69.71 m 38.51 s drop 2.20 m pings 20 track 1
+EchoCheck erase 69.71 m 38.31 s drop 2.20 m pings 20 track -1
+
+$ python3 Tests/crew.py --mooring --lag
+host L037
+guest L037
+guest operator ready before first joint step: L037
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck loose cable PASS
+guest CrewCheck loose cable PASS
+host CrewCheck unoccupied return PASS
+host CrewCheck reclaimed pallet PASS
+
+$ python3 Tests/crew.py --eddy --lag
+host L037
+guest L037
+guest operator ready before first joint step: L037 L037
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck split current PASS
+guest CrewCheck split current PASS
+host CrewCheck lost swimmer PASS
+guest CrewCheck lost swimmer PASS
+host CrewCheck pool restart PASS
+guest CrewCheck pool restart PASS
+
+$ python3 Tests/crew.py --pontoon --lag
+host L037
+host seat=3 at X=4070.000 Y=-492.000 Z=361.946
+guest L037
+guest operator ready before first joint step: L037
+guest seat=2 at X=4146.000 Y=-408.000 Z=361.946
+third L037
+third operator ready before first joint step: L037
+third seat=4 at X=4070.000 Y=-408.000 Z=361.946
+fourth L037
+fourth operator ready before first joint step: L037
+fourth seat=1 at X=4146.000 Y=-492.000 Z=361.900
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck four on board PASS
+host CrewCheck four disembarked PASS
+guest CrewCheck four on board PASS
+guest CrewCheck four disembarked PASS
+third CrewCheck four on board PASS
+third CrewCheck four disembarked PASS
+fourth CrewCheck four on board PASS
+fourth CrewCheck four disembarked PASS
+
+$ python3 Tests/crew.py --thermal --lag
+host L027 L037
+host beam X=3242.915 Y=522.000 Z=-25.355
+guest L027 L037
+guest operator ready before first joint step: L027 L037
+guest beam X=3244.159 Y=522.000 Z=-25.355
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+host CrewCheck handshake PASS
+guest CrewCheck handshake PASS
+host CrewCheck bath tape PASS
+guest CrewCheck bath tape PASS
+host CrewCheck flow dial PASS
+guest CrewCheck flow dial PASS
+host CrewCheck first ledge PASS
+guest CrewCheck first ledge PASS
+host CrewCheck developed film PASS
+guest CrewCheck developed film PASS
+host CrewCheck private rope PASS
+guest CrewCheck private rope PASS
+host CrewCheck second rim PASS
+guest CrewCheck second rim PASS
+host CrewCheck uncovered rim PASS
+guest CrewCheck uncovered rim PASS
+host CrewCheck closed shaft PASS
+guest CrewCheck closed shaft PASS
+host CrewCheck hidden arch PASS
+guest CrewCheck hidden arch PASS
+host CrewCheck porcelain PASS
+guest CrewCheck porcelain PASS
+host CrewCheck tile assembly PASS
+guest CrewCheck tile assembly PASS
+host CrewCheck tile bath PASS
+guest CrewCheck tile bath PASS
+host CrewCheck beach ball PASS
+guest CrewCheck beach ball PASS
+host CrewCheck current warning PASS
+guest CrewCheck current warning PASS
+host CrewCheck quiet landing PASS
+guest CrewCheck quiet landing PASS
+host CrewCheck interlock PASS
+guest CrewCheck interlock PASS
+host CrewCheck low beam PASS
+guest CrewCheck low beam PASS
+host CrewCheck low arrival PASS
+guest CrewCheck low arrival PASS
+host CrewCheck rising water PASS
+guest CrewCheck rising water PASS
+host CrewCheck off mooring PASS
+guest CrewCheck off mooring PASS
+host CrewCheck both ashore PASS
+guest CrewCheck both ashore PASS
+host CrewCheck gutter slip PASS
+guest CrewCheck gutter slip PASS
+host CrewCheck dry ledger PASS
+guest CrewCheck dry ledger PASS
+host CrewCheck archive assembly PASS
+guest CrewCheck archive assembly PASS
+host CrewCheck pool telephone PASS
+guest CrewCheck pool telephone PASS

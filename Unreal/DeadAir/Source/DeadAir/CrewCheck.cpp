@@ -51,6 +51,10 @@ void ADADesk::CrewProbe(float Dt) {
     const bool SummitOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewSummit"));
     const bool AerieOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewAerie"));
     const bool CourtOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewCourt"));
+    const bool PoolOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewBath"));
+    const bool PoolFour=FParse::Param(FCommandLine::Get(),TEXT("DACrewPontoon"));
+    const bool PoolLoss=FParse::Param(FCommandLine::Get(),TEXT("DACrewMooring"));
+    const bool PoolFoam=FParse::Param(FCommandLine::Get(),TEXT("DACrewEddy"));
     const bool RillOnly=FParse::Param(FCommandLine::Get(),TEXT("DACrewThermal"));
     const bool LateRim=FParse::Param(FCommandLine::Get(),TEXT("DACrewRim"));
     const bool ColdValve=FParse::Param(FCommandLine::Get(),TEXT("DACrewValve"));
@@ -129,7 +133,8 @@ void ADADesk::CrewProbe(float Dt) {
             RoomAddress=Normal;SelectRow(2);
         }
         UE_LOG(LogTemp,Display,TEXT("CrewCheck dial %s"),Guest?TEXT("join"):TEXT("host"));
-        if(!Guest && RillOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L027"),true,TEXT("listen"));
+        if(!Guest && PoolOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L037"),true,TEXT("listen"));
+        else if(!Guest && RillOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L027"),true,TEXT("listen"));
         else if(!Guest && GardenOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L023"),true,TEXT("listen"));
         else if(!Guest && KarstOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L008"),true,TEXT("listen"));
         else if(!Guest && DiveOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L007"),true,TEXT("listen"));
@@ -160,7 +165,7 @@ void ADADesk::CrewProbe(float Dt) {
         return;
     }
     auto* Me=Cast<ADAOperator>(GetPawn());
-    if(!Me || !Me->Suit || (!InSpring && !InKarst && !InDive && !InCourt && !InStrand && !InBeacon && !InAerie && !InDesert && !InAirport && !InHotel && !InFarm && !InTown && !InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
+    if(!Me || !Me->Suit || (!InBath && !InSpring && !InKarst && !InDive && !InCourt && !InStrand && !InBeacon && !InAerie && !InDesert && !InAirport && !InHotel && !InFarm && !InTown && !InPark && !OnRoad && (!Hunter || !Hunter->Ready())) || (OnRoad && (!Motorway || !Motorway->Ready())))return;
     if(Me->Joints.Bind.Num()<90)return Fail(TEXT("wardrobe"));
     ADAOperator* Other=nullptr;
     for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(*It!=Me)Other=*It;
@@ -226,6 +231,14 @@ void ADADesk::CrewProbe(float Dt) {
         if(Lab.Step!=DAOffice::Stage::Files)return Fail(TEXT("prepare darkroom"));
         UE_LOG(LogTemp,Display,TEXT("CrewCheck printed before join PASS"));
     }
+    if(InBath && PoolLoss && !Guest && ProbePhase==7 && Basin.Toward==-2 && Pool.Ride>0.) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck unoccupied return PASS"));ProbePhase=8;
+    }
+    if(InBath && PoolLoss && !Guest && ProbePhase==8 && Pool.Ride==0.) {
+        PoolOperate(this,Landmark(TEXT("WashWinch")));
+        if(Pool.Mode!=DABath::Task::Raft || PoolSeat!=1)return Fail(TEXT("lost shore mooring"));
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck reclaimed pallet PASS"));ProbePhase=9;
+    }
     if(!Other && !Guest && ProbePhase==19 && Rejoin)Recalled=true;
     if(!Other || !Other->Suit || Other->Joints.Bind.Num()<90)return;
     if(Convoy && !Guest && OnRoad) {
@@ -262,10 +275,12 @@ void ADADesk::CrewProbe(float Dt) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck %s phase=%d"),*UGameplayStatics::GetCurrentLevelName(this),I);
     };
     auto Since=[&](){return Now-ProbeAt;};
-    if(Since()>((Four || Convoy || Busload || Caravan || Riggers || Shipmates || Lifeline || InSpring || InGrove || InKarst || InStrand)?95.:InUtility?42.:22.)) {
+    if(Since()>((Four || Convoy || Busload || Caravan || Riggers || Shipmates || Lifeline || InBath || InSpring || InGrove || InKarst || InStrand)?95.:InUtility?42.:22.)) {
         UE_LOG(LogTemp,Error,TEXT("CrewCheck timeout phase=%d here=%s other=%s fallen=%d/%d pressure=%.3f bypass=%d"),
             ProbePhase,*Me->GetActorLocation().ToString(),*Other->GetActorLocation().ToString(),int(Me->Fallen),int(Other->Fallen),Hotel.Pressure,int(Hotel.Diverted));
         if(InCourt)UE_LOG(LogTemp,Error,TEXT("Court photo=%d called=%d time=%d lights=%d tray=%d change=%d view=%d visitor=%.1f"),Yard.Image,Yard.Called,Yard.Timed,Yard.Lights,Yard.Printed,Yard.Changed,int(Yard.Mode),PaneVisitor.X);
+        if(InBath)UE_LOG(LogTemp,Error,TEXT("Pool mode=%d height=%.3f seat=%d hand=%.2f boat=%.2f shore=%d slip=%.3f dial=%.2f"),
+           int(Pool.Mode),Pool.Offset,PoolSeat,Pool.Hand,Pool.Ride,Pool.Arrived,Pool.PaperTime,Pool.Valve);
         if(InSpring)UE_LOG(LogTemp,Error,TEXT("Spring mode=%d up=%d sky=%d closed=%d arch=%d valve=%d temp=%.2f grip=%.3f film=%d"),
             int(Spring.Mode),Spring.Upstream,Spring.Outside,Spring.Sealed,Spring.Arch,RillClaimed,Spring.Temperature(),Spring.Grip,Spring.Film);
         if(InGrove)UE_LOG(LogTemp,Error,TEXT("Garden side=%d rope=%.3f seats=%d aboard=%d direction=%d lens=%d spot=%.2f,%.2f heat=%.2f pipe=%d jar=%d hand=%d water=%.2f slide=%.2f spring=%d dog=%s"),
@@ -330,6 +345,11 @@ void ADADesk::CrewProbe(float Dt) {
         }
         if(InCourt && !CourtOnly) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck courtyard drop PASS"));
+        }
+        if(InBath && !PoolOnly) {
+            if(Hunter || Pool.Ball>=0. || Pool.Arrived || Pool.Busy() || Pool.Ledger || Me->InSea())
+                return Fail(TEXT("stale pool"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck tile bath PASS"));
         }
         if(InSpring && !RillOnly) {
             if(Hunter || Spring.Diverted || Spring.Sealed || Spring.Upstream || Spring.Busy() || Me->InSea())
@@ -720,6 +740,7 @@ void ADADesk::CrewProbe(float Dt) {
     #include "CrewKarstCheck.inl"
     #include "CrewCanopyCheck.inl"
     #include "CrewRillCheck.inl"
+    #include "CrewPoolCheck.inl"
     static bool Lost=false;
     if(InPark || InPower) {
         if(ProbePhase==2 && (Me->Fallen || (Guest && Satchel.Held()!=DABag::Lamp))) {

@@ -228,7 +228,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L027","SilverPrint"),("L027","Sulphur"),("L027","RopeEye"),("L027","Indigo"),
            ("L027","EmptyChair"),("L027","LastCup"),("L027","Porcelain"),
            ("L037","Afterimage"),("L037","KickOff"),("L037","DriftBall"),("L037","SunSteps"),
-           ("L037","WetDial"),("L037","Siphon"),("L037","Pontoon"),("L037","ReadingPool"),
+           ("L037","WetDial"),("L037","Siphon"),("L037","Pontoon"),("L037","Fairlead"),("L037","ReadingPool"),
            ("L037","Backwash"),("L037","ArchiveSill"),
            ("L115","DryShelf"),("L115","IndexHall"),("L115","FileTrack"),("L115","CopyDesk"),
            ("L115","Cutout"),("L115","BurntBay"),("L115","FuseOut"),("L115","SpliceRoom"),

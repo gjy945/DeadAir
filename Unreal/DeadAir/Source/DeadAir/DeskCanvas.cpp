@@ -85,7 +85,7 @@ void ADAScope::PaintDesk(ADADesk* P) {
         Type(Title,-1,Short?214:116,Short?33:28,Cream);
         if(Room) {
             Type(TEXT("1 — 4 人     联机试玩"),1,292,15,Cream);
-            Type(TEXT("从黄厅到岩体泉，共二十七关。"),1,328,14,Muted);
+            Type(TEXT("从黄厅到泳池，共二十八关。"),1,328,14,Muted);
             Type(TEXT("加入时填房主 IP，也可用蒲公英虚拟 IP。"),1,355,14,Muted);
             if(!P->PhoneList.IsEmpty())Type(TEXT("本机    ")+P->PhoneList,0,693,13,Muted);
         } else if(Network && Short)Type(P->HasAuthority()?TEXT("房主退出，所有人会与房间断开。"):TEXT("队友可以继续游戏。"),1,310,15,Muted);

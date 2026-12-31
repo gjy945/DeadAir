@@ -149,8 +149,5 @@ if(InSpring) {
         if(!Tap(TEXT("RillExit")))return Fail(TEXT("porcelain passage"));
         Phase(30);
     }
-    if(ProbePhase==(Guest?29:30) && Spring.Complete && AtTrialEnd && Screen==Page::End) {
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck tile bath PASS"));Phase(31);
-    }
     return;
 }

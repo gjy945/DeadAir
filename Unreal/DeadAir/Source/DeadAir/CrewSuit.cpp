@@ -200,6 +200,11 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
             const FName Cue=Feet.Z< -32.?TEXT("Puddle"):FMath::Abs(Feet.Y)>2200 && Feet.X<5300?
                 (Phase<.5f?TEXT("OakStep1"):TEXT("OakStep2")):Feet.Z>1750.?TEXT("Boots"):(Phase<.5f?TEXT("Frond1"):TEXT("Frond3"));
             Garden->BaySound(Cue,Feet,P->bIsCrouched?.08f:Run>.5f?.48f:.26f);
+        } else if(auto* Bath=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Bath && Bath->InBath) {
+            const FVector Feet=Here-FVector(0,0,P->bIsCrouched?40:90);
+            const double X=Feet.X*.01,Y=Feet.Y*.01;
+            Bath->BaySound(Bath->Pool.Depth(X,Feet.Z*.01)>.018?TEXT("Puddle"):TEXT("Boots"),Feet,
+                           (P->bIsCrouched?.08f:Run>.5f?.45f:.26f)*float(DABath::Hush(X,Y)));
         } else if(auto* Bathhouse=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Bathhouse && Bathhouse->InSpring) {
             const FVector Feet=Here-FVector(0,0,P->bIsCrouched?40:90);
             Bathhouse->BaySound(Feet.Z<568.?TEXT("Puddle"):TEXT("Boots"),Feet,P->bIsCrouched?.08f:Run>.5f?.45f:.26f);

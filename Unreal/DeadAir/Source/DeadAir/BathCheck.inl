@@ -9,6 +9,11 @@ bool ADADesk::CheckBath(bool Transfer) {
     };
     if(!Check(Agent && !Hunter && Glazes.Num()==4 && RoomTone && !RoomTone->IsOneShot() &&
         Agent->Carrying()==Transfer && CheckLook(World,DAFilm::Slot::Bath),TEXT("grade, audio, arrival")))return false;
+    auto* Raft=Landmark(TEXT("WashRaft"));
+    if(!Check(Raft && PoolStays.Num()==4 && Raft->GetComponentsByTag(
+        UStaticMeshComponent::StaticClass(),TEXT("SealedDrum")).Num()==4,TEXT("pontoons and lines")))return false;
+    for(const auto& Cable:PoolStays)
+        if(!Check(Cable.IsValid() && !Cable->IsCollisionEnabled(),TEXT("cable collision")))return false;
     auto* Movement=Agent->GetCharacterMovement();
     for(const auto& Pair:BayClips)if(!Check(IsValid(Pair.Value),Pair.Key.ToString()))return false;
 

@@ -52,7 +52,7 @@ int main() {
         assert(B.Turn()==Cue::Shut && B.Offset==0.);
         assert(B.Turn()==Cue::Crank);
         int Final=0,Reached=0;
-        for(int I=0;I<10*Hz;++I) {
+        for(int I=0;I<12*Hz;++I) {
             const auto E=Tick(0.,Way);
             Final+=E==(Way>0?Cue::Fill:Cue::Drain);
             Reached+=E==(Way>0?Cue::High:Cue::Low);
@@ -99,4 +99,60 @@ int main() {
     }
     assert(Roll<2.28 && Drop<3.51);
     printf("Basin: %d fork, backwash, water height, raft and paper routes passed. Peak raft %.3f, buoy %.3f m/s.\n",Count,Roll,Drop);
+    // Move the valve twice without resetting the map. The first crossing
+    // fixes the light, even when the partner arrives on the opposite route.
+    int Shared=0;
+    for(int Hz:{24,30,60,90,120,240})for(int Direction:{-1,1})for(int Light:{-1,1})
+    for(int Seats=1;Seats<=4;++Seats) {
+        const double Dt=1./Hz;
+        Basin Solo;SharedPool Team;
+        Team.Water.Mirror=Light;
+        Basin Reader;
+        assert(Solo.Turn()==Cue::Crank);
+        for(int Step:{Direction,-Direction}) {
+            if(Step!=Direction)assert(Solo.Turn()==Cue::Crank);
+            for(int I=0;I<Hz/2;++I) {
+                Solo.Tick(Dt,0.,0.);
+                Team.Sluice(Dt,true,0);
+                assert(Solo.Mode==Task::Dial);
+            }
+            for(int I=0;I<12*Hz;++I) {
+                Team.Sluice(Dt,Solo.Busy(),Step);Solo.Tick(Dt,0.,Step);
+                assert(std::abs(Team.Water.Offset-Solo.Offset)<1e-5);
+            }
+            assert(!Solo.Busy() && Team.Water.Low()==(Step<0) && Team.Water.High()==(Step>0));
+            assert(Team.Interlock(true,false) && Team.Interlock(false,true)==(Step<0));
+            Team.FirstLanding(Step<0);
+            Reader.Arrived=true;Reader.Mode=Task::Stream;Reader.Risk=.39;
+            Team.Read(Reader);
+            assert(Reader.ThroughDrain==(Direction<0) && Reader.Outlet()==Light*Direction*.91);
+            assert(Reader.Arrived && Reader.Mode==Task::Stream && Reader.Risk==.39);
+        }
+        for(int A=1;A<=Seats;++A)for(int B=1;B<A;++B)assert(Length(Team.Seat(A),Team.Seat(B))>.72);
+        for(int I=0;I<Hz*4;++I)Team.Boat(Dt,true,Seats);
+        const double Held=Team.Water.Ride;
+        for(int I=0;I<Hz*2;++I)Team.Boat(Dt,true,0);
+        assert(Held>.3 && Team.Water.Ride==Held);
+        for(int I=0;I<Hz*6;++I) {
+            const auto Old=Team.Water.Pontoon();
+            Team.Boat(Dt,false,0);
+            assert(Length(Old,Team.Water.Pontoon())<3.5*Dt);
+        }
+        assert(Team.Water.Ride==0.);
+        for(int I=0;I<13*Hz && Team.Water.Ride<1.;++I)Team.Boat(Dt,true,Seats);
+        assert(Team.Water.Ride==1.);
+        Team.Water.PaperTime=0.;
+        Team.Paper(Dt,false,0);
+        assert(!Team.Water.Ledger && Team.Water.PaperTime<0.);
+        Team.Water.PaperTime=0.;
+        for(int I=0;I<17*Hz && !Team.Water.Ledger;++I) {
+            const auto& W=Team.Water;
+            const double Error=W.Outlet()-W.Lateral-.43*W.Speed;
+            Team.Paper(Dt,true,Error>.067?1:Error<-.067?-1:0);
+            Team.Sluice(Dt,false,0);
+        }
+        assert(Team.Water.Ledger);
+        ++Shared;
+    }
+    printf("Pool crew: %d reversals, seat, release, return and outlet cases passed.\n",Shared);
 }
