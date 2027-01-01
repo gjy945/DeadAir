@@ -4,6 +4,45 @@
 
 int main() {
     using namespace DAUtility;
+    int treadles=0;
+    for(int rate:{4,15,30,60,144})for(int n:{1,2,3,4})for(int holder=0;holder<n;++holder) {
+        Route r;
+        Body crew[4]={};
+        const double dt=1./rate;
+        crew[holder]={r.PlateX,r.PlateY,0};
+        r.Advance(dt,crew,n);
+        assert(!r.Diverted());
+        r.Cart=r.End;r.Bridge=1.;
+        assert(r.Use(Key::Send)==Result::Outbound);
+        crew[holder].Z=42.;
+        r.Advance(.46,crew,n);
+        assert(!r.Diverted() && r.Gliding());
+        crew[holder].Z=3.;
+        const double stop=r.Beacon;
+        for(int i=0;i<rate*7;++i)r.Advance(dt,crew,n);
+        assert(r.Weighted && r.Pedal==1. && r.Bait().X==Route::TestX && !r.Gliding());
+        assert(!r.Connected && r.Beacon==stop);
+        if(n>1){
+            crew[(holder+1)%n]=crew[holder];
+            crew[holder].X+=80.;
+            r.Advance(.7,crew,n);
+            assert(r.Weighted && r.Beacon==stop);
+        }
+        for(auto& foot:crew)foot.Y-=123.;
+        r.Advance(4.4,crew,n);
+        assert(!r.Weighted && r.Diverted() && r.Pedal==0. && r.Beacon==stop);
+        r.Advance(1.,crew,n);
+        assert(r.Gliding() && std::abs(r.Beacon-stop-73.)<1.e-6);
+        r.Advance(12.,crew,n);
+        assert(r.Connected);
+        crew[holder]={r.PlateX,r.PlateY,0.};
+        r.Advance(.5,crew,n);
+        assert(r.Connected && r.Diverted());
+        r.Retry();
+        assert(!r.Diverted() && !r.Weighted && r.Connected);
+        ++treadles;
+    }
+    std::printf("Utility: %d treadle handoffs, height, overrun and latched calls passed.\n",treadles);
     for(int n=2;n<=4;++n)for(int front=0;front<n;++front) {
         Body team[4]={};
         Route r;

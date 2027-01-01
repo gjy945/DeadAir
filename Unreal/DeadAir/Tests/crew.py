@@ -29,7 +29,7 @@ def itinerary(opt):
                         "pressure release","open shaft")),
         ("drain","L034",("shared float","rat diversion","water switch","paired glare",
                           *(("drifting can","can at bend") if getattr(opt,"outfall",False) else ()),"steam return","service ladder")),
-        ("utility","L002",("pressure drop","occupied rail","counterweight","carrier switch","shared relay","switchboard arrival")),
+        ("utility","L002",("pressure drop","occupied rail","counterweight","carrier switch","held treadle","delayed contact","feed restored","shared relay","switchboard arrival")),
         ("office","L004",("contact plate","open pouch","safe loading","darkroom shade","developed sheet",
                           "ringing line","broken tape","shared boarding pass","reverse walk","office departure")),
         ("airport","L036",("bag receipt","shared manifest","escalator ascent","clock brake","private lens",
@@ -157,6 +157,7 @@ def main():
     hills.add_argument("--crosswalk",action="store_true",help="test a collision and guest interaction after loss of host")
     hills.add_argument("--outfall",action="store_true",help="release a can on the guest, observe it downstream and enter the pipes")
     hills.add_argument("--backwash",action="store_true",help="separate water damage and recover after a full wipe")
+    hills.add_argument("--treadle",action="store_true",help="guest stands on the supply treadle, wait for the relay, then enter the office")
     hills.add_argument("--utility",action="store_true",help="start at the pipework and continue into the office")
     hills.add_argument("--office",action="store_true",help="start at the registration windows")
     hills.add_argument("--duet",action="store_true",help="split patrols between partners and lose the host at the bridge")
@@ -225,7 +226,7 @@ def main():
     if opt.avalanche or opt.snowdog:opt.summit=True
     if opt.layover:opt.airport=True
     if opt.sandfall or opt.heatwave or opt.caravan:opt.desert=True
-    if opt.duet:opt.utility=True
+    if opt.duet or opt.treadle:opt.utility=True
     if opt.afterprint:opt.office=True
     if opt.busload or opt.latebell or opt.crosswalk or opt.refuge:opt.city=True
     if opt.backwash or opt.outfall:opt.drain=True
@@ -250,7 +251,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","refuge","crosswalk","outfall","backwash","latebell","busload","city","drain","highwater","handpump","undertow","callback","swipe","tide","ward","scald","laundry","boiler","hotel","matinee","stage","soil","mill","field","fair","town","four",
+    scenario=next((key.title()+"-" for key in ("switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","refuge","crosswalk","outfall","backwash","latebell","busload","city","drain","highwater","handpump","undertow","callback","swipe","tide","ward","scald","laundry","boiler","hotel","matinee","stage","soil","mill","field","fair","town","four",
         "porch","convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -269,7 +270,7 @@ def main():
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
             if opt.porch:flags.append("-DACrewPorch")
-            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","utility","office","tide","ward","undertow","swipe","city","drain","refuge","crosswalk","outfall","backwash","latebell","busload"):
+            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","tide","ward","undertow","swipe","city","drain","refuge","crosswalk","outfall","backwash","latebell","busload"):
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
@@ -617,9 +618,10 @@ def main():
                     if log.read_text(errors="replace").count("CrewCheck L010 phase=2\n")<2:
                         raise RuntimeError("No return to the field after wipe: "+str(log))
                 return
-            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall:
+            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle:
                 route=itinerary(opt)[:2]
-                chapters=(["L034","L002"] if opt.outfall else
+                chapters=(["L002","L004"] if opt.treadle else
+                          ["L034","L002"] if opt.outfall else
                           ["L011","L034"] if opt.refuge else
                           ["L109","L011"] if opt.callback else
                           ["L054","L109"] if opt.highwater or opt.handpump else

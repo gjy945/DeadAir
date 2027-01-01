@@ -816,9 +816,17 @@ def verify_scan(folder,file,entry):
     return obj,parts
 
 
-def verify_landscape(group,textures,small):
+def verify_landscape(group,textures,small,models=()):
     folder=project/"Scans"/group
     book=json.loads((folder/"sources.json").read_text(encoding="utf8"))
+    for mesh in models:
+        src=book.pop(mesh)
+        raw=(folder/mesh).read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==src["sha256"] and src["size"]==len(raw)
+        assert src["license"]=="CC0-1.0" and src["source"] in credits
+        original=(project.parents[1]/src["original"]).read_bytes()
+        assert hashlib.sha256(original).hexdigest()==src["originalSha256"]
+        assert src["member"].encode() in original and src["triangles"]==4616
     assert set(book)=={name+".jpg" for name in textures}
     for name,desc in book.items():
         raw=(folder/name).read_bytes()
@@ -846,6 +854,7 @@ assert salmon["accessors"][primitive["indices"]]["count"]==record["triangles"]*3
 assert {t["name"] for t in salmon["images"]}=={"diffuse","orm","normal"}
 print("Shoal: original salmon, 18994 triangles, diffuse, ORM and normal maps verified.")
 verify_landscape("Orderly",imported_materials.ORDERLY_TEXTURES,("Enamel","Sheet","Plaster","Tyre","Form","Traffic"))
+verify_landscape("Feedline",imported_materials.FEEDLINE_TEXTURES,("Rivet","Skirt","Crown","Deck","Pit","Louvre"),("PilotGuard.glb",))
 verify_landscape("Outfall",imported_materials.OUTFALL_TEXTURES,("Arch","Ledge","Sediment","Spall","Ochre","Slab"))
 verify_landscape("Crosswalk",imported_materials.DISPATCH_TEXTURES,("Tunnel","Edging","Strip","Panel","Hub","Kerb"))
 cutting=project/"Scans/Cutting"

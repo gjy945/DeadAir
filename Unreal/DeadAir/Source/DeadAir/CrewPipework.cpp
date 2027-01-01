@@ -16,6 +16,8 @@ void ADADesk::SaveUtility(FDAWatchFrame& Frame)const {
     F.Cart=FMath::RoundToInt((Utility.Cart-Utility.Start)*10.);
     F.Beacon=FMath::RoundToInt((Utility.Beacon-Utility.Home)*10.);
     F.Speed=FMath::RoundToInt(Utility.Speed*10.);
+    F.FeedMs=Utility.Weighted?-1:FMath::RoundToInt(FMath::Max(0.,Utility.ReturnAt-Utility.Clock)*1000.);
+    F.Tread=EncodeTravel<uint8>(Utility.Pedal);
     F.Bridge=EncodeTravel<uint8>(Utility.Bridge);
     F.Beam=EncodeTravel<uint8>(Utility.Beam);
     F.Bleed=EncodeTravel<uint8>(Utility.Bleed);
@@ -43,7 +45,11 @@ void ADADesk::ReceiveUtility(float Dt) {
     // position, and the bridge cannot unlock early because of extrapolation.
     Utility.Cart=Cart>=Utility.End?Utility.End:FMath::Min(Cart+Age*Utility.Speed,Utility.End-.01);
     const double Lamp=Utility.Home+F.Beacon*.1;
-    Utility.Beacon=DAUtility::Approach(Lamp,Utility.Outbound?Utility.Far:Utility.Home,365.*Age);
+    Utility.Weighted=F.FeedMs<0;
+    Utility.ReturnAt=F.FeedMs==0?-1.:F.Clock+(Utility.Weighted?Utility.Delay:F.FeedMs*.001);
+    Utility.Pedal=F.Tread/255.;
+    const double Active=Utility.Weighted?0.:FMath::Max(0.,Age-F.FeedMs*.001);
+    Utility.Beacon=DAUtility::Approach(Lamp,Utility.Outbound?Utility.Far:Utility.Home,365.*Active);
     Utility.Bridge=F.Bridge/255.;Utility.Beam=F.Beam/255.;
     Utility.Bleed=F.Bleed/255.;Utility.Rattle=F.Rattle/255.;
     for(int I=0;I<2;++I) {
@@ -147,7 +153,10 @@ void ADADesk::HuntShift(float Dt,ADAPursuer* Patrol,TWeakObjectPtr<ADAOperator>&
     if(Target.Get()!=Who)Patrol->ChangeObserver();
     Target=Who;
     Candidate.Portable=Bait;
-    if(InUtility && Utility.Gliding())Candidate.Relay=FVector(Utility.Beacon,2000,240);
+    if(InUtility) {
+        const auto Source=Utility.Bait();
+        Candidate.Relay=FVector(Source.X,Source.Y,Source.Z);
+    }
     if(Patrol->Advance(Dt,Candidate)) {
         DieHere(Who);
         Chosen->ClientScene(255,1,Candidate.Eyes);

@@ -5,6 +5,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/LightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Sound/SoundAttenuation.h"
@@ -132,6 +133,15 @@ void ADADesk::StartUtility() {
             Utility.Vented=true;Utility.Bleed=1.;
             if (Shot==TEXT("Deadweight")) View({6401,-205,167},-5,7);
             if (Shot==TEXT("WireTurn")) View({8627,1218,156},1,56);
+            if(Shot==TEXT("TestFeed") || Shot==TEXT("DeadRail")) {
+                Utility.Sent=Utility.Outbound=true;Utility.Beacon=10330.;
+                Utility.Pedal=1.;Utility.Weighted=true;Utility.ReturnAt=Utility.Clock+Utility.Delay;
+                if(Shot==TEXT("TestFeed"))View({9592,1946,147},-27,42);
+                else {
+                    SecondSmile->Portrait({13712,2050,0},FRotator(0,12,0));
+                    View({12943,1844,151},1,13);
+                }
+            }
             if (Shot==TEXT("LampChase")) {
                 Utility.Sent=Utility.Outbound=true;Utility.Beacon=11176.;Utility.Beam=1.;
                 SecondSmile->Portrait({10920,1988,0},FRotator(0,129,0));
@@ -184,7 +194,23 @@ void ADADesk::PoseUtility() {
     Shift(Barrier,{0,0,263.*DAUtility::Ease((Utility.Bridge-.74)/.26)});
     Shift(Carrier,{Utility.Beacon-DAUtility::Route::Home,0,0});
     if (auto* A=PlantPiece(TEXT("UtilLampLight"))) if (auto* Light=A->FindComponentByClass<ULightComponent>())
-        Light->SetIntensity(float(280.+1390.*Utility.Beam));
+        Light->SetIntensity(Utility.Diverted()?0.f:float(280.+1390.*Utility.Beam));
+    const bool Bypass=Utility.Diverted();
+    if(auto* Lamp=PlantPiece(TEXT("UtilLampLens")))Lamp->SetActorHiddenInGame(Bypass);
+    for(const auto Id:{TEXT("UtilTestLight"),TEXT("UtilPlateLight")})
+        if(auto* A=PlantPiece(Id))if(auto* L=A->FindComponentByClass<ULightComponent>())
+            if(L->IsVisible()!=Bypass) {
+                L->SetVisibility(Bypass);
+                const bool Test=A->ActorHasTag(TEXT("UtilTestLight"));
+                if(auto* Shade=PlantPiece(Test?TEXT("UtilFeedCage"):TEXT("UtilFeedPilot")))
+                    if(auto* Mesh=Shade->FindComponentByClass<UStaticMeshComponent>())
+                        Mesh->SetScalarParameterValueOnMaterials(TEXT("Feed"),Bypass?1.f:0.f);
+            }
+    if(auto* Tread=PlantPiece(TEXT("UtilTread"))) {
+        const double Z=1.76-1.58*DAUtility::Ease(Utility.Pedal);
+        if(FMath::Abs(Tread->GetActorLocation().Z-Z)>.001)
+            Tread->SetActorLocation(FVector(Utility.PlateX,Utility.PlateY,Z));
+    }
     for (int I=0;I<2;++I) {
         if (auto* Dial=PlantPiece(PartNumber(TEXT("Dial"),I))) {
             const int Side=DAUtility::Sign(I);
@@ -246,7 +272,8 @@ void ADADesk::UtilityCue(uint8 Device,Reply Result,FVector At) {
         Say(Result==Reply::Rolling?TEXT("车动了。挡板后面能藏人。"):TEXT("车闸拉住了。"),2.4f);break;
     case Reply::Outbound:case Reply::Inbound:
         BaySound(TEXT("Relay"),At);
-        Say(Result==Reply::Outbound?TEXT("灯往里走了。"):TEXT("检修灯正往回走。"),1.8f);
+        if(Utility.Diverted())Say(TEXT("电还在尽头。松开踏板，等继电器复位。"),2.8f);
+        else Say(Result==Reply::Outbound?TEXT("灯往里走了。"):TEXT("检修灯正往回走。"),1.8f);
         break;
     case Reply::Door:
         BaySound((Device&16)?TEXT("OpenLatch"):TEXT("ShutLatch"),At);
@@ -313,10 +340,11 @@ void ADADesk::TickUtility(float Dt) {
         HuntShift(Dt,SecondSmile,SecondQuarry);
         return;
     }
-    const FVector Bulb(Utility.Beacon,2000,240);
+    const auto Source=Utility.Bait();
+    const FVector Bulb(Source.X,Source.Y,Source.Z);
     const FVector Thrown=LightBait();
     const FPrey Player{Feet,Eye,false,false,Agent->Eye->GetForwardVector(),Agent->Lit(),
-                       Agent->GetVelocity().Size2D(),Utility.Gliding()?Bulb:FVector::ZeroVector,Thrown};
+                       Agent->GetVelocity().Size2D(),Bulb,Thrown};
     bool Hit=Down;
     for (auto* Smile:{Hunter.Get(),SecondSmile.Get()}) if (Smile && !Hit) {
         Hit=Smile->Advance(Dt,Player);
@@ -351,6 +379,13 @@ void ADADesk::UtilityAmbience(const DAUtility::Route& Old) {
     if ((HasAuthority() || HasFrame) && !LivePhone && Utility.Connected) {
         BaySound(TEXT("Relay"),{DAUtility::Portal(Utility.Office)-337.,2000,356});
         Say(TEXT("有间值班室来电了。"),2.f);
+    }
+    if((HasAuthority() || HasFrame) && Old.Diverted()!=Utility.Diverted()) {
+        BaySound(TEXT("Relay"),{Utility.PlateX,Utility.PlateY,27.});
+        if(Utility.Diverted()) {
+            BaySound(TEXT("Buzz"),{Utility.TestX,Utility.TestY,Utility.TestZ},.69f);
+            Say(TEXT("踏板把电切到走廊尽头了。"),2.0f);
+        } else if(Utility.Sent && !Utility.Connected)Say(TEXT("检修灯又动了。"),1.6f);
     }
     if (Utility.Connected && Utility.Clock>=NextDeskCall) {
         if (auto* Desk=PlantPiece(PartNumber(TEXT("Phone"),Utility.Office)))

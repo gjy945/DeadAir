@@ -759,6 +759,37 @@ UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间�
 
 ## Level 2 废弃公共带
 
+### 临时切到试灯 · 2027 年 1 月 1 日
+
+检修车把过桥的路让出来了。弯道里有块铁格栅，一脚踩下去，沿轨道走的顶灯停住，管廊尽头亮起另一盏灯。想单独过窗前的空地，松脚后还有 5.2 秒。两人同行时，可以留一个人压着开关，等对面的人过了再走。跑步或开手电仍会暴露位置。
+
+[开关和暗线](Review/feedline-TestFeed.webp) · [远端护笼灯](Review/feedline-DeadRail.webp) · [原始扫描与授权](Scans/Feedline/sources.json) · [实测记录](Review/feedline-check.txt) · [逐机位数据](Review/feedline-benchmark.csv)
+
+- 斜坡上的绿漆跟着地面往下走，漆边露出旧底色，低处留有积灰。地坪有油膜的部分粗糙度约为 0.12–0.21，正常走道保留颗粒。钢轨、桥面、脚踏开关和滑门用相对坐标取样，设备移动时漆斑跟着走。换上八组实拍材质，补了十三处局部光源。试灯使用 Poly Haven 单盏护笼灯，保留 4,616 个三角面和原有贴图。开关同时控制光源和灯泡表面。
+- 单关实测中，笑魇向试灯移动 2.56 米，松开后检查了顶灯重新起步的位移。五档帧率下共检查 50 组交接、离地、计时和来电保持情况，另有 16 组检修车、过桥与视线测试。双端用了本机两个 UE 进程，UDP 回环，每端模拟发包延迟 35–55 毫秒、丢包 1%。客机踩下、松开格栅，两端确认移动灯续行、电话接通，一起转到 Level 4。另一路让两只笑魇各追一人，房主坠落后队友能操作阀门。交互前由脚本放置角色，未做异地联机和真人计时。
+- 最终版本重新导入后另开编辑器，核对扫描贴图、灯具和接线件。串行检查 30 关和 3 张试光图，从黄厅连续换关到终点，另走了留在档案室的结局。编辑器在初始化引擎前输出两条没有用例名的 `LogAutomationTest: Error: Condition failed`，原因尚未确认。上述玩法检查使用无渲染模式，画面另用 Vulkan 拍摄。
+
+对照组取自 2026 年 12 月 28 日留存的[同机位记录](Review/utility-benchmark.csv)。UE 5.7.4，Linux Renoir 核显，1600 × 900 原生，开启 Lumen 间接光与反射、体积雾和最高阴影，镜头暗角为零。每个机位预热后取 64 帧。旧图直接引用归档 WebP，新图从 PNG 转码，亮暗占比分别按这两种源文件统计。两轮测试相隔数日，后台负载有差异。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+|---|---|---:|---:|---:|---:|---:|
+| 回油间 | [原](Review/utility-OilHouse.webp) / [本轮](Review/feedline-OilHouse-after.webp) | 4.69 → 4.7 | 214.78 → 220.55 | 209.61 → 219.64 | 1591.78 → 1697.61 | 2172.38 → 2303.38 |
+| 旧版 | [原](Review/utility-ReturnDial.webp) / [本轮](Review/feedline-ReturnDial-after.webp) | 4.75 → 4.78 | 212.45 → 216.89 | 207.32 → 213.6 | 1596.71 → 1705.25 | 2171.38 → 2326.38 |
+| 旧版 | [原](Review/utility-Runaway.webp) / [本轮](Review/feedline-Runaway-after.webp) | 4.54 → 4.52 | 222.72 → 228.37 | 218.28 → 226.47 | 1598.68 → 1729.98 | 2163.38 → 2462.38 |
+| 上层栈道 | [原](Review/utility-GantryView.webp) / [本轮](Review/feedline-GantryView-after.webp) | 4.6 → 4.55 | 219.47 → 232.67 | 214.37 → 231.11 | 1603.05 → 1734.69 | 2163.38 → 2431.38 |
+| 配重桥 | [原](Review/utility-Deadweight.webp) / [本轮](Review/feedline-Deadweight-after.webp) | 5.04 → 4.74 | 199.77 → 220.65 | 194.54 → 218.22 | 1592.4 → 1697.14 | 2163.38 → 2301.38 |
+| 旧版 | [原](Review/utility-WireTurn.webp) / [本轮](Review/feedline-WireTurn-after.webp) | 5.08 → 4.75 | 198.55 → 221.16 | 193.27 → 217.88 | 1565.58 → 1633.78 | 2171.38 → 2303.38 |
+| 值班室外窗 | [原](Review/utility-OfficeGlass.webp) / [本轮](Review/feedline-OfficeGlass-after.webp) | 4.69 → 4.34 | 215.85 → 247.44 | 210.0 → 239.57 | 1599.41 → 1712.86 | 2163.38 → 2303.38 |
+| 来电的房间 | [原](Review/utility-ReceiverRoom.webp) / [本轮](Review/feedline-ReceiverRoom-after.webp) | 4.71 → 4.41 | 214.76 → 243.32 | 208.76 → 236.6 | 1628.88 → 1742.39 | 2163.38 → 2295.38 |
+| 旧版 | [原](Review/utility-LampChase.webp) / [本轮](Review/feedline-LampChase-after.webp) | 4.77 → 4.46 | 212.07 → 235.46 | 205.65 → 231.65 | 1587.65 → 1697.87 | 2172.38 → 2310.38 |
+| 旧版 | [原](Review/utility-PipeSmile.webp) / [本轮](Review/feedline-PipeSmile-after.webp) | 4.75 → 4.25 | 213.97 → 257.29 | 207.48 → 260.13 | 1631.41 → 1763.06 | 2292.38 → 2454.38 |
+
+十组对照的帧率中位数由 4.73 变为 4.54 FPS，GPU P95 中位数由 208.12 变为 228.79 毫秒。包含脚踏开关和护笼灯在内的十二个机位测得 4.25–4.78 FPS，纹理最高 1763.06 MiB，纹理池未超预算。Vulkan 分配峰值最高 2462.38 MB，与纹理统计有重叠。核显帧率尚低，不能据此判断 Windows 4 GB 独显能否稳帧。
+
+[检修车跟拍](Review/feedline-CartRun.webp)沿轨道走了 47.9 米。[64 帧移动记录](Review/feedline-cart.csv)测得 3.89 FPS，1% low 为 3.36 FPS，帧时间 P95 为 287.52 毫秒，GPU P95 为 281.31 毫秒，纹理 1,781.87 MiB。这个测试是按行程分配采样间隔的相机跟拍，不能当作玩家通关时长。采样期间另有 CPU 侧编译、资源导入和无渲染流程检查。
+
+### 上一轮样片
+
 拍摄于 2026-12-28。Linux，UE 5.7.4 游戏视口，AMD Radeon Graphics 核显，Vulkan RADV RENOIR。分辨率 1600 × 900，屏幕比例 100%，最高画质，Lumen 全局光与反射、体积雾和虚拟阴影开启。全部十个机位预热后各取 64 帧，截图由 UE 输出。表内近黑占比取全范围灰度 0 至 5 的像素数。静态镜头的姿势和开关预先设好，实走与移动测试另列。
 
 ### 管廊材质与光照

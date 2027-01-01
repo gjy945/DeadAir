@@ -62,8 +62,25 @@ if(InUtility) {
     if(ProbePhase==10 && Guest && TryAt(PlantPiece(TEXT("UtilSend"))))Phase(11);
     if(ProbePhase==(Guest?11:10) && Utility.Gliding() && Utility.Beacon>Utility.Home+130. && !Utility.Connected) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck carrier switch PASS"));
-        if(!Guest)Place(Other,{8570,-137,94});
-        Phase(12);
+        if(!Guest)Place(Other,{Utility.PlateX,Utility.PlateY,94});
+        Phase(16);
+    }
+    if(ProbePhase==16 && Utility.Weighted && Utility.Pedal>.96 && !Utility.Gliding() &&
+       !Utility.Connected && PlantPiece(TEXT("UtilLampLens"))->IsHidden() &&
+       PlantPiece(TEXT("UtilTread"))->GetActorLocation().Z<.25) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck held treadle PASS"));Phase(17);
+    }
+    if(ProbePhase==17 && !Guest && Since()>.69) {
+        Place(Other,{8570,-137,94});
+        Phase(18);
+    }
+    if(ProbePhase==(Guest?17:18) && !Utility.Weighted && Utility.Diverted() &&
+       Utility.Pedal<.1 && !Utility.Connected && Utility.Beacon<Utility.Home+1100.) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck delayed contact PASS"));Phase(19);
+    }
+    if(ProbePhase==19 && !Utility.Diverted() && !Utility.Connected && Utility.Gliding() &&
+       !PlantPiece(TEXT("UtilLampLens"))->IsHidden()) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck feed restored PASS"));Phase(12);
     }
     if(ProbePhase==12 && Utility.Connected) {
         if(!Guest) {

@@ -182,6 +182,8 @@ struct FDAUtilityFrame {
     UPROPERTY() uint16 State=0;
     UPROPERTY() uint16 Cart=0;
     UPROPERTY() uint16 Beacon=0;
+    UPROPERTY() int16 FeedMs=0;
+    UPROPERTY() uint8 Tread=0;
     UPROPERTY() uint16 Speed=0;
     UPROPERTY() uint8 Bridge=0;
     UPROPERTY() uint8 Beam=0;

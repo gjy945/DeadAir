@@ -596,6 +596,13 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 
 ## UE5 · Level 2 废弃公共带
 
+### 回油间与分电踏板
+
+[Poly Haven](https://polyhaven.com/license) 的八套 CC0 1.0 素材。Dimitrios Savva 的[旧漆砖](https://polyhaven.com/a/painted_worn_brick)和[机库地坪](https://polyhaven.com/a/hangar_concrete_floor)，与 Dario Barresi 合作的[绿漆水泥](https://polyhaven.com/a/painted_concrete)，与 Rico Cilliers 合作的[旧灰泥](https://polyhaven.com/a/concrete_wall_003)。Amal Kumar 的[锈蚀钢板](https://polyhaven.com/a/rusty_metal_04)和[剥落混凝土](https://polyhaven.com/a/damaged_concrete_floor_03)，Rob Tuytel 的[防滑板](https://polyhaven.com/a/metal_plate)，Jenelle van Heerden 和 Sergej Majboroda 的[瓦楞铁皮](https://polyhaven.com/a/corrugated_iron_02)。[逐张来源、尺寸和 SHA-256](Unreal/DeadAir/Scans/Feedline/sources.json)。
+
+分电箱沿用 Level 0 配电间的栅板、刀闸、箱盖和线束，踏板灯和远端试灯从笼灯套件中选出已装配的 B 款，保留原来的 UV，复用 Level 10 导入的纹理。原件分别见[配电间](Unreal/DeadAir/Scans/Switchroom/sources.json)和 Ulan Cabanilla 的 [Industrial Caged Sconce](https://polyhaven.com/a/industrial_caged_sconce)。开关声及电流声沿用管廊的录音。
+
+
 [中文档案](https://backrooms-wiki-cn.wikidot.com/level-2)与[英文档案](https://backrooms-wiki.wikidot.com/level-2)描述了停电后的管廊、检修车、笑魇和通往办公室的门。作品署名见[层级考据](docs/层级考据.md#层级与社区讨论)，设定改编依 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。[笑魇档案](https://backrooms-wiki.wikidot.com/entity-3)提供了灯光、目光和声音的行为参考。检修车掩护、配重桥和工作灯诱敌为《失频》的关卡设计。笑魇网格复用 [Tzapfron 的角色](https://sketchfab.com/3d-models/7986a34f78284cd1bab0be8a65a28f04)，CC BY 4.0，按本作比例和骨架动作重新绑定。音乐和音效沿用项目的已授权本地录音。
 
 - [原件清单和校验值](Unreal/DeadAir/Scans/Utility/sources.json)记录了下载地址、解码后的模型和纹理。Tevy 模型均为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，使用最高细节版本。分离[炼油装置](https://tevy.dev/models/refinery-unit)和[储气罐](https://tevy.dev/models/gas-tanks)的换热器、泵列、输送管架、风冷器和分离塔。沿用[叉车](https://tevy.dev/models/forklift)、[排汽管](https://tevy.dev/models/steam-stack)、[带板脚手架](https://tevy.dev/models/scaffolding-boarded-lift)、[落地支架](https://tevy.dev/models/scaffolding-ground-bay)、[带盖推车](https://tevy.dev/models/cash-cart)。

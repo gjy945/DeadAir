@@ -20,12 +20,25 @@ struct Body {double X,Y,Z;};
 struct Route {
     static constexpr double Start=2070.,End=6860.,Home=9420.,Far=15010.;
     double Clock=0.,Rattle=0.,Bleed=0.,Cart=Start,Speed=0.,Bridge=0.,Beacon=Home,Beam=0.;
+    // The spring treadle feeds the test lamp at the far end instead of
+    // the carrier. A dashpot keeps the contact closed after stepping off.
+    static constexpr double PlateX=9756.,PlateY=2128.,TestX=14420.,TestY=2153.,TestZ=206.,Delay=5.2;
+    double ReturnAt=-1.,Pedal=0.;
+    bool Weighted=false;
     double Panels[2]={},Open[2]={};
     int Live=0,Office=1,Safe=0;
     bool Vented=false,Released=false,Sent=false,Outbound=false,Connected=false,Done=false;
     bool Docked() const {return Cart>=End;}
     bool Ready() const {return Bridge>=1.;}
-    bool Gliding() const {return Beam>.02;}
+    bool Diverted() const {return Weighted || Clock<ReturnAt;}
+    bool Gliding() const {return !Diverted() && Beam>.02;}
+    Body Bait() const {
+        return Diverted()?Body{TestX,TestY,TestZ}:Gliding()?Body{Beacon,2000.,240.}:Body{};
+    }
+    static bool OnPlate(Body feet) {
+        return std::abs(feet.X-PlateX)<=55. && std::abs(feet.Y-PlateY)<=40.
+               && feet.Z>=-6. && feet.Z<=10.;
+    }
     double Grade() const {
         return std::atan2(Height(Cart+72)-Height(Cart-72),144.);
     }
@@ -88,14 +101,22 @@ struct Route {
             }
         }
         if (Docked())Bridge=std::min(1.,Bridge+dt*.47);
-        if (Sent) {
+        const bool wasWeighted=Weighted;
+        Weighted=false;
+        if(Ready())for(int j=0;j<count;++j)if(OnPlate(team[j])){Weighted=true;break;}
+        if(Weighted)ReturnAt=Clock+Delay;
+        else if(wasWeighted)ReturnAt=Clock-dt+Delay;
+        Pedal=Approach(Pedal,Weighted?1.:0.,dt*(Weighted?8.:3.));
+        // Split the one frame crossing the release, including long frames.
+        const double powered=Weighted?0.:std::clamp(Clock-ReturnAt,0.,dt);
+        if (Sent && powered>0.) {
             const double dest=Outbound?Far:Home;
-            Beacon=Approach(Beacon,dest,dt*365.);
+            Beacon=Approach(Beacon,dest,powered*365.);
             // Passing the collector above the office window closes a latching
             // relay. Recalling the lamp then leaves the exchange powered.
             if (Beacon>=Portal(Office)-337.) Connected=true;
-            Beam=Approach(Beam,std::abs(Beacon-dest)>.01?1.:0.,dt*1.35);
-        }
+            Beam=Approach(Beam,std::abs(Beacon-dest)>.01?1.:0.,powered*1.35);
+        } else Beam=Approach(Beam,0.,dt*8.);
         for(int i=0;i<2;++i) {
             for(int j=0;j<count && Panels[i]>0. && !Open[i];++j)
                 if(std::abs(team[j].X-Portal(i))<137. && std::abs(team[j].Y-(2000+Sign(i)*249))<69.)
@@ -112,6 +133,7 @@ struct Route {
     // A stopped cart can be left on the slope. The entrance pull-cord
     // lets the player release it again without returning to the rail bed.
     void Retry() {
+        ReturnAt=-1.;Pedal=0.;Weighted=false;
         if (Safe<=1 && Vented && Cart>Start && !Docked()) Released=true;
         if (Safe>=2 && Sent) {Outbound=false;}
     }

@@ -1,0 +1,95 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 09:54:11 +0800
+Local map SHA256 94c9669fc0e32a2189a5d4c1da88a2597bcb1a7762690b79b0d58d0dd314cb90
+Module SHA256 65da806bd0dd9fa715789bd736b8f0b0c4cc100907e89859f454b609a8673116
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart. 24 scan maps verified.
+Feedline lamp PASS <Struct 'Box' {min: {x: -10.509061, y: 0.000000, z: -10.509062}, max: {x: 10.509061, y: 20.900211, z: 27.685091}, is_valid: True}>
+Feedline hardware PASS lights=13 fittings=9
+Feedline finishes PASS Counter({'Track': 161, 'Strut': 119, 'Course': 31, 'Fan': 9, 'Apron': 8, 'Reel': 6, 'Spall': 6, 'Exchange': 6, 'Wheel': 5, 'Vault': 4, 'Radiator': 4, 'Crossing': 4, 'Guard': 3, 'Pipe': 3, 'Partition': 3, 'Lamp': 2, 'Bank': 2, 'Foot': 1, 'Grating': 1, 'Tank': 1, 'Drier': 1, 'ApronPlate': 1})
+Check bypass reload PASS
+Culvert: 15 can releases, five bank contacts, discontinuous samples and late joins passed.
+Culvert: 24 shared clocks and independent exposure checks.
+Culvert: 32 branch/encounter runs, 276 manual steam crossings at four frame rates.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 78 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+L002 -DAStationCheck | real interaction traces, placed starts, water, hound, steam and exit
+UtilityCheck floor 17099 X=-732.000 Y=-690.000 Z=0.000 - X=7293.000 Y=1160.000 Z=505.000
+UtilityCheck route gantry 79.86 m peak 597.02 cm alongside 0 frames
+UtilityCheck ray Torch 1
+UtilityCheck ray UtilCarBrake 1
+UtilityCheck ray UtilWheel1 1
+UtilityCheck ray UtilWheel0 1
+UtilityCheck ray UtilCarBrake 1
+UtilityCheck ray UtilPull 1
+UtilityCheck ray UtilPull 1
+UtilityCheck route haulage 49.59 m peak 332.15 cm alongside 1126 frames
+UtilityCheck route elbow 47.86 m peak 92.15 cm alongside 0 frames
+UtilityCheck pursuit 71.15 cm
+UtilityCheck test feed, passenger 256.0 cm, restart 51.1 cm
+UtilityCheck floor 26464 X=-732.000 Y=-690.000 Z=0.000 - X=15443.000 Y=2185.000 Z=505.000
+UtilityCheck ray UtilSend 1
+UtilityCheck ray UtilDoor0 1
+UtilityCheck ray UtilDoor1 1
+UtilityCheck floor 28918 X=-732.000 Y=-690.000 Z=0.000 - X=15443.000 Y=3135.000 Z=505.000
+UtilityCheck route offices 59.28 m peak 92.15 cm alongside 0 frames
+UtilityCheck ray UtilRecall0 1
+UtilityCheck ray UtilRecall1 1
+UtilityCheck ray UtilPhone1 1
+UtilityCheck ray UtilPhone1 1
+StationCheck L002 PASS
+
+Tests/crew.py --treadle --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck pressure drop PASS
+host CrewCheck occupied rail PASS
+host CrewCheck counterweight PASS
+host CrewCheck carrier switch PASS
+host CrewCheck held treadle PASS
+host CrewCheck delayed contact PASS
+host CrewCheck feed restored PASS
+host CrewCheck shared relay PASS
+host CrewCheck switchboard arrival PASS
+host chapters L002 L004
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck pressure drop PASS
+guest CrewCheck occupied rail PASS
+guest CrewCheck counterweight PASS
+guest CrewCheck carrier switch PASS
+guest CrewCheck held treadle PASS
+guest CrewCheck delayed contact PASS
+guest CrewCheck feed restored PASS
+guest CrewCheck shared relay PASS
+guest CrewCheck switchboard arrival PASS
+guest chapters L002 L004
+
+Tests/crew.py --duet --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck separate passengers PASS
+host CrewCheck pipe loss PASS
+host CrewCheck partner vent PASS
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck separate passengers PASS
+guest CrewCheck pipe loss PASS
+guest CrewCheck partner vent PASS
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

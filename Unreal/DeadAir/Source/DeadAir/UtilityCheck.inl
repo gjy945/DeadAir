@@ -13,7 +13,8 @@ bool ADADesk::CheckUtility(bool Transfer) {
     for (const auto& Cue:BayClips) Check(IsValid(Cue.Value),*Cue.Key.ToString());
     for (auto Id:{TEXT("UtilWheel0"),TEXT("UtilWheel1"),TEXT("UtilCarBrake"),TEXT("UtilPull"),TEXT("UtilCarApron"),
                   TEXT("UtilBridgeWay"),TEXT("UtilShutter"),TEXT("UtilSend"),TEXT("UtilLampLight"),TEXT("UtilDoor0"),
-                  TEXT("UtilDoor1"),TEXT("UtilPhone0"),TEXT("UtilPhone1"),TEXT("UtilRecall0"),TEXT("UtilRecall1")})
+                  TEXT("UtilDoor1"),TEXT("UtilPhone0"),TEXT("UtilPhone1"),TEXT("UtilRecall0"),TEXT("UtilRecall1"),
+                  TEXT("UtilFeedCage"),TEXT("UtilFeedPilot"),TEXT("UtilTread"),TEXT("UtilTestLight"),TEXT("UtilPlateLight"),TEXT("UtilLampLens")})
         Check(PlantPiece(Id)!=nullptr,Id);
     Check(Trolley.Num()==8 && Span.Num()==11 && Barrier.Num()==5 && Carrier.Num()==5 &&
           OfficePanel[0].Num()==3 && OfficePanel[1].Num()==3,TEXT("linked mechanical groups"));
@@ -185,7 +186,56 @@ bool ADADesk::CheckUtility(bool Transfer) {
     for (int I=0;I<44;++I) SecondSmile->Advance(1.f/60,Visitor);
     Check(SecondSmile->Investigating() && SecondSmile->GetActorLocation().X>Station.X+112.,
           TEXT("travelling lamp draws guard away"));
-    SecondSmile->BreakOff();
+    // BreakOff starts 2.8 seconds of forced retreat. Keep both kinds
+    // of light under test before applying the checkpoint grace period.
+    {
+        const auto Before=Utility;
+        Utility.Use(DAUtility::Key::Send);
+        Utility.Step(.75,9660,2000,0.);
+        const double Stopped=Utility.Beacon;
+        auto* Light=PlantPiece(TEXT("UtilTestLight"))->FindComponentByClass<ULightComponent>();
+        auto* Tread=PlantPiece(TEXT("UtilTread"));
+        auto BothLamps=[&](float Required) {
+            for(const auto* Id:{TEXT("UtilFeedPilot"),TEXT("UtilFeedCage")}) {
+                auto* Mesh=PlantPiece(Id)->FindComponentByClass<UStaticMeshComponent>();
+                float Emission=-1.f;
+                if(!Mesh || !Mesh->GetMaterial(0) ||
+                   !Mesh->GetMaterial(0)->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Feed")),Emission) ||
+                   Emission!=Required)return false;
+            }
+            return true;
+        };
+        Set({Utility.PlateX,Utility.PlateY,94});
+        Check(!World->OverlapBlockingTestByChannel(Agent->GetActorLocation(),FQuat::Identity,ECC_Pawn,
+              Agent->GetCapsuleComponent()->GetCollisionShape(),FCollisionQueryParams(NAME_None,false,Agent)),TEXT("plate footing clear"));
+        Utility.Step(.31,Utility.PlateX,Utility.PlateY,2.);
+        PoseUtility();
+        Check(Utility.Weighted && BothLamps(1.f) && Light && Light->IsVisible() && Tread->GetActorLocation().Z<.25 &&
+            PlantPiece(TEXT("UtilLampLens"))->IsHidden() && Utility.Beacon==Stopped,TEXT("line transfers to test lamp"));
+        SecondSmile->Portrait(Station,FRotator(0,180,0));
+        Visitor.Lamp=true;
+        SecondSmile->Advance(.02f,Visitor);
+        Check(SecondSmile->Pursuing(),TEXT("own torch overrides passing work light"));
+        Visitor.Lamp=false;
+        const auto Target=Utility.Bait();
+        Visitor.Relay={Target.X,Target.Y,Target.Z};
+        Check(SecondSmile->CanSeeBait(Visitor.Relay),TEXT("test lamp clear of wall hardware"));
+        for(int I=0;I<60;++I)SecondSmile->Advance(1.f/60,Visitor);
+        const double Distance=SecondSmile->GetActorLocation().X-Station.X;
+        Check(SecondSmile->Investigating() && Distance>120.,TEXT("distant light draws gallery smile"));
+        SecondSmile->BreakOff();
+        Utility.Step(5.10,9740.,2000.,0.);
+        PoseUtility();
+        Check(!Utility.Weighted && Utility.Diverted() && Utility.Beacon==Stopped && Tread->GetActorLocation().Z>1.7,
+              TEXT("relay remains shut after pressure lifted"));
+        Utility.Step(.24,9740.,2000.,0.);
+        PoseUtility();
+        Check(!Utility.Diverted() && BothLamps(0.f) && Light && !Light->IsVisible() && !PlantPiece(TEXT("UtilLampLens"))->IsHidden()
+            && FMath::Abs(Utility.Beacon-Stopped-51.1)<.01,TEXT("contact returns and motor restarts"));
+        UE_LOG(LogTemp,Display,TEXT("UtilityCheck test feed, passenger %.1f cm, restart %.1f cm"),Distance,Utility.Beacon-Stopped);
+        Utility=Before;
+        PoseUtility();
+    }
     Set({8590,-121,94});
     TickUtility(.1f);
     Check(Utility.Safe==2,TEXT("landing checkpoint"));
