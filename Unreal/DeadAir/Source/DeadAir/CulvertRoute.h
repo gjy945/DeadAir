@@ -6,7 +6,7 @@
 // Distances in centimetres, seconds from entering the level. The same
 // piecewise curves place the props and decide whether a crossing is safe.
 namespace DACulvert {
-enum class Action { None, Test, KnockLeft, KnockRight, Wrench, Divert, Bypass, Ladder };
+enum class Action { None, Test, KnockLeft, KnockRight, Wrench, Divert, Bypass, Ladder, Kick };
 enum class Wave { Still, Wash, Bite, Gaze, Scald };
 enum class Glare { Waiting, Peering, Closing, Listening, Leaving, Gone };
 struct Visit {
@@ -134,6 +134,41 @@ struct Smile {
     }
 };
 
+// A discarded can travels down the east race. Use the same contact times for
+// the sound, AI and rendered hull. The bottom pivot rolls around its centre.
+struct RattleCan {
+    static constexpr double Slip=.58, Bank=2.10, End=Slip+4.*Bank;
+    static constexpr std::array<double,5> Beats{Slip,Slip+Bank,Slip+2.*Bank,Slip+3.*Bank,End};
+    struct Hull {double X,Y,Z,Roll;};
+    double Released=-1.;
+    double Age(double now) const {return Released<0.?-1.:std::clamp(now-Released,0.,End);}
+    static Hull At(double age) {
+        if(age<=0.)return {2486.,5250.,1.,0.};
+        constexpr double pi=3.141592653589793;
+        const double t=std::clamp(age-Slip,0.,End-Slip);
+        const double push=Ease(age/Slip);
+        const double tilt=Ease((age-.085)/(Slip-.085));
+        const double roll=tilt*(87.+std::sin(t*8.)*(3.+10.*std::exp(-t*3.)));
+        // At full heel the pivot is 24.6 cm to the right of the centre.
+        const double x=2486.-push*(86.+31.*std::cos(pi*t/Bank));
+        const double u=t/(End-Slip);
+        const double y=5250.+push*41.+1950.*u*(1.+.22*(1.-u));
+        const double z=1.+tilt*(-6.+std::cos(6.*t)*1.24)+std::sin(tilt*pi)*2.;
+        return {x+24.6*std::sin(pi*roll/180.),y,z,roll};
+    }
+    bool Start(double now) {
+        if(Released>=0.)return false;
+        Released=now;return true;
+    }
+    template<typename F> void Impacts(double from,double to,F apply)const {
+        if(Released<0.)return;
+        for(int i=0;i<int(Beats.size());++i) {
+            const double beat=Released+Beats[i];
+            if(from<beat && to>=beat)apply(i,At(Beats[i]));
+        }
+    }
+};
+
 struct Exposure {
     double Pull=0.,Bitten=0.,Heat=0.;
 };
@@ -143,6 +178,7 @@ struct Route : Exposure {
     double Clock=0.,Drift=-1.,Shift=0.,Clearance=0.,Bypass=0.;
     bool Loose=false,Diverted=false,Vented=false,Finished=false;
     int Anchor=0;
+    RattleCan Tin;
     Colony Rats;
     Smile Teeth;
     bool Touch(Action action) {
@@ -154,6 +190,7 @@ struct Route : Exposure {
             if (!Loose || Diverted) return false;
             Diverted=true; Anchor=std::max(Anchor,2); break;
         case Action::Bypass:if (Vented || Shift<1.) return false;Vented=true;break;
+        case Action::Kick:return Shift>=1. && Teeth.Mode==Glare::Gone && Tin.Start(Clock);
         case Action::Ladder:
             if (Shift<1. || Teeth.Mode!=Glare::Gone || Finished) return false;
             Finished=true;break;

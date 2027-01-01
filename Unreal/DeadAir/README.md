@@ -144,6 +144,7 @@ python3 Tests/crew.py --busload --lag
 python3 Tests/crew.py --latebell --lag
 python3 Tests/crew.py --crosswalk --lag
 python3 Tests/crew.py --drain
+python3 Tests/crew.py --outfall --lag
 python3 Tests/crew.py --backwash --lag
 python3 Tests/crew.py --utility
 python3 Tests/crew.py --duet --lag
@@ -223,7 +224,7 @@ python3 Tests/crew.py --rim --lag
 
 用 `--utility` 从管廊进入办公室，或用 `--office` 从前台开始。`--duet` 把两个队员放到不同的笑魇面前，检查各自追赶和房主坠落后的阀门操作。`--afterprint` 等房主在前台拍好底片，再让队友进来接手。
 
-`--city` 从公交站上车，`--drain` 从暗渠入口开始。`--busload` 让两个人等车开动后再加入，四个进程各自检查乘客站位和下车位置。`--latebell` 检查错过水塔后的应急开门。`--refuge` 让队友请求停车，双方核对四台车的位置，再一起乘车进入下水道。`--crosswalk` 让房主被车撞倒后，由队友继续取票。`--backwash` 分别检查干路和被水冲走的队员，随后全员重开。
+`--city` 从公交站上车，`--drain` 从暗渠入口开始。`--busload` 让两个人等车开动后再加入，四个进程各自检查乘客站位和下车位置。`--latebell` 检查错过水塔后的应急开门。`--refuge` 让队友请求停车，双方核对四台车的位置，再一起乘车进入下水道。`--crosswalk` 让房主被车撞倒后，由队友继续取票。`--outfall` 让队友踢出东岸的油壶，两端分别核对入水和转弯的位置，再经过回汽阀和检修梯前往 Level 2。`--backwash` 分别检查干路和被水冲走的队员，随后全员重开。
 
 `--highwater` 让队友在潮头放锚，`--handpump` 检查错过潮头后能否合力抽水。两条路线都要进到医院。用 `--callback` 让队友拨打对面的电话，检查有人挡门和移开后的反应，再从急诊车道前往公交站。
 

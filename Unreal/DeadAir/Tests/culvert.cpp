@@ -4,6 +4,47 @@
 
 int main() {
     using namespace DACulvert;
+    int trials=0;
+    for (int hz:{4,15,30,60,144}) for (double base:{0.,6.89,923.373}) {
+        Route scene;
+        scene.Clock=base;
+        assert(!scene.Touch(Action::Kick));
+        scene.Shift=1.;
+        assert(!scene.Touch(Action::Kick));
+        scene.Teeth.Mode=Glare::Gone;
+        assert(scene.Touch(Action::Kick));
+        assert(!scene.Touch(Action::Kick));
+        const auto& can=scene.Tin;
+        int hits=0;
+        double y=5250.;
+        auto sample=[&](int i,RattleCan::Hull impact) {
+            assert(i==hits++ && impact.Y>y && impact.Z<0.);
+            assert(impact.X>2390. && impact.X<2460.);
+            y=impact.Y;
+        };
+        for(int frame=0;frame<12*hz;++frame) {
+            const auto then=scene.Clock;
+            scene.Advance(1./hz,nullptr,0);
+            can.Impacts(then,scene.Clock,sample);
+            const auto p=can.At(can.Age(then)),q=can.At(can.Age(scene.Clock));
+            assert(q.Y>=p.Y && q.Y-p.Y<290./hz && std::abs(q.X-p.X)<280./hz);
+            if(can.Age(scene.Clock)>.6)assert(q.Z<0. && q.Roll>71. && q.Roll<103.);
+        }
+        assert(hits==5 && y==7241. && can.Age(scene.Clock)==RattleCan::End);
+        // Don't replay a collision at a packet boundary. Join in mid-stream,
+        // then skip two snapshots and deliver all newly crossed beats once.
+        hits=2;y=5400.;
+        const double join=base+RattleCan::Beats[1];
+        can.Impacts(join,join,sample);
+        can.Impacts(join,join+5.,sample);
+        assert(hits==4);
+        can.Impacts(join+5.,scene.Clock,sample);
+        assert(hits==5);
+        scene.Retry();
+        assert(!scene.Touch(Action::Kick));
+        ++trials;
+    }
+    std::printf("Culvert: %d can releases, five bank contacts, discontinuous samples and late joins passed.\n",trials);
     int branches=0,steamPaths=0,crews=0;
     for (int hz:{5,30,60,144}) {
         const double frame=1./hz;

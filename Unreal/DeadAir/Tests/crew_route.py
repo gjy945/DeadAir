@@ -23,6 +23,9 @@ assert callback[1:]==route[12:] and not {"return call","remote isolation"}.inter
 refuge=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,city=True,refuge=True))
 assert refuge[0]==("city","L011",("signal stop",*route[12][2]))
 assert refuge[1:]==route[13:] and "signal stop" not in markers
+outfall=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,drain=True,outfall=True))
+assert outfall[0]==("drain","L034",(*route[13][2][:4],"drifting can","can at bend",*route[13][2][4:]))
+assert outfall[1:]==route[14:] and "drifting can" not in markers
 alternate=crew.itinerary(SimpleNamespace(boiler=True,latebell=True))
 actions=[action for _,_,checks in alternate for action in checks]
 assert {"shared cab","steam loss","emergency release"}<=set(actions)

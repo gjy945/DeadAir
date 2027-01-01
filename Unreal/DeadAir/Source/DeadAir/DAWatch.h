@@ -164,6 +164,8 @@ struct FDAChannelFrame {
     UPROPERTY() float Clock=0;
     UPROPERTY() uint16 State=0;
     UPROPERTY() uint16 FloatTime=0;
+    // One edge per release, even for late joiners. Motion uses the channel clock.
+    UPROPERTY() float CanStart=-1.f;
     UPROPERTY() uint8 Gate=0;
     UPROPERTY() uint8 Shift=0;
     UPROPERTY() uint8 Bypass=0;

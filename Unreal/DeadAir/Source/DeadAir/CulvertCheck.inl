@@ -11,13 +11,20 @@ bool ADADesk::CheckDrain(bool Transfer) {
         Valid&=Ok;
     };
     Check(Hunter && Hunter->Ready(),TEXT("hound circuit"));
+    TArray<AActor*> Sheets;
+    UGameplayStatics::GetAllActorsWithTag(World,TEXT("DrainWake"),Sheets);
+    Check(Sheets.Num()==6 && OceanSkin!=nullptr,TEXT("east channel wake"));
+    for (auto* Sheet:Sheets) {
+        const auto* Reach=Sheet->FindComponentByClass<UStaticMeshComponent>();
+        Check(Reach && Reach->GetMaterial(0)==OceanSkin.Get(),TEXT("continuous wake material"));
+    }
     Check(Vermin.Num()==DACulvert::Colony::Count && Lurker.IsValid(),TEXT("creatures"));
     for (const auto& Rat:Vermin)
         Check(Rat.IsValid() && Rat->GetNumBones()>=54 && Rat->GetBoneIndex(TEXT("Tail6_026"))>=0,TEXT("rat bones"));
     for (const auto& Cue:BayClips) Check(IsValid(Cue.Value),*Cue.Key.ToString());
     for (const auto* Id:{TEXT("DrainExit"),TEXT("DrainGrille"),TEXT("DrainKnockL"),TEXT("DrainKnockR"),TEXT("DrainLine"),
             TEXT("DrainFloat"),TEXT("DrainJam"),TEXT("DrainLever"),TEXT("DrainHandle"),TEXT("DrainWaterCut"),
-            TEXT("DrainWaterLock"),TEXT("DrainJet0_0"),TEXT("DrainJet1_1"),TEXT("DrainJet2_2")})
+            TEXT("DrainWaterLock"),TEXT("DrainTin"),TEXT("DrainJet0_0"),TEXT("DrainJet1_1"),TEXT("DrainJet2_2")})
         Check(Sewer(Id)!=nullptr,Id);
     if (!Valid)return false;
     Check(Sewer(TEXT("DrainJam"))->GetComponentsBoundingBox(true).Intersect(
@@ -195,6 +202,35 @@ bool ADADesk::CheckDrain(bool Transfer) {
     Step(.6);Check(Drain.Teeth.Cover==0,TEXT("beam attracts even while looking down"));
     Press(Binding(TEXT("Switch")));Step(5.);
     Check(!Caught() && Drain.Teeth.Mode==DACulvert::Glare::Gone && !Lurker->IsVisible(),TEXT("dark and head down"));
+    // Test the real trace and the audible route before the separate flash test.
+    // Put the observer back behind masonry to leave the hunter with sound alone.
+    if(!Transfer) {
+        auto* Tin=Sewer(TEXT("DrainTin"));
+        Check(Tin->GetActorEnableCollision(),TEXT("tin available on right ledge"));
+        Touch(TEXT("DrainTin"));
+        Check(!Tin->GetActorEnableCollision() && !DrainPrompt(Tin) && Drain.Tin.Released>=0.,
+            TEXT("single push, no second use"));
+        Set({-1440,5510,94});
+        const auto Before=Tin->GetActorLocation();
+        Step(.32);
+        const auto Falling=Tin->GetActorLocation();
+        Check(Falling.X<Before.X && Falling.Y>Before.Y,TEXT("slides off ledge"));
+        bool Heard=false;
+        double ApproachDistance=0.;
+        for(int I=0;I<310;++I) {
+            const auto Last=Hunter->GetActorLocation();
+            Step(1./30.);
+            if(Hunter->Investigating()) {
+                Heard=true;
+                ApproachDistance+=FVector::Dist2D(Last,Hunter->GetActorLocation());
+            }
+        }
+        const auto Landed=Tin->GetActorLocation();
+        Check(Heard && ApproachDistance>120. && !Hunter->Pursuing(),TEXT("hound investigates drifting can"));
+        Check(!Caught() && Landed.Y>7238. && Landed.Y<7244. && Landed.Z<0.,TEXT("can at downstream bend"));
+        UE_LOG(LogTemp,Display,TEXT("DrainCheck tin travel %.1f cm hound investigation %.1f cm"),
+            Landed.Y-Before.Y,ApproachDistance);
+    }
     auto Approach=[&](){
         Hunter->Portrait({2296,6500,0},{0,90,0});
         const FPrey Rear{{2296,6050,1},{2296,6050,161}};
@@ -206,6 +242,8 @@ bool ADADesk::CheckDrain(bool Transfer) {
         const double Travel=FVector::Dist2D(Initial,Hunter->GetActorLocation());
         UE_LOG(LogTemp,Display,TEXT("DrainCheck pursuit %.2f cm"),Travel);
         Check(Hunter->Pursuing() && Travel>90. && Travel<257.,TEXT("chase on ledge"));
+        Hunter->Hear({2400.,5320.,4.},4230.f);
+        Check(Hunter->Pursuing() && !Hunter->Investigating(),TEXT("visible runner beats the can"));
         for (bool Lit:{true,false,true}) {
             Front.Look=(Hunter->GetActorLocation()+FVector(0,52,52)-Front.Eyes).GetSafeNormal();
             Front.Lamp=Lit;Hunter->Advance(.04f,Front);

@@ -55,7 +55,13 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "porter_finish.py","porter_map.py","hotel_map.py",
               "ballast_finish.py","ballast_map.py","tide_map.py",
               "orderly_finish.py","orderly_map.py","ward_map.py",
-              "dispatch_finish.py","dispatch_map.py","city_map.py")
+              "dispatch_finish.py","dispatch_map.py","city_map.py",
+              "outfall_finish.py","outfall_map.py","culvert_map.py")
+OUTFALL_LAYERS=("Wake","Brick","Rib","Sludge","BoilerWall","BoilerFloor","Iron","Wheel","Spanner","Baffle",
+                "Boiler","Stack","Supply","Rungs","Drop","Pipe","Rope","Pallet","Grating","Latch","Fuel")
+OUTFALL_TEXTURES=tuple(stem+channel for stem in ("Bond","Arch","Plinth","Ledge","Sediment","Spall","Ochre","Slab")
+                       for channel in ("Color","NormalDX","Masks"))
+OUTFALL_FILES=("sources.json",*(name+".jpg" for name in OUTFALL_TEXTURES))
 DISPATCH_LAYERS=("Road","White","Double","Pavement","Shoulder","Hall","Block","Bank","Basin","Shutter",
                  "Zinc","Rubber","Cast","Slit","Tower","Zebra","Mast","Crowd","Bin","Island","Cable","Reel","Wheel")
 DISPATCH_TEXTURES=tuple(stem+channel for stem in ("Tarmac","Paving","Tunnel","Edging","Strip","Panel","Hub","Kerb")
@@ -232,6 +238,8 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for layer in OUTFALL_LAYERS:yield "Imported/Surfaces/M_Outfall"+layer
+    for key in OUTFALL_TEXTURES:yield "Imported/Surfaces/Outfall/"+key
     for layer in DISPATCH_LAYERS:yield "Imported/Surfaces/M_Dispatch"+layer
     for key in DISPATCH_TEXTURES:yield "Imported/Surfaces/Dispatch/"+key
     for layer in ORDERLY_LAYERS:yield "Imported/Surfaces/M_Orderly"+layer
@@ -404,7 +412,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -423,10 +431,11 @@ def signature(project):
     sources.update({"Mill/"+key:sha256((project/"Scans/Mill"/key).read_bytes()).hexdigest()
                     for key in MILL_FILES})
     for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES),("Toytown",TOYTOWN_FILES),("Footlights",FOOTLIGHT_FILES),("Porter",PORTER_FILES),
-                        ("Ballast",BALLAST_FILES),("Shoal",SHOAL_FILES),("Orderly",ORDERLY_FILES),("Crosswalk",DISPATCH_FILES)):
+                        ("Ballast",BALLAST_FILES),("Shoal",SHOAL_FILES),("Orderly",ORDERLY_FILES),("Crosswalk",DISPATCH_FILES),
+                        ("Outfall",OUTFALL_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
-    return json.dumps([29,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
+    return json.dumps([30,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
 def ready(project):
@@ -620,6 +629,8 @@ def check_or_repair():
     orderly_map.apply(project,fix,ORDERLY_LAYERS,ORDERLY_TEXTURES)
     import dispatch_map
     dispatch_map.apply(project,fix,DISPATCH_LAYERS,DISPATCH_TEXTURES)
+    import outfall_map
+    outfall_map.apply(project,fix,OUTFALL_LAYERS,OUTFALL_TEXTURES)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

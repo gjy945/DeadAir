@@ -84,6 +84,7 @@ with TemporaryDirectory() as temp:
     mill=root/"Scans/Mill"
     mill.mkdir(parents=True)
     for name in cast.MILL_FILES:(mill/name).touch()
+    outfall=root/"Scans/Outfall"
     dispatch=root/"Scans/Crosswalk"
     orderly=root/"Scans/Orderly"
     shoal=root/"Scans/Shoal"
@@ -96,7 +97,8 @@ with TemporaryDirectory() as temp:
     cutting=root/"Scans/Cutting"
     glass=root/"Scans/Windscreen"
     for folder,files in ((cutting,cast.CUTTING_FILES),(glass,cast.GLASS_FILES),(verge,cast.VERGE_FILES),(furrow,cast.FURROW_FILES),(toytown,cast.TOYTOWN_FILES),(footlights,cast.FOOTLIGHT_FILES),(porter,cast.PORTER_FILES),
-                         (ballast,cast.BALLAST_FILES),(shoal,cast.SHOAL_FILES),(orderly,cast.ORDERLY_FILES),(dispatch,cast.DISPATCH_FILES)):
+                         (ballast,cast.BALLAST_FILES),(shoal,cast.SHOAL_FILES),(orderly,cast.ORDERLY_FILES),(dispatch,cast.DISPATCH_FILES),
+                         (outfall,cast.OUTFALL_FILES)):
         folder.mkdir(parents=True)
         for name in files:(folder/name).touch()
     station=root/"Scans/Switchroom"
@@ -126,6 +128,7 @@ with TemporaryDirectory() as temp:
                    *(gantry/name for name in cast.GANTRY_FILES),
                    *(mill/name for name in cast.MILL_FILES),
                    *(ballast/name for name in cast.BALLAST_FILES),root/"Content/Generated/L054.umap",
+                   *(outfall/name for name in cast.OUTFALL_FILES),root/"Content/Generated/L034.umap",
                    *(dispatch/name for name in cast.DISPATCH_FILES),root/"Content/Generated/L011.umap",
                    *(orderly/name for name in cast.ORDERLY_FILES),root/"Content/Generated/L109.umap",
                    *(shoal/name for name in cast.SHOAL_FILES),

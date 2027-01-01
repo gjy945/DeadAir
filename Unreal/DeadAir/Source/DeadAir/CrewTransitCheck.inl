@@ -201,6 +201,7 @@ if(InCity) {
 
 if(InDrain) {
     using Glare=DACulvert::Glare;
+    const bool Outfall=FParse::Param(FCommandLine::Get(),TEXT("DACrewOutfall"));
     if(Backwash) {
         static bool WasSwept=false;
         if(ProbePhase==2 && WasSwept) {
@@ -274,6 +275,27 @@ if(InDrain) {
     if(ProbePhase==10 && Drain.Teeth.Mode==Glare::Leaving && Lurker->IsVisible())Phase(11);
     if(ProbePhase==11 && Drain.Teeth.Mode==Glare::Gone && !Lurker->IsVisible()) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck paired glare PASS"));
+        if(Outfall) {
+            if(!Guest && !Reach(TEXT("DrainTin"),Other))return Fail(TEXT("reach can"));
+            Phase(35);
+        } else Phase(39);
+    }
+    if(Guest && ProbePhase==35 && TryAt(Sewer(TEXT("DrainTin"))))Phase(36);
+    if(ProbePhase==(Guest?36:35) && Drain.Tin.Released>=0.) {
+        if(!Guest)Place(Other,{926,4097,94});
+        Phase(37);
+    }
+    if(ProbePhase==37 && Drain.Tin.Age(Drain.Clock)>1.1) {
+        const auto* Tin=Sewer(TEXT("DrainTin"));
+        if(!Tin || Tin->GetActorEnableCollision() || Tin->GetActorLocation().Y<5400. ||
+           Tin->GetActorLocation().Y>6400.)return Fail(TEXT("tin not moving"));
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck drifting can PASS"));Phase(38);
+    }
+    if(ProbePhase==38 && Drain.Tin.Age(Drain.Clock)>=DACulvert::RattleCan::End) {
+        if(FMath::Abs(Sewer(TEXT("DrainTin"))->GetActorLocation().Y-7241.)>1.)return Fail(TEXT("tin not at bend"));
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck can at bend PASS"));Phase(39);
+    }
+    if(ProbePhase==39) {
         if(!Guest && !Reach(TEXT("DrainHandle"),Other))return Fail(TEXT("return valve"));
         Phase(12);
     }

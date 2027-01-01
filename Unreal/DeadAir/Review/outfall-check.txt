@@ -1,0 +1,101 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 09:30:26 +0800
+Local map SHA256 0c7dbfe678a92e95dea4e2da4c0697f400116d5869c7185a228e3d0bc8bb8aa2
+Module SHA256 76176c960d25e90436939fe69a78ea8bd5030662e4870657e28097660e74b9b8
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart. 24 scan maps verified.
+Outfall lights PASS 12 movable cans=1
+Outfall finishes PASS Counter({'Sludge': 92, 'Iron': 73, 'Brick': 72, 'Rib': 72, 'BoilerWall': 13, 'Grating': 9, 'Pipe': 8, 'Wake': 6, 'Supply': 6, 'Pallet': 5, 'Drop': 4, 'Spanner': 3, 'Rungs': 2, 'Wheel': 2, 'BoilerFloor': 2, 'Rope': 1, 'Baffle': 1, 'Latch': 1, 'Boiler': 1, 'Stack': 1, 'Fuel': 1})
+Check sluice reload PASS
+Culvert: 15 can releases, five bank contacts, discontinuous samples and late joins passed.
+Culvert: 24 shared clocks and independent exposure checks.
+Culvert: 32 branch/encounter runs, 276 manual steam crossings at four frame rates.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 77 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+L034 -DAStationCheck | real interaction traces, placed starts, water, hound, steam and exit
+DrainCheck floor=13879 standing=10062 low=X=-2127.000 Y=-537.000 Z=-12.000 high=X=2523.000 Y=9613.002 Z=31.804
+DrainCheck ray Torch hit=1
+DrainCheck ray DrainLine hit=1
+DrainCheck blocked overhead end=X=-1229.599 Y=1474.822 Z=-10.137 crouched=0
+DrainCheck crawl under springing end=X=-1200.000 Y=1869.522 Z=-10.000 crouched=1
+DrainCheck blocked overhead end=X=1170.401 Y=1474.822 Z=-10.137 crouched=0
+DrainCheck crawl under springing end=X=1200.000 Y=1869.522 Z=-10.000 crouched=1
+DrainCheck blocked overhead end=X=-29.599 Y=3074.822 Z=-10.137 crouched=0
+DrainCheck crawl under springing end=X=0.000 Y=3469.522 Z=-10.000 crouched=1
+DrainCheck blocked overhead end=X=-2029.599 Y=4274.822 Z=-10.137 crouched=0
+DrainCheck crawl under springing end=X=-2000.000 Y=4669.522 Z=-10.000 crouched=1
+DrainCheck blocked overhead end=X=2370.401 Y=4674.822 Z=-10.137 crouched=0
+DrainCheck crawl under springing end=X=2400.000 Y=5069.522 Z=-10.000 crouched=1
+DrainCheck blocked overhead end=X=370.401 Y=6274.822 Z=-10.137 crouched=0
+DrainCheck crawl under springing end=X=400.000 Y=6669.522 Z=-10.000 crouched=1
+DrainCheck ray DrainKnockR hit=1
+DrainCheck gate hit=StaticMeshActor_612 at=X=-800.000 Y=4465.548 Z=148.003
+DrainCheck grille closed end=X=-800.380 Y=4432.448 Z=-9.850 crouched=0
+DrainCheck route east to wheel 102.49 m
+DrainCheck ray DrainLever hit=1
+DrainCheck ray DrainJam hit=1
+DrainCheck ray DrainLever hit=1
+DrainCheck gate hit=None at=X=0.000 Y=0.000 Z=0.000
+DrainCheck grille raised end=X=-800.000 Y=4572.040 Z=-10.000 crouched=0
+DrainCheck route wheel through raised grille 70.51 m
+DrainCheck route low bypass 35.96 m
+DrainCheck route boiler to ladder 22.64 m
+DrainCheck ray DrainTin hit=1
+DrainCheck tin travel 1991.0 cm hound investigation 833.4 cm
+DrainCheck pursuit 233.57 cm
+DrainCheck ray DrainHandle hit=1
+DrainCheck steam race end=X=400.000 Y=8867.040 Z=2.017 crouched=0
+DrainCheck ray DrainExit hit=1
+StationCheck L034 PASS
+
+Tests/crew.py --outfall --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck shared float PASS
+host CrewCheck rat diversion PASS
+host CrewCheck water switch PASS
+host CrewCheck paired glare PASS
+host CrewCheck drifting can PASS
+host CrewCheck can at bend PASS
+host CrewCheck steam return PASS
+host CrewCheck service ladder PASS
+host chapters L034 L002
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck shared float PASS
+guest CrewCheck rat diversion PASS
+guest CrewCheck water switch PASS
+guest CrewCheck paired glare PASS
+guest CrewCheck drifting can PASS
+guest CrewCheck can at bend PASS
+guest CrewCheck steam return PASS
+guest CrewCheck service ladder PASS
+guest chapters L034 L002
+
+Tests/crew.py --backwash --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck one washed away PASS
+host CrewCheck culvert restart PASS
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck one washed away PASS
+guest CrewCheck culvert restart PASS
+
+Tools/build.py --check | full campaign
+First parallel launch of L094 exited on signal 11, cause unknown. L094 standalone retry passed. Full serial sweep follows.
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

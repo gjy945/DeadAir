@@ -105,6 +105,7 @@ void ADADesk::SaveDrain(FDAWatchFrame& Frame)const {
     F.State=(Drain.Dry>0) | (Drain.Loose<<1) | (Drain.Diverted<<2) | (Drain.Vented<<3) |
         (Drain.Finished<<4) | (int(Drain.Teeth.Mode)<<5) | (Drain.Rats.Running<<8) |
         (Drain.Anchor<<9);
+    F.CanStart=Drain.Tin.Released;
     F.FloatTime=Drain.Drift<0.?0:1+FMath::RoundToInt(FMath::Min(Drain.Drift,3.2)*1000.);
     F.Gate=EncodeTravel<uint8>(Drain.Clearance);
     F.Shift=EncodeTravel<uint8>(Drain.Shift);
@@ -123,6 +124,7 @@ void ADADesk::ReceiveDrain(float Dt) {
     Drain.Dry=(S&1)?1:-1;Drain.Loose=S&2;Drain.Diverted=S&4;Drain.Vented=S&8;
     Drain.Finished=S&16;Drain.Teeth.Mode=DACulvert::Glare((S>>5)&7);
     Drain.Rats.Running=S&256;Drain.Anchor=(S>>9)&7;
+    Drain.Tin.Released=F.CanStart;
     Drain.Drift=F.FloatTime?(F.FloatTime-1)*.001:-1.;
     Drain.Shift=F.Shift/255.;Drain.Clearance=F.Gate/255.;Drain.Bypass=F.Bypass/255.;
     auto Smooth=[&](double Previous,double New){
