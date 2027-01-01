@@ -31,6 +31,38 @@ with tempfile.TemporaryDirectory() as folder:
     git(src, "-c", "user.name=Test", "-c", "user.email=local@example.invalid", "commit", "-qm", "input")
     tool.ORIGIN = src.as_uri()
     actual = tool.fetch
+    # Reproduce a Windows machine that routes github.com via insteadOf.
+    # Exercise an existing --no-checkout clone and the automatic entry point.
+    public = "https://github.com/gjy945/DeadAir.git"
+    alias = Path(folder) / "rewritten"
+    with patch.object(tool, "ORIGIN", public), patch.object(
+            tool, "GIT", [*tool.GIT, "-c", f"url.{src.as_uri()}.insteadOf={public}"]):
+        with patch.object(tool, "download", side_effect=KeyboardInterrupt):
+            try:
+                tool.run(alias, 6)
+            except KeyboardInterrupt:
+                pass
+            else:
+                raise AssertionError("expected an interrupted download")
+        assert tool.query(alias, "remote", "get-url", "origin") == src.as_uri().encode()
+        assert tool.query(alias, "config", "--local", "--get", "remote.origin.url") == public.encode()
+        assert tool.missing(alias) and not (alias / ".git/index").exists()
+        tool.run(alias, 6)
+        assert not tool.missing(alias) and not git(alias, "status", "--porcelain")
+        # Never mistake a different repository for ours, even if its
+        # rewritten download address happens to be the same.
+        wrong = "https://example.invalid/other.git"
+        git(alias, "remote", "set-url", "origin", wrong)
+        git(alias, "config", f"url.{src.as_uri()}.insteadOf", wrong)
+        assert tool.query(alias, "remote", "get-url", "origin") == src.as_uri().encode()
+        try:
+            tool.run(alias, 6)
+        except RuntimeError as exc:
+            assert "local origin" in str(exc)
+        else:
+            raise AssertionError("accepted an unrelated repository")
+        assert (alias / "Unreal/DeadAir/DeadAir.uproject").read_bytes() == b"{}"
+    print("Download: insteadOf clone, interrupted resume and rejection of unrelated origin passed.")
     attempts = []
 
     def interrupt(root, ids):

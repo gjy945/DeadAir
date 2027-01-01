@@ -14,6 +14,19 @@ def query(root, *args):
     return subprocess.check_output([*GIT, *args], cwd=root).strip()
 
 
+def check_origin(root):
+    if not (root / ".git").is_dir():
+        raise RuntimeError(f"{root} has no .git directory. Keep its files and use a different destination.")
+    # 'remote get-url' applies the user's url.*.insteadOf (e.g. a mirror,
+    # SSH or an authenticated transport). Validate the clone's stored URL
+    # instead. Fetch still follows Git's settings. Never log credentials.
+    urls = subprocess.run([*GIT, "config", "--local", "--get-all", "remote.origin.url"],
+                          cwd=root, stdout=subprocess.PIPE, check=False)
+    if urls.returncode or urls.stdout.splitlines() != [ORIGIN.encode()]:
+        raise RuntimeError(f"{root} does not have the expected local origin for gjy945/DeadAir. "
+                           "Keep that folder and specify a different destination.")
+
+
 def missing(root):
     objects = query(root, "rev-list", "--objects", "--missing=print", "--no-object-names",
                     "--no-walk", "HEAD")
@@ -61,8 +74,7 @@ def run(root, batch):
     if not root.exists() or (root.is_dir() and not any(root.iterdir())):
         subprocess.run([*GIT, "clone", "--depth=1", "--single-branch", "--branch=main",
                         "--no-checkout", "--filter=blob:none", ORIGIN, str(root)], check=True)
-    if not (root / ".git").is_dir() or query(root, "remote", "get-url", "origin") != ORIGIN.encode():
-        raise RuntimeError(f"{root} is not the expected repository. Use a new folder.")
+    check_origin(root)
     if (query(root, "branch", "--show-current") != b"main" or
             query(root, "rev-parse", "HEAD") != query(root, "rev-parse", "refs/remotes/origin/main")):
         raise RuntimeError("Not on the initial main checkout. Use a new folder.")

@@ -15,6 +15,8 @@ py -3.11 Download-UE5.py
 
 [下载脚本](.github/Download-UE5.py)默认创建 `DeadAir-UE5-New`，文件取齐后才会显示在目录里。遇到 `unexpected disconnect` 或 `bad pack header`，重新运行第二行即可保留已完成的批次。网络不稳时可以用 `py -3.11 Download-UE5.py --batch 6`。看到 `Ready` 就能进入工程。
 
+如果旧脚本刚接收完约 100 KiB 就提示 `is not the expected repository`，请保留 `DeadAir-UE5-New`。在同一上级目录重新运行上面两行，先更新脚本再继续。新版会检查仓库记录的原始地址，兼容 Git 的 `insteadOf` 地址改写。电脑上只有 `python` 命令时，用 `python Download-UE5.py --batch 6`。
+
 想自己执行 `git clone` 时，可以在**首次运行脚本前**先执行下面一行。然后在同一个上级目录运行上面两行，脚本会接着下载。已经开始分批下载就跳过这一步。
 
 ```bat
