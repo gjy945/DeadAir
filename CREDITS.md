@@ -412,6 +412,8 @@ UE 版使用 Tevy 的[充气沙滩球](https://tevy.dev/models/inflatable-beach-
 
 ## Level 7 · 沉没
 
+水下和客厅的实拍材质由 [Poly Haven](https://polyhaven.com/license) 以 CC0 提供。[珊瑚泥](https://polyhaven.com/a/coral_mud_01)（Rob Tuytel）、[碎石沙岸](https://polyhaven.com/a/coast_sand_rocks_02)（Rob Tuytel）、[潮沙](https://polyhaven.com/a/coast_sand_04)（Rob Tuytel、Dario Barresi）、[礁墙](https://polyhaven.com/a/coral_fort_wall_02)（Dimitrios Savva）、[石灰岩](https://polyhaven.com/a/rock_boulder_cracked)（Dario Barresi、Dimitrios Savva）、[深锈](https://polyhaven.com/a/rusty_metal_05)（Amal Kumar）、[锈蚀漆层](https://polyhaven.com/a/rusty_painted_metal)（Amal Kumar）、[浮筒旧铁](https://polyhaven.com/a/rusty_metal_03)（Amal Kumar）、[皮革](https://polyhaven.com/a/fabric_leather_01)（Rob Tuytel）、[旧木](https://polyhaven.com/a/old_wood_floor)（Guillaume Monsergent）。两条下潜线的活动绳套沿用 Tevy 的 [Coiled Rope](https://tevy.dev/models/coiled-rope)。[扫描文件、原图地址及校验值](Unreal/DeadAir/Scans/Hadal/sources.json)。
+
 [层级及实体出处](docs/层级考据.md) · [模型原始下载、面数和 SHA-256](public/deep/sources.json)
 
 - Kevin MacLeod (incompetech.com) 的 [Deep Noise](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deep%20Noise.mp3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。完整原曲仅更改文件名。水声、呼吸、引擎、金属碰撞和追击声沿用上文的授权采样，按距离、深度和速度混音。

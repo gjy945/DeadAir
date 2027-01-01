@@ -21,6 +21,10 @@ FName DiveTag(const AActor* A) {return A && !A->Tags.IsEmpty()?A->Tags[0]:NAME_N
 const FVector LampBase(7.47,6.13,-49.1);
 const FVector Snare(-12.,-6.,-63.);
 const FVector ValveBank(17.,9.,-40.);
+FVector BuoyCord(int Cable,double Z) {
+    const auto Site=DADive::Guide::At(Cable,Z);
+    return {Site.X,Site.Y,Site.Z};
+}
 FQuat RoomAxis(double Fraction) {return FRotator(-90.*Fraction,0.,0.).Quaternion();}
 }
 
@@ -129,6 +133,12 @@ void ADADesk::StartDive() {
             DiverFish={29.,6.,-7.};DiverFace=FRotator(4.,-143.,0.);
             Dive.Track=1.;View({25.8,3.1,-7.61},DiverFish);
         }
+        if (Shot==TEXT("Handline")) {
+            Dive.Grip=1;
+            auto Tie=BuoyCord(1,-14.);
+            View(Tie+FVector(-.76,-.32,.0),Tie+FVector(.04,.09,-.26));
+        }
+        if (Shot==TEXT("TwoLeads"))View({29.,1.,-10.4},{35.,6.,-18.8});
         if (Shot==TEXT("Wreck"))View({29.,1.,-16.2},{41.,9.,-23.6});
         if (Shot==TEXT("DepthBell")) {
             Dive.Clear=true;View({10.6,11.2,-47.5},{5.85,4.76,-50.1});
@@ -163,10 +173,37 @@ FString ADADesk::DiveDial() const {
     if (Z>-.18 && Dive.Breath>=95.)return {};
     return FString::Printf(TEXT("%02.0f m    %.0f bar"),FMath::Max(0.,-Z),Dive.Breath*2.08);
 }
+int ADADesk::DiveCord(FVector Forward) const {
+    using G=DADive::Guide;
+    if(!GetPawn() || !Dive.Swimming() || Dive.Aiming || Dive.Done)return 0;
+    const FVector Eye=GetPawn()->GetActorLocation()*.01;
+    if(!G::Within(Eye.Z) || Eye.X<20. || Eye.X>37.)return 0;
+    const FVector Palm=Eye+Forward.GetSafeNormal()*1.38;
+    double Shortest=.148;
+    int Found=0;
+    for(int Cable:{1,2}) {
+        if(FVector::Dist2D(Eye,BuoyCord(Cable,Eye.Z))>1.61)continue;
+        FVector A=BuoyCord(Cable,Eye.Z+1.6);
+        for(int I=0;I<16;++I) {
+            const auto B=BuoyCord(Cable,Eye.Z+1.4-.2*I);
+            FVector Sight,Touch;
+            FMath::SegmentDistToSegmentSafe(Eye,Palm,A,B,Sight,Touch);
+            A=B;
+            const double Miss=FVector::Dist(Sight,Touch);
+            if(Miss>=Shortest || FVector::DotProduct(Forward,Touch-Eye)<=.015)continue;
+            if(GetWorld()->LineTraceTestByChannel(Eye*100.,Touch*100.,ECC_Visibility,
+                FCollisionQueryParams(NAME_None,true,GetPawn())))continue;
+            Found=Cable;Shortest=Miss;
+        }
+    }
+    return Found;
+}
+
 const TCHAR* ADADesk::DivePrompt(const AActor* Target) const {
     if (!InDive || Dive.Moving() || Dive.Done)return nullptr;
     if (Dive.Aiming)return TEXT("放出诱灯");
     if (InCrew() && LowPartner(GetControlRotation().Vector()))return TEXT("给队友分气");
+    if (Dive.Grip)return TEXT("松开潜绳");
     const FName Id=DiveTag(Target);
     if (Id==TEXT("DiveReel") && !Dive.Tied)return TEXT("系好安全绳");
     if ((Id==TEXT("DiveDoor") || Id==TEXT("DiveRight")) && !Dive.Open)return TEXT("推开门");
@@ -182,13 +219,14 @@ const TCHAR* ADADesk::DivePrompt(const AActor* Target) const {
         if (Dive.CanStrike(Ray.Size(),FVector::DotProduct(GetControlRotation().Vector(),Ray.GetSafeNormal())))
             return TEXT("用鱼叉敲气瓶");
     }
-    return nullptr;
+    return DiveCord(GetControlRotation().Vector())?TEXT("抓住潜绳"):nullptr;
 }
 
 void ADADesk::UseDive(AActor* Target) {
     if (!DivePrompt(Target))return;
     const FName Id=DiveTag(Target);
-    if (Dive.Aiming) {
+    if (Dive.Grip)DiveEvent(Dive.Hand(0,0.));
+    else if (Dive.Aiming) {
         const FVector Forward=GetControlRotation().Vector();
         const FVector Start=LampBase+Forward*1.6;
         const FVector End=LampBase+Forward*18.;
@@ -210,7 +248,9 @@ void ADADesk::UseDive(AActor* Target) {
     else if (Id==TEXT("DiveAim"))DiveEvent(Dive.Project());
     else {
         const FVector Ray=DiverFish-GetPawn()->GetActorLocation()*.01;
-        DiveEvent(Dive.Strike(Ray.Size(),FVector::DotProduct(GetControlRotation().Vector(),Ray.GetSafeNormal())));
+        const auto Dot=FVector::DotProduct(GetControlRotation().Vector(),Ray.GetSafeNormal());
+        if(Dive.CanStrike(Ray.Size(),Dot))DiveEvent(Dive.Strike(Ray.Size(),Dot));
+        else DiveEvent(Dive.Hand(DiveCord(GetControlRotation().Vector()),GetPawn()->GetActorLocation().Z*.01));
     }
     PoseDive();
 }
@@ -241,6 +281,8 @@ void ADADesk::DiveEvent(DiveResult Value,ADADesk* Reader) {
         if(!InCrew() || Reader==this)Tell(Binding(TEXT("Jump")).GetDisplayName().ToString()+TEXT(" 上浮    ")+
             Binding(TEXT("Duck")).GetDisplayName().ToString()+TEXT(" 下潜。浮标下面拴着东西。"),6.f);
         break;
+    case R::Hold:Play(TEXT("Snap"),NAME_None,.43f);break;
+    case R::Release:Play(TEXT("Rasp"),NAME_None,.31f);break;
     case R::Inside:Play(TEXT("OakStep1"),TEXT("DiveGrip"));break;
     case R::Barbed:Play(TEXT("Snap"),TEXT("DiveSpear"));Tell(TEXT("叉尖能割网。它追近了，就对着它敲气瓶。"),5.f);break;
     case R::Repel:Play(TEXT("Chain"),NAME_None);Play(TEXT("BleedHiss"),NAME_None);Tell(TEXT("它退了。气瓶漏了点气。"),2.f);break;
@@ -308,7 +350,7 @@ void ADADesk::Swim(double Dt,FVector Input,bool Boost) {
     auto* Agent=CastChecked<ADAOperator>(GetPawn());
     const auto Before=Agent->GetActorLocation()*.01;
     const bool Stroke=!Input.IsNearlyZero() && !Dive.Moving() && !Dive.Aiming;
-    const bool Fast=Stroke && Boost;
+    const bool Fast=Stroke && Boost && !Dive.Grip;
     const bool Sliding=Dive.Moving();
     const double Previous=Dive.Fall;
     const auto Result=Dive.Step(Dt,Before.Z,Fast);
@@ -316,14 +358,15 @@ void ADADesk::Swim(double Dt,FVector Input,bool Boost) {
     if (Caught())return;
     if (Previous<1.47 && Dive.Fall>=1.47)BaySound(TEXT("Puddle"),FVector(11,42,5));
     if(Sliding){DiveSlide();return;}
-    if(Stroke)DiveTravel(Dt,Input,Fast,Held(TEXT("Duck")));
+    if(Stroke || (Dive.Swimming() && !Dive.Grip && Before.Z< -8.6 && Before.Z> -19.4))
+        DiveTravel(Dt,Input,Fast,Held(TEXT("Duck")));
     const FVector Here=Agent->GetActorLocation()*.01;
     const double Travelled=FVector::Dist(Here,Before);
     const bool Moving=Travelled>Dt*.07;
     if(Moving)DiveFootage(Travelled,Here);
     if(!Dive.Swimming())return;
     DiveHint(Here);
-    HuntDive(Dt,Here,Moving && Fast,Moving);
+    HuntDive(Dt,Here,Moving && Fast,Moving && Stroke);
     if (!Caught() && Here.X< -17.25 && Here.X> -22. && FMath::Abs(Here.Y+6.)<1.62 &&
         Here.Z< -62.1 && Here.Z> -65.8)DiveEvent(Dive.Leave());
 }
@@ -341,7 +384,23 @@ void ADADesk::DiveTravel(double Dt,FVector Input,bool Fast,bool Duck) {
     const bool Ocean=Dive.Swimming();
     const double Speed=Ocean?(Fast?3.67:1.86)*(Dive.Tar>0.?.58:1.):(Fast?3.56:1.8);
     FVector To=Before+Input.GetClampedToMaxSize(1.)*Speed*Dt;
-    if (Ocean) {
+    if (Ocean && Dive.Grip) {
+        // Keep the side the swimmer approached from. Pull on the line
+        // without warping the capsule or rotating the player's camera.
+        using G=DADive::Guide;
+        const auto Tie=BuoyCord(Dive.Grip,Before.Z);
+        auto Radius=Before-Tie;
+        Radius.Z=0.;
+        if(Radius.Size()>1.88 || !G::Within(Before.Z)) {Dive.Grip=0;return;}
+        const auto Down=(BuoyCord(Dive.Grip,Before.Z-.08)-Tie).GetSafeNormal();
+        double Pull=FMath::Clamp(-Input.Z,-1.,1.);
+        if(FMath::Abs(Pull)<.12)Pull=FVector::DotProduct(Input,Down);
+        if(FMath::Abs(Pull)<.08)return;
+        const double Depth=FMath::Clamp(Before.Z+Down.Z*Pull*Dt*1.74*(Dive.Tar>0.?.58:1.),G::Bottom,G::Top);
+        const double Length=Radius.Size();
+        const auto Side=Length>.01?Radius/Length:FVector(-1.,0.,0.);
+        To=BuoyCord(Dive.Grip,Depth)+Side*(Length+FMath::Clamp(.59-Length,-Dt*.84,Dt*.84));
+    } else if (Ocean) {
         // The crown is a real sloped mesh. Blend eye height over the
         // lip so the swimmer can climb onto the washed-up furniture.
         const double R=FMath::Sqrt(FMath::Square((To.X-19.)*.84)+FMath::Square((To.Y+12.)*1.16));
@@ -351,8 +410,7 @@ void ADADesk::DiveTravel(double Dt,FVector Input,bool Fast,bool Duck) {
         To.Z=FMath::Clamp(To.Z,-74.,.48+Bank*2.31);
         // A lateral surge crosses the suspended cable. The lee of the
         // bow is calm. At the cable the current reverses twice a cycle.
-        const double Eddy=1.-FMath::SmoothStep(1.7,5.4,FMath::Abs(To.Z+14.));
-        if (To.X>27. && To.X<37. && To.Y<7.5)To.Y+=Dt*1.48*Eddy*FMath::Sin(Dive.Time*.55);
+        To.Y+=Dt*Dive.Drift(To.X,To.Y,To.Z);
         if (!Dive.Torn && To.X< -11.6 && To.X> -12.42 && FMath::Abs(To.Y+6.)<3.36 &&
             To.Z< -60.1 && To.Z> -67.)To.X=Before.X;
     } else {
@@ -360,12 +418,14 @@ void ADADesk::DiveTravel(double Dt,FVector Input,bool Fast,bool Duck) {
         To.Y=FMath::Clamp(To.Y,-3.12,3.12);
         To.X=Duck?FMath::Max(-.42,Before.X-1.8*Dt):FMath::Min(0.,Before.X+1.8*Dt);
     }
+    if(To.Equals(Before,1.e-8))return;
     FHitResult Hit;
     Agent->SetActorLocation(To*100.,true,&Hit);
     if (Hit.IsValidBlockingHit()) {
         const FVector Remaining=To*100.-Agent->GetActorLocation();
         Agent->AddActorWorldOffset(FVector::VectorPlaneProject(Remaining,Hit.Normal),true);
     }
+    if(Dive.Grip && !DADive::Guide::Within(Agent->GetActorLocation().Z*.01))Dive.Grip=0;
 }
 
 void ADADesk::DiveFootage(double Travelled,FVector Here) {
@@ -384,7 +444,7 @@ void ADADesk::DiveFootage(double Travelled,FVector Here) {
 void ADADesk::DiveHint(FVector Here) {
     if (!Dive.Swimming())return;
     if (!DiveAdvice && Here.Z< -4.) {
-        DiveAdvice=true;Say(TEXT("踩水动静太大，它会循声过来。"),3.f);
+        DiveAdvice=true;Say(TEXT("抓着绳子潜，别踢水。它听得见。"),3.f);
     }
     if (!DeepAdvice && Here.Z< -35.) {
         DeepAdvice=true;Say(TEXT("深处那条长影，一直跟着灯光。"),4.f);
@@ -507,6 +567,24 @@ void ADADesk::HuntDive(double Dt,FVector Here,bool Fast,bool Stroke) {
 }
 
 void ADADesk::PoseDive() {
+    // A short wrapped loop follows the bent lead, including the other
+    // divers seen through a teammate's camera. It cannot block a sight ray.
+    int32 Shown=0;
+    auto Wrap=[&](const ADAOperator* Owner,int Cable) {
+        if(!Owner || Owner->Fallen || !Cable || Shown>=4)return;
+        const double Z=Owner->GetActorLocation().Z*.01-.24;
+        if(auto* Loop=Landmark(FName(*FString::Printf(TEXT("DiveLoop%d"),Shown++)))) {
+            const auto Tie=BuoyCord(Cable,Z);
+            const auto Along=(BuoyCord(Cable,Z+.1)-Tie).GetSafeNormal();
+            Loop->SetActorLocationAndRotation(Tie*100.,FQuat::FindBetweenNormals(FVector::UpVector,Along));
+            Loop->SetActorHiddenInGame(false);
+        }
+    };
+    Wrap(Cast<ADAOperator>(GetPawn()),Dive.Grip);
+    if(InCrew())for(TActorIterator<ADAOperator> It(GetWorld());It;++It)
+        if(*It!=GetPawn() && It->InSea())Wrap(*It,(It->DivePose>>29)&3u);
+    for(;Shown<4;++Shown)if(auto* Loop=Landmark(FName(*FString::Printf(TEXT("DiveLoop%d"),Shown))))
+        Loop->SetActorHiddenInGame(true);
     if (OceanSkin)OceanSkin->SetScalarParameterValue(TEXT("SurfTime"),Dive.Time);
     const double Z=(Fallen() && Observing.IsValid()?Observing->GetActorLocation():GetPawn()->GetActorLocation()).Z*.01;
     if (auto* Body=SpearBody.Get()) {

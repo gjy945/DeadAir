@@ -228,6 +228,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L097","DeadLine"),("L097","LastWatch"),("L097","LowMoon"),("L097","WindKey"),("L097","WakeStone"),
            ("L007","SideRoom"),("L007","Sill"),("L007","Flotsam"),("L007","SoundLine"),("L007","Tiny"),
            ("L007","Wreck"),("L007","DepthBell"),("L007","DiveTeam"),("L007","LongJaw"),("L007","IntoChalk"),
+           ("L007","Handline"),("L007","TwoLeads"),
            ("L008","Watermark"),("L008","ForkEcho"),("L008","AnchorLip"),("L008","DescentLine"),
            ("L008","SurveyCamp"),("L008","SlateSpan"),("L008","TarShelf"),("L008","MothNest"),
            ("L008","Belay"),("L008","SumpLift"),("L008","BrakeHouse"),("L008","RootWindow"),

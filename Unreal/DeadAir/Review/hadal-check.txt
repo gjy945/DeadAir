@@ -1,0 +1,82 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 13:35:15 +0800
+Local map SHA256 4cd3e1212290d150503f758bc5300b1c78aa0ad1c41706387e618520a74cda36
+Gameplay module SHA256 8879eb969f81b1768b2a8f8dc4e149633de19036853b7c1291a490ed041d8837
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Hadal: 30 building and ground scan layers verified.
+Dive guide: 93 spans, 2 handholds, hearing, pressure, reversal, separation and reset PASS.
+Dive team: 4 rates, independent air and rope, shared lure, conservation and empty cylinder PASS.
+Dive: 12 air, return line, lead release, predator and lamp paths passed.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 87 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+HadalSource SiltColor PASS
+HadalSource SiltNormalDX PASS
+HadalSource SiltMasks PASS
+HadalSource GravelColor PASS
+HadalSource GravelNormalDX PASS
+HadalSource GravelMasks PASS
+HadalSource FanColor PASS
+HadalSource FanNormalDX PASS
+HadalSource FanMasks PASS
+HadalSource MudColor PASS
+HadalSource MudNormalDX PASS
+HadalSource MudMasks PASS
+HadalSource ChalkColor PASS
+HadalSource ChalkNormalDX PASS
+HadalSource ChalkMasks PASS
+HadalSource BloomColor PASS
+HadalSource BloomNormalDX PASS
+HadalSource BloomMasks PASS
+HadalSource OxideColor PASS
+HadalSource OxideNormalDX PASS
+HadalSource OxideMasks PASS
+HadalSource YellowColor PASS
+HadalSource YellowNormalDX PASS
+HadalSource YellowMasks PASS
+HadalSource ParquetColor PASS
+HadalSource ParquetNormalDX PASS
+HadalSource ParquetMasks PASS
+HadalSource HideColor PASS
+HadalSource HideNormalDX PASS
+HadalSource HideMasks PASS
+Check hadal reload PASS
+
+L007 -DAStationCheck | physical visibility traces and moving surfaces
+DiveCheck handline held=0.60 drift=0.176 depth=-20.55
+DiveCheck bell 141.53 m 94.06 s closest Tiny 12.87 m giant 5.94 m reserve 95.2 bar
+StationCheck L007 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+[2027.01.01-05.23.17:767][  2]LogPython: Hadal survey PASS 4 loops {'OceanFloor': 1, 'Bow': 1, 'BellCab': 1, 'GasFloat': 1, 'LavaReef': 2, 'SeaArch': 1, 'Lounge': 1, 'Settee': 1, 'Tea': 1}
+
+Tests/crew.py --dive --to-karst --lag
+host CrewCheck dry line PASS z=976.9
+host CrewCheck split depth PASS
+host CrewCheck tank reserve PASS bar=196.45 z=-308.8
+host CrewCheck shared gong PASS
+host CrewCheck lee rope PASS depth=-15.12
+host CrewCheck free hands PASS
+host CrewCheck bait release PASS
+host CrewCheck air pocket PASS x=-1728.68
+host CrewCheck chalk passage PASS
+host chapters L007 L008
+guest CrewCheck dry line PASS z=629.0
+guest CrewCheck split depth PASS
+guest CrewCheck tank reserve PASS bar=196.66 z=-315.0
+guest CrewCheck shared gong PASS
+guest CrewCheck lee rope PASS depth=-15.12
+guest CrewCheck free hands PASS
+guest CrewCheck bait release PASS
+guest CrewCheck air pocket PASS x=-1728.68
+guest CrewCheck chalk passage PASS
+guest chapters L007 L008
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

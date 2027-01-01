@@ -217,7 +217,7 @@ python3 Tests/crew.py --rim --lag
 
 用 `--karst` 从 72 号桩开始，检查双绳下井、安静过桥、等人、放水重试和同伴压棘爪。`--fracture` 从井底测绘站测试断桥、引开飞蛾、焦油吞没、死亡观战和全队回档。`--winch` 让两名队友中途加入，四人登台，开阀者掉线后由留下的人刹车。
 
-用 `--dive` 从侧翻的客厅下水。`--donor` 检查分气和瞄准者死亡后接手探照灯，`--blackwater` 检查两头猎手分别循声、追光和丢失目标。`--lifeline` 让另外两人在水上和水下已经有人时加入，再断开持叉者，检查其他人能否捡回鱼叉。
+用 `--dive` 从侧翻的客厅下水。加 `--to-karst` 检查两人分头入水、抓松潜绳、投放诱灯和一起抵达岩洞。`--donor` 检查分气和瞄准者死亡后接手探照灯，`--blackwater` 检查两头猎手分别循声、追光和丢失目标。`--lifeline` 让另外两人在水上和水下已经有人时加入，再断开持叉者，检查其他人能否捡回鱼叉。
 
 用 `--beacon` 从灯塔船头开始，分头处理录音机和气泵。`--glare` 让两人分别站在石墙前后，检查被光扫到的人能否观战，以及躲过光的队友能否接着用船台。
 
@@ -304,9 +304,9 @@ python3 Tests/crew.py --rim --lag
 
     py Tools/build.py --benchmark --only CastOff SignalHill Seventeen SeaWatch DeadLine LastWatch LowMoon WindKey WakeStone --frames 64
 
-沉没的十个机位覆盖客厅、门槛、家具岛、浮标、两种猎手、沉船、潜艇、水下队友和岩洞。
+沉没的十二个机位覆盖侧翻的客厅、门槛、家具岛、浮标、两种猎手、沉船、潜艇、水下队友、岩洞和两条潜绳。
 
-    py Tools/build.py --benchmark --only SideRoom Sill Flotsam SoundLine Tiny Wreck DepthBell LongJaw IntoChalk --frames 64
+    py Tools/build.py --benchmark --only SideRoom Sill Flotsam SoundLine Tiny Wreck DepthBell DiveTeam LongJaw IntoChalk Handline TwoLeads --frames 64
 
 岩洞的十二个机位从河滩到树根洞，包含下井视角、绳上队友、两条穿越路线和浮台阀门近景。
 

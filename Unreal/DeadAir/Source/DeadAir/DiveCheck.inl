@@ -86,7 +86,31 @@ bool ADADesk::CheckDive(bool Transfer) {
             !Go({25.7,-6.3,0.},false,true) || !Go({31.1,2.5,-9.2}))return false;
     } else {
         if (!Go({31.86,2.,0.},false,true) || !Tap(TEXT("DiveGong")) ||
-            !Check(Dive.Loose && Dive.Echo>0.,TEXT("ring and release")) || !Go({32.,3.72,-8.8}))return false;
+            !Check(Dive.Loose && Dive.Echo>0.,TEXT("ring and release")) || !Go({33.22,4.96,-8.8}))return false;
+        auto CatchLine=[&]() {
+            const auto Tie=DADive::Guide::At(1,Here().Z);
+            const auto Ray=FVector(Tie.X,Tie.Y,Tie.Z)-Here();
+            Aim(-Ray);
+            if(!Check(!DiveCord(GetControlRotation().Vector()),TEXT("rope behind diver")))return false;
+            Aim(Ray);
+            const auto From=Here();
+            Press(Binding(TEXT("Use")));Aim(FVector(0.,-1.,0.));PoseDive();
+            const auto* Wrap=Landmark(TEXT("DiveLoop0"));
+            return Check(Dive.Grip==1 && Wrap && !Wrap->IsHidden() && Here().Equals(From,.001),TEXT("catch wet rope"));
+        };
+        if(!CatchLine())return false;
+        for(int I=0;I<240 && Here().Z> -14.;++I)if(!Frame(-FVector::UpVector,true))return false;
+        if(!Check(Here().Z<= -14. && Dive.Grip==1,TEXT("descend on handline")))return false;
+        const auto Hold=Here();
+        if(!Wait(.6) || !Check(FVector::Dist(Hold,Here())<.001,TEXT("hold against eddy")))return false;
+        const auto Face=GetControlRotation();
+        Press(Binding(TEXT("Use")));
+        if(!Check(!Dive.Grip && GetControlRotation().Equals(Face,.01),TEXT("free hands")) || !Wait(.43))return false;
+        const auto Drift=FVector::Dist(Hold,Here());
+        if(!Check(Drift>.02 && Drift<.65,TEXT("tide resumes on release")) || !CatchLine())return false;
+        for(int I=0;I<260 && Dive.Grip;++I)if(!Frame(-FVector::UpVector))return false;
+        if(!Check(!Dive.Grip && Here().Z< -20.51,TEXT("lower splice")))return false;
+        UE_LOG(LogTemp,Display,TEXT("DiveCheck handline held=0.60 drift=%.3f depth=%.2f"),Drift,Here().Z);
     }
     if (!Go({33.36,6.41,-21.53}) || !Check(Repelled==Transfer,TEXT("hunter response")) || !Tap(TEXT("DiveWinch")) ||
         !Check(Dive.Clear && Dive.Loose!=Transfer && Dive.Breath<92.,TEXT("net and cylinder")) ||

@@ -219,6 +219,35 @@ if(InDive) {
     if(ProbePhase==13 && Dive.Loose && Dive.Echo>0.) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck shared gong PASS"));
         if(!Guest) {
+            const auto Knot=DADive::Guide::At(2,-13.);
+            Place(Other,{100.*Knot.X-72.,100.*Knot.Y,-1300.});
+        }
+        Phase(32);
+    }
+    if(Guest && ProbePhase==32 && FMath::Abs(At.Z+1300.)<8. && Since()>.3) {
+        const auto Knot=DADive::Guide::At(2,At.Z*.01);
+        FaceWater(FVector(Knot.X*100.,Knot.Y*100.,At.Z)-At);
+        UseWater();Phase(33);
+    }
+    if(Guest && ProbePhase==33 && Dive.Grip==2) {
+        MoveKey(Binding(TEXT("Duck")),IE_Pressed);Phase(34);
+    }
+    if(!Guest && ProbePhase==32 && Partner->Dive.Grip==2) {
+        if(Dive.Grip)return Fail(TEXT("both divers attached"));
+        Phase(34);
+    }
+    if(ProbePhase==34 && (Guest?At.Z:Other->GetActorLocation().Z)<-1510.) {
+        if(Guest)MoveKey(Binding(TEXT("Duck")),IE_Released);
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck lee rope PASS depth=%.2f"),(Guest?At.Z:Other->GetActorLocation().Z)*.01);
+        Phase(35);
+    }
+    if(Guest && ProbePhase==35 && Since()>.42) {
+        if(Dive.Grip!=2)return Fail(TEXT("lost lee rope"));
+        UseWater();Phase(36);
+    }
+    if((Guest?ProbePhase==36 && !Dive.Grip:ProbePhase==35 && !Partner->Dive.Grip)) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck free hands PASS"));
+        if(!Guest) {
             if(!TapSea(TEXT("DiveWinch")) || !Dive.Clear)return Fail(TEXT("mooring cable"));
             Place(Me,{1814,845,-3927});
             Place(Other,{828,736,-4815});

@@ -61,7 +61,10 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "contact_map.py","contact_finish.py","office_map.py",
               "concourse_map.py","concourse_finish.py","airport_map.py","wadi_finish.py","desert_map.py",
               "whiteout_finish.py","whiteout_map.py","summit_map.py",
-              "stillness.py","aerie_map.py","sickbay.py","court_map.py","shallow_map.py","strand_map.py","keeper.py","beacon_map.py","skerry.py")
+              "stillness.py","aerie_map.py","sickbay.py","court_map.py","shallow_map.py","strand_map.py","keeper.py","beacon_map.py","skerry.py","hadal.py")
+HADAL_TEXTURES=tuple(stem+channel for stem in ("Silt","Gravel","Fan","Mud","Chalk","Bloom","Oxide","Yellow","Parquet","Hide")
+                     for channel in ("Color","NormalDX","Masks"))
+HADAL_FILES=("sources.json",*(k+".jpg" for k in HADAL_TEXTURES))
 KEEPER_TEXTURES=tuple(stem+channel for stem in ("Shale","Ground","Seaweed","Scree","Cross","Garden","Watch","Salt","Deck","Beam")
                       for channel in ("Color","NormalDX","Masks"))
 KEEPER_FILES=("sources.json","WatchBell.wav",*(k+".jpg" for k in KEEPER_TEXTURES))
@@ -277,6 +280,9 @@ def city_instances():
 
 def assets():
     yield "Imported/Audio/WatchBell"
+    for key in HADAL_TEXTURES:yield "Imported/Surfaces/Hadal/"+key
+    for key in ("OceanFloor","SeaArch","LavaReef","Bow","BellCab","GasFloat","Lounge","Settee","Tea"):
+        yield "Imported/Surfaces/M_Hadal"+key
     for key in KEEPER_TEXTURES:yield "Imported/Surfaces/Keeper/"+key
     for key in ("Island","Marker","Tower","Deck","Sides"):
         yield "Imported/Surfaces/M_Keeper"+key
@@ -473,7 +479,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","L048","L097"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","L048","L097","L007"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -493,7 +499,7 @@ def signature(project):
                     for key in MILL_FILES})
     for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES),("Toytown",TOYTOWN_FILES),("Footlights",FOOTLIGHT_FILES),("Porter",PORTER_FILES),
                         ("Ballast",BALLAST_FILES),("Shoal",SHOAL_FILES),("Orderly",ORDERLY_FILES),("Crosswalk",DISPATCH_FILES),
-                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES),("Whiteout",WHITEOUT_FILES),("Stillness",STILLNESS_FILES),("Sickbay",SICKBAY_FILES),("Shallows",SHALLOWS_FILES),("Keeper",KEEPER_FILES)):
+                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES),("Whiteout",WHITEOUT_FILES),("Stillness",STILLNESS_FILES),("Sickbay",SICKBAY_FILES),("Shallows",SHALLOWS_FILES),("Keeper",KEEPER_FILES),("Hadal",HADAL_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
     return json.dumps([31,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
@@ -715,6 +721,9 @@ def check_or_repair():
     import keeper
     burial=crossing_finish.import_scans(project,KEEPER_TEXTURES,fix,load,"Keeper")
     keeper.apply(project,fix,burial,load)
+    import hadal
+    bottom=crossing_finish.import_scans(project,HADAL_TEXTURES,fix,load,"Hadal")
+    hadal.apply(fix,bottom,load)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

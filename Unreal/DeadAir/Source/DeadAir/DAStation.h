@@ -616,6 +616,7 @@ private:
     void DiverSpawn();
     void DiveControls(float Dt);
     void DivePhysics(double Dt,FVector Input,bool Boost,bool Duck);
+    int DiveCord(FVector Forward) const;
     void DiveTravel(double Dt,FVector Input,bool Fast,bool Duck);
     void DiveSlide();
     void DiveHint(FVector Here);

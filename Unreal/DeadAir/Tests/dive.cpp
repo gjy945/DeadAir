@@ -5,6 +5,36 @@
 using namespace DADive;
 int main() {
     using R=Result;
+    // Sample every straight span as built by the level generator. Both
+    // ends must release and an occupied lead must not silence another diver.
+    int segments=0;
+    for(int id:{1,2}) {
+        for(int i=0;i<Guide::Count(id);++i) {
+            const auto a=Guide::Knot(id,i),b=Guide::Knot(id,i+1);
+            const auto mid=Guide::At(id,(a.Z+b.Z)*.5);
+            assert(a.Z>b.Z && std::abs(mid.X-.5*(a.X+b.X))<1.e-8 && std::abs(mid.Y-.5*(a.Y+b.Y))<1.e-8);
+            ++segments;
+        }
+        Descent swimmer;
+        assert(swimmer.Hand(id,-14.)==R::None);
+        swimmer.Where=Stage::Ocean;
+        assert(swimmer.Hand(0,-14.)==R::None && swimmer.Hand(3,-14.)==R::None);
+        assert(swimmer.Hand(id,Guide::Top)==R::None && swimmer.Hand(id,Guide::Bottom)==R::None);
+        assert(swimmer.Hand(id,-14.)==R::Hold);
+        Descent other;
+        other.Where=Stage::Ocean;other.Time=2.8;
+        swimmer.ReadSea(other);
+        assert(swimmer.Grip==id && swimmer.Drift(33.,4.,-14.)==0. && other.Drift(33.,4.,-14.)>1.47);
+        assert(swimmer.Hears(3.,true,true,-14.) && !swimmer.Hears(4.,true,true,-14.) && other.Hears(4.,true,true,-14.));
+        swimmer.DiverStep(1.,-14.,true);
+        assert(swimmer.Breath==95. && swimmer.Hand(0,-14.)==R::Release);
+        assert(swimmer.Drift(33.,4.,-14.)>1.47 && swimmer.Drift(40.,4.,-14.)==0.);
+        swimmer.Time=8.6;
+        assert(swimmer.Drift(33.,4.,-14.)< -1.47 && swimmer.Hand(id,-14.)==R::Hold);
+        swimmer.Restart();assert(!swimmer.Grip);
+    }
+    assert(segments==93);
+    std::cout<<"Dive guide: 93 spans, 2 handholds, hearing, pressure, reversal, separation and reset PASS.\n";
     int paths=0;
     for(int Hz:{24,30,50,60,120,144})for(int Harpoon:{0,1}) {
         const double Dt=1./Hz;

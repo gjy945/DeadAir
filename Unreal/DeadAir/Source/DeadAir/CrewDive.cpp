@@ -25,7 +25,7 @@ void ADADesk::SeaPose(ADAOperator* Person) {
     Person->DivePose=uint32(PackAim(GetControlRotation())) |
         (uint32(DACrewClock::EncodeTravel<uint8>(Dive.Tilt()))<<16) | (1u<<24) |
         (uint32(Dive.Swimming() && !Surface)<<25) | (uint32(Dive.NeedsAir())<<26) |
-        (uint32(Dive.Moving())<<27) | (uint32(AtAirPocket)<<28);
+        (uint32(Dive.Moving())<<27) | (uint32(AtAirPocket)<<28) | (uint32(Dive.Grip)<<29);
 }
 void ADADesk::DiverSpawn() {
     auto* Agent=CastChecked<ADAOperator>(GetPawn());
@@ -72,7 +72,9 @@ void UDAStride::PhysCustom(float DeltaTime,int32 Iterations) {
     FVector Wish=Acceleration.GetSafeNormal();
     const bool Duck=!Desk->Dive.Swimming() && Wish.X<-.06;
     if(!Desk->Dive.Swimming()) {Wish.X=0.;Wish.Normalize();}
-    if(Wish.IsNearlyZero() && (Desk->Dive.Swimming() || (!Duck && UpdatedComponent->GetComponentLocation().X>=-.01)))return;
+    const bool Surge=Desk->Dive.Swimming() && !Desk->Dive.Grip &&
+        UpdatedComponent->GetComponentLocation().Z< -860. && UpdatedComponent->GetComponentLocation().Z> -1940.;
+    if(!Surge && Wish.IsNearlyZero() && (Desk->Dive.Swimming() || (!Duck && UpdatedComponent->GetComponentLocation().X>=-.01)))return;
     const FVector At=UpdatedComponent->GetComponentLocation();
     Desk->DivePhysics(DeltaTime,Wish,Sprint,Duck);
     Velocity=(UpdatedComponent->GetComponentLocation()-At)/DeltaTime;
@@ -84,8 +86,10 @@ void ADADesk::DivePhysics(double Dt,FVector Input,bool Fast,bool Duck) {
     const auto Here=GetPawn()->GetActorLocation();
     const double Travel=FVector::Dist(Here,From)*.01;
     if(HasAuthority() && Travel>Dt*.07 && (Dive.Swimming() || !Input.IsNearlyZero())) {
-        LastStroke=Dive.Time;
-        if(Fast)LastBoost=Dive.Time;
+        if(!Input.IsNearlyZero() && !Dive.Grip) {
+            LastStroke=Dive.Time;
+            if(Fast)LastBoost=Dive.Time;
+        }
         DiveFootage(Travel,Here*.01);
     }
 }
@@ -98,7 +102,7 @@ void ADADesk::SaveDive(FDAWatchFrame& Frame,const ADADesk* Peer)const {
         Dive.Set<<6 | Dive.Torn<<7 | Dive.Done<<8 | Body.Spear<<9 | Body.Aiming<<10 |
         Body.Charged<<11 | (Dive.Track>0.)<<12 | (Dive.Gleam>0.)<<13 |
         AimOccupied<<14 | HasHarpoon<<15 | Peer->FinFocus<<16 | Peer->JawFocus<<17 |
-        Peer->AtAirPocket<<18 | (FVector::Dist(DiverFish,DiverLast)<2.4)<<19;
+        Peer->AtAirPocket<<18 | (FVector::Dist(DiverFish,DiverLast)<2.4)<<19 | (uint32(Body.Grip)<<20);
     F.Time=Dive.Time;
     F.Tank=FMath::RoundToInt(Body.Breath*500.);
     F.Slide=EncodeTravel<uint8>(Body.Slide);
@@ -123,6 +127,7 @@ void ADADesk::ReceiveDive(float Dt) {
     Dive.Aiming=S&1024;Dive.Charged=S&2048;Dive.Track=bool(S&4096);Dive.Gleam=bool(S&8192);
     AimOccupied=S&(1<<14);HasHarpoon=S&(1<<15);
     FinFocus=S&(1<<16);JawFocus=S&(1<<17);AtAirPocket=S&(1<<18);
+    Dive.Grip=(S>>20)&3;
     Dive.Breath=F.Tank*.002;
     Dive.Slide=FMath::Min(1.,F.Slide/255.+Transit/2.36);
     Dive.Fall=F.Tip==255?1.65:F.Tip*(1.65/255.);
@@ -192,6 +197,8 @@ void ADADesk::DiveReach(ADADesk* Reader,FVector Sight) {
             Partner->SeaPose(Buddy);
         }
         return;
+    } else if(Body.Grip) {
+        Result=Body.Hand(0,0.);
     } else {
         FHitResult Hit;
         GetWorld()->LineTraceSingleByChannel(Hit,Origin,Origin+Forward*246.,ECC_Visibility,Params);
@@ -222,6 +229,7 @@ void ADADesk::DiveReach(ADADesk* Reader,FVector Sight) {
             const FVector Ray=DiverFish-Origin*.01;
             if(!GetWorld()->LineTraceTestByChannel(Origin,DiverFish*100.,ECC_Visibility,Params))
                 Result=Body.Strike(Ray.Size(),Forward.Dot(Ray.GetSafeNormal()));
+            if(Result==DiveSignal::None)Result=Body.Hand(Reader->DiveCord(Forward),Origin.Z*.01);
         }
     }
     if(Result==DiveSignal::None)return;
