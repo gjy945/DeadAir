@@ -58,6 +58,20 @@ with tempfile.TemporaryDirectory() as folder:
     assert git(dest, "rev-parse", "HEAD") == git(src, "rev-parse", "HEAD")
     assert not tool.missing(dest)
     tool.run(dest, 4)
+    manual = Path(folder) / "manual"
+    git(src, "clone", "--depth", "1", "--single-branch", "--branch", "main",
+        "--filter=blob:none", "--no-checkout", tool.ORIGIN, str(manual))
+    assert tool.missing(manual)
+    tool.run(manual, 4)
+    (project / "new.bin").write_bytes(b"new asset")
+    git(src, "add", ".")
+    git(src, "-c", "user.name=Test", "-c", "user.email=local@example.invalid", "commit", "-qm", "update")
+    for checkout in (dest, manual):
+        assert git(checkout, "rev-parse", "--abbrev-ref", "@{upstream}") == b"origin/main"
+        git(checkout, "pull", "--ff-only")
+        assert git(checkout, "rev-parse", "HEAD") == git(src, "rev-parse", "HEAD")
+        assert (checkout / "Unreal/DeadAir/new.bin").read_bytes() == b"new asset"
+        assert not tool.missing(checkout) and not git(checkout, "status", "--porcelain")
     for target in (dest, Path(folder) / "other"):
         target.mkdir(exist_ok=True)
         keep = target / ("Unreal/DeadAir/DeadAir.uproject" if target == dest else "unrelated")
@@ -69,4 +83,4 @@ with tempfile.TemporaryDirectory() as folder:
         else:
             raise AssertionError("accepted a nonempty destination")
         assert keep.read_bytes() == b"keep"
-print("Download: filtered clone, retry, resume, checkout, rerun and local file protection passed.")
+print("Download: auto/manual clone, retry, resume, checkout, pull, rerun and local file protection passed.")

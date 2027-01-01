@@ -2,16 +2,32 @@
 
 使用 Unreal Engine 5.7.4 开发的第一人称合作恐怖游戏。三十个层级从市话局的值班电话开始，最后在录音室决定母带的去向。支持单人和最多四人局域网合作。
 
-## Windows 首次下载
+## Windows 首次克隆
 
-已经有仓库时，切到 `main` 后运行 `git pull --ff-only origin main`。首次下载如果出现 `unexpected disconnect` 或 `bad pack header`，可以在上级目录的 CMD 分批拉取。需要 Git 和 Python 3.11。
+已克隆好仓库的玩家可直接跳到下方的“后续更新”。首次克隆需要 Git 和 Python 3.11。在存放游戏的上级目录打开 CMD，运行下面两行。脚本会调用 `git clone` 建立跟踪 `origin/main` 的本地 `main` 分支，再分批获取素材。请为仓库和工作区预留至少 12 GiB，安装引擎和构建另需空间。
 
 ```bat
 curl.exe -fL --retry 3 https://raw.githubusercontent.com/gjy945/DeadAir/main/.github/Download-UE5.py -o Download-UE5.py
 py -3.11 Download-UE5.py
 ```
 
-[下载脚本](.github/Download-UE5.py)默认创建 `DeadAir-UE5-New`。也能接着下载用 `--filter=blob:none --no-checkout` 建立的同名空工作区。文件全部取齐才会显示在目录里。网络中断后重新运行第二行，已完成的批次会保留。网络不稳时可以用 `py -3.11 Download-UE5.py --batch 6`。需要换目录时把新目录名放在脚本名后面。脚本只下载首次检出所需的版本，完成后可正常使用 Git 更新。
+[下载脚本](.github/Download-UE5.py)默认创建 `DeadAir-UE5-New`，文件取齐后才会显示在目录里。遇到 `unexpected disconnect` 或 `bad pack header`，重新运行第二行即可保留已完成的批次。网络不稳时可以用 `py -3.11 Download-UE5.py --batch 6`。看到 `Ready` 就能进入工程。
+
+想自己执行 `git clone` 时，可以在**首次运行脚本前**先执行下面一行。然后在同一个上级目录运行上面两行，脚本会接着下载。已经开始分批下载就跳过这一步。
+
+```bat
+git -c http.version=HTTP/1.1 clone --depth 1 --single-branch --branch main --filter=blob:none --no-checkout https://github.com/gjy945/DeadAir.git DeadAir-UE5-New
+```
+
+## 后续更新
+
+保留 `.git` 目录。在上级目录的 CMD 运行下面一行即可获取新提交，无需重新下载整个工程。
+
+```bat
+git -C DeadAir-UE5-New pull --ff-only
+```
+
+如果换过目录名，请相应替换命令里的 `DeadAir-UE5-New`。更新源码后需重新打包，已有的游戏程序才会包含这次改动。
 
 ## Windows 打包
 
