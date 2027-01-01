@@ -581,6 +581,12 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 
 ## UE5 · Level 34 下水道
 
+### 排水渠与回汽井
+
+[Poly Haven](https://polyhaven.com/license) 的 CC0 1.0 扫描素材。Dimitrios Savva 拍摄的[混砌老砖](https://polyhaven.com/a/mixed_brick_wall)和[砂岩](https://polyhaven.com/a/mossy_sandstone)，Amal Kumar 的[苔石墙](https://polyhaven.com/a/mossy_stone_wall)和[锈蚀涂漆金属](https://polyhaven.com/a/rusty_metal_03)，Rob Tuytel 的[厂房砖](https://polyhaven.com/a/factory_brick)、[砂砾淤泥](https://polyhaven.com/a/brown_mud_rocks_01)、[旧混凝土](https://polyhaven.com/a/dirty_concrete)和[破损地坪](https://polyhaven.com/a/damaged_concrete_floor_02)。[原件清单](Unreal/DeadAir/Scans/Outfall/sources.json)记录每张贴图的下载地址、尺寸和摘要。另外复用 Dario Barresi 的[潮湿混凝土](https://polyhaven.com/a/wet_mossy_concrete_wall)做渗水斑，Ulan Cabanilla 的[金属油壶](https://polyhaven.com/a/metal_jerrycan_green)作为水沟中的漂流诱饵，均为 CC0 1.0。
+
+### 砖拱、机械和生物
+
 层级和改编沿用[下水道署名](#level-34--下水道)。工具从[原件目录](public/sewer/sources.json)校验原始文件。Nyilonelycompany 的 [Rat 🐀 (Test )Free](https://sketchfab.com/3d-models/rat-test-free-f47fd7f41b0943359a9c7683d9bd600f) 遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。重建骨骼坐标，沿用嗅探动作，补作四足步态和尾部运动。猎犬、笑魇沿用[本作角色](public/cast/credits.txt)的署名和许可。音乐沿用项目内已授权的 Anxiety，音效沿用原有水流、铁链、阀门和实体录音。
 
 - Poly Haven 的 [Dark Brick Wall](https://polyhaven.com/a/dark_brick_wall)、[Concrete Moss](https://polyhaven.com/a/concrete_moss)、[Brown Mud 03](https://polyhaven.com/a/brown_mud_03) 均为 CC0 1.0。重新展开砖拱和石台的 UV，按实物尺度覆盖原模型，保留金属配件的材质。

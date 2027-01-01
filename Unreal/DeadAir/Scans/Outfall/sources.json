@@ -1,0 +1,362 @@
+{
+  "BondColor.jpg": {
+    "source": "https://polyhaven.com/a/mixed_brick_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 1700,
+    "channel": "Diffuse",
+    "sha256": "a8bd23f6a51bbed359a3f501cf7ba4484b84fd3bef1cf64f07b42e657b96e98a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/mixed_brick_wall/mixed_brick_wall_diff_4k.jpg",
+    "md5": "ed0b26718c4c42c43a5e69abb29753cc",
+    "size": 13628522
+  },
+  "BondNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/mixed_brick_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 1700,
+    "channel": "nor_dx",
+    "sha256": "068004482d275ea4ffdbfe04874473332cf8d3a3b5d5878a5356a2ce391cf42b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/mixed_brick_wall/mixed_brick_wall_nor_dx_4k.jpg",
+    "md5": "3dfa55fcaf8f83b4a2e00b4fe5d670ee",
+    "size": 17707910
+  },
+  "BondMasks.jpg": {
+    "source": "https://polyhaven.com/a/mixed_brick_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 1700,
+    "channel": "arm",
+    "sha256": "7f9bde69dcd59081d90f14c2374027f9f2c102a6e02de1ff161b549f2b3d91a5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/mixed_brick_wall/mixed_brick_wall_arm_4k.jpg",
+    "md5": "0a918a7ac2ca91d2404964ee94fc3cb0",
+    "size": 10909958
+  },
+  "ArchColor.jpg": {
+    "source": "https://polyhaven.com/a/factory_brick",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1500,
+    "channel": "Diffuse",
+    "sha256": "6ff9f4696b75de41972a80d2d73a318bc131e84512e0f4b6b0903dd69312e8e3",
+    "size": 4155985,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/factory_brick/factory_brick_diff_2k.jpg",
+    "md5": "250d445ad154fa8315ea60f8b8b9a92f"
+  },
+  "ArchNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/factory_brick",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1500,
+    "channel": "nor_dx",
+    "sha256": "bd560ec207cd0aabdf9a41da8d1dd6ddc445f19c36037603b5e22ed02aad25f3",
+    "size": 4681466,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/factory_brick/factory_brick_nor_dx_2k.jpg",
+    "md5": "f1b20ec1c07026d089bc15ffe62c2e54"
+  },
+  "ArchMasks.jpg": {
+    "source": "https://polyhaven.com/a/factory_brick",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1500,
+    "channel": "arm",
+    "sha256": "909b08c0fc72fa21848f54229940eca38405dcb41452920b7492b5224192760a",
+    "size": 4598747,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/factory_brick/factory_brick_arm_2k.jpg",
+    "md5": "804b9fecaa2dc7706dd5aea9ffffd889"
+  },
+  "PlinthColor.jpg": {
+    "source": "https://polyhaven.com/a/mossy_stone_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "63ddf6e34ddb6b06962d314209105b500e95fb4cfed33e63cd43c7b13b317991",
+    "size": 14729433,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/mossy_stone_wall/mossy_stone_wall_diff_4k.jpg",
+    "md5": "e2e8c1d793ad47568eff5801515a2cfa"
+  },
+  "PlinthNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/mossy_stone_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "9902dbeae71478d57f9f5b3eb0297dd9e7fbb6aea09d726fb8d962868fc92adc",
+    "size": 18756685,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/mossy_stone_wall/mossy_stone_wall_nor_dx_4k.jpg",
+    "md5": "b14f1e8bda1baa0a2096d3dbf930024b"
+  },
+  "PlinthMasks.jpg": {
+    "source": "https://polyhaven.com/a/mossy_stone_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "4b25cb6855efb722e551026d13d2582dedf0f264dc0a36b788110fe0669ca28d",
+    "size": 10135038,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/mossy_stone_wall/mossy_stone_wall_arm_4k.jpg",
+    "md5": "cd8cd69ab89407e08c3192d074c72a41"
+  },
+  "LedgeColor.jpg": {
+    "source": "https://polyhaven.com/a/mossy_sandstone",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1890,
+    "channel": "Diffuse",
+    "sha256": "f35f783253d4e24d3b68cb8300d0993f6c9bc02cc0d8f9c41591b60e393e76b6",
+    "size": 2968054,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_sandstone/mossy_sandstone_diff_2k.jpg",
+    "md5": "57e86ce79e3d82db2bdbd1fce50e26f2"
+  },
+  "LedgeNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/mossy_sandstone",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1890,
+    "channel": "nor_dx",
+    "sha256": "50128978447970f0c6f0c57ac558f95ef173a6980233e03afca8065adfb8666a",
+    "size": 4251641,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_sandstone/mossy_sandstone_nor_dx_2k.jpg",
+    "md5": "186d409cb724702b7c1752fc3139306d"
+  },
+  "LedgeMasks.jpg": {
+    "source": "https://polyhaven.com/a/mossy_sandstone",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1890,
+    "channel": "arm",
+    "sha256": "3fca753f37cd103fb7074622d50186888b5dcd928b42aa5453e904ae8dc47dca",
+    "size": 2536245,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_sandstone/mossy_sandstone_arm_2k.jpg",
+    "md5": "f7e1297d5cd54953f7bd380ff181bc2d"
+  },
+  "SedimentColor.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_rocks_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1300,
+    "channel": "Diffuse",
+    "sha256": "aa4b314c8e488c2d3d0db399e1023420ffb2198293f7ed07441bde7e70c8c57e",
+    "size": 3144138,
+    "md5": "3c7428ffc65d46762cb0975d6cf7bdfc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_diff_2k.jpg"
+  },
+  "SedimentNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_rocks_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1300,
+    "channel": "nor_dx",
+    "sha256": "8edb10ea81302f91a69aac5926bb33beee58ebabf34edb554f585950872e861a",
+    "size": 4255346,
+    "md5": "a2445b67d02ef8066156796fd9b028f5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_nor_dx_2k.jpg"
+  },
+  "SedimentMasks.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_rocks_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1300,
+    "channel": "arm",
+    "sha256": "602c47068ca113726f70259bd6ea12fcdfa3b9034e2cfed9012c27bde8f5ae2c",
+    "size": 1880570,
+    "md5": "234a36a15453f001eec0071e933b26cb",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_arm_2k.jpg"
+  },
+  "SpallColor.jpg": {
+    "source": "https://polyhaven.com/a/dirty_concrete",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3000,
+    "channel": "Diffuse",
+    "sha256": "774ed7fec21f4fe14d625b3d21d3fd882a766a7f63e16217f32f8513b93f78bc",
+    "size": 2952697,
+    "md5": "935b487b6c68388fdbb705f37682cb24",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_concrete/dirty_concrete_diff_2k.jpg"
+  },
+  "SpallNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/dirty_concrete",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3000,
+    "channel": "nor_dx",
+    "sha256": "0f3286627eeefa397fb8af57f69cf36211b2f3b10a877f07b09e0951e6f98c85",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_concrete/dirty_concrete_nor_dx_2k.jpg",
+    "size": 1508764,
+    "md5": "dab3581f6e784eaf7cd137df80deb238"
+  },
+  "SpallMasks.jpg": {
+    "source": "https://polyhaven.com/a/dirty_concrete",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3000,
+    "channel": "arm",
+    "sha256": "219916e7646c423485a24ed60fcc5ce8357fdc5d2a994f3f29f6bf28b67ab609",
+    "size": 526449,
+    "md5": "59c1a6bcafa290717f8ddb942a7e9d3e",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_concrete/dirty_concrete_arm_2k.jpg"
+  },
+  "OchreColor.jpg": {
+    "source": "https://polyhaven.com/a/rusty_metal_03",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1350,
+    "channel": "Diffuse",
+    "sha256": "7bd898b6218ab9fb9ddbe07fa7706efb761552252f3e0dc78798b03fef2b2fa2",
+    "size": 2860689,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_03/rusty_metal_03_diff_2k.jpg",
+    "md5": "e5ec75885884f9440a14eae579035c9f"
+  },
+  "OchreNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/rusty_metal_03",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1350,
+    "channel": "nor_dx",
+    "sha256": "743658c77631ac585a2b1bec02fecdc343dae160de4afd4b38e2443b52a61914",
+    "size": 2694075,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_03/rusty_metal_03_nor_dx_2k.jpg",
+    "md5": "1003c43d38d67b78e170d66658ca8511"
+  },
+  "OchreMasks.jpg": {
+    "source": "https://polyhaven.com/a/rusty_metal_03",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1350,
+    "channel": "arm",
+    "sha256": "56de7c23d6a02bab548a70784ad1542680f978c294904350994f43c626a59a01",
+    "size": 2197256,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_03/rusty_metal_03_arm_2k.jpg",
+    "md5": "7de5edac036faf884ab6ccf6be440c51"
+  },
+  "SlabColor.jpg": {
+    "source": "https://polyhaven.com/a/damaged_concrete_floor_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3500,
+    "channel": "Diffuse",
+    "sha256": "4fd2ca3b445f23b7384274250002364a0f4e3067563532fb5a0d2d00a07fa4d3",
+    "size": 1869144,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_concrete_floor_02/damaged_concrete_floor_02_diff_2k.jpg",
+    "md5": "42507231b18f36f5c543d2503aef0460"
+  },
+  "SlabNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/damaged_concrete_floor_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3500,
+    "channel": "nor_dx",
+    "sha256": "225036d78e7d1e4bb67a3c8bb8c1ce6ac6f58755c55789ff7c2a73159da9ae8a",
+    "size": 3203600,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_concrete_floor_02/damaged_concrete_floor_02_nor_dx_2k.jpg",
+    "md5": "e2c0daaf89c7b0ec55185f5894e04d16"
+  },
+  "SlabMasks.jpg": {
+    "source": "https://polyhaven.com/a/damaged_concrete_floor_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3500,
+    "channel": "arm",
+    "sha256": "b51a5e873746da93f7a943e5bd3bc95a46600cd771d613cf5fd2a44d89fb8fff",
+    "size": 1176300,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_concrete_floor_02/damaged_concrete_floor_02_arm_2k.jpg",
+    "md5": "ee5298f69bf797933c38948e215077c5"
+  }
+}
