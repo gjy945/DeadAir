@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+from unittest import TestCase
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"Tools"))
 from imported_materials import assets, share_textures, stream_scans, tiled_scans
@@ -96,3 +97,57 @@ for texture in textures.values():
     assert prop("mip_gen_settings")==api.TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP
     assert prop("never_stream") is False and prop("srgb") is True
 print("Tiled scans: 21 channels, reload, missing texture, failed save and repeat import passed.")
+
+# UE 5.9 updates graph edits before reporting that a NullRHI session cannot
+# return compile results. All other compiler and save failures remain fatal.
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"Content/Python"))
+editor=Mock()
+with patch.dict(sys.modules,{"unreal":editor}):
+    import surfaces
+    import thermal_light
+
+check=TestCase()
+compiler=editor.MaterialEditingLibrary.recompile_material
+store=editor.EditorAssetLibrary.save_loaded_asset
+store.return_value=True
+compiler.side_effect=RuntimeError("this editor has no renderer")
+editor.SystemLibrary.parse_param.return_value=True
+assert surfaces.save(graph) is graph
+editor.SystemLibrary.parse_param.return_value=False
+with check.assertRaisesRegex(RuntimeError,"no renderer"):
+    surfaces.save(graph)
+editor.SystemLibrary.parse_param.return_value=True
+compiler.side_effect=RuntimeError("invalid pin")
+with check.assertRaisesRegex(RuntimeError,"invalid pin"):
+    surfaces.save(graph)
+compiler.side_effect=None
+compiler.return_value=["sampler register limit"]
+with check.assertRaisesRegex(RuntimeError,"sampler register limit"):
+    surfaces.save(graph)
+store.assert_called_once_with(graph,False)
+compiler.return_value=[]
+store.return_value=False
+with check.assertRaisesRegex(RuntimeError,"Cannot save material"):
+    surfaces.save(graph)
+
+class Sample:
+    def __init__(self,name):
+        self.texture=Mock()
+        self.texture.get_name.return_value=name
+        self.sampler_source=editor.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS
+
+    def get_editor_property(self,key):
+        return getattr(self,key)
+
+editor.MaterialExpressionTextureSample=Sample
+scans=[Sample(plane+suffix) for plane in ("Tufa","Drip","Chalk","Spar","Bar","Basalt")
+       for suffix in ("Color","NormalDX","Masks")]
+editor.MaterialEditingLibrary.get_material_expressions.return_value=scans
+thermal_light.check_sinter(graph)
+scans[0].sampler_source=None
+with check.assertRaisesRegex(RuntimeError,"shared wrap"):
+    thermal_light.check_sinter(graph)
+scans[0]=scans[1]
+with check.assertRaisesRegex(RuntimeError,"18 rock textures"):
+    thermal_light.check_sinter(graph)
+print("UE 5.9 material saves and Level 27 sampler checks passed.")

@@ -196,9 +196,7 @@ def material(name, obj):
         if name=="Trim":
             connect(scalar(.84,1360),prop.MP_METALLIC)
     edit.set_material_usage(mat,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
-    edit.recompile_material(mat)
-    library.save_loaded_asset(mat,False)
-    return mat
+    return surfaces.save(mat)
 
 
 def spawn(cls,x,y,z,yaw=0,pitch=0):

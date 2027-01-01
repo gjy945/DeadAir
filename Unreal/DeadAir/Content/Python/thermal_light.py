@@ -4,8 +4,27 @@ from surfaces import E,L,P,graph,wire,output,save,grade_source
 from strand_light import call,sample,image,SC,SN,SM,HDR,dial
 
 
+def check_sinter(m):
+    samples=[node for node in E.get_material_expressions(m)
+             if isinstance(node,u.MaterialExpressionTextureSample)]
+    expected={label+suffix for label in ("Tufa","Drip","Chalk","Spar","Bar","Basalt")
+              for suffix in ("Color","NormalDX","Masks")}
+    textures=[node.get_editor_property("texture") for node in samples]
+    if (len(samples)!=len(expected) or {tex.get_name() for tex in textures if tex}!=expected
+            or any(node.get_editor_property("sampler_source")!=u.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS
+                   for node in samples)):
+        raise RuntimeError("Level 27 needs all 18 rock textures with shared wrap sampling")
+
+
 def sinter(scans=None):
-    m,n=graph("M_TravertineRun")
+    m,make_node=graph("M_TravertineRun")
+    # All six scan sets tile in world space. Share the wrap sampler across
+    # their 18 textures so the SM5 base pass stays within 16 sampler slots.
+    def n(kind,x,y,**props):
+        if kind=="TextureSample":
+            props["sampler_source"]=u.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS
+        return make_node(kind,x,y,**props)
+
     m.set_editor_property("tangent_space_normal",False)
     E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     pos=n("WorldPosition",-3410,-205)

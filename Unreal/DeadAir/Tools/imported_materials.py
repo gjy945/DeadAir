@@ -776,8 +776,8 @@ def check_or_repair():
                 raise RuntimeError("Missing Level 37 surface response")
     u.log("Glaze check PASS three lined shells, current, wake and wind-up")
     caldera_scans=crossing_finish.import_scans(project,CALDERA_TEXTURES,fix,load,"Caldera")
+    import thermal_light
     if fix:
-        import thermal_light
         thermal_light.finish(load("Imported/Sets/Squall/squall"),caldera_scans)
     for name in THERMAL_MASTERS:
         mat=load("Imported/Surfaces/"+name)
@@ -790,7 +790,9 @@ def check_or_repair():
         elif name=="M_HotSpringPlume":pins=(p.MP_EMISSIVE_COLOR,p.MP_OPACITY)
         else:
             pins=(p.MP_NORMAL,p.MP_ROUGHNESS,p.MP_BASE_COLOR,p.MP_EMISSIVE_COLOR)
-            if name=="M_TravertineRun":pins+=(p.MP_AMBIENT_OCCLUSION,)
+            if name=="M_TravertineRun":
+                thermal_light.check_sinter(mat)
+                pins+=(p.MP_AMBIENT_OCCLUSION,)
         for pin in pins:
             if not s.E.get_material_property_input_node(mat,pin):
                 raise RuntimeError(f"Unconnected thermal material input {name} {pin}")

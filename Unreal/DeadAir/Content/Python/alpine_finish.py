@@ -138,8 +138,7 @@ def apply(project,keys,masters,vines,repair,load,ridge,timber):
             mat=build(key,name,load,code,strength,source=load(path+"/Materials/"+source),
                       metal=0.,grain=grain,specular=.275)
             mat.set_editor_property("two_sided",True)
-            E.recompile_material(mat)
-            L.save_loaded_asset(mat,False)
+            save(mat)
             mesh.set_material(0,mat)
             L.save_loaded_asset(mesh,False)
         if mesh.get_material(0).get_name()!=name:raise RuntimeError("Incorrect mesh slot "+key)

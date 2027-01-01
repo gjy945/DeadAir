@@ -32,9 +32,24 @@ def output(a,prop,channel=""):
         raise ValueError(f"Cannot assign {prop}")
 
 
+def refresh(m):
+    # UE 5.9 applies graph/instance edits first, then reports that NullRHI
+    # can't compile shaders. Cook compiles them for the target platform.
+    try:
+        errors=E.recompile_material(m)
+    except RuntimeError as exc:
+        if ("this editor has no renderer" not in str(exc) or
+                not u.SystemLibrary.parse_param(u.SystemLibrary.get_command_line(),"NullRHI")):
+            raise
+        return
+    if errors:
+        raise RuntimeError(m.get_path_name()+"\n"+"\n".join(errors))
+
+
 def save(m):
-    E.recompile_material(m)
-    L.save_loaded_asset(m,False)
+    refresh(m)
+    if not L.save_loaded_asset(m,False):
+        raise RuntimeError("Cannot save material "+m.get_path_name())
     return m
 
 
@@ -491,7 +506,7 @@ def motorway_materials(meshes):
         copy=L.load_asset(name) if L.does_asset_exist(name) else L.duplicate_loaded_asset(source,name)
         if isinstance(copy,u.Material):
             E.set_material_usage(copy,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
-            E.recompile_material(copy)
+            refresh(copy)
         else:
             E.set_material_instance_parent(copy,local(source.get_editor_property("parent")))
             E.update_material_instance(copy)
