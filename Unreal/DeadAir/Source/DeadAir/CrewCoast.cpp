@@ -11,7 +11,7 @@ void ADADesk::SaveStrand(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     F.Time=Strand.Time;F.Offset=Strand.Offset;F.FreedAt=Strand.FreedAt;F.ContactTime=Strand.ContactTime;
     F.State=Strand.Lens | Strand.Contact<<1 | Strand.Rescue<<2 | Strand.Hoist<<3 | Strand.Spinning<<4 |
         Strand.Cast<<5 | Strand.Done<<6 | Strand.Loaded<<7 | Reader->Strand.Aiming()<<8 |
-        Strand.Pilot()<<9 | (Skipper.Get()==Reader)<<10;
+        Strand.Pilot()<<9 | (Skipper.Get()==Reader)<<10 | Strand.StrokeFrame()<<11;
     F.Mark=int8(Strand.Mark);
     F.Raise=EncodeTravel<uint8>(Strand.Raise);F.Slip=EncodeTravel<uint8>(Strand.Slip);
     F.Flash=EncodeTravel<uint8>(Strand.Flash/.21);
@@ -48,7 +48,7 @@ void ADADesk::BoardSkiff(ADADesk* Reader) {
 
 void ADADesk::SeatCrew() {
     const FRotator Turn(0.,Strand.Heading,0.);
-    const FVector Hull(Strand.X*100.,Strand.Y*100.,Strand.Level()*100.);
+    const FVector Hull(Strand.X*100.,Strand.Y*100.,Strand.Waterline(Strand.Level())*100.);
     for(TActorIterator<ADAOperator> It(GetWorld());It;++It) {
         if(It->Fallen || It->Aisle.Z<=0.)continue;
         if(!It->OnSkiff) {
@@ -150,6 +150,7 @@ void ADADesk::ReceiveStrand(float Dt) {
     Strand.Mark=F.Mark;Strand.Raise=F.Raise/255.;Strand.Slip=F.Slip/255.;
     Strand.Flash=F.Flash*(.21/255.);
     const double Age=FMath::Clamp(Strand.Time-F.Time,0.,.22);
+    Strand.ReadStroke(S>>11,Age);
     Strand.Tension=7.2*F.Tension/65535.+(Strand.Spinning?Age:0.);
     if(Strand.Spinning || Strand.Cast)Strand.Needle=DAStrand::Passage::DialAt(Strand.Tension);
     if(Afloat) {

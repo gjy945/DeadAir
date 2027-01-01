@@ -223,7 +223,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L188","BrakeFoot"),("L188","WardCover"),("L188","MissingPane"),("L188","EveningTide"),
            ("L048","Verandah"),("L048","SaltGlass"),("L048","Undertow"),("L048","ShellLine"),
            ("L048","TidalRoad"),("L048","CableSpan"),("L048","WinchHouse"),("L048","Slipway"),
-           ("L048","Soundings"),("L048","Lightfall"),
+           ("L048","Soundings"),("L048","Lightfall"),("L048","PushOff"),("L048","Keel"),
            ("L097","CastOff"),("L097","SignalHill"),("L097","Seventeen"),("L097","SeaWatch"),
            ("L097","DeadLine"),("L097","LastWatch"),("L097","LowMoon"),
            ("L007","SideRoom"),("L007","Sill"),("L007","Flotsam"),("L007","SoundLine"),("L007","Tiny"),

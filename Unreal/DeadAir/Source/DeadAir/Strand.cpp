@@ -5,6 +5,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Engine/ExponentialHeightFog.h"
@@ -58,6 +59,20 @@ void ADADesk::StartStrand() {
         if(Id!=TEXT("Torch") && !Id.ToString().StartsWith(TEXT("Surf")))continue;
         ErgParts.Add(Id,{*It,It->GetActorTransform()});
         if(auto* Mesh=It->FindComponentByClass<UStaticMeshComponent>()) {
+            // A thin coil on a cask. The centre and the gaps between turns
+            // belong to the same handhold. Keep movement on the real mesh.
+            if(Id==TEXT("SurfCleat0") || Id==TEXT("SurfCleat1")) {
+                FVector Hub,Radius;
+                It->GetActorBounds(false,Hub,Radius);
+                auto* Coil=NewObject<UBoxComponent>(*It);
+                Coil->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+                Coil->SetGenerateOverlapEvents(false);
+                Coil->SetCollisionResponseToAllChannels(ECR_Ignore);
+                Coil->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+                Coil->SetBoxExtent(Radius+FVector(1.5,1.5,3.));
+                Coil->SetWorldLocation(Hub);
+                Coil->RegisterComponent();
+            }
             if(Id==TEXT("SurfSea"))OceanSkin=Mesh->CreateDynamicMaterialInstance(0);
             if(Id==TEXT("SurfDome"))SkyTime=Mesh->CreateDynamicMaterialInstance(0);
             if(Id==TEXT("SurfFlat"))SandSkin=Mesh->CreateDynamicMaterialInstance(0);
@@ -99,6 +114,16 @@ void ADADesk::StartStrand() {
         }
         if(Shot==TEXT("WinchHouse"))Frame({65.,-23.,4.57},-7.,-56.);
         if(Shot==TEXT("Slipway"))Frame({74.55,-8.44,2.66},-5.,66.);
+        if(Shot==TEXT("PushOff") || Shot==TEXT("Keel")) {
+            Strand.Current=DAStrand::Mode::Pilot;Cockpit=1.;
+            Strand.Contact=Strand.Cast=true;Strand.Slip=1.;
+            Strand.X=DAStrand::BankX;Strand.Y=DAStrand::BankY;Strand.Time=41.42;
+            Strand.Heading=87.;Strand.Speed=1.65;Strand.Scull=3.91;
+            Agent->SetActorEnableCollision(false);
+            Agent->SetActorHiddenInGame(true);
+            if(Shot==TEXT("PushOff"))Frame({107.14,104.92,1.67},-13.,33.);
+            else Frame({111.5,107.59,1.26},-23.,153.);
+        }
         if(Shot==TEXT("CoastRun")) {
             Strand.Current=DAStrand::Mode::Pilot;Cockpit=1.;
             Strand.Time=DAStrandTrial::Start;
@@ -125,7 +150,7 @@ void ADADesk::StartStrand() {
 const TCHAR* ADADesk::StrandPrompt(const AActor* Target) const {
     if(!InStrand || Strand.Done)return nullptr;
     if(Strand.Aiming())return TEXT("反光");
-    if(Strand.Pilot())return Strand.AtPier()?TEXT("靠岸"):nullptr;
+    if(Strand.Pilot())return Strand.AtPier()?TEXT("靠岸"):Strand.CanPush()?TEXT("撑桨脱浅"):nullptr;
     if(!Target || Target->IsHidden() || Target->Tags.IsEmpty())return nullptr;
     const FName Key=Target->Tags[0];
     if(Key==TEXT("SurfMirror") && !Strand.Lens)return TEXT("拿信号镜");
@@ -266,6 +291,12 @@ void ADADesk::StrandEvent(CoastResult What,ADADesk* Reader) {
             *K(TEXT("Forward")),*K(TEXT("Back")),*K(TEXT("Left")),*K(TEXT("Right")),*K(TEXT("Use"))),7.6f);
         break;
     }
+    case R::Grounded:
+        Play(TEXT("OakCreak"),.81f);
+        Tell(TEXT("船底刮到沙了。撑一桨，或者倒船。"),3.f);break;
+    case R::Push:
+        Play(TEXT("Puddle"),.81f);
+        Tell(TEXT("桨撑住了，趁现在过浅滩。"),2.2f);break;
     case R::Rock:Play(TEXT("OakCreak"),.88f);Play(TEXT("Puddle"),.36f);
         Tell(TEXT("船底蹭礁了。倒一点再打舵。"),2.67f);break;
     case R::Fix: {
@@ -362,10 +393,29 @@ void ADADesk::PoseStrand() {
     if(auto* Handle=Landmark(TEXT("SurfCapstan")))Handle->SetActorRotation(FRotator(0.,-90.,Strand.Needle));
     const double Launch=Ease(Strand.Slip);
     const double U=Strand.X,V=Strand.Pilot()?Strand.Y:-1.35+5.17*Launch;
-    const double H=FMath::Lerp(.52,Strand.Surface(U,V)-.345,Launch);
+    const double H=FMath::Lerp(.52,Strand.Waterline(Strand.Surface(U,V))-.345,Launch);
     const FRotator Attitude(1.75*sin(T)*Launch,Strand.Heading-90.,(2.3*cos(T*1.1)-Strand.Rudder*4.)*Launch);
     const FVector Hull=FVector(U,V,H)*100.;
     Place(TEXT("SurfBoat"),Hull,Attitude);
+    // Imported blades are folded along -Y. Lift and swing them only once
+    // clear of the slip. Advance the handles on the inside of each turn.
+    const double Spread=Strand.Pilot()?Ease((V-6.2)/3.6):0.;
+    const double Bracing=Ease(Strand.Scull/.54)*Ease((SweepSeconds-Strand.Scull)/.29);
+    const double Travel=Clamp(FMath::Abs(Strand.Speed)*.53);
+    for(int32 i=0;i<2;++i) {
+        const double Side=i?-1.:1.;
+        const double Beat=T*3.74+Side*.094;
+        const double Pull=Clamp(Travel+.53*Bracing-.55*Side*Strand.Rudder);
+        const double Sweep=(105.+(Strand.Speed<0.?-1.:1.)*25.*cos(Beat)*Pull-9.*Strand.Rudder*Side);
+        const double Dig=FMath::Min(4.+(6.+12.*sin(Beat))*Pull+15.*Bracing,
+            37.-16.*Strand.Shelf());
+        const auto Socket=FVector(Side*68.996,-21.726,57.991);
+        const auto Pivot=Attitude.Quaternion()*FRotator(0.,Side*Spread*Sweep,-Spread*Dig).Quaternion();
+        Place(i?TEXT("SurfStarboard"):TEXT("SurfPort"),Hull+Attitude.RotateVector(Socket),Pivot.Rotator());
+        const double BuoyX=BankX+Side*8.41;
+        Place(i?TEXT("SurfDrumWest"):TEXT("SurfDrumEast"),FVector(BuoyX,BankY,Strand.Surface(BuoyX,BankY)-.38)*100.,
+              FRotator(5.*sin(T*1.27+Side),23.*Side,6.*cos(.93*T+Side)));
+    }
     if(auto* Skiff=Landmark(TEXT("SurfBoat")))Skiff->SetActorEnableCollision(!Strand.Pilot());
     for(int i=0;i<2;++i)
         Place(i?TEXT("SurfBowLight"):TEXT("SurfBow"),Hull+Attitude.RotateVector(FVector(0,134,i?67.:55.)),Attitude);
@@ -387,7 +437,10 @@ void ADADesk::PoseStrand() {
         auto* Agent=CastChecked<ADAOperator>(GetPawn());
         // Keep the horizon stable. Only the hull and its storm lantern roll.
         const FVector Seat=FRotator(0.,Strand.Heading,0.).RotateVector(FVector(-43.,0.,0.));
-        if(!InCrew())Agent->SetActorLocation(FMath::Lerp(RideStart,FVector(U*100.,V*100.,Z*100.+54.)+Seat,Ease(Cockpit)));
+        // Keep a grounded observer above the gravel too. Preserve the
+        // detached survey camera during the two shallow-water stills.
+        if(!InCrew() && !(Portrait && Strand.Scull>0.))
+            Agent->SetActorLocation(FMath::Lerp(RideStart,FVector(U*100.,V*100.,Strand.Waterline(Z)*100.+54.)+Seat,Ease(Cockpit)));
         if(auto* Sun=Landmark(TEXT("SurfSun"))) {
             if(auto* Lamp=Sun->FindComponentByClass<UDirectionalLightComponent>())Lamp->SetIntensity(40.-36.*Mist);
         }

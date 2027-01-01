@@ -191,7 +191,9 @@ if(InStrand) {
         Phase(3);
     }
     if(Driver && ProbePhase==2) {
-        if(Turtle && TryAt(Landmark(Strand.Loaded?TEXT("SurfCleat1"):TEXT("SurfCleat0"))))Phase(3);
+        // ClientSetLocation puts the test hand above sloping sand. Allow
+        // that one placement to settle before sending the single use ray.
+        if(Turtle && Since()>1.42 && TryAt(Landmark(Strand.Loaded?TEXT("SurfCleat1"):TEXT("SurfCleat0"))))Phase(3);
         else if(!Turtle && Strand.Lens && TryAt(Landmark(TEXT("SurfGlass"))))Phase(3);
     }
     if(!Turtle) {
@@ -253,13 +255,21 @@ if(InStrand) {
     }
     if(ProbePhase==10 && Feedback.Contains(TEXT("白塔在你"))) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck passenger bearing PASS"));
+        // Fix just the sea phase for the rescue run. No changes to the
+        // actual steering, boat positions, time step or network conditions.
+        if(Turtle && !Guest)Strand.Offset=10.-Strand.Time;
         if(Driver)Paddle(TEXT("Forward"),true);
         Phase(11);
     }
     if(ProbePhase==11 && Strand.Y>11.) {
+        const auto* Oar=Landmark(TEXT("SurfPort"));
+        const auto* Mate=Landmark(TEXT("SurfStarboard"));
+        if(!Oar || !Mate || Oar->GetActorQuat().AngularDistance(Mate->GetActorQuat())<.72 ||
+           FMath::Abs((Oar->GetActorLocation()-Mate->GetActorLocation()).Size()-137.992)>.06)
+            return Fail(TEXT("oar pivots"));
         UE_LOG(LogTemp,Display,TEXT("CrewCheck under sail PASS"));
         if(Driver && Shipmates)Paddle(TEXT("Forward"),false);
-        Phase(14);
+        Phase(Turtle?12:14);
     }
     if(Shipmates) {
         if(ProbePhase==14 && Strand.Pilot() && FMath::Abs(Strand.Speed)<.18) {
@@ -288,17 +298,28 @@ if(InStrand) {
     }
     // Sail the complete route on the server using only the guest's bound
     // keys. The navigator never writes a transform or moves the pier.
-    if(ProbePhase==14 && Driver) {
+    if(ProbePhase==12 && Turtle) {
+        if(!Guest && Strand.CanPush())Press(Binding(TEXT("Use")));
+        if(Strand.Scull>1. && Strand.Shelf()>.06) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck passenger stroke PASS x=%.2f y=%.2f tide=%.2f remaining=%.2f"),
+                Strand.X,Strand.Y,Strand.Level(),Strand.Scull);
+            Phase(14);
+        }
+        if(Strand.Y>120.)return Fail(TEXT("missed low water"));
+    }
+    if((ProbePhase==12 || ProbePhase==14) && Driver) {
         static int Leg=0;
         double Gas=0.,Helm=0.;
-        DAStrandTrial::Drive(Strand,Leg,Gas,Helm);
+        DAStrandTrial::Drive(Strand,Leg,Gas,Helm,Turtle);
         Paddle(TEXT("Forward"),Gas>0.);
         Paddle(TEXT("Right"),Helm>.16);
         Paddle(TEXT("Left"),Helm<-.16);
     }
     if(ProbePhase==14 && Strand.AtPier()) {
         if(!Guest && (Strand.Distance<290. || Strand.Strikes))return Fail(TEXT("reef collision"));
-        UE_LOG(LogTemp,Display,TEXT("CrewCheck reef channel PASS sailed=%.1f"),Strand.Distance);Phase(15);
+        if(Guest) {UE_LOG(LogTemp,Display,TEXT("CrewCheck reef channel PASS"));}
+        else {UE_LOG(LogTemp,Display,TEXT("CrewCheck reef channel PASS sailed=%.1f"),Strand.Distance);}
+        Phase(15);
     }
     if(ProbePhase==15 && !Guest && Since()>.65) {
         if(Strand.AtPier())Press(Binding(TEXT("Use")));

@@ -17,6 +17,7 @@ bool ADADesk::CheckStrand(bool Transfer) {
             if(const auto* Paint=Cover->GetMaterial(0);Paint && Paint->GetFName()==TEXT("M_TidalDeck"))++Decks;
     if(!Check(Decks>=5,TEXT("weathered slipway and verandas")))return false;
     for(auto Key:{TEXT("SurfFlat"),TEXT("SurfSea"),TEXT("SurfMirror"),TEXT("SurfGlass"),TEXT("SurfBoat"),
+            TEXT("SurfPort"),TEXT("SurfStarboard"),TEXT("SurfDrumWest"),TEXT("SurfDrumEast"),TEXT("SurfBank"),
             TEXT("SurfCapstan"),TEXT("SurfGate"),TEXT("SurfPainter"),TEXT("SurfHorn"),TEXT("SurfSearch"),TEXT("SurfTower"),TEXT("SurfTrawler"),
             TEXT("SurfTurtle"),TEXT("SurfBrake-1"),TEXT("SurfLift"),TEXT("SurfRadio"),TEXT("Torch")})
         if(!Check(Landmark(Key)!=nullptr,Key))return false;
@@ -123,11 +124,20 @@ bool ADADesk::CheckStrand(bool Transfer) {
        !Check(Cockpit==1. && Landmark(TEXT("SurfPainter"))->IsHidden(),TEXT("line cast off")))return false;
     Press(Binding(TEXT("Use")));
     if(!Check(Strand.LastCall==Strand.Time && !Strand.Done && Strand.TowerBearing()<0.,TEXT("radio bearing")))return false;
+    const auto* Port=Landmark(TEXT("SurfPort"));
+    const auto* Starboard=Landmark(TEXT("SurfStarboard"));
+    const FQuat Folded=Port->GetActorQuat();
+    if(!Check(!Port->GetActorEnableCollision() && !Starboard->GetActorEnableCollision() &&
+        !Landmark(TEXT("SurfBank"))->GetActorEnableCollision(),TEXT("loose oars and soft bottom")))return false;
     // Never set the hull transform or the heading from the test navigator.
     int Leg=0;
     double Throttle=0.,Helm=0.;
     for(int i=0;i<6000 && DAStrandTrial::Drive(Strand,Leg,Throttle,Helm);++i)
         if(!Frame(Throttle,Helm))return false;
+    const auto Width=(Port->GetActorLocation()-Starboard->GetActorLocation()).Size();
+    if(!Check(FMath::Abs(Width-137.992)<.03 && Folded.AngularDistance(Port->GetActorQuat())>.31 &&
+        Port->GetActorQuat().AngularDistance(Starboard->GetActorQuat())>1.,TEXT("rowlock spacing and sweep")))return false;
+    UE_LOG(LogTemp,Display,TEXT("StrandCheck rowlocks=%.3f stroke=%.2f"),Width,Folded.AngularDistance(Port->GetActorQuat()));
     if(!Check(Leg==DAStrandTrial::Legs && !Strand.Strikes && Strand.AtPier() &&
               Strand.Haze()>.99,TEXT("safe channel and dock")))return false;
     Press(Binding(TEXT("Use")));

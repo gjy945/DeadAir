@@ -132,12 +132,18 @@ def sea(sky,ripples,moon_glint=None,name=None,sky_projection=None):
     pos=n("WorldPosition",-3577,-292)
     depth=n("TextureCoordinate",-3428,-619,coordinate_index=0)
     haze=dial(n,"Haze",860)
+    # Capillary swash breaks up the edge left by the surveyed half-metre
+    # grid. Only move the upper 4 cm on the shore, never the channel.
+    runup="" if moon_glint else """float beach=1.-smoothstep(.025,.32,abs(Tide-Bed.x));
+float surge=sin(dot(p,float2(1.49,.76))+.72*sin(p.y*2.13)+T*1.14);
+h+=beach*(.031*surge+.017*sin(3.21*p.x-1.91*p.y+T*1.77));"""
     swell=call(n,-2642,-1138,3,"""float2 p=Pos.xy*.01;
 float fade=smoothstep(.0,1.9,Tide-Bed.x);
 float a=dot(p,float2(.116,.57))+T*1.071;
 float b=dot(p,float2(-.392,.257))+T*.92;
 float c=dot(p,float2(.33,1.376))+T*1.602;
 float h=(.18*sin(a)+.11*sin(b)+.054*sin(c))*(.19+.81*fade);
+"""+runup+"""
 return float3(.55*cos(a),1.8*cos(c),(Tide+h)*100.);""",Pos=pos,Bed=depth,Tide=tide,T=clock)
     output(swell,P.MP_WORLD_POSITION_OFFSET)
     a=call(n,-2834,-510,2,"return Pos.xy*.00084+float2(.007,.027)*T;",Pos=pos,T=clock)
@@ -159,10 +165,13 @@ return normalize(float3(-.532*R.x+.8467*R.y,-.8467*R.x-.532*R.y,abs(R.z)));""",V
     if sky_projection:
         reflected=sky_projection(n,reflected,-1297,-1195)
     panorama=image(n,-1162,-826,sky,reflected,HDR)
+    wash="" if moon_glint else """float cap=smoothstep(.01,.22,A.g+B.r+sin(.067*Pos.x-.058*Pos.y+T)*.14);
+foam=saturate(foam*(.71+.42*cap)+.24*cap*(1.-smoothstep(.038,.27,h)));"""
     rim=call(n,-1411,454,3,"""float h=max(0.,Pos.z*.01-Bed.x);
 float k=sin(Pos.x*.019+Pos.y*.027+T*1.8);
 float foam=1.-smoothstep(.016,.171,h+.106*A.r+.08*B.g+.044*k);
 foam+=.38*exp(-85.*abs(h-.26-.08*k-.13*A.r));
+"""+wash+"""
 return float3(saturate(foam),smoothstep(.05,2.85,h),saturate(.099+.081*A.x+.042*B.y+foam*.49));""",
              Pos=pos,Bed=depth,T=clock,A=(high,"RGB"),B=(low,"RGB"))
     sand=sample(n,-1088,853,"Foreshore/tide",a,SC)

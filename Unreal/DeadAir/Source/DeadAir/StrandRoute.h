@@ -14,9 +14,13 @@ constexpr Reef Rocks[]={
 #include "Soundings.inl"
 #undef SHOAL
 };
+// The two yellow drums mark the edges of one shoal, not the fairway.
+// The old deep channel, on the shore side of the port drum, is still open.
+constexpr double BankX=111.5,BankY=108.,BankTop=-.36;
+constexpr double SweepSeconds=4.5;
 enum class Action {Mirror,Stand,Shutter,LeftLine,RightLine,Brake,Radio,Clutch,Boat,Call};
 enum class Result {None,Kit,NoKit,Sighting,Miss,Answered,Already,Slack,Free,Hauling,Spanned,SignalFirst,
-    RadioContact,SetBrake,RunDrum,BrakeSlip,Launch,Fast,Board,Rock,Fix,Beacon,Moored};
+    RadioContact,SetBrake,RunDrum,BrakeSlip,Launch,Fast,Board,Rock,Fix,Beacon,Moored,Grounded,Push};
 enum class Mode {Walk,Scope,Pilot};
 struct Passage {
     Mode Current=Mode::Walk;
@@ -25,6 +29,8 @@ struct Passage {
     double X=79.,Y=3.82,Heading=90.,Speed=0.,Rudder=0.,Distance=0.,Flash=0.,Knock=0.;
     int Loaded=0,Strikes=0;
     bool Lens=false,Contact=false,Rescue=false,Hoist=false,Spinning=false,Cast=false,Done=false;
+    double Scull=0.;
+    bool Dragging=false;
     bool Pilot()const{return Current==Mode::Pilot;}
     bool Aiming()const{return Current==Mode::Scope;}
     double Level()const {return .115+.676*std::sin((Time+Offset)*2.*Pi/56.);}
@@ -32,6 +38,21 @@ struct Passage {
         const double T=Time;
         return Level()+.18*std::sin(.116*A+.57*B+1.071*T)+.11*std::sin(-.392*A+.257*B+.92*T)
               +.054*std::sin(.33*A+1.376*B+1.602*T);
+    }
+    double Shelf()const {
+        if(!Pilot() || std::abs(X-BankX)>=9. || std::abs(Y-BankY)>=6.)return 0.;
+        return 1.-Ease((std::hypot((X-BankX)/9.,(Y-BankY)/6.)-.47)/.53);
+    }
+    double Drag()const {
+        return Shelf()*(1.-Ease((Level()+.26)/.38));
+    }
+    double Waterline(double Water)const {
+        return std::max(Water,BankTop+.39-1.33*(1.-Shelf()));
+    }
+    bool CanPush()const{return !Done && Scull<=0. && Drag()>.18;}
+    unsigned StrokeFrame()const{return unsigned(std::clamp(std::lround(Scull/.15),0L,30L));}
+    void ReadStroke(unsigned Sample,double Age) {
+        Scull=std::clamp(.15*Sample-Age,0.,SweepSeconds);
     }
     bool Rising()const {return std::cos((Time+Offset)*2.*Pi/56.)>0.;}
     double Haze()const {return Pilot()?Ease((Y-136.)/133.):0.;}
@@ -73,6 +94,11 @@ struct Passage {
         if(Pilot()) {
             if(A!=Action::Call)return R::None;
             if(AtPier()){Done=true;return R::Moored;}
+            if(CanPush()) {
+                Scull=SweepSeconds;
+                LastCall=Time;
+                return R::Push;
+            }
             if(Time-LastCall<2.)return R::None;
             LastCall=Time;
             return R::Fix;
@@ -127,6 +153,11 @@ struct Passage {
         const auto Before=std::hypot(X-148.,Y-305.);
         const auto Limit=Before<38.?2.16:4.28;
         double Drive=Power>0.?Limit*Power:1.79*Power;
+        // On soft gravel the keel scrapes without a rigid collision. A pole
+        // stroke gives way to the helmsman, including a deliberate reverse.
+        if(Scull>0.) {
+            if(Power==0.)Drive=2.52*Ease(Scull/.61);
+        } else if(Power>0.)Drive*=1.-.89*Drag();
         Speed+=(Drive-Speed)*(1.-std::exp(-Dt*(Power==0.?1.18:1.8)));
         Rudder+=(Helm-Rudder)*(1.-std::exp(-Dt*6.9));
         // The stern must clear the two piers before the rudder can swing it.
@@ -187,7 +218,15 @@ struct Passage {
                 Needle=DialAt(Tension);
             }
             if(Cast && Slip<1.)Slip=Clamp(Slip+Step*.314);
-            if(Pilot() && OnWater(Step,Power,Helm))Out=Result::Rock;
+            if(Pilot()) {
+                Scull=std::max(0.,Scull-Step);
+                if(OnWater(Step,Power,Helm))Out=Result::Rock;
+                if(Dragging && (Scull>0. || Drag()<.10))Dragging=false;
+                if(!Dragging && CanPush()) {
+                    Dragging=true;
+                    if(Out==Result::None)Out=Result::Grounded;
+                }
+            }
         }
         if(Pilot() && AtPier() && Out==Result::None)Out=Result::Beacon;
         return Out;

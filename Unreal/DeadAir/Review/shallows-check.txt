@@ -1,0 +1,115 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 12:54:40 +0800
+Local map SHA256 b0f011b19c71a176f42f3f03bbf7879e767aa4106700da9ef2208d662d6fa8f9
+Gameplay module SHA256 e898b6b74c0ed4efeedbb28145183363f93f0ecb10f0c9562450d85cc677e797
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Shallows: 27 building and ground scan layers verified.
+Shallows: 24 low tide passages, 4501 wire values, reverse, free stroke, high water and passive drift.
+Capstan: 20 brake edges, 10 raw rounding misses, all locked after transmission.
+Strand: 640 launches, two signals, tide, hoist, brake, steering and landfall. 16 collision recovery checks.
+Beacon PASS: 36 signal/anchor/leak combinations, missed trip, grip, four independent exposures, occlusion and restart at 4 tick rates.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 85 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+ShallowsSource WashColor PASS
+ShallowsSource WashNormalDX PASS
+ShallowsSource WashMasks PASS
+ShallowsSource SaltColor PASS
+ShallowsSource SaltNormalDX PASS
+ShallowsSource SaltMasks PASS
+ShallowsSource TideColor PASS
+ShallowsSource TideNormalDX PASS
+ShallowsSource TideMasks PASS
+ShallowsSource BankColor PASS
+ShallowsSource BankNormalDX PASS
+ShallowsSource BankMasks PASS
+ShallowsSource ReefColor PASS
+ShallowsSource ReefNormalDX PASS
+ShallowsSource ReefMasks PASS
+ShallowsSource RackColor PASS
+ShallowsSource RackNormalDX PASS
+ShallowsSource RackMasks PASS
+ShallowsSource HullColor PASS
+ShallowsSource HullNormalDX PASS
+ShallowsSource HullMasks PASS
+ShallowsSource StemColor PASS
+ShallowsSource StemNormalDX PASS
+ShallowsSource StemMasks PASS
+ShallowsSource ClaspColor PASS
+ShallowsSource ClaspNormalDX PASS
+ShallowsSource ClaspMasks PASS
+Check shallows reload PASS
+
+L048 -DAStationCheck | physical visibility traces and moving surfaces
+StrandCheck rowlocks=137.992 stroke=1.95
+StrandCheck 218.8 m on foot, 315.5 m afloat, 149.66 s, tide wait 0.00 s, shoal mirror, line 1, mark 34
+StationCheck L048 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+[2027.01.01-04.34.30:250][  2]LogPython: Shallows geometry LaunchHull 4744 triangles
+[2027.01.01-04.34.30:255][  2]LogPython: Shallows geometry PortOar 300 triangles
+[2027.01.01-04.34.30:260][  2]LogPython: Shallows geometry StarboardOar 300 triangles
+[2027.01.01-04.34.30:992][  2]LogPython: Shallows shore PASS 48 shelf rock footings
+[2027.01.01-04.34.30:994][  2]LogPython: Shallows survey PASS 16 crags, five launch fittings, two rowlocks, two drums and a gravel bar
+
+First shallow-water test rejected. A single hand ray over an open coil failed after a scripted placement.
+Added visibility-only coverage for each coil and settled staged placements. Retested the immediate turn after keydown.
+The first external still was seated inside the boat. Rejected, then isolated the external still camera and reseated 48 rocks.
+
+Tests/crew.py --turtle --to-beacon --lag
+host CrewCheck turtle radio PASS
+host CrewCheck capstan stop PASS
+host CrewCheck pier assembly PASS
+host CrewCheck passenger bearing PASS
+host CrewCheck under sail PASS
+host CrewCheck passenger stroke PASS x=108.12 y=103.42 tide=-0.56 remaining=4.50
+host CrewCheck reef channel PASS sailed=332.0
+host CrewCheck lighthouse mooring PASS
+host chapters L048 L097
+guest CrewCheck turtle radio PASS
+guest CrewCheck capstan stop PASS
+guest CrewCheck pier assembly PASS
+guest CrewCheck passenger bearing PASS
+guest CrewCheck under sail PASS
+guest CrewCheck passenger stroke PASS x=108.24 y=103.60 tide=-0.56 remaining=4.44
+guest CrewCheck reef channel PASS (distance measured on host)
+guest CrewCheck lighthouse mooring PASS
+guest chapters L048 L097
+
+Tests/crew.py --strand --to-beacon --lag
+host CrewCheck mirror reply PASS
+host CrewCheck capstan stop PASS
+host CrewCheck pier assembly PASS
+host CrewCheck passenger bearing PASS
+host CrewCheck under sail PASS
+host CrewCheck reef channel PASS sailed=317.6
+host CrewCheck lighthouse mooring PASS
+host chapters L048 L097
+guest CrewCheck mirror reply PASS
+guest CrewCheck capstan stop PASS
+guest CrewCheck pier assembly PASS
+guest CrewCheck passenger bearing PASS
+guest CrewCheck under sail PASS
+guest CrewCheck reef channel PASS (distance measured on host)
+guest CrewCheck lighthouse mooring PASS
+guest chapters L048 L097
+First four-person run and camera pass discarded after a local Zen cache outage. Crew and all twelve views rerun from scratch.
+
+Tests/crew.py --shipmates --lag | four seats and loss of the pilot
+host CrewCheck all benches PASS
+host CrewCheck pilot recovery PASS
+guest CrewCheck all benches PASS
+third CrewCheck all benches PASS
+third CrewCheck pilot recovery PASS
+fourth CrewCheck all benches PASS
+fourth CrewCheck pilot recovery PASS
+Passengers confirmed renewed forward motion 5.37s after pilot loss
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

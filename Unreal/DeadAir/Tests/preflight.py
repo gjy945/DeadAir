@@ -826,7 +826,19 @@ def verify_landscape(group,textures,small,models=()):
         assert src["license"]=="CC0-1.0" and src["source"] in credits
         original=(project.parents[1]/src["original"]).read_bytes()
         assert hashlib.sha256(original).hexdigest()==src["originalSha256"]
-        assert src["member"].encode() in original and src["triangles"]==4616
+        assert src["member"].encode() in original
+        if group=="Shallows":
+            parts={"LaunchHull.glb":("rowboat",4744,0.),"PortOar.glb":("oar_L_mesh",300,68.996),
+                   "StarboardOar.glb":("oar_R_mesh",300,-68.996)}
+            member,triangles,x=parts[mesh]
+            assert src["member"]==member and src["triangles"]==triangles
+            assert src["rowlockCm"]==([x,21.726,57.991] if x else [0.,0.,0.])
+            g=json.loads(raw[20:20+int.from_bytes(raw[12:16],"little")])
+            prim,=g["meshes"][0]["primitives"]
+            assert {"POSITION","NORMAL","TEXCOORD_0"}<=prim["attributes"].keys()
+            assert g["accessors"][prim["indices"]]["count"]==3*triangles
+        else:
+            assert group=="Feedline" and mesh=="PilotGuard.glb" and src["triangles"]==4616
     assert set(book)=={name+".jpg" for name in textures}
     for name,desc in book.items():
         raw=(folder/name).read_bytes()
@@ -859,6 +871,8 @@ assert salmon["accessors"][primitive["indices"]]["count"]==record["triangles"]*3
 assert {t["name"] for t in salmon["images"]}=={"diffuse","orm","normal"}
 print("Shoal: original salmon, 18994 triangles, diffuse, ORM and normal maps verified.")
 verify_landscape("Orderly",imported_materials.ORDERLY_TEXTURES,("Enamel","Sheet","Plaster","Tyre","Form","Traffic"))
+verify_landscape("Shallows",imported_materials.SHALLOWS_TEXTURES,("Salt","Tide","Bank","Rack","Hull","Stem","Clasp"),
+                 tuple(k+".glb" for k in imported_materials.SHALLOWS_MESHES))
 verify_landscape("Sickbay",imported_materials.SICKBAY_TEXTURES,("Board","Damp","Scuff","Wax","Strip","Drape","Cotton"))
 verify_landscape("Stillness",imported_materials.STILLNESS_TEXTURES,("Shade","Polish","Bower","Seat","Patina","Fallen","Flutter"))
 verify_landscape("Whiteout",imported_materials.WHITEOUT_TEXTURES,("Scour","Crust","Shale","Ripstop","Strata"))

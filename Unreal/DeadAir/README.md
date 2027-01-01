@@ -221,7 +221,7 @@ python3 Tests/crew.py --rim --lag
 
 用 `--beacon` 从灯塔船头开始，分头处理录音机和气泵。`--glare` 让两人分别站在石墙前后，检查被光扫到的人能否观战，以及躲过光的队友能否接着用船台。
 
-用 `--court` 从百窗庭出发，`--visitor` 测试有人遇袭后能否观战，`--postcard` 在窗帘已经变化后进房比对底片。用 `--strand` 从日落海岸走信号镜路线，`--turtle` 改走解网、升桥和电台。`--shipmates` 在航行中接入两名队员，检查四个座位，再结束测试自己启动的掌舵客户端，检查其余三端能否继续航行。
+用 `--court` 从百窗庭出发，`--visitor` 测试有人遇袭后能否观战，`--postcard` 在窗帘已经变化后进房比对底片。用 `--strand` 从日落海岸走信号镜路线，`--turtle` 改走解网、升桥和电台。海龟支线安排在低潮，从两只油桶之间通过，由乘客撑桨。两条路线都可以加 `--to-beacon`，在灯塔登船时结束测试。`--shipmates` 在航行中接入两名队员，检查四个座位，再结束测试自己启动的掌舵客户端，检查其余三端能否继续航行。
 
 用 `--summit` 从雪山出发，加 `--to-aerie` 可在两人一起上云桥后结束检查。队员负责开阀，房主走进正在合拢的冰缝。`--avalanche` 检查房主遇难后队友能否继续找卡、两人都死后能否重开，`--snowdog` 检查两人各用一次手电驱赶猎犬。用 `--aerie` 从云桥出发，`--riggers` 检查两人中途进房、握绳的老队员离场、新队员接手放梯。`--linecut` 会强制结束测试自己启动的握绳客户端，验证未发离房请求时的交接。自动测试会移动角色到指定操作点，不用于估计真人游玩时长。
 
@@ -292,9 +292,9 @@ python3 Tests/crew.py --rim --lag
 
     py Tools/build.py --benchmark --only AtriumRain CloudPrint CallRoom WardStairs GlassWalk BorrowedTime Visitors WardRed BrakeFoot WardCover MissingPane EveningTide --frames 64
 
-海岸的十个机位从西湾廊下拍到白塔前，分别覆盖望远镜、浅滩、吊桥、船台和海上驾驶。机位测量时不会推进航程。
+海岸的十二个机位从西湾廊下拍到白塔前，分别覆盖望远镜、浅滩、吊桥、船台和海上驾驶。另从船内和船外看桨座、入水点及浅滩标记。机位测量时不会推进航程。
 
-    py Tools/build.py --benchmark --only Verandah SaltGlass Undertow ShellLine TidalRoad CableSpan WinchHouse Slipway Soundings Lightfall --frames 64
+    py Tools/build.py --benchmark --only Verandah SaltGlass Undertow ShellLine TidalRoad CableSpan WinchHouse Slipway Soundings Lightfall PushOff Keel --frames 64
 
 还可独立测量一次从栈桥出发的实际航行。测试用前进和转舵控制小船，每 0.02 秒计算一次，共 4,008 步，按指定帧数等分采样。航程约 315.53 米。任一段漏采、触礁或没到白塔都会让这次测量失效。三段 P95 分别对应离开栈桥、穿过礁群和雾中接近白塔。采样时游戏时间与真实时间分开，不能用来判断玩家通关用时。
 

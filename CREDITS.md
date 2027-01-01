@@ -739,6 +739,8 @@ Level 93 的营地、绳桥和山路补入 ambientCG 的 [Snow 013](https://ambi
 
 ## UE5 · Level 48 日落海岸
 
+[Tevy 的木划艇](https://tevy.dev/models/rowboat)采用 CC0 授权。保留原模型的三块网格、桨座、法线与贴图坐标，拆成船体和两支可转动的船桨。加工脚本在 `Unreal/DeadAir/Tools/extract_launch.py`。浅滩复用潜水关已授权的礁石与黄桶。海滩和船上细节使用 [Poly Haven 的 CC0 扫描](https://polyhaven.com/license)。Rob Tuytel 提供[海滩航拍](https://polyhaven.com/a/aerial_beach_01)、[潮痕](https://polyhaven.com/a/coast_sand_03)、[珊瑚砾](https://polyhaven.com/a/coral_gravel)、[珊瑚地面](https://polyhaven.com/a/coral_ground_02)、[旧船板](https://polyhaven.com/a/distressed_painted_planks)与[绿漆锈蚀](https://polyhaven.com/a/green_metal_rust)，Dimitrios Savva 提供[湿沙](https://polyhaven.com/a/damp_beach_sand_02)与[海蚀岩](https://polyhaven.com/a/seaside_rock)，Amal Kumar 提供[浮桶锈迹](https://polyhaven.com/a/rusty_metal_04)。[源文件、原始作者与校验值](Unreal/DeadAir/Scans/Shallows/sources.json)。
+
 栈桥和两座木屋的甲板使用 Dimitrios Savva 的 [Wood Floor Deck](https://polyhaven.com/a/wood_floor_deck)，按 [CC0](https://polyhaven.com/license) 使用。原始 2K 贴图、作者和校验值见[文件清单](Unreal/DeadAir/Scans/Shore/sources.json)。
 
 [原文、音乐与实录海浪](#level-48--日落沙滩)沿用原版授权，音源来自本项目已有文件。[沙滩素材](public/coast/sources.json)与[灯塔素材](public/island/sources.json)记录了网格和材质的上游地址、许可和 SHA-256。UE 导入时保留贴图分辨率，合并网格并将轴心移到底部。地形和海面按本作的海图建网，海滩表面、天空、棕榈和近岸道具使用下列资源。

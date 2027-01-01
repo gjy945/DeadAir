@@ -63,6 +63,50 @@ void Check(int rate,int rope,int gate,int phase,bool mirror) {
 }
 }
 int main() {
+    for(int v=0;v<=4500;++v) {
+        Passage p,q;p.Scull=v*.001;
+        q.ReadStroke(p.StrokeFrame(),0.);
+        assert(p.StrokeFrame()<=30 && std::abs(p.Scull-q.Scull)<=.075001);
+        q.ReadStroke(p.StrokeFrame(),.21);
+        assert(q.Scull>=0. && std::abs(q.Scull-std::max(0.,p.Scull-.21))<=.075001);
+    }
+    int crossings=0;
+    for(int rate:{24,30,60,90,144,240})for(int phase:{6,8,10,12}) {
+        const double step=1./rate;
+        Passage p;p.Current=Mode::Pilot;p.Offset=phase;
+        Mode passenger=Mode::Walk;
+        int leg=0,strokes=0,scrapes=0;
+        double gas=0.,helm=0.;
+        while(DAStrandTrial::Drive(p,leg,gas,helm,true) && p.Time<120.) {
+            const double x=p.X,y=p.Y;
+            if(p.Tick(step,gas,helm)==Result::Grounded)++scrapes;
+            assert(std::hypot(p.X-x,p.Y-y)<4.7*step);
+            if(p.CanPush()) {
+                assert(p.Operate(Action::Call,passenger)==Result::Push);
+                assert(p.Scull==SweepSeconds && p.Interact(Action::Call)==Result::None);
+                ++strokes;
+            }
+        }
+        assert(strokes==1 && scrapes==1 && p.AtPier() && p.Strikes==0);
+        ++crossings;
+    }
+    for(int rate:{25,60,144}) {
+        Passage p;p.Current=Mode::Pilot;p.Time=42.;p.X=BankX;p.Y=BankY;
+        auto reverse=p,without=p,high=p;
+        high.Time=14.;
+        assert(!high.CanPush() && high.Interact(Action::Call)==Result::Fix);
+        assert(p.Waterline(p.Level())>=BankTop+.38 && p.CanPush());
+        assert(p.Interact(Action::Call)==Result::Push);
+        for(int tick=0;tick<rate*4;++tick) {
+            p.Tick(1./rate);reverse.Tick(1./rate,-1.);without.Tick(1./rate,1.);high.Tick(1./rate,1.);
+        }
+        assert(reverse.Y<BankY-6. && p.Y>BankY+7. && without.Y<BankY+2.5 && high.Y>BankY+12.);
+        assert(!p.Dragging && !p.Strikes && !reverse.Strikes);
+        without.Tick(19.,1.);
+        assert(without.Y>BankY+7.);
+    }
+    std::printf("Shallows: %d low tide passages, 4501 wire values, reverse, free stroke, high water and passive drift.\n",crossings);
+
     int edges=0, roundedOut=0;
     for(int mark=-68;mark<=68;mark+=34)for(int side:{-1,1})for(bool inward:{false,true}) {
         Passage host;
