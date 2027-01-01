@@ -13,7 +13,15 @@ void ADADesk::JourneyRay(ADADesk* Reader,AActor* Target,FVector Eye,FVector Sigh
     if(InGrove){GroveOperate(Reader,Target);return;}
     if(InEcho){EchoOperate(Reader,Target);return;}
     if(InArchive){ArchiveOperate(Reader,Target);return;}
-    if(InBath){PoolOperate(Reader,Target);return;}
+    if(InBath){
+        PoolOperate(Reader,Target);
+#if WITH_EDITOR
+        if(FParse::Param(FCommandLine::Get(),TEXT("DACrewPontoon")))
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck mooring hit %s eye=%s pitch=%.3f yaw=%.3f seat=%d"),
+                *GetNameSafe(Target),*Eye.ToString(),Sight.Rotation().Pitch,Sight.Rotation().Yaw,Reader->PoolSeat);
+#endif
+        return;
+    }
     if(InSpring){RillOperate(Reader,Target);return;}
     if(InSummit){UseSummit(Target,Reader);return;}
     if(InAerie){UseAerie(Target,Reader);return;}

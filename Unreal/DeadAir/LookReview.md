@@ -2913,6 +2913,29 @@ Linux，AMD Radeon Graphics（RADV RENOIR 核显），1600 × 900，内部解析
 - 回水槽只要送达一次，铁栅就会向全队放行。库房还少人时接电话会听到等待提示。所有生者都到位才能过关。
 - UE 5.7.4，Linux 监听房主与独立客户端，UDP 本机回环，每端模拟 35–55 毫秒发包延迟和 1% 丢包。测试关闭渲染和声音，使用预设站位、游戏按键和加速载具。单人复测三十关进场、补给、交接和两个结局。未测异地蒲公英和真人通关时间。
 
+### 脚步、浮球和尾浪
+
+[浅水静止](Review/water-StillPool.webp) · [同一机位落脚后约 0.42 秒](Review/water-FootPool.webp) · [沿柱列走完九米](Review/water-WakeRun.webp) · [逐项帧时间和纹理读数](Review/water-surface.csv)
+
+看近处的砖缝和灯的倒影。脚落入水里，砖缝会随水波弯曲，灯影散开再合拢。蹲行、行走、跑步和跳落的波幅依次增大。波能穿过拱洞，撞到池壁和柱子会反射。浮球卡进格栅后尾迹渐平，脱开时再掀起一股水。拉筏往回划，船头和船尾的波也会换向。
+
+池底沿用 [Poly Haven 方砖](https://polyhaven.com/a/square_tiles_02)，细碎波纹沿用 [three.js 水波法线](https://github.com/mrdoob/three.js/blob/r182/examples/textures/waternormals.jpg)。本次叠加一张 840 × 264 的线性纹理，记录坡度和高度。三片池水分别以 48 Hz 演算，静止 3.5 秒后停止更新相应区域。水位和乘筏判定仍由房主管理。各端根据已有的角色与道具位置生成波纹，联机不传这张纹理。
+
+| 同机位 | 更新前 | 更新后 | P95 毫秒（前 → 后） | 纹理 MiB（前 → 后） |
+|---|---|---|---:|---:|
+| 浮球漂流 | [前](Review/water-DriftBall-before.webp) | [后](Review/water-DriftBall-after.webp) | 229.65 → 242.63 | 1746.63 → 1747.94 |
+| 球堵住格栅 | [前](Review/water-BallStop-before.webp) | [后](Review/water-BallStop-after.webp) | 236.47 → 246.84 | 1778.67 → 1779.98 |
+| 浮台航行 | [前](Review/water-Pontoon-before.webp) | [后](Review/water-Pontoon-after.webp) | 248.41 → 242.88 | 1732.74 → 1734.05 |
+| 纸张漂流 | [前](Review/water-Backwash-before.webp) | [后](Review/water-Backwash-after.webp) | 232.31 → 228.41 | 1727.09 → 1728.41 |
+
+UE 5.7.4，Linux Vulkan，AMD Radeon Graphics（RADV RENOIR 核显），1600 × 900 原生，Lumen 全局光照与反射、体积雾、阴影 4。每个固定机位 32 帧，另测 64 帧移动。部分固定机位采样与无画面联机测试重叠，样本短，不能据此断言帧率提升。前后两版退出时都有 Vulkan 未释放分配警告，尚未确认多次切图是否累积。
+
+移动测试经过三段各 3 米的浅水通道，记录到 8 次落脚和 64 次贴图提交。分段帧时间 P95 分别为 233.04、247.72 和 236.77 毫秒。全程平均 4.33 FPS，1% 低帧 3.87 FPS，游戏线程 P95 为 5.00 毫秒，GPU P95 为 234.96 毫秒。纹理 1753.71 MiB，流送池未超额。核显上的这次测试受 GPU 限制。Windows 4 GB 独显的实际显存峰值和帧率还需单独测试。
+
+重新导入材质并在独立进程中重载后，另用 [1920 × 1080 原生分辨率](Review/water-WakeRun-1080.webp)复跑了 300 帧。9 米同时记录到 8 次落脚、216 次水面贴图提交，符合 4.5 秒内每秒 48 次的模拟频率。平均 3.06 FPS，1% 低帧 2.78 FPS，总帧与 GPU 帧时间 P95 分别为 336.59 和 335.96 毫秒，纹理占用 2022.48 MiB。
+
+联机复测中，四名队员都按了交互键，房主只收到三次有效命中。对照日志发现，岸上的盘绳将其中一人顶起，客户端按键和房主复核时的视点高度相差约 29 厘米。现在盘绳保留交互检测，角色可以直接踩过。复测仍把一人放在原先的绳边，四人连续三次各占一席并全部上岸。另测乘客断线后空筏回岸、双人堵住格栅再恢复水流、双人进入 Level 115 和单人三十关交接。联机测试均在本机运行，模拟每端发包延迟 35–55 毫秒与 1% 丢包，关闭画面和声音。
+
 ### 浮台、绳索和水面
 
 原来的木托盘底下加了四只 [Tevy 钢桶](https://tevy.dev/models/steel-drum-yellow)。湿木板沿用 [Poly Haven 旧木板](https://polyhaven.com/a/wood_planks_dirt_02)。两侧护栏支在横撑上，甲板一角压着一卷[缆绳](https://tevy.dev/models/coiled-rope)。前后两根牵引绳分别系在岸边和护栏上，松垂程度随浮台离岸距离改变。护栏和牵引绳不拦截交互射线。

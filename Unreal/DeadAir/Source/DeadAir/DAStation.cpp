@@ -924,6 +924,8 @@ void ADADesk::PlayerTick(float Dt) {
                 Motorway->SampleRain(RideSamples,FFilmMeasure::Count());
             } else if (InStrand) {
                 SailSample(FFilmMeasure::Count());
+            } else if (InBath) {
+                WalkBathSample(FFilmMeasure::Count());
             } else if (InAirport) {
                 TickAirport(RideSampleStep);
             } else if (InUtility) {
@@ -1093,9 +1095,11 @@ void ADADesk::Footstep(bool Running,bool Landing) {
     }
     if (InBath && Agent && !Caught()) {
         if(Bridging())return;
-        const auto Feet=Agent->GetActorLocation()-FVector(0,0,Agent->bIsCrouched?46:91);
+        const auto Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
         const float Gain=float(DABath::Hush(Feet.X*.01,Feet.Y*.01));
-        BaySound(WadeSpeed<.99f?TEXT("Puddle"):TEXT("Boots"),Feet,Gain*(Landing?.76f:Running?.49f:.24f));
+        const bool Wet=Pool.Depth(Feet.X*.01,Feet.Z*.01)>.018;
+        if(Wet)DisturbBath(Agent,Running,Landing);
+        BaySound(Wet?TEXT("Puddle"):TEXT("Boots"),Feet,Gain*(Landing?.76f:Running?.49f:.24f));
         return;
     }
     if (InSpring && Agent && !Caught()) {
@@ -1427,7 +1431,9 @@ void ADAScope::DrawHUD() {
                 const bool Cart=Still==TEXT("CartRun");
                 const bool Stair=Still==TEXT("StepRide");
                 const bool Road=Still==TEXT("RoadRun");
-                const bool Done=FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY,Cart||Stair||Road?Camera.X:Camera.Y);
+                const bool Bath=Still==TEXT("WakeRun");
+                const bool Done=FFilmMeasure::Finished(Still,Canvas->SizeX,Canvas->SizeY,Cart||Stair||Road||Bath?Camera.X:Camera.Y);
+                if (Bath) P->QueueBathSample(FFilmMeasure::Count(),Done);
                 if (Road && P->Motorway) P->Motorway->QueueRain(FFilmMeasure::Count(),Done);
                 if (Still==TEXT("CoastRun")) P->QueueCoastSample(FFilmMeasure::Count(),Done);
                 if (Stair) P->QueueStepSample(FFilmMeasure::Count(),Done);

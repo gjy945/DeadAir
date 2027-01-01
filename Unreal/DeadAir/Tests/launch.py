@@ -279,7 +279,7 @@ with TemporaryDirectory() as temp:
                     return
                 raise AssertionError("Accepted a screenshot with an interrupted texture read")
             runpy.run_path(str(build),run_name="__main__")
-            assert visited==expected and len(visited)==35 and ("L069","RoadRun") in visited
+            assert visited==expected and len(visited)==36 and ("L069","RoadRun") in visited and ("L037","WakeRun") in visited
             assert suite.return_value.add.call_count==len(visited)
             suite.return_value.finish.assert_called_once_with(expected)
 

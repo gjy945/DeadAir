@@ -114,6 +114,7 @@ void ADADesk::StartBath() {
                 if(!M) {
                     M=UMaterialInstanceDynamic::Create(Parent,this);
                     Glazes.Add(M);
+                    if(Name==TEXT("M_BathBackwash"))ConnectBathWater(M);
                 }
                 Mesh->SetMaterial(0,M);
             }
@@ -125,7 +126,9 @@ void ADADesk::StartBath() {
             Id==TEXT("WashWinch") || Id==TEXT("WashJet") || Id==TEXT("WashRadio") || OnRung(Id)))continue;
         // Aiming at a spoke or through the gaps in the pallet also catches it.
         // The wider trace must never add an invisible collision to the water.
-        if(Id==TEXT("WashFloat") || Id==TEXT("WashRaft") || OnRung(Id))
+        // The rope is lying on the tiles. Its convex hull used to push a
+        // nearby capsule up during a grab and change the host's eye ray.
+        if(Id==TEXT("WashFloat") || Id==TEXT("WashRaft") || Id==TEXT("WashWinch") || OnRung(Id))
             Mesh->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
         if(Id==TEXT("WashRaft"))FitPoolRaft(*It,Mesh,PoolStays);
         const auto Box=Mesh->CalcBounds(FTransform::Identity);
@@ -157,6 +160,12 @@ void ADADesk::StartBath() {
             View({11.71,5.36,1.31},{13.82,6.03,.28});
         }
         if(Shot==TEXT("DriftBall")) {Pool.Ball=5.75;View({4.29,-2.17,1.36},{11.05,-6.45,1.62});}
+        if(Shot==TEXT("StillPool") || Shot==TEXT("FootPool"))
+            View({4.2,-2.4,1.62},{4.86,-2.4,.37});
+        if(Shot==TEXT("WakeRun")) {
+            Pool.Time=0.;Pool.Launch();
+            View({.35,-2.65,1.62},{3.11,-3.57,.52});
+        }
         if(Shot==TEXT("SunSteps"))View({13.21,-2.93,1.38},{19.72,.24,2.61});
         if(Shot==TEXT("WetDial"))View({23.12,-.11,4.34},{25.36,1.1,3.62});
         if(Shot==TEXT("Siphon")) {Pool.Offset=-.91;View({30.1,5.28,.49},{33.82,4.39,-.05});}
@@ -346,11 +355,15 @@ void ADADesk::StepBath(double Dt,double Along,double Across) {
 }
 
 void ADADesk::PoseBath() {
+    RefreshBathWater();
     const auto FloatAt=Pool.Buoy();
     const float Seal=Pool.Bend?float(DABath::Ease((Pool.Ball-7.61)/.39)*(1.-DABath::Ease((Pool.Ball-21.)/.4))):0.f;
     for(const auto& M:Glazes) {
         M->SetScalarParameterValue(TEXT("BathClock"),float(Pool.Time));
-        M->SetScalarParameterValue(TEXT("Lift"),float(Pool.Offset));
+        if(M!=BathSheet) {
+            M->SetScalarParameterValue(TEXT("Lift"),float(Pool.Offset));
+            continue;
+        }
         M->SetScalarParameterValue(TEXT("Clear"),float(Pool.Clear));
         M->SetScalarParameterValue(TEXT("Sealed"),Seal);
         M->SetScalarParameterValue(TEXT("FloatX"),float(FloatAt.X));

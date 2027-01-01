@@ -16,7 +16,9 @@ if(InBath) {
             int Index=0;
             for(auto* User:LivingReaders()) {
                 auto* Person=CastChecked<ADAOperator>(User->GetPawn());
-                const FVector At=User==this?FVector(2400.,-452.,374.):FVector(2502.,-539.+(Index++)*86.,374.);
+                // Keep the first guest beside the coil to catch a collision
+                // regression. Place the capsule on the floor like a walker.
+                const FVector At=User==this?FVector(2400.,-452.,362.):FVector(2502.,-539.+(Index++)*86.,362.);
                 Person->GetCharacterMovement()->StopMovementImmediately();
                 Person->SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);
                 User->ClientSetLocation(At,FRotator::ZeroRotator);
@@ -37,6 +39,12 @@ if(InBath) {
             int Slots=0;
             for(auto* User:LivingReaders())if(User->PoolSeat)Slots|=1<<User->PoolSeat;
             if(Slots==30){Down(TEXT("Forward"));Phase(5);}
+            else if(Since()>8.) {
+                for(auto* User:LivingReaders())if(User->GetPawn())
+                    UE_LOG(LogTemp,Error,TEXT("CrewCheck waiting at mooring seat=%d mode=%d at=%s"),
+                        User->PoolSeat,int(User->Pool.Mode),*User->GetPawn()->GetActorLocation().ToString());
+                return Fail(TEXT("incomplete pontoon boarding"));
+            }
         }
         if(ProbePhase==(Guest?4:5) && Pool.Ride>.41) {
             const auto Center=Pool.Pontoon();

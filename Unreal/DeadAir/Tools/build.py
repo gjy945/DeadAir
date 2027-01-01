@@ -22,7 +22,7 @@ parser.add_argument("--engine",default=os.environ.get("UE_ROOT"),help="UE instal
 parser.add_argument("--regenerate",action="store_true",help="Back up generated maps and imports, then rebuild from Transfer")
 parser.add_argument("--stills",action="store_true",help="Render title and playable chapters from actual game cameras")
 parser.add_argument("--benchmark",action="store_true",help="Highest-quality native chapter samples and a fresh CSV; use --only to select views")
-parser.add_argument("--campaign",action="store_true",help="Benchmark every chapter and all five moving routes at maximum quality")
+parser.add_argument("--campaign",action="store_true",help="Benchmark every chapter and all moving routes at maximum quality")
 parser.add_argument("--frames",type=int,default=0,help="Measure up to 3600 steady game frames per selected capture")
 parser.add_argument("--highest",action="store_true",help="Measure with maximum scalability and native resolution")
 parser.add_argument("--width",type=int,default=1600)
@@ -243,6 +243,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L027","SilverPrint"),("L027","Sulphur"),("L027","RopeEye"),("L027","Indigo"),
            ("L027","EmptyChair"),("L027","LastCup"),("L027","Porcelain"),("L027","FaultLine"),("L027","BlueHour"),
            ("L037","Afterimage"),("L037","KickOff"),("L037","DriftBall"),("L037","BallStop"),("L037","BallLift"),("L037","SunSteps"),
+           ("L037","StillPool"),("L037","FootPool"),
            ("L037","WetDial"),("L037","Siphon"),("L037","Pontoon"),("L037","Fairlead"),("L037","ReadingPool"),
            ("L037","Backwash"),("L037","ArchiveSill"),
            ("L115","DryShelf"),("L115","IndexHall"),("L115","NightCall"),("L115","FileTrack"),("L115","CopyDesk"),

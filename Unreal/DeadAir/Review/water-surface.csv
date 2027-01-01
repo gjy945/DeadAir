@@ -1,0 +1,13 @@
+﻿shot,take,level,camera,adapter,width,height,integrated,frames,fps,low1,medianMs,p95Ms,p99Ms,gpuP95Ms,textureMiB,streamingMiB,poolMiB,poolOverMiB,gameP95Ms,renderP95Ms,rhiP95Ms,departureP95Ms,towersP95Ms,terminalP95Ms,localReads,localOverBudgetReads,localPeakMiB,localMinBudgetMiB,localLeastFreeMiB,vulkanAllocatorPeakMB
+water-StillPool.webp,rest,L037,StillPool,AMD Radeon Graphics (RADV RENOIR),1600,900,1,32,4.43,3.95,223.66,247.76,252.91,248.22,1747.41,257.37,3000.0,0.0,4.15,248.02,240.47,,,,,,,,,2551.38
+water-FootPool.webp,step,L037,FootPool,AMD Radeon Graphics (RADV RENOIR),1600,900,1,32,4.5,3.95,220.85,225.47,253.04,224.7,1747.4,257.36,3000.0,0.0,3.22,225.51,218.16,,,,,,,,,2551.38
+water-DriftBall-before.webp,before,L037,DriftBall,AMD Radeon Graphics (RADV RENOIR),1600,900,1,32,4.4,4.34,226.91,229.65,230.39,227.11,1746.63,256.09,3000.0,0.0,3.65,229.88,223.81,,,,,,,,,2559.38
+water-DriftBall-after.webp,after,L037,DriftBall,AMD Radeon Graphics (RADV RENOIR),1600,900,1,32,4.31,3.91,230.09,242.63,255.96,243.16,1747.94,257.4,3000.0,0.0,4.22,242.34,231.29,,,,,,,,,2559.38
+water-BallStop-before.webp,before,L037,BallStop,AMD Radeon Graphics (RADV RENOIR),1600,900,1,32,4.29,4.18,233.23,236.47,239.26,233.05,1778.67,255.38,3000.0,0.0,4.28,236.72,229.15,,,,,,,,,2550.38
+water-BallStop-after.webp,after,L037,BallStop,AMD Radeon Graphics (RADV RENOIR),1600,900,1,32,4.21,3.93,236.45,246.84,254.26,246.74,1779.98,256.69,3000.0,0.0,4.0,246.79,239.04,,,,,,,,,2550.38
+water-Pontoon-before.webp,before,L037,Pontoon,AMD Radeon Graphics (RADV RENOIR),1600,900,1,32,4.16,3.79,239.47,248.41,263.53,245.55,1732.74,240.75,3000.0,0.0,4.33,248.33,241.48,,,,,,,,,2550.38
+water-Pontoon-after.webp,after,L037,Pontoon,AMD Radeon Graphics (RADV RENOIR),1600,900,1,32,4.2,4.06,237.28,242.88,246.4,240.75,1734.05,242.06,3000.0,0.0,3.85,242.89,234.74,,,,,,,,,2550.38
+water-Backwash-before.webp,before,L037,Backwash,AMD Radeon Graphics (RADV RENOIR),1600,900,1,32,4.4,4.23,226.67,232.31,236.35,229.27,1727.09,246.55,3000.0,0.0,3.98,232.36,226.04,,,,,,,,,2414.38
+water-Backwash-after.webp,after,L037,Backwash,AMD Radeon Graphics (RADV RENOIR),1600,900,1,32,4.43,4.36,225.1,228.41,229.59,226.3,1728.41,247.87,3000.0,0.0,4.1,227.96,221.43,,,,,,,,,2414.38
+water-WakeRun.webp,walk,L037,WakeRun,AMD Radeon Graphics (RADV RENOIR),1600,900,1,64,4.33,3.87,230.52,237.38,258.59,234.96,1753.71,265.01,3000.0,0.0,5.0,238.23,228.73,233.04,247.72,236.77,,,,,,2439.38
+water-WakeRun-1080.webp,walk,L037,WakeRun,AMD Radeon Graphics (RADV RENOIR),1920,1080,1,300,3.06,2.78,326.24,336.59,349.69,335.96,2022.48,265.0,3000.0,0.0,4.69,337.12,329.34,333.74,336.46,339.27,,,,,,2813.12

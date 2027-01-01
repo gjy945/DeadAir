@@ -770,8 +770,10 @@ def check_or_repair():
         if any(not s.E.get_material_property_input_node(mat,pin) for pin in props):
             raise RuntimeError("Unconnected bath layer "+name)
         if name=="M_BathBackwash":
-            for prop in ("Clear","Sealed","FloatX","FloatY","BathClock"):
+            for prop in ("Clear","Sealed","FloatX","FloatY","BathClock","ResponseWeight"):
                 if u.Name(prop) not in s.E.get_scalar_parameter_names(mat):raise RuntimeError("Missing wave input "+prop)
+            if u.Name("BasinResponse") not in s.E.get_texture_parameter_names(mat):
+                raise RuntimeError("Missing Level 37 surface response")
     u.log("Glaze check PASS three lined shells, current, wake and wind-up")
     caldera_scans=crossing_finish.import_scans(project,CALDERA_TEXTURES,fix,load,"Caldera")
     if fix:

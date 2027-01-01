@@ -276,7 +276,7 @@ python3 Tests/crew.py --rim --lag
 
 准备好素材和引擎后，在本目录用 Windows 的 Python 启动测试。Linux 下将命令开头的 py 换成 python3。
 
-以下命令以 1920 × 1080 原生分辨率、最高画质测试三十关，并加测公交、检修车、自动扶梯、海岸航行和公路驾驶五段移动路线。每项默认采集 300 帧。每一项单独启动，对画质设置和移动终点进行核对。测试完成后到 Saved/Benchmarks 的本次目录查看 overview.txt 和 frames.csv。
+以下命令以 1920 × 1080 原生分辨率、最高画质测试三十关，并加测公交、检修车、自动扶梯、海岸航行、公路驾驶和泳池涉水六段移动路线。每项默认采集 300 帧。每一项单独启动，对画质设置和移动终点进行核对。测试完成后到 Saved/Benchmarks 的本次目录查看 overview.txt 和 frames.csv。
 
     py Tools/build.py --campaign --width 1920 --height 1080
 
@@ -285,6 +285,10 @@ python3 Tests/crew.py --rim --lag
 单测 Level 69 的雨夜行车可运行以下命令。十秒游戏时间从积水前开始，包括溅水、乘客冲向车灯、雨刷扫过和切回近光。三段 P95 对应靠近积水、风挡挂水和迎面追击。采样按里程检查终点，计时使用真实渲染帧间隔。
 
     py Tools/build.py --benchmark --only RoadRun --width 1920 --height 1080 --frames 300
+
+单测 Level 37 浅水通道可用下面的命令。角色在 4.5 秒的游戏时间里向前走 9 米，浮球同时漂向拱门。每 3 米记录一次分段帧时间。程序同时核对脚步触水次数、水面贴图更新和终点。
+
+    py Tools/build.py --benchmark --only WakeRun --width 1920 --height 1080 --frames 300
 
 只测固定机位可用以下命令。
 
@@ -372,7 +376,7 @@ python3 Tests/crew.py --rim --lag
     py Tools/build.py --launch --level 6
     py Tools/build.py --benchmark --only ThresholdRoom Headset ReturnWave BorrowedSteps QuietSwitch BlankLanding PitStairs SilenceDoor Wavefront LastTrack SplitCall HeelPrint LowReturn --frames 64
 
-要测城市公交的帧时间，可执行下列命令。默认的三十个静态机位不包含五段移动测试。
+要测城市公交的帧时间，可执行下列命令。默认的三十个静态机位不包含六段移动测试。
 
     py Tools/build.py --benchmark --only CityRide --width 1920 --height 1080 --frames 300
 

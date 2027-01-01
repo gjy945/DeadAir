@@ -14,6 +14,10 @@ bool ADADesk::CheckBath(bool Transfer) {
         UStaticMeshComponent::StaticClass(),TEXT("SealedDrum")).Num()==4,TEXT("pontoons and lines")))return false;
     for(const auto& Cable:PoolStays)
         if(!Check(Cable.IsValid() && !Cable->IsCollisionEnabled(),TEXT("cable collision")))return false;
+    auto* Mooring=Landmark(TEXT("WashWinch"));
+    auto* Rope=Mooring?Mooring->FindComponentByClass<UStaticMeshComponent>():nullptr;
+    if(!Check(Rope && Rope->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Ignore,
+              TEXT("coiled rope should not lift the player")))return false;
     auto* Movement=Agent->GetCharacterMovement();
     for(const auto& Pair:BayClips)if(!Check(IsValid(Pair.Value),Pair.Key.ToString()))return false;
 

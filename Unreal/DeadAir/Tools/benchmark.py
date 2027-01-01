@@ -17,6 +17,7 @@ ROUTES = {
     "StepRide": ("L036", "StepSpan", "1240.0"),
     "CoastRun": ("L048", "CoastSpan", "31552.8"),
     "RoadRun": ("L069", "RoadSpan", "12121.3"),
+    "WakeRun": ("L037", "WakeSpan", "900.0"),
 }
 
 
@@ -56,6 +57,10 @@ def sample(code, label, log, width, height, frames):
             [item[0] for item in spans]!=["0","1","2"] or sum(int(item[1]) for item in spans)!=frames or
             any(int(n)<1 or float(p)<=0 for _,n,p in spans)):
             raise ValueError("Incomplete moving benchmark "+label)
+        if label=="WakeRun":
+            contacts=re.findall(r"WakeRun contacts=(\d+) uploads=(\d+)",log)
+            if len(contacts)!=1 or contacts[0][0]!="8" or not .85*min(frames,216)<=int(contacts[0][1])<=frames:
+                raise ValueError("Incomplete pool surface recording")
         for key,(_,_,p95) in zip(stages,spans):
             result[key]=float(p95)
     # DXGI figures are per-process and are optional on other RHIs. A negative

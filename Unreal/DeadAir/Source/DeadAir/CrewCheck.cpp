@@ -440,7 +440,7 @@ void ADADesk::CrewProbe(float Dt) {
             UE_LOG(LogTemp,Error,TEXT("CrewCheck failed aim %s saw %s at %s"),*GetNameSafe(Target),*GetNameSafe(Me->Aim()),*Me->GetActorLocation().ToString());
             return false;
         }
-        if(Caravan)UE_LOG(LogTemp,Display,TEXT("CrewCheck tap %s eye=%s pitch=%.3f yaw=%.3f"),
+        if(Caravan || PoolFour)UE_LOG(LogTemp,Display,TEXT("CrewCheck tap %s eye=%s pitch=%.3f yaw=%.3f"),
             *GetNameSafe(Target),*Me->Eye->GetComponentLocation().ToString(),Gaze.Pitch,Gaze.Yaw);
         Press(Binding(TEXT("Use")));
         // Same-tick turn. No later trace can hit the intended target.

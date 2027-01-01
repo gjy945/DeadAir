@@ -209,9 +209,11 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
         } else if(auto* Files=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Files && Files->InArchive) {
             Files->BaySound(TEXT("Boots"),Here-FVector(0,0,74),P->bIsCrouched?.08f:Run>.5f?.39f:.22f);
         } else if(auto* Bath=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Bath && Bath->InBath) {
-            const FVector Feet=Here-FVector(0,0,P->bIsCrouched?40:90);
+            const FVector Feet=Here-FVector(0,0,P->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
             const double X=Feet.X*.01,Y=Feet.Y*.01;
-            Bath->BaySound(Bath->Pool.Depth(X,Feet.Z*.01)>.018?TEXT("Puddle"):TEXT("Boots"),Feet,
+            const bool InWater=Bath->Pool.Depth(X,Feet.Z*.01)>.018;
+            if(InWater)Bath->DisturbBath(P,Run>.5f,false,Phase<.5f?1:-1);
+            Bath->BaySound(InWater?TEXT("Puddle"):TEXT("Boots"),Feet,
                            (P->bIsCrouched?.08f:Run>.5f?.45f:.26f)*float(DABath::Hush(X,Y)));
         } else if(auto* Bathhouse=Cast<ADADesk>(P->GetWorld()->GetFirstPlayerController());Bathhouse && Bathhouse->InSpring) {
             const FVector Feet=Here-FVector(0,0,P->bIsCrouched?40:90);

@@ -296,6 +296,8 @@ private:
     int32 RideSamples=0;
     int32 CoastTick=0,CoastLeg=0;
     void SailSample(int32 Count);
+    void QueueBathSample(int32 Count,bool Done);
+    void WalkBathSample(int32 Count);
     void CheckTransfer();
 #endif
     friend class ADAHighway;
@@ -551,6 +553,12 @@ private:
     void StepBath(double Dt,double Along,double Across);
     void BathEvent(DABath::Cue State);
     void PoseBath();
+    void ConnectBathWater(UMaterialInstanceDynamic* Material);
+    void DisturbBath(const ADAOperator* Walker,bool Running,bool Landing,int Foot=0);
+    void RefreshBathWater();
+    TSharedPtr<struct FDABathWater> WaterSurface;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> BathSheet;
+    UPROPERTY(Transient) TObjectPtr<UTexture2D> WakeTexture;
     DABath::Basin Pool;
     bool InBath=false,PumpLanding=false;
     double NextLap=0.;

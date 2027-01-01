@@ -82,6 +82,14 @@ for bad in (road.replace("travel=12121.3","travel=12120.9"),road.replace("RoadSp
     try: sample("L069","RoadRun",bad,*args)
     except ValueError: continue
     raise AssertionError("Incomplete rain run accepted")
+wake=ride.replace("CityRide","WakeRun").replace("CitySpan","WakeSpan").replace("9070.0","900.0")
+wake+="\nWakeRun contacts=8 uploads=64\n"
+assert sample("L037","WakeRun",wake,*args)["terminalP95Ms"]==16.51
+for bad in (wake.replace("uploads=64","uploads=0"),wake.replace("contacts=8","contacts=7"),
+            wake.replace("WakeSpan 2","OtherSpan 2"),wake.replace("travel=900.0","travel=821.9")):
+    try: sample("L037","WakeRun",bad,*args)
+    except ValueError: continue
+    raise AssertionError("Incomplete water run accepted")
 assert row["localPeakMiB"]=="" and row["localLeastFreeMiB"]==""
 dxgi="VideoBudget Hall reads=14 over=2 usedPeakMiB=3503.20 minBudgetMiB=3200.00 leastFreeMiB=-66.00\n"
 dx=sample("L000","Hall",log+dxgi+"FilmAdapter Graphics 4GB\n",*args)
@@ -108,12 +116,12 @@ with TemporaryDirectory() as temp, redirect_stdout(StringIO()):
         except ValueError: pass
         else: raise AssertionError("Partial or reordered run received a summary")
         assert not (suite.folder/"overview.txt").exists()
-    for (level, name), record in zip(plan[len(cooked):], (ride,cart,steps,coast,road), strict=True):
+    for (level, name), record in zip(plan[len(cooked):], (ride,cart,steps,coast,road,wake), strict=True):
         suite.add(level,name,record,*args)
     summary=suite.finish(plan).read_text(encoding="utf-8-sig")
-    assert "固定机位 30 个，移动路线 5 条" in summary and "Level 6 / ReturnWave    19.17 ms" in summary
+    assert "固定机位 30 个，移动路线 6 条" in summary and "Level 6 / ReturnWave    19.17 ms" in summary
     assert "27.34 FPS" in summary and "Level 11 / CityRide" in summary
-    assert "1/35" in summary and "-66.0 MiB" in summary and "部分机位缺少 DXGI" in summary
+    assert "1/36" in summary and "-66.0 MiB" in summary and "部分机位缺少 DXGI" in summary
     suite=Benchmark(Path(temp))
     suite.add("L000","Hall",log.replace("integrated=0","integrated=1"),*args)
     assert "集成显卡" in suite.finish(plan[:1]).read_text(encoding="utf-8-sig")

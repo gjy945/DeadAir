@@ -118,20 +118,42 @@ return a*k*v/max(.08,r);""",Pos=pos,X=dial(n,"FloatX",1951),Y=dial(n,"FloatY",22
     b=call(n,-2310,-70,2,"return Pos.yx*.0051+float2(-.012,-.041)*T;",Pos=pos,T=clock)
     va=image(n,-1880,-820,texture,a,SN)
     vb=image(n,-1880,-256,texture,b,SN)
+    # One world-space field for the three sheets. The mask already belongs
+    # to this map; weight stays zero until the local simulation is bound.
+    # Explicit LOD works in both the vertex and the pixel shader.
+    uv=call(n,-2600,2700,2,"return saturate((Pos.xy*.01+float2(8.,11.))/float2(70.,22.));",Pos=pos)
+    default=L.load_asset("/Game/Imported/Surfaces/CeramicBay/rounded_square_tiled_wall-arm")
+    response=wire(uv,n("TextureSampleParameter2D",-2170,2700,parameter_name="BasinResponse",
+                       texture=default,sampler_type=SM,mip_value_mode=u.TextureMipValueMode.TMVM_MIP_LEVEL,
+                       const_mip_value=0),"UVs")
+    flow=call(n,-1600,2610,3,"return (F*255.-128.)*float3(.0045,.0045,.0007)*Bound;",
+              F=(response,"RGB"),Bound=dial(n,"ResponseWeight",2800))
+    # The steep face of a wave breaks the reflected lamp into small patches.
+    # Derive local spray from slope and the photographic ripple normals so
+    # the resting water stays clear, including when the grate is sealed.
+    crest=call(n,-1300,2090,1,"""float slope=dot(Flow.xy,Flow.xy);
+float ripple=saturate(.53+1.36*(A.x-B.y)+.63*(A.y+B.x));
+return smoothstep(.00045,.017,slope)*(.23+.77*ripple);""",
+               Flow=flow,A=(va,"RGB"),B=(vb,"RGB"))
     d=n("DepthFade",-1490,880,fade_distance_default=86.,opacity_default=1.)
-    output(call(n,-1031,1354,3,WAVE+"return float3(0.,0.,100.*sw);",Pos=pos,T=clock),
+    output(call(n,-1031,1354,3,WAVE+"return float3(0.,0.,100.*(sw+Flow.z));",Pos=pos,T=clock,Flow=flow),
            P.MP_WORLD_POSITION_OFFSET)
     output(call(n,-790,-932,3,"""float2 p=Pos.xy*.01;
 float2 d=float2(.04209*cos(1.83*p.x+1.63*T),.04097*cos(2.41*p.y-1.01*T));
-return normalize(float3((A.xy+B.yx)*(.128+.39*E)-d+Ripples,1.));""",
-          Pos=pos,T=clock,A=(va,"RGB"),B=(vb,"RGB"),E=eddy,Ripples=ring),P.MP_NORMAL)
+return normalize(float3((A.xy+B.yx)*(.128+.39*E+.20*Spray)-d+Ripples+Flow.xy,1.));""",
+          Pos=pos,T=clock,A=(va,"RGB"),B=(vb,"RGB"),E=eddy,Ripples=ring,Flow=flow,Spray=crest),P.MP_NORMAL)
     output(call(n,-777,-479,3,"""float g=saturate(1.-D);
 float3 water=lerp(float3(.014,.137,.141),float3(.19,.44,.42),g);
-return water*(1.-.84*E);""",D=d,E=eddy),P.MP_BASE_COLOR)
-    output(call(n,-839,-71,1,"return saturate(.084+.42*D+.24*E);",D=d,E=eddy),P.MP_OPACITY)
-    output(call(n,-794,317,1,"return .054+.129*E+.032*abs(A.y);",E=eddy,A=(va,"RGB")),P.MP_ROUGHNESS)
+return lerp(water*(1.-.84*E),float3(.58,.78,.73),.64*Spray);""",
+                D=d,E=eddy,Spray=crest),P.MP_BASE_COLOR)
+    output(call(n,-839,-71,1,"return saturate(.084+.42*D+.24*E+.29*Spray);",
+                D=d,E=eddy,Spray=crest),P.MP_OPACITY)
+    output(call(n,-794,317,1,"return .054+.129*E+.032*abs(A.y)+.11*Spray;",
+                E=eddy,A=(va,"RGB"),Spray=crest),P.MP_ROUGHNESS)
     output(n("Constant",-520,594,r=.38),P.MP_SPECULAR)
-    output(n("Constant",-520,772,r=1.019),P.MP_REFRACTION)
+    # Limit the offset far from shore so the full-screen water plane never
+    # pulls an off-screen edge across the arch. Let close wakes bend grout.
+    output(call(n,-520,772,1,"return 1.019+.105*min(1.,8.*length(Flow.xy));",Flow=flow),P.MP_REFRACTION)
     return save(m)
 
 
