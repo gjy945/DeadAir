@@ -19,13 +19,13 @@ def locate_engine(env):
         base=Path(env["UE_ROOT"].strip().strip('"'))
         locations=[base.parent if base.name.lower()=="engine" else base]
     else:
-        locations=[Path(env.get("ProgramFiles",r"C:\Program Files"))/"Epic Games/UE_5.7"]
+        locations=[Path(env.get("ProgramFiles",r"C:\Program Files"))/"Epic Games/UE_5.9"]
         if env.get("ProgramData"):
             manifest=Path(env["ProgramData"])/"Epic/UnrealEngineLauncher/LauncherInstalled.dat"
             try:
                 data=json.loads(manifest.read_text(encoding="utf-8-sig"))
                 for entry in data["InstallationList"]:
-                    if entry.get("AppName")=="UE_5.7" and entry.get("InstallLocation"):
+                    if entry.get("AppName")=="UE_5.9" and entry.get("InstallLocation"):
                         locations.append(Path(entry["InstallLocation"]))
             except (OSError,ValueError,KeyError,TypeError,AttributeError):
                 pass
@@ -33,11 +33,11 @@ def locate_engine(env):
         if all((base/"Engine"/name).is_file() for name in (
             "Build/BatchFiles/Build.bat","Build/BatchFiles/RunUAT.bat","Binaries/Win64/UnrealEditor-Cmd.exe")):
             return base
-    raise SystemExit("找不到完整的 UE 5.7 安装。已检查 "+", ".join(map(str,locations))+
-                     "。请在 Epic 的虚幻引擎库中安装 5.7 系列，优先使用 5.7.4。若已安装，可将 UE_ROOT 设为包含 Engine 文件夹的目录。")
+    raise SystemExit("找不到完整的 UE 5.9 安装。已检查 "+", ".join(map(str,locations))+
+                     "。请在 Epic 的虚幻引擎库中安装 5.9 系列，优先使用 5.9.0。若已安装，可将 UE_ROOT 设为包含 Engine 文件夹的目录。")
 
 
-def version_note(engine):
+def version_note(engine, *, strict=False):
     # The tile in the launcher can display the base release of the series.
     # Read the actual build without requiring a launcher or a network request.
     source=engine/"Engine/Build/Build.version"
@@ -50,10 +50,12 @@ def version_note(engine):
         return f"未能读取 UE 补丁版本。可在安装目录查看 {source}。"
     version=".".join(map(str,numbers))
     note=f"UE 实际版本   {version}"
-    if numbers[:2]!=(5,7):
-        return note+"。工程指定 5.7，请核对 UE_ROOT 和 Epic 安装目录。"
-    if numbers[2]!=4:
-        return note+"。开发使用 5.7.4，当前补丁版本尚未验证。"
+    if numbers[:2]!=(5,9):
+        if strict:
+            raise SystemExit(note+"。失频仅支持 UE 5.9，请核对 UE_ROOT 和 Epic 安装目录。")
+        return note+"。工程指定 5.9，请核对 UE_ROOT 和 Epic 安装目录。"
+    if numbers[2]!=0:
+        return note+"。开发使用 5.9.0，当前补丁版本尚未验证。"
     return note
 
 
@@ -117,7 +119,7 @@ def validate(folder):
     return exe
 
 
-def player_zip(stage,archive):
+def player_zip(stage,archive,*,update=None):
     """Package only the staged game, plus the distributor's notices and optional playtest shortcuts."""
     validate(stage)
     redist=stage/"Engine/Extras/Redist/en-us/vc_redist.x64.exe"
@@ -128,7 +130,7 @@ def player_zip(stage,archive):
     # Use UAT's fresh stage, not an archive folder that players may have run
     # a previous build from. Never zip player saves, logs, or debug symbols.
     output=archive.parent/"DeadAir-Windows-x64.zip"
-    sources=[(stage/"DeadAir.exe","DeadAir.exe")]
+    sources=[(stage/"DeadAir.exe","DeadAir-UE.exe" if update else "DeadAir.exe")]
     for root,group in ((stage,"DeadAir"),(stage,"Engine"),(archive,"Notices")):
         for item in sorted((root/group).rglob("*")):
             name=item.relative_to(root)
@@ -141,17 +143,27 @@ def player_zip(stage,archive):
         sources.append((archive/shortcut,shortcut))
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         pending=Path(tmp)/output.name
+        if update:
+            sources.extend(update.launchers(Path(tmp)))
         with zipfile.ZipFile(pending,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=2,allowZip64=True) as bundle:
             for item,name in sources:
                 # IoStore data is already compressed. Stream large containers
                 # unchanged, including those over the 4 GiB ZIP32 limit.
                 method=zipfile.ZIP_STORED if item.suffix.lower() in (".ucas",".pak") else zipfile.ZIP_DEFLATED
                 bundle.write(item,"DeadAir/"+name,compress_type=method)
+            update_help=(
+                "启动时自动检查 GitHub Releases。双击「检查更新.exe」可查看公告和导入离线包。\r\n"
+                "在线更新中断后可继续下载。请先退出游戏再更新，不要单独替换资源或删除 DeadAir.update。\r\n"
+                "如启动器无法连接，可直接用 DeadAir-UE.exe 离线游玩。\r\n"
+            ) if update else ""
             bundle.writestr("DeadAir/开始游戏.txt",(
                 "完整解压到本地文件夹，双击 DeadAir.exe。请保留旁边的 DeadAir 和 Engine 文件夹。\r\n"
+                +update_help+
                 "首次运行若提示缺少 Microsoft Visual C++ 运行库，可安装 Engine\\Extras\\Redist\\en-us\\vc_redist.x64.exe。\r\n"
                 "同一局的玩家应使用同一个版本。按 Esc 打开菜单，可调整画质、按键和语音。\r\n"
             ).encode("utf-8-sig"))
+            if update:
+                update.seal(bundle)
         with zipfile.ZipFile(pending) as bundle:
             bad=bundle.testzip()
             if bad is not None:
@@ -225,7 +237,7 @@ def main():
             sys.exit(f"缺少 {file}。请解压完整仓库，保留 Unreal 文件夹和根目录的 CREDITS.md。")
     engine=locate_engine(env)
     print(f"UE 安装目录   {engine}",flush=True)
-    print(version_note(engine),flush=True)
+    print(version_note(engine,strict=True),flush=True)
     if opt.check:
         print("Python、工程入口和 UE 安装位置检查通过。未运行编译或打包。")
         return

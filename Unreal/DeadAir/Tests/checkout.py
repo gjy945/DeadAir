@@ -13,6 +13,7 @@ repo = project.parents[1]
 
 def main():
     desc = json.loads((project / "DeadAir.uproject").read_text(encoding="utf-8-sig"))
+    assert desc["EngineAssociation"] == "5.9"
     assert any(m["Name"] == "DeadAir" and m["Type"] == "Runtime" for m in desc["Modules"])
     maps = re.findall(r'MapsToCook=\(FilePath="/Game/Generated/(L\d+)"\)',
                       (project / "Config/DefaultGame.ini").read_text())

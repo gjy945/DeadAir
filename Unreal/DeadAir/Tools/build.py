@@ -1,6 +1,7 @@
 """Compile editor, import prepared sources once, optionally cook a native build."""
 from pathlib import Path
 import argparse
+import json
 import os
 import platform
 import subprocess
@@ -59,6 +60,14 @@ if args.only and moving.keys() & set(args.only) and (not args.benchmark or args.
 if not args.engine:
     parser.error("Set UE_ROOT or --engine to the extracted Unreal installation.")
 engine=Path(args.engine).expanduser().resolve()/"Engine"
+version_file=engine/"Build/Build.version"
+if version_file.exists():
+    try:
+        version=json.loads(version_file.read_text(encoding="utf-8-sig"))
+        if (version["MajorVersion"],version["MinorVersion"])!=(5,9):
+            parser.error("失频仅支持 UE 5.9，请检查 UE_ROOT 或 --engine。")
+    except (OSError,ValueError,KeyError,TypeError):
+        parser.error("无法读取 UE 5.9 的版本文件 "+str(version_file))
 win=platform.system()=="Windows"
 target="Win64" if win else "Linux"
 batch=engine/"Build/BatchFiles"

@@ -7,7 +7,7 @@ set "PYTHONIOENCODING=utf-8"
 set "DA_BUILD_LOG=%TEMP%\DeadAir-Build-Windows.log"
 set "DA_PUSHED="
 set "rc=1"
-echo Dead Air - Unreal Engine 5.7.4 - Windows
+echo Dead Air - Unreal Engine 5.9 - Windows
 pushd "%~dp0"
 if errorlevel 1 goto badpath
 set "DA_PUSHED=yes"

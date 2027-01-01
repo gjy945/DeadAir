@@ -27,7 +27,7 @@ print("Download: a silent subprocess reports elapsed time and propagates failure
 
 with tempfile.TemporaryDirectory() as folder:
     src = Path(folder) / "original"
-    dest = Path(folder) / "Dead Air 测试 (5.7)"
+    dest = Path(folder) / "Dead Air 测试 (5.9)"
     src.mkdir()
     git(src, "init", "-q", "-b", "main")
     git(src, "config", "uploadpack.allowFilter", "true")

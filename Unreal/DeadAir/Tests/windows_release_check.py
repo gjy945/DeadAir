@@ -73,7 +73,7 @@ def check():
         assert (docs/shore).read_bytes()==(repo/shore).read_bytes()
         assert (docs/"Unreal/DeadAir/Scans/Swell/LICENSE").is_file()
         total=sum(p.is_file() for p in docs.rglob("*"))
-        engine=home/"Epic Games/UE_5.7"
+        engine=home/"Epic Games/UE_5.9"
         env={"ProgramFiles":str(home)}
         rejected(lambda:release.locate_engine(env))
         for name in ("Build/BatchFiles/Build.bat","Build/BatchFiles/RunUAT.bat",
@@ -85,11 +85,13 @@ def check():
         for invalid in (b"bad json",b"{}",b"null",b'{"MajorVersion":5,"MinorVersion":7,"PatchVersion":"4"}'):
             stub(version,invalid)
             assert "未能读取" in release.version_note(engine)
-        for minor,patch_no,message in ((7,0,"尚未验证"),(9,0,"UE_ROOT"),(7,4,"5.7.4")):
+        for minor,patch_no,message in ((9,1,"尚未验证"),(7,4,"UE_ROOT"),(9,0,"5.9.0")):
             version.write_text(json.dumps(dict(MajorVersion=5,MinorVersion=minor,PatchVersion=patch_no)),encoding="utf-8-sig")
             note=release.version_note(engine)
             assert f"5.{minor}.{patch_no}" in note and message in note
-            if (minor,patch_no)==(7,4):
+            if minor!=9:
+                rejected(lambda:release.version_note(engine,strict=True))
+            if (minor,patch_no)==(9,0):
                 assert "未" not in note
         assert release.locate_engine({"UE_ROOT":f'"{engine}"'})==engine
         assert release.locate_engine({"UE_ROOT":str(engine/"Engine")})==engine
@@ -99,7 +101,7 @@ def check():
         probe={"ProgramData":str(data),"ProgramFiles":str(programs)}
         stub(manifest,b"bad json")
         rejected(lambda:release.locate_engine(probe))
-        manifest.write_text(json.dumps({"InstallationList":[{"AppName":"UE_5.7","InstallLocation":str(engine)}]}))
+        manifest.write_text(json.dumps({"InstallationList":[{"AppName":"UE_5.9","InstallLocation":str(engine)}]}))
         assert release.locate_engine(probe)==engine
         log=home/"Build-Windows.log"
         text="import sys; print('first line'); print('错误消息',file=sys.stderr); sys.exit(23)"

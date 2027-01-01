@@ -1,5 +1,4 @@
 #include "MapAuthor.h"
-#include "Misc/EngineVersionComparison.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Engine/StaticMesh.h"
@@ -141,11 +140,7 @@ void UDAMapAuthor::ApplyFilm(AActor* Volume,AActor* Atmosphere,int32 Slot,UMater
     FILM_SET(AmbientCubemapIntensity,Look.Environment);
     FILM_SET(AmbientCubemapTint,Slot==0?FLinearColor(1.f,.92f,.79f):FLinearColor(.67f,.83f,1.f));
     FILM_SET(FilmGrainIntensity,Look.Grain);
-#if UE_VERSION_OLDER_THAN(5,8,0)
-    FILM_SET(FilmGrainTexelSize,1.38f);
-#else
     FILM_SET(FilmGrainScale,FVector2f(1.38f,1.38f));
-#endif
     FILM_SET(FilmGrainIntensityShadows,1.f);
     FILM_SET(FilmGrainIntensityMidtones,.82f);
     FILM_SET(FilmGrainIntensityHighlights,.31f);

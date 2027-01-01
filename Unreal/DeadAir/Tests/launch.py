@@ -26,7 +26,7 @@ assert ("L048","Undertow") in views and ("L037","DriftBall") in views
 
 with TemporaryDirectory() as temp:
     root=Path(temp)/"Dead Air"
-    engine=Path(temp)/"UE 5.7"
+    engine=Path(temp)/"UE 5.9"
     for relative in ("Tools","Config","Content/Generated","Saved/Transfer"):
         (root/relative).mkdir(parents=True)
     build=root/"Tools/build.py"
@@ -59,6 +59,16 @@ with TemporaryDirectory() as temp:
         exe.parent.mkdir(parents=True,exist_ok=True)
         exe.touch()
 
+    version=engine/"Engine/Build/Build.version"
+    version.write_text('{"MajorVersion":5,"MinorVersion":7}')
+    with patch.object(sys,"argv",[str(build),"--engine",str(engine),"--launch"]),patch("subprocess.run") as invoked:
+        output=StringIO()
+        with redirect_stderr(output):
+            try: runpy.run_path(str(build),run_name="__main__")
+            except SystemExit as exc: assert exc.code==2 and "5.9" in output.getvalue()
+            else: raise AssertionError("Old UE build accepted")
+        invoked.assert_not_called()
+    version.write_text('{"MajorVersion":5,"MinorVersion":9}')
     import imported_materials as cast
     finishes=dict()
     for key,path in cast.pipe_instances():

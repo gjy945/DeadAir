@@ -1,12 +1,22 @@
 # 失频 · Dead Air
 
-使用 Unreal Engine 5.7.4 开发的第一人称合作恐怖游戏。三十个层级从市话局的值班电话开始，最后在录音室决定母带的去向。支持单人和最多四人局域网合作。
+主工程使用 Unreal Engine 5.9 开发的第一人称合作恐怖游戏。三十个层级从市话局的值班电话开始，最后在录音室决定母带的去向。支持单人和最多四人局域网合作。
 
 **下载游戏**请看 [Releases 的附件](https://github.com/gjy945/DeadAir/releases)，按发行说明选择自己的系统。只玩游戏无需安装 UE 或克隆仓库。GitHub 的 Code → Download ZIP 和 Release 里的 Source code 都是源码。
 
 如果版本提供分卷，把对应下载脚本保存到单独的空文件夹。Windows 双击 `Download-Windows.cmd`，Linux 在终端运行 `sh Download-Linux.sh`。脚本会逐个下载、校验、合并并解压。在同一文件夹再运行可以续传。手动下载时，所有同平台的编号分卷都要放在一起。也可以把分卷放到脚本旁边，由脚本校验合并。解压完成后可删除分卷和压缩包。
 
 Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir` 文件夹，双击 `DeadAir.exe`。Linux 完整包是 `DeadAir-Linux-x64.tar.gz`，解压后运行 `./DeadAir/DeadAir.sh`。两个平台都请保留启动文件旁边的 `Engine` 和 `DeadAir` 文件夹。联机前对照发行说明核对兼容版本。
+
+## Windows 玩家更新
+
+从带签名的 5.9 玩家包开始，双击 `DeadAir.exe` 会先检查 [GitHub Releases](https://github.com/gjy945/DeadAir/releases)。有新版时可以边看公告边更新，也可以点「稍后再说」。检查超时或没有新版会自动进游戏。联机前请和房主核对左下角的版本号。
+
+下载中断时，重新打开同一文件夹里的 **检查更新.exe**。已经校验的内容可以复用。网络不通时把新版的全部 Windows 分卷放在一起，点「导入离线包」，选择 `.zip.001`。也可以选择合并好的 ZIP。请保留 `DeadAir.update` 和游戏目录结构。
+
+更新在进入关卡前完成。只更新内容时会直接进入游戏，程序文件更新时会自动重新启动。请先退出正在运行的游戏。若提示上次更新未完成，关闭游戏后再次打开「检查更新」，让它恢复原版。不要手动删除更新目录。完整安装且没有待恢复的更新时，可以双击 `DeadAir-UE.exe` 离线进入。
+
+以下克隆与打包步骤供开发者使用。自行编译的普通 ZIP 不接收官方签名更新。制作带启动器的发行包请看[发布说明](Unreal/DeadAir/Tools/Updater/README.md)。
 
 ## Windows 首次克隆
 
@@ -46,7 +56,7 @@ git -C DeadAir-UE5-New pull --ff-only
 
 ## Windows 打包
 
-1. 拉取或解压完整仓库。打开 [Epic Games 启动器](https://www.unrealengine.com/download)，在「虚幻引擎 → 库」找到「引擎版本」。有版本卡片就直接点卡片上的版本号，没有卡片才需要点加号。选择 **5.7 系列**，再点这张卡片上的「安装」。如果每个系列只列一项，选 5.7.0。开发使用 5.7.4，有此补丁时优先更新。只打 Windows 包时可跳过其他目标平台、调试符号、模板和示例。安装选项显示所需磁盘空间。另装 [Visual Studio 2022 17.14 的「使用 C++ 的游戏开发」工作负载](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.7)，包含 MSVC v143 和 Windows SDK，以及 [64 位 Python 3.11](https://www.python.org/downloads/release/python-3119/)。首次打包需要联网下载缺少的素材处理工具。
+1. 拉取或解压完整仓库。打开 [Epic Games 启动器](https://www.unrealengine.com/download)，在「虚幻引擎 → 库」找到「引擎版本」。有版本卡片就直接点卡片上的版本号，没有卡片才需要点加号。选择 **5.9 系列**，再点这张卡片上的「安装」。如果每个系列只列一项，选 5.9.0。只打 Windows 包时可跳过其他目标平台、调试符号、模板和示例。安装选项显示所需磁盘空间。另装 [Visual Studio 2026 的「使用 C++ 的游戏开发」工作负载](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.9)，包含 MSVC 14.50 和 Windows SDK，以及 [64 位 Python 3.11](https://www.python.org/downloads/release/python-3119/)。首次打包需要联网下载缺少的素材处理工具。
 2. 双击 [Build-Windows.cmd](Unreal/DeadAir/Build-Windows.cmd)。首次构建会准备模型、声音与地图。若已在其他盘安装引擎，可将环境变量 `UE_ROOT` 指向包含 `Engine` 的安装目录。
 3. 成功后会打开 `Unreal\DeadAir\Saved\Builds\Windows`。双击其中的 `DeadAir.exe` 开始游戏。发给队友时请复制整个 Windows 文件夹。
 
@@ -62,11 +72,11 @@ Unreal\DeadAir\Build-Windows.cmd --zip
 
 按 `Alt + Tab` 看是否有协议或安装位置窗口，再看启动器左侧「下载」有没有 UE 任务。已有任务时，先查看进度和暂停状态。没有窗口也没有任务时，可按以下顺序排查。
 
-1. 从 Windows 右下角托盘右键退出 Epic，重新启动后再试。选择 5.7 时以版本卡片为准，右上角可能指向其他版本。
+1. 从 Windows 右下角托盘右键退出 Epic，重新启动后再试。选择 5.9 时以版本卡片为准，右上角可能指向其他版本。
 2. 若仍然无响应，完全退出 Epic。按 `Win + R` 打开 `%LOCALAPPDATA%\EpicGamesLauncher\Saved`。把其中存在的 `webcache`、`webcache_4147`、`webcache_4430` 文件夹改成尚未使用的备份名，例如 `webcache.old`。保留 Logs 和其他目录。重新启动，让 Epic 重建缓存。
 3. 如果仍然没有窗口，记下点击时间，到 `%LOCALAPPDATA%\EpicGamesLauncher\Saved\Logs` 查看最新启动器日志。求助时只截取对应时间的报错，隐去账号、令牌和网址参数。
 
-[Epic 安装说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/install-unreal-engine?application_version=5.7) · [官方清理缓存步骤](https://www.epicgames.com/help/c-32735058/c-36403860/pc-a20673770) · [服务状态](https://status.epicgames.com/)
+[Epic 安装说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/install-unreal-engine?application_version=5.9) · [官方清理缓存步骤](https://www.epicgames.com/help/c-32735058/c-36403860/pc-a20673770) · [服务状态](https://status.epicgames.com/)
 
 ## 工程
 

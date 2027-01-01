@@ -1,6 +1,8 @@
 # 失频 · UE5 开发版
 
-UE 5.7.4 开发版已经接通三十关单人路线，从 Level 0 的电话到 Level 6 的两种结局。三处试光场景不计入关卡。单人背包已接入全程。联机支持全程，含房主最多四人。双人连续流程在同一台 Linux 电脑上复测。四人测过分段加入和终章，完整四人通关、跨机和蒲公英仍待实测。按回车发消息，按住 V 说话。多人通讯做过同机双进程测试，异地收听和实体麦克风仍待验证。熟练玩家用时和 Windows 4 GB 显卡表现尚未验收。
+主工程使用 UE 5.9。此前的开发版已经接通三十关单人路线，从 Level 0 的电话到 Level 6 的两种结局。三处试光场景不计入关卡。单人背包已接入全程。联机支持全程，含房主最多四人。双人连续流程在同一台 Linux 电脑上复测。四人测过分段加入和终章，完整四人通关、跨机和蒲公英仍待实测。按回车发消息，按住 V 说话。多人通讯做过同机双进程测试，异地收听和实体麦克风仍待验证。熟练玩家用时和 Windows 4 GB 显卡表现尚未验收。
+
+Windows 发行包从 [GitHub Releases](https://github.com/gjy945/DeadAir/releases) 检查更新。详见[玩家操作](../../README.md#windows-玩家更新)和[签名发版流程](Tools/Updater/README.md)。本地开发包保留 UE 启动入口，方便离线调试。
 
 <details>
 <summary>查看关卡顺序和通关路线，含剧透</summary>
@@ -67,12 +69,12 @@ Level 0 黄厅、Level 1 宜居区、Level 35 停车楼、Level 3 发电站、Le
 
 ## 本地运行
 
-Linux 需要 [Epic 预编译引擎](https://www.unrealengine.com/linux)。Windows 使用同版本编辑器和 Visual Studio 2022 的 C++ 游戏开发组件。设置 UE_ROOT 为含有 Engine 子目录的安装目录。安装 Python 3.11、bpy 4.3.0、NumPy、Pillow 和 FFmpeg，或通过 FFMPEG 指定可执行文件。
+Linux 构建可用 [Epic 预编译引擎](https://www.unrealengine.com/linux)。Windows 使用同版本编辑器和 Visual Studio 2026 的 C++ 游戏开发组件。设置 UE_ROOT 为含有 Engine 子目录的安装目录。安装 Python 3.11、bpy 4.3.0、NumPy、Pillow 和 FFmpeg，或通过 FFMPEG 指定可执行文件。
 
 在本目录运行以下命令。第一步需要能导入 bpy 的 Python，之后可以使用系统 Python。生成的中间文件、引擎资产和本地截图都不进 Git。
 
 ```sh
-export UE_ROOT="$HOME/UnrealEngine/5.7.4"
+export UE_ROOT="$HOME/UnrealEngine/5.9.0"
 python3.11 Tools/prepare.py
 python3 Tests/preflight.py
 python3 Tools/build.py --regenerate --check
@@ -94,7 +96,7 @@ python3 Tools/build.py --launch
 - `--stills` 拍主菜单、黄厅、仓库、停车楼、发电站、公路、郊区、麦田、动画镇、剧场、旅馆、楼梯间、医院、公交换乘、排水站、砖拱、分水轮、锅炉房、回油间、检修车、配重桥、登记窗、底片柜、暗房、总机室、套印台、机场转盘、候机钟、机坪、登机廊桥、绿洲、石柱庭院、沙暴、观测台、雪线、顶峰、空桥滑轮、藤帘、转桥、窗井、百窗庭、病区、庭院钟、窗影、暗房、海景窗、沙洲、吊桥、船台、礁群、白塔、墓灯、食尸鬼和夜海。`--encounters` 拍线影、守库人、猎犬、笑魇、土浪、木偶、机械犬、白面具、鼓掌的观众、两只死亡飞蛾、斜桥上的猎犬、肢团、引路的猎犬、暗渠鼠群、笑魇、追击的猎犬、钝人和手持灯。`--looks` 拍三处光照测试景。使用 `--only` 可单独选择。详见[成像参数与回归记录](LookReview.md)。
 ### Windows 双击打包
 
-1. 按[安装说明](../../README.md#windows-打包)选择 UE 5.7 系列，优先使用开发版本 5.7.4。另装 Visual Studio 2022 的 C++ 游戏开发组件和 64 位 Python 3.11。在工程目录双击 [Build-Windows.cmd](Build-Windows.cmd)。自动检查 Epic 的安装记录和默认目录。自定义安装位置可用环境变量 `UE_ROOT` 指定。
+1. 按[安装说明](../../README.md#windows-打包)选择 UE 5.9。另装 Visual Studio 2026 的 C++ 游戏开发组件和 64 位 Python 3.11。在工程目录双击 [Build-Windows.cmd](Build-Windows.cmd)。自动检查 Epic 的安装记录和默认目录。自定义安装位置可用环境变量 `UE_ROOT` 指定。
 2. 首次使用会准备素材。找不到可用的 bpy、NumPy、Pillow 或 FFmpeg 时，脚本会在 `Saved/BuildPython` 创建项目专用环境并联网安装依赖。已有转换文件时会复用，改动模型或地图源文件后可在此目录运行 `Build-Windows.cmd --refresh`。刷新会备份原有导入目录和地图，预留足够的硬盘空间。
 3. 脚本先运行三十关换关检查，再交给 UE 构建 Win64 Development 包。通过检查后会打开 `Saved/Builds/Windows`。双击里面的 `DeadAir.exe` 进入游戏。初始设置为全屏，已有玩家设置会保留。给队友时复制整个 Windows 文件夹，保留 `Notices` 中的署名和许可。
 
