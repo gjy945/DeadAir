@@ -2,7 +2,11 @@
 
 使用 Unreal Engine 5.7.4 开发的第一人称合作恐怖游戏。三十个层级从市话局的值班电话开始，最后在录音室决定母带的去向。支持单人和最多四人局域网合作。
 
-**只想玩游戏**的队友拿到 `DeadAir-Windows-x64.zip` 后，右键选择「全部解压」，打开解压后的 `DeadAir` 文件夹，双击 `DeadAir.exe`。请保留旁边的 `Engine` 和 `DeadAir` 文件夹。只有打包用的 Windows 电脑需要引擎、编译工具和工程源码。GitHub 的 Code → Download ZIP 下载的是源码。
+**下载游戏**请看 [Releases 的附件](https://github.com/gjy945/DeadAir/releases)，按发行说明选择自己的系统。只玩游戏无需安装 UE 或克隆仓库。GitHub 的 Code → Download ZIP 和 Release 里的 Source code 都是源码。
+
+如果版本提供分卷，把对应下载脚本保存到单独的空文件夹。Windows 双击 `Download-Windows.cmd`，Linux 在终端运行 `sh Download-Linux.sh`。脚本会逐个下载、校验、合并并解压。在同一文件夹再运行可以续传。手动下载时，所有同平台的编号分卷都要放在一起。也可以把分卷放到脚本旁边，由脚本校验合并。解压完成后可删除分卷和压缩包。
+
+Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir` 文件夹，双击 `DeadAir.exe`。Linux 完整包是 `DeadAir-Linux-x64.tar.gz`，解压后运行 `./DeadAir/DeadAir.sh`。两个平台都请保留启动文件旁边的 `Engine` 和 `DeadAir` 文件夹。联机前对照发行说明核对兼容版本。
 
 ## Windows 首次克隆
 

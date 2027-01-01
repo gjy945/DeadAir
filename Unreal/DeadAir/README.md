@@ -117,6 +117,18 @@ py -3.11 Tests/staged.py --launch --render
 - `--launch` 逐关启动独立游戏进程，检查实际进入的地图和加载错误。全程静音，不渲染。首关不指定地图，用来验证默认启动位置。
 - `--render` 另外用显卡离屏启动黄厅、剧场、泳池和终章。启动检查使用单独的临时玩家目录，日志写到 `Saved/Check-*`。这些检查只覆盖程序启动和进关。测帧率、显存和通关时间请用下方的实玩记录。
 
+### 给玩家发分卷
+
+在本目录用 Python 3.11 或更新版本运行。Linux 先用上面的 `--launch` 逐关检查，若成品在暂存目录，给检查命令加上 `--folder Saved/StagedBuilds/Linux`。接下来从同一目录制作保留执行权限的完整包。Windows 的完整包由 `Build-Windows.cmd --zip` 生成。
+
+```sh
+python3 Tools/player_release.py linux Saved/StagedBuilds/Linux Saved/Builds
+python3 Tools/player_release.py split Saved/Builds/DeadAir-Linux-x64.tar.gz Saved/Volumes/Linux YOUR_TAG --mib 512
+python3 Tools/player_release.py split Saved/Builds/DeadAir-Windows-x64.zip Saved/Volumes/Windows YOUR_TAG --mib 512
+```
+
+把 `YOUR_TAG` 换成目标仓库 gjy945/DeadAir 的实际发行标签。每次指定新的分卷目录，避免新旧版本混在一起。上传对应目录中的全部附件。发布前在空文件夹中用随附脚本合并分卷、解压并启动游戏，检查完整包的 SHA-256 和分卷清单。脚本不会自动发布或要求玩家安装 Python。
+
 ### Windows 实玩记录
 
 正常玩直接点 `DeadAir.exe`。想知道是哪一关掉帧，同一目录双击 `Playtest.cmd`。它使用原来的画质、按键和存档，不锁帧，也不会自动降画质。记录只保存在本机。退出后双击 `Playtest-Reports.cmd`，也可以用 Win+R 打开 `%LOCALAPPDATA%\DeadAir\Playtests`。同一次运行会写出同名的 TXT 和 CSV。TXT 直接看每次进关的累计用时、平均帧率，以及各段的低帧、GPU 耗时和显存余量。再进同一张图会重新计时。中途换过画质时，用 CSV 区分不同设置。

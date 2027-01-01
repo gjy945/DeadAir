@@ -34,6 +34,8 @@ def main():
             subprocess.run([exe], check=True)
     for name in ("benchmark", "crew_route", "windows_release_check", "cook_audit", "shared_textures", "play_stats", "launch"):
         subprocess.run([sys.executable, "-B", tests / (name + ".py")], check=True)
+    if sys.platform.startswith("linux"):
+        subprocess.run([sys.executable, "-B", tests / "player_release_check.py"], check=True)
     print(f"UE checkout verified, {len(maps)} maps and {len(suites)} C++ suites.")
 
 

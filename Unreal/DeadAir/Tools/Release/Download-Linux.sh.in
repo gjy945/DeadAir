@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+base='@BASE@'
+file=DeadAir-Linux-x64.tar.gz
+check() {
+    printf '%s  %s\n' "$2" "$1" | sha256sum -c -
+}
+fetch() {
+    echo "$1"
+    if [ -f "$1" ]; then
+        if check "$1" "$3"; then return 0; fi
+        echo "Damaged volume. Move $1 away and try again." >&2
+        exit 1
+    fi
+    if [ ! -f "$1.part" ] || [ "$(wc -c < "$1.part")" -lt "$2" ]; then
+        curl -fL --connect-timeout 25 --speed-time 60 --speed-limit 1024 --retry 6 -C - -o "$1.part" "$base/$1"
+    fi
+    check "$1.part" "$3" || { echo "Bad download. Remove $1.part and retry." >&2; exit 1; }
+    mv "$1.part" "$1"
+}
+if [ -e DeadAir ]; then echo 'Use a new directory. DeadAir already exists.' >&2; exit 1; fi
+if [ ! -f "$file" ]; then
+@PARTS@
+    cat @JOIN@ > "$file.tmp"
+    check "$file.tmp" '@FULL@'
+    mv "$file.tmp" "$file"
+else
+    check "$file" '@FULL@'
+fi
+tar -xzf "$file"
+echo 'Ready. Run ./DeadAir/DeadAir.sh'

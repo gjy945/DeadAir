@@ -1,0 +1,52 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+pushd "%~dp0" || exit /b 1
+set "base=@BASE@"
+set "file=DeadAir-Windows-x64.zip"
+if exist "DeadAir" (
+  echo Use an empty folder. DeadAir already exists.
+  goto :failed
+)
+if exist "%file%" goto :unpack
+@PARTS@
+echo Joining volumes...
+copy /b /y @JOIN@ "%file%.tmp" >nul || goto :failed
+call :verify "%file%.tmp" @FULL@ || goto :failed
+move /y "%file%.tmp" "%file%" >nul || goto :failed
+goto :extract
+:unpack
+call :verify "%file%" @FULL@ || goto :failed
+:extract
+echo Extracting the game...
+tar.exe -xf "%file%" || goto :failed
+if not exist "DeadAir\DeadAir.exe" goto :failed
+echo Ready. Double-click DeadAir\DeadAir.exe to play.
+start "" explorer.exe "%CD%\DeadAir"
+popd
+pause
+exit /b 0
+
+:fetch
+echo %1
+if exist "%1" goto :existing
+if exist "%1.part" for %%I in ("%1.part") do if "%%~zI"=="%2" goto :checkpart
+curl.exe -fL --connect-timeout 25 --speed-time 60 --speed-limit 1024 --retry 6 -C - -o "%1.part" "%base%/%1" || exit /b 1
+:checkpart
+call :verify "%1.part" %3 || exit /b 1
+move /y "%1.part" "%1" >nul || exit /b 1
+exit /b 0
+:existing
+call :verify "%1" %3 || exit /b 1
+exit /b 0
+
+:verify
+echo Verifying %~1
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; if ((Get-FileHash -Algorithm SHA256 -LiteralPath '%~1').Hash -ne '%2') { exit 1 }" && exit /b 0
+echo Bad checksum. Move %~1 away before retrying.
+exit /b 1
+
+:failed
+echo Incomplete. Retry from the same folder to resume. You can also extract the verified ZIP manually.
+popd
+pause
+exit /b 1
