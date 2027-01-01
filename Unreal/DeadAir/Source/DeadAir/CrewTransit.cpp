@@ -4,6 +4,7 @@
 #include "GameFramework/PlayerState.h"
 
 #include "CrewClock.h"
+#include "Footing.h"
 
 using DACrewClock::LocalClock;
 using DACrewClock::EncodeTravel;
@@ -56,7 +57,7 @@ void ADAOperator::MoveWithDeck(double Y,bool Moving) {
     if(!OnShuttle) {
         OnShuttle=true;
         Motion->StopMovementImmediately();
-        SetBase(nullptr);
+        DAFooting::Release(this);
         Motion->DisableMovement();
         Motion->SetComponentTickEnabled(false);
         if(HasAuthority())SetReplicateMovement(false);

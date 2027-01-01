@@ -40,7 +40,7 @@ void ADADesk::SaveEcho(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     F.Pings=uint16(E.Pings);
     F.Heel=DACrewClock::EncodeTravel<uint8>(E.Heel/E.Decay);
     F.Contact=DACrewClock::EncodeTravel<uint8>(E.Contact);
-    F.Flags=E.Wearing|(E.Scanning<<1)|(E.Follow<<2)|(Booth.CatchSet<<3)|(Booth.Unlocked<<4)|
+    F.Flags=int(E.Wearing)|(E.Scanning<<1)|(E.Follow<<2)|(Booth.CatchSet<<3)|(Booth.Unlocked<<4)|
         ((Booth.Source<0)<<5)|(uint16(Booth.Choice)<<6)|(uint16(Reader->EchoVote)<<8)|(uint16(CallLights)<<10);
 }
 

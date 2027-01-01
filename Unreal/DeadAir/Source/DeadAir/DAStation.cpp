@@ -139,13 +139,13 @@ ADAOperator::ADAOperator(const FObjectInitializer& Init)
     Hand=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Sleeve"));
     Lamp=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Inspection"));
     Prop=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CarriedProp"));
-    for (auto* Mesh:{Hand.Get(),Lamp.Get(),Prop.Get()}) {
-        Mesh->SetupAttachment(Grip);
-        Mesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
-        Mesh->SetOnlyOwnerSee(true);
-        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Mesh->SetGenerateOverlapEvents(false);
-        Mesh->SetVisibility(false);
+    for (auto* ViewPart:{Hand.Get(),Lamp.Get(),Prop.Get()}) {
+        ViewPart->SetupAttachment(Grip);
+        ViewPart->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+        ViewPart->SetOnlyOwnerSee(true);
+        ViewPart->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        ViewPart->SetGenerateOverlapEvents(false);
+        ViewPart->SetVisibility(false);
     }
     Hand->SetRelativeRotation(FRotator(0,90,0));
     Lamp->SetRelativeLocationAndRotation(FVector(3.6,0,-10.4),FRotator(0,-90,0));

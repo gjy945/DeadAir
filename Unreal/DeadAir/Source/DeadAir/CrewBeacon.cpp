@@ -21,7 +21,7 @@ void ADADesk::SaveBeacon(FDAWatchFrame& Frame,const ADADesk* Reader)const {
         auto& T=F.Scouts[I];
         T.Feet=S.Feet;
         T.Yaw=FRotator::CompressAxisToByte(S.Angle);
-        T.Motion=S.Pursuit | S.Bait<<1 | (!S.Trail.IsEmpty())<<2 | S.LongStun<<3;
+        T.Motion=int(S.Pursuit) | S.Bait<<1 | (!S.Trail.IsEmpty())<<2 | S.LongStun<<3;
         T.Emergence=EncodeTravel<uint8>(S.Stunned/DABeacon::ReplayWindow);
         T.Stride=EncodeTravel<uint8>(FMath::Frac(S.Stride));
     }

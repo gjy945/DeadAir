@@ -130,7 +130,7 @@ bool ADADesk::CheckKarst(bool Transfer) {
             !Check(Karst.Ladder>0. && !Karst.Placed() && Rungs && Rungs->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Ignore,
                    TEXT("ladder cannot support someone mid-flight")) || !Wait(98) ||
             !Check(Karst.Placed() && Karst.Broken && !KarstPrompt(Ladder),TEXT("both rails down")) ||
-            !Walk(88.,4.76,215.) || !Check(Agent->GetMovementBase()==Rungs,TEXT("actual bridge footing")) ||
+            !Walk(88.,4.76,215.) || !Check(DAFooting::Surface(Agent)==Rungs,TEXT("actual bridge footing")) ||
             !Walk(90.5,4.76,212.) || !Walk(71.1,4.76,257.))return false;
         UE_LOG(LogTemp,Display,TEXT("KarstCheck ladder span=%.1f width=%.1f round trip PASS"),
                Rungs->GetScaledBoxExtent().X*2.,Rungs->GetScaledBoxExtent().Y*2.);

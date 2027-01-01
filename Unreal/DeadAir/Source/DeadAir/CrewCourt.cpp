@@ -19,7 +19,7 @@ void ADADesk::SaveCourt(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     using DACrewClock::EncodeTravel;
     auto& F=Frame.Court;
     F.Time=Yard.Time;
-    F.State=Yard.Camera | Yard.Image<<1 | Yard.Called<<2 | Yard.Timed<<3 | Yard.Printed<<4 |
+    F.State=int(Yard.Camera) | Yard.Image<<1 | Yard.Called<<2 | Yard.Timed<<3 | Yard.Printed<<4 |
         Yard.Changed<<5 | Yard.Solved<<6 | Yard.Done<<7 | Yard.Phone<<8 | Yard.Hour<<10 |
         Yard.Flip<<14 | Yard.Lights<<16 | Yard.SetTo<<19 | int(Reader->Yard.Mode)<<23 |
         Yard.Rolls<<25 | Yard.Doors[0].Open<<26 | (Yard.Doors[0].Direction<0)<<27 |

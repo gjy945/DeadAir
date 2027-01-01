@@ -211,7 +211,7 @@ FString ADADesk::SummitDial() const {
     }
     if (Rescue.At==SnowStage::Relay && DASummit::Distance(P,{200.,14.})<7.)
         return FString::Printf(TEXT("CH %d      %03d°      %d%%"),Rescue.Dial,
-            (360+FMath::RoundToInt(Rescue.DishYaw))%360,FMath::RoundToInt(Rescue.Reception()*100.));
+            (360+FMath::RoundToInt32(Rescue.DishYaw))%360,FMath::RoundToInt32(Rescue.Reception()*100.));
     return {};
 }
 void ADADesk::UseSummit(AActor* Focus,ADADesk* Reader) {

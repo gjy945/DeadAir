@@ -23,9 +23,8 @@
 #include "Sound/SoundBase.h"
 
 namespace {
-using namespace DAMotor;
-FVector Metres(Frame P,double Height) {return {P.X*100,P.Y*100,Height};}
-double Degrees(Frame P) {return FMath::RadiansToDegrees(P.Yaw);}
+FVector Metres(DAMotor::Frame P,double Height) {return {P.X*100,P.Y*100,Height};}
+double Degrees(DAMotor::Frame P) {return FMath::RadiansToDegrees(P.Yaw);}
 }
 
 ADAHighway::ADAHighway() {
@@ -98,6 +97,7 @@ void ADAHighway::BeginDrive(ADADesk* Driver) {
         Desk->Say(TEXT("Level 69    苦难之路    /    ")+Desk->Binding(TEXT("Use")).GetDisplayName().ToString()+TEXT(" 点火"),8);
     else Desk->Say(TEXT("等驾驶员点火。你可以帮忙照路和刮水。"),8);
 #if WITH_EDITOR
+    using namespace DAMotor;
     FString Label;
     if (FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Label)) {
         Car.Station=1;

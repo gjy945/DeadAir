@@ -139,8 +139,8 @@ void ADADesk::StartWard() {
         WardOrigin.Add(Key,It->GetActorLocation());
     }
     // Only the cold end of the service corridor catches the mist.
-    if(auto* Owner=Clinic(TEXT("WardGate"))) {
-        auto* Mist=NewObject<ULocalFogVolumeComponent>(Owner);
+    if(auto* GateActor=Clinic(TEXT("WardGate"))) {
+        auto* Mist=NewObject<ULocalFogVolumeComponent>(GateActor);
         Mist->SetMobility(EComponentMobility::Movable);
         Mist->SetWorldLocation({2880,-524,149});
         Mist->SetWorldScale3D(FVector(.82));

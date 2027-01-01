@@ -154,7 +154,7 @@ void ADADesk::CheckDesk() {
             PointMenu(Layout.Left+333*Layout.Scale,HitY,Size.X,Size.Y,true);
             Check(Row==0 && Picture.Current!=Before,TEXT("left preset arrow"));
             PointMenu(Layout.Left+515*Layout.Scale,HitY,Size.X,Size.Y,true);
-            Check(Layout.Hit(Layout.Left,HitY+Layout.Pitch*DAPicture::Return,0,Lines().Num())==DAPicture::Return,
+            Check(Layout.Hit(Layout.Left,HitY+Layout.Pitch*int(DAPicture::Return),0,Lines().Num())==DAPicture::Return,
                   TEXT("save row inside viewport"));
         }
         for(int I=0;I<3 && Picture.Current.Profile()!=DAPicture::Cinema;++I)Press(EKeys::Right);

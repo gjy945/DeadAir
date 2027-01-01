@@ -140,12 +140,12 @@ bool ADADesk::CheckDesert(bool Transfer) {
     Agent->Eye->SetWorldRotation(FRotator(0.,0.,0.));
     const auto Spot=Erg.Pool[0];
     Check(Spot.Until>Erg.Time && Erg.Water==1,TEXT("shared wet ground"));
-    const auto StartSpot=FeetAt(Spot.Centre.X-310.,Spot.Centre.Y);
+    const auto WadiOrigin=FeetAt(Spot.Centre.X-310.,Spot.Centre.Y);
     const auto EndSpot=FeetAt(Spot.Centre.X+310.,Spot.Centre.Y);
     TArray<FVector> Trail;
-    Check(!SandEdge(StartSpot,EndSpot) && TraceWadi(StartSpot,EndSpot,Trail) && Trail.Num()>=2 &&
+    Check(!SandEdge(WadiOrigin,EndSpot) && TraceWadi(WadiOrigin,EndSpot,Trail) && Trail.Num()>=2 &&
           FVector::Dist2D(Trail.Last(),EndSpot)<1.,TEXT("detour around water"));
-    FVector Cursor=StartSpot;
+    FVector Cursor=WadiOrigin;
     double Around=0.;
     for(const auto& Next:Trail) {
         Check(!Erg.Blocked({Cursor.X,Cursor.Y},{Next.X,Next.Y}),TEXT("wet shortcut"));
@@ -158,7 +158,7 @@ bool ADADesk::CheckDesert(bool Transfer) {
     const auto DryTime=Erg.Time;
     Erg.Time=Spot.Until+.1;
     SaveErg(WetFrame,this);
-    Check(!WetFrame.Erg.Pools[0].Ticks && SandEdge(StartSpot,EndSpot),TEXT("dry crossing reopens for crew"));
+    Check(!WetFrame.Erg.Pools[0].Ticks && SandEdge(WadiOrigin,EndSpot),TEXT("dry crossing reopens for crew"));
     Erg.Time=DryTime;
     UE_LOG(LogTemp,Display,TEXT("DesertCheck water path segments=%d cm=%.1f life=%.2f"),Trail.Num(),Around,Spot.Until-Erg.Time);
     Tap(Id(TEXT("Cache"),2));

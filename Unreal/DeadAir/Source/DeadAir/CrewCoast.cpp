@@ -1,5 +1,6 @@
 #include "DAStation.h"
 #include "CrewClock.h"
+#include "Footing.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -9,7 +10,7 @@ void ADADesk::SaveStrand(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     using DACrewClock::EncodeTravel;
     auto& F=Frame.Strand;
     F.Time=Strand.Time;F.Offset=Strand.Offset;F.FreedAt=Strand.FreedAt;F.ContactTime=Strand.ContactTime;
-    F.State=Strand.Lens | Strand.Contact<<1 | Strand.Rescue<<2 | Strand.Hoist<<3 | Strand.Spinning<<4 |
+    F.State=int(Strand.Lens) | Strand.Contact<<1 | Strand.Rescue<<2 | Strand.Hoist<<3 | Strand.Spinning<<4 |
         Strand.Cast<<5 | Strand.Done<<6 | Strand.Loaded<<7 | Reader->Strand.Aiming()<<8 |
         Strand.Pilot()<<9 | (Skipper.Get()==Reader)<<10 | Strand.StrokeFrame()<<11;
     F.Mark=int8(Strand.Mark);
@@ -55,7 +56,7 @@ void ADADesk::SeatCrew() {
             It->OnSkiff=true;
             auto* Motion=It->GetCharacterMovement();
             Motion->StopMovementImmediately();
-            It->SetBase(nullptr);
+            DAFooting::Release(*It);
             Motion->DisableMovement();Motion->SetComponentTickEnabled(false);
             It->SetActorEnableCollision(false);
             if(HasAuthority())It->SetReplicateMovement(false);

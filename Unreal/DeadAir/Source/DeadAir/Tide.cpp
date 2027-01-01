@@ -86,8 +86,8 @@ void ADADesk::StartTide() {
         if (Key.ToString().StartsWith(TEXT("TideBridge"))) BridgeParts.Add(Key);
         TideOrigins.Add(Key,It->GetActorLocation());
     }
-    if(auto* Owner=Tidal(TEXT("TideSump"))) {
-        auto* SaltMist=NewObject<ULocalFogVolumeComponent>(Owner);
+    if(auto* Sump=Tidal(TEXT("TideSump"))) {
+        auto* SaltMist=NewObject<ULocalFogVolumeComponent>(Sump);
         SaltMist->SetMobility(EComponentMobility::Movable);
         SaltMist->SetWorldLocation({594,572,-1678});
         SaltMist->SetWorldScale3D(FVector(1.41));

@@ -57,11 +57,11 @@ if(InGrove) {
         // On a long join the dog may be at the far end of its patrol.
         // Wait until both players can light its face. Do not change the
         // path, move the hound or relax the live hit test.
-        auto InBeam=[&](ADAOperator* Player) {
+        auto InBeam=[&](ADAOperator* Observer) {
             const auto Head=SnowDog.Feet+FVector(0,0,61);
-            const auto Eye=Player->GetActorLocation()+FVector(0,0,70);
+            const auto Eye=Observer->GetActorLocation()+FVector(0,0,70);
             return FVector::DistSquared2D(Head,Eye)<1160.*1160. &&
-                !GetWorld()->LineTraceTestByChannel(Head,Eye,ECC_Visibility,FCollisionQueryParams(NAME_None,true,Player));
+                !GetWorld()->LineTraceTestByChannel(Head,Eye,ECC_Visibility,FCollisionQueryParams(NAME_None,true,Observer));
         };
         if(!Guest && ProbePhase==4 && Since()>.25 && SnowDog.Pursuit && InBeam(Me) && InBeam(Other)) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck paired range %.1f %.1f"),

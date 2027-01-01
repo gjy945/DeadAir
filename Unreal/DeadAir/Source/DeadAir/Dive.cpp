@@ -570,9 +570,9 @@ void ADADesk::PoseDive() {
     // A short wrapped loop follows the bent lead, including the other
     // divers seen through a teammate's camera. It cannot block a sight ray.
     int32 Shown=0;
-    auto Wrap=[&](const ADAOperator* Owner,int Cable) {
-        if(!Owner || Owner->Fallen || !Cable || Shown>=4)return;
-        const double Z=Owner->GetActorLocation().Z*.01-.24;
+    auto Wrap=[&](const ADAOperator* Diver,int Cable) {
+        if(!Diver || Diver->Fallen || !Cable || Shown>=4)return;
+        const double Z=Diver->GetActorLocation().Z*.01-.24;
         if(auto* Loop=Landmark(FName(*FString::Printf(TEXT("DiveLoop%d"),Shown++)))) {
             const auto Tie=BuoyCord(Cable,Z);
             const auto Along=(BuoyCord(Cable,Z+.1)-Tie).GetSafeNormal();

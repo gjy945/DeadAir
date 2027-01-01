@@ -117,7 +117,7 @@ void ADADesk::SaveErg(FDAWatchFrame& Frame,const ADADesk* Reader)const {
         auto& T=F.Spirits[I];
         T.Feet=S.Feet;
         T.Yaw=FRotator::CompressAxisToByte(S.Angle);
-        T.Motion=S.Pursuit|(S.Wet<<1)|(!S.Trail.IsEmpty()<<2);
+        T.Motion=int(S.Pursuit)|(S.Wet<<1)|(!S.Trail.IsEmpty()<<2);
         T.Emergence=EncodeTravel<uint8>(S.Rise);
         T.Stride=EncodeTravel<uint8>(FMath::Frac(S.Stride));
     }

@@ -188,12 +188,12 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InPark){SavePark(Frame);return;}
     if(InPower){SavePower(Frame);return;}
     if(InBay) {
-        Frame.Panel=Bay.Powered | Bay.Spur<<1 | Bay.Dispatched<<2 | Bay.Fault<<3 | Bay.Repaired<<4 |
+        Frame.Panel=int(Bay.Powered) | Bay.Spur<<1 | Bay.Dispatched<<2 | Bay.Fault<<3 | Bay.Repaired<<4 |
             Bay.Hook<<5 | Bay.Docked<<6 | Bay.Finished<<7 | (Bay.Direction<0)<<8 | Bay.Latched<<9;
         Frame.PowerTime=FMath::RoundToInt(Bay.Clock*1000);
         Frame.Travel=FMath::RoundToInt(Bay.TravelCm*10);
     } else {
-        Frame.Panel=Line.Answered | Line.Quiet<<1 | Line.Heard<<2 | Line.Patched<<3 | Line.Open<<4 |
+        Frame.Panel=int(Line.Answered) | Line.Quiet<<1 | Line.Heard<<2 | Line.Patched<<3 | Line.Open<<4 |
             Line.Done<<5 | Line.East<<6 | Line.CalledBack<<7;
     }
 }
@@ -220,11 +220,11 @@ void ADADesk::UpdateGuest(float Dt) {
     }
     if(!Hunter && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InDive && !InKarst && !InGrove && !InSpring && !InBath && !InArchive && !InEcho && !InAirport && !InDesert && !InPark && !OnRoad && !InFarm && !InTown && !InHotel)Hunter=GetWorld()->SpawnActor<ADAPursuer>();
     if(Hunter && !InCity && !InSummit && !InGrove) {
-        const auto Role=InUtility?ECastRole::Passenger:InOffice?ECastRole::Duller:
+        const auto HunterRole=InUtility?ECastRole::Passenger:InOffice?ECastRole::Duller:
             InWard?ECastRole::Clump:InTide?ECastRole::StairHound:
             InStage?ECastRole::Understudy:InBay?ECastRole::Keeper:
             (InPower || InStreet || InDrain)?ECastRole::Hound:ECastRole::Wire;
-        Hunter->Mirror(GetPawn(),Role,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),
+        Hunter->Mirror(GetPawn(),HunterRole,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),
             Shared.Flags&2,Dt,Shared.Incline,Shared.Ward.Arm);
     }
     if(Claimed!=Shared.Removed) {

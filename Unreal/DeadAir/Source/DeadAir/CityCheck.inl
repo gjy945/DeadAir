@@ -63,7 +63,7 @@ bool ADADesk::CheckCity(bool Transfer) {
                 Motion->StopMovementImmediately();
                 Motion->SetMovementMode(MOVE_Falling);
                 Motion->SetMovementMode(MOVE_Walking);
-                Require(Agent->GetMovementBase()==StopPart(TEXT("CityRideDeck"))->GetRootComponent(),
+                Require(DAFooting::Surface(Agent)==StopPart(TEXT("CityRideDeck"))->GetRootComponent(),
                         TEXT("passenger stands on shuttle deck"));
             }
             Agent->Eye->SetWorldRotation(Aim);

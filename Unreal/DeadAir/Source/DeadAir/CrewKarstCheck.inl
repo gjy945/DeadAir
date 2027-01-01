@@ -10,9 +10,9 @@ if(InKarst) {
     auto KeyEdge=[&](FName Key,bool On) {MoveKey(Binding(Key),On?IE_Pressed:IE_Released);};
     if(WinchTest) {
         if(!Guest && ProbePhase==2 && Since()>.6) {
-            for(auto* Player:LivingReaders()) {
-                Player->Karst.Clip=Player->Karst.Coil=Player->Karst.Camp=true;
-                Stand(CastChecked<ADAOperator>(Player->GetPawn()),{11100,Player==this?-101.:101.,-6308});
+            for(auto* Climber:LivingReaders()) {
+                Climber->Karst.Clip=Climber->Karst.Coil=Climber->Karst.Camp=true;
+                Stand(CastChecked<ADAOperator>(Climber->GetPawn()),{11100,Climber==this?-101.:101.,-6308});
             }
             Phase(3);
         }
@@ -28,12 +28,12 @@ if(InKarst) {
         if(!Guest && ProbePhase==4 && LivingReaders().Num()==4)Phase(5);
         if(!Guest && ProbePhase==5 && Since()>1.8) {
             int Index=0;
-            for(auto* Player:LivingReaders()) {
-                auto* Body=CastChecked<ADAOperator>(Player->GetPawn());
-                const auto Where=Player==WheelHand.Get()?FVector(12600,0,-6308):FVector(12413,133.*(Index++-1),-6308);
+            for(auto* Climber:LivingReaders()) {
+                auto* Body=CastChecked<ADAOperator>(Climber->GetPawn());
+                const auto Where=Climber==WheelHand.Get()?FVector(12600,0,-6308):FVector(12413,133.*(Index++-1),-6308);
                 Body->GetCharacterMovement()->StopMovementImmediately();
                 Body->SetActorLocation(Where,false,nullptr,ETeleportType::TeleportPhysics);
-                Player->ClientSetLocation(Where,FRotator::ZeroRotator);
+                Climber->ClientSetLocation(Where,FRotator::ZeroRotator);
             }
             Phase(6);
         }

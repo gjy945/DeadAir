@@ -31,7 +31,7 @@ DAOffice::Operator ADADesk::LabPosition() const {
     const auto* Agent=CastChecked<ADAOperator>(GetPawn());
     const auto At=Agent->GetActorLocation();
     const double Z=IsLocalController()?Agent->Eye->GetComponentLocation().Z:At.Z+(Agent->bIsCrouched?47.:70.);
-    return {At.X,At.Y,Z,Agent->bIsCrouched,InCrew()?bool(Agent->Wear&8):Agent->Lit()};
+    return {At.X,At.Y,Z,bool(Agent->bIsCrouched),InCrew()?bool(Agent->Wear&8):Agent->Lit()};
 }
 
 const TCHAR* ADADesk::OfficePrompt(const AActor* Target) const {

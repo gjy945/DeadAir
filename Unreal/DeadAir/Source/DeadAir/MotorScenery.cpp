@@ -20,7 +20,7 @@ int32 UDAMapAuthor::BuildMotorway(UWorld* World,const TMap<FString,UStaticMesh*>
     int32 Placed=0;
     auto Place=[&](const FString& Id,Frame P,double Z,double Yaw=0,FVector Scale=FVector::OneVector,bool Solid=false) {
         const FVector Location(P.X*100,P.Y*100,Z*100);
-        const FString Name=FString::Printf(TEXT("%s_%d_%d_%d"),*Id,FMath::FloorToInt(P.X/204),FMath::FloorToInt(P.Y/204),int(Solid));
+        const FString Name=FString::Printf(TEXT("%s_%d_%d_%d"),*Id,FMath::FloorToInt32(P.X/204),FMath::FloorToInt32(P.Y/204),int(Solid));
         auto& G=Groups.FindOrAdd(Name);
         G.Shape=Parts.FindRef(Id);
         G.Solid=Solid;G.Spill=Id==TEXT("Leak");

@@ -3,6 +3,7 @@
 
 #if WITH_EDITOR
 #include <initializer_list>
+#include "Footing.h"
 #include "TapeStore.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
@@ -1757,7 +1758,7 @@ void ADADesk::CheckStation() {
         FPlatformMisc::RequestExitWithStatus(false,Valid?0:1);
         return;
     }
-    TArray<FName> Tags=InBay?
+    TArray<FName> RequiredTags=InBay?
         TArray<FName>{TEXT("Starter"),TEXT("Diverter"),TEXT("Dispatch"),TEXT("Repair"),TEXT("Catcher"),TEXT("Brake"),TEXT("Exit")}:
         TArray<FName>{TEXT("Call"),TEXT("Breaker"),TEXT("Recorder"),TEXT("East"),TEXT("West"),TEXT("Seam"),TEXT("ShiftPlayer"),TEXT("Gate")};
     bool Valid=Agent && Bell && Relay && Panel && Screen==Page::Play &&
@@ -1839,11 +1840,11 @@ void ADADesk::CheckStation() {
     }
     UE_LOG(LogTemp,Display,TEXT("FilmCheck pickupSwitchHolster=%d"),int(Kit));
     Valid=Valid && Kit;
-    for (const FName Tag:Tags) {
+    for (const FName Tag:RequiredTags) {
         TArray<AActor*> Found;
         UGameplayStatics::GetAllActorsWithTag(World,Tag,Found);
         bool Reachable=Found.Num()==1 && CanReach(World,Found[0],GetPawn(),Closed);
-        if (Tag==Tags.Last() && Panel && Found.Num()==1) {
+        if (Tag==RequiredTags.Last() && Panel && Found.Num()==1) {
             Valid=Valid && !Reachable;
             Panel->SetActorLocation(ClosedPosition+FVector(0,0,365));
             const TArray<FVector> Opened=ReachableFloor(World,GetPawn());

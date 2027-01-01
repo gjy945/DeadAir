@@ -225,8 +225,8 @@ void ADADesk::TickGroveCrew(float Dt) {
     // The network driver keeps a silent connection alive for much longer
     // than a turn of the mirror. Release held objects on the same four
     // second acknowledgement gap used by the lighthouse and diving gear.
-    auto Present=[&](ADADesk* Owner) {
-        return Owner && People.Contains(Owner) && Owner->CanHoldEquipment();
+    auto Present=[&](ADADesk* Rider) {
+        return Rider && People.Contains(Rider) && Rider->CanHoldEquipment();
     };
     if(GlassBusy && !Present(GlassHand.Get())) {
         if(auto* Former=GlassHand.Get()) {

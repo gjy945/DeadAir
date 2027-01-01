@@ -305,7 +305,7 @@ void ADADesk::StrandEvent(CoastResult What,ADADesk* Reader) {
         const TCHAR* Side=Arc<12.?TEXT("船头正前方"):Arc>156.?TEXT("船尾方向"):
             Arc>97.?(Angle<0.?TEXT("左后方"):TEXT("右后方")):
             Arc>61.?(Angle<0.?TEXT("左舷"):TEXT("右舷")):(Angle<0.?TEXT("左前方"):TEXT("右前方"));
-        Tell(FString::Printf(TEXT("「白塔在你%s，约%d米。%s」"),Side,FMath::RoundToInt(Strand.Range()*.1)*10,
+        Tell(FString::Printf(TEXT("「白塔在你%s，约%d米。%s」"),Side,FMath::RoundToInt32(Strand.Range()*.1)*10,
             Strand.ReefAhead()?TEXT("当心，船头有礁。"):TEXT("")),3.6f);
         break;
     }

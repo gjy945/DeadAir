@@ -3,9 +3,9 @@
 #include "GameFramework/Pawn.h"
 
 namespace {
-constexpr double Grid=40.;
+constexpr double HuntGrid=40.;
 FIntVector KeyFor(const FVector& Feet) {
-    return {FMath::RoundToInt(Feet.X/Grid),FMath::RoundToInt(Feet.Y/Grid),FMath::RoundToInt(Feet.Z/50.)};
+    return {FMath::RoundToInt32(Feet.X/HuntGrid),FMath::RoundToInt32(Feet.Y/HuntGrid),FMath::RoundToInt32(Feet.Z/50.)};
 }
 }
 
@@ -30,7 +30,7 @@ bool FHuntRoute::Swept(const FVector& A,const FVector& B) const {
 bool FHuntRoute::Free(const FVector& A,const FVector& B) const {
     if (!Swept(A,B)) return false;
     // A clear capsule in mid-air is not a shortcut between levels.
-    const int32 Samples=FMath::Max(1,FMath::CeilToInt(FVector::Dist(A,B)/Grid));
+    const int32 Samples=FMath::Max(1,FMath::CeilToInt(FVector::Dist(A,B)/HuntGrid));
     for (int32 I=1;I<=Samples;++I) {
         FVector P=FMath::Lerp(A,B,double(I)/Samples);
         const double Expected=P.Z;
@@ -55,7 +55,7 @@ bool FHuntRoute::Build(UWorld* InWorld, APawn* Player, FVector Start, double Rad
         const FVector Base=Cells[I].Feet;
         for (int32 X=-1;X<=1;++X) for (int32 Y=-1;Y<=1;++Y) {
             if (!X && !Y) continue;
-            FVector Dest=Base+FVector(X*Grid,Y*Grid,0);
+            FVector Dest=Base+FVector(X*HuntGrid,Y*HuntGrid,0);
             if (!Floor(Dest)) continue;
             const FIntVector Key=KeyFor(Dest);
             int32* Found=Lookup.Find(Key);
@@ -94,7 +94,7 @@ bool FHuntRoute::Path(const FVector& From,const FVector& To,TArray<FVector>& Poi
     if (!Free(From,Cells[First].Feet)) {
         // The closest point can be across a rail. Only enter the graph via
         // a physically traversable edge, never snap to a projected position.
-        double Best=Grid*Grid*6;
+        double Best=HuntGrid*HuntGrid*6;
         First=INDEX_NONE;
         for(int32 I=0;I<Cells.Num();++I) {
             const double D=FVector::DistSquared(From,Cells[I].Feet);

@@ -343,11 +343,11 @@ void ADADesk::TickUtility(float Dt) {
     const auto Source=Utility.Bait();
     const FVector Bulb(Source.X,Source.Y,Source.Z);
     const FVector Thrown=LightBait();
-    const FPrey Player{Feet,Eye,false,false,Agent->Eye->GetForwardVector(),Agent->Lit(),
+    const FPrey TargetPrey{Feet,Eye,false,false,Agent->Eye->GetForwardVector(),Agent->Lit(),
                        Agent->GetVelocity().Size2D(),Bulb,Thrown};
     bool Hit=Down;
     for (auto* Smile:{Hunter.Get(),SecondSmile.Get()}) if (Smile && !Hit) {
-        Hit=Smile->Advance(Dt,Player);
+        Hit=Smile->Advance(Dt,TargetPrey);
         if (!WarnedStare && Smile->HoldingGaze()) {
             Say(TEXT("它停了。看着它，慢慢往后退。"),2.f);WarnedStare=true;
         }

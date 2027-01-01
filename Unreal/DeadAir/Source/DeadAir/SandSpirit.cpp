@@ -112,8 +112,8 @@ void ADADesk::MoveSpirits(double Dt) {
             PoseSpirit(S);
             continue;
         }
-        if(S.Rise==0 && People.ContainsByPredicate([&](const ADADesk* Player) {
-            return !Player->Fallen() && FVector::Dist2D(S.Home,Player->GetPawn()->GetActorLocation())<505.;
+        if(S.Rise==0 && People.ContainsByPredicate([&](const ADADesk* Traveller) {
+            return !Traveller->Fallen() && FVector::Dist2D(S.Home,Traveller->GetPawn()->GetActorLocation())<505.;
         }))continue;
         S.Rise=FMath::Min(1.,S.Rise+Dt*.98);
         if (S.Rise<.69) {PoseSpirit(S);continue;}

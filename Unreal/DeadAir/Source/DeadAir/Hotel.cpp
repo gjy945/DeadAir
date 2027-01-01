@@ -14,10 +14,10 @@ namespace {
 using HD=DAHotel::Device;
 using HR=DAHotel::Result;
 using HF=DAHotel::Flight;
-constexpr double Deck=-620.;
+constexpr double BoilerFloor=-620.;
 const FVector Shade(4308,663,142);
-const FVector Bait(6664,-740,Deck);
-const FVector Perch(8390,721,Deck);
+const FVector MothBait(6664,-740,BoilerFloor);
+const FVector Perch(8390,721,BoilerFloor);
 const FVector BellKey(4559,34,116);
 const FVector CarLights[2]={{5350,-120,228},{5350,120,228}};
 const FName WingTags[2][5]={
@@ -96,9 +96,9 @@ void ADADesk::StartHotel() {
         if (Id.ToString().StartsWith(TEXT("InnLeaf"))) StreetDoors.Add(FStreetDoor{*It,It->GetActorRotation()});
     }
     for(int I=0;I<2;++I) {
-        auto* Owner=Inn(I?TEXT("InnHeat1"):TEXT("InnHeat0"));
-        if (!Owner) continue;
-        auto* Plume=NewObject<ULocalFogVolumeComponent>(Owner);
+        auto* VentActor=Inn(I?TEXT("InnHeat1"):TEXT("InnHeat0"));
+        if (!VentActor) continue;
+        auto* Plume=NewObject<ULocalFogVolumeComponent>(VentActor);
         Plume->SetMobility(EComponentMobility::Movable);
         Plume->SetWorldLocation({7480,I?820.:-820.,-473});
         Plume->SetWorldScale3D(FVector(.405));
@@ -109,8 +109,8 @@ void ADADesk::StartHotel() {
         Plume->RegisterComponent();
         Plumes.Add(Plume);
     }
-    if (auto* Owner=Inn(TEXT("InnCold"))) {
-        auto* Mist=NewObject<ULocalFogVolumeComponent>(Owner);
+    if (auto* VentActor=Inn(TEXT("InnCold"))) {
+        auto* Mist=NewObject<ULocalFogVolumeComponent>(VentActor);
         Mist->SetMobility(EComponentMobility::Movable);
         Mist->SetWorldLocation({DAHotel::State::JetX,DAHotel::State::JetY,DAHotel::State::JetZ});
         Mist->SetWorldScale3D(FVector(.47));
@@ -158,14 +158,14 @@ void ADADesk::StartHotel() {
             Hotel.Depth=Hotel.Back=Hotel.Sealed=1.;Hotel.Drive=1.3;
             if (Frame==TEXT("Rinse")) View({6057,107,-152},-6,-70);
             if (Frame==TEXT("ColdWater") || Frame==TEXT("InSpray")) {
-                Hotel.Drained=true;Hotel.Rinse=16.2;Matron.Feet={8450,745,Deck};Matron.Angle=183.;
+                Hotel.Drained=true;Hotel.Rinse=16.2;Matron.Feet={8450,745,BoilerFloor};Matron.Angle=183.;
                 if(Frame==TEXT("InSpray"))View({8150,741,-459},-5,6);
                 else View({7510,901,-462},-3,-9);
             }
             if (Frame==TEXT("Linen")) View({5742,-80,-143},-7,33);
             if (Frame==TEXT("Furnace")) View({6441,172,-458},2,-17);
             if (Frame==TEXT("Nest")) {
-                Matron.Feet={8104,764,Deck};Matron.Angle=203;
+                Matron.Feet={8104,764,BoilerFloor};Matron.Angle=203;
                 View({7710,644,-473},3,16);
             }
             if (Frame==TEXT("Stairwell")) {Hotel.Shutter=1.;Hotel.Fan=true;View({9041,-103,-457},14,83);}
@@ -379,7 +379,7 @@ void ADADesk::FlyHotel(double Dt) {
     const FVector Position=Matron.Feet+FVector(0,0,151);
     ADAOperator* Seen=nullptr;
     double Best=DBL_MAX,Gap=DBL_MAX,NearestSignal=DBL_MAX;
-    FVector Food=Bait;
+    FVector Food=MothBait;
     for(auto* Reader:Players) {
         auto* Rider=CastChecked<ADAOperator>(Reader->GetPawn());
         const auto Flare=Reader->LightBait();
@@ -387,7 +387,7 @@ void ADADesk::FlyHotel(double Dt) {
         if(Flare.Z<-389 && Flare.X>6430 && Flare.X<8760 && FMath::Abs(Flare.Y)<1090 &&
             Dist<NearestSignal && !GetWorld()->LineTraceTestByChannel(Position,Flare,ECC_Visibility,
                 FCollisionQueryParams(NAME_None,false,Rider))) {
-            NearestSignal=Dist;Food={Flare.X,Flare.Y,Deck};
+            NearestSignal=Dist;Food={Flare.X,Flare.Y,BoilerFloor};
         }
         const auto Here=Rider->GetActorLocation();
         if(Here.X<=6360 || Here.X>=8900 || Here.Z>=-393)continue;
@@ -409,7 +409,7 @@ void ADADesk::FlyHotel(double Dt) {
     const HF Before=Brood.Mode;
     if (Seen) {
         const auto Here=Seen->GetActorLocation();
-        Matron.Last={FMath::Clamp(Here.X,6480.,8710.),FMath::Clamp(Here.Y,-1084.,1084.),Deck};
+        Matron.Last={FMath::Clamp(Here.X,6480.,8710.),FMath::Clamp(Here.Y,-1084.,1084.),BoilerFloor};
         if(Matron.Tracked!=Seen)Matron.Repath=LostPath=0.;
         Matron.Tracked=Seen;
     }
@@ -464,7 +464,7 @@ void ADADesk::FailHotel(bool Steam) {
 void ADADesk::ResetHotel() {
     auto* Agent=Cast<ADAOperator>(GetPawn());
     Agent->GetCharacterMovement()->StopMovementImmediately();
-    Agent->SetActorLocation({6040,0,Deck+93},false,nullptr,ETeleportType::TeleportPhysics);
+    Agent->SetActorLocation({6040,0,BoilerFloor+93},false,nullptr,ETeleportType::TeleportPhysics);
     Agent->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     SetControlRotation(FRotator::ZeroRotator);
     Brood.Mode=HF::Return;

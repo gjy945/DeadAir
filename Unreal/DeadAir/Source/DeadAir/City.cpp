@@ -1,5 +1,6 @@
 #include "DAStation.h"
 #include "DAPursuer.h"
+#include "Footing.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/LightComponent.h"
@@ -168,8 +169,8 @@ void ADADesk::StartCity() {
     }
     FitCallBell(StopPart(TEXT("CityAButton")),StopPart(TEXT("CityABack")));
     FitCallBell(StopPart(TEXT("CityRideButton")),StopPart(TEXT("CityRideBack")));
-    if(auto* Owner=StopPart(TEXT("CityPump"))) {
-        auto* Mist=NewObject<ULocalFogVolumeComponent>(Owner);
+    if(auto* Pump=StopPart(TEXT("CityPump"))) {
+        auto* Mist=NewObject<ULocalFogVolumeComponent>(Pump);
         Mist->SetMobility(EComponentMobility::Movable);
         Mist->SetWorldLocation({5448,8771,-153});
         Mist->SetWorldScale3D(FVector(.87));
@@ -260,8 +261,9 @@ void ADADesk::QueueRideSample(int32 Count,bool Done) {
 bool ADADesk::OnShuttleDeck(const ADAOperator* Person)const {
     if(!Person || Person->Fallen)return false;
     const FVector At=Person->GetActorLocation();
+    const auto* BaseComponent=DAFooting::Surface(Person);
     return FMath::Abs(At.X-2160.)<83. && FMath::Abs(At.Y-City.Position())<510. &&
-        Person->GetMovementBase() && Person->GetMovementBase()->GetOwner()==StopPart(TEXT("CityRideDeck"));
+        BaseComponent && BaseComponent->GetOwner()==StopPart(TEXT("CityRideDeck"));
 }
 
 void ADADesk::UseCity(AActor* Target,ADADesk* Caller) {

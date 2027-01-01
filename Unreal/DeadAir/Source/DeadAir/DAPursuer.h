@@ -58,7 +58,7 @@ public:
     int8 Incline()const {return int8(FMath::RoundToInt(BankPitch*4.f));}
     bool InStrike(const FPrey& Visitor)const;
     bool LitClump(const FPrey& Visitor)const;
-    bool Mirror(APawn* Agent,ECastRole Role,FVector At,double Heading,bool Chase,float Dt,int8 Slope,uint8 Strike);
+    bool Mirror(APawn* Agent,ECastRole HunterRole,FVector At,double Heading,bool Chase,float Dt,int8 Slope,uint8 Strike);
     void Hear(FVector Position,float Range);
     void BreakOff();
     bool Pursuing() const {return Mode==ETrack::Chase;}

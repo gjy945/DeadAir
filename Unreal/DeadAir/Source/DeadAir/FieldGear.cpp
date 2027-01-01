@@ -16,7 +16,7 @@
 namespace {
 using K=DABag::Kind;
 struct FKitPart { const TCHAR* Model; const TCHAR* Photo; const TCHAR* Name; };
-const FKitPart Parts[]={
+const FKitPart GearParts[]={
     {TEXT(""),TEXT(""),TEXT("")},
     {TEXT("Kit/Inspection"),TEXT("Lamp"),TEXT("巡检灯")},
     {TEXT("Desert/Bottle"),TEXT("Bottle"),TEXT("杏仁水")},
@@ -29,7 +29,7 @@ const FKitPart Parts[]={
 // Offsets are cm in world space. The several rotated village sets have
 // their own anchor, so moving the house will not leave a floating pickup.
 struct FDrop { int Level; K Item; double X,Y,Z,Yaw; const TCHAR* Anchor=TEXT("Torch"); };
-constexpr FDrop Stops[]={
+constexpr FDrop SupplyStops[]={
     {0,K::Apple,194,3180,78.85,33,nullptr}, {0,K::Water,208,3214,78.85,12,nullptr},
     {1,K::Clock,21,9,0,-28},{35,K::Apple,-19,-2,0,21},{3,K::Clock,23,17,0,55},
     {69,K::Water,29,-16,0,8,TEXT("HighwayPhone0")},
@@ -79,17 +79,17 @@ AStaticMeshActor* PlaceKit(UWorld* World,UStaticMesh* Mesh,FVector Where,double 
 }
 
 const TCHAR* ADADesk::ItemName(DABag::Kind Kind) {
-    return Kind<=K::Signal?Parts[Kind].Name:TEXT("");
+    return Kind<=K::Signal?GearParts[Kind].Name:TEXT("");
 }
 void ADADesk::PopulatePack() {
     if(ChapterIndex<0)return;
-    GearModels.SetNum(UE_ARRAY_COUNT(Parts));
-    GearPhotos.SetNum(UE_ARRAY_COUNT(Parts));
+    GearModels.SetNum(UE_ARRAY_COUNT(GearParts));
+    GearPhotos.SetNum(UE_ARRAY_COUNT(GearParts));
     for(int I=1;I<GearModels.Num();++I) {
-        const FString Folder=Parts[I].Model,Key=FPaths::GetCleanFilename(Folder);
+        const FString Folder=GearParts[I].Model,Key=FPaths::GetCleanFilename(Folder);
         const FString Path=FString::Printf(TEXT("/Game/Imported/%s/%s/StaticMeshes/%s.%s"),*Folder,*Key,*Key,*Key);
         GearModels[I]=LoadObject<UStaticMesh>(nullptr,*Path);
-        const FString Photo=TEXT("Pack")+FString(Parts[I].Photo);
+        const FString Photo=TEXT("Pack")+FString(GearParts[I].Photo);
         GearPhotos[I]=LoadObject<UTexture2D>(nullptr,*(TEXT("/Game/Imported/Kit/Pictures/")+Photo+TEXT(".")+Photo));
     }
     for(const TCHAR* Key:{TEXT("Crank"),TEXT("WaterSip"),TEXT("AppleBite"),TEXT("Catch"),TEXT("Drape")}) {
@@ -104,7 +104,7 @@ void ADADesk::PopulatePack() {
             break;
         }
     }
-    for(const auto& Stop:Stops) {
+    for(const auto& Stop:SupplyStops) {
         if(Level!=Stop.Level)continue;
         FVector Pt(Stop.X,Stop.Y,Stop.Z);
         if(Stop.Anchor) {

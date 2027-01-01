@@ -52,7 +52,7 @@ uint8 Unit(double V){return FMath::Clamp(FMath::RoundToInt(V*255.),0,255);}
 void ADADesk::SaveFarm(FDAWatchFrame& Out)const {
     auto& F=Out.Field;
     F.Time=Farm.Time;
-    F.State=Farm.Door | (Farm.HasBelt<<1) | (Farm.Pumping<<2) | (Farm.Draining<<3) |
+    F.State=int(Farm.Door) | (Farm.HasBelt<<1) | (Farm.Pumping<<2) | (Farm.Draining<<3) |
         (Farm.Carry<<4) | (Farm.Dry<<5) | (Farm.Sync<<6) | (Farm.Playing<<7) |
         (Farm.Finished<<8) | (uint16(Burrow.Mode)<<9) | (Farm.Relief()<<11);
     F.Settings=Farm.Wind | Farm.Low<<2 | Farm.Head<<3 | Farm.Track<<5;
@@ -98,7 +98,7 @@ void ADADesk::ReceiveFarm(float Dt) {
 void ADADesk::SaveTown(FDAWatchFrame& Out,ADADesk* Reader)const {
     auto& F=Out.Town;
     F.Time=Town.Time;
-    F.State=Town.Right | (Town.Found<<1) | (Town.Music<<2) | (Town.Exposed<<3) |
+    F.State=int(Town.Right) | (Town.Found<<1) | (Town.Music<<2) | (Town.Exposed<<3) |
         (Town.Bridge<<4) | (Town.Stopped<<5) | (Town.Set<<6) | (Town.Invited<<7) |
         (Town.Open<<8) | (Town.Finished<<9) | (Reader->Aiming<<10) | (Reader->Concealed<<11) | (Town.Plate()<<12);
     F.Clock=FMath::FloorToInt(Town.Clock*250.);

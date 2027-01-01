@@ -291,15 +291,15 @@ bool ADAPursuer::LitClump(const FPrey& Visitor) const {
 
 // Only the listen server plans a path, sees players or resolves contact.
 // A client interpolates between received poses and drives audio from real travel.
-bool ADAPursuer::Mirror(APawn* Agent,ECastRole Role,FVector At,double Heading,bool Chase,float Dt,int8 Slope,uint8 Strike) {
+bool ADAPursuer::Mirror(APawn* Agent,ECastRole HunterRole,FVector At,double Heading,bool Chase,float Dt,int8 Slope,uint8 Strike) {
     if(!bReady) {
-        bTheatre=Role==ECastRole::Understudy;
-        bKeeper=Role==ECastRole::Keeper;
-        bStair=Role==ECastRole::StairHound;
-        bHound=Role==ECastRole::Hound || bStair;
-        bClump=Role==ECastRole::Clump;
-        bDuller=Role==ECastRole::Duller;
-        bUtility=Role==ECastRole::Passenger;
+        bTheatre=HunterRole==ECastRole::Understudy;
+        bKeeper=HunterRole==ECastRole::Keeper;
+        bStair=HunterRole==ECastRole::StairHound;
+        bHound=HunterRole==ECastRole::Hound || bStair;
+        bClump=HunterRole==ECastRole::Clump;
+        bDuller=HunterRole==ECastRole::Duller;
+        bUtility=HunterRole==ECastRole::Passenger;
         if(bUtility)Body->SetRelativeScale3D(FVector(.9));
         Subject=Agent;
         if(!LoadCast(Agent))return false;

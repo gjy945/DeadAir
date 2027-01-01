@@ -111,7 +111,7 @@ void ADADesk::UpdateParkLamps() {
         Light->SetLightColor(Blue?FLinearColor(.08f,.54f,1.f):FLinearColor(1.f,.39f,.053f));
     };
     const bool Live=Parking.Powered && !Parking.Blackout();
-    const int32 Circuit=Parking.Powered | Live<<1 | Parking.EntryCircuit<<2 | Parking.EntryTicket<<3;
+    const int32 Circuit=int(Parking.Powered) | Live<<1 | Parking.EntryCircuit<<2 | Parking.EntryTicket<<3;
     if(Circuit==LastCircuit)return;
     LastCircuit=Circuit;
     auto Pilot=[](UStaticMeshComponent* Lens,bool On,bool Blue) {
@@ -353,7 +353,7 @@ void ADADesk::StrikeCars(FVector From,FVector To,FVector Box) {
 }
 
 void ADADesk::SavePark(FDAWatchFrame& Frame) {
-    Frame.Panel=Parking.Ticket | Parking.Battery<<1 | Parking.Running<<2 | Parking.Powered<<3 |
+    Frame.Panel=int(Parking.Ticket) | Parking.Battery<<1 | Parking.Running<<2 | Parking.Powered<<3 |
         Parking.EntryCircuit<<4 | Parking.EntryTicket<<5 | Parking.Tripped<<6 | Parking.Authorized<<7 |
         Parking.Finished<<8 | Filled<<9;
     Frame.PowerTime=FMath::RoundToInt(Parking.TripLeft*1000);
