@@ -2,6 +2,8 @@
 
 使用 Unreal Engine 5.7.4 开发的第一人称合作恐怖游戏。三十个层级从市话局的值班电话开始，最后在录音室决定母带的去向。支持单人和最多四人局域网合作。
 
+**只想玩游戏**的队友拿到打包好的 Windows 文件夹后，完整解压，双击其中的 `DeadAir.exe`。不要单独复制 exe。只有负责打包的人需要安装引擎、编译工具并拉取源码。
+
 ## Windows 首次克隆
 
 已克隆好仓库的玩家可直接跳到下方的“后续更新”。首次克隆需要 Git 和 Python 3.11。在存放游戏的上级目录打开 CMD，运行下面两行。脚本会调用 `git clone` 建立跟踪 `origin/main` 的本地 `main` 分支，再分批获取素材。请为仓库和工作区预留至少 12 GiB，安装引擎和构建另需空间。
@@ -31,7 +33,7 @@ git -C DeadAir-UE5-New pull --ff-only
 
 ## Windows 打包
 
-1. 拉取或解压完整仓库，安装 Windows 版 UE 5.7.4、Visual Studio 2022 的 C++ 游戏开发组件和 64 位 Python 3.11。
+1. 拉取或解压完整仓库。打开 [Epic Games 启动器](https://www.unrealengine.com/download)，在「虚幻引擎 → 库」点引擎版本旁的加号，选择 Windows 版 **5.7.4**。只打 Windows 包时可跳过其他目标平台、调试符号、模板和示例。安装选项显示所需磁盘空间。另装 [Visual Studio 2022 17.14 的「使用 C++ 的游戏开发」工作负载](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.7)，包含 MSVC v143 和 Windows SDK，以及 [64 位 Python 3.11](https://www.python.org/downloads/release/python-3119/)。首次打包需要联网下载缺少的素材处理工具。
 2. 双击 [Build-Windows.cmd](Unreal/DeadAir/Build-Windows.cmd)。首次构建会准备模型、声音与地图。若已在其他盘安装引擎，可将环境变量 `UE_ROOT` 指向包含 `Engine` 的安装目录。
 3. 成功后会打开 `Unreal\DeadAir\Saved\Builds\Windows`。双击其中的 `DeadAir.exe` 开始游戏。发给队友时请复制整个 Windows 文件夹。
 
