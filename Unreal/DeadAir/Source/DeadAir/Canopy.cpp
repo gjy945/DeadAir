@@ -152,6 +152,13 @@ void ADADesk::StartGrove() {
             if(Hunter)Hunter->ClimbTo(SnowDog.Feet,FRotator(0.,-102.,0.),.022f);
             View({64.,-.54,20.34},{64.4,3.85,19.65});
         }
+        if(Shot==TEXT("RainDoor") || Shot==TEXT("AfterRain")) {
+            Grove.Pipe=true;Grove.Pressure=1.;
+            SnowDog.Feet={6150.,-1556.,1900.};DuneHeight(SnowDog.Feet);
+            if(Hunter)Hunter->ClimbTo(SnowDog.Feet,FRotator(0.,175.,0.),.022f);
+            if(Shot==TEXT("RainDoor"))View({56.34,-15.94,20.64},{60.35,-15.36,20.26});
+            else View({60.97,-14.95,20.73},{58.86,-15.73,20.02});
+        }
         if(Shot==TEXT("RainJar")) {Grove.Pipe=true;Grove.Pressure=1.;View({56.07,.05,20.5},{57.46,-1.5,20.26});}
         if(Shot==TEXT("HeartRun")) {Grove.Pipe=true;Grove.Pressure=1.;View({54.31,-.26,20.72},{40.,0.,11.93});}
         if(Shot==TEXT("WarmRift")) {Grove.Restored=true;Grove.Drip=1.;View({31.38,-.7,1.05},{44.,.55,.31});}
@@ -243,8 +250,8 @@ void ADADesk::GroveEvent(GCall Action) {
     case GCall::LetGo:BaySound(TEXT("Drape"),Here);Feedback.Reset();break;
     case GCall::Drain:
         BaySound(TEXT("Snap"),FVector(7230,1550*Grove.Wet,2030));
-        BaySound(TEXT("Runoff"),Here,.74f);
-        Say(TEXT("木头掉下去了！中间的陶壶接到水了。"),4.22f);
+        BaySound(TEXT("Runoff"),{5918.,1550.*Grove.Wet,1940.},.88f);
+        Say(TEXT("门洞开始漏水了。去中间看看接水的陶壶。"),4.22f);
         if(Grove.Lure<=0.) {
             SnowDog.Last=Here;SnowDog.Pursuit=true;SnowDog.Search=4.;
             SnowDog.NextPath=0.;SnowDog.NextCry=0.;
@@ -350,11 +357,14 @@ void ADADesk::GroveHunt(double Dt,FVector Here) {
     const bool Above=Here.Z>1880. && Here.X>5294.;
     const auto Forward=FRotator(0,Dog.Angle,0).Vector();
     const FCollisionQueryParams Test(NAME_None,true,Agent);
-    auto Free=[&](FVector To) {return !GetWorld()->LineTraceTestByChannel(Head,To,ECC_Visibility,Test);};
+    auto Free=[&](FVector To) {
+        return !Grove.CrossesWater({Head.X*.01,Head.Y*.01,Head.Z*.01},{To.X*.01,To.Y*.01,To.Z*.01}) &&
+            !GetWorld()->LineTraceTestByChannel(Head,To,ECC_Visibility,Test);
+    };
     const bool Spotted=Above && Now>Protection && Range<1850. && Forward.Dot((Here-Dog.Feet).GetSafeNormal2D())>.18 &&
         (Free(Eyes) || Free(Here+FVector(0,0,19)));
     const bool Running=Above && Now>Protection && Agent->GetVelocity().Size2D()>360. &&
-        Agent->GetCharacterMovement()->IsMovingOnGround() && Range<(Free(Here)?1250.:680.);
+        Agent->GetCharacterMovement()->IsMovingOnGround() && Range<1250. && Range<100.*Grove.Hearing({Here.X*.01,Here.Y*.01,Here.Z*.01},Free(Here));
     const bool Glint=Agent->Lit() && !PreviousBeam;
     PreviousBeam=Agent->Lit();
     if (Glint && Now>=RetreatUntil && Above && Range<1330. &&
@@ -460,6 +470,16 @@ void ADADesk::PoseGrove() {
     for(int Side:{-1,1}) {
         const bool Wet=Side==Grove.Wet;
         auto Id=[Side](const TCHAR* Key){return BudSide(Key,Side);};
+        const auto Veil=Id(TEXT("BudVeil"));
+        const double Height=Wet?Grove.FallingWater():0.;
+        Visible(Veil,Height>.01);
+        if(Height>.01)if(auto* Sheet=Landmark(Veil)) {
+            const FVector Scale(Height,2.53,1.);
+            if(!Sheet->GetActorScale3D().Equals(Scale,.0001)) {
+                Sheet->SetActorScale3D(Scale);
+                At(Veil,{DACanopy::Water::SillX,Side*15.5,DACanopy::Water::Lip-.5*Height});
+            }
+        }
         const double Unwind=DACanopy::Ease(Grove.Drip);
         Shift(Id(TEXT("BudKnot")),FVector(.39*Unwind,Side*2.15*Unwind,-.63*Unwind));
         Shift(Id(TEXT("BudTangle")),FVector(.31*Unwind,Side*1.82*Unwind,-.86*Unwind));

@@ -4,7 +4,7 @@ from surfaces import E,L,P,graph,wire,output,save,grade_source
 from strand_light import call,sample,image,SC,SN,SM,HDR,dial
 
 
-def sinter():
+def sinter(scans=None):
     m,n=graph("M_TravertineRun")
     m.set_editor_property("tangent_space_normal",False)
     E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
@@ -16,6 +16,11 @@ def sinter():
     for i,plane in enumerate(("yz","xz","xy")):
         uv=call(n,-2800,-780+706*i,2,"float3 p=Pos.xyz*.01;return p."+plane+
                 "/5.748+float2(.015*cos(.73*p.y+.33*p.z),.023*sin(.22*p.x+.65*p.y));",Pos=pos)
+        if scans:
+            label=("Tufa","Drip","Chalk")[i]
+            tiles.append([image(n,-2340+j*237,-940+645*i+167*j,scans[label+tail],uv,s)
+                          for j,(tail,s) in enumerate((("Color",SC),("NormalDX",SN),("Masks",SM)))])
+            continue
         tiles.append([sample(n,-2340+j*237,-940+645*i+167*j,"Sinter/calcite"+tail,uv,s)
                      for j,(tail,s) in enumerate((("",SC),("-n",SN),("-arm",SM)))])
     def blend(idx,y):
@@ -23,13 +28,31 @@ def sinter():
                     X=(tiles[0][idx],"RGB"),Y=(tiles[1][idx],"RGB"),Z=(tiles[2][idx],"RGB"))
     base,orm=blend(0,-1290),blend(2,194)
     uv=call(n,-2660,1390,2,"return Pos.xy/290.+Pos.z*float2(.0021,-.0008);",Pos=pos)
-    grit=sample(n,-2250,1044,"ScreePool/flint",uv,SC)
-    ripple=sample(n,-1960,1310,"ScreePool/flint-n",uv,SN)
+    if scans:
+        # The spring deposits a lighter shell on sheltered ledges just
+        # above the waterline. Break repetition at the scale of the cliff.
+        spar=call(n,-2920,2838,2,"return (P.xy+P.z*float2(.77,-.58))*.0038;",P=pos)
+        film=image(n,-2160,2660,scans["SparColor"],spar,SC)
+        cut=image(n,-2160,2960,scans["SparMasks"],spar,SM)
+        skin=image(n,-2160,3330,scans["SparNormalDX"],spar,SN)
+        lens=call(n,-1680,3084,1,"""float3 p=P.xyz*.01;
+float t=sin(p.x*.49+cos(p.z*.62))+sin(p.y*.62+.28*p.z);
+return .54*smoothstep(.14,1.21,t+.54*(M.g-.44)+.41*N.r);""",P=pos,M=(cut,"RGB"),N=(skin,"RGB"))
+        base=call(n,-918,-1630,3,"return lerp(C,S*.86,V);",C=base,S=(film,"RGB"),V=lens)
+        orm=call(n,-1165,878,3,"return lerp(O,K,V);",O=orm,K=(cut,"RGB"),V=lens)
+    grit=image(n,-2250,1044,scans["BarColor"],uv,SC) if scans else sample(n,-2250,1044,"ScreePool/flint",uv,SC)
+    ripple=image(n,-1960,1310,scans["BarNormalDX"],uv,SN) if scans else sample(n,-1960,1310,"ScreePool/flint-n",uv,SN)
+    if scans:
+        bar=image(n,-2040,3642,scans["BarMasks"],uv,SM)
+        orm=call(n,-963,1455,3,"return lerp(A,B,smoothstep(.84,.99,N.z));",A=orm,B=(bar,"RGB"),N=normal)
     uv=call(n,-2670,1770,2,"""float2 p=Pos.xy/375.;
 float2 warp=float2(sin(p.y*.91+p.x*.47),cos(p.x*.86-p.y*.41));
 return float2(.84*p.x-.54*p.y,.54*p.x+.84*p.y)+.21*warp+Pos.z*float2(.0012,.0024);""",Pos=pos)
-    lava=sample(n,-2330,1830,"Basalt/rock",uv,SC)
-    cracks=sample(n,-1990,1920,"Basalt/rock-n",uv,SN)
+    lava=image(n,-2330,1830,scans["BasaltColor"],uv,SC) if scans else sample(n,-2330,1830,"Basalt/rock",uv,SC)
+    cracks=image(n,-1990,1920,scans["BasaltNormalDX"],uv,SN) if scans else sample(n,-1990,1920,"Basalt/rock-n",uv,SN)
+    if scans:
+        crust=image(n,-1840,4010,scans["BasaltMasks"],uv,SM)
+        orm=call(n,-715,2328,3,"return lerp(A,C,smoothstep(1680.,1880.,P.z));",A=orm,C=(crust,"RGB"),P=pos)
     # A narrow chalk line marks changing water depth. The colour falls off
     # below the same height as the actual moving reflective surface.
     bands=call(n,-1530,1230,4,"""float3 p=Pos.xyz*.01;
@@ -45,7 +68,7 @@ float salt=saturate(1.-abs(dist-.14)*13.);
 return float4(wet,granules,upper,salt);""",Pos=pos,N=normal,S=(grit,"RGB"))
     output(call(n,-659,-1080,3,"""float3 rock=lerp(C*float3(.66,.68,.61),Bed*.61,K.y);
 rock=rock*(1.-.47*K.x)+K.w*float3(.083,.076,.055)*(.45+1.8*Bed.r);
-float3 shale=Lava*float3(.166,.181,.239)*(.51+.66*Bed.g+.46*C.r);
+float3 shale=Lava*float3(.46,.51,.63)*(.58+.63*Bed.g+.42*C.r)+float3(.0014,.0017,.0022);
 return lerp(rock,shale,K.z);""",
                 C=base,Bed=(grit,"RGB"),K=bands,Lava=(lava,"RGB")),P.MP_BASE_COLOR)
     output(call(n,-779,-443,3,"""float3 v=float3(0.,A.xy)*W.x+float3(B.x,0.,B.y)*W.y+float3(C.xy,0.)*W.z;
@@ -239,9 +262,9 @@ return float4(rim*(light*1.46+glint*float3(.61,.41,.225)),rim);""",
     return save(m)
 
 
-def finish(sky):
+def finish(sky,scans=None):
     saucer()
-    return sinter(),mineral(False),mineral(True),plain(sky),fumarole()
+    return sinter(scans),mineral(False),mineral(True),plain(sky),fumarole()
 
 
 def assets(load,manifest,transfer,meshes,sky):

@@ -16,8 +16,10 @@ bool ADADesk::CheckGrove(bool Transfer) {
     for(const auto* Id:{TEXT("BudWetBed"),TEXT("BudCrownBank"),TEXT("BudArchRoots"),TEXT("BudPillars"),
         TEXT("BudCar"),TEXT("BudHandle"),TEXT("BudCup"),TEXT("BudRain0"),TEXT("BudTapeA"),TEXT("BudTapeB"),
         TEXT("BudRun"),TEXT("BudHeart"),TEXT("BudWell"),TEXT("BudKnotA"),TEXT("BudTangleB"),
-        TEXT("BudLink"),TEXT("BudBrace"),TEXT("BudSpotA"),TEXT("BudSpotB")})
+        TEXT("BudLink"),TEXT("BudBrace"),TEXT("BudVeilA"),TEXT("BudVeilB"),TEXT("BudSpotA"),TEXT("BudSpotB")})
         if(!Check(Landmark(Id)!=nullptr,Id))return false;
+    if(!Check(Landmark(TEXT("BudVeilA"))->IsHidden() && Landmark(TEXT("BudVeilB"))->IsHidden(),
+        TEXT("dry archways")))return false;
     // Trace the real passenger capsule on both branches, including the outboard seats.
     Grove.Direction=1;PoseGrove();
     bool ClearRide=true;
@@ -148,6 +150,10 @@ bool ADADesk::CheckGrove(bool Transfer) {
         if(!Frame(Grove.SpotZ>.06?-1.:0.,FMath::Abs(Grove.SpotY)>.06?Side:0.))return false;
     if(!Check(Grove.Pipe && !Grove.Lens,TEXT("resin")) ||
        !Walk(58.,Side*15.5) || !Walk(55.34,Side*15.37) || !Walk(54.49,Side*8.12) ||
+       !Check(!Landmark(Side<0?TEXT("BudVeilA"):TEXT("BudVeilB"))->IsHidden() &&
+              !Landmark(Side<0?TEXT("BudVeilA"):TEXT("BudVeilB"))->GetActorEnableCollision() &&
+              Landmark(Side<0?TEXT("BudVeilB"):TEXT("BudVeilA"))->IsHidden() &&
+              Grove.CrossesWater({61.,15.5*Side,19.61},{56.,15.5*Side,20.71}),TEXT("rain on wet route only")) ||
        !Walk(55.44,Side*2.29) || !Walk(56.12,-.85) || !Tap(TEXT("BudCup")) ||
        !Check(Grove.Ladle,TEXT("rain")) || !Walk(55.25,.17) || !Tap(TEXT("BudRun")) ||
        !Check(Grove.Stream>=0.,TEXT("chute entrance")) || !Wait(355) ||

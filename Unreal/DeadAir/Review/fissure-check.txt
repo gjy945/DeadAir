@@ -1,0 +1,103 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 14:16:40 +0800
+Local map SHA256 756322c6ed2955b99ff87e46c84e496523c80247565d9690ba80483c47590a36
+Gameplay module SHA256 1a69c1ff97806c4c4d160a5ca374c6dc496155ca932e87fb08971ffbf2a93038
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Fissure: 30 building and ground scan layers verified.
+Karst ladder: 6 rates, 384 network states, one-way stops, duplicate pushes and camp reset PASS.
+Karst crew: 12 shared clocks, independent control and raft runs passed.
+Karst: 24 pitch, bridge, tar, moth memory and lift routes passed.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 90 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+FissureSource FlowColor PASS
+FissureSource FlowNormalDX PASS
+FissureSource FlowMasks PASS
+FissureSource ShellColor PASS
+FissureSource ShellNormalDX PASS
+FissureSource ShellMasks PASS
+FissureSource VeinColor PASS
+FissureSource VeinNormalDX PASS
+FissureSource VeinMasks PASS
+FissureSource ShoreColor PASS
+FissureSource ShoreNormalDX PASS
+FissureSource ShoreMasks PASS
+FissureSource BedColor PASS
+FissureSource BedNormalDX PASS
+FissureSource BedMasks PASS
+FissureSource SlickColor PASS
+FissureSource SlickNormalDX PASS
+FissureSource SlickMasks PASS
+FissureSource TimberColor PASS
+FissureSource TimberNormalDX PASS
+FissureSource TimberMasks PASS
+FissureSource LathColor PASS
+FissureSource LathNormalDX PASS
+FissureSource LathMasks PASS
+FissureSource RustColor PASS
+FissureSource RustNormalDX PASS
+FissureSource RustMasks PASS
+FissureSource StepColor PASS
+FissureSource StepNormalDX PASS
+FissureSource StepMasks PASS
+Check caldera reload PASS
+
+L008 -DAStationCheck | physical visibility traces and moving surfaces
+KarstCheck ladder span=365.7 width=50.0 round trip PASS
+KarstCheck tar 343.09 m 125.32 s height 7.60 m closest moth 1.39 m
+StationCheck L008 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+[2027.01.01-05.43.38:663][  2]LogPython: Fissure survey PASS 365.7 cm ladder and three lift fittings
+
+Tests/crew.py --karst --to-grove --lag
+host CrewCheck cave echo PASS side=1
+host CrewCheck shared coil PASS
+host CrewCheck twin anchors PASS
+host CrewCheck separate ropes PASS
+host CrewCheck survey camp PASS
+host CrewCheck lamp crossing PASS
+host CrewCheck crew ashore PASS
+host CrewCheck lift interlock PASS
+host CrewCheck water return PASS
+host CrewCheck partner brake PASS height=7.60
+host CrewCheck root assembly PASS
+host CrewCheck stake 74 PASS
+host chapters L008 L023
+guest CrewCheck cave echo PASS side=1
+guest CrewCheck shared coil PASS
+guest CrewCheck twin anchors PASS
+guest CrewCheck separate ropes PASS
+guest CrewCheck survey camp PASS
+guest CrewCheck lamp crossing PASS
+guest CrewCheck crew ashore PASS
+guest CrewCheck lift interlock PASS
+guest CrewCheck water return PASS
+guest CrewCheck partner brake PASS height=7.60
+guest CrewCheck root assembly PASS
+guest CrewCheck stake 74 PASS
+guest chapters L008 L023
+
+Tests/crew.py --fracture --lag
+host CrewCheck split bridge PASS
+host CrewCheck moth diversion PASS
+host CrewCheck bridge ladder PASS center=8800.00 half=25.00
+host CrewCheck tar casualty PASS
+host CrewCheck survey restart PASS
+guest CrewCheck split bridge PASS
+guest CrewCheck moth diversion PASS
+guest CrewCheck bridge ladder PASS center=8800.00 half=25.00
+guest CrewCheck tar casualty PASS
+guest CrewCheck survey restart PASS
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.
+Initial fracture fixture placed runner in reach of the moth before F. Retested from the near bank after the lure, with regular moth damage enabled.
+One build, import, restart and full campaign for L008, L023 and L027. Each level has its own station, crew runs and camera samples.
+First campaign attempt stopped with signal 11 during L027 editor process startup, before the map check. Reran the whole suite unchanged. Reported checks are from the complete second run.

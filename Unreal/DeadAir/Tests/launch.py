@@ -84,6 +84,9 @@ with TemporaryDirectory() as temp:
     mill=root/"Scans/Mill"
     mill.mkdir(parents=True)
     for name in cast.MILL_FILES:(mill/name).touch()
+    caldera=root/"Scans/Caldera"
+    crown=root/"Scans/Crown"
+    fissure=root/"Scans/Fissure"
     hadal=root/"Scans/Hadal"
     keeper=root/"Scans/Keeper"
     shallows=root/"Scans/Shallows"
@@ -108,7 +111,7 @@ with TemporaryDirectory() as temp:
     glass=root/"Scans/Windscreen"
     for folder,files in ((cutting,cast.CUTTING_FILES),(glass,cast.GLASS_FILES),(verge,cast.VERGE_FILES),(furrow,cast.FURROW_FILES),(toytown,cast.TOYTOWN_FILES),(footlights,cast.FOOTLIGHT_FILES),(porter,cast.PORTER_FILES),
                          (ballast,cast.BALLAST_FILES),(shoal,cast.SHOAL_FILES),(orderly,cast.ORDERLY_FILES),(dispatch,cast.DISPATCH_FILES),
-                         (outfall,cast.OUTFALL_FILES),(feed,cast.FEEDLINE_FILES),(contact,cast.CONTACT_FILES),(concourse,cast.CONCOURSE_FILES),(wadi,cast.WADI_FILES),(whiteout,cast.WHITEOUT_FILES),(stillness,cast.STILLNESS_FILES),(sickbay,cast.SICKBAY_FILES),(shallows,cast.SHALLOWS_FILES),(keeper,cast.KEEPER_FILES),(hadal,cast.HADAL_FILES)):
+                         (outfall,cast.OUTFALL_FILES),(feed,cast.FEEDLINE_FILES),(contact,cast.CONTACT_FILES),(concourse,cast.CONCOURSE_FILES),(wadi,cast.WADI_FILES),(whiteout,cast.WHITEOUT_FILES),(stillness,cast.STILLNESS_FILES),(sickbay,cast.SICKBAY_FILES),(shallows,cast.SHALLOWS_FILES),(keeper,cast.KEEPER_FILES),(hadal,cast.HADAL_FILES),(fissure,cast.FISSURE_FILES),(crown,cast.CROWN_FILES),(caldera,cast.CALDERA_FILES)):
         folder.mkdir(parents=True)
         for name in files:(folder/name).touch()
     station=root/"Scans/Switchroom"
@@ -138,6 +141,9 @@ with TemporaryDirectory() as temp:
                    *(gantry/name for name in cast.GANTRY_FILES),
                    *(mill/name for name in cast.MILL_FILES),
                    *(ballast/name for name in cast.BALLAST_FILES),root/"Content/Generated/L054.umap",
+                   *(caldera/name for name in cast.CALDERA_FILES),root/"Content/Generated/L027.umap",
+                   *(crown/name for name in cast.CROWN_FILES),
+                   *(fissure/name for name in cast.FISSURE_FILES),root/"Content/Generated/L008.umap",
                    *(hadal/name for name in cast.HADAL_FILES),root/"Content/Generated/L007.umap",
                    *(keeper/name for name in cast.KEEPER_FILES),root/"Content/Generated/L097.umap",
                    *(shallows/name for name in cast.SHALLOWS_FILES),root/"Content/Generated/L048.umap",

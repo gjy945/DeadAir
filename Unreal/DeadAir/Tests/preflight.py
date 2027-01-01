@@ -881,6 +881,9 @@ assert salmon["accessors"][primitive["indices"]]["count"]==record["triangles"]*3
 assert {t["name"] for t in salmon["images"]}=={"diffuse","orm","normal"}
 print("Shoal: original salmon, 18994 triangles, diffuse, ORM and normal maps verified.")
 verify_landscape("Orderly",imported_materials.ORDERLY_TEXTURES,("Enamel","Sheet","Plaster","Tyre","Form","Traffic"))
+verify_landscape("Caldera",imported_materials.CALDERA_TEXTURES,("Chalk","Spar","Drip","Bar","Shingle","Cinder","Enamel","Flake"))
+verify_landscape("Crown",imported_materials.CROWN_TEXTURES,("Ribs","Peel","Sedge","Moss","Mat","Arch","Cane","Bank"))
+verify_landscape("Fissure",imported_materials.FISSURE_TEXTURES,("Shell","Shore","Bed","Slick","Timber","Lath","Rust","Step"))
 verify_landscape("Hadal",imported_materials.HADAL_TEXTURES,("Silt","Fan","Mud","Chalk","Oxide","Yellow","Parquet","Hide"))
 verify_landscape("Keeper",imported_materials.KEEPER_TEXTURES,("Shale","Seaweed","Scree","Cross","Garden","Salt","Deck","Beam"))
 verify_landscape("Shallows",imported_materials.SHALLOWS_TEXTURES,("Salt","Tide","Bank","Rack","Hull","Stem","Clasp"),

@@ -21,6 +21,22 @@ struct Passage {
     bool Pinned=false,High=false,Moored=false;
     double Time=0.,Echo=0.,Slide=0.,Depth=0.,Offset=0.,Wet=0.,Strain=0.,Pitch=0.;
     double Tar=0.,Beacon=0.,Panic=0.,Pursuit=0.,Search=0.,Height=0.,Pump=0.;
+    // A 3.657 m extension ladder can span the lost 2.81 m bay.
+    // Slide is shared. No rider pays a movement or camera lock to launch it.
+    double Ladder=0.;
+    bool Placed() const {return Ladder>=1.;}
+    bool PushLadder() {
+        if(!Broken || Ladder>0. || Done)return false;
+        Ladder=1./63.;
+        return true;
+    }
+    unsigned RungCode()const {
+        return Placed()?63u:unsigned(std::clamp(int(Ladder*63.),0,62));
+    }
+    void ReceiveRungs(unsigned Code,double Latency) {
+        if(!Code || Code>=63){Ladder=Code?1.:0.;return;}
+        Ladder=std::clamp(Code/63.+Latency/1.78,1./63.,.999);
+    }
     bool Busy() const {return Mode!=Ride::Free;}
     bool Hunting() const {return Wing==Moth::Dive || Wing==Moth::Search;}
     bool Band() const {return Height>=7.05 && Height<=8.12;}
@@ -33,7 +49,7 @@ struct Passage {
     void ReadWorld(const Passage& World) {
         Time=World.Time;Pocket=World.Pocket;Echo=World.Echo;Heard=World.Heard;
         Clip=World.Clip;Coil=World.Coil;Wing=World.Wing;Beacon=World.Beacon;
-        Broken=World.Broken;Strain=World.Strain;Pitch=World.Pitch;
+        Ladder=World.Ladder;Broken=World.Broken;Strain=World.Strain;Pitch=World.Pitch;
         Height=World.Height;Pump=World.Pump;Moored=World.Moored;Pinned=World.Pinned;
     }
     bool OnLine()const {return Busy() && Mode!=Ride::Lifting;}
@@ -70,6 +86,7 @@ struct Passage {
         return E;
     }
     Event ClockStep(double Dt) {
+        if(Ladder>0.)Ladder=std::min(1.,Ladder+Dt/1.78);
         Time+=Dt;Beacon=std::max(0.,Beacon-Dt);
         if (Echo>0.) {
             const double Then=Echo;

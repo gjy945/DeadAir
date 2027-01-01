@@ -134,6 +134,12 @@ if(InGrove) {
     }
     if(Guest && ProbePhase==12 && Feet.X<5700. && Grove.Pressure>.79 && Tap(TEXT("BudCup")))Phase(13);
     if(ProbePhase==13 && JarOut && Grove.Ladle==Guest && Landmark(TEXT("BudCup"))->IsHidden()) {
+        auto* Curtain=Landmark(Label(TEXT("BudVeilA"),TEXT("BudVeilB")));
+        auto* OtherArch=Landmark(Label(TEXT("BudVeilB"),TEXT("BudVeilA")));
+        if(!Curtain || !OtherArch || Curtain->IsHidden() || !OtherArch->IsHidden() ||
+           Curtain->GetActorEnableCollision() || !Grove.CrossesWater({61.,ArmSide*15.5,19.6},{57.,ArmSide*15.5,20.6}))
+            return Fail(TEXT("shared rainfall"));
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck wet arch PASS side=%d"),int(ArmSide));
         UE_LOG(LogTemp,Display,TEXT("CrewCheck rain vessel PASS"));Phase(14);
     }
     if(!Guest && ProbePhase==14 && Since()>.62) {Stand(Other,{5525.,17.,2008.});Phase(15);}

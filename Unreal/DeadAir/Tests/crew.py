@@ -50,7 +50,7 @@ def itinerary(opt):
         ("dive","L007",("dry line","split depth","tank reserve","shared gong","lee rope","free hands","bait release","air pocket","chalk passage")),
         ("karst","L008",("cave echo","shared coil","twin anchors","separate ropes","survey camp",
                           "lamp crossing","crew ashore","lift interlock","water return","partner brake","root assembly","stake 74")),
-        ("canopy","L023",("separate basket","upper stop","tree chorus","shared sun","rain vessel",
+        ("canopy","L023",("separate basket","upper stop","tree chorus","shared sun","wet arch","rain vessel",
                            "separate chute","spring restored","spring assembly","hot spring")),
         ("thermal","L027",("bath tape","flow dial","first ledge","developed film","private rope","second rim",
                             "uncovered rim","closed shaft","hidden arch","porcelain","tile assembly","tile bath")),
@@ -120,6 +120,9 @@ def verify_trip(log,route,*,guest=False):
 def main():
     args=argparse.ArgumentParser()
     args.add_argument("--engine",type=Path,default=os.environ.get("UE_ROOT"))
+    args.add_argument("--to-pools",action="store_true",help="leave the spring at the first pool tile")
+    args.add_argument("--to-spring",action="store_true",help="verify the shared chute and arrival at the spring")
+    args.add_argument("--to-grove",action="store_true",help="stop after the first arrival in the petrified garden")
     args.add_argument("--to-karst",action="store_true",help="stop the diving run on arrival in the limestone caves")
     args.add_argument("--to-dive",action="store_true",help="end the lighthouse probe at the diving wreck")
     args.add_argument("--to-beacon",action="store_true",help="end the sailing probe at the lighthouse")
@@ -199,6 +202,7 @@ def main():
     hills.add_argument("--thermal",action="store_true",help="climb both falls from the hot spring")
     hills.add_argument("--valve",action="store_true",help="take over the flow wheel after a disconnect")
     hills.add_argument("--rim",action="store_true",help="join on the exposed shelf after the shaft seals")
+    hills.add_argument("--fault",action="store_true",help="sprint across the stormstone and check blast radius")
     hills.add_argument("--plume",action="store_true",help="check personal scalding and wipe recovery")
     hills.add_argument("--canopy",action="store_true",help="take the shared basket to the petrified garden")
     hills.add_argument("--basket",action="store_true",help="carry four passengers to the canopy")
@@ -219,6 +223,12 @@ def main():
     hills.add_argument("--shipmates",action="store_true",help="board two late guests, then lose the pilot")
     hills.add_argument("--turtle",action="store_true",help="rescue and answer the radio instead of using the mirror")
     opt=args.parse_args()
+    if opt.to_pools and not opt.thermal:
+        args.error("--to-pools requires --thermal")
+    if opt.to_spring and not opt.canopy:
+        args.error("--to-spring requires --canopy")
+    if opt.to_grove and not opt.karst:
+        args.error("--to-grove needs --karst")
     if opt.to_karst and not opt.dive:
         args.error("--to-karst needs --dive")
     if opt.to_dive and not opt.beacon:
@@ -240,7 +250,7 @@ def main():
     if opt.erase or opt.choir:opt.echo=True
     if opt.stacks or opt.arc or opt.splice:opt.archive=True
     if opt.pontoon or opt.mooring or opt.eddy:opt.bath=True
-    if opt.rim or opt.valve or opt.plume:opt.thermal=True
+    if opt.rim or opt.valve or opt.plume or opt.fault:opt.thermal=True
     if opt.basket or opt.glass or opt.glint:opt.canopy=True
     if opt.fracture or opt.winch:opt.karst=True
     if opt.donor or opt.blackwater or opt.lifeline:opt.dive=True
@@ -277,7 +287,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","refuge","crosswalk","outfall","backwash","latebell","busload","city","drain","highwater","handpump","undertow","callback","swipe","tide","ward","scald","laundry","boiler","hotel","matinee","stage","soil","mill","field","fair","town","four",
+    scenario=next((key.title()+"-" for key in ("switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","fault","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","refuge","crosswalk","outfall","backwash","latebell","busload","city","drain","highwater","handpump","undertow","callback","swipe","tide","ward","scald","laundry","boiler","hotel","matinee","stage","soil","mill","field","fair","town","four",
         "porch","convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -296,7 +306,7 @@ def main():
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
             if opt.porch:flags.append("-DACrewPorch")
-            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","tide","ward","undertow","swipe","city","drain","refuge","crosswalk","outfall","backwash","latebell","busload"):
+            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","fault","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","tide","ward","undertow","swipe","city","drain","refuge","crosswalk","outfall","backwash","latebell","busload"):
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
@@ -608,6 +618,10 @@ def main():
                 both("split current","lost swimmer","pool restart")
                 for role in ("host","guest"):verify_trip(running[role][1],itinerary(opt)[:1],guest=role=="guest")
                 return
+            if opt.fault:
+                both("live stone","isolated blast","storm arch")
+                for name in ("host","guest"):verify_trip(running[name][1],itinerary(opt)[:1],guest=name=="guest")
+                return
             if opt.plume:
                 both("steam banks","one scald","bath restart")
                 for name in ("host","guest"):verify_trip(running[name][1],itinerary(opt)[:1])
@@ -617,7 +631,7 @@ def main():
                 for role in ("host","guest"):verify_trip(running[role][1],itinerary(opt)[:1])
                 return
             if opt.fracture:
-                both("split bridge","moth diversion","tar casualty","survey restart")
+                both("split bridge","moth diversion","bridge ladder","tar casualty","survey restart")
                 wait_for("host","CrewCheck remote tar PASS")
                 wait_for("guest","CrewCheck spectator tar PASS")
                 for role in ("host","guest"):
@@ -644,12 +658,15 @@ def main():
                     if log.read_text(errors="replace").count("CrewCheck L010 phase=2\n")<2:
                         raise RuntimeError("No return to the field after wipe: "+str(log))
                 return
-            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle or opt.to_airport or opt.to_desert or opt.to_aerie or opt.to_court or opt.to_strand or opt.to_beacon or opt.to_dive or opt.to_karst:
+            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle or opt.to_airport or opt.to_desert or opt.to_aerie or opt.to_court or opt.to_strand or opt.to_beacon or opt.to_dive or opt.to_karst or opt.to_grove or opt.to_spring or opt.to_pools:
                 route=itinerary(opt)[:2]
                 chapters=(["L188","L048"] if opt.to_strand else
                           ["L048","L097"] if opt.to_beacon else
                           ["L097","L007"] if opt.to_dive else
                           ["L007","L008"] if opt.to_karst else
+                          ["L008","L023"] if opt.to_grove else
+                          ["L023","L027"] if opt.to_spring else
+                          ["L027","L037"] if opt.to_pools else
                           ["L063","L188"] if opt.to_court else
                           ["L093","L063"] if opt.to_aerie else
                           ["L036","L046"] if opt.to_desert else

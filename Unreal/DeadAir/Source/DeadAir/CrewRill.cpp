@@ -43,7 +43,7 @@ void ADADesk::SaveRill(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     F.Time=Spring.Time;F.Phase=Spring.Flow;
     F.Bits=uint16(R.Mode) | (R.Upstream<<2) | (R.Outside<<3) | (Spring.Film<<4) | (Spring.Diverted<<5) |
            (Spring.Recording<<6) | (Spring.Coffee<<7) | (Spring.Sealed<<8) | (Spring.Arch<<9) |
-           (Spring.Complete<<10) | (RillClaimed<<11);
+           (Spring.Complete<<10) | (RillClaimed<<11) | (Spring.StrikeBits()<<12);
     F.Grip=DACrewClock::EncodeTravel<uint16>(R.Grip);
     F.Valve=DACrewClock::EncodeTravel<uint16>(Spring.Valve);
     F.Target=DACrewClock::EncodeTravel<uint16>(Spring.SetPoint);
@@ -84,6 +84,7 @@ void ADADesk::ReceiveRill(float Dt) {
     const auto Previous=Spring.Mode;
     Spring.Time=DACrewClock::LocalClock(Spring.Time,F.Time,Dt,!HasFrame,PlayerState);
     Spring.Flow=F.Phase;
+    Spring.FromStrike(S>>12,FMath::Clamp(Spring.Time-F.Time,0.,.15));
     Spring.Mode=RMode(S&3);Spring.Upstream=S&4;Spring.Outside=S&8;
     if(!Spring.Film && (S&16) && HasFrame)SpringFlash=Spring.Time+.17;
     Spring.Film=S&16;Spring.Diverted=S&32;Spring.Recording=S&64;Spring.Coffee=S&128;
@@ -189,6 +190,11 @@ void ADADesk::TickRillCrew(float Dt) {
     const double Slice=Dt/Steps;
     for(int I=0;I<Steps && !Spring.Complete;++I) {
         Spring.Time+=Slice;
+        const bool Blast=Spring.Discharge(Slice);
+        if(Blast) {
+            JourneySound(TEXT("Crack"),{6245.,45.,1910.},1.1f);
+            Announce(TEXT("石缝里有水声。回头看看。"),2.8f);
+        }
         DAThermal::Spring::Witnesses Views;
         bool NearBath=false,AtShoal=false,Entering=RillCall>Spring.Time;
         for(auto* Peer:People) {
@@ -224,6 +230,14 @@ void ADADesk::TickRillCrew(float Dt) {
             const FVector Here=Body->GetActorLocation();
             const double Half=Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
             const FVector Feet=(Here-FVector(0,0,Half))*.01;
+            if(R.Outside && !R.Busy()) {
+                const DAThermal::Point Foot{Feet.X,Feet.Y,Feet.Z};
+                if(Blast && Spring.WithinBlast(Foot)) {DieHere(Body);continue;}
+                if(Spring.Stamp(Foot,Body->GetVelocity().Size2D()*.01,Body->GetCharacterMovement()->IsMovingOnGround())) {
+                    JourneySound(TEXT("BleedHiss"),{6245.,45.,1910.},1.f);
+                    Announce(TEXT("黑石在冒火花，离远点！"),1.61f);
+                }
+            }
             NearBath|=Feet.X<9.;
             AtShoal|=Feet.X>26. && Feet.X<46.;
             if(!R.Busy()) {
@@ -265,7 +279,7 @@ void ADADesk::TickRillCrew(float Dt) {
             JourneySound(TEXT("Crack"),{5070.,300.,1910.},1.05f);
             Announce(TEXT("身后的水声停了。"),2.9f);
         }
-        RillTileTime=Spring.Coffee && Spring.Sealed && Views.Develop()?RillTileTime+Slice:0.;
+        RillTileTime=Spring.ExposedGate() && Spring.Sealed && Views.Develop()?RillTileTime+Slice:0.;
         if(!Spring.Arch && RillTileTime>.23) {
             Spring.Arch=true;JourneySound(TEXT("Sluice"),{7550.,17.,1920.},1.1f);
             Announce(TEXT("背后有人踩进了水里。"),2.8f);

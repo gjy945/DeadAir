@@ -63,6 +63,35 @@ static int Parties() {
     return Runs;
 }
 int main() {
+    int Screens=0;
+    for(int Rate:{20,24,30,45,60,90,120,144})for(int Side:{-1,1}) {
+        Water River;
+        River.Wet=Side;
+        const double Y=15.5*Side;
+        const Point Dog{62.,Y,19.61},Runner{57.,Y,20.71};
+        assert(!River.CrossesWater(Dog,Runner));
+        River.Heat=1.;
+        assert(River.ClearBough(Landing::SplitPipe)==Call::Drain);
+        bool Cut=false;
+        for(int I=0;I<Rate*5;++I) {
+            River.FlowStep(1./Rate);
+            Water Remote;Remote.ReadRiver(River);
+            const bool Veiled=River.CrossesWater(Dog,Runner);
+            assert(Veiled==Remote.CrossesWater(Runner,Dog));
+            assert(!Cut || Veiled);
+            Cut=Veiled;
+            assert(!River.CrossesWater({62.,-Y,19.61},{57.,-Y,20.71}));
+            assert(!River.CrossesWater({62.,Y,19.61},{60.,Y,20.71}));
+            assert(!River.CrossesWater({62.,Y+2.,20.2},{57.,Y+2.,20.7}));
+            assert(!River.CrossesWater({59.53,Y,19.61},{58.97,Y,20.71}));
+            assert(!River.CrossesWater({59.18,Y,19.61},{59.18,Y,20.71}));
+            assert(!River.CrossesWater({61.,Y,22.42},{57.,Y,23.}));
+            ++Screens;
+        }
+        assert(Cut && River.Hearing({59.,Y,20.},true)<2.35);
+        assert(River.Hearing({59.,-Y,20.},true)==12.5 && River.Hearing({64.,Y,20.},false)==6.8);
+    }
+    std::printf("Rain veil: %d frames, near contact, dry arch and height limits passed.\n",Screens);
     std::printf("Canopy crew: %d party routes, shared clock, mirror and private slides passed.\n",Parties());
     int Paths=0;double MaxSpeed=0.;
     for (int Rate:{20,24,30,45,60,90,120,144})for (int Wet:{-1,1})

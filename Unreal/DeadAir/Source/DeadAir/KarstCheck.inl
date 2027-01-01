@@ -13,7 +13,7 @@ bool ADADesk::CheckKarst(bool Transfer) {
         Agent->Carrying()==Transfer,TEXT("survey and playback")))return false;
     for (const auto& Pair:BayClips)if(!Check(IsValid(Pair.Value),*Pair.Key.ToString()))return false;
     for (const auto* Id:{TEXT("Torch"),TEXT("PitCase"),TEXT("PitPinL"),TEXT("PitPinR"),TEXT("PitCoilL"),
-        TEXT("PitCoilR"),TEXT("PitChime"),TEXT("PitImago"),TEXT("PitForeR"),TEXT("PitLantern"),TEXT("PitLoose"),
+        TEXT("PitCoilR"),TEXT("PitChime"),TEXT("PitImago"),TEXT("PitLadder"),TEXT("PitForeR"),TEXT("PitLantern"),TEXT("PitLoose"),
         TEXT("PitPlate"),TEXT("PitHand0"),TEXT("PitValve"),TEXT("PitFloat"),TEXT("PitRail"),TEXT("PitRaft")})
         if (!Check(Landmark(Id)!=nullptr,Id))return false;
     auto* Woodwork=Landmark(TEXT("PitRaft"))->FindComponentByClass<UInstancedStaticMeshComponent>();
@@ -122,6 +122,18 @@ bool ADADesk::CheckKarst(bool Transfer) {
             !Walk(69.,4.47,530.) || !Walk(64.,4.48,530.) || !Tap(TEXT("PitSend")) ||
             !Check(!Karst.Hunting(),TEXT("diversion")))return false;
         Disturbed=false;
+        // Check both returns. First put real weight on the narrow rails, then
+        // walk back and use the stone route while the broken boards stay down.
+        auto* Ladder=Landmark(TEXT("PitLadder"));
+        auto* Rungs=Ladder->FindComponentByClass<UBoxComponent>();
+        if(!Walk(71.,5.4) || !Walk(83.41,4.76,251.) || !Tap(TEXT("PitLadder")) ||
+            !Check(Karst.Ladder>0. && !Karst.Placed() && Rungs && Rungs->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Ignore,
+                   TEXT("ladder cannot support someone mid-flight")) || !Wait(98) ||
+            !Check(Karst.Placed() && Karst.Broken && !KarstPrompt(Ladder),TEXT("both rails down")) ||
+            !Walk(88.,4.76,215.) || !Check(Agent->GetMovementBase()==Rungs,TEXT("actual bridge footing")) ||
+            !Walk(90.5,4.76,212.) || !Walk(71.1,4.76,257.))return false;
+        UE_LOG(LogTemp,Display,TEXT("KarstCheck ladder span=%.1f width=%.1f round trip PASS"),
+               Rungs->GetScaledBoxExtent().X*2.,Rungs->GetScaledBoxExtent().Y*2.);
         if (!Walk(68.,-4.65) || !Walk(72.,-5.7))return false;
         for (int X=74;X<=104;X+=2)if(!Walk(X,DAKarst::Spine(X),285.))return false;
         if (!Check(!Disturbed && Karst.Broken && Followed && Karst.Tar==0.,TEXT("under the roost")))return false;

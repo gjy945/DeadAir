@@ -1570,6 +1570,37 @@ UE 在移动测试启动的第 5 帧记过一次音频缓冲不足，发生在 4
 
 ## Level 8 岩洞
 
+### 断桥边的检修梯 · 2027 年 1 月 1 日
+
+九块木板坠下去后，靠近桥边那架检修梯，按一下交互键就能把它送到对岸。梯身长 3.66 米，横过缺口时两头各搭住四十多厘米。它晃动时还不能上去，落稳以后也只有半米宽。怕响声招来飞蛾，可以沿焦油里的石脊走。
+
+[断口和梯子](Review/fissure-RailGap.webp) · [落稳后的踏棍](Review/fissure-RailWalk.webp) · [绳上同伴](Review/fissure-Belay.webp) · [浮台阀门](Review/fissure-BrakeHouse.webp) · [材质来源](Scans/Fissure/sources.json)
+
+竖井的浅色岩层一直延续到瀑布下，井底露出深色矿脉。石脊背上是碎石，边缘浸在焦油里。桥板的端面先受潮，踩踏的位置能见到木纹，梯子的铆钉和磨损单独保留。
+
+本机在 Linux 上运行 UE 5.7.4，使用 AMD Renoir 核显和 Vulkan。两轮均为 1600 × 900 原生分辨率，Lumen 间接光和反射、最高阴影、体积雾。每处采样 64 帧。[原始数据](Review/karst-benchmark.csv)和[本轮数据](Review/fissure-benchmark.csv)来自不同批次，部分采样同时运行了无渲染测试。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 河滩 | [原](Review/karst-Watermark.webp) / [本轮](Review/fissure-Watermark-after.webp) | 4.47 → 2.62 | 229.52 → 586.19 | 227.96 → 342.02 | 1701.45 → 1857.27 | 2610.52 → 2754.52 |
+| 岔口 | [原](Review/karst-ForkEcho.webp) / [本轮](Review/fissure-ForkEcho-after.webp) | 4.72 → 4.01 | 217.26 → 264.97 | 215.5 → 261.62 | 1721.36 → 1867.15 | 2610.52 → 2754.52 |
+| 井口 | [原](Review/karst-AnchorLip.webp) / [本轮](Review/fissure-AnchorLip-after.webp) | 4.61 → 4.13 | 220.3 → 261.74 | 219.23 → 255.34 | 1683.1 → 1817.62 | 2601.52 → 2737.52 |
+| 索降 | [原](Review/karst-DescentLine.webp) / [本轮](Review/fissure-DescentLine-after.webp) | 4.27 → 3.84 | 239.07 → 289.1 | 237.97 → 287.76 | 1741.24 → 1893.52 | 2618.52 → 2754.52 |
+| 营地 | [原](Review/karst-SurveyCamp.webp) / [本轮](Review/fissure-SurveyCamp-after.webp) | 4.1 → 3.59 | 246.8 → 318.1 | 244.95 → 320.27 | 1740.08 → 1906.73 | 2626.52 → 2762.52 |
+| 栈桥 | [原](Review/karst-SlateSpan.webp) / [本轮](Review/fissure-SlateSpan-after.webp) | 4.07 → 3.71 | 251.1 → 291.6 | 247.03 → 285.59 | 1788.83 → 1934.96 | 2618.52 → 2746.52 |
+| 焦油 | [原](Review/karst-TarShelf.webp) / [本轮](Review/fissure-TarShelf-after.webp) | 4.11 → 3.8 | 246.57 → 288.89 | 244.33 → 276.52 | 1820.55 → 1947.53 | 2746.52 → 2882.52 |
+| 蛾巢 | [原](Review/karst-MothNest.webp) / [本轮](Review/fissure-MothNest-after.webp) | 4.1 → 3.81 | 246.27 → 279.91 | 244.54 → 275.12 | 1803.77 → 1930.43 | 2625.52 → 2754.52 |
+| 浮台 | [原](Review/karst-SumpLift.webp) / [本轮](Review/fissure-SumpLift-after.webp) | 4.34 → 3.94 | 234.75 → 278.88 | 231.85 → 276.53 | 1702.56 → 1838.68 | 2601.52 → 2737.52 |
+| 根窗 | [原](Review/karst-RootWindow.webp) / [本轮](Review/fissure-RootWindow-after.webp) | 4.48 → 4.2 | 225.82 → 258.23 | 224.32 → 255.27 | 1645.27 → 1775.26 | 2465.52 → 2601.52 |
+
+十处固定机位的帧率中位数从 4.30 变为 3.83 FPS，GPU P95 中位数从 234.91 变为 276.52 毫秒。另有[上轮的七个机位](Review/cavern-benchmark.csv)也出现在本轮，帧率中位数从 4.31 变为 3.94 FPS。上轮每处记录 48 帧，采样长度不同。
+
+十四个机位中纹理峰值为 1953.82 MiB，测速期间纹理池没有超额。Vulkan 分配峰值最高为 2882.52 MB，和纹理数据有重叠。本机核显无法流畅运行这档画质，Windows 4 GB 独显仍需实测。
+
+[检查记录](Review/fissure-check.txt)包含单关、联机和两个结局。单关和联机测试会跳过部分移动，不能用于估算玩家通关时间。联机使用同一台电脑上的独立 UE 进程，每端发包延迟 35–55 毫秒，模拟 1% 丢包。尚未验证蒲公英异地联机。UE 启动时仍可见没有用例名的 `LogAutomationTest: Error: Condition failed` 提示。
+
+### 上一轮样片
+
 从 Level 7 的潜水笼上岸，过去的器材还留在岸边。转过 72 号道标，岩柱把河道分成两半。两条路在井口合流，先听见水，再看见悬空的绳子。井底的灯、断桥、焦油滩和对岸浮台在同一个洞室里。
 
 ### 同机位实拍
@@ -1629,6 +1660,37 @@ UE 逐图检查通过 25 张可玩地图和 3 张光照测试图。另从 Level 
 
 ## Level 23 石化花园
 
+### 门洞下的回程
+
+去时能从石拱外望见反光盘。树脂一开，水从门梁落下来。猎犬离得远时，水流能挡住它的视线，也能盖住一段脚步声。它仍会追到最后看见人的位置。跑出水声太远、绕到水帘边上或者等猎犬钻过来，它又能发现你。另一条树根沿路都是干的。
+
+[从门外看水帘](Review/crown-RainDoor.webp) · [从反光盘一侧回望](Review/crown-AfterRain.webp) · [吊篮里的竹片和旧漆](Review/crown-Wicker.webp)
+
+地面有枯叶和草根，水槽底部有深色的泥。树干、外露的树根和吊篮分别用带法线和粗糙度的实拍扫描。吊篮用自身位置计算纹理，过树梢时编织纹会随篮子一起走。石拱上的水不拦脚，也不挡操作。
+
+本机在 Linux 上运行 UE 5.7.4，使用 AMD Renoir 核显和 Vulkan。两轮均为 1600 × 900 原生分辨率，Lumen 间接光和反射、最高阴影、体积雾。每处采样 64 帧。[原始数据](Review/garden-benchmark.csv)和[本轮数据](Review/crown-benchmark.csv)来自不同批次，部分采样同时运行了无渲染测试。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 洞口 | [原](Review/garden-FernGrotto.webp) / [本轮](Review/crown-FernGrotto-after.webp) | 3.46 → 3.27 | 291.84 → 329.22 | 289.83 → 322.47 | 1807.68 → 2075.96 | 2650.22 → 2915.22 |
+| 下站 | [原](Review/garden-PollenDock.webp) / [本轮](Review/crown-PollenDock-after.webp) | 3.49 → 3.2 | 288.06 → 337.95 | 286.39 → 320.91 | 1881.3 → 2066.69 | 2658.22 → 2913.22 |
+| 吊篮 | [原](Review/garden-CrownRide.webp) / [本轮](Review/crown-CrownRide-after.webp) | 4.07 → 3.68 | 248.58 → 292.04 | 246.82 → 283.15 | 1783.59 → 1972.9 | 2529.22 → 2826.22 |
+| 根桥 | [原](Review/garden-RootWalk.webp) / [本轮](Review/crown-RootWalk-after.webp) | 3.84 → 3.61 | 263.25 → 303.49 | 261.42 → 298.73 | 1680.61 → 1859.53 | 2521.22 → 2658.22 |
+| 录音机 | [原](Review/garden-TapedVoices.webp) / [本轮](Review/crown-TapedVoices-after.webp) | 4.33 → 4.18 | 234.49 → 255.07 | 233.71 → 246.05 | 1811.17 → 1998.22 | 2657.22 → 2912.22 |
+| 光斑 | [原](Review/garden-SapDial.webp) / [本轮](Review/crown-SapDial-after.webp) | 4.43 → 4.18 | 227.43 → 261.93 | 226.8 → 262.26 | 1765.63 → 1951.5 | 2641.22 → 2794.22 |
+| 猎犬 | [原](Review/garden-HollowDog.webp) / [本轮](Review/crown-HollowDog-after.webp) | 4.1 → 3.92 | 245.92 → 274.38 | 244.61 → 271.25 | 1827.99 → 2021.7 | 2649.22 → 2794.22 |
+| 接雨 | [原](Review/garden-RainJar.webp) / [本轮](Review/crown-RainJar-after.webp) | 4.13 → 4.09 | 244.3 → 248.54 | 243.74 → 246.15 | 1817.27 → 2038.24 | 2657.22 → 2922.22 |
+| 滑槽 | [原](Review/garden-HeartRun.webp) / [本轮](Review/crown-HeartRun-after.webp) | 3.95 → 3.83 | 254.36 → 288.62 | 252.96 → 284.47 | 1807.05 → 2039.41 | 2665.22 → 2914.22 |
+| 温泉 | [原](Review/garden-WarmRift.webp) / [本轮](Review/crown-WarmRift-after.webp) | 3.98 → 3.84 | 254.09 → 283.78 | 253.14 → 273.28 | 1785.0 → 1980.48 | 2657.22 → 2904.22 |
+
+十处固定机位的帧率中位数从 4.03 变为 3.83 FPS，GPU P95 中位数从 249.89 变为 278.21 毫秒。另有[上轮的八个机位](Review/river-benchmark.csv)也出现在本轮，帧率中位数从 3.84 变为 3.83 FPS。上轮每处记录 48 帧，采样长度不同。
+
+十三个机位中纹理峰值为 2075.96 MiB，测速期间纹理池没有超额。Vulkan 分配峰值最高为 2928.22 MB，和纹理数据有重叠。本机核显无法流畅运行这档画质，Windows 4 GB 独显仍需实测。
+
+[检查记录](Review/crown-check.txt)包含单关、联机和两个结局。单关和联机测试会跳过部分移动，不能用于估算玩家通关时间。联机使用同一台电脑上的独立 UE 进程，每端发包延迟 35–55 毫秒，模拟 1% 丢包。尚未验证蒲公英异地联机。UE 启动时仍可见没有用例名的 `LogAutomationTest: Error: Condition failed` 提示。
+
+### 上一轮样片
+
 ### 从树根到树冠
 
 站在洞口可以看见回程的水槽。上树时要先找来水的一侧。可以坐吊篮绕过下层枝叶，也可以从树根上走过去。到了高处，先听录音机附近的动静，再决定要把猎犬引开，还是留着手电等它扑来。关卡的两条去路在树冠相接，回程沿着同一棵树的凹槽下滑。
@@ -1683,6 +1745,37 @@ UE 逐张检查通过 26 张可玩地图与 3 张光照测试图。另从 Level 
 原版全量测试首轮有一项关于猎犬重新发现人的叫声断言失败。单独重跑及后续 120 次复查未再触发，第二轮全量 428 项均通过。本次未修改原版的追猎代码。自动角色已知路线和操作位置，以上秒数只用于核对动作和碰撞。熟手游玩时长、UE 多人模式和 Windows 4 GB 独显的连续帧率尚未验收。
 
 ## Level 27 岩体泉
+
+### 桌边有一块会响的石头
+
+平原上的咖啡可以照常喝。另一条走法从杯子左边的石堆穿过去。慢慢走，什么都不会发生。跑过去，碎石缝里会窜出蓝光，脚下传来一阵嘶声。两秒多以后石块炸开，站在桌边就能躲过去。雷声停后不用再碰杯子，同行的人还得一起移开视线，白瓷拱才会出现。
+
+[石缝亮起](Review/caldera-FaultLine.webp) · [碎石离地](Review/caldera-BlueHour.webp) · [桌边的另一条路](Review/caldera-LastCup.webp)
+
+泉眼附近的白石改用石灰沉积和浅色岩层扫描，往上爬时能看到潮湿的裂隙。平原用颗粒不同的黑色火山岩，横杆和支架保留手握位置的磨损。[原层级](https://backrooms-wiki-cn.wikidot.com/level-27)写到黑石平原的雷暴。踩踏触发和逃离时机是本作的玩法。
+
+本机在 Linux 上运行 UE 5.7.4，使用 AMD Renoir 核显和 Vulkan。两轮均为 1600 × 900 原生分辨率，Lumen 间接光和反射、最高阴影、体积雾。每处采样 64 帧。[原始数据](Review/thermal-benchmark.csv)和[本轮数据](Review/caldera-benchmark.csv)来自不同批次，部分采样同时运行了无渲染测试。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 入泉 | [原](Review/thermal-FirstBath.webp) / [本轮](Review/caldera-FirstBath-after.webp) | 3.91 → 3.82 | 257.17 → 273.28 | 255.91 → 271.83 | 1686.0 → 1818.95 | 2588.48 → 2724.48 |
+| 分流阀 | [原](Review/thermal-FlowDial.webp) / [本轮](Review/caldera-FlowDial-after.webp) | 4.34 → 4.26 | 231.62 → 245.49 | 230.42 → 235.8 | 1693.4 → 1838.2 | 2588.48 → 2740.48 |
+| 瀑顶 | [原](Review/thermal-AboveVeil.webp) / [本轮](Review/caldera-AboveVeil-after.webp) | 4.22 → 4.0 | 239.32 → 281.07 | 237.69 → 276.31 | 1667.22 → 1806.99 | 2588.48 → 2716.48 |
+| 低水道 | [原](Review/thermal-Feeder.webp) / [本轮](Review/caldera-Feeder-after.webp) | 4.16 → 3.83 | 243.66 → 282.33 | 241.96 → 279.44 | 1667.23 → 1800.18 | 2588.48 → 2716.48 |
+| 底片 | [原](Review/thermal-SilverPrint.webp) / [本轮](Review/caldera-SilverPrint-after.webp) | 3.75 → 3.51 | 270.0 → 298.68 | 267.95 → 290.51 | 1721.1 → 1848.04 | 2580.48 → 2708.48 |
+| 汽口 | [原](Review/thermal-Sulphur.webp) / [本轮](Review/caldera-Sulphur-after.webp) | 3.65 → 3.36 | 275.36 → 304.46 | 273.9 → 301.71 | 1769.08 → 1913.35 | 2700.48 → 2836.48 |
+| 天井 | [原](Review/thermal-RopeEye.webp) / [本轮](Review/caldera-RopeEye-after.webp) | 5.2 → 4.89 | 193.25 → 214.97 | 192.12 → 210.08 | 1758.89 → 1884.11 | 2579.48 → 2715.48 |
+| 出洞 | [原](Review/thermal-Indigo.webp) / [本轮](Review/caldera-Indigo-after.webp) | 3.98 → 3.61 | 252.86 → 306.61 | 251.88 → 302.83 | 1752.02 → 1811.33 | 2572.48 → 2580.48 |
+| 咖啡 | [原](Review/thermal-EmptyChair.webp) / [本轮](Review/caldera-EmptyChair-after.webp) | 5.51 → 5.35 | 182.59 → 194.95 | 181.25 → 193.17 | 1691.34 → 1740.28 | 2451.48 → 2451.48 |
+| 瓷拱 | [原](Review/thermal-Porcelain.webp) / [本轮](Review/caldera-Porcelain-after.webp) | 5.44 → 5.28 | 184.66 → 197.97 | 183.53 → 195.43 | 1680.27 → 1727.49 | 2451.48 → 2451.48 |
+
+十处固定机位的帧率中位数从 4.19 变为 3.92 FPS，GPU P95 中位数从 239.82 变为 274.07 毫秒。另有[上轮的九个机位](Review/spring-benchmark.csv)也出现在本轮，帧率中位数从 4.16 变为 4.00 FPS。上轮每处记录 48 帧，采样长度不同。
+
+十三个机位中纹理峰值为 1913.35 MiB，测速期间纹理池没有超额。Vulkan 分配峰值最高为 2836.48 MB，和纹理数据有重叠。本机核显无法流畅运行这档画质，Windows 4 GB 独显仍需实测。
+
+[检查记录](Review/caldera-check.txt)包含单关、联机和两个结局。单关和联机测试会跳过部分移动，不能用于估算玩家通关时间。联机使用同一台电脑上的独立 UE 进程，每端发包延迟 35–55 毫秒，模拟 1% 丢包。尚未验证蒲公英异地联机。UE 启动时仍可见没有用例名的 `LogAutomationTest: Error: Condition failed` 提示。
+
+### 上一轮样片
 
 ### 水帘、进水道和天井
 

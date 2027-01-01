@@ -308,19 +308,19 @@ python3 Tests/crew.py --rim --lag
 
     py Tools/build.py --benchmark --only SideRoom Sill Flotsam SoundLine Tiny Wreck DepthBell DiveTeam LongJaw IntoChalk Handline TwoLeads --frames 64
 
-岩洞的十二个机位从河滩到树根洞，包含下井视角、绳上队友、两条穿越路线和浮台阀门近景。
+岩洞的十四个机位从河滩到树根洞，包含下井视角、绳上队友、石脊、断桥、检修梯和浮台阀门近景。
 
-    py Tools/build.py --benchmark --only Watermark ForkEcho AnchorLip DescentLine SurveyCamp SlateSpan TarShelf MothNest Belay SumpLift BrakeHouse RootWindow --frames 64
+    py Tools/build.py --benchmark --only Watermark ForkEcho AnchorLip DescentLine SurveyCamp SlateSpan TarShelf MothNest Belay SumpLift BrakeHouse RootWindow RailGap RailWalk --frames 64
 
-石化花园的十一个机位从光穴到温泉。直接试玩与采样分别用以下命令。
+石化花园的十三个机位从光穴到温泉，另从门内外拍摄水帘的高度、边缘和身后的视线。直接试玩与采样分别用以下命令。
 
     py Tools/build.py --launch --level 23
-    py Tools/build.py --benchmark --only FernGrotto PollenDock CrownRide Wicker RootWalk TapedVoices SapDial HollowDog RainJar HeartRun WarmRift --frames 64
+    py Tools/build.py --benchmark --only FernGrotto PollenDock CrownRide Wicker RootWalk TapedVoices SapDial HollowDog RainJar HeartRun WarmRift RainDoor AfterRain --frames 64
 
 岩体泉从小浴池沿着水道上行，最后爬出天井。可用以下命令直接进入或复拍十一个机位。
 
     py Tools/build.py --launch --level 27
-    py Tools/build.py --benchmark --only FirstBath FlowDial AboveVeil Feeder SilverPrint Sulphur RopeEye Indigo EmptyChair LastCup Porcelain --frames 64
+    py Tools/build.py --benchmark --only FirstBath FlowDial AboveVeil Feeder SilverPrint Sulphur RopeEye Indigo EmptyChair LastCup Porcelain FaultLine BlueHour --frames 64
 
 泳池可以从两条路线到达存放纸页的回水槽。实机走查中，直接进关走低处的虹吸道，带手电进关走浮台。正常游玩时可自行选路。
 
@@ -410,8 +410,8 @@ python3 Tests/crew.py --rim --lag
 - 到客厅后先看茶几。开门后等椅子落水，抓门边的绳子下去。沿绳也可以回去。下水后朝视线方向游，跳跃键上浮，蹲下键下潜，奔跑键加速。加速更费气，也更容易惊动水里的东西。拿到鱼叉后，如果它追近了，可以对着它按交互键敲气瓶。
 - 蓝灯旁的气瓶可以反复补气。潜艇上只需按一下交互键，转动视角选好方向后再按一下放灯。投得太近可以重试。
 - 岩洞里，敲钢钎后听哪边的回声拖得长。下井时用前后键收放绳子，左右键横移。桥面开裂时还能退回岸边。
-- 石化花园里，来水的树根边能听到水声。想让猎犬离开石拱，可以试试放录音。手电连闪也能让它后退。
-- 岩体泉里，留意分流阀的长刻线。水流变弱时也能直接抓住横杆。进入低矮的进水道时按住蹲键。
+- 石化花园里，来水的树根边能听到水声。树脂熔开后，石拱下的水声能盖住脚步。猎犬冲过水帘还会继续追。想让猎犬离开石拱，可以试试放录音。手电连闪也能让它后退。
+- 岩体泉里，留意分流阀的长刻线。水流变弱时也能直接抓住横杆。进入低矮的进水道时按住蹲键。到了黑石平原，脚下要是闪起蓝光，先跑开。
 - 泳池里，浮球能帮你判断水流方向。握住阀轮，向左排水，向右升浮台。回水槽的纸没送到时会漂回来。
 - 档案库的电话能接通试听线路。握住摇柄后，左右移动架子，两边的声音会跟着变。再按一次交互键松手。转录时点按前进收紧磁带，后退放松。松开交互后能从停下的位置继续。
 - 暗廊入口按 F 戴上桌上的耳机。T 开关测距，低头看回波在楼梯上断开的位置。隔音门向外开，转手轮后给门让点地方，按住左 Ctrl 蹲着穿过去。所有按键以设置页为准。

@@ -61,6 +61,31 @@ int PartyCases() {
 }
 
 int main() {
+    int Actions=0;
+    for(int Hz:{15,20,24,30,45,60,72,90,120,144}) {
+        Spring Site,Observer;
+        Site.Outside=Site.Sealed=true;
+        assert(!Site.Stamp(Spring::Stone,3.,true) && !Site.Stamp(Spring::Stone,4.8,false));
+        assert(!Site.Stamp({62.45,3.01,19.06},4.8,true));
+        assert(Site.Stamp(Spring::Stone,4.8,true));
+        int Blasts=0;
+        for(int Tick=0;Tick<Hz*4;++Tick) {
+            const bool Fired=Site.Discharge(1./Hz);
+            assert(!Site.Stamp(Spring::Stone,4.8,true));
+            Observer.FromStrike(Site.StrikeBits(),.15);
+            assert(Site.ExposedGate()==Observer.ExposedGate());
+            assert(Site.Charged()==Observer.Charged());
+            if(Fired) {
+                ++Blasts;
+                assert(std::abs((Tick+1.)/Hz-2.2)<1.001/Hz);
+                assert(Spring::WithinBlast({62.8,.2,19.02}) && !Spring::WithinBlast({64.12,2.85,19.03}));
+            }
+            ++Actions;
+        }
+        assert(Blasts==1 && !Site.Coffee && Site.StrikeBits()==15);
+        assert(Site.Develop(true,12.)==Cue::None && Site.Develop(false,12.)==Cue::Developed);
+    }
+    printf("Stormstone: %d wire samples, one discharge, slow and airborne steps, sheltered table and gaze passed.\n",Actions);
     printf("Spring crew: %d valve, climb, heat, gaze and muster cases passed.\n",PartyCases());
     int Checks=0;
     for(int Rate:{20,24,30,45,60,72,90,120,144})

@@ -14,7 +14,7 @@ bool ADADesk::CheckThermal(bool Transfer) {
     for(const auto& Pair:BayClips)if(!Check(IsValid(Pair.Value),Pair.Key.ToString()))return false;
     for(const auto* Id:{TEXT("RillCliff"),TEXT("RillStream"),TEXT("RillDial"),TEXT("RillGrip"),TEXT("RillSpout"),
         TEXT("RillWarnA"),TEXT("RillWarnB"),TEXT("RillLine"),TEXT("RillSeal"),TEXT("RillArm"),TEXT("RillCoffee"),
-        TEXT("RillExit"),TEXT("RillArch"),TEXT("RillBasin"),TEXT("RillTile3"),TEXT("RillFlash")})
+        TEXT("RillGlow"),TEXT("RillFlake8"),TEXT("RillExit"),TEXT("RillArch"),TEXT("RillBasin"),TEXT("RillTile3"),TEXT("RillFlash")})
         if(!Check(Landmark(Id)!=nullptr,Id))return false;
     // The reflected doorway is a coffee surface, not an interactive
     // disc or a second blocker in front of the real cup.
@@ -138,9 +138,20 @@ bool ADADesk::CheckThermal(bool Transfer) {
     for(int I=0;I<735 && !Spring.Outside;++I)if(!Frame(1.))return false;
     if(!Wait(20) || !Check(Spring.Outside && !Spring.Sealed && Movement->IsMovingOnGround(),TEXT("rim visible")))return false;
     SetControlRotation(FRotator(0.,0.,0.));
-    if(!Walk(64.12,2.85) || !Check(Spring.Sealed && !Spring.Arch &&
-        Landmark(TEXT("RillSeal"))->GetActorEnableCollision(),TEXT("pit covered")) || !Tap(TEXT("RillCoffee")) ||
-        !Wait(4) || !Check(Spring.Coffee && Spring.Arch && !Landmark(TEXT("RillArch"))->IsHidden(),TEXT("porcelain")))return false;
+    if(Transfer) {
+        if(!Walk(64.12,2.85) || !Check(Spring.Sealed && !Spring.Arch && Spring.Strike<0. &&
+            Landmark(TEXT("RillSeal"))->GetActorEnableCollision(),TEXT("pit covered")) || !Tap(TEXT("RillCoffee")) ||
+            !Wait(4) || !Check(Spring.Coffee && Spring.Arch && !Landmark(TEXT("RillArch"))->IsHidden(),TEXT("porcelain")))return false;
+    } else {
+        const auto Before=Landmark(TEXT("RillFlake8"))->GetActorLocation();
+        if(!Walk(62.45,.45,482.) || !Check(Spring.Charged(),TEXT("running foot on stone")) ||
+           !Walk(65.45,-.43,472.) || !Wait(165) ||
+           !Check(!Spring.Coffee && Spring.Sealed && Spring.ExposedGate() && !Spring.Arch &&
+            FVector::Dist(Before,Landmark(TEXT("RillFlake8"))->GetActorLocation())>92.,TEXT("blast and unseen exit")))return false;
+        SetControlRotation(FRotator(0.,180.,0.));
+        if(!Wait(6) || !Check(Spring.Arch && !Landmark(TEXT("RillArch"))->IsHidden(),TEXT("storm exit")))return false;
+        UE_LOG(LogTemp,Display,TEXT("ThermalCheck stormstone PASS delay=2.20 radius=2.28 cup=0"));
+    }
     if(!Walk(67.,.25) || !Walk(73.95,.11) || !Walk(75.73,.03))return false;
     if(Transfer) {
         if(!Tap(TEXT("RillExit")))return false;

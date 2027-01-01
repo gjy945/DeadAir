@@ -30,6 +30,38 @@ if(InSpring) {
         }
         return;
     }
+    if(FParse::Param(FCommandLine::Get(),TEXT("DACrewFault"))) {
+        // Only the start is staged. An actual guest sprint trips the stone.
+        if(!Guest && ProbePhase==2 && Since()>.94) {
+            Spring.Upstream=Partner->Spring.Upstream=true;
+            Spring.Outside=Partner->Spring.Outside=true;
+            Stand(Me,{6412.,285.,2031.});Stand(Other,{6025.,45.,2031.});
+            Phase(3);
+        }
+        if(Guest && ProbePhase==2 && Spring.Outside && Here.X>5980. && Since()>.54) {
+            Turn(0);Down(TEXT("Forward"));Down(TEXT("Run"));Phase(3);
+        }
+        if(Guest && ProbePhase==3 && Here.X>6217.) {
+            Up(TEXT("Run"));Up(TEXT("Forward"));Phase(4);
+        }
+        if(ProbePhase==(Guest?4:3) && Spring.Charged() && !Me->Fallen && !Other->Fallen) {
+            if(Spring.Arch || Spring.Coffee)return Fail(TEXT("printed before blast"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck live stone PASS"));Phase(5);
+        }
+        if(ProbePhase==5 && Spring.Strike>=DAThermal::Spring::Delay && Me->Fallen==Guest && Other->Fallen!=Guest) {
+            // The runner can still see the post until the strike. Allow the
+            // same 230ms of uninterrupted cover required in a normal crossing.
+            if(Spring.Arch)return Fail(TEXT("unseen arch while facing tile"));
+            if(!Spring.Sealed)return;
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck isolated blast PASS"));
+            Phase(6);
+        }
+        if(!Guest && ProbePhase==6 && Since()>.61)Turn(180);
+        if(ProbePhase==6 && Spring.Arch && !Spring.Coffee && !Landmark(TEXT("RillArch"))->IsHidden()) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck storm arch PASS"));Phase(7);
+        }
+        return;
+    }
     if(Scalded) {
         static bool Drowned=false;
         if(ProbePhase==2 && Drowned && !Me->Fallen && !Other->Fallen && !Spring.Upstream && Here.X<300.) {

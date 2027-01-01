@@ -283,7 +283,7 @@ void ADADesk::TickGroveCrew(float Dt) {
                 if(Action==GSignal::Drain) {
                     GlassHand.Reset();GlassBusy=false;Peer->HoldGrove(false);
                     JourneySound(TEXT("Snap"),{7230.,1550.*Grove.Wet,2030.},1.02f);
-                    JourneySound(TEXT("Runoff"),Body->GetActorLocation(),.73f);
+                    JourneySound(TEXT("Runoff"),{5918.,1550.*Grove.Wet,1940.},.88f);
                     Announce(TEXT("树脂裂开了！中间的陶壶开始接水了。"),3.12f);
                     if(Grove.Lure<=0.) {
                         GroveTarget=Peer;SnowDog.Pursuit=true;SnowDog.Search=4.12;
@@ -322,11 +322,14 @@ void ADADesk::GardenThreat(double Dt,const FReaders& People) {
         const double Range=FVector::Dist2D(Here,Dog.Feet);
         const FVector Eyes=Here+FVector(0,0,Body->bIsCrouched?47.:70.);
         const FCollisionQueryParams Test(NAME_None,true,Body);
-        auto Free=[&](FVector To){return !GetWorld()->LineTraceTestByChannel(Head,To,ECC_Visibility,Test);};
+        auto Free=[&](FVector To) {
+            return !Grove.CrossesWater({Head.X*.01,Head.Y*.01,Head.Z*.01},{To.X*.01,To.Y*.01,To.Z*.01}) &&
+                !GetWorld()->LineTraceTestByChannel(Head,To,ECC_Visibility,Test);
+        };
         const bool Seen=Range<1850. && Forward.Dot((Here-Dog.Feet).GetSafeNormal2D())>.18 &&
             (Free(Eyes) || Free(Here+FVector(0,0,19)));
         const bool Noise=Body->GetVelocity().Size2D()>360. && Body->GetCharacterMovement()->IsMovingOnGround() &&
-            Range<1250. && (Range<680. || Free(Here));
+            Range<1250. && Range<100.*Grove.Hearing({Here.X*.01,Here.Y*.01,Here.Z*.01},Free(Here));
         if(Peer->RoomLamp && !Peer->LastFlash && GetWorld()->GetTimeSeconds()-Peer->FlashTime<.20) {
             Peer->LastFlash=true;
             if(Now>=RetreatUntil && Range<1330. && (Head-Eyes).GetSafeNormal().Dot(Peer->LampDirection)>.962 && Free(Eyes)) {

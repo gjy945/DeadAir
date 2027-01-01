@@ -104,6 +104,22 @@ void ADADesk::StartKarst() {
         FName Id=CaveId(*It);
         if (Id==TEXT("Torch") || Id.ToString().StartsWith(TEXT("Pit")))
             ErgParts.Add(Id,{*It,It->GetActorTransform()});
+        if(Id==TEXT("PitLadder")) {
+            const auto* Mesh=It->FindComponentByClass<UStaticMeshComponent>();
+            const FBox Bound=Mesh->Bounds.GetBox();
+            It->GetRootComponent()->SetMobility(EComponentMobility::Movable);
+            It->SetActorEnableCollision(true);
+            It->FindComponentByClass<UStaticMeshComponent>()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            auto* Rails=NewObject<UBoxComponent>(*It);
+            Rails->SetGenerateOverlapEvents(false);
+            Rails->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+            Rails->SetCollisionResponseToAllChannels(ECR_Ignore);
+            Rails->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+            Rails->SetBoxExtent(Bound.GetExtent());
+            Rails->SetWorldLocation(Bound.GetCenter());
+            Rails->RegisterComponent();
+            Rails->AttachToComponent(It->GetRootComponent(),FAttachmentTransformRules::KeepWorldTransform);
+        }
         // Close the gaps between the wheel spokes and inside the coiled
         // line for interaction traces only. Never enlarge the physical prop.
         if (Id==TEXT("PitValve") || Id==TEXT("PitCoilL") || Id==TEXT("PitCoilR") ||
@@ -133,6 +149,12 @@ void ADADesk::StartKarst() {
             Agent->SetActorLocation(From*100.-FVector(0,0,70));
             SetControlRotation((To-From).Rotation());
         };
+        if (Shot==TEXT("RailGap") || Shot==TEXT("RailWalk")) {
+            Karst.Broken=Karst.Camp=true;Karst.Pitch=3.14;
+            Karst.Ladder=Shot==TEXT("RailGap")?0.:1.;
+            if(Karst.Placed())View({85.19,4.32,-62.33},{88.1,4.79,-64.28});
+            else View({81.61,5.58,-62.36},{85.1,4.84,-63.79});
+        }
         if (Shot==TEXT("Watermark"))View({3.81,-1.28,1.61},{11.,.61,1.33});
         if (Shot==TEXT("ForkEcho"))View({11.7,.13,1.61},{19.,-1.,1.65});
         if (Shot==TEXT("AnchorLip"))View({40.8,-1.28,1.62},{46.6,.21,-.58});
@@ -174,6 +196,7 @@ const TCHAR* ADADesk::KarstPrompt(const AActor* Target) const {
     if ((Id==TEXT("PitCoilL") || Id==TEXT("PitCoilR")) && !Karst.Coil)return TEXT("拿走静力绳");
     if (!Karst.Camp && (Id==TEXT("PitPinL") || Id==TEXT("PitPinR")))
         return (UsedPins&(Id==TEXT("PitPinL")?1:2))?TEXT("队友在这根绳上"):TEXT("挂绳下井");
+    if (Id==TEXT("PitLadder") && Karst.Camp && Karst.Broken && !Karst.Ladder)return TEXT("推梯子搭桥");
     if (Id==TEXT("PitSend") && !Karst.Across && Karst.Beacon<=0.)return TEXT("把灯滑过去");
     if (Id==TEXT("PitValve") && !Karst.Moored)return TEXT("开进水阀");
     return nullptr;
@@ -194,7 +217,10 @@ void ADADesk::UseKarst(AActor* Target) {
     } else if (Id==TEXT("PitPinL") || Id==TEXT("PitPinR")) {
         RopeFrom=Here;KarstEvent(Karst.Attach(Id==TEXT("PitPinL")?-1:1));
     } else if (Id==TEXT("PitSend"))KarstEvent(Karst.Send());
-    else if (Id==TEXT("PitValve")) {
+    else if (Id==TEXT("PitLadder") && Karst.PushLadder()) {
+        Clack=Karst.Time+.65;
+        BaySound(TEXT("Rattle"),FVector(8450,476,-6390));
+    } else if (Id==TEXT("PitValve")) {
         if (Here.X<122.48 || Here.X>129.48 || FMath::Abs(Here.Y)>2.68) {
             Say(TEXT("先站上浮台。"));return;
         }
@@ -229,7 +255,7 @@ void ADADesk::KarstEvent(KEvent E) {
         break;
     case KEvent::Line:Hear(TEXT("Crank"));Say(TEXT("灯动了。桥上的翅膀也跟着动了。"));break;
     case KEvent::Crack:Hear(TEXT("OakCreak"));Say(TEXT("木板在裂，慢点！"),1.5f);break;
-    case KEvent::Break:BaySound(TEXT("Snap"),FVector(8860,540,-6400));Say(TEXT("桥断了，下面还有条石脊。"));break;
+    case KEvent::Break:BaySound(TEXT("Snap"),FVector(8860,540,-6400));Say(TEXT("桥断了。旁边有梯子，下面还有条石脊。"));break;
     case KEvent::Sink:Hear(TEXT("ClumpPalm"));Say(TEXT("脚下有东西！踩回浅色石头上。"),2.4f);break;
     case KEvent::Loose:Hear(TEXT("Puddle"),.63f);break;
     case KEvent::Draw:
@@ -304,7 +330,7 @@ void ADADesk::FlyKarst(double Dt,FVector Here,bool Fast) {
     const bool Noise=(OnBridge && Fast) || Karst.Time<Clack;
     const bool Glare=Agent->Lit() && FVector::DotProduct(GetControlRotation().Vector(),-Ray.GetSafeNormal())>.88;
     const bool Front=FVector::DotProduct(Ahead,Ray.GetSafeNormal2D())>-.08;
-    const bool Sees=Range<19.5 && (Front || Noise || Glare) &&
+    const bool Sees=Range<19.5 && (Front || Glare) &&
         !GetWorld()->LineTraceTestByChannel(MothHere*100.,Here*100.+FVector(0,0,31),ECC_Visibility,
                                             FCollisionQueryParams(NAME_None,true,Agent));
     const KWing Previous=Karst.Wing;
@@ -402,6 +428,15 @@ void ADADesk::PoseKarst() {
                                           Face*FQuat(FVector::RightVector,Sweep));
     }
     Toggle(TEXT("PitLoose"),!Karst.Broken,true);
+    if(auto* Rack=ErgParts.Find(TEXT("PitLadder")))if(auto* Actor=Rack->Actor.Get()) {
+        const double A=DAKarst::Ease(Karst.Ladder);
+        const FVector To=Rack->Rest.GetLocation()+FVector(354.*A,0.,8.*FMath::Sin(UE_PI*A));
+        if(!Actor->GetActorLocation().Equals(To,.001))Actor->SetActorLocation(To);
+        if(auto* Rails=Actor->FindComponentByClass<UBoxComponent>()) {
+            const auto Response=Karst.Placed()?ECR_Block:ECR_Ignore;
+            if(Rails->GetCollisionResponseToChannel(ECC_Pawn)!=Response)Rails->SetCollisionResponseToChannel(ECC_Pawn,Response);
+        }
+    }
     if (Karst.Broken && !Karst.Pitch)Karst.Pitch=T;
     for (int I=0;I<9;++I) {
         const FName Id(*FString::Printf(TEXT("PitPlank%d"),I));

@@ -94,6 +94,11 @@ void ADADesk::StartThermal() {
         if(Shot==TEXT("Sulphur"))View({32.65,-1.69,7.99},{39.,4.37,7.4});
         if(Shot==TEXT("RopeEye"))View({46.92,4.02,9.09},{51.15,3.46,15.27});
         if(Shot==TEXT("Indigo"))View({58.52,2.22,20.75},{50.7,3.,17.32});
+        if(Shot==TEXT("FaultLine") || Shot==TEXT("BlueHour")) {
+            Spring.Outside=Spring.Sealed=true;
+            Spring.Strike=Shot==TEXT("FaultLine")?1.81:2.39;
+            View({60.34,-1.25,20.58},{63.31,1.06,19.49});
+        }
         if(Shot==TEXT("EmptyChair")) {
             Spring.Outside=Spring.Sealed=true;
             View({62.56,1.08,20.65},{65.71,3.06,19.96});
@@ -264,6 +269,16 @@ void ADADesk::StepThermal(double Dt,double Along,double Across) {
         }
     }
     if(!Spring.Outside || Spring.Complete)return;
+    const DAThermal::Point Foot{Feet.X,Feet.Y,Feet.Z};
+    if(Spring.Stamp(Foot,Agent->GetVelocity().Size2D()*.01,Agent->GetCharacterMovement()->IsMovingOnGround())) {
+        BaySound(TEXT("BleedHiss"),{6245.,45.,1910.},1.f);
+        Say(TEXT("脚下在冒火花，快离开！"),1.61f);
+    }
+    if(Spring.Discharge(Dt)) {
+        BaySound(TEXT("Crack"),{6245.,45.,1910.},1.1f);
+        if(Spring.WithinBlast(Foot)){SpringEvent(SCue::Hot);return;}
+        Say(TEXT("石缝里有水声。回头看看。"),2.8f);
+    }
     // Spare the entire visible rim, even when looking over one's shoulder.
     const FVector Eye=Agent->Eye->GetComponentLocation()*.01;
     const FVector Sight=GetControlRotation().Vector();
@@ -288,6 +303,22 @@ void ADADesk::PoseThermal() {
         if(auto* Item=Landmark(Id))
             if(auto* Light=Item->FindComponentByClass<UPointLightComponent>())Light->SetIntensity(Intensity);
     };
+    const double T=Spring.Strike,After=T-DAThermal::Spring::Delay;
+    const double Arc=Spring.Charged()?(.14+.13*FMath::Cos(14.*T))*FMath::Square(.71+.62*T):
+        After>=0.?2.93*FMath::Exp(-After*7.):0.;
+    Shine(TEXT("RillGlow"),float(Arc*1820.));
+    for(int I=0;I<9;++I) {
+        const FName Id(*FString::Printf(TEXT("RillFlake%d"),I));
+        if(const auto* Part=ErgParts.Find(Id))if(auto* Rock=Part->Actor.Get()) {
+            const double U=FMath::Clamp(After/.63,0.,1.);
+            const double Hop=(1.7+.19*I)*U*(1.-U);
+            const FVector Rim=Part->Rest.GetLocation()-FVector(6245.,45.,1906.);
+            const double Z=Spring.Charged()?2.*FMath::Sin(25.*T+I)*T:100.*Hop;
+            const FVector Delta=Rim.GetSafeNormal2D()*((40.+9.*I)*U)+FVector(0.,0.,Z);
+            if(!Rock->GetActorLocation().Equals(Part->Rest.GetLocation()+Delta,.001))
+                Rock->SetActorLocation(Part->Rest.GetLocation()+Delta);
+        }
+    }
     if(auto* Item=Landmark(TEXT("RillDial"))) {
         const FQuat Initial=ErgParts.FindChecked(TEXT("RillDial")).Rest.GetRotation();
         Item->SetActorRotation(FRotator(0.,0.,Spring.Valve*455.).Quaternion()*Initial);

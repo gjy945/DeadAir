@@ -6,7 +6,7 @@ from surfaces import L,P,E,output,wire,graph,save,grade_source
 FORM=("WetBed","CrownBank","Scarp","ArchRoots","Spillway","Heartwood","VaultLeaf","Pillars","Boughs")
 
 
-def skin(kind):
+def skin(kind,scans=None):
     earth=kind=="Loam"
     vertical=kind=="Trunk"
     m,n=graph("M_Botanic"+kind)
@@ -22,19 +22,31 @@ def skin(kind):
     else:
         samples=[("GiantBark/metasequoia_bark",v+"/1.94") for v in
                  (("p.xz","p.yz") if vertical else ("p.yx","p.zx"))]
+    if scans:
+        # Independent scans for litter and damp topsoil. Keep both projections
+        # of a vertical bole in the same family; the root bed is rougher.
+        if earth:samples=[("Humus","p.xy/2.95"),("Sedge","p.xy/1.94")]
+        elif vertical:samples=[("Bole","p.xz/2.18"),("Ribs","p.yz/2.06")]
+        elif kind=="Brook":samples=[("Bank","p.yx/1.76"),("Peel","p.zx/1.59")]
+        else:samples=[("Mat","p.yx/2.21"),("Peel","p.zx/1.91")]
     for i,(key,coord) in enumerate(samples):
         uv=call(n,-2460,1130*i-730,2,"float3 p=Pos.xyz*.01;return "+coord+
                 "+.032*float2(sin(.41*p.y+.52*p.z+.86*p.x),sin(.31*p.x-.29*p.y));",Pos=pos)
+        if scans:
+            layers.append([image(n,-2060+206*j,1090*i+j*292-930,scans[key+tail],uv,s)
+                           for j,(tail,s) in enumerate((("Color",SC),("NormalDX",SN),("Masks",SM)))])
+            continue
         layers.append([sample(n,-2060+206*j,1090*i+j*292-930,key+"-"+tail,uv,s)
                        for j,(tail,s) in enumerate((("color",SC),("normal",SN),("arm",SM)))])
     uv=call(n,-2367,1432,2,"return float2(P.x+.56*P.z,P.y+.47*P.z)*.00131;",P=pos)
-    moss=sample(n,-1940,1329,"GraveMoss/moss",uv,SC)
+    coat="Moss" if vertical or kind=="Brook" else "Arch"
+    moss=image(n,-1940,1329,scans[coat+"Color"],uv,SC) if scans else sample(n,-1940,1329,"GraveMoss/moss",uv,SC)
     # The same rock scan supplies fissures at the base of the bark and a
     # softer edge for the moss. Trail wear follows upward-facing surfaces.
-    pores=sample(n,-1944,1635,"GraveMoss/moss-arm",uv,SM)
+    pores=image(n,-1944,1635,scans[coat+"Masks"],uv,SM) if scans else sample(n,-1944,1635,"GraveMoss/moss-arm",uv,SM)
     patch=call(n,-2681,2151,2,"""float3 p=Pos.xyz*.01;
 return float2(.173*p.x-.123*p.y,.114*p.y+.071*p.z);""",Pos=pos)
-    rain=sample(n,-2101,2212,"Washout/mud-arm",patch,SM)
+    rain=image(n,-2101,2212,scans["BankMasks"],patch,SM) if scans else sample(n,-2101,2212,"Washout/mud-arm",patch,SM)
     factors=call(n,-1310,817,3,"""float3 p=Pos.xyz*.01;
 float ledge=smoothstep(.18,.84,N.z);
 float green=saturate(1.68*M.g-.23*M.r+.28*ledge+.25*(1.-Q.r)+.18*(B.g-.42));
@@ -60,6 +72,10 @@ return lerp(base,M*float3(.72,.77,.55),coat)*(1.-F.z*.32);""",
         A=(na,"RGB"),B=(nb,"RGB"),K=factors,N=normal)
     rough=call(n,-695,47,1,"return clamp(.175+.74*lerp(A.g,B.g,K.x)-.34*K.z+.14*K.y,.16,.92);",
         A=(ma,"RGB"),B=(mb,"RGB"),K=factors)
+    if scans:
+        film=image(n,-1950,2607,scans[coat+"NormalDX"],uv,SN)
+        grain=call(n,-408,833,3,"""float3 v=float3(M.xy,.24*M.y);
+return normalize(G+.32*K.y*(v-N*dot(N,v)));""",M=(film,"RGB"),K=factors,G=grain,N=normal)
     if kind=="Brook":
         # Wet the actual concave wood. Both normal layers advect downslope
         # in world space, even when the rider reverses the camera.
@@ -139,7 +155,7 @@ def assets(load,manifest,transfer,meshes):
     return models,(skin("Loam"),skin("Trunk"),skin("Runner"),pollen(),skin("Brook"))
 
 
-def basket_wood():
+def basket_wood(scans=None):
     # The car translates in all three axes. Measure from the component,
     # including on the narrow vertical skirts. Top-only projection smears
     # varnish down the side and makes the grain slide during the ride.
@@ -157,9 +173,9 @@ float y=st.y*(edge>0.?5.88:4.15);
 float k=frac(.3819*floor(y)+.721*edge);
 return float4(st.x+1.9*k,st.y+.41*k,abs(frac(y)-.5),k);""",P=p,N=normal)
     uv=call(n,-2080,-349,2,"return V.xy*float2(.46,.59);",V=planks)
-    c=sample(n,-1700,-1300,"WakeOak/weathered",uv,SC)
-    g=sample(n,-1700,-879,"WakeOak/weathered-n",uv,SN)
-    a=sample(n,-1700,-473,"WakeOak/weathered-arm",uv,SM)
+    c=image(n,-1700,-1300,scans["CaneColor"],uv,SC) if scans else sample(n,-1700,-1300,"WakeOak/weathered",uv,SC)
+    g=image(n,-1700,-879,scans["CaneNormalDX"],uv,SN) if scans else sample(n,-1700,-879,"WakeOak/weathered-n",uv,SN)
+    a=image(n,-1700,-473,scans["CaneMasks"],uv,SM) if scans else sample(n,-1700,-473,"WakeOak/weathered-arm",uv,SM)
     water=sample(n,-1700,91,"Washout/mud-arm",uv,SM)
     patina=call(n,-1140,-224,2,"""float seam=smoothstep(.466,.499,K.z);
 float damp=saturate(.9*W.r-.74*W.g+.46*K.w+.54*(1.-A.g)+.11*seam-.11);

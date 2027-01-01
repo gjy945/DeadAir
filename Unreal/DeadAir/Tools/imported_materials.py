@@ -61,7 +61,16 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "contact_map.py","contact_finish.py","office_map.py",
               "concourse_map.py","concourse_finish.py","airport_map.py","wadi_finish.py","desert_map.py",
               "whiteout_finish.py","whiteout_map.py","summit_map.py",
-              "stillness.py","aerie_map.py","sickbay.py","court_map.py","shallow_map.py","strand_map.py","keeper.py","beacon_map.py","skerry.py","hadal.py")
+              "stillness.py","aerie_map.py","sickbay.py","court_map.py","shallow_map.py","strand_map.py","keeper.py","beacon_map.py","skerry.py","hadal.py","fissure.py","crown.py","caldera.py")
+CALDERA_TEXTURES=tuple(stem+channel for stem in ("Tufa","Chalk","Spar","Drip","Bar","Shingle","Basalt","Cinder","Enamel","Flake")
+                       for channel in ("Color","NormalDX","Masks"))
+CALDERA_FILES=("sources.json",*(k+".jpg" for k in CALDERA_TEXTURES))
+CROWN_TEXTURES=tuple(stem+channel for stem in ("Bole","Ribs","Peel","Sedge","Humus","Moss","Mat","Arch","Cane","Bank")
+                       for channel in ("Color","NormalDX","Masks"))
+CROWN_FILES=("sources.json",*(k+".jpg" for k in CROWN_TEXTURES))
+FISSURE_TEXTURES=tuple(stem+channel for stem in ("Flow","Shell","Vein","Shore","Bed","Slick","Timber","Lath","Rust","Step")
+                       for channel in ("Color","NormalDX","Masks"))
+FISSURE_FILES=("sources.json",*(k+".jpg" for k in FISSURE_TEXTURES))
 HADAL_TEXTURES=tuple(stem+channel for stem in ("Silt","Gravel","Fan","Mud","Chalk","Bloom","Oxide","Yellow","Parquet","Hide")
                      for channel in ("Color","NormalDX","Masks"))
 HADAL_FILES=("sources.json",*(k+".jpg" for k in HADAL_TEXTURES))
@@ -280,6 +289,12 @@ def city_instances():
 
 def assets():
     yield "Imported/Audio/WatchBell"
+    for key in CALDERA_TEXTURES:yield "Imported/Surfaces/Caldera/"+key
+    for label in ("Stormstone","GeyserRail"):yield "Imported/Surfaces/M_"+label
+    for key in CROWN_TEXTURES:yield "Imported/Surfaces/Crown/"+key
+    yield "Imported/Surfaces/M_CrownRain"
+    for key in FISSURE_TEXTURES:yield "Imported/Surfaces/Fissure/"+key
+    for key in ("Rungs","Ledge"):yield "Imported/Surfaces/M_Fissure"+key
     for key in HADAL_TEXTURES:yield "Imported/Surfaces/Hadal/"+key
     for key in ("OceanFloor","SeaArch","LavaReef","Bow","BellCab","GasFloat","Lounge","Settee","Tea"):
         yield "Imported/Surfaces/M_Hadal"+key
@@ -479,7 +494,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","L048","L097","L007"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","L048","L097","L007","L008","L027"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -499,7 +514,7 @@ def signature(project):
                     for key in MILL_FILES})
     for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES),("Toytown",TOYTOWN_FILES),("Footlights",FOOTLIGHT_FILES),("Porter",PORTER_FILES),
                         ("Ballast",BALLAST_FILES),("Shoal",SHOAL_FILES),("Orderly",ORDERLY_FILES),("Crosswalk",DISPATCH_FILES),
-                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES),("Whiteout",WHITEOUT_FILES),("Stillness",STILLNESS_FILES),("Sickbay",SICKBAY_FILES),("Shallows",SHALLOWS_FILES),("Keeper",KEEPER_FILES),("Hadal",HADAL_FILES)):
+                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES),("Whiteout",WHITEOUT_FILES),("Stillness",STILLNESS_FILES),("Sickbay",SICKBAY_FILES),("Shallows",SHALLOWS_FILES),("Keeper",KEEPER_FILES),("Hadal",HADAL_FILES),("Fissure",FISSURE_FILES),("Crown",CROWN_FILES),("Caldera",CALDERA_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
     return json.dumps([31,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
@@ -621,12 +636,13 @@ def check_or_repair():
         if s.E.get_material_property_input_node(mat,s.P.MP_EMISSIVE_COLOR):
             raise RuntimeError("Underwater equipment and floor must not glow "+name)
         u.log("DiveMaterials "+name+" PASS")
+    limestone=crossing_finish.import_scans(project,FISSURE_TEXTURES,fix,load,"Fissure")
     if fix:
         import karst_light
-        karst_light.lime()
-        karst_light.timber()
+        karst_light.lime(limestone)
+        karst_light.timber(limestone)
         karst_light.caisson()
-        for oil in (True,False):karst_light.pool(oil)
+        for oil in (True,False):karst_light.pool(oil,limestone)
     for name in CAVE_MASTERS:
         mat=load("Imported/Surfaces/"+name)
         for pin in (s.P.MP_BASE_COLOR,s.P.MP_NORMAL,s.P.MP_ROUGHNESS,s.P.MP_AMBIENT_OCCLUSION):
@@ -635,11 +651,12 @@ def check_or_repair():
         if s.E.get_material_property_input_node(mat,s.P.MP_EMISSIVE_COLOR):
             raise RuntimeError("Cave rock, wood and water must not glow "+name)
         u.log("CaveMaterials "+name+" PASS")
+    crown_scans=crossing_finish.import_scans(project,CROWN_TEXTURES,fix,load,"Crown")
     if fix:
         import canopy_light
-        for layer in ("Loam","Trunk","Runner","Brook"):canopy_light.skin(layer)
+        for layer in ("Loam","Trunk","Runner","Brook"):canopy_light.skin(layer,crown_scans)
         canopy_light.pollen()
-        canopy_light.basket_wood()
+        canopy_light.basket_wood(crown_scans)
     for name in GARDEN_MASTERS:
         mat=load("Imported/Surfaces/"+name)
         pins=[s.P.MP_BASE_COLOR]
@@ -652,9 +669,10 @@ def check_or_repair():
             if not s.E.get_material_property_input_node(mat,pin):
                 raise RuntimeError(f"Unconnected garden material input {name} {pin}")
         u.log("GardenMaterials "+name+" PASS")
+    caldera_scans=crossing_finish.import_scans(project,CALDERA_TEXTURES,fix,load,"Caldera")
     if fix:
         import thermal_light
-        thermal_light.finish(load("Imported/Sets/Squall/squall"))
+        thermal_light.finish(load("Imported/Sets/Squall/squall"),caldera_scans)
     for name in THERMAL_MASTERS:
         mat=load("Imported/Surfaces/"+name)
         p=s.P
@@ -724,6 +742,12 @@ def check_or_repair():
     import hadal
     bottom=crossing_finish.import_scans(project,HADAL_TEXTURES,fix,load,"Hadal")
     hadal.apply(fix,bottom,load)
+    import fissure
+    fissure.apply(fix,limestone,load)
+    import crown
+    crown.apply(fix,load)
+    import caldera
+    caldera.apply(fix,caldera_scans,load)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

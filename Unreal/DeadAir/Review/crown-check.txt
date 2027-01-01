@@ -1,0 +1,93 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 14:16:42 +0800
+Local map SHA256 08ee0a8e430e21fb727b41c2233fe332579692dc00e32a21f95b929e84ab25b9
+Gameplay module SHA256 1a69c1ff97806c4c4d160a5ca374c6dc496155ca932e87fb08971ffbf2a93038
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Crown: 30 building and ground scan layers verified.
+Rain veil: 5330 frames, near contact, dry arch and height limits passed.
+Canopy crew: 36 party routes, shared clock, mirror and private slides passed.
+Canopy: 128 cable, mirror, recall, loss and sluice paths passed, peak 4.488 m/s
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 90 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+CrownSource BoleColor PASS
+CrownSource BoleNormalDX PASS
+CrownSource BoleMasks PASS
+CrownSource RibsColor PASS
+CrownSource RibsNormalDX PASS
+CrownSource RibsMasks PASS
+CrownSource PeelColor PASS
+CrownSource PeelNormalDX PASS
+CrownSource PeelMasks PASS
+CrownSource SedgeColor PASS
+CrownSource SedgeNormalDX PASS
+CrownSource SedgeMasks PASS
+CrownSource HumusColor PASS
+CrownSource HumusNormalDX PASS
+CrownSource HumusMasks PASS
+CrownSource MossColor PASS
+CrownSource MossNormalDX PASS
+CrownSource MossMasks PASS
+CrownSource MatColor PASS
+CrownSource MatNormalDX PASS
+CrownSource MatMasks PASS
+CrownSource ArchColor PASS
+CrownSource ArchNormalDX PASS
+CrownSource ArchMasks PASS
+CrownSource CaneColor PASS
+CrownSource CaneNormalDX PASS
+CrownSource CaneMasks PASS
+CrownSource BankColor PASS
+CrownSource BankNormalDX PASS
+CrownSource BankMasks PASS
+Check caldera reload PASS
+
+L023 -DAStationCheck | physical visibility traces and moving surfaces
+CanopyCheck basket 155.41 m 47.10 s climb 21.61 m hound 50.57 m nearest 8.32 m repel=0 diversion=1
+StationCheck L023 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+[2027.01.01-05.43.38:838][  2]LogPython: Crown rain PASS twin archways, no pawn or use collision
+
+Tests/crew.py --canopy --to-spring --lag
+host CrewCheck separate basket PASS
+host CrewCheck upper stop PASS
+host CrewCheck tree chorus PASS
+host CrewCheck shared sun PASS
+host CrewCheck wet arch PASS side=-1
+host CrewCheck rain vessel PASS
+host CrewCheck separate chute PASS
+host CrewCheck spring restored PASS
+host CrewCheck spring assembly PASS
+host CrewCheck hot spring PASS
+host chapters L023 L027
+guest CrewCheck separate basket PASS
+guest CrewCheck upper stop PASS
+guest CrewCheck tree chorus PASS
+guest CrewCheck shared sun PASS
+guest CrewCheck wet arch PASS side=-1
+guest CrewCheck rain vessel PASS
+guest CrewCheck separate chute PASS
+guest CrewCheck spring restored PASS
+guest CrewCheck spring assembly PASS
+guest CrewCheck hot spring PASS
+guest chapters L023 L027
+
+Tests/crew.py --glint --lag
+host CrewCheck canopy scent PASS
+host CrewCheck one flash PASS
+host CrewCheck paired flashes PASS
+guest CrewCheck canopy scent PASS
+guest CrewCheck one flash PASS
+guest CrewCheck paired flashes PASS
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.
+One build, import, restart and full campaign for L008, L023 and L027. Each level has its own station, crew runs and camera samples.
+First campaign attempt stopped with signal 11 during L027 editor process startup, before the map check. Reran the whole suite unchanged. Reported checks are from the complete second run.

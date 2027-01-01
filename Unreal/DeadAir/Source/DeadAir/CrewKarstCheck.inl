@@ -82,6 +82,31 @@ if(InKarst) {
         }
         if(ProbePhase==(Guest?4:5) && Karst.Beacon>0. && !Karst.Hunting() && Karst.Broken && !WingFocus) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck moth diversion PASS"));
+            if(!Guest)Stand(Other,{6050,100,-6308});
+            Phase(40);
+        }
+        // Let the decoy cross first. The moth passes directly over the rail
+        // on its way to the launch point, while the runner is still noisy.
+        if(ProbePhase==40 && Karst.Beacon<16.5 && Karst.Beacon>10.) {
+            if(!Guest)Stand(Other,{8341,476,-6308});
+            Phase(41);
+        }
+        if(!Guest && (ProbePhase==40 || ProbePhase==41) && (Other->Fallen || Since()>11.)) {
+            UE_LOG(LogTemp,Error,TEXT("CrewCheck unseated rail t=%.3f fallen=%d wing=%d beacon=%.1f range=%.2f"),
+                   Karst.Ladder,int(Other->Fallen),int(Karst.Wing),Karst.Beacon,FVector::Dist(MothHere,Other->GetActorLocation()*.01));
+            return Fail(TEXT("ladder not lowered"));
+        }
+        if(Guest && ProbePhase==41 && Since()>.28 && FMath::Abs(At.X-8341.)<18. && Tap(TEXT("PitLadder")))Phase(42);
+        if((Guest?ProbePhase==42:ProbePhase==41) && Karst.Placed()) {
+            auto* Rack=Landmark(TEXT("PitLadder"));
+            FVector Mid,Half;
+            Rack->GetActorBounds(true,Mid,Half);
+            if(!Karst.Broken || FMath::Abs(Mid.X-8800.)>2. || Half.X<175. || Half.Y>31.)
+                return Fail(TEXT("bridge did not seat"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck bridge ladder PASS center=%.2f half=%.2f"),Mid.X,Half.Y);
+            Phase(43);
+        }
+        if(ProbePhase==43 && Since()>.51) {
             if(!Guest)Stand(Other,{8110,-938,-6308});
             Phase(6);
         }

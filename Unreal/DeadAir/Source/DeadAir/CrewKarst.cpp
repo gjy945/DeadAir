@@ -19,7 +19,7 @@ void ADADesk::SaveKarst(FDAWatchFrame& Frame,const ADADesk* Reader)const {
         (Karst.Clip<<7) | (Karst.Coil<<8) | (Karst.Heard<<9) | (Karst.Broken<<10) |
         (Karst.Pinned<<11) | (Karst.Moored<<12) | (K.Camp<<13) | (K.Across<<14) |
         (Karst.Done<<15) | ((K.Pin+1)<<16) | ((int(Karst.Pump)+1)<<18) |
-        (Reader->WingFocus<<20) | (Reader->AtRoots<<21) | (UsedPins<<22) | (Survey<<24);
+        (Reader->WingFocus<<20) | (Reader->AtRoots<<21) | (UsedPins<<22) | (Survey<<24) | (Karst.RungCode()<<26);
     F.Time=Karst.Time;
     F.Height=FMath::RoundToInt(Karst.Height*1000.);
     F.Depth=FMath::RoundToInt(K.Depth*1000.);
@@ -67,6 +67,7 @@ void ADADesk::ReceiveKarst(float Dt) {
     K.Time=DACrewClock::LocalClock(K.Time,F.Time,Dt,!HasFrame,PlayerState);
     const double Transit=FMath::Clamp(K.Time-F.Time,0.,.15);
     K.Mode=KMode(S&7);K.Wing=KFlight((S>>3)&7);K.Pocket=(S&64)?1:-1;
+    K.ReceiveRungs(S>>26,Transit);
     K.Clip=S&128;K.Coil=S&256;K.Heard=S&512;K.Broken=S&1024;
     K.Pinned=S&2048;K.Moored=S&4096;K.Camp=S&8192;K.Across=S&16384;K.Done=S&32768;
     K.Pin=int((S>>16)&3)-1;K.Pump=int((S>>18)&3)-1;
@@ -249,6 +250,9 @@ void ADADesk::KarstOperate(ADADesk* Reader,AActor* Target) {
         UsedPins|=Slot;
         Reader->RopeFrom=At*.01;
         Reader->CaveHarness(true);JourneySound(TEXT("Chain"),At,.76f);
+    } else if(Id==TEXT("PitLadder") && K.Camp && !K.Busy() && Karst.PushLadder()) {
+        Reader->Clack=Karst.Time+.65;
+        JourneySound(TEXT("Rattle"),FVector(8450,476,-6390),.84f);
     } else if(Id==TEXT("PitSend") && K.Camp && !K.Across && Karst.Beacon<=0.) {
         if(K.Send()!=KCue::Line)return;
         Karst.Beacon=K.Beacon;Karst.Wing=K.Wing;Karst.Pursuit=Karst.Search=0.;
@@ -303,6 +307,7 @@ void ADADesk::KarstOutcome(ADADesk* Reader,KCue E) {
         Announce(TEXT("没咬住。等水退下去，再拧一次。"),3.f);break;
     case KCue::Alarm:JourneySound(TEXT("Rasp"),MothHere*100.,1.22f);break;
     case KCue::Taken:case KCue::Sting:case KCue::Fall:
+        UE_LOG(LogTemp,Display,TEXT("Cave casualty source=%d at=%s clock=%.2f light=%.3f clack=%.3f moth=%s"),int(E),*At.ToString(),Karst.Time,Karst.Beacon,Reader->Clack,*MothHere.ToString());
         JourneySound(E==KCue::Taken?TEXT("ClumpHit"):E==KCue::Sting?TEXT("Rasp"):TEXT("Sluice"),At,1.f);
         Person->RopeSide=0;Reader->Karst.Mode=KMode::Free;
         Reader->WingFocus=false;DieHere(Person);break;

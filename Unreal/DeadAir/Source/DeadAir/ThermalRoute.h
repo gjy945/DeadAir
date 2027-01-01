@@ -34,7 +34,37 @@ struct Spring {
     double Time=0.,Flow=0.,Valve=0.,SetPoint=.44,Grip=0.,Steam=0.,Charge=0.;
     bool Diverted=false,Upstream=false,Film=false,Recording=false;
     bool Outside=false,Sealed=false,Coffee=false,Arch=false,Complete=false;
+    // A buried patch of stormstone, just off the quiet line to the cup.
+    // The fuse belongs to the ground. Entering or leaving its radius can
+    // never add time, and a second runner cannot discharge the site twice.
+    static constexpr Point Stone{62.45,.45,19.06};
+    static constexpr double Delay=2.2;
+    double Strike=-1.;
     bool Busy() const {return Mode!=Hold::Free;}
+    bool Charged()const {return Strike>=0. && Strike<Delay;}
+    bool ExposedGate()const {return Coffee || Strike>=Delay;}
+    bool Stamp(Point Feet,double Speed,bool Grounded) {
+        if(Strike>=0. || Coffee || Arch || !Grounded || Speed<=3.82 || Span(Feet,Stone)>1.06)return false;
+        Strike=0.;return true;
+    }
+    bool Discharge(double Dt) {
+        if(Strike<0. || Strike>=Delay+.63)return false;
+        const bool Was=Charged();
+        Strike=std::min(Strike+Dt,Delay+.63);
+        return Was && !Charged();
+    }
+    static bool WithinBlast(Point Feet) {return Span(Feet,Stone)<2.28;}
+    unsigned StrikeBits()const {
+        if(Strike<0.)return 0;
+        if(Charged())return 1u+std::min(10u,unsigned(11.*Strike/Delay));
+        if(Strike>=Delay+.63)return 15u;
+        return 12u+std::min(2u,unsigned((Strike-Delay)/.21));
+    }
+    void FromStrike(unsigned Code,double Lag) {
+        if(Code==0)Strike=-1.;
+        else if(Code<12)Strike=std::min(Delay-.001,(Code-1)*Delay/11.+Lag);
+        else Strike=std::min(Delay+.63,Delay+(Code-12)*.21+Lag);
+    }
     double Temperature() const {return 32.2+(SetPoint-Valve)*10.8;}
     double Pulse() const {return .5+.5*std::cos((Time+Flow)*.71);}
     bool Slack() const {return Diverted || Pulse()<.22;}
@@ -72,7 +102,7 @@ struct Spring {
         Coffee=true;return Cue::Coffee;
     }
     Cue Develop(bool Looking, double Distance) {
-        if(!Coffee || !Sealed || Arch || Looking || Distance<4.5)return Cue::None;
+        if(!ExposedGate() || !Sealed || Arch || Looking || Distance<4.5)return Cue::None;
         Arch=true;return Cue::Developed;
     }
     Cue Cross() {
@@ -106,7 +136,7 @@ struct Spring {
     // in three different states at the same instant.
     void CopyBasin(const Spring& Pool) {
         Time=Pool.Time;Flow=Pool.Flow;Valve=Pool.Valve;SetPoint=Pool.SetPoint;
-        Charge=Pool.Charge;Diverted=Pool.Diverted;Film=Pool.Film;
+        Strike=Pool.Strike;Charge=Pool.Charge;Diverted=Pool.Diverted;Film=Pool.Film;
         Recording=Pool.Recording;Coffee=Pool.Coffee;Sealed=Pool.Sealed;
         Arch=Pool.Arch;Complete=Pool.Complete;
     }

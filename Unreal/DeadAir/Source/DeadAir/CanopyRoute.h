@@ -55,6 +55,25 @@ struct Water {
     }
     double T=0., Pressure=0., Time=0., Chorus=0., Lure=0., Drip=0.;
     static constexpr double Duration=15.6;
+    // The water runs down only the broken side. The same moving lower edge
+    // drives the mesh, sight rays, and the area in which splashes mask steps.
+    static constexpr double SillX=59.18, Lip=21.98, Drop=3.02;
+    double FallingWater()const {
+        return Pipe?Drop*Ease(std::clamp((Pressure-.034)/.30,0.,1.)):0.;
+    }
+    bool CrossesWater(Point From,Point To)const {
+        if(!Pipe || (From.X-SillX)*(To.X-SillX)>=0. || Span(From,To)<1.38)return false;
+        const double U=(SillX-From.X)/(To.X-From.X);
+        const double Y=From.Y+U*(To.Y-From.Y), Z=From.Z+U*(To.Z-From.Z);
+        return std::abs(Y-15.5*Wet)<1.04 && Z<Lip && Z>Lip-FallingWater()+.055;
+    }
+    double Hearing(Point Feet,bool Open)const {
+        const double Far=Open?12.5:6.8;
+        if(!Pipe || Feet.Z<18.95 || Feet.Z>21.2)return Far;
+        const double Radius=std::hypot(Feet.X-SillX,Feet.Y-15.5*Wet);
+        const double Wash=Ease(std::clamp((FallingWater()-2.66)/.35,0.,1.));
+        return Far-(Far-2.34)*Wash*Ease(std::clamp((4.05-Radius)/2.18,0.,1.));
+    }
 
     Landing Bank(int A) const {return A==Wet?Landing::SplitPipe:Landing::Archive;}
     bool AtBasin() const {return T==0. && Direction==0;}

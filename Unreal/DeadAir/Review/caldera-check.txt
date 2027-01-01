@@ -1,0 +1,98 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 14:16:45 +0800
+Local map SHA256 7a893eed638e3262facfc4a4b64c036cb8de54527360baf387b8f058dd9aa7fc
+Gameplay module SHA256 1a69c1ff97806c4c4d160a5ca374c6dc496155ca932e87fb08971ffbf2a93038
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Caldera: 30 building and ground scan layers verified.
+Stormstone: 2480 wire samples, one discharge, slow and airborne steps, sheltered table and gaze passed.
+Thermal: 144 valve, slack, return, steam, rim and lost skylight routes passed.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 90 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+CalderaSource TufaColor PASS
+CalderaSource TufaNormalDX PASS
+CalderaSource TufaMasks PASS
+CalderaSource ChalkColor PASS
+CalderaSource ChalkNormalDX PASS
+CalderaSource ChalkMasks PASS
+CalderaSource SparColor PASS
+CalderaSource SparNormalDX PASS
+CalderaSource SparMasks PASS
+CalderaSource DripColor PASS
+CalderaSource DripNormalDX PASS
+CalderaSource DripMasks PASS
+CalderaSource BarColor PASS
+CalderaSource BarNormalDX PASS
+CalderaSource BarMasks PASS
+CalderaSource ShingleColor PASS
+CalderaSource ShingleNormalDX PASS
+CalderaSource ShingleMasks PASS
+CalderaSource BasaltColor PASS
+CalderaSource BasaltNormalDX PASS
+CalderaSource BasaltMasks PASS
+CalderaSource CinderColor PASS
+CalderaSource CinderNormalDX PASS
+CalderaSource CinderMasks PASS
+CalderaSource EnamelColor PASS
+CalderaSource EnamelNormalDX PASS
+CalderaSource EnamelMasks PASS
+CalderaSource FlakeColor PASS
+CalderaSource FlakeNormalDX PASS
+CalderaSource FlakeMasks PASS
+Check caldera reload PASS
+
+L027 -DAStationCheck | physical visibility traces and moving surfaces
+ThermalCheck stormstone PASS delay=2.20 radius=2.28 cup=0
+ThermalCheck ebb 99.89 m 56.00 s rise 19.22 m crawl 10.87 m exposure 0.00 photo=1
+StationCheck L027 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+[2027.01.01-05.43.39:097][  2]LogPython: Caldera storm PASS nine loose pieces, two grab surfaces, one discharge light
+ThermalCheck valve 104.89 m 59.42 s rise 19.22 m crawl 10.87 m exposure 0.00 photo=0
+
+Tests/crew.py --thermal --to-pools --lag
+host CrewCheck bath tape PASS
+host CrewCheck flow dial PASS
+host CrewCheck first ledge PASS
+host CrewCheck developed film PASS
+host CrewCheck private rope PASS
+host CrewCheck second rim PASS
+host CrewCheck uncovered rim PASS
+host CrewCheck closed shaft PASS
+host CrewCheck hidden arch PASS
+host CrewCheck porcelain PASS
+host CrewCheck tile assembly PASS
+host CrewCheck tile bath PASS
+host chapters L027 L037
+guest CrewCheck bath tape PASS
+guest CrewCheck flow dial PASS
+guest CrewCheck first ledge PASS
+guest CrewCheck developed film PASS
+guest CrewCheck private rope PASS
+guest CrewCheck second rim PASS
+guest CrewCheck uncovered rim PASS
+guest CrewCheck closed shaft PASS
+guest CrewCheck hidden arch PASS
+guest CrewCheck porcelain PASS
+guest CrewCheck tile assembly PASS
+guest CrewCheck tile bath PASS
+guest chapters L027 L037
+
+Tests/crew.py --fault --lag
+host CrewCheck live stone PASS
+host CrewCheck isolated blast PASS
+host CrewCheck storm arch PASS
+guest CrewCheck live stone PASS
+guest CrewCheck isolated blast PASS
+guest CrewCheck storm arch PASS
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.
+Discarded initial storm fixture requiring instant cover at the strike. Verified line of sight and 230 ms gaze debounce with regular gameplay settings.
+First campaign attempt stopped with signal 11 during L027 editor process startup, before the map check. Reran the whole suite unchanged. Reported checks are from the complete second run.

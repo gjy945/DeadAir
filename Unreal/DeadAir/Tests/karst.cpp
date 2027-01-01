@@ -4,6 +4,30 @@
 
 using namespace DAKarst;
 int main() {
+    for(int Hz:{24,30,50,60,120,144}) {
+        Passage host,late;
+        assert(!host.PushLadder());
+        host.Broken=true;
+        assert(host.PushLadder() && !host.PushLadder());
+        int n=0;
+        while(!host.Placed()) {
+            assert(host.RungCode() && host.RungCode()<63 && !host.PushLadder());
+            late.ReceiveRungs(host.RungCode(),.055);
+            assert(!late.Placed());
+            host.ClockStep(1./Hz);
+            assert(++n<2*Hz);
+        }
+        assert(double(n)/Hz>=1.74 && double(n)/Hz<=1.80);
+        late.ReadWorld(host);
+        assert(late.Placed() && !late.PushLadder() && late.Broken);
+        late.Reset();
+        assert(!late.Placed() && !late.Broken && !late.PushLadder());
+        for(unsigned wire=0;wire<64;++wire) {
+            late.ReceiveRungs(wire,.15);
+            assert(late.Placed()==(wire==63) && bool(late.Ladder)==(wire!=0));
+        }
+    }
+    std::cout<<"Karst ladder: 6 rates, 384 network states, one-way stops, duplicate pushes and camp reset PASS.\n";
     int paths=0;
     for(int Hz:{24,30,50,60,120,144})for(int Side:{-1,1})for(bool Above:{false,true}) {
         const double Dt=1./Hz;

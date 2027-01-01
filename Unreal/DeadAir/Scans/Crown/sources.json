@@ -1,0 +1,464 @@
+{
+  "BoleColor.jpg": {
+    "source": "https://polyhaven.com/a/jolcham_oak_bark_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 1000,
+    "channel": "Diffuse",
+    "sha256": "030866e13b959d93073bff31ea13c3a0c5f2a5dca5452e7840d5e50ab7d85ab8",
+    "md5": "6eb170f2ae0c20040570522b3cbb2933",
+    "size": 28356845,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/jolcham_oak_bark_01/jolcham_oak_bark_01_diff_4k.jpg"
+  },
+  "BoleNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/jolcham_oak_bark_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 1000,
+    "channel": "nor_dx",
+    "sha256": "3a690e13f19eb7e63e9b232f386a3c72aa710edf2bbd455b97dacccc51868737",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/jolcham_oak_bark_01/jolcham_oak_bark_01_nor_dx_4k.jpg",
+    "size": 37168736,
+    "md5": "a65faaf3dce1ac64054e2f71e79d868f"
+  },
+  "BoleMasks.jpg": {
+    "source": "https://polyhaven.com/a/jolcham_oak_bark_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 1000,
+    "channel": "arm",
+    "sha256": "5fcb9d56e6d70b875405b6660f8e3132733861c1a9331c0e4c449080e79ae5bb",
+    "md5": "926890c9ae6c247b671da517f2efd0a6",
+    "size": 24701019,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/jolcham_oak_bark_01/jolcham_oak_bark_01_arm_4k.jpg"
+  },
+  "RibsColor.jpg": {
+    "source": "https://polyhaven.com/a/bark_willow_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 2150,
+    "channel": "Diffuse",
+    "sha256": "6bec05b58cad3907ba2704010f2d6878152b679e5f5ab5c6c6ff7d449c373a76",
+    "size": 4010319,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_willow_02/bark_willow_02_diff_2k.jpg",
+    "md5": "c6bc363160c1e91d7af4b579dd0345f4"
+  },
+  "RibsNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/bark_willow_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 2150,
+    "channel": "nor_dx",
+    "sha256": "a97754ba6c21c99f266398b19a6bb14efee7669776d73a72ddefe6f0cc082269",
+    "size": 5202335,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_willow_02/bark_willow_02_nor_dx_2k.jpg",
+    "md5": "d1a05457043ab1a0318ace56474f8ce6"
+  },
+  "RibsMasks.jpg": {
+    "source": "https://polyhaven.com/a/bark_willow_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 2150,
+    "channel": "arm",
+    "sha256": "a5bf65306a87b70faea202a07efdfc635f57b2ef87c2b36d1ad21d635564487c",
+    "size": 3670146,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_willow_02/bark_willow_02_arm_2k.jpg",
+    "md5": "2c23c6b3b10690690346da6b5b50176d"
+  },
+  "PeelColor.jpg": {
+    "source": "https://polyhaven.com/a/japanese_hackberry_bark",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 1889,
+    "channel": "Diffuse",
+    "sha256": "eee9a370071932127e6a4665bb714ea8506c9a918eac3b87a0bc5c4854b76d56",
+    "size": 4735539,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_hackberry_bark/japanese_hackberry_bark_diff_2k.jpg",
+    "md5": "d913ed01faea2f776d46d49e041db940"
+  },
+  "PeelNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/japanese_hackberry_bark",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 1889,
+    "channel": "nor_dx",
+    "sha256": "4e30e4d9c64ecb3aa5a5bf7dc61c589b8043c0894726d7035553e3b38c1b5ddb",
+    "size": 5181344,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_hackberry_bark/japanese_hackberry_bark_nor_dx_2k.jpg",
+    "md5": "f58daa2580cb1c69a383ee3acc6a43a8"
+  },
+  "PeelMasks.jpg": {
+    "source": "https://polyhaven.com/a/japanese_hackberry_bark",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 1889,
+    "channel": "arm",
+    "sha256": "adca1b7c6905c0042dd74d3ddd883e97477b83451f35752fba287e31d115478f",
+    "size": 2495916,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_hackberry_bark/japanese_hackberry_bark_arm_2k.jpg",
+    "md5": "5f8d297b3eaaa5d104a05391baee6c2b"
+  },
+  "SedgeColor.jpg": {
+    "source": "https://polyhaven.com/a/forest_ground_04",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 3150,
+    "channel": "Diffuse",
+    "sha256": "24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_04/forest_ground_04_diff_2k.jpg",
+    "size": 4529321,
+    "md5": "f6ce9c8af4316c2627a4b3fbab8ad944"
+  },
+  "SedgeNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/forest_ground_04",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 3150,
+    "channel": "nor_dx",
+    "sha256": "1fc4c66911372a9f5a7ddd9960e95df4e4494152afdc7e0fd43e6ede967d754b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_04/forest_ground_04_nor_dx_2k.jpg",
+    "size": 5277194,
+    "md5": "68719db3282217192dda41342258e035"
+  },
+  "SedgeMasks.jpg": {
+    "source": "https://polyhaven.com/a/forest_ground_04",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 3150,
+    "channel": "arm",
+    "sha256": "a6086cb5611fabcc3dd4c9ac74bcf6cf8ed5d07e136ebe51255a5a3bea9e42c6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_04/forest_ground_04_arm_2k.jpg",
+    "size": 3418726,
+    "md5": "c688030cc91fbaab71cbc71fc6b280fe"
+  },
+  "HumusColor.jpg": {
+    "source": "https://polyhaven.com/a/forest_leaves_03",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel",
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 2300,
+    "channel": "Diffuse",
+    "sha256": "b98f739041c0cb464bce5707b9e5b2818e5f3e9e881e2d4100d0c84e14e98e81",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/forest_leaves_03/forest_leaves_03_diff_4k.jpg",
+    "size": 10948936,
+    "md5": "4244dc0abe8de35e7e9f85d2a0949736"
+  },
+  "HumusNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/forest_leaves_03",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel",
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 2300,
+    "channel": "nor_dx",
+    "sha256": "da06af363713fdd303f2cb5a8fddd2f8a50b7553d83b583ffc8969d85af57879",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/forest_leaves_03/forest_leaves_03_nor_dx_4k.jpg",
+    "size": 19457393,
+    "md5": "72fe539af27e6ea13755f95226a6986f"
+  },
+  "HumusMasks.jpg": {
+    "source": "https://polyhaven.com/a/forest_leaves_03",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel",
+      "Dimitrios Savva"
+    ],
+    "width": 4096,
+    "mm": 2300,
+    "channel": "arm",
+    "sha256": "3f91457c49da0c20a19e38bd534f47c8dc4d0a8e07c902821e1104fb4b342a49",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/forest_leaves_03/forest_leaves_03_arm_4k.jpg",
+    "size": 11683006,
+    "md5": "9282d64e033646595e03d699311b9a0c"
+  },
+  "MossColor.jpg": {
+    "source": "https://polyhaven.com/a/moss_wood",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1000,
+    "channel": "Diffuse",
+    "sha256": "43b1dfea5be88045f0d6cd74d1c94aedf697d39ee3359433d96de3ad717626e5",
+    "size": 3609431,
+    "md5": "1346872073558c36b66ae4201f42ef30",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/moss_wood/moss_wood_diff_2k.jpg"
+  },
+  "MossNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/moss_wood",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1000,
+    "channel": "nor_dx",
+    "sha256": "05138986004019e5f3f3811938174ffa2b8cd0895d5dd50610e3c7ca07277a53",
+    "size": 3563782,
+    "md5": "02dbed63655c171595ab8ea51e754da2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/moss_wood/moss_wood_nor_dx_2k.jpg"
+  },
+  "MossMasks.jpg": {
+    "source": "https://polyhaven.com/a/moss_wood",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1000,
+    "channel": "arm",
+    "sha256": "3e63e247bcd5240e28d1189a9c167866403b4a209ddc54f7e7a611244c91805e",
+    "size": 687323,
+    "md5": "59a4cf79e7e3954b3c3aef5d990e0420",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/moss_wood/moss_wood_arm_2k.jpg"
+  },
+  "MatColor.jpg": {
+    "source": "https://polyhaven.com/a/roots",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi",
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1670,
+    "channel": "Diffuse",
+    "sha256": "45f2bce14592e5c1794b128a3992f18ab63a37e4b81fcb823f18094d8537d784",
+    "size": 3817494,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roots/roots_diff_2k.jpg",
+    "md5": "a52f05696f34e732789226166d589d8b"
+  },
+  "MatNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/roots",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi",
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1670,
+    "channel": "nor_dx",
+    "sha256": "d2d6aea41a8da459ce5aeca2bfa6ac57d9bbcc72effd6d8270e1323a85b7adf6",
+    "size": 5661823,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roots/roots_nor_dx_2k.jpg",
+    "md5": "4f0c1374ede0997e5ecd1c281225cedc"
+  },
+  "MatMasks.jpg": {
+    "source": "https://polyhaven.com/a/roots",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi",
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1670,
+    "channel": "arm",
+    "sha256": "ec8a1e4862c640164bfdf7da01dbab657750449164486cba402f2591d37f906e",
+    "size": 3458178,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roots/roots_arm_2k.jpg",
+    "md5": "948118c40cc07b3efde3070d50b2cc3e"
+  },
+  "ArchColor.jpg": {
+    "source": "https://polyhaven.com/a/rock_pitted_mossy",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 1000,
+    "channel": "Diffuse",
+    "sha256": "938e557db1ff4d67569e4bfef0c1afbd8539beb44fa281b14294faf12cead5f9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_pitted_mossy/rock_pitted_mossy_diff_2k.jpg",
+    "size": 4272323,
+    "md5": "e05930fbfebb59176a238e3c1fa2186f"
+  },
+  "ArchNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/rock_pitted_mossy",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 1000,
+    "channel": "nor_dx",
+    "sha256": "2d63da0a6892a77e192d6499319831b7f3410adb7acbb0e3a3f3fa66be7c66a8",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_pitted_mossy/rock_pitted_mossy_nor_dx_2k.jpg",
+    "size": 4507044,
+    "md5": "2dca53252dba22991dcab2c1c6d596c3"
+  },
+  "ArchMasks.jpg": {
+    "source": "https://polyhaven.com/a/rock_pitted_mossy",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 1000,
+    "channel": "arm",
+    "sha256": "653394314b2ac893d0877b058838cb15efdff9d496fe6afa6986482941a8f582",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_pitted_mossy/rock_pitted_mossy_arm_2k.jpg",
+    "size": 3034281,
+    "md5": "43ff853c0b1330e182d9fae1c5a7f5e5"
+  },
+  "CaneColor.jpg": {
+    "source": "https://polyhaven.com/a/bamboo_veneer",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Jenelle van Heerden"
+    ],
+    "width": 2048,
+    "mm": 1000,
+    "channel": "Diffuse",
+    "sha256": "f706462756c039c104838cddf4877a3b899da5e5cd0573ec441d4e20f9843f4b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bamboo_veneer/bamboo_veneer_diff_2k.jpg",
+    "md5": "fa0e742547faf21baa35455528d03da5",
+    "size": 2086606
+  },
+  "CaneNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/bamboo_veneer",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Jenelle van Heerden"
+    ],
+    "width": 2048,
+    "mm": 1000,
+    "channel": "nor_dx",
+    "sha256": "5644a71646f4b6a4372ea67be181f64e9fa2332f860db5b5d67188ce2e2960ad",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bamboo_veneer/bamboo_veneer_nor_dx_2k.jpg",
+    "md5": "6fbacc8d2753123a9cb883545f571964",
+    "size": 1268964
+  },
+  "CaneMasks.jpg": {
+    "source": "https://polyhaven.com/a/bamboo_veneer",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Jenelle van Heerden"
+    ],
+    "width": 2048,
+    "mm": 1000,
+    "channel": "arm",
+    "sha256": "86c36fc5308754233f6fe4bc35542fb5704ad6da170214fe695cee6e980a54ef",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bamboo_veneer/bamboo_veneer_arm_2k.jpg",
+    "md5": "cb13569c33ac0d431c277ebc4870bc21",
+    "size": 2820835
+  },
+  "BankColor.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1300,
+    "channel": "Diffuse",
+    "sha256": "29c997d77f56e4ea16d3e998a306be0c17fddb28ab4822657c7cd8249040ffda",
+    "size": 4539452,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.jpg",
+    "md5": "e8b45aee8e00a253eb3a2b08cea89776"
+  },
+  "BankNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1300,
+    "channel": "nor_dx",
+    "sha256": "0b12d1cbf3fa12cf292d77034672f91aba0366c6739dd2973e083ac6bc857e0d",
+    "size": 5723577,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_nor_dx_2k.jpg",
+    "md5": "d6290b29f215091d1e0136aa59195a06"
+  },
+  "BankMasks.jpg": {
+    "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 1300,
+    "channel": "arm",
+    "sha256": "a80135a30b7ea0f29f093269acae10f83d327dcc0a20bc10083da59843988c15",
+    "size": 3697743,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_arm_2k.jpg",
+    "md5": "62ef9ac8da61a02f78e05d35ad05438d"
+  }
+}
