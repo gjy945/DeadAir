@@ -6,21 +6,28 @@
 
 ## Windows 首次克隆
 
-已克隆好仓库的玩家可直接跳到下方的“后续更新”。首次克隆需要 Git 和 Python 3.11。在存放游戏的上级目录打开 CMD，运行下面两行。脚本会调用 `git clone` 建立跟踪 `origin/main` 的本地 `main` 分支，再分批获取素材。请为仓库和工作区预留至少 12 GiB，安装引擎和构建另需空间。
+已克隆好仓库的玩家可直接跳到下方的“后续更新”。首次克隆需要 Git 和 Python 3.11。请为仓库和工作区预留至少 12 GiB，安装引擎和构建另需空间。在存放游戏的上级目录打开 CMD，先下载脚本。命令会先请求 GitHub API，失败后自动换用 GitHub 原始文件地址。
 
 ```bat
-curl.exe -fL --retry 3 https://raw.githubusercontent.com/gjy945/DeadAir/main/.github/Download-UE5.py -o Download-UE5.py
-py -3.11 Download-UE5.py
+curl.exe -fL --connect-timeout 8 --max-time 30 -H "Accept: application/vnd.github.raw+json" "https://api.github.com/repos/gjy945/DeadAir/contents/.github/Download-UE5.py?ref=main" -o Download-UE5.py || curl.exe -fL --connect-timeout 8 --max-time 30 --retry 2 https://raw.githubusercontent.com/gjy945/DeadAir/main/.github/Download-UE5.py -o Download-UE5.py
 ```
 
-[下载脚本](.github/Download-UE5.py)默认创建 `DeadAir-UE5-New`，文件取齐后才会显示在目录里。遇到 `unexpected disconnect` 或 `bad pack header`，重新运行第二行即可保留已完成的批次。网络不稳时可以用 `py -3.11 Download-UE5.py --batch 6`。看到 `Ready` 就能进入工程。
+等命令结束，出现新的提示符后再单独执行下面这行。只有 `py` 命令的电脑用 `py -3.11` 替换 `python`。
 
-如果旧脚本刚接收完约 100 KiB 就提示 `is not the expected repository`，请保留 `DeadAir-UE5-New`。在同一上级目录重新运行上面两行，先更新脚本再继续。新版会检查仓库记录的原始地址，兼容 Git 的 `insteadOf` 地址改写。电脑上只有 `python` 命令时，用 `python Download-UE5.py --batch 6`。
+```bat
+python -u Download-UE5.py --batch 6
+```
 
-想自己执行 `git clone` 时，可以在**首次运行脚本前**先执行下面一行。然后在同一个上级目录运行上面两行，脚本会接着下载。已经开始分批下载就跳过这一步。
+[下载脚本](.github/Download-UE5.py)会调用 `git clone`，默认创建跟踪 `origin/main` 的 `DeadAir-UE5-New`。先收到约 100 KiB 的文件清单，出现 `Pending objects` 后开始分批下载。素材齐了才会写出游戏文件。单批超过 10 秒会显示等待时间。HTTP 传输连续 45 秒低于 100 字节/秒时，Git 会停止这次传输，脚本对失败的素材批次减量重试。若最终中断，只重跑上面的 Python 命令，已完成的批次会保留。看到 `Ready` 就能进入工程。
+
+如果旧脚本提示 `is not the expected repository`，请保留 `DeadAir-UE5-New`。在同一上级目录重新下载脚本再继续。新版会检查仓库记录的原始地址，兼容 Git 的 `insteadOf` 地址改写。
+
+如果两个脚本下载地址都连不上，但可以访问 GitHub 仓库，首次克隆时还可以只用 Git 获取脚本。逐行执行，上一条成功后再继续。已经开始下载的目录请直接恢复原来的脚本，不要重复克隆。
 
 ```bat
 git -c http.version=HTTP/1.1 clone --depth 1 --single-branch --branch main --filter=blob:none --no-checkout https://github.com/gjy945/DeadAir.git DeadAir-UE5-New
+git -C DeadAir-UE5-New -c http.version=HTTP/1.1 show HEAD:.github/Download-UE5.py > Download-UE5.py
+python -u Download-UE5.py --batch 6
 ```
 
 ## 后续更新

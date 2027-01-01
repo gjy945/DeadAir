@@ -1,7 +1,10 @@
 """Exercise a real filtered clone offline, including a broken connection."""
 import importlib.util
+import contextlib
+import io
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from unittest.mock import patch
 
@@ -12,6 +15,14 @@ spec.loader.exec_module(tool)
 
 def git(root, *args):
     return subprocess.check_output(["git", *args], cwd=root).strip()
+
+
+log = io.StringIO()
+with patch.object(tool, "GIT", [sys.executable]), patch.object(tool, "REPORT_SECONDS", .01), \
+        contextlib.redirect_stdout(log):
+    result = tool.transfer("Waiting", ["-c", "import time; time.sleep(.08); raise SystemExit(7)"])
+assert result.returncode == 7 and "Waiting: Git active" in log.getvalue()
+print("Download: a silent subprocess reports elapsed time and propagates failure.")
 
 
 with tempfile.TemporaryDirectory() as folder:
@@ -93,6 +104,11 @@ with tempfile.TemporaryDirectory() as folder:
     manual = Path(folder) / "manual"
     git(src, "clone", "--depth", "1", "--single-branch", "--branch", "main",
         "--filter=blob:none", "--no-checkout", tool.ORIGIN, str(manual))
+    # Git alone can retrieve the bootstrap file before checkout. The batch
+    # loop needs to skip the object that 'show' has already hydrated.
+    count = len(tool.missing(manual))
+    assert git(manual, "show", "HEAD:Unreal/DeadAir/Build-Windows.cmd") == b"@echo off"
+    assert len(tool.missing(manual)) == count - 1 and not (manual / ".git/index").exists()
     assert tool.missing(manual)
     tool.run(manual, 4)
     (project / "new.bin").write_bytes(b"new asset")

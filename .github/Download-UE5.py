@@ -3,11 +3,33 @@ import argparse
 from pathlib import Path
 import subprocess
 import sys
+import threading
 import time
 
 ORIGIN = "https://github.com/gjy945/DeadAir.git"
+REPORT_SECONDS = 10
 GIT = ["git", "-c", "http.version=HTTP/1.1", "-c", "http.lowSpeedLimit=100",
-       "-c", "http.lowSpeedTime=120", "-c", "core.longpaths=true", "-c", "gc.auto=0"]
+       "-c", "http.lowSpeedTime=45", "-c", "core.longpaths=true", "-c", "gc.auto=0"]
+
+
+def transfer(label, args, **kwargs):
+    """Keep Git's own progress and report waits before it receives a pack."""
+    finished = threading.Event()
+    started = time.monotonic()
+
+    def report():
+        while not finished.wait(REPORT_SECONDS):
+            elapsed = int(time.monotonic() - started)
+            print(f"\n{label}: Git active for {elapsed}s. Ctrl+C stops after the last saved batch.",
+                  flush=True)
+
+    reporter = threading.Thread(target=report, daemon=True)
+    reporter.start()
+    try:
+        return subprocess.run([*GIT, *args], **kwargs)
+    finally:
+        finished.set()
+        reporter.join()
 
 
 def query(root, *args):
@@ -34,10 +56,10 @@ def missing(root):
 
 
 def fetch(root, ids):
-    result = subprocess.run([*GIT, "-c", "fetch.negotiationAlgorithm=noop", "fetch",
-                             "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no",
-                             "--filter=blob:none", "--progress", "--stdin", "origin"],
-                            input=b"\n".join(ids) + b"\n", cwd=root)
+    result = transfer("Downloading batch", ["-c", "fetch.negotiationAlgorithm=noop", "fetch",
+                      "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no",
+                      "--filter=blob:none", "--progress", "--stdin", "origin"],
+                      input=b"\n".join(ids) + b"\n", cwd=root)
     return result.returncode == 0
 
 
@@ -71,9 +93,12 @@ def download(root, batch):
 
 def run(root, batch):
     root = root.resolve()
+    print(f"Dead Air | Folder: {root}", flush=True)
     if not root.exists() or (root.is_dir() and not any(root.iterdir())):
-        subprocess.run([*GIT, "clone", "--depth=1", "--single-branch", "--branch=main",
-                        "--no-checkout", "--filter=blob:none", ORIGIN, str(root)], check=True)
+        print("Connecting to GitHub for the main branch file list...", flush=True)
+        transfer("Reading main", ["clone", "--progress", "--depth=1", "--single-branch", "--branch=main",
+                                 "--no-checkout", "--filter=blob:none", ORIGIN, str(root)], check=True)
+    print("Checking the local repository and saved batches...", flush=True)
     check_origin(root)
     if (query(root, "branch", "--show-current") != b"main" or
             query(root, "rev-parse", "HEAD") != query(root, "rev-parse", "refs/remotes/origin/main")):
@@ -88,6 +113,7 @@ def run(root, batch):
         if query(root, "config", "--get", "remote.origin.partialclonefilter") != b"blob:none":
             raise RuntimeError("Expected a blob:none clone. Use a new folder.")
         download(root, batch)
+        print("All batches received. Writing game files to disk...", flush=True)
         subprocess.run([*GIT, "checkout", "main"], cwd=root, check=True)
     game = root / "Unreal" / "DeadAir"
     if not all((game / name).is_file() for name in ("DeadAir.uproject", "Build-Windows.cmd")):
