@@ -286,11 +286,11 @@ if args.stills or args.encounters or args.looks or args.only:
         if bench: bench.add(code,label,capture,args.width,args.height,args.frames)
     if bench: bench.finish(shots)
 if args.package:
-    # Preparing large scan meshes can leave an idle shader worker without
-    # work for longer than the normal 20 s. Match UE's build-machine lifetime
-    # during cooking only. This does not alter the game or shader settings.
+    # A second editor starting in this project cleans Intermediate/Shaders/tmp.
+    # Keep cook jobs outside it and let idle workers survive large scan imports.
+    # Both options only apply to the cooker, not runtime shader quality.
     run(uat,"BuildCookRun","-project="+str(uproject),"-platform="+target,"-clientconfig=Development",
-        "-AdditionalCookerOptions=-ini:Engine:[DevOptions.Shaders]:WorkerTimeToLive=1200",
+        "-AdditionalCookerOptions=-ShaderWorkingDir=Intermediate/CookSCW -ini:Engine:[DevOptions.Shaders]:WorkerTimeToLive=1200",
         "-nop4","-build","-cook","-stage","-pak","-archive","-archivedirectory="+str(project/"Saved/Builds"))
     # The default local cook keeps the packages on disk. A Zen-only cook
     # has no loose packages to inspect and must be checked with -CookList.

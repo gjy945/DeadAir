@@ -224,7 +224,8 @@ with TemporaryDirectory() as temp:
             for call in run.call_args_list[1:3]:
                 assert "-ExecutePythonScript="+str(root/"Tools/imported_materials.py") in call.args[0]
             assert "BuildCookRun" in run.call_args.args[0]
-            assert "-AdditionalCookerOptions=-ini:Engine:[DevOptions.Shaders]:WorkerTimeToLive=1200" in run.call_args.args[0]
+            assert ("-AdditionalCookerOptions=-ShaderWorkingDir=Intermediate/CookSCW "
+                    "-ini:Engine:[DevOptions.Shaders]:WorkerTimeToLive=1200") in run.call_args.args[0]
 
     def command(system,args,want):
         argv=[str(build),"--engine",str(engine),*args]

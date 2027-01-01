@@ -33,6 +33,19 @@ def pak_names(text):
         text.replace("\\", "/"), re.M)}
 
 
+def package_index(names):
+    # IoStore reconstructs file names from FNames and can change their case.
+    # FPackageId::FromName lowercases before hashing. Keep the original spelling
+    # for diagnostics, and never let two distinct inputs hide behind one ID.
+    index = {}
+    for name in names:
+        key = name.lower()
+        other = index.setdefault(key, name)
+        if other != name:
+            raise ValueError(f"同名资源大小写冲突\n{other}\n{name}")
+    return index
+
+
 def inventory(stage, tool, out, cooked):
     paks = stage / "DeadAir/Content/Paks"
     found = set()
@@ -66,9 +79,14 @@ def inventory(stage, tool, out, cooked):
             for path in (cooked / group).rglob("*"):
                 if path.suffix in (".umap", ".uasset"):
                     needed.add("/Game/" + path.relative_to(cooked).with_suffix("").as_posix())
-    missing = sorted(needed - found)
+    expected = package_index(needed)
+    actual = package_index(found)
+    missing = sorted(expected[key] for key in expected.keys() - actual.keys())
     if missing:
         raise ValueError("成品包缺少资源\n" + "\n".join(missing))
+    different_case = sum(actual[key] != name for key, name in expected.items())
+    if different_case:
+        print(f"其中 {different_case} 个资源的容器名称与磁盘文件仅大小写不同。")
     print(f"中文字体及 {len(needed)} 个资源已在成品包内找到。")
     return found
 

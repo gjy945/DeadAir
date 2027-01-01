@@ -57,4 +57,72 @@ UE 编辑器启动时的两条 Condition failed
 失频，单次 -culture=en    FStructuredLogFormatTest: Success (0.55ms)    0 条条件失败
 失败的是引擎 Core 中的日志格式用例。游戏语言和构建时语言都没改，未屏蔽错误。
 
+第一次烹制时有一个 ShaderCompileWorker 提前退出，仍有编译任务等待。后续将烹制时的进程空闲等待上限改为 1200 秒。该选项不修改游戏的渲染参数。
+第二次停在最后 8 个包，期间同工程另一个编辑器进程清理了着色器临时目录。打包现在单独使用 Intermediate/CookSCW。
+复用已有缓存重跑，保留全部材质。下方警告来自本轮命令行临时指定的 MemoryMaxUsedPhysical，UE 提示该内存选项将来会停用。正式打包脚本未设置此选项。
+Cooked packages 7117 Packages Remain 0 Total 7117
+Shaders Compiled: 28
+Success - 0 error(s), 1 warning(s)
+
+Linux 独立游戏包
+BUILD SUCCESSFUL
+Checking 354 unique runtime references and maps
+中文字体及 6676 个资源已在成品包内找到。
+Found 6676 staged game packages and 0 missing
+其中 27 个资源的容器名称与磁盘文件仅大小写不同。
+UE 的 FPackageId::FromName 先把名称转为小写再生成编号。检查脚本用相同规则比较名称，同时拒绝同一份清单中只差大小写的重名项。
+94/94 notice files identical including Swell/LICENSE
+DeadAir Linux Development SHA-256 5543e3e1cb9b771f3309948533888215e496f4605de21ca8d0ad57d6619fa32a
+DeadAir.sh default map L000 PASS
+成品包使用 Linux Development 配置。cpu- 开头的记录使用 NullRHI，只检查关卡加载。gpu- 开头的记录使用 Vulkan 离屏渲染，分辨率为 1600 × 900。每次使用全新进程和独立存档目录，全程静音。
+cpu-L000 standalone start PASS
+cpu-L074 standalone start PASS
+cpu-L006 standalone start PASS
+cpu-L001 standalone start PASS
+cpu-L035 standalone start PASS
+cpu-L003 standalone start PASS
+cpu-L069 standalone start PASS
+cpu-L009 standalone start PASS
+cpu-L010 standalone start PASS
+cpu-L094 standalone start PASS
+cpu-L005 standalone start PASS
+cpu-L054 standalone start PASS
+cpu-L109 standalone start PASS
+cpu-L011 standalone start PASS
+cpu-L034 standalone start PASS
+cpu-L002 standalone start PASS
+cpu-L004 standalone start PASS
+cpu-L036 standalone start PASS
+cpu-L046 standalone start PASS
+cpu-L093 standalone start PASS
+cpu-L063 standalone start PASS
+cpu-L188 standalone start PASS
+cpu-L048 standalone start PASS
+cpu-L097 standalone start PASS
+cpu-L007 standalone start PASS
+cpu-L008 standalone start PASS
+cpu-L023 standalone start PASS
+cpu-L027 standalone start PASS
+cpu-L037 standalone start PASS
+cpu-L115 standalone start PASS
+gpu-L000 standalone start PASS
+gpu-L074 standalone start PASS
+gpu-L037 standalone start PASS
+gpu-L006 standalone start PASS
+
+独立包    Linux Vulkan    进程退出时的缓冲区记录
+gpu-L000    23 笔    共 12,589,232 字节
+gpu-L006    23 笔    共 12,589,232 字节
+gpu-L037    23 笔    共 12,589,232 字节
+gpu-L074    23 笔    共 12,589,232 字节
+这四次的警告都出现在游戏引擎关闭之后。上述数字只统计驱动后端报告的未释放分配，不能据此推断长时间运行的显存增长。
+
+独立包实测    Level 6 入口静止    AMD Renoir 核显    Vulkan SM5    1600 × 900    单人静音
+全新玩家目录，使用项目默认最高档。启用 -DAPlayStats 记录，分辨率比例 100%，阴影、全局光和反射均为 4。只统计进入游戏后的帧。没有同时运行其他关卡测试。
+240 帧    49.191 秒    4.88 FPS    超过 100 毫秒 239 帧
+核显没有 DXGI 独显预算读数。本次在 Linux 上离屏运行，无法说明 Windows 独显的帧率。
+TXT 统一为 LF 换行，以下摘要对应仓库中的副本。
+2b53678f8fdadb9e04de758fbc3bb2d989ab642c1191b087d1bbc9264056da75  distribution-live-linux.csv
+45f0a25b95f890d042a8a6da881a3ae9e51294a59f5cd38b89d246d6a6bb1e7d  distribution-live-linux.txt
+
 Windows 脚本为模拟测试。尚未验证 Windows 真机、4 GB 独显帧时间、异地语音、四人全程或真人熟练通关时长。

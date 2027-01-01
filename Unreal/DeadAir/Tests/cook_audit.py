@@ -80,6 +80,16 @@ with TemporaryDirectory(prefix="失频 stage ") as tmp:
             raise AssertionError("An asset cooked but omitted from the final container went unnoticed")
         archive.add("/Game/Imported/Ticket")
         assert inventory(folder, "UnrealPak", folder, cooked) == archive
+        archive.remove("/Game/Imported/Ticket")
+        archive.add("/Game/Imported/ticket")
+        assert inventory(folder, "UnrealPak", folder, cooked) == archive
+        archive.add("/Game/Imported/Ticket")
+        try:
+            inventory(folder, "UnrealPak", folder, cooked)
+        except ValueError as error:
+            assert "大小写冲突" in str(error)
+        else:
+            raise AssertionError("Ambiguous package names were accepted")
 
 started = "Game Engine Initialized.\nLogWorld: Bringing World /Game/Generated/L074.L074 up for play"
 validate_boot("L074", started, False)
