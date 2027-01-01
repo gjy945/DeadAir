@@ -32,11 +32,19 @@ if(InBeacon) {
         Phase(3);
     }
     if(Guest && ProbePhase==2 && Watch.Heard && TryAt(Landmark(Marker)))Phase(3);
+    static bool BellHeard=false;
     if(ProbePhase==3 && Watch.Found) {
+        BellHeard=false;
+        if(!Guest && (!Reach(TEXT("CapeClock"),Me) || Watch.Bell<16. || Watch.Ringing()))
+            return Fail(TEXT("alarm spring"));
         UE_LOG(LogTemp,Display,TEXT("CrewCheck distress lamp PASS"));
         if(!Guest && (!Reach(TEXT("CapePump"),Me) || !Watch.Running || !Reach(TEXT("CapeRecord"),Other)))
             return Fail(TEXT("pump and well"));
         Phase(4);
+    }
+    if(ProbePhase>=4 && ProbePhase<=6 && !BellHeard && Watch.Ringing()) {
+        BellHeard=true;
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck cemetery alarm PASS age=%.2f recording=%d"),Watch.TakeAt(),int(Watch.Recording));
     }
     if(ProbePhase>=4 && ProbePhase<=6 && !Watch.Copied) {
         if(!Guest && PinnedAtCape) {
@@ -60,6 +68,7 @@ if(InBeacon) {
         return;
     }
     if(ProbePhase>=4 && ProbePhase<=6 && Watch.Copied) {
+        if(!BellHeard)return Fail(TEXT("silent clock"));
         UE_LOG(LogTemp,Display,TEXT("CrewCheck well recording PASS"));
         if(!Guest) {
             if(!Reach(TEXT("CapeEarth0"),Me) || Watch.Decoy!=0 || !Reach(TEXT("CapeBreak"),Other))

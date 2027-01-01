@@ -92,7 +92,16 @@ void ADADesk::MoveCastaways(double Dt) {
             if (S.Memory<=0. || FVector::Dist2D(S.Last,S.Feet)<89.) {
                 S.Pursuit=false;S.Trail.Reset();S.Search=3.85;S.Listen=0.;
             }
-        } else if (Noise<1040. && !Watch.Held()) {
+        } else if (Watch.Ringing() && S.Search<=0. && Landmark(TEXT("CapeClock")) &&
+                   Watch.HearsBell(.01*FVector::Dist2D(S.Feet,Landmark(TEXT("CapeClock"))->GetActorLocation()))) {
+            // A heard location never replaces sight, pursuit memory, the
+            // search at last contact, or the grounded recorder at the tower.
+            const auto At=Landmark(TEXT("CapeClock"))->GetActorLocation();
+            if(FVector::DistSquared2D(At,S.Last)>2500.) {
+                S.NextPath=0.;S.Trail.Reset();
+            }
+            S.Last=At;S.Listen=4.8;
+        } else if (Noise<1040. && !Watch.Held() && S.Search<=0.) {
             S.Last=Heard;S.Listen=3.1;S.Search=0.;
         }
         S.Seen=Sees;

@@ -658,7 +658,8 @@ private:
     bool CapeHeld()const {return InCrew()?PinnedAtCape:Watch.Held();}
     TWeakObjectPtr<ADADesk> Captive,TapeReader;
     bool PinnedAtCape=false,ChasedAtCape=false;
-    double CapeExposure=0.,CapeGrace=0.;
+    double CapeExposure=0.,CapeGrace=0.,BellTail=0.;
+    UPROPERTY() TObjectPtr<UAudioComponent> WatchBell;
     void PoseBeacon();
     void BeaconEvent(DABeacon::Event Event,FVector At);
     void ResetBeacon();

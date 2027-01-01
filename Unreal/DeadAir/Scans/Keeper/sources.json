@@ -1,0 +1,472 @@
+{
+  "ShaleColor.jpg": {
+    "source": "https://polyhaven.com/a/dark_rock_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2001,
+    "channel": "Diffuse",
+    "sha256": "da78fb6dd90414ada98f6e1627aca6bc1acb480c8bce7aabfbde8e3beb666a71",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock_02/dark_rock_02_diff_2k.jpg",
+    "md5": "492ae574844fa49cba63aee89ef226d1",
+    "size": 2441558
+  },
+  "ShaleNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/dark_rock_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2001,
+    "channel": "nor_dx",
+    "sha256": "2f2f9c4d27ace1ae6810dfedbccfd1b22c5989c57e6cdd05a2638993bc50a07d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock_02/dark_rock_02_nor_dx_2k.jpg",
+    "md5": "f3602096dcaa42da594b307072501e86",
+    "size": 3861608
+  },
+  "ShaleMasks.jpg": {
+    "source": "https://polyhaven.com/a/dark_rock_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2001,
+    "channel": "arm",
+    "sha256": "e34aa572f0c578eadbf9d812ad514a22775880c7b19a6b98e979d99474fccbb5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock_02/dark_rock_02_arm_2k.jpg",
+    "md5": "97fb8a2c3fcef2e1679c709c386311ca",
+    "size": 2575178
+  },
+  "GroundColor.jpg": {
+    "source": "https://polyhaven.com/a/rocky_terrain_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 90000,
+    "channel": "Diffuse",
+    "sha256": "ec7fe2042bb87958739b7f78a7678b29a44d33bfb5496cb22c5b1c68a089e6e8",
+    "size": 11328906,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocky_terrain_02/rocky_terrain_02_diff_4k.jpg",
+    "md5": "74c19b8b0d8a1e23ee71baf1c5cb58e0"
+  },
+  "GroundNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/rocky_terrain_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 90000,
+    "channel": "nor_dx",
+    "sha256": "5616c0f5e733e350a1bdef8ebb858e78416b6ed1f7af9df322f7fee39f2d3579",
+    "size": 16199281,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocky_terrain_02/rocky_terrain_02_nor_dx_4k.jpg",
+    "md5": "283c098a26134a086e5b3251a5ff4f12"
+  },
+  "GroundMasks.jpg": {
+    "source": "https://polyhaven.com/a/rocky_terrain_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 90000,
+    "channel": "arm",
+    "sha256": "b6c56b242473f33c1d13def026d8df3a96c050ba67be1d1d5f81ab32b10265b0",
+    "size": 7432301,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocky_terrain_02/rocky_terrain_02_arm_4k.jpg",
+    "md5": "86f91debfcf394a4d04bf5938f28e9d7"
+  },
+  "SeaweedColor.jpg": {
+    "source": "https://polyhaven.com/a/coast_land_rocks_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 20000,
+    "channel": "Diffuse",
+    "sha256": "78eb0b928b50affa50d34176aa38790bc75a6b075e34d9e34a6a9431d91da602",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_land_rocks_01/coast_land_rocks_01_diff_2k.jpg",
+    "size": 3567190,
+    "md5": "2a403a10fc0b12830881f5f9cc0279d1"
+  },
+  "SeaweedNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/coast_land_rocks_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 20000,
+    "channel": "nor_dx",
+    "sha256": "7d0fe773e4d12879393b64059eace4ef5705eab768e68705039f592c36597fb1",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_land_rocks_01/coast_land_rocks_01_nor_dx_2k.jpg",
+    "size": 4942557,
+    "md5": "02050bbb0a5bf30b30beb88dcec925ca"
+  },
+  "SeaweedMasks.jpg": {
+    "source": "https://polyhaven.com/a/coast_land_rocks_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 20000,
+    "channel": "arm",
+    "sha256": "b2b88438a586f08dfee0f1cbf959ccfa7b7907c02d4c1568ee42741a4707ec32",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_land_rocks_01/coast_land_rocks_01_arm_2k.jpg",
+    "size": 3429431,
+    "md5": "a52a353e24f47d616ff7ae961d62fec1"
+  },
+  "ScreeColor.jpg": {
+    "source": "https://polyhaven.com/a/rocky_trail_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "d755ac6c70729afce6bb78b9a265d16bdf599ece64f4f079d681433e77bb24a9",
+    "size": 3513677,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail_02/rocky_trail_02_diff_2k.jpg",
+    "md5": "0abbf536f374cf50a65c45d5fedee241"
+  },
+  "ScreeNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/rocky_trail_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "e80007f68c73263c2390e19ee5daee536956a765e1a4f18689181f89a4cb9d95",
+    "size": 5694993,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail_02/rocky_trail_02_nor_dx_2k.jpg",
+    "md5": "c33a604e94e7afc5aec3f9650eeb2356"
+  },
+  "ScreeMasks.jpg": {
+    "source": "https://polyhaven.com/a/rocky_trail_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "2f8d71fb073c893e6a8330268d59eb85b4e3f46bbf41fa0b9bb7b230d1a0542f",
+    "size": 3878149,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail_02/rocky_trail_02_arm_2k.jpg",
+    "md5": "51bd0005caf3781b998aa32760d13e98"
+  },
+  "CrossColor.jpg": {
+    "source": "https://polyhaven.com/a/lichen_rock",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96",
+    "size": 4010129,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_diff_2k.jpg",
+    "md5": "5625c90a7b55058b7d89e180376a7cda"
+  },
+  "CrossNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/lichen_rock",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "cb48f30c2c49ac99a20d046c30c5da0252f8ef45379947cee05dd8d775209fd5",
+    "size": 4858346,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_nor_dx_2k.jpg",
+    "md5": "973c1925585cff7dcf35205fd57f34c6"
+  },
+  "CrossMasks.jpg": {
+    "source": "https://polyhaven.com/a/lichen_rock",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "957b2195e9c9addbec23add8b05315d9e9e5b4ab301c2f1f0595db4f6bca982e",
+    "size": 2978561,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_arm_2k.jpg",
+    "md5": "ca53b5e011dfb7d0b8fed989b44d9b40"
+  },
+  "GardenColor.jpg": {
+    "source": "https://polyhaven.com/a/mossy_rock",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3000,
+    "channel": "Diffuse",
+    "sha256": "98ecbd1d19953433f5909b79958992b1da2b45addbee772d1d4c27287f368499",
+    "size": 4535360,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_diff_2k.jpg",
+    "md5": "8e55bbeeef1db0d2d0cae85515812c46"
+  },
+  "GardenNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/mossy_rock",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3000,
+    "channel": "nor_dx",
+    "sha256": "a4fd275f2d4b55eb9945781e514799a394af48f9f35cb1da7e56f3c91ad84115",
+    "size": 4030316,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_nor_dx_2k.jpg",
+    "md5": "81add85cd2c93ee7dd4c33c522f0b5be"
+  },
+  "GardenMasks.jpg": {
+    "source": "https://polyhaven.com/a/mossy_rock",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 3000,
+    "channel": "arm",
+    "sha256": "fa508677559b4848a514a91428917a1545ef16d303fba2931e0c0abbbb32309d",
+    "size": 3799947,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_arm_2k.jpg",
+    "md5": "7aa8634ba2202439a413113c9e617b83"
+  },
+  "WatchColor.jpg": {
+    "source": "https://polyhaven.com/a/worn_mossy_plasterwall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 1800,
+    "channel": "Diffuse",
+    "sha256": "281c53a7225fc9244e2d2c872f140efc4253b5312fe9b3b686507be75ff6f97b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/worn_mossy_plasterwall/worn_mossy_plasterwall_diff_4k.jpg",
+    "md5": "ad56af739da6877b4bcda5c7e53b5e31",
+    "size": 15632656
+  },
+  "WatchNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/worn_mossy_plasterwall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 1800,
+    "channel": "nor_dx",
+    "sha256": "ed3a2795b837cfc63f9b54d3e494c612f16c29646a5d5a99a6d1f81fda0c47f5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/worn_mossy_plasterwall/worn_mossy_plasterwall_nor_dx_4k.jpg",
+    "md5": "b3df71a7f2a7863d58e411b8dee72b49",
+    "size": 15733770
+  },
+  "WatchMasks.jpg": {
+    "source": "https://polyhaven.com/a/worn_mossy_plasterwall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 1800,
+    "channel": "arm",
+    "sha256": "b4ff0d4c4c0cd8989eabcbd15f4a1090b1c096e98441179f8c1b533cee6b427f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/worn_mossy_plasterwall/worn_mossy_plasterwall_arm_4k.jpg",
+    "md5": "07c73cd134c45e1b87161c8c39a94af7",
+    "size": 11803706
+  },
+  "SaltColor.jpg": {
+    "source": "https://polyhaven.com/a/wet_mossy_concrete_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "20b3341dd7ada5d87a0581ff27156a2e64a2fe50d4a7088aee0a84fcf9f3e9e6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wet_mossy_concrete_wall/ph-aovyc35lxk66ecb6c4fk6zc6/wet_mossy_concrete_wall_diff_2k.jpg",
+    "md5": "7af8b78230e0ce1a5d27c0133a15f0a3",
+    "size": 3388299
+  },
+  "SaltNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/wet_mossy_concrete_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "b964da564ac9749f41dc2d046e9b03b8bca925ebc24879cd48c2d0688a18de70",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wet_mossy_concrete_wall/ph-aovyc35lxk66ecb6c4fk6zc6/wet_mossy_concrete_wall_nor_dx_2k.jpg",
+    "md5": "7db5fd4a96edb84865dde2cb83977410",
+    "size": 4695003
+  },
+  "SaltMasks.jpg": {
+    "source": "https://polyhaven.com/a/wet_mossy_concrete_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "feddbbf6be262b87aa886e57e9d41731c15c8e6e2a1b5fb06c36c512f6b29a83",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wet_mossy_concrete_wall/ph-aovyc35lxk66ecb6c4fk6zc6/wet_mossy_concrete_wall_arm_2k.jpg",
+    "md5": "886bf8bebe9cff24b3debe7830fdccce",
+    "size": 5147307
+  },
+  "DeckColor.jpg": {
+    "source": "https://polyhaven.com/a/weathered_brown_planks",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "Diffuse",
+    "sha256": "070ebc4c56a6729ca73a791f7cd3bab7670eb03bfa9ac0218864a554228bcc30",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_diff_2k.jpg",
+    "size": 911358,
+    "md5": "31317a56abbee4fbf7018d9f41180827"
+  },
+  "DeckNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/weathered_brown_planks",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "nor_dx",
+    "sha256": "0a37a723213cdb4a62f6f15f710724ab815874965641e54004c5c6f924e97f7f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_nor_dx_2k.jpg",
+    "size": 1031164,
+    "md5": "ab89463ca6861d3c27e865781416317f"
+  },
+  "DeckMasks.jpg": {
+    "source": "https://polyhaven.com/a/weathered_brown_planks",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "arm",
+    "sha256": "61fbdcbd05b7fd66f11f691833dbca6fe458038e97695cfd4b8a96c4e0425311",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_arm_2k.jpg",
+    "size": 824806,
+    "md5": "81d1484978af6d86496418447ece786b"
+  },
+  "BeamColor.jpg": {
+    "source": "https://polyhaven.com/a/weathered_peeling_timber",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1100,
+    "channel": "Diffuse",
+    "sha256": "8791ac1ac9c960ba130aa0a64443fa2a62525889ab4e2b1bff0cf150664e9715",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_peeling_timber/weathered_peeling_timber_diff_2k.jpg",
+    "md5": "3899dc2c26186c492abe8cbf184d80e2",
+    "size": 3336923
+  },
+  "BeamNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/weathered_peeling_timber",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1100,
+    "channel": "nor_dx",
+    "sha256": "0e2132db3ba329e4d5d8e9d097f8e00931f2e31a63860723f0200747e6055433",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_peeling_timber/weathered_peeling_timber_nor_dx_2k.jpg",
+    "md5": "395f82e7f5343153d2100852b3ffcb85",
+    "size": 3090265
+  },
+  "BeamMasks.jpg": {
+    "source": "https://polyhaven.com/a/weathered_peeling_timber",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1100,
+    "channel": "arm",
+    "sha256": "cf4b85a9d051e10b6c3f29a0d366b418fd7b9b5d52b3f8082a3e16f76d127bc9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_peeling_timber/weathered_peeling_timber_arm_2k.jpg",
+    "md5": "c2fb49ba29adae25678c403b70d6f521",
+    "size": 2617119
+  },
+  "WatchBell.wav": {
+    "source": "https://freesound.org/people/PlayPauseAndRewind/sounds/132340/",
+    "license": "CC0-1.0",
+    "licensePage": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "authors": [
+      "PlayPauseAndRewind"
+    ],
+    "title": "Old alarm clock (ticking and ringing)",
+    "url": "https://cdn.freesound.org/previews/132/132340_2179193-hq.mp3",
+    "originalSha256": "31f504b4895a21b6e0f99a242d59232dca08f9e1c454ac92185e0ead69da496e",
+    "processing": "Full take. Mono PCM 44100 Hz. Tick gain 7.4, from 3.12 seconds gain 0.48.",
+    "size": 1454158,
+    "sha256": "e976ecc19e2dcf8c0145d601fea0d6767a3b0b7a911b412ce9e11f11cb363f4d"
+  }
+}

@@ -757,6 +757,10 @@ Level 93 的营地、绳桥和山路补入 ambientCG 的 [Snow 013](https://ambi
 
 ## UE5 · Level 97 灯塔
 
+墓园的发条闹钟使用 Poly Haven 的 [Alarm Clock 01](https://polyhaven.com/a/alarm_clock_01)，声音使用 PlayPauseAndRewind 的 [Old alarm clock (ticking and ringing)](https://freesound.org/people/PlayPauseAndRewind/sounds/132340/)。原录音采用 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)，保留走针、起铃、停振和收尾，作单声道及音量处理。
+
+岛上使用 [Poly Haven 的 CC0 实拍扫描](https://polyhaven.com/license)。Amal Kumar 提供[黑岩](https://polyhaven.com/a/dark_rock_02)、[岛面](https://polyhaven.com/a/rocky_terrain_02)、[小径](https://polyhaven.com/a/rocky_trail_02)及[灯塔涂层](https://polyhaven.com/a/worn_mossy_plasterwall)。Rob Tuytel 与 Rico Cilliers 提供[潮石](https://polyhaven.com/a/coast_land_rocks_01)，两人分别提供[苔石](https://polyhaven.com/a/mossy_rock)和[地衣](https://polyhaven.com/a/lichen_rock)。Dario Barresi 提供[潮湿混凝土](https://polyhaven.com/a/wet_mossy_concrete_wall)。Dimitrios Savva 与 Rico Cilliers 提供[旧木板](https://polyhaven.com/a/weathered_brown_planks)，Dimitrios Savva 提供[掉漆木材](https://polyhaven.com/a/weathered_peeling_timber)。[原始文件信息与校验值](Unreal/DeadAir/Scans/Keeper/sources.json)。
+
 - CutTheBirch 的 [Level 97](https://backrooms-wiki.wikidot.com/level-97) 及 anti-zey [中译](https://backrooms-wiki-cn.wikidot.com/level-97)提供了夜岛、求救信号和食尸鬼引光的设定。此部分改编遵循 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。本作另写了墓灯辨认、井边录音、两路接地和潜水供气。
 - Elisey 的 [Crawling mutated human](https://sketchfab.com/3d-models/ce296f92e4fc4fefb48014aeb6363a97)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）提供食尸鬼的网格与动作。移除了比例异常的面部变形，重绑骨架，重排爬行、抓握、松手动作并调整皮肤反射。原始记录见[角色清单](public/cast/credits.txt)。
 - 月面数据出自 [NASA GSFC / Arizona State University, LROC WAC, Ernie Wright](https://svs.gsfc.nasa.gov/4720/)，按 NASA 媒体使用指引标注。仅将月表颜色投影到球面。海浪法线与上一关共用。关卡音乐使用本项目已收录的 Kevin MacLeod《Unlight》，授权与出处见[曲目记录](public/audio/bonus-sources.txt)。

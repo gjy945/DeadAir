@@ -61,7 +61,10 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "contact_map.py","contact_finish.py","office_map.py",
               "concourse_map.py","concourse_finish.py","airport_map.py","wadi_finish.py","desert_map.py",
               "whiteout_finish.py","whiteout_map.py","summit_map.py",
-              "stillness.py","aerie_map.py","sickbay.py","court_map.py","shallow_map.py","strand_map.py")
+              "stillness.py","aerie_map.py","sickbay.py","court_map.py","shallow_map.py","strand_map.py","keeper.py","beacon_map.py","skerry.py")
+KEEPER_TEXTURES=tuple(stem+channel for stem in ("Shale","Ground","Seaweed","Scree","Cross","Garden","Watch","Salt","Deck","Beam")
+                      for channel in ("Color","NormalDX","Masks"))
+KEEPER_FILES=("sources.json","WatchBell.wav",*(k+".jpg" for k in KEEPER_TEXTURES))
 SHALLOWS_TEXTURES=tuple(stem+channel for stem in ("Wash","Salt","Tide","Bank","Reef","Rack","Hull","Stem","Clasp")
                         for channel in ("Color","NormalDX","Masks"))
 SHALLOWS_MESHES=("LaunchHull","PortOar","StarboardOar")
@@ -273,6 +276,10 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    yield "Imported/Audio/WatchBell"
+    for key in KEEPER_TEXTURES:yield "Imported/Surfaces/Keeper/"+key
+    for key in ("Island","Marker","Tower","Deck","Sides"):
+        yield "Imported/Surfaces/M_Keeper"+key
     for key in SHALLOWS_TEXTURES:yield "Imported/Surfaces/Shallows/"+key
     for key in SHALLOWS_MESHES:yield f"Imported/Shallows/{key}/StaticMeshes/{key}"
     for key in ("Beach","Crust","Boat","Oar","Wheel","Drum"):
@@ -466,7 +473,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","L048"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","L048","L097"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -486,7 +493,7 @@ def signature(project):
                     for key in MILL_FILES})
     for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES),("Toytown",TOYTOWN_FILES),("Footlights",FOOTLIGHT_FILES),("Porter",PORTER_FILES),
                         ("Ballast",BALLAST_FILES),("Shoal",SHOAL_FILES),("Orderly",ORDERLY_FILES),("Crosswalk",DISPATCH_FILES),
-                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES),("Whiteout",WHITEOUT_FILES),("Stillness",STILLNESS_FILES),("Sickbay",SICKBAY_FILES),("Shallows",SHALLOWS_FILES)):
+                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES),("Whiteout",WHITEOUT_FILES),("Stillness",STILLNESS_FILES),("Sickbay",SICKBAY_FILES),("Shallows",SHALLOWS_FILES),("Keeper",KEEPER_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
     return json.dumps([31,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
@@ -705,6 +712,9 @@ def check_or_repair():
     import shallow_map
     ebb=crossing_finish.import_scans(project,SHALLOWS_TEXTURES,fix,load,"Shallows")
     shallow_map.apply(project,fix,ebb,load,SHALLOWS_MESHES)
+    import keeper
+    burial=crossing_finish.import_scans(project,KEEPER_TEXTURES,fix,load,"Keeper")
+    keeper.apply(project,fix,burial,load)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

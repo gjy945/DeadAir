@@ -11,7 +11,7 @@ void ADADesk::SaveBeacon(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     F.State=Watch.LongBeat | Watch.Order<<2 | Watch.Leak<<4 | (Watch.Hand+1)<<5 | (Watch.Decoy+1)<<8 |
         Watch.Heard<<10 | Watch.Found<<11 | Watch.Copied<<12 | Watch.Recording<<13 | Watch.Grounded<<14 |
         Watch.Off<<15 | Watch.Running<<16 | Watch.Shut[0]<<17 | Watch.Shut[1]<<18 | Watch.Full<<19 |
-        Watch.Done<<20 | Reader->PinnedAtCape<<21 | Reader->ChasedAtCape<<22;
+        Watch.Done<<20 | Reader->PinnedAtCape<<21 | Reader->ChasedAtCape<<22 | Watch.BellFrame()<<23;
     F.Heading=FRotator::CompressAxisToShort(Watch.Yaw);
     F.Tilt=FRotator::CompressAxisToShort(Watch.Aim);
     F.Fuse=FMath::RoundToInt(Watch.Trip*1000.);
@@ -39,6 +39,7 @@ void ADADesk::ReceiveBeacon(float Dt) {
     Watch.Running=S&(1<<16);Watch.Shut[0]=S&(1<<17);Watch.Shut[1]=S&(1<<18);
     Watch.Full=S&(1<<19);Watch.Done=S&(1<<20);
     PinnedAtCape=S&(1<<21);ChasedAtCape=S&(1<<22);
+    Watch.ReadBell(S>>23,Age);
     Watch.Trip=FMath::Max(0.,F.Fuse*.001-Age);
     Watch.Yaw=DABeacon::Wrap(FRotator::DecompressAxisFromShort(F.Heading)+
         (Watch.Sweeping() && !Watch.Diverted()?DABeacon::Sweep*Age:0.));

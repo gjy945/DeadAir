@@ -1,0 +1,84 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 13:19:08 +0800
+Local map SHA256 61eaf039ac905ce00e59a70dcb6304e7c61b70f0f25314fe68a970a150277050
+Gameplay module SHA256 52dcf3e449d75dd94e36b58a3760c8449917e6ee8e66bb97acae08c3c858186a
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Keeper: 30 building and ground scan layers verified.
+Capstan: 20 brake edges, 10 raw rounding misses, all locked after transmission.
+Strand: 640 launches, two signals, tide, hoist, brake, steering and landfall. 16 collision recovery checks.
+Keeper: 16487 wire times and seven ringing rates, delay, cutoff, cooldown and reset.
+Beacon PASS: 36 signal/anchor/leak combinations, missed trip, grip, four independent exposures, occlusion and restart at 4 tick rates.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 86 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+KeeperSource ShaleColor PASS
+KeeperSource ShaleNormalDX PASS
+KeeperSource ShaleMasks PASS
+KeeperSource GroundColor PASS
+KeeperSource GroundNormalDX PASS
+KeeperSource GroundMasks PASS
+KeeperSource SeaweedColor PASS
+KeeperSource SeaweedNormalDX PASS
+KeeperSource SeaweedMasks PASS
+KeeperSource ScreeColor PASS
+KeeperSource ScreeNormalDX PASS
+KeeperSource ScreeMasks PASS
+KeeperSource CrossColor PASS
+KeeperSource CrossNormalDX PASS
+KeeperSource CrossMasks PASS
+KeeperSource GardenColor PASS
+KeeperSource GardenNormalDX PASS
+KeeperSource GardenMasks PASS
+KeeperSource WatchColor PASS
+KeeperSource WatchNormalDX PASS
+KeeperSource WatchMasks PASS
+KeeperSource SaltColor PASS
+KeeperSource SaltNormalDX PASS
+KeeperSource SaltMasks PASS
+KeeperSource DeckColor PASS
+KeeperSource DeckNormalDX PASS
+KeeperSource DeckMasks PASS
+KeeperSource BeamColor PASS
+KeeperSource BeamNormalDX PASS
+KeeperSource BeamMasks PASS
+Check keeper reload PASS
+
+L097 -DAStationCheck | physical visibility traces and moving surfaces
+BeaconCheck grip 3 at -15.00 m 38.40 m, t=26.30
+BeaconCheck clock listeners=8 bypass=0
+BeaconCheck well releases=1 takes=2 copied=1 t=30.12
+BeaconCheck grip 3 at -10.60 m 37.43 m, t=34.68
+BeaconCheck 327.92 m, 91.96 s, grave 1, earth 0, leak 0, closest 0.35 m, escaped 2, recording tries 2, wall 81 ticks
+StationCheck L097 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+[2027.01.01-05.03.23:562][  2]LogPython: Keeper clock PASS CC0 field take 16.486 seconds
+[2027.01.01-05.03.24:223][  2]LogPython: Keeper survey PASS {'Island': 1, 'Marker': 8, 'Tower': 1, 'Deck': 1, 'Sides': 1}
+
+Tests/crew.py --beacon --to-dive --lag
+host CrewCheck distress lamp PASS
+host CrewCheck cemetery alarm PASS age=3.35 recording=1
+host CrewCheck well recording PASS
+host CrewCheck diverted ray PASS
+host CrewCheck open breaker PASS
+host CrewCheck airtight hose PASS
+host CrewCheck dive bag PASS
+host chapters L097 L007
+guest CrewCheck distress lamp PASS
+guest CrewCheck cemetery alarm PASS age=3.36 recording=1
+guest CrewCheck well recording PASS
+guest CrewCheck diverted ray PASS
+guest CrewCheck open breaker PASS
+guest CrewCheck airtight hose PASS
+guest CrewCheck dive bag PASS
+guest chapters L097 L007
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.
+First full run stopped during Linux editor startup before L069 (LLM check, Signal 11). Discarded and reran all 30 checks from L000.

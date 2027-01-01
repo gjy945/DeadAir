@@ -5,6 +5,26 @@
 using namespace DABeacon;
 int main() {
     using E=Event;
+    for(int ms=0;ms<=16486;++ms) {
+        Night a,b;
+        a.Bell=ms*.001;b.ReadBell(a.BellFrame(),.11);
+        assert(a.BellFrame()<512 && std::abs(b.Bell-std::max(0.,a.Bell-.11))<=.020001);
+    }
+    for(int hz:{12,25,30,60,90,144,240}) {
+        Night n;
+        assert(n.Wind()==E::Wound && !n.Ringing() && n.Wind()==E::None);
+        for(int i=0;i<17*hz;++i) {
+            n.Turn(1./hz,0.,0.);
+            bool hot=n.TakeAt()>=3.34 && n.TakeAt()<12.53;
+            assert(n.Ringing()==hot && n.HearsBell(31.99)==hot && !n.HearsBell(32.01));
+            if(n.Ringing())assert(n.Wind()==E::None);
+        }
+        assert(n.CanWind() && n.Wind()==E::Wound);
+        n.Restart();
+        assert(!n.Ringing() && n.CanWind());
+        n.Off=true;assert(n.Wind()==E::None);
+    }
+    std::cout<<"Keeper: 16487 wire times and seven ringing rates, delay, cutoff, cooldown and reset.\n";
     for(int Offset=0;Offset<3;++Offset)for(int Pattern=0;Pattern<3;++Pattern)
     for(int Route=0;Route<2;++Route)for(int Leak=0;Leak<2;++Leak) {
         Night N;

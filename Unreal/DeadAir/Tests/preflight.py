@@ -819,6 +819,16 @@ def verify_scan(folder,file,entry):
 def verify_landscape(group,textures,small,models=()):
     folder=project/"Scans"/group
     book=json.loads((folder/"sources.json").read_text(encoding="utf8"))
+    if group=="Keeper":
+        import wave
+        src=book.pop("WatchBell.wav")
+        path=folder/"WatchBell.wav"
+        assert src["source"] in credits and src["license"]=="CC0-1.0"
+        assert src["authors"]==["PlayPauseAndRewind"] and src["url"].endswith("/132340_2179193-hq.mp3")
+        assert hashlib.sha256(path.read_bytes()).hexdigest()==src["sha256"] and path.stat().st_size==src["size"]
+        with wave.open(str(path)) as inp:
+            assert inp.getsampwidth()==2 and inp.getnchannels()==1 and inp.getframerate()==44100
+            assert abs(inp.getnframes()/44100.-16.486)<.001
     for mesh in models:
         src=book.pop(mesh)
         raw=(folder/mesh).read_bytes()
@@ -871,6 +881,7 @@ assert salmon["accessors"][primitive["indices"]]["count"]==record["triangles"]*3
 assert {t["name"] for t in salmon["images"]}=={"diffuse","orm","normal"}
 print("Shoal: original salmon, 18994 triangles, diffuse, ORM and normal maps verified.")
 verify_landscape("Orderly",imported_materials.ORDERLY_TEXTURES,("Enamel","Sheet","Plaster","Tyre","Form","Traffic"))
+verify_landscape("Keeper",imported_materials.KEEPER_TEXTURES,("Shale","Seaweed","Scree","Cross","Garden","Salt","Deck","Beam"))
 verify_landscape("Shallows",imported_materials.SHALLOWS_TEXTURES,("Salt","Tide","Bank","Rack","Hull","Stem","Clasp"),
                  tuple(k+".glb" for k in imported_materials.SHALLOWS_MESHES))
 verify_landscape("Sickbay",imported_materials.SICKBAY_TEXTURES,("Board","Damp","Scuff","Wax","Strip","Drape","Cotton"))

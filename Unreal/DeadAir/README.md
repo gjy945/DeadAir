@@ -300,9 +300,9 @@ python3 Tests/crew.py --rim --lag
 
     py Tools/build.py --benchmark --only CoastRun --width 1920 --height 1080 --frames 300
 
-灯塔的七个机位覆盖甲板、上岸的坡道、墓灯、近岸船身、锚、近身的食尸鬼和石井。固定画面用于复查光照、材质与帧时间，追击和机关由 `--check` 另外验证。
+灯塔的九个机位覆盖甲板、上岸的坡道、墓灯、近岸船身、锚、近身的食尸鬼、石井和发条闹钟。固定画面用于复查光照、材质与帧时间，追击和机关由 `--check` 另外验证。
 
-    py Tools/build.py --benchmark --only CastOff SignalHill Seventeen SeaWatch DeadLine LastWatch LowMoon --frames 64
+    py Tools/build.py --benchmark --only CastOff SignalHill Seventeen SeaWatch DeadLine LastWatch LowMoon WindKey WakeStone --frames 64
 
 沉没的十个机位覆盖客厅、门槛、家具岛、浮标、两种猎手、沉船、潜艇、水下队友和岩洞。
 

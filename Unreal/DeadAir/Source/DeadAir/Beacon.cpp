@@ -3,6 +3,8 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/AudioComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Components/LocalFogVolumeComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Engine/ExponentialHeightFog.h"
@@ -40,7 +42,7 @@ void ADADesk::StartBeacon() {
     Att.OcclusionLowPassFilterFrequency=1850.f;
     Att.OcclusionVolumeAttenuation=.46f;
     for (const auto Cue:{TEXT("Surf"),TEXT("Puddle"),TEXT("Wind"),TEXT("Chain"),TEXT("Static"),TEXT("Relay"),
-            TEXT("Crank"),TEXT("DeckTape"),TEXT("Snap"),TEXT("CallBell"),TEXT("SwitchArc"),TEXT("BleedHiss"),
+            TEXT("Crank"),TEXT("DeckTape"),TEXT("Snap"),TEXT("CallBell"),TEXT("WatchBell"),TEXT("SwitchArc"),TEXT("BleedHiss"),
             TEXT("ClumpPalm"),TEXT("ClumpCry"),TEXT("ClumpHit"),TEXT("ClumpThroat"),TEXT("OakCreak"),
             TEXT("OakStep1"),TEXT("OakStep2"),TEXT("SandStep1"),TEXT("SandStep2"),TEXT("SandStep3")}) {
         auto Path=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue);
@@ -127,6 +129,14 @@ void ADADesk::StartBeacon() {
             Frame({-34.23,5.71,5.93},-4.,15.,163.);
             Ghouls[2].Angle=-165.;Ghouls[2].Pursuit=true;Ghouls[2].Stride=.41;
         }
+        if(Shot==TEXT("WindKey")) {
+            Watch.Wind();
+            Frame({-22.17,18.43,7.75},-20.,88.,141.);
+        }
+        if(Shot==TEXT("WakeStone")) {
+            Watch.Wind();Watch.Bell=10.;
+            Frame({-26.13,17.08,7.69},-7.,32.,140.);
+        }
         if(Shot==TEXT("LowMoon"))Frame({-21.43,41.35,6.15},0.,-17.,117.);
     }
 #endif
@@ -143,6 +153,7 @@ const TCHAR* ADADesk::BeaconPrompt(const AActor* Target) const {
 
 const TCHAR* ADADesk::CapeObject(const AActor* Target)const {
     const auto Id=CapeTag(Target);
+    if (Id==TEXT("CapeClock"))return Watch.CanWind()?TEXT("给闹钟上弦"):nullptr;
     if (Id==TEXT("CapeRadio"))return TEXT("听船台");
     if (Id==TEXT("CapeDive"))return TEXT("背上潜水袋");
     if (Id==TEXT("CapeRecord"))return Watch.Copied?TEXT("听回放"):TEXT("录下井里的声音");
@@ -199,7 +210,8 @@ void ADADesk::UseBeacon(AActor* Target,ADADesk* Reader) {
     using E=Response97;
     auto Event=E::None;
     const auto Id=CapeTag(Target);
-    if (Id==TEXT("CapeRadio"))Event=Watch.Radio();
+    if (Id==TEXT("CapeClock"))Event=Watch.Wind();
+    else if (Id==TEXT("CapeRadio"))Event=Watch.Radio();
     else if (Id==TEXT("CapeDive")) {
         Event=Watch.Board();
         if (Event==E::None)Hint(!Watch.Full?TEXT("气瓶空了。沿着跳板旁的粗管子找泵。"):TEXT("水下还有亮光。得先把塔灯关了。"),4.f);
@@ -236,6 +248,8 @@ void ADADesk::BeaconEvent(DABeacon::Event Event,FVector At) {
         else Say(Message,Duration);
     };
     switch(Event) {
+    case E::Wound:
+        Play(TEXT("Crank"));Tell(TEXT("发条拧紧了。离开桶边，马上要响了。"),2.7f);break;
     case E::Call:
         Play(TEXT("Static"));
         Tell(FString(TEXT("船台敲了三下，"))+Knocks97(Watch.LongBeat)+TEXT("。墓地里有盏灯在回它。"),6.f);break;
@@ -299,6 +313,12 @@ void ADADesk::PoseBeacon() {
         if (Lamp && Lamp->IsVisible()!=On)Lamp->SetVisibility(On);
         Hide(FName(*(Id.ToString()+TEXT("Bulb"))),!On);
     };
+    if(const auto* Clock=ErgParts.Find(TEXT("CapeClock")))if(auto* A=Clock->Actor.Get()) {
+        const double Rattle=Watch.Ringing()?1.:0.;
+        const double Tilt=Rattle*1.93*sin(Watch.Time*68.)+3.25*FMath::Max(0.,1.-Watch.TakeAt()/.24);
+        const auto Axis=Clock->Rest.GetRotation()*FRotator(0.,0.,Tilt).Quaternion();
+        A->SetActorLocationAndRotation(Clock->Rest.GetLocation()+FVector(0.,0.,.16*FMath::Abs(Tilt)),Axis);
+    }
     Hide(TEXT("CapeLens"),!Watch.Sweeping());
     Flash(TEXT("CapeLantern"),Watch.Sweeping());
     Flash(TEXT("CapeFuse"),Watch.Trip<=0. || std::fmod(Watch.Time,.44)<.24);
@@ -376,6 +396,16 @@ void ADADesk::TickBeacon(float Delta) {
     CapeLocal(Delta);
 }
 void ADADesk::CapeLocal(float Delta) {
+    // A late arrival seeks into the same physical take. No repeat on packet
+    // retransmission. Restarting the chapter also cuts off the old sound.
+    if(Watch.Bell<=0. || Watch.Bell>BellTail+.42 || BellTail<=0.) {
+        if(IsValid(WatchBell))WatchBell->Stop();
+        WatchBell=nullptr;
+        if(Watch.Bell>0. && IsLocalController())if(auto* Clock=Landmark(TEXT("CapeClock")))
+            WatchBell=UGameplayStatics::SpawnSoundAtLocation(this,BayClips.FindRef(TEXT("WatchBell")),
+                Clock->GetActorLocation(),FRotator::ZeroRotator,.93f,1.f,float(Watch.TakeAt()),Machinery);
+    }
+    BellTail=Watch.Bell;
     const auto* Agent=CastChecked<ADAOperator>(GetPawn());
     const FVector Here=Agent->GetActorLocation();
     const FVector Feet=Here-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());

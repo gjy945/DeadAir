@@ -9,6 +9,9 @@ config=(crew.project/"Config/DefaultGame.ini").read_text(encoding="utf8")
 levels=re.findall(r'FilePath="/Game/Generated/(L\d{3})"',config)
 route=crew.itinerary(SimpleNamespace(boiler=False,latebell=False))
 assert len(route)==30 and [code for _,code,_ in route]==levels[:len(route)]
+tower=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,beacon=True))
+assert [row[1] for row in tower[:2]]==["L097","L007"]
+assert tower[0][2][:3]==("distress lamp","cemetery alarm","well recording")
 for turtle in (False,True):
     crossing=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,strand=True,turtle=turtle))
     assert [row[1] for row in crossing[:2]]==["L048","L097"]

@@ -13,7 +13,7 @@ bool ADADesk::CheckBeacon(bool Transfer) {
     for(const auto& Pair:BayClips)if(!Check(IsValid(Pair.Value),*Pair.Key.ToString()))return false;
     for(auto Id:{TEXT("CapeRay0"),TEXT("CapeRay1"),TEXT("CapeRay2"),TEXT("CapeTower"),TEXT("CapeShip"),
         TEXT("CapeEarth0"),TEXT("CapeEarth1"),TEXT("CapeDecoy0"),TEXT("CapeDecoy1"),TEXT("CapeRecord"),
-        TEXT("CapeGrave0"),TEXT("CapeGrave1"),TEXT("CapeGrave2"),TEXT("CapeBreak"),TEXT("CapeDive"),TEXT("Torch")})
+        TEXT("CapeClock"),TEXT("CapeGrave0"),TEXT("CapeGrave1"),TEXT("CapeGrave2"),TEXT("CapeBreak"),TEXT("CapeDive"),TEXT("Torch")})
         if(!Check(Landmark(Id)!=nullptr,Id))return false;
     auto* Move=Agent->GetCharacterMovement();
     auto Eye=[&](){Agent->Eye->SetWorldLocation(Agent->GetActorLocation()+FVector(0,0,70));};
@@ -36,6 +36,8 @@ bool ADADesk::CheckBeacon(bool Transfer) {
     if(!DuneHeight(Behind) || !DuneHeight(Ahead))return false;
     Behind.Z+=138.;Ahead.Z+=138.;
     int Covered=0;
+    int HeardWatch=0;
+    const auto Dial=Landmark(TEXT("CapeClock"))->GetActorLocation();
     auto Frame=[&]() {
         const auto Old=Agent->GetActorLocation();
         Move->TickComponent(Dt,LEVELTICK_All,&Move->PrimaryComponentTick);
@@ -46,6 +48,10 @@ bool ADADesk::CheckBeacon(bool Transfer) {
         }
         double Step=FVector::Dist(Old,Agent->GetActorLocation());
         Walked+=Step*.01;
+        if(Watch.Ringing())for(int I=0;I<Ghouls.Num();++I) {
+            const auto& S=Ghouls[I];
+            if(!S.Pursuit && S.Listen>0. && FVector::Dist2D(S.Last,Dial)<2.)HeardWatch|=1<<I;
+        }
         for(const auto& S:Ghouls)Nearest=FMath::Min(Nearest,FVector::Dist2D(Old,S.Feet));
         if(Watch.Held() && Watch.Elapsed>.72) {
             UE_LOG(LogTemp,Display,TEXT("BeaconCheck grip %d at %.2f m %.2f m, t=%.2f"),Watch.Hand,
@@ -89,6 +95,7 @@ bool ADADesk::CheckBeacon(bool Transfer) {
     if(!Walk(-42.,-6.) || !Walk(-41.94,-12.+6.*Marker) ||
         !Tap(FName(*FString::Printf(TEXT("CapeGrave%d"),Marker))) || !Check(Watch.Found,TEXT("matching signal")) ||
         !Walk(-40.,2.33) || !Walk(-36.4,6.3) || !Walk(-34.9,12.) || !Walk(-22.,18.) ||
+        (!Transfer && (!Tap(TEXT("CapeClock")) || !Check(Watch.Bell>16. && !Watch.Ringing(),TEXT("wind then leave")))) ||
         !Walk(-13.,27.) || !Walk(-15.,38.41) || !Check(Covered>=12,TEXT("exposed side of wall")))return false;
     int Attempts=0;
     for (int I=0;I<800 && !Watch.Copied;++I) {
@@ -98,6 +105,8 @@ bool ADADesk::CheckBeacon(bool Transfer) {
         }
         if (!Frame())return false;
     }
+    UE_LOG(LogTemp,Display,TEXT("BeaconCheck clock listeners=%d bypass=%d"),HeardWatch,int(Transfer));
+    if(!Check(Transfer?HeardWatch==0:HeardWatch!=0,TEXT("mechanical clock hearing")))return false;
     UE_LOG(LogTemp,Display,TEXT("BeaconCheck well releases=%d takes=%d copied=%d t=%.2f"),Releases,Attempts,Watch.Copied,Watch.Time);
     if (!Check(Watch.Copied && Releases>0 && Attempts>0,TEXT("record after breaking a real grip")))return false;
     // Both anchors share the exposed strip beyond the well. Use the
