@@ -834,7 +834,12 @@ def verify_landscape(group,textures,small,models=()):
         assert desc["source"].startswith("https://polyhaven.com/a/") and desc["url"].startswith("https://dl.polyhaven.org/")
         assert hashlib.sha256(raw).hexdigest()==desc["sha256"] and len(raw)==desc["size"]
         assert desc["width"]==(2048 if name.startswith(small) else 4096)
-        assert desc["channel"]==("nor_dx" if "NormalDX" in name else "arm" if "Masks" in name else "Diffuse")
+        if group=="Stillness" and name.startswith("Flutter"):
+            expected={"Color":"diff","NormalDX":"nor_dx","Masks":"arm","Cutout":"alpha"}
+            assert desc["source"]=="https://polyhaven.com/a/island_tree_01"
+            assert desc["channel"]=="leaves_"+expected[name[7:-4]]
+        else:
+            assert desc["channel"]==("nor_dx" if "NormalDX" in name else "arm" if "Masks" in name else "Diffuse")
     print(f"{group}: {len(book)} building and ground scan layers verified.")
 verify_landscape("Verge",imported_materials.VERGE_TEXTURES,("Gutter","Footway","Shingle"))
 verify_landscape("Furrow",imported_materials.FURROW_TEXTURES,("Drill","Pump","Iron","Board"))
@@ -854,6 +859,7 @@ assert salmon["accessors"][primitive["indices"]]["count"]==record["triangles"]*3
 assert {t["name"] for t in salmon["images"]}=={"diffuse","orm","normal"}
 print("Shoal: original salmon, 18994 triangles, diffuse, ORM and normal maps verified.")
 verify_landscape("Orderly",imported_materials.ORDERLY_TEXTURES,("Enamel","Sheet","Plaster","Tyre","Form","Traffic"))
+verify_landscape("Stillness",imported_materials.STILLNESS_TEXTURES,("Shade","Polish","Bower","Seat","Patina","Fallen","Flutter"))
 verify_landscape("Whiteout",imported_materials.WHITEOUT_TEXTURES,("Scour","Crust","Shale","Ripstop","Strata"))
 verify_landscape("Wadi",imported_materials.WADI_TEXTURES,("Silt","Talus","Barchan","Vein","Shelf","Ledge"))
 verify_landscape("Concourse",imported_materials.CONCOURSE_TEXTURES,("Lining","Patch","Folds","Curb","Bitumen","Bone"))

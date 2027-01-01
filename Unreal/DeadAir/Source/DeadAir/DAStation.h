@@ -750,6 +750,7 @@ private:
     bool MyLine=false,RiseSent=false;
     void StopTraverse();
     DAAerie::Journey Crossing;
+    bool GustWasVisible=true;
     DAAerie::Ride CloudRide=DAAerie::Ride::Free;
     bool InAerie=false,Returning=false,WindNotice=false,ScopeNotice=false,HoistNotice=false,LandingNotice=false;
     FVector RideStart=FVector::ZeroVector;

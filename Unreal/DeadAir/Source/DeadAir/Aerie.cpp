@@ -103,6 +103,12 @@ void ADADesk::StartAerie() {
         if (Shot==TEXT("Turning"))View({5760,-132,1164},-3.,9.,135.,.56);
         if (Shot==TEXT("Overhand"))View({8188,-19,1165},4.,11.,253.,1.);
         if (Shot==TEXT("Underpass"))View({8380,1573,843},2.,2.,360.,1.);
+        if (Shot==TEXT("LeafGust") || Shot==TEXT("LeafDrop")) {
+            Crossing.Across=true;
+            if(Shot==TEXT("LeafGust"))View({11469,-8,1134},3.,-3.,407.,1.);
+            else View({12560,-81,1161},-12.,6.,412.,1.);
+            Crossing.BreezeAt=Crossing.Time-(Shot==TEXT("LeafGust")?2.17:4.94);
+        }
         if (Shot==TEXT("WindowWell")) {
             Crossing.Heard=true;Crossing.Across=true;
             View({12815,-15,1162},-56.,4.,417.,1.);
@@ -191,6 +197,10 @@ void ADADesk::UseAerie(AActor* Target,ADADesk* Reader) {
     } else if (Key==TEXT("AirRest") || Key==TEXT("AirListen")) {
         Reader->CloudRide=Key==TEXT("AirRest")?Passage::LowerSeat:Passage::UpperSeat;
         JourneySound(TEXT("OakCreak"),Target->GetActorLocation(),.43f);
+        if(Key==TEXT("AirListen") && Crossing.Stir()) {
+            JourneySound(TEXT("Frond2"),FVector(11606,0,1269),.66f);
+            PoseAerie();
+        }
     } else if ((Ladder && Crossing.LadderDown) || Bars) {
         Reader->CloudRide=Ladder?Passage::Ladder:Passage::Bars;
         JourneySound(TEXT("OakStep1"),Agent->GetActorLocation(),.61f);
@@ -254,6 +264,23 @@ void ADADesk::AerieFeedback(OakEvent What,ADADesk* Reader) {
 
 void ADADesk::PoseAerie() {
     const double T=Crossing.Time;
+    // The server sends one launch time, never individual transforms.
+    // Once the last leaf is gone, leave the whole group asleep.
+    const bool Gust=Crossing.Drifting();
+    if(Gust || GustWasVisible) {
+        for(int side=0;side<3;++side)for(int leaf=0;leaf<DAAerie::LeafCount;++leaf) {
+            auto* A=Landmark(AirName(TEXT("Loose"),side,leaf));
+            if(!A)continue;
+            const auto Drift=DAAerie::SampleLeaf(Crossing.GustAge(),side,leaf,Crossing.Outlet);
+            const bool Show=Drift.Radius>.004;
+            if(A->IsHidden()==Show)A->SetActorHiddenInGame(!Show);
+            if(!Show)continue;
+            const auto& P=Drift.Place;
+            A->SetActorTransform(FTransform(FRotator(Drift.Pitch,Drift.Yaw,Drift.Roll),
+                FVector(100.*P.X,100.*P.Y,100.*P.Z),FVector(.489*Drift.Radius,Drift.Radius,1.)));
+        }
+        GustWasVisible=Gust;
+    }
     // One pivot for the floor ribbon, its five board modules and both rails.
     if(LastDock!=Crossing.Rotation) {
         const FVector Pivot(7110,0,1000);
@@ -420,7 +447,7 @@ void ADADesk::Traverse(float Dt) {
         if(Still && SeatAge>=.78 && Prev<.78) {
             if(CloudRide==Passage::UpperSeat) {
                 NextWater=0.;
-                if(HasAuthority() && !Lead->Crossing.Heard)ClientInfo(TEXT("慢慢转头。水声是从哪座断桥下面传来的？"),4.);
+                if(HasAuthority() && !Lead->Crossing.Heard)ClientInfo(TEXT("听听桥下的水声。留意往下落的叶子。"),4.);
             } else if(HasAuthority())Lead->AerieFeedback(OakEvent::Lean,this);
         }
         if(HasAuthority() && Glass) {

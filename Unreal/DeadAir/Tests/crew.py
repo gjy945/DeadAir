@@ -39,7 +39,7 @@ def itinerary(opt):
         ("summit","L093",("shared beacon","secured rope","belay crossing","moving snow","tent card","ice support","ice crossing",
                            "dish operator","radio reply","cloud pier")),
         ("aerie","L063",("rope operator","ladder locked","private ascent","lantern sight","three boards",
-                         "bridge brake","shared landing","private bars","listening post","courtyard drop")),
+                         "bridge brake","shared landing","private bars","wind release","listening post","courtyard drop")),
         ("court","L188",("entry exposure","switchboard call","garden clock","ward standoff","rolling cover",
                         "unwatched blind","old negative","sea window")),
         ("strand","L048",("turtle radio" if getattr(opt,"turtle",False) else "mirror reply",
@@ -118,6 +118,7 @@ def verify_trip(log,route,*,guest=False):
 def main():
     args=argparse.ArgumentParser()
     args.add_argument("--engine",type=Path,default=os.environ.get("UE_ROOT"))
+    args.add_argument("--to-court",action="store_true",help="end the cloud bridge test after the courtyard landing")
     args.add_argument("--to-aerie",action="store_true",help="stop a summit probe at the cloud pier")
     args.add_argument("--to-desert",action="store_true",help="stop an airport or layover probe at the survey camp")
     args.add_argument("--to-airport",action="store_true",help="stop an office or afterprint probe at baggage claim")
@@ -212,6 +213,8 @@ def main():
     hills.add_argument("--shipmates",action="store_true",help="board two late guests, then lose the pilot")
     hills.add_argument("--turtle",action="store_true",help="rescue and answer the radio instead of using the mirror")
     opt=args.parse_args()
+    if opt.to_court and not opt.aerie:
+        args.error("--to-court needs --aerie")
     if opt.to_aerie and not opt.summit:
         args.error("--to-aerie needs --summit")
     if opt.to_desert and not (opt.airport or opt.layover):
@@ -627,9 +630,10 @@ def main():
                     if log.read_text(errors="replace").count("CrewCheck L010 phase=2\n")<2:
                         raise RuntimeError("No return to the field after wipe: "+str(log))
                 return
-            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle or opt.to_airport or opt.to_desert or opt.to_aerie:
+            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle or opt.to_airport or opt.to_desert or opt.to_aerie or opt.to_court:
                 route=itinerary(opt)[:2]
-                chapters=(["L093","L063"] if opt.to_aerie else
+                chapters=(["L063","L188"] if opt.to_court else
+                          ["L093","L063"] if opt.to_aerie else
                           ["L036","L046"] if opt.to_desert else
                           ["L004","L036"] if opt.to_airport else
                           ["L002","L004"] if opt.treadle else

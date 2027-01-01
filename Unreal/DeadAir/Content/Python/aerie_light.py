@@ -98,7 +98,7 @@ return normalize(float3(c*r.x+s*r.y,c*r.y-s*r.x,.035+sqrt(r.z*r.z+.001)*.87));""
     output(mix,P.MP_EMISSIVE_COLOR)
     return save(m)
 
-def worn_oak(residue=None):
+def worn_oak(residue=None,timber=None):
     """Keep abrasion and paired fasteners in plank space, even on the pivot."""
     m,n=graph("M_SpanOak")
     E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
@@ -116,19 +116,28 @@ return float2(UV.x*1.33+.24*salt,UV.y*1.93+.36*salt);""","2",
     damp=custom("""return float2(UV.x*.76-UV.y*.19,UV.y*.73+UV.x*.19);""","2",
         {"UV":(uv,"")},-3170,570,"Lichen along the outer edge")
     def read(folder,tail,xy,y):
-        tex=L.load_asset("/Game/Imported/Surfaces/"+folder+tail)
+        if timber:
+            stem={"QuayOak/deck":"Oak","WakeOak/weathered":"Landing","MossBeam/lichen":"Patina"}[folder]
+            tex=timber[stem+{"":"Color","-n":"NormalDX","-arm":"Masks"}[tail]]
+        else:
+            tex=L.load_asset("/Game/Imported/Surfaces/"+folder+tail)
         return wire(xy,n("TextureSample",-2650,y,texture=tex,sampler_type=st.SAMPLERTYPE_NORMAL if tail=="-n"
                     else st.SAMPLERTYPE_MASKS if tail else st.SAMPLERTYPE_COLOR),"UVs")
     oak="QuayOak/deck"
     old="WakeOak/weathered"
     green="MossBeam/lichen"
-    boards=read(oak,"",uv,-1730)
+    # The scan of the veneer has no seams. Change offset once per timber,
+    # then keep the normal map and the mask on the exact same coordinates.
+    planed=custom("""float slatIndex=floor((1.-V.y)*14.28+.5);
+return float2(2.21*V.x+.21*frac(slatIndex*.687),2.31*V.y+frac(slatIndex*.317));""","2",
+        {"V":(uv,"")},-3170,-1531,"White oak quarter cut") if timber else uv
+    boards=read(oak,"",planed,-1730)
     wear=read(old,"",grain,-1304)
     moss=read(green,"",damp,-881)
-    grain_arm=read(oak,"-arm",uv,-415)
+    grain_arm=read(oak,"-arm",planed,-415)
     wear_arm=read(old,"-arm",grain,23)
     thick=read(green,"-arm",damp,420)
-    face=read(oak,"-n",uv,857)
+    face=read(oak,"-n",planed,857)
     scar=read(old,"-n",grain,1240)
     # A wet plank rotates with the bridge. Sample the wood and the residue
     # in board space. The two readings per plank do not share an orientation.
@@ -155,11 +164,14 @@ return float4(age,rim*(.11+.57*smoothstep(.41,.83,Lichen.g+soak*.15)),brightness
     wet=custom("""float film=smoothstep(.43,.81,.54*Stain+.4*Grain+.23*Blend.x);
 return saturate((.16+.8*film)*(1.-.75*Blend.y)*(1.-Blend.w));""","1",
         {"Stain":(drops,"R"),"Grain":(wear_arm,"G"),"Blend":(layer,"")},-1310,622,"Condensation in worn grain")
+    if timber:
+        boards=call(n,-2090,-1651,3,"return C*float3(.468,.511,.584);",C=(boards,"RGB"))
+        # A Custom float3 has a single output instead of a named RGB pin.
     colour=custom("""float3 fibre=lerp(Base*float3(.76,.614,.52),Wear*float3(.704,.672,.62),Blend.x);
 float3 growth=Moss*float3(.45,.46,.329);
 float3 wetWood=lerp(fibre,growth,Blend.y)*Blend.z*(1.-.31*Slick);
 return lerp(wetWood,float3(.107,.081,.057),Blend.w);""","3",
-        {"Base":(boards,"RGB"),"Wear":(wear,"RGB"),"Moss":(moss,"RGB"),"Blend":(layer,""),"Slick":(wet,"")},-910,-1243,"Oak, weathered end grain and moss")
+        {"Base":(boards,"" if timber else "RGB"),"Wear":(wear,"RGB"),"Moss":(moss,"RGB"),"Blend":(layer,""),"Slick":(wet,"")},-910,-1243,"Oak, weathered end grain and moss")
     output(colour,P.MP_BASE_COLOR)
     masks=custom("""float3 a=lerp(lerp(NewOak,OldOak,Blend.x),Dirt,Blend.y);
 return float3(a.r,clamp(.226+.459*a.g+.138*Blend.y-.21*Blend.w-.328*Slick,.18,.87),.83*Blend.w);""","3",

@@ -284,9 +284,9 @@ python3 Tests/crew.py --rim --lag
 
     py Tools/build.py --benchmark --only TreeLine SnowSearch RopeSpan PowderRun RedTent IceChute Spreaders BleedOff AlpineRadio CloudWalk --frames 64
 
-宁静的九个机位从长椅一直到最后的断桥，转桥固定在转到一半的时刻。按键、误操作和连续移动另用 `--check` 验证。
+宁静的十一个机位从长椅一直到最后的断桥，包含长椅前的落叶和断口下沉的气流，转桥固定在转到一半的时刻。按键、误操作和连续移动另用 `--check` 验证。
 
-    py Tools/build.py --benchmark --only StillAir Crosswind SkyTackle VineGlass OakKeys Turning Overhand Underpass WindowWell --frames 64
+    py Tools/build.py --benchmark --only StillAir Crosswind SkyTackle VineGlass OakKeys Turning Overhand Underpass LeafGust LeafDrop WindowWell --frames 64
 
 百窗庭的十个机位覆盖地面、两层玻璃连廊和两翼病区。庭院钟与窗帘对照使用玩家操作时的取景点。默认交互键为 F，设置里改键后，门、相机和暗房开关会跟着改。
 

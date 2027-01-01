@@ -139,6 +139,20 @@ bool ADADesk::CheckAerie(bool Transfer) {
     SetControlRotation(FRotator(12.,163.,0));
     if(!Walk(11500,0) || !Tap(TEXT("AirListen")) || !WaitFor(93) ||
        !Check(!Crossing.Heard && Crossing.Across,TEXT("water behind listener")))return false;
+    if(!Check(Crossing.Drifting() && !Crossing.Stir(),TEXT("single shared gust")))return false;
+    if(!WaitFor(196))return false;
+    int Diving=0,Climbing=0;
+    for(int i=0;i<3;++i) {
+        const auto* Leaf=Landmark(FName(*FString::Printf(TEXT("AirLoose%d_0"),i)));
+        if(!Check(Leaf && !Leaf->IsHidden() && !Leaf->GetActorEnableCollision(),TEXT("free leaves")))return false;
+        const auto At=Leaf->GetActorLocation();
+        if(!Check(At.X>12900. && FMath::Abs(At.Y-100.*DAAerie::Jetty(i))<125.,TEXT("over the edge")))return false;
+        if(i==Crossing.Outlet && At.Z<1000.)++Diving;
+        if(i!=Crossing.Outlet && At.Z>1225.)++Climbing;
+    }
+    if(!Check(Diving==1 && Climbing==2 && !Crossing.Heard,TEXT("one downdraft only")))return false;
+    UE_LOG(LogTemp,Display,TEXT("AerieCheck wind outlet=%d down=%d up=%d age=%.2f"),
+        Crossing.Outlet,Diving,Climbing,Crossing.GustAge());
     const double Lane=DAAerie::Jetty(Crossing.Outlet)*100.;
     SetControlRotation((FVector(12850,Lane,752)-Agent->GetActorLocation()).Rotation());
     if(!WaitFor(41) || !Check(Crossing.Heard,TEXT("well sound")))return false;

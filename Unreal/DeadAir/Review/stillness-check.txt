@@ -1,0 +1,88 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 11:59:03 +0800
+Local map SHA256 bfaaf184162e2a83d9684bb697192154af422c29f0790f5cf3339bd641db5732
+Gameplay module SHA256 2e25ed7ac7e23dff345615d9a4b54929e5dd080b240c56a6fcc22e7a6a66c557
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Stillness: 28 building and ground scan layers verified.
+Stillness: 93600 leaf positions, 2400 network samples, one downdraft, clear and replay.
+Aerie: 288 routes, lee, optical aperture, sprung oak, swing, recovery and drop.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 83 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+StillnessSource OakColor PASS
+StillnessSource OakNormalDX PASS
+StillnessSource OakMasks PASS
+StillnessSource LandingColor PASS
+StillnessSource LandingNormalDX PASS
+StillnessSource LandingMasks PASS
+StillnessSource ShadeColor PASS
+StillnessSource ShadeNormalDX PASS
+StillnessSource ShadeMasks PASS
+StillnessSource PolishColor PASS
+StillnessSource PolishNormalDX PASS
+StillnessSource PolishMasks PASS
+StillnessSource BowerColor PASS
+StillnessSource BowerNormalDX PASS
+StillnessSource BowerMasks PASS
+StillnessSource SeatColor PASS
+StillnessSource SeatNormalDX PASS
+StillnessSource SeatMasks PASS
+StillnessSource PatinaColor PASS
+StillnessSource PatinaNormalDX PASS
+StillnessSource PatinaMasks PASS
+StillnessSource FallenColor PASS
+StillnessSource FallenNormalDX PASS
+StillnessSource FallenMasks PASS
+StillnessSource FlutterColor PASS
+StillnessSource FlutterNormalDX PASS
+StillnessSource FlutterMasks PASS
+StillnessSource FlutterCutout PASS
+Check stillness reload PASS
+
+Original preview rejected after M_SpanOak failed HLSL compilation. The reserved variable was renamed, followed by reimport, four fresh previews and this production pass.
+
+L063 -DAStationCheck | physical visibility traces and moving surfaces
+AerieCheck overhand release, free fall and safe landing PASS
+AerieCheck wind outlet=1 down=1 up=2 age=4.82
+AerieCheck 259.0 m, 111.80 s, side -1, pattern 2, overhand, well 1
+StationCheck L063 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+
+Tests/crew.py --aerie --to-court --lag
+host CrewCheck bridge brake PASS
+host CrewCheck shared landing PASS
+host CrewCheck private bars PASS
+host CrewCheck wind release PASS lane=1 age=1.27 x=12055.9
+host CrewCheck listening post PASS
+host CrewCheck courtyard drop PASS
+host chapters L063 L188
+guest CrewCheck bridge brake PASS
+guest CrewCheck shared landing PASS
+guest CrewCheck private bars PASS
+guest CrewCheck wind release PASS lane=1 age=1.30 x=12068.8
+guest CrewCheck listening post PASS
+guest CrewCheck courtyard drop PASS
+guest chapters L063 L188
+
+Tests/crew.py --riggers --lag | the hoist operator leaves, a late arrival finishes the haul
+host CrewCheck occupied hoist PASS held=1 order=5 outlet=2 mine=0
+host CrewCheck released hoist PASS
+host CrewCheck hoist handover PASS
+guest CrewCheck occupied hoist PASS held=1 order=5 outlet=2 mine=1
+third CrewCheck occupied hoist PASS held=1 order=5 outlet=2 mine=0
+third CrewCheck released hoist PASS
+third CrewCheck hoist handover PASS
+fourth CrewCheck occupied hoist PASS held=1 order=5 outlet=2 mine=0
+fourth CrewCheck released hoist PASS
+fourth CrewCheck hoist handover PASS
+hoist ('1', '5', '2') pulled by third
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

@@ -332,6 +332,11 @@ if(InAerie) {
         SetControlRotation((FVector(12850,100.*DAAerie::Jetty(Crossing.Outlet),752)-At).Rotation());
     if(ProbePhase==26 && Crossing.Heard && Rider==Ride::UpperSeat) {
         if((Guest && SeatDrop<45.f) || (!Guest && (SeatDrop!=0.f || Bridging())))return Fail(TEXT("shared seat"));
+        if(!Crossing.Drifting())return Fail(TEXT("missing bench gust"));
+        const auto* Leaf=Landmark(FName(*FString::Printf(TEXT("AirLoose%d_0"),Crossing.Outlet)));
+        if(!Leaf || Leaf->IsHidden() || Leaf->GetActorLocation().X<=11700.)return Fail(TEXT("missing moving leaf"));
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck wind release PASS lane=%d age=%.2f x=%.1f"),
+            Crossing.Outlet,Crossing.GustAge(),Leaf->GetActorLocation().X);
         UE_LOG(LogTemp,Display,TEXT("CrewCheck listening post PASS"));
         if(Guest)Press(Binding(TEXT("Use")));
         Phase(27);

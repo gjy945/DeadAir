@@ -72,7 +72,7 @@ return float4(worn*(.579+.276*Patch+.19*hand),.363+.331*ORM.g+.103*Wear-.21*hand
 }
 
 
-def rail():
+def rail(timber_scans):
     # Most of the balusters on the porch scan share exactly the same UVs.
     # Use centimetres in instance space so a rotating bridge carries the grain.
     m,n=graph("M_SilverRail")
@@ -86,16 +86,16 @@ float2 post=float2(.0141*P.x+.0123*P.y,-.0067*P.z+.00053*P.x);
 float2 cap=float2(.018*(P.y+.53*P.z),.0062*P.x);
 return lerp(post,cap,rail);""",P=loc)
     patch=call(n,-2590,608,2,"return float2(.0051*P.x+.0083*P.y,.0071*P.z-.0029*P.x);",P=loc)
-    timber=sample(n,-2160,-1310,"SilverRail/rail",coord,SC)
-    grain=sample(n,-2160,-835,"SilverRail/rail-n",coord,SN)
-    orm=sample(n,-2160,-387,"SilverRail/rail-arm",coord,SM)
-    wear=sample(n,-2160,115,"WakeOak/weathered",patch,SC)
-    stain=sample(n,-2160,578,"MossBeam/lichen-arm",patch,SM)
-    scar=sample(n,-2160,1040,"WakeOak/weathered-n",patch,SN)
+    from stillness import trio
+    timber,grain,orm=trio(n,timber_scans,"Polish",coord,-2150,-1550)
+    wear,scar,stain=trio(n,timber_scans,"Bower",patch,-2150,-120)
+    # Rail grain is anchored to the moving span. Scratches run the full
+    # length of the handrail and collect in the wetter lower ends.
+    timber,grain,orm,wear,scar,stain=[pin[0] for pin in (timber,grain,orm,wear,scar,stain)]
     film=call(n,-1460,-542,4,"""float rub=smoothstep(94.,101.,P.z);
 float wet=(1.-smoothstep(-6.,28.,P.z))*(.31+.69*H.g);
 float marks=clamp(.38+.67*(H.g-.48)+.42*(R.g-.42)+.32*wet,.16,.86);
-float3 grain=lerp(C*float3(.48,.369,.275),W*float3(.357,.303,.218),marks);
+float3 grain=lerp(C*float3(.75,.67,.571),W*float3(.634,.523,.401),marks);
 float ash=dot(grain,float3(.27,.56,.17));
 float3 oak=lerp(grain,ash*float3(1.04,1.,.91),.12+.54*wet);
 oak*=clamp(.79+.62*(R.g-.43)+.24*rub-.44*wet,.23,1.14);
@@ -123,14 +123,14 @@ def check(mat,name,leaf=False):
     u.log("AlpineMaterials "+name+" PASS")
 
 
-def apply(project,keys,masters,vines,repair,load,ridge):
+def apply(project,keys,masters,vines,repair,load,ridge,timber):
     if vines!=aerie_light.LEAVES:raise RuntimeError("Wrong canopy atlas")
     scans=import_scans(project,keys,repair,load,folder="Alpine")
     if repair:
         alpine_surfaces.snow(scans,ridge)
         ice(scans)
-        rail()
-        aerie_light.worn_oak(load("Imported/Surfaces/Crossing/PaneOpacity"))
+        rail(timber)
+        aerie_light.worn_oak(load("Imported/Surfaces/Crossing/PaneOpacity"),timber)
     for key,(folder,source,name,grain,strength,code) in FITTINGS.items():
         path=f"Imported/{folder}/{key}/{key}"
         mesh=load(path+"/StaticMeshes/"+key)

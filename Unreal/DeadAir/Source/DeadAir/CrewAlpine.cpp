@@ -72,7 +72,7 @@ void ADADesk::SaveAerie(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     F.State=uint32(Crossing.Order)|(Crossing.Weave<<3)|(Crossing.Outlet<<6)|((Crossing.Calm>0)<<8)|
         (Crossing.LadderDown<<9)|((Crossing.HeldLine+1)<<10)|(Crossing.Progress<<12)|(Crossing.Swinging<<14)|
         (Crossing.Across<<15)|(Crossing.Heard<<16)|(Reader->Crossing.Saw<<17)|(int(Reader->CloudRide)<<18)|
-        (Reader->Returning<<21)|(Reader->MyLine<<22)|(Crossing.Done<<23);
+        (Reader->Returning<<21)|(Reader->MyLine<<22)|(Crossing.Done<<23)|(Crossing.GustSample()<<24);
     F.Travel=Crossing.Rotation<0.?0:1+FMath::RoundToInt(Crossing.Rotation*30000.);
     F.Pull=EncodeTravel<uint8>(Crossing.Pull);
     F.Grip=KnotPosition;
@@ -93,6 +93,7 @@ void ADADesk::ReceiveAerie(float Dt) {
     Crossing.Rotation=F.Travel?(F.Travel-1)/30000.:-1.;
     Crossing.Pull=F.Pull/255.;KnotPosition=F.Grip;
     MyLine=S&(1<<22);Returning=S&(1<<21);Crossing.Done=S&(1<<23);
+    Crossing.ReceiveGust(S>>24,F.Time);
     if(!HasFrame)AerieLamps();
     const auto Ride=DAAerie::Ride((S>>18)&7);
     auto* Agent=CastChecked<ADAOperator>(GetPawn());

@@ -6,6 +6,35 @@ using namespace DAAerie;
 
 int main() {
     int count=0;
+    for(int well=0;well<3;++well) {
+        Journey river,watch;
+        assert(!river.Stir());
+        river.Across=true;
+        river.Outlet=well;
+        river.Time=21.;
+        assert(river.Stir() && !river.Stir());
+        for(int k=0;k<800;++k) {
+            watch.Time=river.Time=21.+.01*k;
+            const unsigned wire=river.GustSample();
+            assert(wire && wire<=200);
+            watch.ReceiveGust(wire,river.Time);
+            assert(watch.Drifting() && std::abs(watch.GustAge()-river.GustAge())<.041);
+            for(int lane=0;lane<3;++lane)for(int j=0;j<LeafCount;++j) {
+                const auto d=SampleLeaf(river.GustAge(),lane,j,well);
+                if(d.Radius>0.) {
+                    assert(std::isfinite(d.Place.Z));
+                    if(d.Place.Z<10.)assert(lane==well && d.Place.X>129. && std::abs(d.Place.Y-Jetty(well))<1.);
+                    if(d.Place.X<129.)assert(d.Place.Z>10.82);
+                }
+            }
+        }
+        river.Time=29.;
+        assert(!river.GustSample());
+        watch.ReceiveGust(0,river.Time);
+        assert(!watch.Drifting() && river.Stir() && !river.Heard && !river.Done);
+    }
+    std::puts("Stillness: 93600 leaf positions, 2400 network samples, one downdraft, clear and replay.");
+
     // All six overhead crossing patterns, including releasing a wrong line.
     for (int weave=0;weave<6;++weave)for(int hand=0;hand<3;++hand) {
         Journey rig;
