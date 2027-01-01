@@ -33,6 +33,7 @@ with tempfile.TemporaryDirectory(prefix="player check ") as tmp:
     manifest = stage / "Manifest_NonUFSFiles_Linux.txt"
     listing = "".join(f"{name}\tdate\n" for name in files)
     manifest.write_text(listing)
+    (stage / "NOTICES.txt").write_bytes(b"engine runtime notice")
     paks = stage / "DeadAir/Content/Paks"
     paks.mkdir(parents=True)
     for ext in ("utoc", "pak"):
@@ -46,6 +47,7 @@ with tempfile.TemporaryDirectory(prefix="player check ") as tmp:
     with tarfile.open(archive) as tar:
         assert tar.getmember("DeadAir/DeadAir.sh").mode == 0o755
         assert "DeadAir/Notices/CREDITS.md" in tar.getnames()
+        assert tar.extractfile("DeadAir/NOTICES.txt").read() == b"engine runtime notice"
         assert "DeadAir/Notices/Unreal/DeadAir/Notices/Engine-Runtime.txt" in tar.getnames()
         assert not any("SaveGame" in n or ".debug" in n for n in tar.getnames())
     parts = root / "volumes"

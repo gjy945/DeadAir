@@ -30,6 +30,8 @@ def payload(stage):
              (stage / "Manifest_NonUFSFiles_Linux.txt").read_text(encoding="utf-8-sig").splitlines() if line}
     if not {"DeadAir.sh", runtime} <= names:
         raise ValueError("Linux 启动文件不在打包清单中")
+    if (stage / "NOTICES.txt").exists():
+        names.add("NOTICES.txt")
     paks = stage / "DeadAir/Content/Paks"
     entries = {item for item in paks.iterdir() if item.suffix in {".pak", ".ucas", ".utoc", ".sig"}}
     if not any(p.suffix == ".pak" for p in entries) or not any(
@@ -43,7 +45,7 @@ def payload(stage):
     names.update(p.relative_to(stage).as_posix() for p in entries)
     for name in sorted(names):
         path = stage / name
-        if (not name.startswith(("DeadAir/", "Engine/")) and name != "DeadAir.sh"
+        if (not name.startswith(("DeadAir/", "Engine/")) and name not in {"DeadAir.sh", "NOTICES.txt"}
                 or ".." in Path(name).parts or "\\" in name or path.is_symlink()
                 or not path.resolve().is_relative_to(root) or not path.is_file()):
             raise ValueError(f"异常的打包路径 {name}")

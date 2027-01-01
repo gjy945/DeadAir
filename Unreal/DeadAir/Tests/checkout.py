@@ -15,6 +15,9 @@ def main():
     desc = json.loads((project / "DeadAir.uproject").read_text(encoding="utf-8-sig"))
     assert desc["EngineAssociation"] == "5.9"
     assert any(m["Name"] == "DeadAir" and m["Type"] == "Runtime" for m in desc["Modules"])
+    inputs = (project / "Config/DefaultInput.ini").read_text().splitlines()
+    assert "DefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput" in inputs
+    assert "DefaultInputComponentClass=/Script/EnhancedInput.EnhancedInputComponent" in inputs
     maps = re.findall(r'MapsToCook=\(FilePath="/Game/Generated/(L\d+)"\)',
                       (project / "Config/DefaultGame.ini").read_text())
     assert len(maps) == len(set(maps)) == 30

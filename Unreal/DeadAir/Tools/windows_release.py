@@ -131,6 +131,11 @@ def player_zip(stage,archive,*,update=None):
     # a previous build from. Never zip player saves, logs, or debug symbols.
     output=archive.parent/"DeadAir-Windows-x64.zip"
     sources=[(stage/"DeadAir.exe","DeadAir-UE.exe" if update else "DeadAir.exe")]
+    runtime_notice=stage/"NOTICES.txt"
+    if runtime_notice.is_symlink():
+        raise SystemExit("运行库声明不能是符号链接。")
+    if runtime_notice.is_file():
+        sources.append((runtime_notice,runtime_notice.name))
     for root,group in ((stage,"DeadAir"),(stage,"Engine"),(archive,"Notices")):
         for item in sorted((root/group).rglob("*")):
             name=item.relative_to(root)
@@ -152,8 +157,8 @@ def player_zip(stage,archive,*,update=None):
                 method=zipfile.ZIP_STORED if item.suffix.lower() in (".ucas",".pak") else zipfile.ZIP_DEFLATED
                 bundle.write(item,"DeadAir/"+name,compress_type=method)
             update_help=(
-                "启动时自动检查 GitHub Releases。双击「检查更新.exe」可查看公告和导入离线包。\r\n"
-                "在线更新中断后可继续下载。请先退出游戏再更新，不要单独替换资源或删除 DeadAir.update。\r\n"
+                "启动时自动检查 GitHub Releases。主菜单可检查更新，文件夹里的「检查更新.exe」也能导入离线包。\r\n"
+                "下载中断后可继续。需要重启时请留在主菜单，等安装完成。请保留 DeadAir.update。\r\n"
                 "如启动器无法连接，可直接用 DeadAir-UE.exe 离线游玩。\r\n"
             ) if update else ""
             bundle.writestr("DeadAir/开始游戏.txt",(

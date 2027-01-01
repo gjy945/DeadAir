@@ -142,6 +142,7 @@ def check():
             # Simulate UAT's separate stage. A previously launched archive may
             # contain user data or binaries that did not ship this time.
             stage=project/"Saved/StagedBuilds/Windows"
+            stub(stage/"NOTICES.txt",b"engine runtime notice")
             for key in ("DeadAir.exe","DeadAir/Binaries/Win64/DeadAir.exe","DeadAir/Content/Paks/game.pak",
                         "DeadAir/Content/Paks/game.utoc","DeadAir/Content/Paks/game.ucas"):
                 stub(stage/key,(folder/key).read_bytes())
@@ -161,6 +162,7 @@ def check():
             with zipfile.ZipFile(bundle) as z:
                 assert not z.testzip()
                 names=set(z.namelist())
+                assert z.read("DeadAir/NOTICES.txt")==b"engine runtime notice"
                 assert {"DeadAir/DeadAir.exe","DeadAir/DeadAir/Binaries/Win64/DeadAir.exe","DeadAir/"+redist,
                         "DeadAir/Notices/CREDITS.md","DeadAir/开始游戏.txt","DeadAir/Playtest.cmd",
                         "DeadAir/DeadAir/Content/Paks/game.ucas"}<=names
