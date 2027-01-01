@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory(prefix="player check ") as tmp:
     with tarfile.open(archive) as tar:
         assert tar.getmember("DeadAir/DeadAir.sh").mode == 0o755
         assert "DeadAir/Notices/CREDITS.md" in tar.getnames()
+        assert "DeadAir/Notices/Unreal/DeadAir/Notices/Engine-Runtime.txt" in tar.getnames()
         assert not any("SaveGame" in n or ".debug" in n for n in tar.getnames())
     parts = root / "volumes"
     rejected(lambda: release.split(archive, parts, "tag&injection"))

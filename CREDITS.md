@@ -1,5 +1,15 @@
 # 《失频》制作与素材授权
 
+## 游戏引擎
+
+Dead Air uses Unreal(R) Engine. Unreal(R) is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+
+Unreal(R) Engine, Copyright 1998 - 2027, Epic Games, Inc. All rights reserved.
+
+启动游戏前请阅读[随游戏提供的引擎运行时许可](Unreal/DeadAir/Notices/Engine-Runtime.txt)。下方各项素材与改编内容的授权范围各自独立。
+
+## 层级与实体
+
 十个 Level 的出处、作者、译者与中英文论坛链接见[层级考据](Unreal/DeadAir/Notices/References/层级考据.md)。层级设定的改编文字和场景设计沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 许可。四种实体的设定来自后室维基，署名和改编范围见[追逐更新](Unreal/DeadAir/Notices/References/追逐更新.md)，相关改编沿用 CC BY-SA 3.0。本作使用 Unreal Engine 5.7.4。各关卡和素材的额外署名见下文。
 
 Level 37 入口的双鲤马赛克（`Unreal/DeadAir/SourceAssets/tex/carp.png`）使用 OpenAI ImageGen 为本作生成。双鲤、水波、荷叶与日轮构成的图案用于墙面瓷片，釉质、接缝、老化、反光和投影由游戏实时计算。

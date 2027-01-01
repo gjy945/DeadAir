@@ -1,0 +1,15 @@
+《失频》内置引擎运行时最终用户许可
+
+本许可仅适用于游戏内置的 Unreal Engine 运行时及相关授权技术。你可以在运行《失频》所需的范围内使用这些技术。如果你不同意本许可，请勿运行本游戏。运行游戏即表示接受本许可。
+
+在适用法律允许的最大范围内，内置授权技术按现状提供。游戏提供方、Epic Games 及其关联方和许可方不就该技术作出任何明示或默示的陈述、保证或条件承诺，并排除与该技术有关的一切责任。适用法律不允许排除的权利和责任不受影响。
+
+其他素材和改编内容的许可见随附的 CREDITS.md。
+
+Dead Air – End User License for the Embedded Engine Runtime
+
+This license applies only to the Unreal Engine runtime and related Licensed Technology embedded in Dead Air. You may use the embedded Licensed Technology as necessary to use Dead Air. By running the game you accept this license. If you do not agree, do not run the game.
+
+To the fullest extent permitted by applicable law, the embedded Licensed Technology is provided as is. The game provider, Epic Games, its affiliates and licensors expressly disclaim all representations, warranties, conditions and liabilities relating to the Licensed Technology, whether express or implied. This does not affect rights or liabilities that cannot be excluded under applicable law.
+
+See the included CREDITS.md for the separate licenses covering the other materials and adaptations.

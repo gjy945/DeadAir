@@ -50,6 +50,8 @@ def check():
         out=home/"Windows"
         release.notices(repo,out)
         docs=out/"Notices"
+        assert "Epic Games, Inc." in (docs/"CREDITS.md").read_text(encoding="utf-8")
+        assert (docs/"Unreal/DeadAir/Notices/Engine-Runtime.txt").is_file()
         opus=Path("Unreal/DeadAir/Notices/Opus.txt")
         assert (docs/opus).read_bytes()==(repo/opus).read_bytes() and b"Xiph.Org" in (docs/opus).read_bytes()
         assert (docs/"CREDITS.md").read_bytes()==(repo/"CREDITS.md").read_bytes()
