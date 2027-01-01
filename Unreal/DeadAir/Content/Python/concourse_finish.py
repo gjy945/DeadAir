@@ -46,11 +46,11 @@ float border=abs(abs(P.y)-1410.);
 float joint=abs(frac((P.x-3866.)/211.+.5)-.5)*211.;
 float cut=(1.-smoothstep(.0,.48+fwidth(P.x),joint))*saturate(.62/max(.001,fwidth(P.x)));
 float shadow=1.-smoothstep(31.,260.,border);
-float pass=1.-smoothstep(108.,418.,abs(abs(P.y)-2210.)+69.*d);
+float walkwayWear=1.-smoothstep(108.,418.,abs(abs(P.y)-2210.)+69.*d);
 float leak=smoothstep(.53,.94,d)*smoothstep(2220.,3107.,abs(P.y));
 float3 tone=lerp(c,g.xxx,.34)*float3(.746,.796,.818);
 tone*=.81+.37*d-.34*cut-.25*leak-.08*shadow;
-return float4(tone,clamp(.28+.32*M.g-.087*d-.127*pass-.16*leak+.2*cut,.148,.654));""",
+return float4(tone,clamp(.28+.32*M.g-.087*d-.127*walkwayWear-.16*leak+.2*cut,.148,.654));""",
     "Outer":"""
 float2 q=P.xy-(P.y < -2100.?float2(12890.,-4220.):P.y>2100.?float2(12600.,4230.):float2(13320.,0.));
 float tyre=abs(abs(q.y+22.*sin(q.x*.004))-365.);
