@@ -79,7 +79,7 @@ def cloudlight(skies):
     output(blends,P.MP_EMISSIVE_COLOR)
     return save(m)
 
-def snow(scans=None):
+def snow(scans=None,ridge=None):
     m,n=graph("M_NorthFace")
     st=u.MaterialSamplerType
     pos=n("WorldPosition",-3320,1150)
@@ -175,6 +175,9 @@ return normalize(lerp(relief,D*float3(1.26,1.26,1.),Mix.x*.89));""",
         finish=call(n,190,124,1,"return clamp(lerp(R,.194+.91*T,Mix.x)+.091*(Mix.z-.48),.23,.945);",
                     R=finish,T=(rime,"R"),Mix=mask)
         ao=call(n,199,352,1,"return A*(.83+.17*Mix.w);",A=ao,Mix=mask)
+    if ridge:
+        import whiteout_finish
+        value,grain,finish,ao=whiteout_finish.snow(n,ridge,value,grain,finish,ao,pos,rock,wind,track,blue)
     output(value,P.MP_BASE_COLOR)
     output(wire(grain,n("Normalize",607,-332)),P.MP_NORMAL)
     output(finish,P.MP_ROUGHNESS)

@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/LocalFogVolumeComponent.h"
@@ -43,7 +44,7 @@ void ADADesk::StartSummit() {
     for (auto Cue:{TEXT("SnowStep1"),TEXT("SnowStep2"),TEXT("SnowStep3"),TEXT("IceStep1"),
                    TEXT("IceStep2"),TEXT("IceStep3"),TEXT("Wind"),TEXT("Boots"),TEXT("Snap"),
                    TEXT("HoundBark"),TEXT("HoundSnarl"),TEXT("Static"),TEXT("Pages"),
-                   TEXT("Crank"),TEXT("Crack"),TEXT("Chain"),TEXT("DullerBreath")}) {
+                   TEXT("Crank"),TEXT("Crack"),TEXT("BleedHiss"),TEXT("Chain"),TEXT("DullerBreath")}) {
         const auto Asset=FString::Printf(TEXT("/Game/Imported/Audio/%s.%s"),Cue,Cue);
         BayClips.Add(FName(Cue),LoadObject<USoundBase>(nullptr,*Asset));
     }
@@ -53,6 +54,21 @@ void ADADesk::StartSummit() {
         else if (!It->Tags.IsEmpty())Tag=It->Tags[0];
         if (!Tag.ToString().StartsWith(TEXT("Alp")) && Tag!=TEXT("Torch"))continue;
         ErgParts.Add(Tag,FMovingPart{*It,It->GetActorTransform()});
+        // Aiming through the spokes still grabs the rim. Keep the grip
+        // inside the wheel's bounds apart from 2 cm of hand clearance.
+        if(Tag==TEXT("AlpJack0") || Tag==TEXT("AlpJack1")) {
+            FVector Hub,Radius;
+            It->GetActorBounds(false,Hub,Radius);
+            auto* Grip=NewObject<UBoxComponent>(*It);
+            Grip->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+            Grip->SetGenerateOverlapEvents(false);
+            Grip->SetCollisionResponseToAllChannels(ECR_Ignore);
+            Grip->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+            Grip->SetBoxExtent(Radius+FVector(2.));
+            Grip->SetWorldLocation(Hub);
+            Grip->RegisterComponent();
+            Grip->AttachToComponent(It->GetRootComponent(),FAttachmentTransformRules::KeepWorldTransform);
+        }
         if (Tag==TEXT("AlpGround"))SandBed=It->FindComponentByClass<UStaticMeshComponent>();
         if (Tag==TEXT("AlpSky"))
             if (auto* Dome=It->FindComponentByClass<UStaticMeshComponent>())SkyTime=Dome->CreateDynamicMaterialInstance(0);
@@ -61,6 +77,7 @@ void ADADesk::StartSummit() {
     SnowInputs.Add(TEXT("AlpCharge"),{SnowItem::Lanyard});
     SnowInputs.Add(TEXT("AlpTag"),{SnowItem::Tag});
     SnowInputs.Add(TEXT("AlpDish"),{SnowItem::Dish});
+    for(int i=0;i<2;++i)SnowInputs.Add(AlpTag(TEXT("Jack"),i),{SnowItem::Spreader,i});
     SnowInputs.Add(TEXT("AlpTune0"),{SnowItem::Down});
     SnowInputs.Add(TEXT("AlpTune1"),{SnowItem::Up});
     SnowInputs.Add(TEXT("AlpSend"),{SnowItem::Send});
@@ -114,6 +131,12 @@ void ADADesk::StartSummit() {
             if (Hunter)Hunter->ClimbTo(SnowDog.Home,FRotator(0,-145,0),.033f);
         }
         if (Shot==TEXT("IceChute")) View({14420,-1179,3593},2,11,SnowStage::Glacier,317.);
+        if (Shot==TEXT("Spreaders") || Shot==TEXT("BleedOff")) {
+            const bool Vent=Shot==TEXT("BleedOff");
+            View(Vent?FVector(15230,-1200,3660):FVector(14678,-1334,3665),
+                 Vent?18.:-7.,Vent?2.:16.,SnowStage::Glacier,Vent?326.6:324.6);
+            Rescue.ProppedLane=0;Rescue.BleedAt=327.6;
+        }
         if (Shot==TEXT("AlpineRadio"))View({19716,1225,4634},3,32,SnowStage::Relay,401.);
         if (Shot==TEXT("CloudWalk"))View({21745,-80,5089},-4,3,SnowStage::Escape,630.);
     }
@@ -152,6 +175,7 @@ DASummit::Use ADADesk::SummitAction(const AActor* Focus,const ADADesk* Reader) c
     switch(Action.Id) {
     case I::Anchor:if (Rescue.At>S::Rig)return {};break;
     case I::Drift:if (Rescue.At>S::Search)return {};break;
+    case I::Spreader:if(Rescue.At!=S::Glacier || Rescue.ProppedLane>=0)return {};break;
     case I::Lanyard:if (Rescue.At!=S::Release)return {};break;
     case I::Send:case I::Up:case I::Down:case I::Dish:if (Rescue.At>S::Relay)return {};break;
     default:break;
@@ -166,6 +190,7 @@ const TCHAR* ADADesk::SummitPrompt(const AActor* Focus) const {
     case I::Anchor:return TEXT("挂上保护绳");
     case I::Lanyard:return TEXT("拉掉引雪索");
     case I::Tag:return TEXT("翻看队员卡");
+    case I::Spreader:return TEXT("开阀撑住冰缝");
     case I::Dish:return HoldingDish()?TEXT("固定天线"):TEXT("转动天线");
     case I::Send:return TEXT("呼叫 09 队");
     case I::Down:return TEXT("调低频率");
@@ -211,14 +236,14 @@ void ADADesk::SummitNotice(SnowEvent What,ADADesk* Reader) {
     const auto Here=Reader->GetPawn()->GetActorLocation();
     auto Sound=[&](FName Cue,float Volume=.65f){JourneySound(Cue,Here,Volume);};
     const bool Share=What==E::Picked || What==E::Buckle || What==E::Tied || What==E::Rumble ||
-        What==E::Clear || What==E::Read || What==E::Reply;
+        What==E::Clear || What==E::Read || What==E::Reply || What==E::Propped;
     auto Tell=[&](const FString& Words,float Duration=3.f) {
         if(!InCrew())Say(Words,Duration);
         else if(Share)Announce(Words,Duration);
         else Reader->ClientInfo(Words,Duration);
     };
     auto Card=[&](){
-        Tell(FString::Printf(TEXT("09 队    CH %d    冰缝合拢前只够过一趟。等它张开再走。"),Rescue.Channel),6.f);
+        Tell(FString::Printf(TEXT("09 队    CH %d    冰缝轮流开。两边的撑杆共用一瓶气。"),Rescue.Channel),6.f);
     };
     switch(What) {
     case E::Hint:
@@ -247,6 +272,8 @@ void ADADesk::SummitNotice(SnowEvent What,ADADesk* Reader) {
     case E::Bark:JourneySound(TEXT("HoundBark"),SnowDog.Home+FVector(0,0,59),1.f);break;
     case E::Frozen:JourneySound(TEXT("Crack"),SnowDog.Feet,.72f);break;
     case E::Read:Sound(TEXT("Pages"));Card();break;
+    case E::TooNarrow:Sound(TEXT("Snap"),.42f);Tell(TEXT("杆头卡住了，等冰缝再开大点。"),2.f);break;
+    case E::Propped:Sound(TEXT("Crank"),.93f);Tell(TEXT("撑住了。听到漏气就快走！"),2.1f);break;
     case E::Ridge:SummitNotice(E::Hint,Reader);break;
     case E::Breath:Sound(TEXT("DullerBreath"));Tell(TEXT("喘不上气了。慢点走。"),2.5f);break;
     case E::Air:Tell(TEXT("呼吸稳了。"),1.3f);break;
@@ -344,7 +371,40 @@ void ADADesk::PoseSummit() {
     for (auto& Cloud:Plumes)if (Cloud->IsVisible()!=(Snow>.001))Cloud->SetVisibility(Snow>.001);
     for (int I=0;I<12;++I) {
         const double Side=(I%6)<3?-1.:1.;
-        Place(AlpTag(TEXT("Ice"),I),FVector(0,Side*50.*DASummit::Gap(Rescue.Time,I/6),0));
+        Place(AlpTag(TEXT("Ice"),I),FVector(0,Side*50.*Rescue.Opening(I/6),0));
+    }
+    for(int Lane=0;Lane<2;++Lane) {
+        const bool Used=Rescue.ProppedLane==Lane;
+        const double Lift=Used?DASummit::Ease((Rescue.Time-Rescue.BleedAt+10.)/.30):0.;
+        const double Grip=Lift*Rescue.Stay(Lane)/2.32;
+        for(int Side=0;Side<2;++Side) {
+            // Telescoping steel halves track both moving ice faces.
+            const double Sign=Side?1.:-1.;
+            const double Wall=50.*Rescue.Opening(Lane);
+            const double Reach=FMath::Max(1.,(Wall+22.)*Lift);
+            const double Position=Sign*(Wall+9.-.5*Reach);
+            const bool Visible=Grip>.002 && Wall>6.;
+            const int Index=Lane*2+Side;
+            const FName Barrel=AlpTag(TEXT("Piston"),Index);
+            Place(Barrel,FVector(0,Position,0),Visible,false);
+            if(Visible)if(auto* Cylinder=Landmark(Barrel)) {
+                auto Scale=Cylinder->GetActorScale3D();
+                if(FMath::Abs(Scale.Z-Reach*.01)>.0001) {
+                    Scale.Z=Reach*.01;
+                    Cylinder->SetActorScale3D(Scale);
+                }
+            }
+            Place(AlpTag(TEXT("Pad"),Index),FVector(0,Sign*(Wall+5.),0),Visible,false);
+            Place(AlpTag(TEXT("Gland"),Index),FVector(0,Sign*(Wall-5.),0),Visible,false);
+            if(!Side)Place(AlpTag(TEXT("Seal"),Lane),FVector(0,Reach-Wall-12.,0),Visible,false);
+        }
+        Place(AlpTag(TEXT("Flag"),Lane),FVector(0,0,47.*Grip),true,false);
+        const FName Handle=AlpTag(TEXT("Jack"),Lane);
+        if(auto* Wheel=Landmark(Handle)) {
+            auto Turn=ErgParts.FindChecked(Handle).Rest.Rotator();
+            Turn.Roll+=Lift*127.;
+            if(!Turn.Equals(Wheel->GetActorRotation(),.01))Wheel->SetActorRotation(Turn);
+        }
     }
     if (Hunter)Hunter->SetActorHiddenInGame(!(Rescue.Disturbed && Rescue.Occupied));
     const double Mist=FMath::Max(.64*Snow,DASummit::Ease((Rescue.Time-42.)/97.)*(.14+.21*DASummit::Gust(Rescue.Time*.19)));
@@ -475,7 +535,10 @@ void ADADesk::TickSummit(float Dt) {
         } else Rescue.DishYaw=FRotator::NormalizeAxis(Operator->GetControlRotation().Yaw-DialStart);
     }
     const int Before=DASummit::Phase(Rescue.Time);
+    const double Pressure=Rescue.BleedAt-Rescue.Time;
     const bool Frozen=Rescue.Weather(Dt);
+    if(Rescue.ProppedLane>=0 && Pressure>2. && Pressure-Dt<=2.)
+        JourneySound(TEXT("BleedHiss"),FVector(15610,DASummit::LaneY(Rescue.ProppedLane)*100.,3610.),.98f);
     bool Supported=false;
     TArray<DASummit::Walker,TInlineAllocator<4>> Walkers;
     for(auto* Reader:Team) {

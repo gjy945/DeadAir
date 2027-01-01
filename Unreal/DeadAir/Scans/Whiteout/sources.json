@@ -1,0 +1,365 @@
+{
+  "ScourColor.jpg": {
+    "source": "https://polyhaven.com/a/snow_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "57bd6eb1f35fe9184dc6f2034c65921126e406986f5e6d853bf8628568dd86d5",
+    "size": 1331975,
+    "md5": "2a3b4fb516f9bb0ab082460f0926832d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_01/snow_01_diff_2k.jpg"
+  },
+  "ScourNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/snow_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "4cd98181b2721e84c8d8a9c477631c20832db39d2e147f20f00d57c940ff7f61",
+    "size": 5559103,
+    "md5": "438469142bb8d11474d295e05bedeed6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_01/snow_01_nor_dx_2k.jpg"
+  },
+  "ScourMasks.jpg": {
+    "source": "https://polyhaven.com/a/snow_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "9c139d7fb53aea9f595326f2bbf7b0b88974fe629bffb799eeaa49f2b0894f7d",
+    "size": 571675,
+    "md5": "2f4a4381ec90ac753d26ef45a11674d6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_01/snow_01_arm_2k.jpg"
+  },
+  "DriftColor.jpg": {
+    "source": "https://polyhaven.com/a/snow_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "c4cc87be8833cb73ab154b32da60228e11ae20f91b5057f146d1ffe001b2edc4",
+    "size": 4537020,
+    "md5": "6d516278de635715a36cf87ef7facdad",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/snow_02/snow_02_diff_4k.jpg"
+  },
+  "DriftNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/snow_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "f8b850241f3343346ae45625ee6e3616f84935bece09cf50e2bc2e72ba5a3721",
+    "size": 17876486,
+    "md5": "c97c12404892fadd45f3a2f51aa996dd",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/snow_02/snow_02_nor_dx_4k.jpg"
+  },
+  "DriftMasks.jpg": {
+    "source": "https://polyhaven.com/a/snow_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "4542421d7c97411c31517c70a7ac2c283e7746137f5f48584b09efe6433f8886",
+    "size": 1923587,
+    "md5": "f79527674f9ca9b6982f76912e9095d6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/snow_02/snow_02_arm_4k.jpg"
+  },
+  "CrustColor.jpg": {
+    "source": "https://polyhaven.com/a/snow_floor",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "eye-candy.xyz"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "3c48f9fe5ae078d18fa5fa51ff92c966879361424da2231f6878d64854455af5",
+    "size": 4009804,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_floor/snow_floor_diff_2k.jpg",
+    "md5": "b8c3bb29d8b0e327550674d2e6b15a35"
+  },
+  "CrustNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/snow_floor",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "eye-candy.xyz"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "862e2221c1e07084fd2a8374d5ffb2ccfc575699e25436f771a149b505fdeb93",
+    "size": 4564282,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_floor/snow_floor_nor_dx_2k.jpg",
+    "md5": "3a44c31eb432f82ca94a05f435348a35"
+  },
+  "CrustMasks.jpg": {
+    "source": "https://polyhaven.com/a/snow_floor",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "eye-candy.xyz"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "ab02ecce6c4a142fa9534bd32b67b739a3d1b1bf51c96e0d62132a0f3475bcee",
+    "size": 2913789,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_floor/snow_floor_arm_2k.jpg",
+    "md5": "c31510d5b6ceedac4083b65ed0a770b7"
+  },
+  "BasinColor.jpg": {
+    "source": "https://polyhaven.com/a/snow_field_aerial",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 80000,
+    "channel": "Diffuse",
+    "sha256": "0de5e009298a711aa41ca00190d642bce6ef129f3190c806197f5a99479fc1f7",
+    "size": 8607739,
+    "md5": "57b60bd359038d085f1dcbd7d6ad03c2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/snow_field_aerial/snow_field_aerial_col_4k.jpg"
+  },
+  "BasinNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/snow_field_aerial",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 80000,
+    "channel": "nor_dx",
+    "sha256": "05ac2476651de783831db41be07d3a40d751503632482a51814c2c0785eb5444",
+    "size": 6873185,
+    "md5": "d6383ff466cbfcbec018eab251a69936",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/snow_field_aerial/snow_field_aerial_nor_dx_4k.jpg"
+  },
+  "BasinMasks.jpg": {
+    "source": "https://polyhaven.com/a/snow_field_aerial",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 80000,
+    "channel": "arm",
+    "sha256": "95d1566d888070446056a7ead23b450bfac61dcbf28828ce35a66b9e53da6f72",
+    "size": 3482874,
+    "md5": "6ce80dbfbedb4a96a87937b51db0f049",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/snow_field_aerial/snow_field_aerial_arm_4k.jpg"
+  },
+  "GneissColor.jpg": {
+    "source": "https://polyhaven.com/a/dark_rock_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 2001,
+    "channel": "Diffuse",
+    "sha256": "b5ac415b6eb3ee41139f1f7d2f1106a6d6061b05fa03e9b358cf9365130a07ee",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_rock_02/dark_rock_02_diff_4k.jpg",
+    "md5": "2e9156b7acb8025dd63d010fc56db4c7",
+    "size": 9601413
+  },
+  "GneissNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/dark_rock_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 2001,
+    "channel": "nor_dx",
+    "sha256": "f9958273d339bac3762d04105e5560c53f786e839d6eda2521496185fbd4164f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_rock_02/dark_rock_02_nor_dx_4k.jpg",
+    "md5": "bcadb06da4f8cfeb176350db95e554b3",
+    "size": 14171384
+  },
+  "GneissMasks.jpg": {
+    "source": "https://polyhaven.com/a/dark_rock_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 4096,
+    "mm": 2001,
+    "channel": "arm",
+    "sha256": "1e757009c610f1c5d5ce7b9c8996184fcdba16486769036f53b67c5496179846",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_rock_02/dark_rock_02_arm_4k.jpg",
+    "md5": "45140fcf9d1614459a9804df7ebb7da6",
+    "size": 9821056
+  },
+  "ShaleColor.jpg": {
+    "source": "https://polyhaven.com/a/gray_rocks",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "Diffuse",
+    "sha256": "01de284f33b6c075386aea11f053df4f64cd4a42cb39e6d14d6adcc22d021ffa",
+    "size": 4036501,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gray_rocks/gray_rocks_diff_2k.jpg",
+    "md5": "7768e61933a701d9f4bb21341ff3fff8"
+  },
+  "ShaleNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/gray_rocks",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "nor_dx",
+    "sha256": "8e5bfc52ed79b08992dc03622e917d3ff57e9d36f1bae96e38b131530c42759d",
+    "size": 5045957,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gray_rocks/gray_rocks_nor_dx_2k.jpg",
+    "md5": "54f26463ff1556fe1f2170c796143a66"
+  },
+  "ShaleMasks.jpg": {
+    "source": "https://polyhaven.com/a/gray_rocks",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "arm",
+    "sha256": "d272d949e55e720c4b91bff46eed8553af1e2402128a121899a758e2116aa1bf",
+    "size": 3304517,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gray_rocks/gray_rocks_arm_2k.jpg",
+    "md5": "ce12f18839ccf1b18c0ecbf7de1a2d93"
+  },
+  "RipstopColor.jpg": {
+    "source": "https://polyhaven.com/a/denim_fabric_05",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "colormass",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 270,
+    "channel": "Diffuse",
+    "sha256": "cc35e9f17127c0ecea382adcf0d568d78cb8ac1ae26f2ea0b58736ba6c5559f0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/denim_fabric_05/denim_fabric_05_diff_2k.jpg",
+    "md5": "af3eb2807ea3868d1dbed62dc0dc21d6",
+    "size": 3831014
+  },
+  "RipstopNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/denim_fabric_05",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "colormass",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 270,
+    "channel": "nor_dx",
+    "sha256": "f4ea8a076e1c207409c8593b629d20d361da326bb12c5774d934bd36d01400a9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/denim_fabric_05/denim_fabric_05_nor_dx_2k.jpg",
+    "md5": "d166fc5b4aebac0e56fd1dd6d6087f05",
+    "size": 4496093
+  },
+  "RipstopMasks.jpg": {
+    "source": "https://polyhaven.com/a/denim_fabric_05",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "colormass",
+      "Rico Cilliers"
+    ],
+    "width": 2048,
+    "mm": 270,
+    "channel": "arm",
+    "sha256": "f7297021938c60e4676a28436fd4547d1653db594f0fe1290f625822fe1aa7a1",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/denim_fabric_05/denim_fabric_05_arm_2k.jpg",
+    "md5": "52b67a39a02755513dbb9dfef243303e",
+    "size": 4463173
+  },
+  "StrataColor.jpg": {
+    "source": "https://polyhaven.com/a/rock_face_04",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "297035d0c9c92ae8d8e17952ca527105916e06bb3160adfa4ceaa2689750688d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face_04/rock_face_04_diff_2k.jpg",
+    "md5": "f36bdad56238f317d953b7a30047d7d1",
+    "size": 3929674
+  },
+  "StrataNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/rock_face_04",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "fd9fcb6c04e6d19755ea0fca58955e638121998a03670011ae06d0f147e1262d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face_04/rock_face_04_nor_dx_2k.jpg",
+    "md5": "e5ca0cedc59026d26a01bd9469c48524",
+    "size": 4413589
+  },
+  "StrataMasks.jpg": {
+    "source": "https://polyhaven.com/a/rock_face_04",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "37698fe51b60a59e36a8c8ff7ea679cbb150574d9da602a19985957ae00dab93",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face_04/rock_face_04_arm_2k.jpg",
+    "md5": "44a64a0ce0e34314436b4c9a67b7e45a",
+    "size": 2512407
+  }
+}

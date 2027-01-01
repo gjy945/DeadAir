@@ -44,15 +44,15 @@ inline double Gap(double t,int lane) {
 }
 inline double LaneY(int lane) {return lane?-3.8:-12.2;}
 inline bool InIce(Point p) {return p.X>=151. && p.X<=165.;}
-inline bool Crushed(Point p,double time) {
+inline bool Crushed(Point p,double time,double propWidth=0.) {
     if (!InIce(p))return false;
     const int lane=p.Y>-8.;
-    return std::abs(p.Y-LaneY(lane))+.31>.5*Gap(time,lane);
+    return std::abs(p.Y-LaneY(lane))+.31>.5*std::max(Gap(time,lane),propWidth);
 }
 enum class Stage { Camp, Search, Rig, Crossing, Release, Slide, CampTwo, Glacier, Relay, Escape, End };
-enum class Item { Nothing, Receiver, Drift, Anchor, Lanyard, Tag, Down, Up, Dish, Send };
+enum class Item { Nothing, Receiver, Drift, Anchor, Lanyard, Tag, Down, Up, Dish, Send, Spreader };
 enum class Event { None, Hint, Picked, Rock, Buckle, Weak, Tied, Unclipped, Arrested, Across, Rumble,
-    Buried, Clear, Bark, Frozen, Read, Squeezed, Ridge, Breath, Air, Tuning, Aim, Lost, Static, Reply, Exit, Fall, Attack };
+    Buried, Clear, Bark, Frozen, Read, Squeezed, Ridge, Breath, Air, Tuning, Aim, Lost, Static, Reply, Exit, Fall, Attack, TooNarrow, Propped };
 struct Use {Item Id=Item::Nothing;int N=0;};
 struct Walker {
     Point Feet;
@@ -67,6 +67,25 @@ struct Rescue {
     bool Occupied=false,Disturbed=false,Aiming=false,ShortBreath=false;
     double Time=0.,SlideAge=0.,HoundAge=0.,Arrest=0.,Hypoxia=0.,DishYaw=0.,Grace=0.;
     bool MissedCard=false,MissedCall=false;
+    // A paired rescue jack has one charge. Clamp only an already open slot.
+    // The last two seconds bleed down smoothly even if the weather changes.
+    int ProppedLane=-1;
+    double BleedAt=0.;
+    double Stay(int lane)const {
+        return ProppedLane==lane?2.32*Ease((BleedAt-Time)*.5):0.;
+    }
+    double Opening(int lane)const {return std::max(Gap(Time,lane),Stay(lane));}
+    bool Pinched(Point p)const {return Crushed(p,Time,Stay(p.Y>-8.));}
+    // The old alpine state uses bits 0..20. Zero remaining time still
+    // identifies a spent jack for a climber joining late.
+    unsigned StayBits()const {
+        const unsigned ticks=unsigned(std::ceil(std::clamp(BleedAt-Time,0.,10.)*40.));
+        return (unsigned(ProppedLane+1)<<21)|(ticks<<23);
+    }
+    void ReadStay(unsigned bits,double stamp) {
+        ProppedLane=int((bits>>21)&3)-1;
+        BleedAt=stamp+double(bits>>23)*.025;
+    }
     bool HoundAwake() const {return Occupied && Disturbed && HoundAge<15.;}
     int Checkpoint() const {return At>=Stage::Relay?4:At>=Stage::CampTwo?3:At>=Stage::Release?2:At>=Stage::Rig?1:0;}
     double Signal(Point p) const {
@@ -100,6 +119,11 @@ struct Rescue {
             if (At<S::CampTwo)return E::Hint;
             if (At==S::CampTwo)At=S::Glacier;
             return E::Read;
+        case I::Spreader:
+            if(At!=S::Glacier || ProppedLane!=-1 || in.N<0 || in.N>1)return E::None;
+            if(Gap(Time,in.N)<2.32)return E::TooNarrow;
+            ProppedLane=in.N;BleedAt=Time+10.;
+            return E::Propped;
         case I::Down:case I::Up:
             if (At!=S::Relay)return E::Hint;
             Dial=140+((Dial-140+(in.Id==I::Up?1:8))%9);return E::Tuning;
@@ -156,7 +180,7 @@ struct Rescue {
             if (p.X>76. && p.X<122. && p.Y>-27. && p.Y<20. && p.X>=Front(SlideAge)
                 && p.X<=before+10. && !(Lee(p) && w.Occluded))return E::Buried;
         }
-        if (InIce(p) && Crushed(p,Time))return E::Squeezed;
+        if (Pinched(p))return E::Squeezed;
         if (At==S::Glacier && p.X>165. && p.X<171. && std::abs(p.Y+8.)<7.8) {
             At=S::Relay;return E::Ridge;
         }
@@ -173,6 +197,7 @@ struct Rescue {
     void Recover() {
         if (At==Stage::Slide) {At=Stage::Release;SlideAge=0.;}
         if (HoundAwake())HoundAge=15.;
+        if(At==Stage::Glacier){ProppedLane=-1;BleedAt=0.;}
         Grace=5.;Arrest=Hypoxia=0.;Aiming=ShortBreath=false;
     }
 };

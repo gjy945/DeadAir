@@ -139,8 +139,29 @@ bool ADADesk::CheckSummit(bool Transfer) {
     Check(Caught(),TEXT("closed ice"));
     ResetSummit();
     Check(!Caught() && Rescue.At==S::Glacier && Agent->Carrying(),TEXT("card retained"));
+    Rescue.Time=30.+Lane*7.5;PoseSummit();
+    Tap(Id(TEXT("Jack"),Lane));
+    Check(Rescue.ProppedLane==-1,TEXT("closed slot refuses spreader"));
+    Rescue.Time+=6.6;PoseSummit();
+    Tap(Id(TEXT("Jack"),Lane));
+    Check(Rescue.ProppedLane==Lane && !SummitPrompt(Landmark(Id(TEXT("Jack"),1-Lane))),TEXT("shared single charge"));
+    Rescue.Time+=3.;PoseSummit();
+    Check(!Landmark(Id(TEXT("Piston"),Lane*2))->IsHidden() && DASummit::Gap(Rescue.Time,Lane)==0. &&
+        Rescue.Opening(Lane)>2.3,TEXT("ice held against natural closure"));
+    Set(FeetAt(15600,Y)+FVector(0,0,93));TickSummit(.016f);
+    Check(!Caught(),TEXT("protected capsule"));
+    UE_LOG(LogTemp,Display,TEXT("SummitCheck spreader lane=%d gap=%.2f steel=%.2f"),Lane,DASummit::Gap(Rescue.Time,Lane),Rescue.Opening(Lane));
+    Rescue.Time=Rescue.BleedAt-1.;
+    PoseSummit();
+    const auto* Tube=Landmark(Id(TEXT("Piston"),Lane*2));
+    const auto* Rod=Landmark(Id(TEXT("Piston"),Lane*2+1));
+    if(Tube && Rod) {
+        const double Lap=50.*(Tube->GetActorScale3D().Z+Rod->GetActorScale3D().Z)-
+                         FMath::Abs(Tube->GetActorLocation().Y-Rod->GetActorLocation().Y);
+        Check(!Tube->IsHidden() && !Rod->IsHidden() && Lap>20. && Lap<26.5,TEXT("telescopic overlap on release"));
+        UE_LOG(LogTemp,Display,TEXT("SummitCheck bleed lane=%d overlap=%.2f cm"),Lane,Lap);
+    } else Check(false,TEXT("missing spreader halves"));
     auto Cross=[&](){
-        Rescue.Time=31.8+Lane*7.5;PoseSummit();
         Set(FeetAt(16603,Y)+FVector(0,0,93));
         TickSummit(.02f);
     };
@@ -172,7 +193,7 @@ bool ADADesk::CheckSummit(bool Transfer) {
             if (Before.X>14900. && Before.X<16600.) {
                 Rescue.Time+=1./60.;
                 PoseSummit();
-                if (!Check(!DASummit::Crushed(Climber().Feet,Rescue.Time),TEXT("ice closes on walking capsule")))return false;
+                if (!Check(!Rescue.Pinched(Climber().Feet),TEXT("ice closes on walking capsule")))return false;
             }
             const double Step=FVector::Dist(Before,Agent->GetActorLocation());
             if (!Check(Step<28.,TEXT("walking continuity")))return false;

@@ -215,7 +215,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L046","RoseCamp"),("L046","Bluff"),("L046","Oasis"),("L046","Vessels"),
            ("L046","Meridian"),("L046","Windward"),("L046","DustWall"),("L046","WetTrack"),("L046","Evaporating"),("L046","Observatory"),
            ("L046","FrostPass"),("L093","TreeLine"),("L093","SnowSearch"),("L093","RopeSpan"),
-           ("L093","PowderRun"),("L093","RedTent"),("L093","IceChute"),("L093","AlpineRadio"),
+           ("L093","PowderRun"),("L093","RedTent"),("L093","IceChute"),("L093","Spreaders"),("L093","BleedOff"),("L093","AlpineRadio"),
            ("L093","CloudWalk"),("L063","StillAir"),("L063","Crosswind"),("L063","SkyTackle"),("L063","VineGlass"),
            ("L063","OakKeys"),("L063","Turning"),("L063","Overhand"),("L063","Underpass"),("L063","WindowWell"),
            ("L188","AtriumRain"),("L188","CloudPrint"),("L188","CallRoom"),("L188","WardStairs"),

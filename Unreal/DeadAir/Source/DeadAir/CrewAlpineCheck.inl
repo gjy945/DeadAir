@@ -120,10 +120,37 @@ if(InSummit) {
     if(ProbePhase==(Guest?13:12) && Rescue.At==S::Glacier) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck tent card PASS"));Phase(14);
     }
-    if(!Guest && ProbePhase==14 && Since()>.49) {Place(Other,Ground(16760,-1190));Phase(15);}
-    if(ProbePhase==(Guest?14:15) && Rescue.At==S::Relay) {
+    if(!Guest && ProbePhase==14 && Since()>.49) {
+        Rescue.Time=6.+15.*FMath::CeilToDouble(Rescue.Time/15.);
+        PoseSummit();
+        if(!Reach(TEXT("AlpJack0"),Other))return Fail(TEXT("ice valve access"));
+        Phase(31);
+    }
+    // This probe teleports from the tent. Let the client land on the
+    // sloped rock and receive the host clock before its single key press.
+    if(Guest && ProbePhase==14 && Since()>.92 && Me->GetCharacterMovement()->IsMovingOnGround() &&
+       DASummit::Gap(Rescue.Time,0)>2.6 && TryAt(Landmark(TEXT("AlpJack0")))) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck valve pressed t=%.3f stance=%s"),Rescue.Time,*Me->GetActorLocation().ToString());
+        Phase(31);
+    }
+    if(ProbePhase==31 && Rescue.ProppedLane==0 && Rescue.BleedAt-Rescue.Time<7.) {
+        if(DASummit::Gap(Rescue.Time,0)>.01 || Rescue.Opening(0)<2.3 ||
+           Landmark(TEXT("AlpPiston0"))->IsHidden() || SummitPrompt(Landmark(TEXT("AlpJack1"))))
+            return Fail(TEXT("ice valve replication"));
+        if(!Guest)Place(Me,Ground(15600,-1220));
+        Phase(32);
+    }
+    if(ProbePhase==32 && Since()>.56 && !(Guest?Other:Me)->Fallen && (Guest?Other:Me)->GetActorLocation().X>15500.) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck ice support PASS width=%.2f"),Rescue.Opening(0));
+        if(!Guest)Place(Other,Ground(16760,-1190));
+        Phase(Guest?33:15);
+    }
+    if(ProbePhase==(Guest?33:15) && Rescue.At==S::Relay) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck ice crossing PASS"));
-        if(!Guest && !Reach(TEXT("AlpDish"),Other))return Fail(TEXT("dish position"));
+        if(!Guest) {
+            Place(Me,Ground(17140,-1140));
+            if(!Reach(TEXT("AlpDish"),Other))return Fail(TEXT("dish position"));
+        }
         Phase(16);
     }
     if(Guest && ProbePhase==16 && TryAt(Landmark(TEXT("AlpDish"))))Phase(17);

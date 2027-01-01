@@ -59,7 +59,11 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "outfall_finish.py","outfall_map.py","culvert_map.py",
               "feedline_map.py","feedline_finish.py","utility_map.py",
               "contact_map.py","contact_finish.py","office_map.py",
-              "concourse_map.py","concourse_finish.py","airport_map.py","wadi_finish.py","desert_map.py")
+              "concourse_map.py","concourse_finish.py","airport_map.py","wadi_finish.py","desert_map.py",
+              "whiteout_finish.py","whiteout_map.py","summit_map.py")
+WHITEOUT_TEXTURES=tuple(stem+channel for stem in ("Scour","Drift","Crust","Basin","Gneiss","Shale","Ripstop","Strata")
+                        for channel in ("Color","NormalDX","Masks"))
+WHITEOUT_FILES=("sources.json",*(name+".jpg" for name in WHITEOUT_TEXTURES))
 WADI_TEXTURES=tuple(stem+channel for stem in ("Hamada","Ruts","Silt","Talus","Barchan","Vein","Shelf","Ledge")
                     for channel in ("Color","NormalDX","Masks"))
 WADI_FILES=("sources.json",*(name+".jpg" for name in WADI_TEXTURES))
@@ -258,6 +262,8 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for key in WHITEOUT_TEXTURES:yield "Imported/Surfaces/Whiteout/"+key
+    for key in ("M_IcefallStone","M_ExpeditionRed"):yield "Imported/Surfaces/"+key
     for key in WADI_TEXTURES:yield "Imported/Surfaces/Wadi/"+key
     for layer in CONCOURSE_LAYERS:yield "Imported/Surfaces/M_Pier"+layer
     for key in CONCOURSE_TEXTURES:yield "Imported/Surfaces/Concourse/"+key
@@ -440,7 +446,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -460,7 +466,7 @@ def signature(project):
                     for key in MILL_FILES})
     for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES),("Toytown",TOYTOWN_FILES),("Footlights",FOOTLIGHT_FILES),("Porter",PORTER_FILES),
                         ("Ballast",BALLAST_FILES),("Shoal",SHOAL_FILES),("Orderly",ORDERLY_FILES),("Crosswalk",DISPATCH_FILES),
-                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES)):
+                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES),("Whiteout",WHITEOUT_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
     return json.dumps([31,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
@@ -546,7 +552,8 @@ def check_or_repair():
     for key,slots in STRATA.items():
         crossing_finish.formation(key,formation(key),slots,fix,load,wadi)
     import alpine_finish
-    alpine_finish.apply(project,ALPINE,ALPINE_MASTERS,VINES,fix,load)
+    ridge=crossing_finish.import_scans(project,WHITEOUT_TEXTURES,fix,load,"Whiteout")
+    alpine_finish.apply(project,ALPINE,ALPINE_MASTERS,VINES,fix,load,ridge)
     import shore_finish
     shore_finish.apply(project,SHORE,SHORE_MASTERS,fix,load)
     import beacon_light
@@ -667,6 +674,8 @@ def check_or_repair():
     contact_map.apply(project,fix,CONTACT_LAYERS,CONTACT_TEXTURES)
     import concourse_map
     concourse_map.apply(project,fix,CONCOURSE_LAYERS,CONCOURSE_TEXTURES)
+    import whiteout_map
+    whiteout_map.apply(fix,ridge,load)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

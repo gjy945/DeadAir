@@ -123,11 +123,11 @@ def check(mat,name,leaf=False):
     u.log("AlpineMaterials "+name+" PASS")
 
 
-def apply(project,keys,masters,vines,repair,load):
+def apply(project,keys,masters,vines,repair,load,ridge):
     if vines!=aerie_light.LEAVES:raise RuntimeError("Wrong canopy atlas")
     scans=import_scans(project,keys,repair,load,folder="Alpine")
     if repair:
-        alpine_surfaces.snow(scans)
+        alpine_surfaces.snow(scans,ridge)
         ice(scans)
         rail()
         aerie_light.worn_oak(load("Imported/Surfaces/Crossing/PaneOpacity"))

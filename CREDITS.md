@@ -698,6 +698,8 @@ Poly Haven 的实拍天空与地表扫描使用 CC0 授权。地形另行建模�
 
 ## UE5 · Level 93 顶峰
 
+雪山的近景和远景使用 [Poly Haven 的 CC0 实拍扫描](https://polyhaven.com/license)。Rob Tuytel 提供[风蚀雪](https://polyhaven.com/a/snow_01)、[积雪](https://polyhaven.com/a/snow_02)和[雪地航拍](https://polyhaven.com/a/snow_field_aerial)，eye-candy.xyz 提供[硬雪](https://polyhaven.com/a/snow_floor)，Amal Kumar 提供[深色岩石](https://polyhaven.com/a/dark_rock_02)，Dimitrios Savva 提供[碎岩](https://polyhaven.com/a/gray_rocks)和[岩壁](https://polyhaven.com/a/rock_face_04)，colormass 与 Rico Cilliers 提供[织物](https://polyhaven.com/a/denim_fabric_05)。[原始文件与校验值](Unreal/DeadAir/Scans/Whiteout/sources.json)包含底色、DirectX 法线及遮蔽、粗糙度和金属度通道。冰撑沿用排水渠锅炉阀轮、登山气瓶、雪地标杆、营地盘绳和管线层的泄压录音，伸缩杆、管接头与软管在 UE 中按通道尺寸组装。
+
 本章采用 [TheAntarctic 的原作及 OWQzd3Rn_Neow 的中译](https://backrooms-wiki-cn.wikidot.com/level-93)，层级设定及改编依照 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 共享。搜救线路、保护绳、双冰道、中继台和通往木桥的出口由本作设计。
 
 树线、露营器材和索桥使用 [Tevy](https://tevy.dev/) 的 CC0 模型，沿用沙漠中的雪岩、雪堆、山脊和帐篷。下列模型的源文件、下载地址和摘要见[顶峰清单](public/summit/sources.json)和[木桥清单](public/aerie/sources.json)。导入时合并静态子网格，调整朝向、轴心和帐篷颜色。另将雪堆模型的平切边压低，按坡面铺设，保留原始纹理、凹凸和雪痕。

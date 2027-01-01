@@ -1,0 +1,109 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 11:45:48 +0800
+Local map SHA256 009c768944eb870216515788c025b41a80de703d3cf7b82f9747e14705731280
+Gameplay module SHA256 583115b03898faa4bff35ea8cd6c17d43f7034e55650dff3d08b6defdd2d0f55
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Whiteout: 24 building and ground scan layers verified.
+Spreader: 24064 stepped openings, both lanes, one charge, late join, bleed and retry.
+Summit: 864 routes, both anchors, belay, avalanche sweep, tent, ice, air and radio.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 82 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+WhiteoutSource ScourColor PASS
+WhiteoutSource ScourNormalDX PASS
+WhiteoutSource ScourMasks PASS
+WhiteoutSource DriftColor PASS
+WhiteoutSource DriftNormalDX PASS
+WhiteoutSource DriftMasks PASS
+WhiteoutSource CrustColor PASS
+WhiteoutSource CrustNormalDX PASS
+WhiteoutSource CrustMasks PASS
+WhiteoutSource BasinColor PASS
+WhiteoutSource BasinNormalDX PASS
+WhiteoutSource BasinMasks PASS
+WhiteoutSource GneissColor PASS
+WhiteoutSource GneissNormalDX PASS
+WhiteoutSource GneissMasks PASS
+WhiteoutSource ShaleColor PASS
+WhiteoutSource ShaleNormalDX PASS
+WhiteoutSource ShaleMasks PASS
+WhiteoutSource RipstopColor PASS
+WhiteoutSource RipstopNormalDX PASS
+WhiteoutSource RipstopMasks PASS
+WhiteoutSource StrataColor PASS
+WhiteoutSource StrataNormalDX PASS
+WhiteoutSource StrataMasks PASS
+Check whiteout reload PASS
+
+Earlier failures and corrective runs
+An incremental game module crashed in StartSummit on map load. Previously staged source timestamps predated other controller objects. Game objects were rebuilt.
+The next run passed L093 but a network probe timed out at the valve. Added a visibility-only grip at the wheel and a settling interval after the test-only teleport.
+CrewCheck valve pressed t=51.516 stance=X=15076.480 Y=-1089.000 Z=3532.150
+
+L093 -DAStationCheck | physical visibility traces and moving surfaces
+SummitCheck spreader lane=0 gap=0.00 steel=2.32
+SummitCheck bleed lane=0 overlap=26.00 cm
+SummitCheck 289.4 m, real aim, slide cover, ice lane 0, hound and radio
+StationCheck L093 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+
+Tests/crew.py --summit --to-aerie --lag
+host CrewCheck shared beacon PASS cache=2 anchor=1 channel=146
+host CrewCheck secured rope PASS
+host CrewCheck belay crossing PASS
+host CrewCheck moving snow PASS
+host CrewCheck tent card PASS
+host CrewCheck ice support PASS width=2.32
+host CrewCheck ice crossing PASS
+host CrewCheck dish operator PASS
+host CrewCheck radio reply PASS
+host CrewCheck cloud pier PASS
+host chapters L093 L063
+guest CrewCheck shared beacon PASS cache=2 anchor=1 channel=146
+guest CrewCheck secured rope PASS
+guest CrewCheck belay crossing PASS
+guest CrewCheck moving snow PASS
+guest CrewCheck tent card PASS
+guest CrewCheck ice support PASS width=2.32
+guest CrewCheck ice crossing PASS
+guest CrewCheck dish operator PASS
+guest CrewCheck radio reply PASS
+guest CrewCheck cloud pier PASS
+guest chapters L093 L063
+
+Tests/crew.py --avalanche --lag
+host CrewCheck slide survivor PASS
+host CrewCheck survivor card PASS
+host CrewCheck snow restart PASS
+guest CrewCheck slide survivor PASS
+guest CrewCheck survivor card PASS
+guest CrewCheck snow restart PASS
+
+Tests/crew.py --snowdog --lag
+host CrewCheck snow pursuit PASS
+host CrewCheck two lights PASS
+guest CrewCheck snow pursuit PASS
+guest CrewCheck two lights PASS
+
+Tests/crew.py --riggers --lag | the hoist operator leaves, a late arrival finishes the haul
+host CrewCheck occupied hoist PASS held=1 order=1 outlet=1 mine=0
+host CrewCheck released hoist PASS
+host CrewCheck hoist handover PASS
+guest CrewCheck occupied hoist PASS held=1 order=1 outlet=1 mine=1
+third CrewCheck occupied hoist PASS held=1 order=1 outlet=1 mine=0
+third CrewCheck released hoist PASS
+third CrewCheck hoist handover PASS
+fourth CrewCheck occupied hoist PASS held=1 order=1 outlet=1 mine=0
+fourth CrewCheck released hoist PASS
+fourth CrewCheck hoist handover PASS
+hoist ('1', '1', '1') pulled by third
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

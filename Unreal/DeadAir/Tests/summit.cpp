@@ -6,6 +6,33 @@ using E=Event;
 using S=Stage;
 using I=Item;
 int main() {
+    int samples=0;
+    for(int lane:{0,1})for(int rate:{15,24,30,60,144})for(double phase:{1.2,3.,6.9,7.7}) {
+        Rescue load,late;
+        load.At=S::Glacier;
+        load.Time=30.+7.5*lane;
+        assert(load.Act({I::Spreader,lane})==E::TooNarrow && load.ProppedLane==-1);
+        assert(load.Act({I::Spreader,2})==E::None);
+        load.Time+=phase;
+        const double initial=load.Opening(lane);
+        assert(initial>=2.32 && load.Act({I::Spreader,lane})==E::Propped);
+        assert(load.Opening(lane)==initial && load.Act({I::Spreader,1-lane})==E::None);
+        for(int step=0;step<=11*rate;++step) {
+            const double before=load.Opening(lane);
+            load.Weather(1./rate);
+            assert(std::abs(load.Opening(lane)-before)<3.7/rate);
+            const unsigned bits=load.StayBits();
+            assert(!(bits&0x1fffff));
+            late.Time=load.Time;late.ReadStay(bits|0x1fffff,load.Time);
+            assert(late.ProppedLane==lane && std::abs(late.Opening(lane)-load.Opening(lane))<.045);
+            assert(load.Opening(1-lane)==Gap(load.Time,1-lane));
+            if(step<rate*8)assert(!load.Pinched({158.,LaneY(lane)+.72}));
+            ++samples;
+        }
+        assert(load.Stay(lane)==0. && late.Stay(lane)==0. && late.ProppedLane==lane);
+        load.Recover();assert(load.ProppedLane==-1);
+    }
+    std::printf("Spreader: %d stepped openings, both lanes, one charge, late join, bleed and retry.\n",samples);
     assert(Temperature(599.999)==-9 && Temperature(600.)==-24 && Temperature(1200.)==-35);
     assert(Temperature(1800.)==-46 && Temperature(3600.)==-64 && Temperature(7200.)==-88);
     assert(PlankHeight(65.)==Deck-1.04 && std::abs(PlankHeight(72.68)-Deck)<.001);

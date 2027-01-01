@@ -25,7 +25,7 @@ void ADADesk::SaveSummit(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     F.Time=Rescue.Time;
     F.State=uint32(Rescue.At)|(Rescue.Pocket<<4)|(Rescue.GoodAnchor<<6)|((Rescue.Channel-140)<<7)|
         ((Rescue.Dial-140)<<11)|((Rescue.Azimuth>0)<<15)|(Rescue.Occupied<<16)|(Rescue.Disturbed<<17)|
-        (SnowDog.Pursuit<<18)|((Rescue.Aiming && DishHand.Get()==Reader)<<19)|(Reader->Rescue.ShortBreath<<20);
+        (SnowDog.Pursuit<<18)|((Rescue.Aiming && DishHand.Get()==Reader)<<19)|(Reader->Rescue.ShortBreath<<20)|Rescue.StayBits();
     F.Slide=FMath::RoundToInt(FMath::Min(12.,Rescue.SlideAge)*1000.);
     F.Bearing=FRotator::CompressAxisToShort(Rescue.DishYaw);
     F.DogAge=EncodeTravel<uint8>(Rescue.HoundAge/15.);
@@ -44,6 +44,7 @@ void ADADesk::ReceiveSummit(float Dt) {
     Rescue.Occupied=S&(1<<16);Rescue.Disturbed=S&(1<<17);
     SnowDog.Pursuit=S&(1<<18);Rescue.Aiming=S&(1<<19);
     Rescue.ShortBreath=S&(1<<20);
+    Rescue.ReadStay(S,F.Time);
     Rescue.Time=LocalClock(Rescue.Time,F.Time,Dt,!HasFrame,PlayerState);
     const double TransitDelay=FMath::Clamp(Rescue.Time-F.Time,0.,.15);
     Rescue.SlideAge=F.Slide*.001+(Rescue.At==DASummit::Stage::Slide?TransitDelay:0.);

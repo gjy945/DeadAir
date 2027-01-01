@@ -223,7 +223,7 @@ python3 Tests/crew.py --rim --lag
 
 用 `--court` 从百窗庭出发，`--visitor` 测试有人遇袭后能否观战，`--postcard` 在窗帘已经变化后进房比对底片。用 `--strand` 从日落海岸走信号镜路线，`--turtle` 改走解网、升桥和电台。`--shipmates` 在航行中接入两名队员，检查四个座位，再结束测试自己启动的掌舵客户端，检查其余三端能否继续航行。
 
-用 `--summit` 从雪山出发，`--avalanche` 检查房主遇难后队友能否继续找卡、两人都死后能否重开，`--snowdog` 检查两人各用一次手电驱赶猎犬。用 `--aerie` 从云桥出发，`--riggers` 检查两人中途进房、握绳的老队员离场、新队员接手放梯。`--linecut` 会强制结束测试自己启动的握绳客户端，验证未发离房请求时的交接。自动测试会移动角色到指定操作点，不用于估计真人游玩时长。
+用 `--summit` 从雪山出发，加 `--to-aerie` 可在两人一起上云桥后结束检查。队员负责开阀，房主走进正在合拢的冰缝。`--avalanche` 检查房主遇难后队友能否继续找卡、两人都死后能否重开，`--snowdog` 检查两人各用一次手电驱赶猎犬。用 `--aerie` 从云桥出发，`--riggers` 检查两人中途进房、握绳的老队员离场、新队员接手放梯。`--linecut` 会强制结束测试自己启动的握绳客户端，验证未发离房请求时的交接。自动测试会移动角色到指定操作点，不用于估计真人游玩时长。
 
 用 `--airport` 从行李转盘走到终章片尾，`--layover` 等房主在失物招领取回箱子后加入。两种开局都能加 `--to-desert`，在双方核对完箱子位置、红灯倒转、蹲行、行李掩护和登机后，进入沙漠营地就结束检查。用 `--desert` 从营地出发，`--heatwave` 检查一人倒下后另一人继续校准罗盘及全队死亡后重开，`--sandfall` 检查泼水驱散、地面水迹同步、各人的用水和单独补水。`--caravan` 先让两人量好水，再让另两人加入。新来的两人分别操作罗盘和井绳，四人应该同时看到井绳收起。
 
@@ -280,9 +280,9 @@ python3 Tests/crew.py --rim --lag
 
     py Tools/build.py --benchmark --only RoseCamp Bluff Oasis Vessels Meridian Windward DustWall Observatory FrostPass --frames 64
 
-顶峰的八个机位包括林线、搜救信号、吊桥、引雪、猎犬、冰缝、电台和木桥。猎犬与雪崩机位固定在遭遇的一瞬，连续动作另用游戏进程验证。
+顶峰的十个机位包括林线、搜救信号、吊桥、引雪、猎犬、冰缝、开阀、泄压、电台和木桥。猎犬与雪崩机位固定在遭遇的一瞬，连续动作另用游戏进程验证。
 
-    py Tools/build.py --benchmark --only TreeLine SnowSearch RopeSpan PowderRun RedTent IceChute AlpineRadio CloudWalk --frames 64
+    py Tools/build.py --benchmark --only TreeLine SnowSearch RopeSpan PowderRun RedTent IceChute Spreaders BleedOff AlpineRadio CloudWalk --frames 64
 
 宁静的九个机位从长椅一直到最后的断桥，转桥固定在转到一半的时刻。按键、误操作和连续移动另用 `--check` 验证。
 
