@@ -300,12 +300,16 @@ Poly Haven 的 [Stair Planks](https://polyhaven.com/a/stair_planks) 和 [Old Pla
 
 ## Level 37 · 崇高（泳池）
 
+泳池墙面、台阶和柱子使用 [Poly Haven](https://polyhaven.com/license) 的 CC0 扫描。[拱墙面砖](https://polyhaven.com/a/floor_tiles_09)（Rob Tuytel）、[防滑收边](https://polyhaven.com/a/anti_skid_tiles)（Amal Kumar）、[池底方砖](https://polyhaven.com/a/square_tiles_02)（Charlotte Baglioni）、[防滑条](https://polyhaven.com/a/dashed_anti_skid_tiles)（Amal Kumar）、[柱脚窄砖](https://polyhaven.com/a/rectangular_facade_tiles)（Charlotte Baglioni）、[柱顶釉面](https://polyhaven.com/a/interior_tiles)（Charlotte Baglioni）。[来源、作者及校验值](Unreal/DeadAir/Scans/Glaze/sources.json)。
+
 UE 版使用 Tevy 的[充气沙滩球](https://tevy.dev/models/inflatable-beach-ball)、[更衣长凳](https://tevy.dev/models/locker-room-bench)、[排水箅子](https://tevy.dev/models/locker-room-drain-floor)、[瓷砖顶板](https://tevy.dev/models/tiled-pool-room-ceiling)、[立柱](https://tevy.dev/models/tiled-pool-room-pillar)、[池格](https://tevy.dev/models/tiled-pool-room-pool-cell)、[池沿](https://tevy.dev/models/tiled-pool-room-pool-edge)、[下水台阶](https://tevy.dev/models/tiled-pool-room-pool-steps)、[天窗](https://tevy.dev/models/tiled-pool-room-skylight-ceiling)、[拱顶](https://tevy.dev/models/tiled-pool-room-vaulted-ceiling)、[池墙](https://tevy.dev/models/tiled-pool-room-wall)、[导水槽](https://tevy.dev/models/tiled-pool-room-water-channel)。这些模型按 CC0 授权。[原始下载地址、原件与解码文件摘要](Unreal/DeadAir/Scans/Bath/sources.json)。台阶和水槽去除了原模型的固定水面，水位由闸阀控制。
 
 墙体与券拱使用 [Rounded Square Tiled Wall](https://polyhaven.com/a/rounded_square_tiled_wall)，池底使用 [Square Tiles](https://polyhaven.com/a/square_tiles)，两者均由 Charlotte Baglioni 制作。顶棚使用 [Long White Tiles](https://polyhaven.com/a/long_white_tiles)，由 Sergej Majboroda 摄影，Jenelle van Heerden 处理。三套均来自 Poly Haven，采用 [CC0](https://polyhaven.com/license) 授权。保留 2K 原始漫反射、法线、ARM 和高度图，运行时按水深和表面湿度调整釉色。下载地址与 SHA-256 见 public/tex/hd/natatorium.json。
 
 
 ## Level 115 · 衰败档案库
+
+阅览室、库房和装卸区使用 [Poly Haven](https://polyhaven.com/license) 的 CC0 扫描。[旧油毡](https://polyhaven.com/a/old_linoleum_flooring_01)（Charlotte Baglioni）、[素色油毡](https://polyhaven.com/a/linoleum_brown)（Rob Tuytel）、[顶面涂层](https://polyhaven.com/a/ceiling_interior)（Dimitrios Savva）、[磨旧地坪](https://polyhaven.com/a/concrete_floor_worn_001)（Dimitrios Savva、Rico Cilliers）、[残漆](https://polyhaven.com/a/concrete_floor_painted)（Rob Tuytel）、[混凝土](https://polyhaven.com/a/concrete_wall_005)（Dario Barresi、Dimitrios Savva）、[裂墙](https://polyhaven.com/a/worn_plaster_wall)（Dimitrios Savva）、[露砖抹灰](https://polyhaven.com/a/damaged_plaster)（Amal Kumar）、[铁漆](https://polyhaven.com/a/rusty_painted_metal)（Amal Kumar）、[锈鳞](https://polyhaven.com/a/rusty_metal_04)（Amal Kumar）。[来源、作者及校验值](Unreal/DeadAir/Scans/RecordRoom/sources.json)。备用带头沿用档案室的录音带模型。
 
 档案区使用 Tevy 的[三跨钢架](https://tevy.dev/models/steel-pallet-rack)、[封箱纸盒](https://tevy.dev/models/cardboard-boxes)、[搬运箱](https://tevy.dev/models/cardboard-moving-boxes)、[双开保险柜](https://tevy.dev/models/double-door-office-safe)、[灭火器](https://tevy.dev/models/fire-extinguisher)、[移动书梯](https://tevy.dev/models/library-rolling-ladder)、[读写台](https://tevy.dev/models/library-reading-lectern)、[钢制防火门](https://tevy.dev/models/steel-security-door)。这八个模型均为 CC0 1.0，取原始 LOD 0。门扇连同推杆从门框中分开导入。源链接、下载哈希和解码后的校验值见[档案库清单](Unreal/DeadAir/Scans/Archive/sources.json)。
 
@@ -324,6 +328,8 @@ UE 版使用 Tevy 的[充气沙滩球](https://tevy.dev/models/inflatable-beach-
 片名字体采用 [ZCOOL 小薇](https://github.com/google/fonts/tree/main/ofl/zcoolxiaowei)，版权归 ZCOOL XiaoWei 项目作者所有。原字体和 [SIL Open Font License 1.1](Unreal/DeadAir/Content/Lettering/OFL.txt) 一起打包。
 
 ## Level 6 · 熄灯之时
+
+在地堡墙面和设备的原始纹理上叠加 [Poly Haven](https://polyhaven.com/license) 的 CC0 扫描。[支模混凝土](https://polyhaven.com/a/concrete_wall_007)（Dario Barresi、Rico Cilliers、Charlotte Baglioni）、[素混凝土](https://polyhaven.com/a/concrete_wall_009)（Charlotte Baglioni）、[磨平地面](https://polyhaven.com/a/concrete_floor_03)（Rob Tuytel、Matterfield）、[磨穿地坪](https://polyhaven.com/a/worn_concrete_floor)（Dimitrios Savva）、[橡胶板](https://polyhaven.com/a/rubber_tiles)（Amal Kumar）、[防滑钢板](https://polyhaven.com/a/metal_plate)（Rob Tuytel）、[蓝色钢板](https://polyhaven.com/a/blue_metal_plate)（Rob Tuytel）、[绿漆金属](https://polyhaven.com/a/green_metal_rust)（Rob Tuytel）、[耳垫皮面](https://polyhaven.com/a/fabric_leather_01)（Rob Tuytel）、[铁锈](https://polyhaven.com/a/rusty_metal_02)（Rob Tuytel）。[来源、作者及校验值](Unreal/DeadAir/Scans/QuietRoom/sources.json)。跺脚测距沿用已授权的落地录音。
 
 使用 Tevy 的[混凝土地堡组件](https://tevy.dev/models/bunker-corridor-kit)和[包耳式耳机](https://tevy.dev/models/over-ear-headphones)，均为 CC0 1.0。将第一件资产的原始 LOD 0 拆为直道、弯道、岔路、楼梯、控制室、门框、厚门板和手轮。耳机保留线缆。[原始下载地址和校验值](Unreal/DeadAir/Scans/Echo/sources.json)同时记录转码前后的 SHA-256。
 
@@ -800,3 +806,7 @@ Level 93 的营地、绳桥和山路补入 ambientCG 的 [Snow 013](https://ambi
 天车、卷扬机来自 Timothy3D 的 [Overhead Crane](https://polyhaven.com/a/overhead_crane)。车间管线采用 Jorge Camacho 的 [Modular Industrial Pipes 01](https://polyhaven.com/a/modular_industrial_pipes_01) 和 James Ray Cock 的 [Modular Airduct Rectangular 01](https://polyhaven.com/a/modular_airduct_rectangular_01)。Kuutti Siitonen 的 [Modular Electric Cables](https://polyhaven.com/a/modular_electric_cables) 用于支路开关和电缆。同步箱使用 Rico Cilliers、Yann Kervran 的 [Power Box 01](https://polyhaven.com/a/power_box_01)，沿原铰链分离门板。油桶和管钳分别来自 Ulan Cabanilla 的 [Metal Jerrycan Green](https://polyhaven.com/a/metal_jerrycan_green) 和 Will Evarts 的 [Pipe Wrench](https://polyhaven.com/a/pipe_wrench)。
 
 砖墙采用 Jan Burghardt 的 [Brick Wall 006](https://polyhaven.com/a/brick_wall_006)。地坪分别使用 Rob Tuytel 的 [Concrete Floor Damaged 01](https://polyhaven.com/a/concrete_floor_damaged_01) 和 [Concrete Floor Painted](https://polyhaven.com/a/concrete_floor_painted)。检修桥使用 Dimitrios Savva、Rob Tuytel 的 [Metal Grate Rusty](https://polyhaven.com/a/metal_grate_rusty)。上述模型和材质均按 [Poly Haven CC0](https://polyhaven.com/license) 使用，附[模型分件及原件校验值](Unreal/DeadAir/Scans/Switchroom/sources.json)和[表面扫描及尺寸记录](Unreal/DeadAir/Scans/Mill/sources.json)。
+
+## UE5 · 队内通话
+
+语音采集由 UE Voice 提供。实时编码和解码使用引擎附带的 [Opus](https://opus-codec.org/)，发行包保留 [BSD 许可和版权声明](Unreal/DeadAir/Notices/Opus.txt)。联机测试使用项目已有的开门录音，测试期间不开启麦克风。

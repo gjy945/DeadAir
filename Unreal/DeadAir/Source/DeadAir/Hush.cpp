@@ -76,6 +76,11 @@ void ADADesk::StartEcho() {
         else if(Shot==TEXT("Headset"))View({-4.17,-.37,1.46},{-3.83,-1.74,1.01});
         else {
             Booth.Phones();Booth.Phase=.644;
+            if(Shot==TEXT("HeelPrint") || Shot==TEXT("LowReturn")) {
+                Booth.Scanning=false;Booth.Impact(Shot==TEXT("HeelPrint")?0.:1.32);
+                Booth.Heel=Shot==TEXT("HeelPrint")?.68:.56;
+                View({16.34,-.6,1.64},{19.61,.22,.15});
+            }
             if(Shot==TEXT("ReturnWave"))View({.21,-.41,1.59},{4.55,-.09,1.38});
             if(Shot==TEXT("BorrowedSteps")) {
                 Booth.Noise=.94;Booth.Follow=true;
@@ -136,7 +141,7 @@ void ADADesk::EchoEvent(ECue Cue) {
     switch(Cue) {
     case ECue::Connected:
         Playback(TEXT("Drape"),.76f);
-        Say(Action+TEXT("  开关测距。关掉以后，听听还有谁在走。"),5.27f);break;
+        Say(Action+TEXT("  开关测距。关掉再跳一下，落地声能照出脚边的路。"),5.27f);break;
     case ECue::Pulse:Playback(TEXT("Relay"),.16f);break;
     case ECue::Silent:Playback(TEXT("Snap"),.31f);break;
     case ECue::Lost:
@@ -171,7 +176,10 @@ void ADADesk::EchoStep(bool Running,bool Landing) {
     auto* Agent=CastChecked<ADAOperator>(GetPawn());
     if(Booth.Done())return;
     const auto Feet=Agent->GetActorLocation()-FVector(0.,0.,78.);
-    if(Feet.X>0.)Booth.Foot(Landing?.44:Running?.28:Agent->bIsCrouched?.033:.09);
+    if(Feet.X>0. && !(InCrew() && HasAuthority() && Landing)) {
+        Booth.Foot(Landing?.44:Running?.28:Agent->bIsCrouched?.033:.09);
+        if(Landing)Booth.Impact(0.);
+    }
     BaySound(TEXT("Boots"),Feet,Landing?.62f:Running?.43f:Agent->bIsCrouched?.07f:.21f);
     if(Booth.Follow && !Booth.CatchSet && !Booth.Unlocked)
         BaySound(TEXT("Boots"),Feet+FVector(-198.,Booth.Source*256.,11.),.29f);
@@ -221,6 +229,8 @@ void ADADesk::PoseEcho() {
         EchoGlass->SetScalarParameterValue(TEXT("Sweep"),Booth.Phase/Booth.Sweep);
         EchoGlass->SetScalarParameterValue(TEXT("Listen"),Booth.Audible()?1.f:0.f);
         EchoGlass->SetScalarParameterValue(TEXT("Gain"),Booth.Noise);
+        EchoGlass->SetScalarParameterValue(TEXT("Heel"),Booth.Ringing()?float(Booth.Heel/Booth.Decay):0.f);
+        EchoGlass->SetScalarParameterValue(TEXT("Contact"),float(Booth.Contact));
     }
     // In a room, leave the pickup at the desk for the next listener.
     if(auto* Phones=Landmark(TEXT("EchoPhones"));!InCrew() && Phones && Phones->IsHidden()!=Booth.Wearing) {

@@ -1,4 +1,5 @@
 #include "DAStation.h"
+#include "TheatreWardrobe.h"
 #include "DAPursuer.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -59,7 +60,7 @@ void ADADesk::SeatPlayers() {
         // filter canisters, webbing and radio) are separate source sections.
         TArray<int32> Hardware;
         int32 Cloth=INDEX_NONE,Head=INDEX_NONE;
-        UMaterialInterface* Wardrobe[4]={};
+        UMaterialInterface* Wardrobe[UE_ARRAY_COUNT(DAWardrobe::Packages)]={};
         if (Seated) {
             const auto& Slots=Skin->GetMaterials();
             for (int32 Slot=0;Slot<Slots.Num();++Slot) {
@@ -69,10 +70,11 @@ void ADADesk::SeatPlayers() {
                 else if (Name==TEXT("komptuter") || Name==TEXT("mag_holder") ||
                          Name==TEXT("filtr") || Name==TEXT("details")) Hardware.Add(Slot);
             }
-            static const TCHAR* FabricNames[]={TEXT("Wine"),TEXT("Ink"),TEXT("Smoke"),TEXT("Shell")};
-            for (int32 I=0;I<4;++I) {
-                const auto Path=FString::Printf(TEXT("/Game/Imported/Surfaces/M_Footlights%s.M_Footlights%s"),FabricNames[I],FabricNames[I]);
+            for (int32 I=0;I<UE_ARRAY_COUNT(Wardrobe);++I) {
+                const FString Package=DAWardrobe::Packages[I];
+                const FString Path=Package+TEXT(".")+FPaths::GetCleanFilename(Package);
                 Wardrobe[I]=LoadObject<UMaterialInterface>(nullptr,*Path);
+                if(!Wardrobe[I])UE_LOG(LogTemp,Error,TEXT("Missing theatre material %s"),*Path);
             }
         }
         auto Place=[&](FVector At,double Yaw,float Scale,int Group) {
@@ -82,9 +84,9 @@ void ADADesk::SeatPlayers() {
             Part->SetGenerateOverlapEvents(false);
             Part->SetSkeletalMesh(Skin);
             if (Seated) {
-                const int32 Dye=FMath::Abs(FMath::RoundToInt(At.X*.13+At.Y*.09))%3;
+                const int32 Dye=FMath::Abs(FMath::RoundToInt(At.X*.13+At.Y*.09))%DAWardrobe::Head;
                 if (Cloth>=0 && Wardrobe[Dye]) Part->SetMaterial(Cloth,Wardrobe[Dye]);
-                if (Head>=0 && Wardrobe[3]) Part->SetMaterial(Head,Wardrobe[3]);
+                if (Head>=0 && Wardrobe[DAWardrobe::Head]) Part->SetMaterial(Head,Wardrobe[DAWardrobe::Head]);
                 for (int32 Slot:Hardware) for (int32 Lod=0;Lod<Skin->GetLODNum();++Lod)
                     Part->ShowMaterialSection(Slot,Slot,false,Lod);
             }

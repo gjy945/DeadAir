@@ -55,6 +55,37 @@ if(InBath) {
         }
         return;
     }
+    if(FParse::Param(FCommandLine::Get(),TEXT("DACrewPlug"))) {
+        if(!Guest && ProbePhase==2 && Since()>.8) {
+            Stand(Me,{43.,-9.,96.});
+            if(!Tap(TEXT("WashFloat")))return Fail(TEXT("ball reach"));
+            Phase(3);
+        }
+        if(!Guest && ProbePhase==3 && Pool.CanTip() && Pool.Ball>.62) {
+            if(!Tap(TEXT("WashFloat")))return Fail(TEXT("ball return"));
+            Phase(4);
+        }
+        if(ProbePhase==(Guest?2:4) && Pool.Bend && Pool.Buoy().Y*Pool.Clear< -5.6 && !Pool.Plugged()) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck palm pass PASS"));Phase(5);
+        }
+        if(ProbePhase==5 && Pool.Plugged()) {
+            if(FMath::Abs(Pool.Buoy().X-13.67)>.01)return Fail(TEXT("missed grate"));
+            if(!Guest) {
+                Stand(Other,{1273.,-600.*Pool.Clear,106.});
+                Stand(Me,{1289.,600.*Pool.Clear,106.});
+            }
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck grate sealed PASS"));Phase(6);
+        }
+        if(ProbePhase==6 && Since()>6. && Here.X>1200. && Pool.Plugged()) {
+            if(Pool.Risk>0. || Pool.Warned || Me->Fallen || Other->Fallen)return Fail(TEXT("wet feet while plugged"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck still feet PASS"));Phase(7);
+        }
+        if(ProbePhase==7 && !Pool.Plugged() && Pool.Ball>21.25 &&
+           (Guest?Pool.Warned && Pool.Risk>.12:Partner->Pool.Warned && Partner->Pool.Risk>.19 && Pool.Risk==0.)) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck suction returns PASS"));Phase(8);
+        }
+        return;
+    }
     if(PoolFoam) {
         static bool Swept=false;
         if(ProbePhase==2 && Swept && !Pool.Busy() && !Me->Fallen && !Other->Fallen && Here.X<100. && Pool.Risk==0.) {

@@ -1,0 +1,70 @@
+失频    队内通讯与实玩记录    2027-01-01
+UE 5.7.4   Linux   Development   AMD Renoir
+
+编译、菜单和输入
+DeadAir Linux Development    Result: Succeeded
+DeadAirEditor Linux Development    Result: Succeeded
+Windows wrapper simulation: 10 icon sizes, 94 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Playtest reader: window weighting, distinct settings and modes, budget gaps and incomplete files passed.
+DeskCheck local notes, focus, release and radio gate PASS
+DeskCheck L000 PASS
+DeskCheck L001 PASS
+DeskCheck L006 PASS
+FilmMeasure RadioKeys 1600x900 n=64 fps=3.92 median=252.41 p95=285.25 p99=305.62 gpuP95=275.11 textureMiB=1615.17 low1=3.27 streamingMiB=129.63 poolMiB=3000.00 poolOverMiB=0.00 integrated=1 LumenCapable=1 GI=1 reflection=1 fog=1 shadow=4 resolution=100 gameP95=6.22 renderP95=17.09 rhiP95=267.71
+FilmMeasure Messages 1600x900 n=64 fps=4.31 median=230.88 p95=242.46 p99=261.70 gpuP95=236.55 textureMiB=1580.64 low1=3.82 streamingMiB=113.85 poolMiB=3000.00 poolOverMiB=0.00 integrated=1 LumenCapable=1 GI=1 reflection=1 fog=1 shadow=4 resolution=100 gameP95=5.34 renderP95=15.97 rhiP95=224.36
+
+双人全流程    Tests/crew.py --lag
+同一台电脑上的监听房主和一个独立客户端。每端模拟 35 至 55 毫秒出站延迟、1% 丢包。
+测试用专用站位和加速行程。关闭渲染和声音。记录两边的片尾后，脚本结束进程。
+host chapters L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+host    232 条检查通过记录，包含重复进关与多步骤交互。
+host PktLagMin set to 35
+host PktLagMax set to 55
+host PktLoss set to 1
+host CrewCheck handshake PASS
+host CrewCheck team restore PASS
+host CrewCheck passenger switches PASS
+host CrewCheck shared road PASS
+host CrewCheck reef channel PASS
+host CrewCheck split decision PASS
+host CrewCheck broadcast master PASS
+host CrewCheck end credits PASS
+guest chapters L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+guest    230 条检查通过记录，包含重复进关与多步骤交互。
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest PktLoss set to 1
+guest CrewCheck handshake PASS
+guest CrewCheck team restore PASS
+guest CrewCheck passenger switches PASS
+guest CrewCheck shared road PASS
+guest CrewCheck reef channel PASS
+guest CrewCheck split decision PASS
+guest CrewCheck broadcast master PASS
+guest CrewCheck end credits PASS
+Master channel 1 air
+guest CrewCheck spectate PASS
+host CrewCheck recovered loot PASS
+CrewCheck passenger shelter PASS
+复测前，发电站测试脚本曾让队友在猎犬回程路线上停留，队友在上车前死亡。脚本改在实墙后等车，并保留上车和物品检查。没有降低猎犬伤害或更改索敌。
+
+队内文字和语音    Tests/crew.py --radio --lag
+双向发送两句不同的中文消息，核对发件人。语音使用工程内的 OpenLatch.wav 测试片段，不打开麦克风或扬声器。
+每端发送 16 个 Opus 包。逐包检查解码，验证静音、序号翻转、重复包和过期包处理。
+host CrewCheck two letters PASS
+host CrewCheck duplex codec PASS received=16/16, 16 kHz, 40 ms
+host CrewCheck mute and order PASS
+guest CrewCheck two letters PASS
+guest CrewCheck duplex codec PASS received=14/16, 16 kHz, 40 ms
+guest CrewCheck mute and order PASS
+
+实玩记录开关    Level 6 入口    编辑器游戏模式    离屏 Vulkan
+177 帧    38.700 秒    4.57 FPS    超过 100 毫秒 175 帧
+本次使用 -DAPlayStats。未加该参数的另一轮没有生成 TXT 和 CSV。核显无 DXGI 独显读数。
+使用短样本验证统计功能。真人通关时长、Windows 4 GB 显卡、蒲公英异地联机和物理麦克风收听尚未实测。
+
+SHA-256
+aefcf9c2dccf0003e2e6382ae8e9fd031acbda24a96f6bce1e017d9663b56cfa  radio-Messages.webp
+2ff8fa5694e1de9c14febcc259ead13645d1e92b750b5510f428b4cc810800e5  radio-RadioKeys.webp
+06aa923b1fa5244061b454fef173866b5ec21846095576e84d374c19bb2e31fb  radio-live-linux.csv
+9768f2bdf172ab6ddb0fa117a3a972c6e4609ee7afebb80ec85aa7515451dec1  radio-live-linux.txt

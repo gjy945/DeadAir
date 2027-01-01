@@ -16,6 +16,8 @@ void ADADesk::ReadDesk(const FString& Map) {
     GConfig->GetFloat(Section,TEXT("Sensitivity"),LookSpeed,GGameUserSettingsIni);
     LookSpeed=FMath::IsFinite(LookSpeed)?FMath::Clamp(LookSpeed,.2f,3.f):1.f;
     GConfig->GetBool(Section,TEXT("ReverseY"),ReverseY,GGameUserSettingsIni);
+    GConfig->GetInt(Section,TEXT("RadioMode"),RadioMode,GGameUserSettingsIni);
+    if(RadioMode<0 || RadioMode>2)RadioMode=0;
     const AGameModeBase* Mode=GetWorld()->GetAuthGameMode();
     if(InCrew())return;
     if (Mode && ChapterIndex>0)Satchel=DATape::ArrivalBag(ChapterIndex,Mode->OptionsString);
@@ -40,6 +42,7 @@ void ADADesk::LoadReel(int32 Index) {
 }
 
 void ADADesk::Show(Page Next) {
+    if(Next!=Page::Play)RadioStop();
     if(PlayMeter && Next!=Page::Play)PlayMeter->Cut(Next==Page::End?TEXT("ending"):TEXT("menu"));
     Capturing=false;
     FirstRow=Row=0;
@@ -113,6 +116,7 @@ TArray<FString> ADADesk::Lines() const {
             Menu.Add(Names[I]+TEXT("\t")+(Capturing && I==Row?FString(TEXT("请按新键")):KeyCaption(Keys[I])));
         Menu.Add(FString::Printf(TEXT("鼠标灵敏度\t%.0f%%"),LookSpeed*100.f));
         Menu.Add(ReverseY?TEXT("反转鼠标纵轴\t开"):TEXT("反转鼠标纵轴\t关"));
+        Menu.Add(FString(TEXT("队内语音\t"))+(RadioMode==0?TEXT("按住说话"):RadioMode==1?TEXT("按键开关"):TEXT("关闭收发")));
         Menu.Add(TEXT("恢复默认操作"));
     } else if (Screen==Page::Options) {
         UGameUserSettings* S=GEngine->GetGameUserSettings();
@@ -214,13 +218,15 @@ void ADADesk::ActivateRow(int32 Step) {
         if (Row<Keys.Num()) {Capturing=true;Feedback.Reset();return;}
         if (Row==Keys.Num())LookSpeed=FMath::Clamp(LookSpeed+.1f*Step,.2f,3.f);
         else if (Row==Keys.Num()+1)ReverseY=!ReverseY;
+        else if (Row==Keys.Num()+2) {RadioMode=(RadioMode+Step+3)%3;RadioStop();}
         else {
             for (int I=0;I<Keys.Num();++I)Assign(I,Defaults()[I].Key);
             LookSpeed=1.f;
-            ReverseY=false;
+            ReverseY=false;RadioMode=0;RadioStop();
         }
         GConfig->SetFloat(Section,TEXT("Sensitivity"),LookSpeed,GGameUserSettingsIni);
         GConfig->SetBool(Section,TEXT("ReverseY"),ReverseY,GGameUserSettingsIni);
+        GConfig->SetInt(Section,TEXT("RadioMode"),RadioMode,GGameUserSettingsIni);
         GConfig->Flush(false,GGameUserSettingsIni);
     }
 }
@@ -230,7 +236,7 @@ void ADADesk::MenuKey(FKey Key) {
     if (Capturing) {
         if (Key!=EKeys::Escape) {
             if (Key.IsGamepadKey() || Key.IsAxis1D() || !Key.IsValid())return;
-            if (Row<6 && (Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown)) {
+            if ((Row<6 || Actions[Row]==TEXT("Transmit")) && (Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown)) {
                 Feedback=TEXT("这个动作需要按住，请用键盘或鼠标按钮。");
                 return;
             }
@@ -268,7 +274,7 @@ void ADADesk::MenuKey(FKey Key) {
         const int Step=Key==EKeys::Right?1:-1;
         if (Screen==Page::Reels)SelectRow(Row+PageSize*Step);
         if ((Screen==Page::Options && Row<Count-1) ||
-            (Screen==Page::Controls && (Row==Keys.Num() || Row==Keys.Num()+1)))ActivateRow(Step);
+            (Screen==Page::Controls && (Row>=Keys.Num() && Row<=Keys.Num()+2)))ActivateRow(Step);
     }
 }
 #if WITH_EDITOR

@@ -20,12 +20,20 @@ inline double To(double Start,double End,double Step) {return Start+std::clamp(E
 inline double Wave(double X,double Y,double Time) {
     return .023*std::sin(X*1.83+Time*1.63)+.017*std::sin(Y*2.41-Time*1.01);
 }
-enum class Cue { None, Toss, Drift, Warning, Back, Swept, Crank, Shut, Drain, Fill, Low, High, Clutch,
+enum class Cue { None, Toss, Drift, Caught, Freed, Warning, Back, Swept, Crank, Shut, Drain, Fill, Low, High, Clutch,
                  Wake, Retreat, Bank, Submerged, Step, Paper, Lost, Released, Found, Rungs, Out, Archive };
 enum class Task { Free, Dial, Raft, Stream, Ladder };
 
 struct Basin {
     int Clear=1;      // Water carries the beach ball into the open colonnade.
+    // The bend is the first 360 ms boundary at or after the second tap.
+    // Three bits suffice to share a continuous trajectory with late joiners.
+    unsigned Bend=0;
+    static constexpr double CatchAt=8.,PopAt=21.;
+    double BallEnd()const{return Bend?24.:9.5;}
+    bool CanTip()const{return !Busy() && !Bend && Ball>=.24 && Ball<2.52;}
+    bool Plugged()const{return Bend && Ball>=CatchAt && Ball<PopAt;}
+    bool Draw(double X,double Y)const{return !Plugged() && X>11.32 && X<17.96 && Y*Clear< -4.3;}
     int Mirror=1;     // Left and right outfalls can exchange their pull.
     Task Mode=Task::Free;
     double Time=0.,Ball=-1.,Risk=0.,Valve=0.,Offset=0.,Throw=0.,Ride=0.;
@@ -44,11 +52,22 @@ struct Basin {
     double Draft()const{return Ball<0.?0.:Ease((Ball-1.2)/4.12);}
     Point Buoy()const {
         const double T=std::max(Ball,0.);
-        const double X=1.46+14.54*Ease(T/9.5);
-        const double Y=.25*(1.-Draft())+Clear*(6.*Draft()+.14*std::sin(T*1.84));
-        return {X,Y,.445+Wave(X,Y,Time)};
+        double X=1.46+14.54*Ease(T/9.5);
+        double Y=.25*(1.-Draft())+Clear*(6.*Draft()+.14*std::sin(T*1.84));
+        if(!Bend)return {X,Y,.445+Wave(X,Y,Time)};
+        const double Turn=Ease((T-.36*Bend)/2.78);
+        const double Away=Ease((T-PopAt)/3.);
+        const double Seat=Ease((T-7.32)/.68)*(1.-Ease((T-PopAt)/.59));
+        X+=(13.67-X)*Ease((T-5.74)/2.26)+2.33*Away;
+        Y+=(-6.*Clear-Y)*Turn+.13*Away*std::sin(T*2.88);
+        const double Burst=std::clamp((T-PopAt)/.84,0.,1.);
+        return {X,Y,.445+(1.-Seat)*Wave(X,Y,Time)-.159*Seat+.83*Burst*(1.-Burst)};
     }
     Cue Launch() {
+        if(CanTip()) {
+            Bend=std::clamp(unsigned(std::ceil(Ball/.36)),1u,7u);
+            return Cue::Toss;
+        }
         if(Busy() || Ball>=0.)return Cue::None;
         Ball=0.;return Cue::Toss;
     }
@@ -56,7 +75,7 @@ struct Basin {
     // surface speed and loss of foot contact precede a pull, never a hidden kill box.
     Cue Exposure(double Dt,Point Feet,bool HeadBelow) {
         if(Busy() || Complete)return Cue::None;
-        const bool Shaft=Feet.X>11.32 && Feet.X<17.96 && Feet.Y*Clear< -4.3;
+        const bool Shaft=Draw(Feet.X,Feet.Y);
         const bool WetTunnel=Feet.X>26. && Feet.X<38.2 && Feet.Y>3.22 && !Low();
         const bool Rising=HeadBelow || Shaft || WetTunnel;
         Risk=std::clamp(Risk+Dt*(Rising?(Shaft?.234:.149):-.396),0.,1.);
@@ -146,9 +165,12 @@ struct Basin {
     Cue Tick(double Dt,double Along,double Across) {
         Time+=Dt;
         Cue Result=Cue::None;
-        if(Ball>=0. && Ball<9.5) {
-            Ball+=Dt;
-            if(Ball>=9.5)Result=Cue::Drift;
+        if(Ball>=0. && Ball<BallEnd()) {
+            const double Prior=Ball;
+            Ball=std::min(BallEnd(),Ball+Dt);
+            if(!Bend && Ball>=9.5)Result=Cue::Drift;
+            if(Bend && Prior<CatchAt && Ball>=CatchAt)Result=Cue::Caught;
+            if(Bend && Prior<PopAt && Ball>=PopAt)Result=Cue::Freed;
         }
         if(Mode==Task::Dial) {
             Valve=std::clamp(Valve+Across*Dt*.64,-1.,1.);
@@ -191,7 +213,7 @@ struct SharedPool {
     bool HasRoute=false;
     void Read(Basin& To)const {
         const auto& W=Water;
-        To.Time=W.Time;To.Clear=W.Clear;To.Mirror=W.Mirror;To.Ball=W.Ball;
+        To.Time=W.Time;To.Clear=W.Clear;To.Mirror=W.Mirror;To.Ball=W.Ball;To.Bend=W.Bend;
         To.Valve=W.Valve;To.Offset=W.Offset;To.Throw=W.Throw;To.Ride=W.Ride;
         To.Speed=W.Speed;To.Lateral=W.Lateral;To.PaperTime=W.PaperTime;
         To.Ledger=W.Ledger;To.Lift=W.Lift;To.Complete=W.Complete;

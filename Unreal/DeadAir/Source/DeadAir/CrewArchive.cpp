@@ -20,7 +20,8 @@ void ADADesk::SaveArchive(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     F.Fault=DACrewClock::EncodeTravel<uint8>(A.Fault);
     F.Leaf=DACrewClock::EncodeTravel<uint8>(A.Opening);
     F.Flags=uint16(Reader->Records.Mode)|(uint16(A.Mode)<<2)|((A.Original<0)<<4)|(A.Listening<<5)|
-        (A.Spool<<6)|(A.Dead<<7)|(A.Copied<<8)|(A.Open<<9)|(A.Done<<10)|(Reader->Records.Alarm<<11);
+        (A.Spool<<6)|(A.Dead<<7)|(A.Copied<<8)|(A.Open<<9)|(A.Done<<10)|(Reader->Records.Alarm<<11)|
+        (A.Leader<<12)|(A.Joined<<13)|(A.Braked<<14);
 }
 
 void ADADesk::ArchiveGrip(FileMode Mode) {
@@ -56,6 +57,7 @@ void ADADesk::ReceiveArchive(float Dt) {
     FileBusy=FileMode((B>>2)&3);
     Records.Original=(B&16)?-1:1;Records.Listening=B&32;Records.Spool=B&64;Records.Dead=B&128;
     Records.Copied=B&256;Records.Open=B&512;Records.Done=B&1024;Records.Alarm=B&2048;
+    Records.Leader=B&4096;Records.Joined=B&8192;Records.Braked=B&16384;
     Records.Heat=F.Heat/255.;Records.Fault=F.Fault/255.;
     Records.Opening=FMath::Min(1.,F.Leaf/255.+(Records.Open?Extra*1.4:0.));
     Records.Tape=F.Tape*12./65535.;Records.Speed=F.Speed/30000.;
@@ -99,6 +101,10 @@ void ADADesk::ArchiveOperate(ADADesk* Reader,AActor* Target) {
         const bool Wheel=Id==TEXT("FileWheel");
         if(Wheel && A.Spool)return;
         if(!Wheel && !A.Spool)return Reader->ClientInfo(TEXT("卷盘是空的。母带在前面的架子上。"),3.2f);
+        if(!Wheel && A.Feather()) {
+            JourneySound(TEXT("Snap"),Target->GetActorLocation(),.61f);
+            Announce(TEXT("放带轮稳住了，慢点摇。"),1.75f);return;
+        }
         if(A.Hands())return Reader->ClientInfo(Wheel?TEXT("队友在移架。"):TEXT("等队友松手再接。"),1.9f);
         if(Vault.Grip(Wheel?FileMode::Shelves:FileMode::Reels)==FileCue::None)return;
         Reader->ArchiveGrip(A.Mode);JourneySound(TEXT("Crank"),Here,.56f);
@@ -109,7 +115,7 @@ void ADADesk::ArchiveOperate(ADADesk* Reader,AActor* Target) {
         const auto Result=Vault.Take(Id==TEXT("FileTakeL")?-1:1);
         if(Result==FileCue::Latched)return Reader->ClientInfo(TEXT("卡扣还没松。再把过道摇宽一点。"),2.6f);
         if(Result==FileCue::Copy) {
-            JourneySound(TEXT("ShutLatch"),Here,.86f);Announce(TEXT("关了两次门。这盘接过头了。"),2.98f);
+            JourneySound(TEXT("ShutLatch"),Here,.86f);Announce(TEXT("关了两次门。留段带头备用，母带在另一排。"),2.98f);
         } else if(Result==FileCue::Master) {
             for(auto* Peer:LivingReaders())if(Peer->Records.Mode==FileMode::Shelves)Peer->ArchiveGrip(FileMode::Free);
             JourneySound(TEXT("Snap"),Here,.76f);
@@ -153,6 +159,9 @@ void ADADesk::TickArchiveCrew(float Dt) {
             if(Result==FileCue::Blocked) {
                 JourneySound(TEXT("Snap"),FVector(822,0,106),.74f);
                 Announce(TEXT("架子停了，过道里有人。"),2.28f);
+            } else if(Result==FileCue::Splice) {
+                JourneySound(TEXT("Snap"),FVector(3421,0,134),.81f);
+                Announce(TEXT("备用的带头接上了，接着卷。"),2.4f);
             } else if(Result==FileCue::Slip) {
                 JourneySound(TEXT("Snap"),FVector(3421,0,134),.82f);
                 Announce(TEXT("带子滑了。从接头往下卷。"),2.59f);

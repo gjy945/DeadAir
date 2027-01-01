@@ -1,0 +1,95 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 14:35:31 +0800
+Local map SHA256 a036c8690a6e00293158ae5ea67ac76c8a64d6610e3f0daf7fcb81879bd291e0
+Gameplay module SHA256 32b303ef5be4d147dda5d07e4c11b87f6b16f27065d20a49f0a9e259cdb33868
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+RecordRoom: 30 building and ground scan layers verified.
+Reel brake: 36 speeds, clutch, single splice and second slip passed.
+Archive crew: 80 obstruction, master, exposure, deck handoff and disconnect cases passed.
+Archive: 144 genuine/cut, shelf, mains, arc, splice and door cases passed. Longest transfer 17.62 s.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 94 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+RecordRoomSource ResilientColor PASS
+RecordRoomSource ResilientNormalDX PASS
+RecordRoomSource ResilientMasks PASS
+RecordRoomSource BufferColor PASS
+RecordRoomSource BufferNormalDX PASS
+RecordRoomSource BufferMasks PASS
+RecordRoomSource CeilingColor PASS
+RecordRoomSource CeilingNormalDX PASS
+RecordRoomSource CeilingMasks PASS
+RecordRoomSource ScreedColor PASS
+RecordRoomSource ScreedNormalDX PASS
+RecordRoomSource ScreedMasks PASS
+RecordRoomSource MarkColor PASS
+RecordRoomSource MarkNormalDX PASS
+RecordRoomSource MarkMasks PASS
+RecordRoomSource SootColor PASS
+RecordRoomSource SootNormalDX PASS
+RecordRoomSource SootMasks PASS
+RecordRoomSource MarlColor PASS
+RecordRoomSource MarlNormalDX PASS
+RecordRoomSource MarlMasks PASS
+RecordRoomSource LathColor PASS
+RecordRoomSource LathNormalDX PASS
+RecordRoomSource LathMasks PASS
+RecordRoomSource PaintColor PASS
+RecordRoomSource PaintNormalDX PASS
+RecordRoomSource PaintMasks PASS
+RecordRoomSource ScaleColor PASS
+RecordRoomSource ScaleNormalDX PASS
+RecordRoomSource ScaleMasks PASS
+Check quiet reload PASS
+
+L115 -DAStationCheck | physical traces, local input and progression
+ArchiveCheck spare leader PASS 3.29
+ArchiveCheck live 73.43 m 61.98 s peak 0.00 tape 12.00 crates 29
+StationCheck L115 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+[2027.01.01-06.23.20:749][  2]LogPython: Folio check PASS loose leader, typed finishes {'Intake': 2, 'Stack': 1, 'Freight': 1, 'Ceiling': 2, 'Fire': 15, 'Wash': 11, 'Coping': 4, 'Iron': 21}
+
+Tests/crew.py --archive --to-booth --lag
+host CrewCheck listen circuit PASS
+host CrewCheck matched knocks PASS wing=-1
+host CrewCheck aisle stop PASS rail=0.080
+host CrewCheck master across aisle PASS wing=-1
+host CrewCheck cold wire PASS
+host CrewCheck spinning archive PASS tape=1.71
+host CrewCheck spool handoff PASS tape=4.59
+host CrewCheck tape copy PASS
+host CrewCheck archive latch PASS
+host CrewCheck fire assembly PASS
+host CrewCheck dark threshold PASS track=-1
+host chapters L115 L006
+guest CrewCheck listen circuit PASS
+guest CrewCheck matched knocks PASS wing=-1
+guest CrewCheck aisle stop PASS rail=0.055
+guest CrewCheck master across aisle PASS wing=-1
+guest CrewCheck cold wire PASS
+guest CrewCheck spinning archive PASS tape=1.71
+guest CrewCheck spool handoff PASS tape=4.59
+guest CrewCheck tape copy PASS
+guest CrewCheck archive latch PASS
+guest CrewCheck fire assembly PASS
+guest CrewCheck dark threshold PASS track=-1
+guest chapters L115 L006
+
+Tests/crew.py --brake --lag
+host CrewCheck spare on desk PASS
+host CrewCheck partner brake PASS
+host CrewCheck leader spent PASS tape=1.408
+guest CrewCheck spare on desk PASS
+guest CrewCheck partner brake PASS
+guest CrewCheck leader spent PASS tape=1.408
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.
+One build, import, restart and full campaign for L037, L115 and L006. Each level has its own station, crew runs and camera samples.

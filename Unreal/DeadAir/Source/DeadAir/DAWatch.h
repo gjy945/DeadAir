@@ -354,6 +354,8 @@ struct FDAEchoFrame {
     UPROPERTY() uint16 Phase=0;
     UPROPERTY() uint16 Flags=0;
     UPROPERTY() uint16 Pings=0;
+    UPROPERTY() uint8 Heel=0;
+    UPROPERTY() uint8 Contact=0;
     UPROPERTY() uint16 Door=0;
     UPROPERTY() uint8 Noise=0;
     UPROPERTY() uint8 Outage=0;

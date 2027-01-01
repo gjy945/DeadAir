@@ -43,6 +43,8 @@ def check():
         out=home/"Windows"
         release.notices(repo,out)
         docs=out/"Notices"
+        opus=Path("Unreal/DeadAir/Notices/Opus.txt")
+        assert (docs/opus).read_bytes()==(repo/opus).read_bytes() and b"Xiph.Org" in (docs/opus).read_bytes()
         assert (docs/"CREDITS.md").read_bytes()==(repo/"CREDITS.md").read_bytes()
         assert (docs/"public/audio/KENNEY-LICENSE.txt").is_file()
         assert (docs/"Unreal/DeadAir/Content/Lettering/OFL.txt").is_file()
@@ -50,7 +52,7 @@ def check():
         assert (docs/"Unreal/DeadAir/Scans/Exchange/sources.json").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Mill/sources.json").read_bytes()==(repo/"Unreal/DeadAir/Scans/Mill/sources.json").read_bytes()
         assert (docs/"Unreal/DeadAir/Scans/Switchroom/sources.json").read_bytes()==(repo/"Unreal/DeadAir/Scans/Switchroom/sources.json").read_bytes()
-        for group in ("Cutting","Windscreen","Verge","Furrow","Toytown","Footlights","Porter","Ballast","Shoal","Orderly","Crosswalk","Outfall","Feedline","ContactDesk","Concourse","Wadi","Whiteout","Stillness","Sickbay","Shallows","Keeper","Hadal","Fissure","Crown","Caldera"):
+        for group in ("Cutting","Windscreen","Verge","Furrow","Toytown","Footlights","Porter","Ballast","Shoal","Orderly","Crosswalk","Outfall","Feedline","ContactDesk","Concourse","Wadi","Whiteout","Stillness","Sickbay","Shallows","Keeper","Hadal","Fissure","Crown","Caldera","Glaze","RecordRoom","QuietRoom"):
             scan=Path("Unreal/DeadAir/Scans")/group/"sources.json"
             assert (docs/scan).read_bytes()==(repo/scan).read_bytes()
         assert (docs/"Unreal/DeadAir/Scans/Gantry/sources.json").is_file()
@@ -91,6 +93,8 @@ def check():
              patch.object(subprocess,"run") as run:
             assert release.build(project,engine,env)==exe
             script=(folder/"Playtest.cmd").read_bytes()
+            report=(folder/"Playtest-Reports.cmd").read_bytes()
+            assert b"explorer.exe" in report and b"%LOCALAPPDATA%" in report and b"run-*.txt" in report
             assert b'pushd "%~dp0"' in script
             assert script.splitlines().count(b'"DeadAir.exe" -DAPlayStats')==1
             assert b'\n' not in script.replace(b'\r\n',b'')

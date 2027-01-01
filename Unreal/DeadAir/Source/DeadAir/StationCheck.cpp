@@ -1162,6 +1162,8 @@ bool ADADesk::CheckStage(bool Transfer) {
             if (!Person || Person->GetNumMaterials()!=6) continue;
             auto* Garment=Person->GetMaterial(4);
             if (Garment && Garment->GetName().StartsWith(TEXT("M_Footlights"))) Coats.Add(Garment->GetFName());
+            auto* Mask=Person->GetMaterial(3);
+            Require(Mask && Mask->GetFName()==TEXT("M_FootlightsShell"),TEXT("spectator mask finish"));
             Require(Person->IsMaterialSectionShown(4,0) && Person->IsMaterialSectionShown(3,0) &&
                     !Person->IsMaterialSectionShown(5,0) && !Person->IsMaterialSectionShown(2,0),
                     TEXT("spectator costume, face and equipment"));

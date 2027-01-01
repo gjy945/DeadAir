@@ -187,7 +187,7 @@ if args.check or args.transfer:
     print("Left master retained through the archive and recording booth.")
 if args.stills or args.encounters or args.looks or args.only:
     shots=[("L000","Title"),("L000","LocalRoom"),("L000","Partner"),("L000","PartnerLow"),("L000","Backpack"),("L000","HeldClock"),("L000","HeldSignal"),("L000","HeldWater"),("L000","HeldApple"),("L000","TitleResume"),("L000","Recordings"),("L000","PictureMenu"),
-           ("L000","KeyMenu"),("L000","KeyListening"),("L000","DeskTape"),("L000","PauseDesk"),("L000","Hall"),
+           ("L000","KeyMenu"),("L000","KeyListening"),("L000","RadioKeys"),("L000","Messages"),("L000","DeskTape"),("L000","PauseDesk"),("L000","Hall"),
            ("L000","ReceiverWall"),("L000","CeilingRun"),("L000","ExtensionPair"),
            ("L000","CarpetEdge"),("L000","SleeperAisle"),("L001","Warehouse"),
            ("L001","BaySwitch"),("L001","BaySpur"),("L001","BayFailure"),("L001","BayBrake"),("L001","BayDock"),
@@ -239,13 +239,13 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L027","FirstBath"),("L027","FlowDial"),("L027","AboveVeil"),("L027","Feeder"),
            ("L027","SilverPrint"),("L027","Sulphur"),("L027","RopeEye"),("L027","Indigo"),
            ("L027","EmptyChair"),("L027","LastCup"),("L027","Porcelain"),("L027","FaultLine"),("L027","BlueHour"),
-           ("L037","Afterimage"),("L037","KickOff"),("L037","DriftBall"),("L037","SunSteps"),
+           ("L037","Afterimage"),("L037","KickOff"),("L037","DriftBall"),("L037","BallStop"),("L037","BallLift"),("L037","SunSteps"),
            ("L037","WetDial"),("L037","Siphon"),("L037","Pontoon"),("L037","Fairlead"),("L037","ReadingPool"),
            ("L037","Backwash"),("L037","ArchiveSill"),
            ("L115","DryShelf"),("L115","IndexHall"),("L115","NightCall"),("L115","FileTrack"),("L115","CopyDesk"),
            ("L115","Cutout"),("L115","BurntBay"),("L115","FuseOut"),("L115","SpliceRoom"),
-           ("L115","Capstan"),("L115","FireExit"),("L006","ThresholdRoom"),("L006","Headset"),
-           ("L006","ReturnWave"),("L006","BorrowedSteps"),("L006","QuietSwitch"),("L006","BlankLanding"),
+           ("L115","Capstan"),("L115","Leader"),("L115","Overwind"),("L115","FireExit"),("L006","ThresholdRoom"),("L006","Headset"),
+           ("L006","ReturnWave"),("L006","BorrowedSteps"),("L006","QuietSwitch"),("L006","BlankLanding"),("L006","HeelPrint"),("L006","LowReturn"),
            ("L006","PitStairs"),("L006","SilenceDoor"),("L006","Wavefront"),("L006","LastTrack"),("L006","SplitCall")] if args.stills or args.only else []
     if args.encounters or args.only:
         shots.extend((("L000","Wire"),("L001","Keeper"),("L001","Torch"),("L003","Hound"),("L069","Passenger"),("L009","StreetHound"),("L010","Soil"),("L094","Wooden"),("L094","Sentinel"),("L074","Mask"),("L074","Applause"),("L005","Scout"),("L005","Nest"),("L054","Sounding"),("L054","Below"),("L109","Threshold"),("L109","Reach"),("L011","Guide"),("L034","Vermin"),("L034","Sighting"),("L034","Cistern"),("L002","LampChase"),("L002","PipeSmile"),("L004","Duller")))
@@ -286,7 +286,20 @@ if args.stills or args.encounters or args.looks or args.only:
         if bench: bench.add(code,label,capture,args.width,args.height,args.frames)
     if bench: bench.finish(shots)
 if args.package:
+    # Preparing large scan meshes can leave an idle shader worker without
+    # work for longer than the normal 20 s. Match UE's build-machine lifetime
+    # during cooking only. This does not alter the game or shader settings.
     run(uat,"BuildCookRun","-project="+str(uproject),"-platform="+target,"-clientconfig=Development",
+        "-AdditionalCookerOptions=-ini:Engine:[DevOptions.Shaders]:WorkerTimeToLive=1200",
         "-nop4","-build","-cook","-stage","-pak","-archive","-archivedirectory="+str(project/"Saved/Builds"))
+    # The default local cook keeps the packages on disk. A Zen-only cook
+    # has no loose packages to inspect and must be checked with -CookList.
+    cooked=project/"Saved/Cooked"/("Windows" if win else "Linux")/"DeadAir/Content"
+    if cooked.is_dir() and any(cooked.rglob("*.uasset")):
+        from cook_audit import check
+        try:check(project,cooked)
+        except ValueError as exc:sys.exit(str(exc))
+    else:
+        print("没有可直接读取的 Cook 文件，未执行逐项核对。可用 Tools/cook_audit.py 检查 -CookList 日志。")
 if args.launch:
     run(editor.with_name("UnrealEditor.exe") if win else editor,uproject,f"/Game/Generated/L{args.level or 0:03d}","-game","-log")

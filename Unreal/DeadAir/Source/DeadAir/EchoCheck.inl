@@ -104,6 +104,14 @@ bool ADADesk::CheckEcho(bool Transfer) {
     if(!Check(Agent->Lit(),TEXT("lamp still works in vestibule")) || !Walk(-.21,0.) ||
        !Check(!Agent->Lit() && Agent->LampSwitchOn(),TEXT("no projected torch light")) ||
        !Walk(3.98,.0))return false;
+    Press(Binding(TEXT("Echo")));
+    if(!Wait(5) || !Check(!Booth.Audible(),TEXT("passive pickup")))return false;
+    const auto Sent=Booth.Pings;
+    Footstep(false,true);
+    if(!Wait(12) || !Check(Booth.Ringing() && Booth.Contact>.99 && Booth.Noise>.1,TEXT("heel return")) ||
+       !Wait(65) || !Check(!Booth.Ringing() && Booth.Pings==Sent,TEXT("passive fade")))return false;
+    UE_LOG(LogTemp,Display,TEXT("EchoCheck heel PASS no extra pings"));
+    Press(Binding(TEXT("Echo")));
     EchoStep(true,true);EchoStep(true,false);
     if(!Wait(6) || !Check(Booth.Follow,TEXT("borrowed breath")))return false;
     if(Transfer) {

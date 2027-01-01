@@ -28,6 +28,17 @@ struct Booth {
     bool Wearing=false,Scanning=false,Follow=false;
     bool CatchSet=false,Unlocked=false;
     double Time=0.,Phase=0.,Outage=0.,Noise=0.,Open=0.,Quiet=0.,Answer=0.,Tail=0.;
+    // The passive pickup listens to one physical impact. A distant
+    // listener only catches a fraction of the return. No radar ping.
+    static constexpr double Decay=1.18;
+    double Heel=0.,Contact=0.;
+    bool Ringing()const{return Heel>0. && Wearing && !Scanning && Outage<=0. && !Done();}
+    bool Impact(double Meters) {
+        if(!Wearing || Scanning || Outage>0. || Done() || Meters<0. || Meters>=4.65)return false;
+        const double Strength=1.-Meters*.167;
+        if(Heel*Contact>Decay*Strength)return false;
+        Heel=Decay;Contact=Strength;return true;
+    }
     unsigned Pings=0;
     End Choice=End::Undecided;
     int Source=1;
@@ -51,13 +62,13 @@ struct Booth {
     }
     Cue Toggle() {
         if(!Wearing || Done() || Outage>0.)return Cue::None;
-        Scanning=!Scanning;
+        Heel=Contact=0.;Scanning=!Scanning;
         if(!Scanning)return Cue::Silent;
         Phase=0.;++Pings;return Cue::Pulse;
     }
     Cue Switch() {
         if(Outage>0. || Done())return Cue::None;
-        Outage=3.25;Noise=1.;Follow=true;Quiet=0.;
+        Heel=Contact=0.;Outage=3.25;Noise=1.;Follow=true;Quiet=0.;
         return Cue::Lost;
     }
     // Lure the borrowed voice into the unused speaking tube or go quietly.
@@ -79,7 +90,7 @@ struct Booth {
         if(Strength>.046)Quiet=0.;
     }
     Cue Tick(double Dt,bool Far,bool Moving) {
-        Time+=Dt;
+        Time+=Dt;Heel=std::max(0.,Heel-Dt);
         if(Done()) {
             Tail=std::min(4.,Tail+Dt);return Cue::None;
         }

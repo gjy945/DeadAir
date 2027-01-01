@@ -309,6 +309,30 @@ private:
     int32 SwapView=0;
     void StartLocalChapter();
     TSharedPtr<struct FDAPlayMeter> PlayMeter;
+    // The local desk owns its input widget and microphone. No remote RPC can start capture.
+    TSharedPtr<struct FDAIntercom> Radio;
+    int32 RadioMode=0;
+    bool Writing=false;
+    bool VoicePressed=false;
+    uint8 RadioSeat=0;
+    double NextLetter=0.,VoiceAt=0.,VoiceBudget=6.;
+    uint64 FinishWritingFrame=~uint64(0);
+    void OpenLetter();
+    void FinishLetter(const FString& Text,bool Restore=true);
+    void SendLetter(const FString& Text);
+    void PressTalk();
+    void RadioTick();
+    void RadioStop(bool End=false);
+    void RadioPaint(UCanvas* Surface);
+    uint8 RadioNumber();
+    UFUNCTION(Server,Reliable) void ServerLetter(const FString& Text);
+    UFUNCTION(Client,Reliable) void ClientLetter(uint8 Sender,const FString& Text);
+    UFUNCTION(Server,Unreliable) void ServerSpeech(uint16 Serial,const TArray<uint8>& Packet);
+    UFUNCTION(Client,Unreliable) void ClientSpeech(uint8 Sender,uint16 Serial,const TArray<uint8>& Packet);
+#if WITH_EDITOR
+    void TestIntercom();
+    void ProbeIntercom(bool Guest);
+#endif
     bool ChapterReady=false;
     bool Briefed=false,Introduced=false,HasFrame=false,Settled=false,RoomLamp=false;
     bool Departing=false,LastFlash=false;
@@ -483,6 +507,7 @@ private:
     void TickEcho(float Dt);
     void PoseEcho();
     void EchoStep(bool Running,bool Landing);
+    void EchoImpact(ADAOperator* Source);
     void UseArchive(AActor* Target);
     void TickArchive(float Dt);
     void StepArchive(double Dt,double Along,double Across);

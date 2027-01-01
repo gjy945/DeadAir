@@ -1,5 +1,46 @@
 # 失频 · UE 5.7 画面回归
 
+## 三十关实机速查
+
+先点各关的「前」「后」看同一机位，再看右侧的分机位统计和玩法验证。每关的机位数包含新加的细节镜头，统计只取这轮精修后的画面。共 334 处，记录了 19,440 帧。
+
+UE 5.7.4，Linux Vulkan，AMD Renoir 核显。每处固定为 1600 × 900 原生分辨率，保留 Lumen 间接光、反射、体积雾和最高档阴影。前 12 关每处取 48 帧，其余每处 64 帧。各关分批采样，有些同时运行无画面的逻辑测试。这里的 FPS 取各机位中位数，两列 P95 各取这一关机位里的最高值，可能出自不同机位。详见[实玩记录](#队内通讯与实玩记录)，实玩时会另外统计 1% 低帧和超时帧。
+
+**这台核显没有达到稳帧目标。** 纹理池在这些样本中没有超额。纹理与 Vulkan 分配两列是峰值，统计有重叠，不能相加。核显使用共享内存，尚无 Windows 4 GB 独显实测数据。
+
+| 顺序 | 关卡 | 同机位 | 机位数 | FPS | 帧 P95 ms | GPU P95 ms | 纹理 MiB | Vulkan MB | 记录 |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---|
+| 1 | Level 0 黄厅 | [前](Review/exchange-Hall-before.webp) · [后](Review/exchange-Hall-after.webp) | 8 | 4.84 | 253.4 | 250.9 | 1615.9 | 2307.4 | [帧数据](Review/exchange-benchmark.csv) · [验证](#黄厅单独复测) |
+| 2 | Level 1 宜居区 | [前](Review/gantry-Warehouse-before.webp) · [后](Review/gantry-Warehouse-after.webp) | 8 | 4.70 | 237.7 | 236.3 | 1686.4 | 2426.4 | [帧数据](Review/gantry-benchmark.csv) · [验证](#仓库玩法回归) |
+| 3 | Level 35 停车楼 | [前](Review/callpoint-Deck-before.webp) · [后](Review/callpoint-Deck-after.webp) | 8 | 4.48 | 248.0 | 243.9 | 1713.3 | 2601.4 | [帧数据](Review/callpoint-benchmark.csv) · [验证](Review/callpoint-check.txt) |
+| 4 | Level 3 发电站 | [前](Review/busbar-Gallery-before.webp) · [后](Review/busbar-Gallery-after.webp) | 7 | 4.53 | 226.7 | 223.3 | 1785.0 | 2698.4 | [帧数据](Review/busbar-benchmark.csv) · [验证](Review/busbar-check.txt) |
+| 5 | Level 69 苦难之路 | [前](Review/cutting-Drive-before.webp) · [后](Review/cutting-Drive-after.webp) | 11 | 4.67 | 253.0 | 252.9 | 1831.5 | 2682.4 | [帧数据](Review/cutting-benchmark.csv) · [验证](Review/cutting-check.txt) |
+| 6 | Level 9 郊区 | [前](Review/verge-Verge-before.webp) · [后](Review/verge-Verge-after.webp) | 8 | 4.47 | 258.9 | 254.1 | 1821.3 | 2714.4 | [帧数据](Review/verge-benchmark.csv) · [验证](Review/verge-check.txt) |
+| 7 | Level 10 麦田 | [前](Review/furrow-Mill-before.webp) · [后](Review/furrow-Mill-after.webp) | 10 | 4.15 | 293.6 | 295.3 | 1949.0 | 2721.4 | [帧数据](Review/furrow-benchmark.csv) · [验证](Review/furrow-check.txt) |
+| 8 | Level 94 动画镇 | [前](Review/toytown-Dusk-before.webp) · [后](Review/toytown-Dusk-after.webp) | 11 | 4.33 | 277.9 | 273.4 | 1937.5 | 2604.4 | [帧数据](Review/toytown-benchmark.csv) · [验证](Review/toytown-check.txt) |
+| 9 | Level 74 舞台惊魂 | [前](Review/footlights-Stalls-before.webp) · [后](Review/footlights-Stalls-after.webp) | 11 | 3.71 | 330.3 | 324.1 | 1973.9 | 2834.4 | [帧数据](Review/footlights-benchmark.csv) · [验证](Review/footlights-check.txt) |
+| 10 | Level 5 恐怖旅馆 | [前](Review/porter-Foyer-before.webp) · [后](Review/porter-Foyer-after.webp) | 14 | 4.56 | 270.0 | 266.6 | 1804.3 | 2462.4 | [帧数据](Review/porter-benchmark.csv) · [验证](Review/porter-check.txt) |
+| 11 | Level 54 螺旋楼梯间 | [前](Review/ballast-Below-before.webp) · [后](Review/ballast-Below-after.webp) | 11 | 4.52 | 274.8 | 270.7 | 1834.8 | 2590.4 | [帧数据](Review/ballast-benchmark.csv) · [验证](Review/ballast-check.txt) |
+| 12 | Level 109 霓虹医院 | [前](Review/orderly-NightShift-before.webp) · [后](Review/orderly-NightShift-after.webp) | 14 | 4.36 | 276.6 | 273.7 | 1893.6 | 2722.8 | [帧数据](Review/orderly-benchmark.csv) · [验证](Review/orderly-check.txt) |
+| 13 | Level 11 无垠城市 | [前](Review/city-RoadIsland.webp) · [后](Review/dispatch-RoadIsland-after.webp) | 6 | 4.47 | 445.4 | 273.1 | 1937.5 | 2607.4 | [帧数据](Review/dispatch-benchmark.csv) · [验证](Review/dispatch-check.txt) |
+| 14 | Level 34 下水道 | [前](Review/culvert-LowArch.webp) · [后](Review/outfall-LowArch-after.webp) | 12 | 4.52 | 244.4 | 238.1 | 1862.6 | 2620.4 | [帧数据](Review/outfall-benchmark.csv) · [验证](Review/outfall-check.txt) |
+| 15 | Level 2 废弃公共带 | [前](Review/utility-GantryView.webp) · [后](Review/feedline-GantryView-after.webp) | 12 | 4.57 | 257.3 | 260.1 | 1763.1 | 2462.4 | [帧数据](Review/feedline-benchmark.csv) · [验证](Review/feedline-check.txt) |
+| 16 | Level 4 废弃办公室 | [前](Review/office-Reception.webp) · [后](Review/contactdesk-Reception-after.webp) | 13 | 4.50 | 267.1 | 263.8 | 1813.0 | 2584.8 | [帧数据](Review/contactdesk-benchmark.csv) · [验证](Review/contactdesk-check.txt) |
+| 17 | Level 36 永恒机场 | [前](Review/airport-ClaimHall.webp) · [后](Review/concourse-ClaimHall-after.webp) | 14 | 4.30 | 301.6 | 287.3 | 1942.6 | 2626.8 | [帧数据](Review/concourse-benchmark.csv) · [验证](Review/concourse-check.txt) |
+| 18 | Level 46 阿拉伯沙漠 | [前](Review/desert-RoseCamp.webp) · [后](Review/wadi-RoseCamp-after.webp) | 11 | 4.55 | 302.0 | 292.4 | 1903.8 | 2614.7 | [帧数据](Review/wadi-benchmark.csv) · [验证](Review/wadi-check.txt) |
+| 19 | Level 93 顶峰 | [前](Review/summit-TreeLine.webp) · [后](Review/whiteout-TreeLine-after.webp) | 10 | 4.72 | 268.6 | 266.9 | 1933.3 | 2621.8 | [帧数据](Review/whiteout-benchmark.csv) · [验证](Review/whiteout-check.txt) |
+| 20 | Level 63 宁静 | [前](Review/aerie-StillAir.webp) · [后](Review/stillness-StillAir-after.webp) | 11 | 4.59 | 281.4 | 283.2 | 1722.8 | 2314.4 | [帧数据](Review/stillness-benchmark.csv) · [验证](Review/stillness-check.txt) |
+| 21 | Level 188 百窗庭 | [前](Review/court-AtriumRain.webp) · [后](Review/sickbay-AtriumRain-after.webp) | 12 | 4.46 | 297.7 | 294.5 | 2032.4 | 2823.4 | [帧数据](Review/sickbay-benchmark.csv) · [验证](Review/sickbay-check.txt) |
+| 22 | Level 48 日落海岸 | [前](Review/strand-SaltGlass.webp) · [后](Review/shallows-SaltGlass-after.webp) | 12 | 5.00 | 269.1 | 269.9 | 1883.3 | 2513.9 | [帧数据](Review/shallows-benchmark.csv) · [验证](Review/shallows-check.txt) |
+| 23 | Level 97 灯塔 | [前](Review/beacon-SignalHill.webp) · [后](Review/keeper-SignalHill-after.webp) | 9 | 4.43 | 280.8 | 275.8 | 1757.4 | 2623.8 | [帧数据](Review/keeper-benchmark.csv) · [验证](Review/keeper-check.txt) |
+| 24 | Level 7 沉没 | [前](Review/dive-Wreck.webp) · [后](Review/hadal-Wreck-after.webp) | 12 | 4.33 | 304.2 | 292.8 | 1960.3 | 2682.7 | [帧数据](Review/hadal-benchmark.csv) · [验证](Review/hadal-check.txt) |
+| 25 | Level 8 岩洞 | [前](Review/karst-SlateSpan.webp) · [后](Review/fissure-SlateSpan-after.webp) | 14 | 3.97 | 586.2 | 342.0 | 1953.8 | 2882.5 | [帧数据](Review/fissure-benchmark.csv) · [验证](Review/fissure-check.txt) |
+| 26 | Level 23 石化花园 | [前](Review/garden-PollenDock.webp) · [后](Review/crown-PollenDock-after.webp) | 13 | 3.84 | 337.9 | 322.5 | 2076.0 | 2928.2 | [帧数据](Review/crown-benchmark.csv) · [验证](Review/crown-check.txt) |
+| 27 | Level 27 岩体泉 | [前](Review/thermal-SilverPrint.webp) · [后](Review/caldera-SilverPrint-after.webp) | 13 | 4.26 | 306.6 | 302.8 | 1913.3 | 2836.5 | [帧数据](Review/caldera-benchmark.csv) · [验证](Review/caldera-check.txt) |
+| 28 | Level 37 崇高（泳池） | [前](Review/bath-KickOff.webp) · [后](Review/glaze-KickOff-after.webp) | 13 | 3.98 | 320.8 | 308.6 | 1784.4 | 2678.4 | [帧数据](Review/glaze-benchmark.csv) · [验证](Review/glaze-check.txt) |
+| 29 | Level 115 衰败档案库 | [前](Review/archive-IndexHall.webp) · [后](Review/folio-IndexHall-after.webp) | 13 | 4.25 | 287.3 | 279.5 | 1893.3 | 2593.4 | [帧数据](Review/folio-benchmark.csv) · [验证](Review/folio-check.txt) |
+| 30 | Level 6 熄灯之时 | [前](Review/echo-ReturnWave.webp) · [后](Review/quiet-ReturnWave-after.webp) | 13 | 4.78 | 294.5 | 289.9 | 1717.8 | 2431.4 | [帧数据](Review/quiet-benchmark.csv) · [验证](Review/quiet-check.txt) |
+
 ## 画面基准
 
 七套预设在每张地图上各使用一个全局后处理体积，均明确覆盖镜头暗角为 **0**，关闭运动模糊和镜头光斑。场景的明暗随墙、灯和遮挡变化。自动曝光限制在下表中心值的 ±0.17 EV，亮暗适应速度分别为 1 和 0.48。高光阈值 1.24，胶片 Toe 0.51，焦点 4.25 米，光圈 f/11。每个镜头单次采样做微弱几何畸变。走路与冲刺不改变相机高度或俯仰角。
@@ -51,7 +92,7 @@ python3 Tools/review.py
 
 FFmpeg 转换整帧灰度并生成 Saved/Review/five-looks.png。旁边的 report.json 记录直方图、角落亮度、帧时间和显存相关计数。四角依次为左上、右上、左下、右下，各占宽高的 15%。提前将同名基线 PNG 放进 Saved/LookBefore 可得到同机位对比。也可传入 `--baseline` 和 `--out` 分开保存多组对照。
 
-## 本次实测
+## 12 月 27 日首次实测
 
 2026 年 12 月 27 日，AMD Renoir 核显，Linux RADV Vulkan SM5，UE 5.7.4 编辑器游戏进程离屏，1600×900，原生 100%，最高档。等待着色器编译结束后预热 48 帧，每机位记录 64 个游戏循环间隔。表中的近黑占比是整帧亮度 0 到 5 的像素比例。对照图从关暗角前到关暗角并调整反射和手电后，仓库实体的位置也有变化。
 
@@ -358,6 +399,8 @@ UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间�
 - 独立检查在 5、30、60 和 144 Hz 覆盖 48 组日夜、底片方向、反光镜角度、机械犬警戒和视线组合。动态曝光在实际跑动时是否自然，还需在目标机器上复测。
 
 ## Level 74 舞台惊魂
+
+观众入座后才换上三种衣料和面罩。仅凭场景依赖打包时，这四种材质会被漏掉。现在打包和游戏读取同一份[材质清单](Source/DeadAir/TheatreWardrobe.h)。复测时逐个检查观众的服装和面罩，再与 [UE 输出的资源清单](Review/distribution-check.txt)核对。
 
 ### 混进观众席 · 2027 年 1 月 1 日
 
@@ -698,14 +741,14 @@ UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间�
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 |---|---|---:|---:|---:|---:|---:|
 | 回望井口 | [原](Review/culvert-DayHole.webp) / [本轮](Review/outfall-DayHole-after.webp) | 4.87 → 4.71 | 210.01 → 220.83 | 207.26 → 220.86 | 1679.78 → 1826.48 | 2348.38 → 2612.38 |
-| 旧版 | [原](Review/culvert-Drift.webp) / [本轮](Review/outfall-Drift-after.webp) | 4.68 → 4.49 | 215.16 → 231.74 | 213.53 → 229.29 | 1695.95 → 1817.46 | 2348.38 → 2492.38 |
+| 浮标分流 | [原](Review/culvert-Drift.webp) / [本轮](Review/outfall-Drift-after.webp) | 4.68 → 4.49 | 215.16 → 231.74 | 213.53 → 229.29 | 1695.95 → 1817.46 | 2348.38 → 2492.38 |
 | 蹲行低拱 | [原](Review/culvert-LowArch.webp) / [本轮](Review/outfall-LowArch-after.webp) | 4.54 → 4.39 | 222.14 → 238.04 | 220.29 → 238.05 | 1686.8 → 1811.33 | 2476.38 → 2620.38 |
 | 鼠群 | [原](Review/culvert-Vermin.webp) / [本轮](Review/outfall-Vermin-after.webp) | 4.55 → 4.45 | 220.99 → 234.99 | 219.5 → 235.2 | 1694.66 → 1816.14 | 2484.38 → 2612.38 |
 | 回程铁栅 | [原](Review/culvert-Bypass.webp) / [本轮](Review/outfall-Bypass-after.webp) | 4.64 → 4.54 | 217.33 → 235.46 | 216.16 → 229.29 | 1677.57 → 1805.45 | 2340.38 → 2348.38 |
 | 分水轮 | [原](Review/culvert-SluiceWheel.webp) / [本轮](Review/outfall-SluiceWheel-after.webp) | 4.51 → 4.39 | 223.71 → 236.8 | 222.24 → 236.14 | 1721.08 → 1843.1 | 2484.38 → 2620.38 |
-| 旧版 | [原](Review/culvert-Sighting.webp) / [本轮](Review/outfall-Sighting-after.webp) | 4.77 → 4.6 | 211.19 → 229.63 | 210.2 → 225.75 | 1654.76 → 1777.25 | 2348.38 → 2348.38 |
+| 暗渠笑魇 | [原](Review/culvert-Sighting.webp) / [本轮](Review/outfall-Sighting-after.webp) | 4.77 → 4.6 | 211.19 → 229.63 | 210.2 → 225.75 | 1654.76 → 1777.25 | 2348.38 → 2348.38 |
 | 侧道猎犬 | [原](Review/culvert-Cistern.webp) / [本轮](Review/outfall-Cistern-after.webp) | 4.54 → 4.38 | 222.45 → 240.1 | 220.69 → 236.68 | 1717.78 → 1840.34 | 2484.38 → 2612.38 |
-| 旧版 | [原](Review/culvert-Blowdown.webp) / [本轮](Review/outfall-Blowdown-after.webp) | 4.71 → 4.63 | 215.79 → 223.63 | 214.5 → 223.35 | 1660.14 → 1784.32 | 2356.38 → 2356.38 |
+| 回汽管 | [原](Review/culvert-Blowdown.webp) / [本轮](Review/outfall-Blowdown-after.webp) | 4.71 → 4.63 | 215.79 → 223.63 | 214.5 → 223.35 | 1660.14 → 1784.32 | 2356.38 → 2356.38 |
 | 锅炉间 | [原](Review/culvert-HotWell.webp) / [本轮](Review/outfall-HotWell-after.webp) | 4.79 → 4.65 | 210.14 → 223.35 | 209.22 → 222.12 | 1713.29 → 1862.64 | 2484.38 → 2620.38 |
 
 十组对照的帧率中位数由 4.66 变为 4.52 FPS，GPU P95 中位数由 215.33 变为 229.29 毫秒。包含油壶近景在内的十二个机位测得 4.38–4.71 FPS，纹理最高 1862.64 MiB，纹理池未超预算。Vulkan 分配峰值最高 2620.38 MB，与纹理统计有重叠。核显帧率尚低，不能据此判断 Windows 4 GB 独显能否稳帧。
@@ -774,15 +817,15 @@ UE 5.7.4，Linux Renoir 核显，Vulkan 离屏，1600 × 900 原生，Lumen 间�
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 |---|---|---:|---:|---:|---:|---:|
 | 回油间 | [原](Review/utility-OilHouse.webp) / [本轮](Review/feedline-OilHouse-after.webp) | 4.69 → 4.7 | 214.78 → 220.55 | 209.61 → 219.64 | 1591.78 → 1697.61 | 2172.38 → 2303.38 |
-| 旧版 | [原](Review/utility-ReturnDial.webp) / [本轮](Review/feedline-ReturnDial-after.webp) | 4.75 → 4.78 | 212.45 → 216.89 | 207.32 → 213.6 | 1596.71 → 1705.25 | 2171.38 → 2326.38 |
-| 旧版 | [原](Review/utility-Runaway.webp) / [本轮](Review/feedline-Runaway-after.webp) | 4.54 → 4.52 | 222.72 → 228.37 | 218.28 → 226.47 | 1598.68 → 1729.98 | 2163.38 → 2462.38 |
+| 压力表 | [原](Review/utility-ReturnDial.webp) / [本轮](Review/feedline-ReturnDial-after.webp) | 4.75 → 4.78 | 212.45 → 216.89 | 207.32 → 213.6 | 1596.71 → 1705.25 | 2171.38 → 2326.38 |
+| 检修车 | [原](Review/utility-Runaway.webp) / [本轮](Review/feedline-Runaway-after.webp) | 4.54 → 4.52 | 222.72 → 228.37 | 218.28 → 226.47 | 1598.68 → 1729.98 | 2163.38 → 2462.38 |
 | 上层栈道 | [原](Review/utility-GantryView.webp) / [本轮](Review/feedline-GantryView-after.webp) | 4.6 → 4.55 | 219.47 → 232.67 | 214.37 → 231.11 | 1603.05 → 1734.69 | 2163.38 → 2431.38 |
 | 配重桥 | [原](Review/utility-Deadweight.webp) / [本轮](Review/feedline-Deadweight-after.webp) | 5.04 → 4.74 | 199.77 → 220.65 | 194.54 → 218.22 | 1592.4 → 1697.14 | 2163.38 → 2301.38 |
-| 旧版 | [原](Review/utility-WireTurn.webp) / [本轮](Review/feedline-WireTurn-after.webp) | 5.08 → 4.75 | 198.55 → 221.16 | 193.27 → 217.88 | 1565.58 → 1633.78 | 2171.38 → 2303.38 |
+| 送灯开关 | [原](Review/utility-WireTurn.webp) / [本轮](Review/feedline-WireTurn-after.webp) | 5.08 → 4.75 | 198.55 → 221.16 | 193.27 → 217.88 | 1565.58 → 1633.78 | 2171.38 → 2303.38 |
 | 值班室外窗 | [原](Review/utility-OfficeGlass.webp) / [本轮](Review/feedline-OfficeGlass-after.webp) | 4.69 → 4.34 | 215.85 → 247.44 | 210.0 → 239.57 | 1599.41 → 1712.86 | 2163.38 → 2303.38 |
 | 来电的房间 | [原](Review/utility-ReceiverRoom.webp) / [本轮](Review/feedline-ReceiverRoom-after.webp) | 4.71 → 4.41 | 214.76 → 243.32 | 208.76 → 236.6 | 1628.88 → 1742.39 | 2163.38 → 2295.38 |
-| 旧版 | [原](Review/utility-LampChase.webp) / [本轮](Review/feedline-LampChase-after.webp) | 4.77 → 4.46 | 212.07 → 235.46 | 205.65 → 231.65 | 1587.65 → 1697.87 | 2172.38 → 2310.38 |
-| 旧版 | [原](Review/utility-PipeSmile.webp) / [本轮](Review/feedline-PipeSmile-after.webp) | 4.75 → 4.25 | 213.97 → 257.29 | 207.48 → 260.13 | 1631.41 → 1763.06 | 2292.38 → 2454.38 |
+| 追灯 | [原](Review/utility-LampChase.webp) / [本轮](Review/feedline-LampChase-after.webp) | 4.77 → 4.46 | 212.07 → 235.46 | 205.65 → 231.65 | 1587.65 → 1697.87 | 2172.38 → 2310.38 |
+| 挡板背后 | [原](Review/utility-PipeSmile.webp) / [本轮](Review/feedline-PipeSmile-after.webp) | 4.75 → 4.25 | 213.97 → 257.29 | 207.48 → 260.13 | 1631.41 → 1763.06 | 2292.38 → 2454.38 |
 
 十组对照的帧率中位数由 4.73 变为 4.54 FPS，GPU P95 中位数由 208.12 变为 228.79 毫秒。包含脚踏开关和护笼灯在内的十二个机位测得 4.25–4.78 FPS，纹理最高 1763.06 MiB，纹理池未超预算。Vulkan 分配峰值最高 2462.38 MB，与纹理统计有重叠。核显帧率尚低，不能据此判断 Windows 4 GB 独显能否稳帧。
 
@@ -868,16 +911,16 @@ UE 的 15 关单图检查和 3 张独立成像测试图均通过。随后从 Lev
 
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 旧版 | [原](Review/office-Reception.webp) / [本轮](Review/contactdesk-Reception-after.webp) | 4.49 → 4.14 | 224.34 → 265.99 | 219.56 → 259.89 | 1618.63 → 1703.15 | 2199.75 → 2353.75 |
+| 前台 | [原](Review/office-Reception.webp) / [本轮](Review/contactdesk-Reception-after.webp) | 4.49 → 4.14 | 224.34 → 265.99 | 219.56 → 259.89 | 1618.63 → 1703.15 | 2199.75 → 2353.75 |
 | 窗框 | [原](Review/office-BlindTest.webp) / [本轮](Review/contactdesk-BlindTest-after.webp) | 4.73 → 4.49 | 215.16 → 243.25 | 208.35 → 243.96 | 1579.6 → 1672.13 | 2183.75 → 2343.75 |
-| 旧版 | [原](Review/office-GroundGlass.webp) / [本轮](Review/contactdesk-GroundGlass-after.webp) | 4.61 → 4.5 | 219.25 → 238.32 | 213.59 → 234.06 | 1633.56 → 1730.9 | 2327.75 → 2488.75 |
+| 登记窗 | [原](Review/office-GroundGlass.webp) / [本轮](Review/contactdesk-GroundGlass-after.webp) | 4.61 → 4.5 | 219.25 → 238.32 | 213.59 → 234.06 | 1633.56 → 1730.9 | 2327.75 → 2488.75 |
 | 底片柜 | [原](Review/office-Files.webp) / [本轮](Review/contactdesk-Files-after.webp) | 4.59 → 4.43 | 220.29 → 246.94 | 214.4 → 242.59 | 1666.98 → 1778.87 | 2456.75 → 2480.75 |
-| 旧版 | [原](Review/office-Safelight.webp) / [本轮](Review/contactdesk-Safelight-after.webp) | 4.64 → 4.66 | 217.58 → 225.46 | 212.23 → 222.84 | 1673.53 → 1783.88 | 2439.75 → 2439.75 |
+| 装片台 | [原](Review/office-Safelight.webp) / [本轮](Review/contactdesk-Safelight-after.webp) | 4.64 → 4.66 | 217.58 → 225.46 | 212.23 → 222.84 | 1673.53 → 1783.88 | 2439.75 → 2439.75 |
 | 定影相纸 | [原](Review/office-ContactSheet.webp) / [本轮](Review/contactdesk-ContactSheet-after.webp) | 4.53 → 4.47 | 223.53 → 235.69 | 217.7 → 231.83 | 1676.46 → 1791.82 | 2319.75 → 2447.75 |
-| 旧版 | [原](Review/office-Switchboard.webp) / [本轮](Review/contactdesk-Switchboard-after.webp) | 4.72 → 4.62 | 216.41 → 230.34 | 209.21 → 227.29 | 1674.33 → 1742.2 | 2431.75 → 2440.75 |
+| 总机室 | [原](Review/office-Switchboard.webp) / [本轮](Review/contactdesk-Switchboard-after.webp) | 4.72 → 4.62 | 216.41 → 230.34 | 209.21 → 227.29 | 1674.33 → 1742.2 | 2431.75 → 2440.75 |
 | 套印 | [原](Review/office-HalfFrame.webp) / [本轮](Review/contactdesk-HalfFrame-after.webp) | 4.86 → 4.84 | 208.0 → 211.81 | 202.94 → 210.97 | 1638.74 → 1712.26 | 2319.75 → 2327.75 |
 | 廊桥 | [原](Review/office-Airside.webp) / [本轮](Review/contactdesk-Airside-after.webp) | 4.19 → 4.1 | 243.04 → 267.1 | 235.95 → 263.78 | 1720.26 → 1790.71 | 2431.75 → 2439.75 |
-| 旧版 | [原](Review/office-Duller.webp) / [本轮](Review/contactdesk-Duller-after.webp) | 4.9 → 4.95 | 205.75 → 205.8 | 200.53 → 203.35 | 1668.54 → 1733.92 | 2439.75 → 2455.75 |
+| 门后的钝人 | [原](Review/office-Duller.webp) / [本轮](Review/contactdesk-Duller-after.webp) | 4.9 → 4.95 | 205.75 → 205.8 | 200.53 → 203.35 | 1668.54 → 1733.92 | 2439.75 → 2455.75 |
 
 十组对照的帧率中位数从 4.62 变为 4.50 FPS，GPU P95 中位数从 212.91 变为 232.94 毫秒。含三张照片特写在内，十三个机位为 4.10–4.95 FPS，纹理最高 1813.03 MiB，纹理池未超预算。Vulkan 分配峰值最高 2584.75 MB，与纹理用量有重叠。当前核显不能流畅运行此档，Windows 4 GB 独显尚待实测。
 
@@ -952,18 +995,18 @@ UE 的 15 关单图检查和 3 张独立成像测试图均通过。随后从 Lev
 
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 旧版 | [原](Review/airport-ClaimHall.webp) / [本轮](Review/concourse-ClaimHall-after.webp) | 4.28 → 4.02 | 237.38 → 279.2 | 234.93 → 266.53 | 1833.29 → 1927.22 | 2473.75 → 2610.75 |
-| 旧版 | [原](Review/airport-Carousel.webp) / [本轮](Review/concourse-Carousel-after.webp) | 4.28 → 4.17 | 238.36 → 256.46 | 233.55 → 245.76 | 1813.66 → 1942.62 | 2481.75 → 2626.75 |
+| 行李大厅 | [原](Review/airport-ClaimHall.webp) / [本轮](Review/concourse-ClaimHall-after.webp) | 4.28 → 4.02 | 237.38 → 279.2 | 234.93 → 266.53 | 1833.29 → 1927.22 | 2473.75 → 2610.75 |
+| 转盘 | [原](Review/airport-Carousel.webp) / [本轮](Review/concourse-Carousel-after.webp) | 4.28 → 4.17 | 238.36 → 256.46 | 233.55 → 245.76 | 1813.66 → 1942.62 | 2481.75 → 2626.75 |
 | 值机柜台 | [原](Review/airport-Departures.webp) / [本轮](Review/concourse-Departures-after.webp) | 4.36 → 4.36 | 233.06 → 244.63 | 230.23 → 239.41 | 1811.95 → 1903.53 | 2481.75 → 2610.75 |
 | 扶梯起点 | [原](Review/airport-Escalators.webp) / [本轮](Review/concourse-Escalators-after.webp) | 4.19 → 4.11 | 241.18 → 268.05 | 238.46 → 262.16 | 1826.94 → 1934.34 | 2473.75 → 2610.75 |
-| 旧版 | [原](Review/airport-Concourse.webp) / [本轮](Review/concourse-Concourse-after.webp) | 4.48 → 4.35 | 226.22 → 246.05 | 222.85 → 241.89 | 1762.4 → 1865.86 | 2481.75 → 2609.75 |
+| 二楼分流台 | [原](Review/airport-Concourse.webp) / [本轮](Review/concourse-Concourse-after.webp) | 4.48 → 4.35 | 226.22 → 246.05 | 222.85 → 241.89 | 1762.4 → 1865.86 | 2481.75 → 2609.75 |
 | 候机钟 | [原](Review/airport-GateClock.webp) / [本轮](Review/concourse-GateClock-after.webp) | 4.53 → 4.42 | 223.89 → 242.5 | 221.35 → 234.8 | 1775.43 → 1885.57 | 2481.75 → 2617.75 |
-| 旧版 | [原](Review/airport-Flightline.webp) / [本轮](Review/concourse-Flightline-after.webp) | 5.36 → 5.4 | 188.53 → 194.23 | 185.24 → 194.75 | 1722.3 → 1836.66 | 2457.75 → 2593.75 |
-| 旧版 | [原](Review/airport-Walkway.webp) / [本轮](Review/concourse-Walkway-after.webp) | 4.35 → 4.25 | 232.37 → 245.54 | 228.68 → 240.98 | 1747.38 → 1891.32 | 2481.75 → 2606.75 |
+| 机坪 | [原](Review/airport-Flightline.webp) / [本轮](Review/concourse-Flightline-after.webp) | 5.36 → 5.4 | 188.53 → 194.23 | 185.24 → 194.75 | 1722.3 → 1836.66 | 2457.75 → 2593.75 |
+| 自动步道 | [原](Review/airport-Walkway.webp) / [本轮](Review/concourse-Walkway-after.webp) | 4.35 → 4.25 | 232.37 → 245.54 | 228.68 → 240.98 | 1747.38 → 1891.32 | 2481.75 → 2606.75 |
 | 登机闸口 | [原](Review/airport-Boarding.webp) / [本轮](Review/concourse-Boarding-after.webp) | 4.95 → 4.86 | 203.84 → 219.76 | 202.35 → 211.69 | 1739.12 → 1860.62 | 2457.75 → 2585.75 |
-| 旧版 | [原](Review/airport-JetBridge.webp) / [本轮](Review/concourse-JetBridge-after.webp) | 4.59 → 3.97 | 220.64 → 301.56 | 219.43 → 287.3 | 1742.92 → 1858.05 | 2457.75 → 2593.75 |
+| 廊桥 | [原](Review/airport-JetBridge.webp) / [本轮](Review/concourse-JetBridge-after.webp) | 4.59 → 3.97 | 220.64 → 301.56 | 219.43 → 287.3 | 1742.92 → 1858.05 | 2457.75 → 2593.75 |
 | 积沙出口 | [原](Review/airport-Sandfall.webp) / [本轮](Review/concourse-Sandfall-after.webp) | 4.59 → 4.34 | 220.18 → 238.97 | 217.0 → 236.05 | 1726.36 → 1842.18 | 2457.75 → 2585.75 |
-| 旧版 | [原](Review/airport-StepRide.webp) / [本轮](Review/concourse-StepRide-after.webp) | 4.28 → 4.27 | 247.08 → 249.41 | 239.94 → 242.56 | 1847.72 → 1920.98 | 2489.75 → 2610.75 |
+| 乘梯过程 | [原](Review/airport-StepRide.webp) / [本轮](Review/concourse-StepRide-after.webp) | 4.28 → 4.27 | 247.08 → 249.41 | 239.94 → 242.56 | 1847.72 → 1920.98 | 2489.75 → 2610.75 |
 
 十一组固定机位的帧率中位数从 4.48 变为 4.34 FPS，GPU P95 中位数从 222.85 变为 240.98 毫秒。另有[12 月 31 日的 48 帧样本](Review/crossing-benchmark.csv)，六个重合的固定机位中位数从 4.54 变为 4.21 FPS。不同采样长度仅供参考。
 
@@ -1041,15 +1084,15 @@ UE 单图检查覆盖 17 个可玩章节和泳池、岩洞、雾夜街道 3 张�
 
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 旧版 | [原](Review/desert-RoseCamp.webp) / [本轮](Review/wadi-RoseCamp-after.webp) | 4.72 → 3.84 | 215.13 → 302.02 | 212.38 → 292.38 | 1702.79 → 1903.83 | 2470.65 → 2598.65 |
-| 旧版 | [原](Review/desert-Bluff.webp) / [本轮](Review/wadi-Bluff-after.webp) | 4.59 → 4.39 | 234.62 → 246.14 | 232.13 → 242.05 | 1704.49 → 1884.5 | 2342.65 → 2478.65 |
-| 旧版 | [原](Review/desert-Oasis.webp) / [本轮](Review/wadi-Oasis-after.webp) | 4.41 → 4.15 | 230.23 → 264.97 | 228.67 → 263.01 | 1703.28 → 1901.32 | 2470.65 → 2606.65 |
+| 沙漠玫瑰营地 | [原](Review/desert-RoseCamp.webp) / [本轮](Review/wadi-RoseCamp-after.webp) | 4.72 → 3.84 | 215.13 → 302.02 | 212.38 → 292.38 | 1702.79 → 1903.83 | 2470.65 → 2598.65 |
+| 罗盘台地 | [原](Review/desert-Bluff.webp) / [本轮](Review/wadi-Bluff-after.webp) | 4.59 → 4.39 | 234.62 → 246.14 | 232.13 → 242.05 | 1704.49 → 1884.5 | 2342.65 → 2478.65 |
+| 绿洲 | [原](Review/desert-Oasis.webp) / [本轮](Review/wadi-Oasis-after.webp) | 4.41 → 4.15 | 230.23 → 264.97 | 228.67 → 263.01 | 1703.28 → 1901.32 | 2470.65 → 2606.65 |
 | 量水罐 | [原](Review/desert-Vessels.webp) / [本轮](Review/wadi-Vessels-after.webp) | 4.5 → 4.36 | 225.76 → 243.21 | 223.35 → 238.45 | 1706.85 → 1901.9 | 2478.65 → 2606.65 |
 | 石柱庭院 | [原](Review/desert-Meridian.webp) / [本轮](Review/wadi-Meridian-after.webp) | 4.96 → 4.74 | 204.18 → 223.61 | 202.59 → 220.59 | 1742.27 → 1901.36 | 2486.65 → 2614.65 |
 | 风塔 | [原](Review/desert-Windward.webp) / [本轮](Review/wadi-Windward-after.webp) | 4.91 → 4.6 | 206.57 → 231.29 | 204.94 → 228.9 | 1681.47 → 1888.51 | 2462.65 → 2590.65 |
-| 旧版 | [原](Review/desert-DustWall.webp) / [本轮](Review/wadi-DustWall-after.webp) | 5.07 → 4.55 | 200.25 → 238.73 | 197.94 → 233.17 | 1685.68 → 1894.22 | 2462.65 → 2598.65 |
-| 旧版 | [原](Review/desert-Observatory.webp) / [本轮](Review/wadi-Observatory-after.webp) | 5.78 → 5.45 | 175.78 → 198.78 | 174.49 → 197.12 | 1623.14 → 1827.92 | 2318.65 → 2454.65 |
-| 旧版 | [原](Review/desert-FrostPass.webp) / [本轮](Review/wadi-FrostPass-after.webp) | 5.15 → 4.96 | 202.04 → 219.0 | 196.04 → 214.44 | 1594.82 → 1798.95 | 2310.65 → 2446.65 |
+| 沙灵 | [原](Review/desert-DustWall.webp) / [本轮](Review/wadi-DustWall-after.webp) | 5.07 → 4.55 | 200.25 → 238.73 | 197.94 → 233.17 | 1685.68 → 1894.22 | 2462.65 → 2598.65 |
+| 夜间观测台 | [原](Review/desert-Observatory.webp) / [本轮](Review/wadi-Observatory-after.webp) | 5.78 → 5.45 | 175.78 → 198.78 | 174.49 → 197.12 | 1623.14 → 1827.92 | 2318.65 → 2454.65 |
+| 雪线山口 | [原](Review/desert-FrostPass.webp) / [本轮](Review/wadi-FrostPass-after.webp) | 5.15 → 4.96 | 202.04 → 219.0 | 196.04 → 214.44 | 1594.82 → 1798.95 | 2310.65 → 2446.65 |
 
 九个机位的帧率中位数从 4.91 变为 4.55 FPS，GPU P95 中位数从 204.94 变为 233.17 毫秒。另有[六个重合机位的 48 帧记录](Review/crossing-benchmark.csv)，帧率中位数从 4.90 变为本轮的 4.47 FPS。采样长度不同，只供参考。
 
@@ -1110,13 +1153,13 @@ Linux，AMD Renoir 核显，UE 5.7.4 Vulkan，1600 × 900，屏幕比例 100%，
 
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 旧版 | [原](Review/summit-TreeLine.webp) / [本轮](Review/whiteout-TreeLine-after.webp) | 4.75 → 4.12 | 214.29 → 268.62 | 213.99 → 266.94 | 1654.55 → 1907.56 | 2347.78 → 2613.78 |
+| 林线营地 | [原](Review/summit-TreeLine.webp) / [本轮](Review/whiteout-TreeLine-after.webp) | 4.75 → 4.12 | 214.29 → 268.62 | 213.99 → 266.94 | 1654.55 → 1907.56 | 2347.78 → 2613.78 |
 | 雪坑 | [原](Review/summit-SnowSearch.webp) / [本轮](Review/whiteout-SnowSearch-after.webp) | 5.25 → 4.62 | 193.42 → 247.98 | 192.92 → 247.79 | 1654.81 → 1901.27 | 2355.78 → 2493.78 |
-| 旧版 | [原](Review/summit-RopeSpan.webp) / [本轮](Review/whiteout-RopeSpan-after.webp) | 5.04 → 4.43 | 200.45 → 254.34 | 199.36 → 242.88 | 1665.89 → 1913.69 | 2355.78 → 2621.78 |
-| 旧版 | [原](Review/summit-PowderRun.webp) / [本轮](Review/whiteout-PowderRun-after.webp) | 5.41 → 5.03 | 187.21 → 213.43 | 185.74 → 211.16 | 1642.11 → 1933.29 | 2347.78 → 2613.78 |
-| 旧版 | [原](Review/summit-RedTent.webp) / [本轮](Review/whiteout-RedTent-after.webp) | 5.49 → 4.84 | 184.05 → 230.54 | 183.27 → 224.12 | 1630.95 → 1877.64 | 2339.78 → 2469.78 |
-| 旧版 | [原](Review/summit-IceChute.webp) / [本轮](Review/whiteout-IceChute-after.webp) | 5.0 → 4.73 | 201.7 → 221.44 | 200.54 → 218.77 | 1626.46 → 1882.59 | 2331.78 → 2597.78 |
-| 旧版 | [原](Review/summit-AlpineRadio.webp) / [本轮](Review/whiteout-AlpineRadio-after.webp) | 6.19 → 5.87 | 163.89 → 183.34 | 162.26 → 179.47 | 1619.94 → 1866.13 | 2203.78 → 2469.78 |
+| 吊桥 | [原](Review/summit-RopeSpan.webp) / [本轮](Review/whiteout-RopeSpan-after.webp) | 5.04 → 4.43 | 200.45 → 254.34 | 199.36 → 242.88 | 1665.89 → 1913.69 | 2355.78 → 2621.78 |
+| 雪崩 | [原](Review/summit-PowderRun.webp) / [本轮](Review/whiteout-PowderRun-after.webp) | 5.41 → 5.03 | 187.21 → 213.43 | 185.74 → 211.16 | 1642.11 → 1933.29 | 2347.78 → 2613.78 |
+| 红帐篷 | [原](Review/summit-RedTent.webp) / [本轮](Review/whiteout-RedTent-after.webp) | 5.49 → 4.84 | 184.05 → 230.54 | 183.27 → 224.12 | 1630.95 → 1877.64 | 2339.78 → 2469.78 |
+| 冰川 | [原](Review/summit-IceChute.webp) / [本轮](Review/whiteout-IceChute-after.webp) | 5.0 → 4.73 | 201.7 → 221.44 | 200.54 → 218.77 | 1626.46 → 1882.59 | 2331.78 → 2597.78 |
+| 上站电台 | [原](Review/summit-AlpineRadio.webp) / [本轮](Review/whiteout-AlpineRadio-after.webp) | 6.19 → 5.87 | 163.89 → 183.34 | 162.26 → 179.47 | 1619.94 → 1866.13 | 2203.78 → 2469.78 |
 | 云桥 | [原](Review/summit-CloudWalk.webp) / [本轮](Review/whiteout-CloudWalk-after.webp) | 5.87 → 5.66 | 177.1 → 186.42 | 171.1 → 184.59 | 1564.68 → 1810.92 | 2187.78 → 2453.78 |
 
 八处固定机位的帧率中位数从 5.33 变为 4.79 FPS，GPU P95 中位数从 189.33 变为 221.44 毫秒。另有[上轮的六个机位](Review/alpine-benchmark.csv)也出现在本轮，帧率中位数从 5.11 变为 4.79 FPS。上轮每处记录 48 帧，采样长度不同。
@@ -1179,15 +1222,15 @@ Linux，AMD Renoir 核显，UE 5.7.4 Vulkan，1600 × 900，原生分辨率，Lu
 
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 旧版 | [原](Review/aerie-StillAir.webp) / [本轮](Review/stillness-StillAir-after.webp) | 4.09 → 3.83 | 247.13 → 281.41 | 245.61 → 283.16 | 1621.34 → 1722.8 | 2170.38 → 2314.38 |
+| 云端长椅 | [原](Review/aerie-StillAir.webp) / [本轮](Review/stillness-StillAir-after.webp) | 4.09 → 3.83 | 247.13 → 281.41 | 245.61 → 283.16 | 1621.34 → 1722.8 | 2170.38 → 2314.38 |
 | 侧风栈道 | [原](Review/aerie-Crosswind.webp) / [本轮](Review/stillness-Crosswind-after.webp) | 4.77 → 4.57 | 211.01 → 231.96 | 209.35 → 228.51 | 1567.02 → 1660.88 | 2162.38 → 2298.38 |
-| 旧版 | [原](Review/aerie-SkyTackle.webp) / [本轮](Review/stillness-SkyTackle-after.webp) | 4.97 → 4.72 | 202.51 → 223.27 | 201.23 → 219.96 | 1590.14 → 1689.15 | 2170.38 → 2314.38 |
-| 旧版 | [原](Review/aerie-VineGlass.webp) / [本轮](Review/stillness-VineGlass-after.webp) | 4.78 → 4.48 | 210.27 → 231.8 | 209.08 → 227.27 | 1579.61 → 1601.02 | 2180.38 → 2180.38 |
-| 旧版 | [原](Review/aerie-OakKeys.webp) / [本轮](Review/stillness-OakKeys-after.webp) | 4.8 → 4.46 | 210.75 → 232.46 | 209.41 → 229.23 | 1604.5 → 1628.88 | 2291.38 → 2299.38 |
-| 旧版 | [原](Review/aerie-Turning.webp) / [本轮](Review/stillness-Turning-after.webp) | 4.96 → 4.59 | 203.19 → 234.85 | 205.11 → 230.46 | 1609.29 → 1635.4 | 2299.38 → 2307.38 |
+| 滑轮组 | [原](Review/aerie-SkyTackle.webp) / [本轮](Review/stillness-SkyTackle-after.webp) | 4.97 → 4.72 | 202.51 → 223.27 | 201.23 → 219.96 | 1590.14 → 1689.15 | 2170.38 → 2314.38 |
+| 观藤台 | [原](Review/aerie-VineGlass.webp) / [本轮](Review/stillness-VineGlass-after.webp) | 4.78 → 4.48 | 210.27 → 231.8 | 209.08 → 227.27 | 1579.61 → 1601.02 | 2180.38 → 2180.38 |
+| 三块踏板 | [原](Review/aerie-OakKeys.webp) / [本轮](Review/stillness-OakKeys-after.webp) | 4.8 → 4.46 | 210.75 → 232.46 | 209.41 → 229.23 | 1604.5 → 1628.88 | 2291.38 → 2299.38 |
+| 旋桥 | [原](Review/aerie-Turning.webp) / [本轮](Review/stillness-Turning-after.webp) | 4.96 → 4.59 | 203.19 → 234.85 | 205.11 → 230.46 | 1609.29 → 1635.4 | 2299.38 → 2307.38 |
 | 横杆 | [原](Review/aerie-Overhand.webp) / [本轮](Review/stillness-Overhand-after.webp) | 5.32 → 5.05 | 189.65 → 214.97 | 188.32 → 210.84 | 1597.82 → 1624.94 | 2290.38 → 2298.38 |
 | 木廊桥 | [原](Review/aerie-Underpass.webp) / [本轮](Review/stillness-Underpass-after.webp) | 4.86 → 4.4 | 207.11 → 254.86 | 205.69 → 243.49 | 1576.88 → 1673.23 | 2162.38 → 2298.38 |
-| 旧版 | [原](Review/aerie-WindowWell.webp) / [本轮](Review/stillness-WindowWell-after.webp) | 5.59 → 5.13 | 180.59 → 207.66 | 179.59 → 204.35 | 1573.36 → 1594.8 | 2171.38 → 2179.38 |
+| 窗井 | [原](Review/aerie-WindowWell.webp) / [本轮](Review/stillness-WindowWell-after.webp) | 5.59 → 5.13 | 180.59 → 207.66 | 179.59 → 204.35 | 1573.36 → 1594.8 | 2171.38 → 2179.38 |
 
 九处固定机位的帧率中位数从 4.86 变为 4.57 FPS，GPU P95 中位数从 205.69 变为 228.51 毫秒。另有[上轮的六个机位](Review/alpine-benchmark.csv)也出现在本轮，帧率中位数从 4.84 变为 4.54 FPS。上轮每处记录 48 帧，采样长度不同。
 
@@ -1252,15 +1295,15 @@ Linux，AMD Renoir 核显，UE 5.7.4 Vulkan，1600 × 900 原生分辨率，Lume
 
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 旧版 | [原](Review/court-AtriumRain.webp) / [本轮](Review/sickbay-AtriumRain-after.webp) | 4.62 → 4.4 | 218.63 → 237.55 | 217.27 → 235.96 | 1748.84 → 1997.11 | 2330.38 → 2592.38 |
+| 入庭 | [原](Review/court-AtriumRain.webp) / [本轮](Review/sickbay-AtriumRain-after.webp) | 4.62 → 4.4 | 218.63 → 237.55 | 217.27 → 235.96 | 1748.84 → 1997.11 | 2330.38 → 2592.38 |
 | 云桥旧窗 | [原](Review/court-CloudPrint.webp) / [本轮](Review/sickbay-CloudPrint-after.webp) | 4.91 → 4.74 | 205.12 → 226.29 | 204.66 → 217.94 | 1758.4 → 1982.75 | 2329.38 → 2594.38 |
-| 旧版 | [原](Review/court-CallRoom.webp) / [本轮](Review/sickbay-CallRoom-after.webp) | 4.88 → 4.44 | 206.55 → 237.8 | 205.54 → 232.6 | 1753.34 → 2011.28 | 2320.38 → 2713.38 |
+| 电话室 | [原](Review/court-CallRoom.webp) / [本轮](Review/sickbay-CallRoom-after.webp) | 4.88 → 4.44 | 206.55 → 237.8 | 205.54 → 232.6 | 1753.34 → 2011.28 | 2320.38 → 2713.38 |
 | 两折楼梯 | [原](Review/court-WardStairs.webp) / [本轮](Review/sickbay-WardStairs-after.webp) | 4.84 → 4.58 | 207.67 → 233.87 | 207.17 → 226.9 | 1750.05 → 2018.43 | 2320.38 → 2712.38 |
 | 玻璃连廊 | [原](Review/court-GlassWalk.webp) / [本轮](Review/sickbay-GlassWalk-after.webp) | 4.27 → 3.71 | 235.91 → 297.73 | 235.92 → 294.54 | 1753.68 → 2005.09 | 2314.38 → 2577.38 |
 | 庭院钟 | [原](Review/court-BorrowedTime.webp) / [本轮](Review/sickbay-BorrowedTime-after.webp) | 5.17 → 4.59 | 195.48 → 248.12 | 193.89 → 245.82 | 1772.03 → 2003.16 | 2449.38 → 2576.38 |
-| 旧版 | [原](Review/court-Visitors.webp) / [本轮](Review/sickbay-Visitors-after.webp) | 4.84 → 4.41 | 208.19 → 250.56 | 206.4 → 245.2 | 1760.53 → 2020.43 | 2432.38 → 2696.38 |
-| 旧版 | [原](Review/court-WardRed.webp) / [本轮](Review/sickbay-WardRed-after.webp) | 5.04 → 4.48 | 200.14 → 244.2 | 198.32 → 236.1 | 1729.96 → 2008.2 | 2320.38 → 2576.38 |
-| 旧版 | [原](Review/court-MissingPane.webp) / [本轮](Review/sickbay-MissingPane-after.webp) | 5.11 → 4.84 | 197.24 → 225.59 | 196.0 → 224.73 | 1717.51 → 1919.79 | 2329.38 → 2584.38 |
+| 窗影 | [原](Review/court-Visitors.webp) / [本轮](Review/sickbay-Visitors-after.webp) | 4.84 → 4.41 | 208.19 → 250.56 | 206.4 → 245.2 | 1760.53 → 2020.43 | 2432.38 → 2696.38 |
+| 暗房 | [原](Review/court-WardRed.webp) / [本轮](Review/sickbay-WardRed-after.webp) | 5.04 → 4.48 | 200.14 → 244.2 | 198.32 → 236.1 | 1729.96 → 2008.2 | 2320.38 → 2576.38 |
+| 相片比对 | [原](Review/court-MissingPane.webp) / [本轮](Review/sickbay-MissingPane-after.webp) | 5.11 → 4.84 | 197.24 → 225.59 | 196.0 → 224.73 | 1717.51 → 1919.79 | 2329.38 → 2584.38 |
 | 海景窗 | [原](Review/court-EveningTide.webp) / [本轮](Review/sickbay-EveningTide-after.webp) | 5.01 → 4.86 | 201.22 → 214.39 | 200.35 → 211.13 | 1715.43 → 1909.31 | 2329.38 → 2465.38 |
 
 十处固定机位的帧率中位数从 4.89 变为 4.53 FPS，GPU P95 中位数从 205.10 变为 234.28 毫秒。另有[上轮的五个机位](Review/shore-benchmark.csv)也出现在本轮，帧率中位数从 4.79 变为 4.44 FPS。上轮每处记录 48 帧，采样长度不同。
@@ -1328,16 +1371,16 @@ UE 5.7.4，Linux Vulkan，AMD Renoir 核显。1600 × 900 原生分辨率，Lume
 
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 旧版 | [原](Review/strand-Verandah.webp) / [本轮](Review/shallows-Verandah-after.webp) | 4.95 → 4.76 | 203.93 → 235.95 | 204.46 → 226.45 | 1741.82 → 1871.74 | 2377.92 → 2513.92 |
+| 西湾廊下 | [原](Review/strand-Verandah.webp) / [本轮](Review/shallows-Verandah-after.webp) | 4.95 → 4.76 | 203.93 → 235.95 | 204.46 → 226.45 | 1741.82 → 1871.74 | 2377.92 → 2513.92 |
 | 礁间落日 | [原](Review/strand-SaltGlass.webp) / [本轮](Review/shallows-SaltGlass-after.webp) | 5.83 → 5.52 | 173.61 → 189.8 | 171.95 → 188.63 | 1692.65 → 1830.05 | 2369.92 → 2505.92 |
 | 信号镜 | [原](Review/strand-Undertow.webp) / [本轮](Review/shallows-Undertow-after.webp) | 6.16 → 5.89 | 163.81 → 176.12 | 162.53 → 175.23 | 1707.87 → 1863.29 | 2369.92 → 2505.92 |
-| 旧版 | [原](Review/strand-ShellLine.webp) / [本轮](Review/shallows-ShellLine-after.webp) | 5.06 → 5.05 | 200.29 → 204.34 | 198.87 → 202.01 | 1700.7 → 1854.18 | 2361.92 → 2497.92 |
-| 旧版 | [原](Review/strand-TidalRoad.webp) / [本轮](Review/shallows-TidalRoad-after.webp) | 5.01 → 5.04 | 201.07 → 203.83 | 199.73 → 201.31 | 1627.75 → 1759.68 | 2337.92 → 2353.92 |
+| 渔网 | [原](Review/strand-ShellLine.webp) / [本轮](Review/shallows-ShellLine-after.webp) | 5.06 → 5.05 | 200.29 → 204.34 | 198.87 → 202.01 | 1700.7 → 1854.18 | 2361.92 → 2497.92 |
+| 沙洲 | [原](Review/strand-TidalRoad.webp) / [本轮](Review/shallows-TidalRoad-after.webp) | 5.01 → 5.04 | 201.07 → 203.83 | 199.73 → 201.31 | 1627.75 → 1759.68 | 2337.92 → 2353.92 |
 | 吊桥 | [原](Review/strand-CableSpan.webp) / [本轮](Review/shallows-CableSpan-after.webp) | 4.65 → 4.53 | 216.5 → 242.03 | 214.85 → 235.36 | 1703.29 → 1856.52 | 2361.92 → 2505.92 |
-| 旧版 | [原](Review/strand-WinchHouse.webp) / [本轮](Review/shallows-WinchHouse-after.webp) | 4.71 → 4.47 | 214.91 → 236.78 | 213.76 → 232.14 | 1756.06 → 1883.14 | 2369.92 → 2505.92 |
-| 旧版 | [原](Review/strand-Slipway.webp) / [本轮](Review/shallows-Slipway-after.webp) | 5.74 → 5.36 | 176.12 → 202.27 | 175.61 → 211.01 | 1738.81 → 1883.34 | 2377.92 → 2513.92 |
+| 东湾电台 | [原](Review/strand-WinchHouse.webp) / [本轮](Review/shallows-WinchHouse-after.webp) | 4.71 → 4.47 | 214.91 → 236.78 | 213.76 → 232.14 | 1756.06 → 1883.14 | 2369.92 → 2505.92 |
+| 船台 | [原](Review/strand-Slipway.webp) / [本轮](Review/shallows-Slipway-after.webp) | 5.74 → 5.36 | 176.12 → 202.27 | 175.61 → 211.01 | 1738.81 → 1883.34 | 2377.92 → 2513.92 |
 | 船头 | [原](Review/strand-Soundings.webp) / [本轮](Review/shallows-Soundings-after.webp) | 5.57 → 4.97 | 181.33 → 225.95 | 179.81 → 222.83 | 1626.15 → 1771.01 | 2337.92 → 2473.92 |
-| 旧版 | [原](Review/strand-Lightfall.webp) / [本轮](Review/shallows-Lightfall-after.webp) | 6.17 → 5.62 | 163.23 → 184.46 | 162.04 → 180.84 | 1637.68 → 1770.02 | 2337.92 → 2465.92 |
+| 白塔 | [原](Review/strand-Lightfall.webp) / [本轮](Review/shallows-Lightfall-after.webp) | 6.17 → 5.62 | 163.23 → 184.46 | 162.04 → 180.84 | 1637.68 → 1770.02 | 2337.92 → 2465.92 |
 
 十处固定机位的帧率中位数从 5.31 变为 5.04 FPS，GPU P95 中位数从 189.34 变为 206.51 毫秒。另有[上轮的六个机位](Review/shore-benchmark.csv)也出现在本轮，帧率中位数从 5.00 变为 5.04 FPS。上轮每处记录 48 帧，采样长度不同。
 
@@ -1416,13 +1459,13 @@ UE 在移动测试启动的第 5 帧记过一次音频缓冲不足，发生在 4
 
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 旧版 | [原](Review/beacon-CastOff.webp) / [本轮](Review/keeper-CastOff-after.webp) | 4.94 → 4.4 | 204.43 → 261.52 | 203.46 → 254.8 | 1686.33 → 1757.41 | 2471.8 → 2479.8 |
-| 旧版 | [原](Review/beacon-SignalHill.webp) / [本轮](Review/keeper-SignalHill-after.webp) | 4.52 → 4.44 | 223.89 → 231.16 | 221.82 → 227.38 | 1680.46 → 1729.82 | 2495.8 → 2511.8 |
-| 旧版 | [原](Review/beacon-Seventeen.webp) / [本轮](Review/keeper-Seventeen-after.webp) | 4.36 → 4.0 | 230.92 → 280.83 | 229.48 → 275.76 | 1663.9 → 1734.96 | 2495.8 → 2495.8 |
-| 旧版 | [原](Review/beacon-SeaWatch.webp) / [本轮](Review/keeper-SeaWatch-after.webp) | 5.62 → 5.19 | 179.17 → 207.36 | 177.91 → 199.24 | 1659.14 → 1706.51 | 2487.8 → 2495.8 |
-| 旧版 | [原](Review/beacon-DeadLine.webp) / [本轮](Review/keeper-DeadLine-after.webp) | 4.93 → 4.24 | 204.35 → 264.81 | 203.0 → 260.8 | 1631.42 → 1678.59 | 2367.8 → 2495.8 |
-| 旧版 | [原](Review/beacon-LastWatch.webp) / [本轮](Review/keeper-LastWatch-after.webp) | 4.56 → 4.43 | 220.75 → 238.75 | 219.29 → 234.58 | 1647.82 → 1720.86 | 2367.8 → 2511.8 |
-| 旧版 | [原](Review/beacon-LowMoon.webp) / [本轮](Review/keeper-LowMoon-after.webp) | 4.84 → 4.46 | 207.72 → 243.74 | 206.6 → 243.68 | 1636.88 → 1684.09 | 2367.8 → 2503.8 |
+| 船台 | [原](Review/beacon-CastOff.webp) / [本轮](Review/keeper-CastOff-after.webp) | 4.94 → 4.4 | 204.43 → 261.52 | 203.46 → 254.8 | 1686.33 → 1757.41 | 2471.8 → 2479.8 |
+| 岛坡 | [原](Review/beacon-SignalHill.webp) / [本轮](Review/keeper-SignalHill-after.webp) | 4.52 → 4.44 | 223.89 → 231.16 | 221.82 → 227.38 | 1680.46 → 1729.82 | 2495.8 → 2511.8 |
+| 墓灯 | [原](Review/beacon-Seventeen.webp) / [本轮](Review/keeper-Seventeen-after.webp) | 4.36 → 4.0 | 230.92 → 280.83 | 229.48 → 275.76 | 1663.9 → 1734.96 | 2495.8 → 2495.8 |
+| 帆船 | [原](Review/beacon-SeaWatch.webp) / [本轮](Review/keeper-SeaWatch-after.webp) | 5.62 → 5.19 | 179.17 → 207.36 | 177.91 → 199.24 | 1659.14 → 1706.51 | 2487.8 → 2495.8 |
+| 地线 | [原](Review/beacon-DeadLine.webp) / [本轮](Review/keeper-DeadLine-after.webp) | 4.93 → 4.24 | 204.35 → 264.81 | 203.0 → 260.8 | 1631.42 → 1678.59 | 2367.8 → 2495.8 |
+| 抓握前 | [原](Review/beacon-LastWatch.webp) / [本轮](Review/keeper-LastWatch-after.webp) | 4.56 → 4.43 | 220.75 → 238.75 | 219.29 → 234.58 | 1647.82 → 1720.86 | 2367.8 → 2511.8 |
+| 石井 | [原](Review/beacon-LowMoon.webp) / [本轮](Review/keeper-LowMoon-after.webp) | 4.84 → 4.46 | 207.72 → 243.74 | 206.6 → 243.68 | 1636.88 → 1684.09 | 2367.8 → 2503.8 |
 
 七处固定机位的帧率中位数从 4.84 变为 4.43 FPS，GPU P95 中位数从 206.60 变为 243.68 毫秒。另有[上轮的七个机位](Review/cape-benchmark.csv)也出现在本轮，帧率中位数从 4.82 变为 4.43 FPS。上轮每处记录 48 帧，采样长度不同。
 
@@ -1491,15 +1534,15 @@ UE 在移动测试启动的第 5 帧记过一次音频缓冲不足，发生在 4
 
 | 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 上次 | [原](Review/dive-SideRoom.webp) / [本轮](Review/hadal-SideRoom-after.webp) | 4.25 → 3.64 | 237.29 → 304.21 | 236.43 → 292.8 | 1832.72 → 1922.44 | 2522.73 → 2650.73 |
-| 上次 | [原](Review/dive-Sill.webp) / [本轮](Review/hadal-Sill-after.webp) | 4.32 → 3.92 | 233.68 → 268.89 | 231.82 → 263.04 | 1871.14 → 1960.28 | 2674.73 → 2682.73 |
+| 侧翻客厅 | [原](Review/dive-SideRoom.webp) / [本轮](Review/hadal-SideRoom-after.webp) | 4.25 → 3.64 | 237.29 → 304.21 | 236.43 → 292.8 | 1832.72 → 1922.44 | 2522.73 → 2650.73 |
+| 门槛 | [原](Review/dive-Sill.webp) / [本轮](Review/hadal-Sill-after.webp) | 4.32 → 3.92 | 233.68 → 268.89 | 231.82 → 263.04 | 1871.14 → 1960.28 | 2674.73 → 2682.73 |
 | 家具岛 | [原](Review/dive-Flotsam.webp) / [本轮](Review/hadal-Flotsam-after.webp) | 6.35 → 5.87 | 159.04 → 180.79 | 157.3 → 177.07 | 1662.2 → 1806.82 | 2394.73 → 2530.73 |
 | 浮标 | [原](Review/dive-SoundLine.webp) / [本轮](Review/hadal-SoundLine-after.webp) | 5.73 → 5.26 | 176.54 → 208.83 | 175.51 → 205.08 | 1628.75 → 1733.4 | 2370.73 → 2506.73 |
-| 上次 | [原](Review/dive-Tiny.webp) / [本轮](Review/hadal-Tiny-after.webp) | 5.38 → 4.94 | 187.12 → 217.23 | 185.9 → 212.53 | 1668.0 → 1804.25 | 2498.73 → 2634.73 |
-| 上次 | [原](Review/dive-Wreck.webp) / [本轮](Review/hadal-Wreck-after.webp) | 4.77 → 4.52 | 210.84 → 233.22 | 209.74 → 227.66 | 1665.63 → 1837.42 | 2498.73 → 2634.73 |
-| 上次 | [原](Review/dive-DepthBell.webp) / [本轮](Review/hadal-DepthBell-after.webp) | 4.53 → 4.21 | 222.07 → 257.32 | 220.6 → 253.23 | 1654.71 → 1763.28 | 2482.73 → 2506.73 |
-| 上次 | [原](Review/dive-LongJaw.webp) / [本轮](Review/hadal-LongJaw-after.webp) | 4.8 → 4.47 | 209.98 → 239.21 | 208.62 → 237.03 | 1626.69 → 1758.84 | 2354.73 → 2490.73 |
-| 上次 | [原](Review/dive-IntoChalk.webp) / [本轮](Review/hadal-IntoChalk-after.webp) | 4.55 → 4.03 | 227.63 → 269.28 | 219.4 → 264.15 | 1626.38 → 1747.62 | 2354.73 → 2362.73 |
+| 小小 | [原](Review/dive-Tiny.webp) / [本轮](Review/hadal-Tiny-after.webp) | 5.38 → 4.94 | 187.12 → 217.23 | 185.9 → 212.53 | 1668.0 → 1804.25 | 2498.73 → 2634.73 |
+| 沉船 | [原](Review/dive-Wreck.webp) / [本轮](Review/hadal-Wreck-after.webp) | 4.77 → 4.52 | 210.84 → 233.22 | 209.74 → 227.66 | 1665.63 → 1837.42 | 2498.73 → 2634.73 |
+| 潜艇 | [原](Review/dive-DepthBell.webp) / [本轮](Review/hadal-DepthBell-after.webp) | 4.53 → 4.21 | 222.07 → 257.32 | 220.6 → 253.23 | 1654.71 → 1763.28 | 2482.73 → 2506.73 |
+| 七层之物 | [原](Review/dive-LongJaw.webp) / [本轮](Review/hadal-LongJaw-after.webp) | 4.8 → 4.47 | 209.98 → 239.21 | 208.62 → 237.03 | 1626.69 → 1758.84 | 2354.73 → 2490.73 |
+| 岩洞 | [原](Review/dive-IntoChalk.webp) / [本轮](Review/hadal-IntoChalk-after.webp) | 4.55 → 4.03 | 227.63 → 269.28 | 219.4 → 264.15 | 1626.38 → 1747.62 | 2354.73 → 2362.73 |
 
 九处固定机位的帧率中位数从 4.77 变为 4.47 FPS，GPU P95 中位数从 209.74 变为 237.03 毫秒。另有[上轮的八个机位](Review/abyss-benchmark.csv)也出现在本轮，帧率中位数从 4.52 变为 4.12 FPS。上轮每处记录 48 帧，采样长度不同。
 
@@ -1828,6 +1871,37 @@ UE 逐张检查通过 27 张可玩地图和 3 张光照测试图。从 Level 0 �
 
 ## Level 37 崇高（泳池）
 
+### 漂过去还是堵住它
+
+把漂浮球推下去，等它带路。要是队友已经往另一边走了，球还在手边时可以再拨一下。球横着穿过浅水，卡进另一侧的排水篦。漩涡散开，原先暗着的拱下亮了起来。十三秒后球会被水顶出来。两侧的水流又恢复原样，低下头没进水里依然会呛水。
+
+[排水口被堵住](Review/glaze-BallStop.webp) · [球被顶起](Review/glaze-BallLift.webp) · [浮台系绳](Review/glaze-Fairlead.webp)
+
+六组釉面、方砖和防滑条使用不同的实物尺寸与亮度标定。接缝沿着墙角和台阶连续延伸。球移动时水面的波纹跟随球心，水流停下时暗色的反光随之减弱。[原层级](https://backrooms-wiki.wikidot.com/level-37)提供了温水与消音区的设定，球和排水口是本作的机关。
+
+本机在 Linux 上运行 UE 5.7.4，使用 AMD Renoir 核显和 Vulkan。两轮均为 1600 × 900 原生分辨率，Lumen 间接光和反射、最高阴影、体积雾。每处采样 64 帧。[原始数据](Review/bath-benchmark.csv)和[本轮数据](Review/glaze-benchmark.csv)来自不同批次，部分采样同时运行了无渲染测试。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 映像 | [原](Review/bath-Afterimage.webp) / [本轮](Review/glaze-Afterimage-after.webp) | 4.4 → 4.1 | 231.74 → 274.83 | 230.31 → 273.33 | 1583.52 → 1696.96 | 2286.38 → 2423.38 |
+| 双鲤 | [原](Review/bath-KickOff.webp) / [本轮](Review/glaze-KickOff-after.webp) | 4.24 → 4.15 | 237.26 → 254.76 | 235.76 → 250.17 | 1607.17 → 1720.57 | 2422.38 → 2559.38 |
+| 回流 | [原](Review/bath-DriftBall.webp) / [本轮](Review/glaze-DriftBall-after.webp) | 4.24 → 4.13 | 237.71 → 265.49 | 236.87 → 259.23 | 1624.18 → 1746.66 | 2422.38 → 2559.38 |
+| 石阶 | [原](Review/bath-SunSteps.webp) / [本轮](Review/glaze-SunSteps-after.webp) | 4.48 → 4.31 | 224.1 → 262.52 | 222.64 → 254.63 | 1640.65 → 1763.14 | 2414.38 → 2550.38 |
+| 闸阀 | [原](Review/bath-WetDial.webp) / [本轮](Review/glaze-WetDial-after.webp) | 4.22 → 4.11 | 238.03 → 261.98 | 236.54 → 256.19 | 1656.39 → 1784.39 | 2542.38 → 2678.38 |
+| 虹吸 | [原](Review/bath-Siphon.webp) / [本轮](Review/glaze-Siphon-after.webp) | 4.22 → 3.96 | 239.2 → 276.53 | 237.77 → 270.7 | 1640.76 → 1770.81 | 2406.38 → 2542.38 |
+| 浮台 | [原](Review/bath-Pontoon.webp) / [本轮](Review/glaze-Pontoon-after.webp) | 4.1 → 3.65 | 247.89 → 299.48 | 246.27 → 295.51 | 1640.63 → 1732.87 | 2294.38 → 2550.38 |
+| 回水槽 | [原](Review/bath-ReadingPool.webp) / [本轮](Review/glaze-ReadingPool-after.webp) | 4.14 → 3.68 | 242.6 → 309.4 | 241.52 → 300.21 | 1634.82 → 1714.57 | 2406.38 → 2542.38 |
+| 分纸口 | [原](Review/bath-Backwash.webp) / [本轮](Review/glaze-Backwash-after.webp) | 4.23 → 3.74 | 237.34 → 294.25 | 237.11 → 280.44 | 1613.71 → 1726.3 | 2278.38 → 2406.38 |
+| 档案库 | [原](Review/bath-ArchiveSill.webp) / [本轮](Review/glaze-ArchiveSill-after.webp) | 4.53 → 3.79 | 221.88 → 291.31 | 220.51 → 278.12 | 1638.26 → 1717.18 | 2406.38 → 2542.38 |
+
+十处固定机位的帧率中位数从 4.24 变为 4.03 FPS，GPU P95 中位数从 236.70 变为 272.01 毫秒。另有[上轮的十个机位](Review/basin-benchmark.csv)也出现在本轮，帧率中位数从 4.08 变为 3.88 FPS。上轮每处记录 48 帧，采样长度不同。
+
+十三个机位中纹理峰值为 1784.39 MiB，测速期间纹理池没有超额。Vulkan 分配峰值最高为 2678.38 MB，和纹理数据有重叠。本机核显无法流畅运行这档画质，Windows 4 GB 独显仍需实测。
+
+[检查记录](Review/glaze-check.txt)包含单关、联机和两个结局。单关和联机测试会跳过部分移动，不能用于估算玩家通关时间。联机使用同一台电脑上的独立 UE 进程，每端发包延迟 35–55 毫秒，模拟 1% 丢包。尚未验证蒲公英异地联机。UE 启动时仍可见没有用例名的 `LogAutomationTest: Error: Condition failed` 提示。
+
+### 上一轮样片
+
 ### 柱廊和水位
 
 球能穿过的那排柱子后面有石阶。另一个开口有侧向回流，水先把脚往旁边带，还能沿原路退回去。脚步和环境声在拱洞里变轻，走出后再恢复。闸门、铁链和纸声保留方向。过池时可以向下走虹吸道，也可以把浮台升上来。末端收纸口的灯跟着水路切换，收好纸，栅栏才升起来。
@@ -1875,6 +1949,37 @@ UE 5.7.4，Linux，Vulkan，AMD Radeon Graphics（RADV RENOIR 集显）。最高
 逐图检查覆盖 28 张可玩地图和 3 张独立试光图。从黄厅开始连续换关两轮，均走到库房。两轮泳池路线均走了 95.78 米，模拟用时均为 92.92 秒。288 组独立机制测试覆盖 20 至 144 Hz。空目录重建时比对了 43 组清单，12 个模型、3 张水网格与 1 段授权录音的转换文件均逐字节匹配。原版测试通过 428 项。UE 多人、Windows 独显和真人通关计时仍待验证。
 
 ## Level 115 衰败档案库
+
+### 留一截带头
+
+两排架子里都能听见关门声。拿到剪过的那盘时，手里能留下半截引带。把母带送到转录机，备用的那截就摆在指针旁边。第一次卷过头，机器停一下，把它接上。第二次打滑，卷盘才会往回退。也可以只拿母带，一个人盯着张力，另一个人在放带轮越转越快时按一下交互键，替他压住轮子。
+
+[架间来电](Review/folio-NightCall.webp) · [备用引带](Review/folio-Leader.webp) · [用掉引带后](Review/folio-Overwind.webp)
+
+从登记台到装卸区，油毡、粉刷墙面和起砂的地坪各自保留原有的铺设方向。漆皮磨损的位置能看见底下的金属。密集架远侧能看到一线配电柜的照明，断电以后这条光也消失了。[层级记录](https://backrooms-wiki.wikidot.com/level-115)里的电火和坍塌贯穿两间库房。转录机和备用引带是本作的设计。
+
+本机在 Linux 上运行 UE 5.7.4，使用 AMD Renoir 核显和 Vulkan。两轮均为 1600 × 900 原生分辨率，Lumen 间接光和反射、最高阴影、体积雾。每处采样 64 帧。[原始数据](Review/archive-benchmark.csv)和[本轮数据](Review/folio-benchmark.csv)来自不同批次，部分采样同时运行了无渲染测试。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 干燥间 | [原](Review/archive-DryShelf.webp) / [本轮](Review/folio-DryShelf-after.webp) | 4.82 → 4.12 | 209.83 → 287.27 | 207.21 → 267.0 | 1637.63 → 1776.84 | 2305.38 → 2313.38 |
+| 登记处 | [原](Review/archive-IndexHall.webp) / [本轮](Review/folio-IndexHall-after.webp) | 4.47 → 4.04 | 227.85 → 277.12 | 223.84 → 267.98 | 1741.17 → 1842.8 | 2433.38 → 2561.38 |
+| 移架 | [原](Review/archive-FileTrack.webp) / [本轮](Review/folio-FileTrack-after.webp) | 4.26 → 3.87 | 236.65 → 278.15 | 234.8 → 276.33 | 1754.46 → 1877.75 | 2441.38 → 2577.38 |
+| 试听台 | [原](Review/archive-CopyDesk.webp) / [本轮](Review/folio-CopyDesk-after.webp) | 4.72 → 4.25 | 215.2 → 249.99 | 212.88 → 246.73 | 1696.84 → 1753.07 | 2441.38 → 2449.38 |
+| 配电柜 | [原](Review/archive-Cutout.webp) / [本轮](Review/folio-Cutout-after.webp) | 4.88 → 4.77 | 207.87 → 220.94 | 204.51 → 216.04 | 1683.13 → 1750.61 | 2313.38 → 2321.38 |
+| 衰败区 | [原](Review/archive-BurntBay.webp) / [本轮](Review/folio-BurntBay-after.webp) | 4.67 → 4.41 | 216.25 → 240.49 | 213.25 → 237.03 | 1730.47 → 1796.26 | 2441.38 → 2441.38 |
+| 断电 | [原](Review/archive-FuseOut.webp) / [本轮](Review/folio-FuseOut-after.webp) | 4.93 → 4.36 | 207.92 → 254.42 | 205.18 → 248.95 | 1661.73 → 1727.32 | 2312.38 → 2313.38 |
+| 转录室 | [原](Review/archive-SpliceRoom.webp) / [本轮](Review/folio-SpliceRoom-after.webp) | 4.71 → 3.89 | 214.55 → 276.18 | 211.99 → 263.06 | 1718.21 → 1849.51 | 2432.38 → 2569.38 |
+| 收带 | [原](Review/archive-Capstan.webp) / [本轮](Review/folio-Capstan-after.webp) | 4.73 → 3.92 | 213.59 → 284.93 | 211.4 → 279.54 | 1705.9 → 1855.44 | 2432.38 → 2569.38 |
+| 防火门 | [原](Review/archive-FireExit.webp) / [本轮](Review/folio-FireExit-after.webp) | 5.05 → 4.96 | 199.99 → 221.75 | 197.27 → 221.22 | 1671.31 → 1749.9 | 2433.38 → 2441.38 |
+
+十处固定机位的帧率中位数从 4.72 变为 4.19 FPS，GPU P95 中位数从 211.69 变为 256.00 毫秒。另有[上轮的十一个机位](Review/spool-benchmark.csv)也出现在本轮，帧率中位数从 4.52 变为 4.12 FPS。上轮每处记录 48 帧，采样长度不同。
+
+十三个机位中纹理峰值为 1893.34 MiB，测速期间纹理池没有超额。Vulkan 分配峰值最高为 2593.38 MB，和纹理数据有重叠。本机核显无法流畅运行这档画质，Windows 4 GB 独显仍需实测。
+
+[检查记录](Review/folio-check.txt)包含单关、联机和两个结局。单关和联机测试会跳过部分移动，不能用于估算玩家通关时间。联机使用同一台电脑上的独立 UE 进程，每端发包延迟 35–55 毫秒，模拟 1% 丢包。尚未验证蒲公英异地联机。UE 启动时仍可见没有用例名的 `LogAutomationTest: Error: Condition failed` 提示。
+
+### 上一轮样片
 
 ### 从泳池进库房
 
@@ -1927,6 +2032,37 @@ Linux Vulkan，AMD Renoir 核显，1600 × 900 原生分辨率。每个机位预
 逐图跑完 29 张可玩地图和三张试光图。两轮连续换关都从黄厅带灯走到防火门，最后一段用时分别为 49.42 和 49.41 秒。144 组档案库机制测试全部通过。用空目录重建后，44 组清单一致，九个模型和一段房间录音均逐字节匹配。原版 428 项回归通过。这里没有多人通关、Windows 独显或真人游玩时长的验收数据。
 
 ## Level 6 熄灯之时
+
+### 脚下响了一声
+
+关掉耳机上的测距，往下跳一阶。落地那一下，眼前的台阶会露出一截边沿，一秒多就隐去了。你没有发出新的测距声。隔着几步，队友也能收到一次更弱的回响。两人之间合上铁门，另一头就收不到了。墙壁上的总开关断电时，两种信号都会消失。
+
+[总机前的分歧](Review/quiet-SplitCall.webp) · [落地](Review/quiet-HeelPrint.webp) · [旁人的回响](Review/quiet-LowReturn.webp)
+
+[层级原文](https://backrooms-wiki.wikidot.com/level-6)描述了摸得到的墙和不可靠的声音。入口和录音间保留可辨的混凝土板缝、耳罩皮革和门框金属。暗段中，先到的回波勾出近处台阶，墙后的路仍得自己找。接收落地声的耳机是本作的改编。
+
+本机在 Linux 上运行 UE 5.7.4，使用 AMD Renoir 核显和 Vulkan。两轮均为 1600 × 900 原生分辨率，Lumen 间接光和反射、最高阴影、体积雾。每处采样 64 帧。[原始数据](Review/echo-benchmark.csv)和[本轮数据](Review/quiet-benchmark.csv)来自不同批次，部分采样同时运行了无渲染测试。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 门厅 | [原](Review/echo-ThresholdRoom.webp) / [本轮](Review/quiet-ThresholdRoom-after.webp) | 4.9 → 4.78 | 206.03 → 227.64 | 202.99 → 220.57 | 1649.29 → 1717.79 | 2287.38 → 2416.38 |
+| 耳机 | [原](Review/echo-Headset.webp) / [本轮](Review/quiet-Headset-after.webp) | 5.03 → 4.91 | 200.21 → 213.88 | 197.69 → 207.04 | 1634.84 → 1712.55 | 2303.38 → 2431.38 |
+| 测距 | [原](Review/echo-ReturnWave.webp) / [本轮](Review/quiet-ReturnWave-after.webp) | 5.11 → 5.03 | 197.83 → 209.4 | 195.07 → 205.72 | 1560.13 → 1587.13 | 2159.38 → 2168.38 |
+| 跟随 | [原](Review/echo-BorrowedSteps.webp) / [本轮](Review/quiet-BorrowedSteps-after.webp) | 5.24 → 5.13 | 193.66 → 210.69 | 190.54 → 202.77 | 1537.77 → 1542.48 | 2147.38 → 2147.38 |
+| 回声开关 | [原](Review/echo-QuietSwitch.webp) / [本轮](Review/quiet-QuietSwitch-after.webp) | 5.38 → 4.99 | 187.77 → 215.05 | 185.17 → 210.2 | 1554.9 → 1558.34 | 2147.38 → 2155.38 |
+| 静默 | [原](Review/echo-BlankLanding.webp) / [本轮](Review/quiet-BlankLanding-after.webp) | 5.13 → 4.67 | 196.41 → 230.69 | 192.89 → 224.78 | 1554.04 → 1554.58 | 2151.38 → 2151.38 |
+| 下行 | [原](Review/echo-PitStairs.webp) / [本轮](Review/quiet-PitStairs-after.webp) | 5.11 → 4.96 | 198.25 → 213.27 | 195.86 → 211.23 | 1559.73 → 1560.27 | 2151.38 → 2151.38 |
+| 隔音门 | [原](Review/echo-SilenceDoor.webp) / [本轮](Review/quiet-SilenceDoor-after.webp) | 5.17 → 4.24 | 195.74 → 294.48 | 192.85 → 289.91 | 1600.35 → 1603.6 | 2279.38 → 2279.38 |
+| 余波 | [原](Review/echo-Wavefront.webp) / [本轮](Review/quiet-Wavefront-after.webp) | 5.08 → 4.66 | 198.8 → 243.61 | 195.46 → 237.68 | 1603.95 → 1613.45 | 2151.38 → 2279.38 |
+| 总机 | [原](Review/echo-LastTrack.webp) / [本轮](Review/quiet-LastTrack-after.webp) | 5.23 → 3.92 | 192.84 → 288.35 | 189.83 → 274.99 | 1576.09 → 1589.71 | 2150.38 → 2151.38 |
+
+十处固定机位的帧率中位数从 5.12 变为 4.85 FPS，GPU P95 中位数从 193.98 变为 215.90 毫秒。另有[上轮的十一个机位](Review/lastcall-benchmark.csv)也出现在本轮，帧率中位数从 4.90 变为 4.78 FPS。上轮每处记录 48 帧，采样长度不同。
+
+十三个机位中纹理峰值为 1717.79 MiB，测速期间纹理池没有超额。Vulkan 分配峰值最高为 2431.38 MB，和纹理数据有重叠。本机核显无法流畅运行这档画质，Windows 4 GB 独显仍需实测。
+
+[检查记录](Review/quiet-check.txt)包含单关、联机和两个结局。单关和联机测试会跳过部分移动，不能用于估算玩家通关时间。联机使用同一台电脑上的独立 UE 进程，每端发包延迟 35–55 毫秒，模拟 1% 丢包。尚未验证蒲公英异地联机。UE 启动时仍可见没有用例名的 `LogAutomationTest: Error: Condition failed` 提示。
+
+### 上一轮样片
 
 上一关的防火门通向一段仍然通电的过道。往前走，巡检灯的开关还在响，光却照不进拱门。回到门厅可以看见灯光恢复，开关的状态会保留。
 
@@ -2834,7 +2970,19 @@ Linux，AMD Radeon Graphics（RADV RENOIR 核显），1600 × 900，内部解析
 
 十一个关内机位平均 4.65–5.21 FPS，游戏线程 P95 为 3.40–4.69 毫秒，GPU P95 为 196.65–251.56 毫秒。本轮采样时另有联机测试在跑，早期样本长度也不同。纹理流送池均未超额。各进程退出时 Vulkan 报告了 23 项未释放分配，共 12,589,232 字节。多次换关是否累积还没有结论。这些核显数据不能判断 Windows 4 GB 独显能否稳帧。
 
-## 打包版实玩记录
+## 队内通讯与实玩记录
+
+[聊天实拍](Review/radio-Messages.webp) · [改键和语音设置](Review/radio-RadioKeys.webp) · [本轮检查记录](Review/radio-check.txt) · [实玩记录样例](Review/radio-live-linux.txt) · [CSV](Review/radio-live-linux.csv)
+
+在黄厅按回车，输入的字会出现在左下角。单人时只有自己能看见。联机时，每个人都能看见发送者和内容。正常游玩最多显示四行，八秒后淡出。实拍里两句对话是摆拍用的测试文字，实际收发另外用房主和客户端验证。
+
+双人连续跑完三十关，两人都收到了播出母带的片尾。另一次从录音室走抹音结局。每端增加 35 至 55 毫秒发包延迟并模拟 1% 丢包。进程走本机回环，部分路程使用测试站位或加速。发电站第一次复测时，等车的队友站在猎犬回程路线上。改成在墙后等车，保留上车、随身物品和过关检查。
+
+语音默认按住 V 说话，松开即停。可以改成按一次开、再按一次关，或关闭语音收发。中文消息走可靠传输，语音分成 40 毫秒的单声道 Opus 包。双向测试各发 16 包，房主解出 16 包，客户端解出 14 包。晚到和重复的包会被丢弃。这轮验证了编码、网络传输、解码和静音，不使用真实麦克风，也没测异地通话的听感。
+
+在 Level 6 入口开启实玩记录，采到 177 帧，共 38.7 秒，平均 4.6 FPS。其中 175 帧超过 100 毫秒。第一段的帧时间 P95 为 245.4 毫秒，GPU 为 241.4 毫秒，游戏线程为 7.6 毫秒。这个机位主要受核显限制。第二次启动关闭记录，未产生 TXT 或 CSV。两次都用编辑器的游戏模式，在独立用户目录中运行。
+
+## 早期实玩记录检查
 
 [原始记录](Review/playtest-linux.csv) · [使用方法](README.md#windows-实玩记录)
 

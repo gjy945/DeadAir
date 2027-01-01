@@ -3,6 +3,46 @@
 #include <cstdio>
 using namespace DABath;
 int main() {
+    int Trials=0;
+    for(int Hz:{20,24,30,45,50,60,90,120,144})for(int Sign:{-1,1})for(int Step=0;Step<7;++Step) {
+        SharedPool Team;
+        auto& W=Team.Water;W.Clear=Sign;
+        const double Dt=1./Hz;
+        assert(W.Launch()==Cue::Toss);
+        while(W.Ball<.26+.36*Step)Team.Sluice(Dt,false,0);
+        Point Previous=W.Buoy();
+        assert(W.CanTip() && W.Launch()==Cue::Toss && !W.CanTip());
+        assert(Length(W.Buoy(),Previous)<1e-6 && W.Bend==unsigned(Step+1));
+        Basin Guest;
+        int Caught=0,Freed=0,Stopped=0;
+        while(W.Ball<24.) {
+            auto Ev=Team.Sluice(Dt,false,0);
+            Caught+=Ev==Cue::Caught;Freed+=Ev==Cue::Freed;
+            Team.Read(Guest);
+            const Point Ball=W.Buoy();
+            assert(Guest.Bend==W.Bend && Length(Ball,Guest.Buoy())<1e-7);
+            assert(Length(Ball,Previous)<Dt*6.);
+            if(Ball.X>9.7 && Ball.X<11.)assert(Ball.Y*Sign< -5.65);
+            if(W.Plugged()) {
+                assert(Length(Ball,{13.67,-6.*Sign,.286})<.001);
+                assert(!Guest.Draw(13.67,-6.*Sign) && !Guest.Draw(13.67,6.*Sign));
+                assert(Guest.Exposure(Dt,{13.,-6.*Sign,.04},false)==Cue::None);
+                assert(Guest.Risk==0.);
+                ++Stopped;
+            }
+            Previous=Ball;
+        }
+        assert(Caught==1 && Freed==1 && std::abs(Stopped-13*Hz)<=1);
+        assert(Guest.Draw(13.67,-6.*Sign) && !Guest.Draw(13.67,6.*Sign));
+        assert(!Guest.CanTip() && Guest.Launch()==Cue::None);
+        assert(Guest.Exposure(.6,{13.,-6.*Sign,.04},false)==Cue::Warning);
+        Guest.Ball=12.;Guest.Risk=0.;Guest.Warned=false;
+        assert(Guest.Exposure(.7,{13.,-6.*Sign,.04},true)==Cue::Warning);
+        Guest.Risk=0.;Guest.Warned=false;
+        assert(Guest.Exposure(.7,{30.,5.,.04},false)==Cue::Submerged);
+        ++Trials;
+    }
+    printf("Pool deflection: %d starts, continuous flight, grate hold, release and submersion passed.\n",Trials);
     assert(Hush(9.,-5.)==1. && Hush(13.,5.)<.07 && Hush(16.,5.)==1.);
     assert(Hush(33.,5.22)<.07 && Hush(33.,-4.23)==1. && Hush(37.,5.22)==1.);
     for(int I=0;I<4200;++I) {

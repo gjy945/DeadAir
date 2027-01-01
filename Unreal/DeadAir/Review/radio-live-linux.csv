@@ -1,0 +1,3 @@
+level,mode,reason,width,height,screenPct,shadows,gi,reflections,frames,activeSec,fps,low1,p95Ms,p99Ms,worstMs,over50,over100,gameP95Ms,renderP95Ms,gpuP95Ms,localReads,localOver,localPeakMiB,minBudgetMiB,minFreeMiB,adapter
+L006,solo,interval,1600,900,100.000,4,4,4,135,30.054,4.492,3.679,245.431,263.364,280.279,134,133,7.636,31.601,241.436,0,,,,,"AMD Radeon Graphics (RADV RENOIR)"
+L006,solo,exit,1600,900,100.000,4,4,4,42,8.646,4.858,4.754,208.093,210.356,210.356,42,42,3.613,7.708,205.209,0,,,,,"AMD Radeon Graphics (RADV RENOIR)"

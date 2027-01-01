@@ -84,6 +84,9 @@ with TemporaryDirectory() as temp:
     mill=root/"Scans/Mill"
     mill.mkdir(parents=True)
     for name in cast.MILL_FILES:(mill/name).touch()
+    quiet=root/"Scans/QuietRoom"
+    filing=root/"Scans/RecordRoom"
+    glaze=root/"Scans/Glaze"
     caldera=root/"Scans/Caldera"
     crown=root/"Scans/Crown"
     fissure=root/"Scans/Fissure"
@@ -111,7 +114,7 @@ with TemporaryDirectory() as temp:
     glass=root/"Scans/Windscreen"
     for folder,files in ((cutting,cast.CUTTING_FILES),(glass,cast.GLASS_FILES),(verge,cast.VERGE_FILES),(furrow,cast.FURROW_FILES),(toytown,cast.TOYTOWN_FILES),(footlights,cast.FOOTLIGHT_FILES),(porter,cast.PORTER_FILES),
                          (ballast,cast.BALLAST_FILES),(shoal,cast.SHOAL_FILES),(orderly,cast.ORDERLY_FILES),(dispatch,cast.DISPATCH_FILES),
-                         (outfall,cast.OUTFALL_FILES),(feed,cast.FEEDLINE_FILES),(contact,cast.CONTACT_FILES),(concourse,cast.CONCOURSE_FILES),(wadi,cast.WADI_FILES),(whiteout,cast.WHITEOUT_FILES),(stillness,cast.STILLNESS_FILES),(sickbay,cast.SICKBAY_FILES),(shallows,cast.SHALLOWS_FILES),(keeper,cast.KEEPER_FILES),(hadal,cast.HADAL_FILES),(fissure,cast.FISSURE_FILES),(crown,cast.CROWN_FILES),(caldera,cast.CALDERA_FILES)):
+                         (outfall,cast.OUTFALL_FILES),(feed,cast.FEEDLINE_FILES),(contact,cast.CONTACT_FILES),(concourse,cast.CONCOURSE_FILES),(wadi,cast.WADI_FILES),(whiteout,cast.WHITEOUT_FILES),(stillness,cast.STILLNESS_FILES),(sickbay,cast.SICKBAY_FILES),(shallows,cast.SHALLOWS_FILES),(keeper,cast.KEEPER_FILES),(hadal,cast.HADAL_FILES),(fissure,cast.FISSURE_FILES),(crown,cast.CROWN_FILES),(caldera,cast.CALDERA_FILES),(glaze,cast.GLAZE_FILES),(filing,cast.FOLIO_FILES),(quiet,cast.QUIET_FILES)):
         folder.mkdir(parents=True)
         for name in files:(folder/name).touch()
     station=root/"Scans/Switchroom"
@@ -141,6 +144,9 @@ with TemporaryDirectory() as temp:
                    *(gantry/name for name in cast.GANTRY_FILES),
                    *(mill/name for name in cast.MILL_FILES),
                    *(ballast/name for name in cast.BALLAST_FILES),root/"Content/Generated/L054.umap",
+                   *(quiet/name for name in cast.QUIET_FILES),root/"Content/Generated/L006.umap",
+                   *(filing/name for name in cast.FOLIO_FILES),root/"Content/Generated/L115.umap",
+                   *(glaze/name for name in cast.GLAZE_FILES),root/"Content/Generated/L037.umap",
                    *(caldera/name for name in cast.CALDERA_FILES),root/"Content/Generated/L027.umap",
                    *(crown/name for name in cast.CROWN_FILES),
                    *(fissure/name for name in cast.FISSURE_FILES),root/"Content/Generated/L008.umap",
@@ -203,16 +209,22 @@ with TemporaryDirectory() as temp:
         # then RunUAT. Repeated launches with the same assets skip the repair.
         cast.stamp(root).unlink()
         argv=[str(build),"--engine",str(engine),"--package"]
+        cooked=root/"Saved/Cooked"/system/"DeadAir/Content"
         def stub(args,**kwargs):
             if "-ExecutePythonScript="+str(root/"Tools/imported_materials.py") in args:
                 cast.stamp(root).write_text(cast.signature(root))
+            if "BuildCookRun" in args:
+                cooked.mkdir(parents=True,exist_ok=True)
+                (cooked/"sample.uasset").write_bytes(b"x")
         with patch.object(sys,"argv",argv),patch("platform.system",return_value=system), \
-             patch("subprocess.run",side_effect=stub) as run:
+             patch("subprocess.run",side_effect=stub) as run,patch("cook_audit.check") as audit:
             runpy.run_path(str(build),run_name="__main__")
             assert run.call_count==4
+            audit.assert_called_once_with(root,cooked)
             for call in run.call_args_list[1:3]:
                 assert "-ExecutePythonScript="+str(root/"Tools/imported_materials.py") in call.args[0]
             assert "BuildCookRun" in run.call_args.args[0]
+            assert "-AdditionalCookerOptions=-ini:Engine:[DevOptions.Shaders]:WorkerTimeToLive=1200" in run.call_args.args[0]
 
     def command(system,args,want):
         argv=[str(build),"--engine",str(engine),*args]

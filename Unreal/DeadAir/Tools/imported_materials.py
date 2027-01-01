@@ -61,7 +61,19 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "contact_map.py","contact_finish.py","office_map.py",
               "concourse_map.py","concourse_finish.py","airport_map.py","wadi_finish.py","desert_map.py",
               "whiteout_finish.py","whiteout_map.py","summit_map.py",
-              "stillness.py","aerie_map.py","sickbay.py","court_map.py","shallow_map.py","strand_map.py","keeper.py","beacon_map.py","skerry.py","hadal.py","fissure.py","crown.py","caldera.py")
+              "stillness.py","aerie_map.py","sickbay.py","court_map.py","shallow_map.py","strand_map.py","keeper.py","beacon_map.py","skerry.py","hadal.py","fissure.py","crown.py","caldera.py","bath_map.py","bath_light.py","folio.py","echo_map.py","quiet.py")
+QUIET_TEXTURES=tuple(stem+channel for stem in ("Board","Dust","Screed","Wear","Mat","Stipple","Blue","Lacquer","Leather","Flake")
+                     for channel in ("Color","NormalDX","Masks"))
+QUIET_FILES=("sources.json",*(k+".jpg" for k in QUIET_TEXTURES))
+QUIET_MASTERS=("Plank","Sill","Plate","Tunnel","Steel","Phones")
+FOLIO_TEXTURES=tuple(stem+channel for stem in ("Resilient","Buffer","Ceiling","Screed","Mark","Soot","Marl","Lath","Paint","Scale")
+                     for channel in ("Color","NormalDX","Masks"))
+FOLIO_FILES=("sources.json",*(k+".jpg" for k in FOLIO_TEXTURES))
+FOLIO_MASTERS=("Intake","Stack","Freight","Ceiling","Fire","Wash","Coping","Iron")
+GLAZE_TEXTURES=tuple(stem+channel for stem in ("Chip","Lip","Square","Grip","Skirt","Cap")
+                     for channel in ("Color","NormalDX","Masks"))
+GLAZE_FILES=("sources.json",*(k+".jpg" for k in GLAZE_TEXTURES))
+GLAZE_MASTERS=("M_Bath_CeramicBay","M_Bath_PorcelainBed","M_Bath_WainscotTile","M_BathBackwash")
 CALDERA_TEXTURES=tuple(stem+channel for stem in ("Tufa","Chalk","Spar","Drip","Bar","Shingle","Basalt","Cinder","Enamel","Flake")
                        for channel in ("Color","NormalDX","Masks"))
 CALDERA_FILES=("sources.json",*(k+".jpg" for k in CALDERA_TEXTURES))
@@ -289,6 +301,13 @@ def city_instances():
 
 def assets():
     yield "Imported/Audio/WatchBell"
+    for key in QUIET_TEXTURES:yield "Imported/Surfaces/QuietRoom/"+key
+    for label in QUIET_MASTERS:yield "Imported/Surfaces/M_Quiet"+label
+    yield "Imported/Surfaces/M_EchoReturn"
+    for key in FOLIO_TEXTURES:yield "Imported/Surfaces/RecordRoom/"+key
+    for label in FOLIO_MASTERS:yield "Imported/Surfaces/M_Folio"+label
+    for key in GLAZE_TEXTURES:yield "Imported/Surfaces/Glaze/"+key
+    for label in GLAZE_MASTERS:yield "Imported/Surfaces/"+label
     for key in CALDERA_TEXTURES:yield "Imported/Surfaces/Caldera/"+key
     for label in ("Stormstone","GeyserRail"):yield "Imported/Surfaces/M_"+label
     for key in CROWN_TEXTURES:yield "Imported/Surfaces/Crown/"+key
@@ -494,7 +513,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","L048","L097","L007","L008","L027"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046","L093","L063","L188","L048","L097","L007","L008","L027","L037","L115","L006"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -514,7 +533,7 @@ def signature(project):
                     for key in MILL_FILES})
     for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES),("Toytown",TOYTOWN_FILES),("Footlights",FOOTLIGHT_FILES),("Porter",PORTER_FILES),
                         ("Ballast",BALLAST_FILES),("Shoal",SHOAL_FILES),("Orderly",ORDERLY_FILES),("Crosswalk",DISPATCH_FILES),
-                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES),("Whiteout",WHITEOUT_FILES),("Stillness",STILLNESS_FILES),("Sickbay",SICKBAY_FILES),("Shallows",SHALLOWS_FILES),("Keeper",KEEPER_FILES),("Hadal",HADAL_FILES),("Fissure",FISSURE_FILES),("Crown",CROWN_FILES),("Caldera",CALDERA_FILES)):
+                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES),("Whiteout",WHITEOUT_FILES),("Stillness",STILLNESS_FILES),("Sickbay",SICKBAY_FILES),("Shallows",SHALLOWS_FILES),("Keeper",KEEPER_FILES),("Hadal",HADAL_FILES),("Fissure",FISSURE_FILES),("Crown",CROWN_FILES),("Caldera",CALDERA_FILES),("Glaze",GLAZE_FILES),("RecordRoom",FOLIO_FILES),("QuietRoom",QUIET_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
     return json.dumps([31,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
@@ -669,6 +688,20 @@ def check_or_repair():
             if not s.E.get_material_property_input_node(mat,pin):
                 raise RuntimeError(f"Unconnected garden material input {name} {pin}")
         u.log("GardenMaterials "+name+" PASS")
+    glaze_scans=crossing_finish.import_scans(project,GLAZE_TEXTURES,fix,load,"Glaze")
+    import bath_light
+    if fix:
+        for tile in bath_light.SETS:bath_light.glaze(tile,glaze_scans)
+        bath_light.shallow()
+    for name in GLAZE_MASTERS:
+        mat=load("Imported/Surfaces/"+name)
+        props=(s.P.MP_NORMAL,s.P.MP_BASE_COLOR,s.P.MP_ROUGHNESS)
+        if any(not s.E.get_material_property_input_node(mat,pin) for pin in props):
+            raise RuntimeError("Unconnected bath layer "+name)
+        if name=="M_BathBackwash":
+            for prop in ("Clear","Sealed","FloatX","FloatY","BathClock"):
+                if u.Name(prop) not in s.E.get_scalar_parameter_names(mat):raise RuntimeError("Missing wave input "+prop)
+    u.log("Glaze check PASS three lined shells, current, wake and wind-up")
     caldera_scans=crossing_finish.import_scans(project,CALDERA_TEXTURES,fix,load,"Caldera")
     if fix:
         import thermal_light
@@ -748,6 +781,13 @@ def check_or_repair():
     crown.apply(fix,load)
     import caldera
     caldera.apply(fix,caldera_scans,load)
+    bath_light.seat_grates(fix)
+    folio_scans=crossing_finish.import_scans(project,FOLIO_TEXTURES,fix,load,"RecordRoom")
+    import folio
+    folio.apply(fix,folio_scans,load)
+    quiet_scans=crossing_finish.import_scans(project,QUIET_TEXTURES,fix,load,"QuietRoom")
+    import quiet
+    quiet.apply(fix,quiet_scans,load)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

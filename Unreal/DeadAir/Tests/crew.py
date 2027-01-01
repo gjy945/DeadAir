@@ -120,6 +120,8 @@ def verify_trip(log,route,*,guest=False):
 def main():
     args=argparse.ArgumentParser()
     args.add_argument("--engine",type=Path,default=os.environ.get("UE_ROOT"))
+    args.add_argument("--to-booth",action="store_true",help="wait for the dark threshold after passing the archive door")
+    args.add_argument("--to-archive",action="store_true",help="continue through the pool phone and wait for both readers")
     args.add_argument("--to-pools",action="store_true",help="leave the spring at the first pool tile")
     args.add_argument("--to-spring",action="store_true",help="verify the shared chute and arrival at the spring")
     args.add_argument("--to-grove",action="store_true",help="stop after the first arrival in the petrified garden")
@@ -190,14 +192,17 @@ def main():
     hills.add_argument("--court",action="store_true",help="start in the courtyard and take the boat")
     hills.add_argument("--echo",action="store_true",help="share the last room, hush both sets and broadcast")
     hills.add_argument("--erase",action="store_true",help="divert sound into the side room and erase the master")
+    hills.add_argument("--heel",action="store_true",help="land by a listener then isolate the sets behind steel")
     hills.add_argument("--choir",action="store_true",help="three later arrivals confirm the same ending")
     hills.add_argument("--archive",action="store_true",help="identify a master and hand off the deck in the archive")
     hills.add_argument("--splice",action="store_true",help="disconnect the guest winding a live reel")
+    hills.add_argument("--brake",action="store_true",help="steady a running reel and protect a splice")
     hills.add_argument("--arc",action="store_true",help="cross a live wire, spectate and restart the archive")
     hills.add_argument("--stacks",action="store_true",help="join after the master has been removed and power isolated")
     hills.add_argument("--bath",action="store_true",help="take both routes across the tiled pool")
     hills.add_argument("--pontoon",action="store_true",help="four readers cross in the same pontoon")
     hills.add_argument("--mooring",action="store_true",help="lose the only passenger before the far bank")
+    hills.add_argument("--plug",action="store_true",help="redirect the beach ball and let the current resume")
     hills.add_argument("--eddy",action="store_true",help="test individual current exposure and wipe")
     hills.add_argument("--thermal",action="store_true",help="climb both falls from the hot spring")
     hills.add_argument("--valve",action="store_true",help="take over the flow wheel after a disconnect")
@@ -222,7 +227,12 @@ def main():
     hills.add_argument("--postcard",action="store_true",help="join after the darkroom print has changed")
     hills.add_argument("--shipmates",action="store_true",help="board two late guests, then lose the pilot")
     hills.add_argument("--turtle",action="store_true",help="rescue and answer the radio instead of using the mirror")
+    hills.add_argument("--radio",action="store_true",help="exchange Chinese messages and an existing, non-musical recording over Opus; no microphone")
     opt=args.parse_args()
+    if opt.to_booth and not opt.archive:
+        args.error("--to-booth requires --archive")
+    if opt.to_archive and not opt.bath:
+        args.error("--to-archive requires --bath")
     if opt.to_pools and not opt.thermal:
         args.error("--to-pools requires --thermal")
     if opt.to_spring and not opt.canopy:
@@ -247,9 +257,9 @@ def main():
         args.error("--to-airport requires --office or --afterprint")
     if (opt.exchange or opt.gantry or opt.cutout or opt.parking or opt.switchroom) and (opt.road or opt.rejoin or opt.convoy or opt.four):
         args.error("--exchange, --gantry, --parking, --switchroom and --cutout start a pair in the hall")
-    if opt.erase or opt.choir:opt.echo=True
-    if opt.stacks or opt.arc or opt.splice:opt.archive=True
-    if opt.pontoon or opt.mooring or opt.eddy:opt.bath=True
+    if opt.erase or opt.choir or opt.heel:opt.echo=True
+    if opt.stacks or opt.arc or opt.splice or opt.brake:opt.archive=True
+    if opt.pontoon or opt.mooring or opt.eddy or opt.plug:opt.bath=True
     if opt.rim or opt.valve or opt.plume or opt.fault:opt.thermal=True
     if opt.basket or opt.glass or opt.glint:opt.canopy=True
     if opt.fracture or opt.winch:opt.karst=True
@@ -287,7 +297,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","fault","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","refuge","crosswalk","outfall","backwash","latebell","busload","city","drain","highwater","handpump","undertow","callback","swipe","tide","ward","scald","laundry","boiler","hotel","matinee","stage","soil","mill","field","fair","town","four",
+    scenario=next((key.title()+"-" for key in ("radio","switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","heel","choir","erase","echo","splice","brake","arc","stacks","archive","pontoon","mooring","plug","eddy","bath","rim","valve","fault","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","refuge","crosswalk","outfall","backwash","latebell","busload","city","drain","highwater","handpump","undertow","callback","swipe","tide","ward","scald","laundry","boiler","hotel","matinee","stage","soil","mill","field","fair","town","four",
         "porch","convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -306,7 +316,7 @@ def main():
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
             if opt.road:flags.append("-DACrewRoad")
             if opt.porch:flags.append("-DACrewPorch")
-            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","choir","erase","echo","splice","arc","stacks","archive","pontoon","mooring","eddy","bath","rim","valve","fault","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","tide","ward","undertow","swipe","city","drain","refuge","crosswalk","outfall","backwash","latebell","busload"):
+            for flag in ("visitor","postcard","lifeline","donor","blackwater","dive","heel","choir","erase","echo","splice","brake","arc","stacks","archive","pontoon","mooring","plug","eddy","bath","rim","valve","fault","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","tide","ward","undertow","swipe","city","drain","refuge","crosswalk","outfall","backwash","latebell","busload"):
                 if getattr(opt,flag):flags.append("-DACrew"+flag.title())
             if opt.stage:flags.append("-DACrewStage")
             if opt.hotel:flags.append("-DACrewHotel")
@@ -323,6 +333,14 @@ def main():
             if opt.switchroom:flags.append("-DACrewSwitchroom")
             if opt.parking:flags.append("-DACrewParking")
             if opt.four:flags.append("-DACrewFour")
+            if opt.radio:
+                import wave
+                clip=path/"intercom.pcm"
+                with wave.open(str(project/"Saved/Transfer/OpenLatch.wav"),"rb") as take:
+                    assert (take.getnchannels(),take.getsampwidth(),take.getframerate())==(1,2,48000)
+                    data=take.readframes(8*640*3)
+                clip.write_bytes(b"".join(data[i:i+2] for i in range(0,len(data),6)))
+                flags.extend(["-DACrewRadio","-DACrewClip="+str(clip)])
             if opt.lag:flags.extend(["-PktLagMin=35","-PktLagMax=55","-PktLoss=1"])
             with log.open("wb") as target:
                 child=subprocess.Popen(flags,cwd=project,stdout=target,stderr=subprocess.STDOUT)
@@ -610,9 +628,25 @@ def main():
             def both(*checks):
                 for check in checks:
                     for name in ("host","guest"):wait_for(name,"CrewCheck "+check+" PASS")
+            if opt.radio:
+                both("two letters","duplex codec","mute and order")
+                for name in ("host","guest"):verify_trip(running[name][1],itinerary(opt)[:1],guest=name=="guest")
+                return
+            if opt.heel:
+                both("private receiver","two headsets","shared thump","heel decay","baffled heel")
+                for name in ("host","guest"):verify_trip(running[name][1],itinerary(opt)[:1],guest=name=="guest")
+                return
+            if opt.brake:
+                both("spare on desk","partner brake","leader spent")
+                for name in ("host","guest"):verify_trip(running[name][1],itinerary(opt)[:1],guest=name=="guest")
+                return
             if opt.arc:
                 both("live feeder","one shock","archive restart")
                 for role in ("host","guest"):verify_trip(running[role][1],itinerary(opt)[:1],guest=role=="guest")
+                return
+            if opt.plug:
+                both("palm pass","grate sealed","still feet","suction returns")
+                for name in ("host","guest"):verify_trip(running[name][1],itinerary(opt)[:1],guest=name=="guest")
                 return
             if opt.eddy:
                 both("split current","lost swimmer","pool restart")
@@ -658,7 +692,7 @@ def main():
                     if log.read_text(errors="replace").count("CrewCheck L010 phase=2\n")<2:
                         raise RuntimeError("No return to the field after wipe: "+str(log))
                 return
-            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle or opt.to_airport or opt.to_desert or opt.to_aerie or opt.to_court or opt.to_strand or opt.to_beacon or opt.to_dive or opt.to_karst or opt.to_grove or opt.to_spring or opt.to_pools:
+            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle or opt.to_airport or opt.to_desert or opt.to_aerie or opt.to_court or opt.to_strand or opt.to_beacon or opt.to_dive or opt.to_karst or opt.to_grove or opt.to_spring or opt.to_pools or opt.to_archive or opt.to_booth:
                 route=itinerary(opt)[:2]
                 chapters=(["L188","L048"] if opt.to_strand else
                           ["L048","L097"] if opt.to_beacon else
@@ -667,6 +701,8 @@ def main():
                           ["L008","L023"] if opt.to_grove else
                           ["L023","L027"] if opt.to_spring else
                           ["L027","L037"] if opt.to_pools else
+                          ["L037","L115"] if opt.to_archive else
+                          ["L115","L006"] if opt.to_booth else
                           ["L063","L188"] if opt.to_court else
                           ["L093","L063"] if opt.to_aerie else
                           ["L036","L046"] if opt.to_desert else

@@ -1,0 +1,272 @@
+{
+  "ChipColor.jpg": {
+    "source": "https://polyhaven.com/a/floor_tiles_09",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "f77138be5202486296a2840206150308a614ece4726de21d9a34dbe5905827eb",
+    "size": 7951277,
+    "md5": "fe4d460d15d963032dc0fa43f4a649a5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/floor_tiles_09/floor_tiles_09_diff_4k.jpg"
+  },
+  "ChipNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/floor_tiles_09",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "8802d7bac24a460f70cacda3c636e0a4d83b479dabc9f9a3d196844261a546ab",
+    "size": 6104535,
+    "md5": "b47fdcd462844b49b00daf94e2be1864",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/floor_tiles_09/floor_tiles_09_nor_dx_4k.jpg"
+  },
+  "ChipMasks.jpg": {
+    "source": "https://polyhaven.com/a/floor_tiles_09",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 4096,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "014d3ad3f8ebcf8dcba3a0c9b0af9446bb8c04369ef640712ebaa4228f95787d",
+    "size": 2656998,
+    "md5": "5ed71429a90af076c46c95fb8614ae54",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/floor_tiles_09/floor_tiles_09_arm_4k.jpg"
+  },
+  "LipColor.jpg": {
+    "source": "https://polyhaven.com/a/anti_skid_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "Diffuse",
+    "sha256": "943ebd59ed15115640db045203d2e618cc8764615cf60fe211f196f4d3a8f0a6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/anti_skid_tiles/anti_skid_tiles_diff_2k.jpg",
+    "md5": "2282c6205ed4712577731ec3ba2e5789",
+    "size": 2540461
+  },
+  "LipNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/anti_skid_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "nor_dx",
+    "sha256": "867c3dfc74982845d31039ba1f1269a70b0a40d6df79849a175565cf6f0d3421",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/anti_skid_tiles/anti_skid_tiles_nor_dx_2k.jpg",
+    "md5": "59335f4440b2797caac19b14d68d5cb8",
+    "size": 2509464
+  },
+  "LipMasks.jpg": {
+    "source": "https://polyhaven.com/a/anti_skid_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "arm",
+    "sha256": "9a3cffa6a4207759b233b04643b9bf09feffb20e87f185065e57eb503e32c852",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/anti_skid_tiles/anti_skid_tiles_arm_2k.jpg",
+    "md5": "70f96a5366a62dcd2757ea1f8567368d",
+    "size": 3173385
+  },
+  "SquareColor.jpg": {
+    "source": "https://polyhaven.com/a/square_tiles_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 2400,
+    "channel": "Diffuse",
+    "sha256": "97406f1dbec069cca6c9dc344b8d5f3d632fec8660ccaf1f6e05b7099144a825",
+    "size": 13466383,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/square_tiles_02/square_tiles_02_diff_4k.jpg",
+    "md5": "91f4438a366eae1ce7846afa7a7a96f3"
+  },
+  "SquareNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/square_tiles_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 2400,
+    "channel": "nor_dx",
+    "sha256": "7d2c32ef13c3849ecca6ead219fc49639ff0a332605c8a4244768ffc5b20bfd8",
+    "size": 13468623,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/square_tiles_02/square_tiles_02_nor_dx_4k.jpg",
+    "md5": "010a8bc2a42fb71c5dbab93e1d815cc4"
+  },
+  "SquareMasks.jpg": {
+    "source": "https://polyhaven.com/a/square_tiles_02",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 2400,
+    "channel": "arm",
+    "sha256": "25bdb2e80a102adc48b3269231c4424dc6357444a492000313598d86058ffd88",
+    "size": 6716724,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/square_tiles_02/square_tiles_02_arm_4k.jpg",
+    "md5": "a07b0a3597d281027eeaae5af4f68315"
+  },
+  "GripColor.jpg": {
+    "source": "https://polyhaven.com/a/dashed_anti_skid_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "Diffuse",
+    "sha256": "c55219e825e51ea24470b40f2bf14717c51733c54a1cc61f4522ed062eae7ce4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dashed_anti_skid_tiles/dashed_anti_skid_tiles_diff_2k.jpg",
+    "md5": "56a35d489ab76c25afc574cb7c65ae98",
+    "size": 2791444
+  },
+  "GripNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/dashed_anti_skid_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "nor_dx",
+    "sha256": "4c4f983961ff56fda8782f3bafddfe9e32cbbf621fe991d7c722b7ae0e4e86b3",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dashed_anti_skid_tiles/dashed_anti_skid_tiles_nor_dx_2k.jpg",
+    "md5": "d5cbb602fdd3ea43d5311fe9ec04a832",
+    "size": 2452417
+  },
+  "GripMasks.jpg": {
+    "source": "https://polyhaven.com/a/dashed_anti_skid_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "arm",
+    "sha256": "ef3a285ca4faa50f12683cadadc14ee84d2d0f8f3530817175a775ba2506db20",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dashed_anti_skid_tiles/dashed_anti_skid_tiles_arm_2k.jpg",
+    "md5": "53d4c1c3f516ed1d59edaae09fe208f7",
+    "size": 3332588
+  },
+  "SkirtColor.jpg": {
+    "source": "https://polyhaven.com/a/rectangular_facade_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "a8d604be82d451f08094c628e9a49d88aaa9e981bbdd3363d67df48e5643c542",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rectangular_facade_tiles/rectangular_facade_tiles_diff_2k.jpg",
+    "md5": "9f920e3d0e33856fb1c780821e18c7da",
+    "size": 2288265
+  },
+  "SkirtNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/rectangular_facade_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "262e4f6625f85103813862f03288ec75c2899fae7fbe025481fc0d36713a0f0f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rectangular_facade_tiles/rectangular_facade_tiles_nor_dx_2k.jpg",
+    "md5": "3328f1f5825599958f50d374cf601e30",
+    "size": 3594190
+  },
+  "SkirtMasks.jpg": {
+    "source": "https://polyhaven.com/a/rectangular_facade_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "5b32321f9d8e5ca2ba358b480fcd2e3c0649b24727208154bb80aec78da31573",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rectangular_facade_tiles/rectangular_facade_tiles_arm_2k.jpg",
+    "md5": "fa7643289dbdaf99386b97b9af323145",
+    "size": 1785921
+  },
+  "CapColor.jpg": {
+    "source": "https://polyhaven.com/a/interior_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 1900,
+    "channel": "Diffuse",
+    "sha256": "57d3ce95255500e7b0fa677b99b258427a1b1676bd452e90f710eb4ac41f531f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/interior_tiles/interior_tiles_diff_2k.jpg",
+    "md5": "c33733a2bd26c440a0f0df5306ea8914",
+    "size": 2879908
+  },
+  "CapNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/interior_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 1900,
+    "channel": "nor_dx",
+    "sha256": "096855642e40dd1246f49088d8613e072a04767a4aefb9efbde7afa0143a332a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/interior_tiles/interior_tiles_nor_dx_2k.jpg",
+    "md5": "fc54a509af101321cfc7c59ddd5d2e04",
+    "size": 1920275
+  },
+  "CapMasks.jpg": {
+    "source": "https://polyhaven.com/a/interior_tiles",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 2048,
+    "mm": 1900,
+    "channel": "arm",
+    "sha256": "a0c9e96712f5184f569537b3efaf7179d15d4a6398c1fa69ededefc8227e30e1",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/interior_tiles/interior_tiles_arm_2k.jpg",
+    "md5": "bbc2c88787a3016a5cdcc4a396b79ab0",
+    "size": 2472830
+  }
+}

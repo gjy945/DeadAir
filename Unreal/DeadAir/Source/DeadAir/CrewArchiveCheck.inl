@@ -12,6 +12,31 @@ if(InArchive) {
     };
     const int Wing=Records.Original;
     const FName Reel=Wing<0?TEXT("FileTakeL"):TEXT("FileTakeR");
+    if(FParse::Param(FCommandLine::Get(),TEXT("DACrewBrake"))) {
+        // All input after the placement goes through ordinary use and wind.
+        if(!Guest && ProbePhase==2 && Since()>.94) {
+            Vault.Master.Spool=Vault.Master.Dead=Vault.Master.Leader=true;
+            Stand(Me,{3270.,-88.,97.});Stand(Other,{3274.,15.,97.});Phase(3);
+        }
+        if(Guest && ProbePhase==2 && Here.X>3200. && Records.Leader && Records.Spool && Since()>.68 &&
+           Tap(TEXT("FileDeck")))Phase(3);
+        if(ProbePhase==3 && FileBusy==TestState::Reels && !Landmark(TEXT("FileLeader"))->IsHidden()) {
+            if(Guest)Hold(TEXT("Forward"),true);
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck spare on desk PASS"));Phase(4);
+        }
+        if(!Guest && ProbePhase==4 && Records.Runaway() && Records.Fault>.29 && !Records.Braked) {
+            if(!Tap(TEXT("FileDeck")))return Fail(TEXT("other hand too far"));
+        }
+        if(ProbePhase==4 && Records.Braked && FileBusy==TestState::Reels && Records.Hands()==Guest && !Records.Joined) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck partner brake PASS"));Phase(5);
+        }
+        if(ProbePhase==5 && Records.Joined && !Records.Hands() && FileBusy==TestState::Free &&
+           Landmark(TEXT("FileLeader"))->IsHidden()) {
+            if(Guest)Hold(TEXT("Forward"),false);
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck leader spent PASS tape=%.3f"),Records.Tape);Phase(6);
+        }
+        return;
+    }
     if(FileFour) {
         int Count=0;
         for(TActorIterator<ADAOperator> It(GetWorld());It;++It)if(!It->Fallen)++Count;

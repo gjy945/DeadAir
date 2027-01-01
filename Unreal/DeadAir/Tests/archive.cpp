@@ -3,6 +3,36 @@
 #include <cstdio>
 using namespace DAArchive;
 int main() {
+    int Assists=0;
+    for(int Hz:{20,24,30,45,50,60,90,120,144})for(bool Isolated:{false,true})for(int Side:{-1,1}) {
+        SharedStore Crew;
+        auto& A=Crew.Master;
+        A.Original=Side;A.Carriage=.88*Side;
+        assert(!A.Feather() && Crew.Take(-Side)==Cue::Copy && Crew.Take(-Side)==Cue::None);
+        A.Carriage*=-1.;
+        assert(Crew.Take(Side)==Cue::Master && A.Leader);
+        if(Isolated)assert(Crew.Breaker()==Cue::Isolate);
+        assert(Crew.Grip(Control::Reels)==Cue::Repair);
+        while(!A.Runaway() && A.Time<13.)Crew.Step(1./Hz,1,false,true);
+        const double Saved=A.Tape;
+        assert(A.Feather() && A.Braked && !A.Feather() && A.Tape==Saved && A.Hands());
+        assert(A.Speed<A.Target() && A.Fault==0. && !A.Joined);
+        for(int Try=0;Try<2;++Try) {
+            Cue Last=Cue::None;
+            double At=0.;
+            for(int i=0;i<14*Hz && A.Hands();++i) {
+                At=A.Tape;Last=Crew.Step(1./Hz,1,false,true);
+            }
+            assert(A.Joined && !A.Hands() && A.Spool && !A.Copied);
+            if(Try==0)assert(Last==Cue::Splice && A.Tape==At);
+            else assert(Last==Cue::Slip && std::abs(A.Tape-std::max(0.,At-1.3))<.001);
+            Store Guest;Crew.Read(Guest);
+            assert(Guest.Joined && Guest.Leader && Guest.Braked && Guest.Tape==A.Tape);
+            assert(Crew.Grip(Control::Reels)==Cue::Repair);
+        }
+        ++Assists;
+    }
+    printf("Reel brake: %d speeds, clutch, single splice and second slip passed.\n",Assists);
     int Count=0;
     double Worst=0.;
     for(int Rate:{20,24,30,45,50,60,90,120,144})
@@ -53,8 +83,8 @@ int main() {
         if(Mistake) {
             assert(A.Thread()==Cue::Repair);
             Cue Q=Cue::None;
-            for(int I=0;I<Rate*15 && Q!=Cue::Slip;++I)Q=Tick(1.);
-            assert(Q==Cue::Slip && !A.Hands() && A.Spool && !A.Copied);
+            for(int I=0;I<Rate*15 && Q!=Cue::Splice;++I)Q=Tick(1.);
+            assert(Q==Cue::Splice && A.Joined && !A.Hands() && A.Spool && !A.Copied);
         }
         assert(A.Thread()==Cue::Repair);
         bool Released=false;

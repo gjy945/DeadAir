@@ -104,6 +104,13 @@ def build(project,engine,env,refresh=False):
         'popd\r\n'
         'exit /b %rc%\r\n'
     ).encode("ascii"))
+    (folder/"Playtest-Reports.cmd").write_bytes((
+        '@echo off\r\n'
+        'setlocal DisableDelayedExpansion\r\n'
+        'set "reports=%LOCALAPPDATA%\\DeadAir\\Playtests"\r\n'
+        'if not exist "%reports%\\run-*.txt" (echo Run Playtest.cmd and enter a level first. & pause & exit /b 1)\r\n'
+        'start "" explorer.exe "%reports%"\r\n'
+    ).encode("ascii"))
     return exe
 
 

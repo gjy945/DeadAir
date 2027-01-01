@@ -429,6 +429,7 @@ void ADADesk::CrewProbe(float Dt) {
         Phase(2);UE_LOG(LogTemp,Display,TEXT("CrewCheck handshake PASS"));
     }
     if(ProbePhase<2)return;
+    if(FParse::Param(FCommandLine::Get(),TEXT("DACrewRadio"))){ProbeIntercom(Guest);return;}
     auto Tagged=[&](FName Tag)->AActor* {
         for(TActorIterator<AActor> It(GetWorld());It;++It)if(It->ActorHasTag(Tag))return *It;
         return nullptr;
@@ -581,8 +582,11 @@ void ADADesk::CrewProbe(float Dt) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck cabin rejoin PASS"));Phase(2);
             }
             if(ProbePhase==2 && Since()>.62) {
-                if(!Partner->RoadSeat || Partner->Satchel.Held()!=DABag::Lamp || !Other->InCar)
+                if(!Partner->RoadSeat || Partner->Satchel.Held()!=DABag::Lamp || !Other->InCar) {
+                    UE_LOG(LogTemp,Error,TEXT("CrewCheck cabin seat=%d seated=%d held=%d lampSlot=%d lit=%d"),
+                        int(Partner->RoadSeat),int(Other->InCar),int(Partner->Satchel.Held()),Partner->Satchel.Find(DABag::Lamp),int(Partner->RoomLamp));
                     return Fail(TEXT("passenger seat or inventory"));
+                }
                 Car.Restore(1);
                 Press(Binding(TEXT("Use")));Phase(3);
             }
@@ -708,7 +712,7 @@ void ADADesk::CrewProbe(float Dt) {
             return Fail(TEXT("street cast"));
         }
         auto& Door=StreetDoors[4];
-        const FName Radio=Street.First?TEXT("StreetRadioEast"):TEXT("StreetRadioWest");
+        const FName Receiver=Street.First?TEXT("StreetRadioEast"):TEXT("StreetRadioWest");
         const FName Tape=Street.First?TEXT("StreetTapeWest"):TEXT("StreetTapeEast");
         const bool Porch=FParse::Param(FCommandLine::Get(),TEXT("DACrewPorch"));
         auto SeeFlock=[&](){
@@ -749,7 +753,7 @@ void ADADesk::CrewProbe(float Dt) {
                     Other->SetActorLocation(StreetSpot,false,nullptr,ETeleportType::TeleportPhysics);
                     Partner->ClientSetLocation(StreetSpot,FRotator(0,180,0));Phase(44);
                 } else {
-                    if(!Reach(Radio,Other))return Fail(TEXT("receiver reach"));
+                    if(!Reach(Receiver,Other))return Fail(TEXT("receiver reach"));
                     Phase(7);
                 }
             }
@@ -771,7 +775,7 @@ void ADADesk::CrewProbe(float Dt) {
                 if(!Upstairs || !CrewReachPoint(Upstairs,Me,Cover,Look))return Fail(TEXT("porch retreat"));
                 Me->GetCharacterMovement()->StopMovementImmediately();
                 Me->SetActorLocation(Cover,false,nullptr,ETeleportType::TeleportPhysics);
-                if(!Reach(Radio,Other))return Fail(TEXT("diversion radio"));
+                if(!Reach(Receiver,Other))return Fail(TEXT("diversion radio"));
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck porch diversion PASS"));Phase(7);
             }
             if(ProbePhase==7 && Street.Matched && Since()>1.25) {
@@ -826,8 +830,8 @@ void ADADesk::CrewProbe(float Dt) {
             if(Porch && ProbePhase==45 && Me->GetActorLocation().Y<-900 && !Me->Lit()) {
                 Press(Binding(TEXT("Switch")));Phase(46);
             }
-            if(((ProbePhase==7 && !Porch) || (ProbePhase==46 && Me->Lit())) && TryAt(Tagged(Radio)))Phase(8);
-            if(ProbePhase==8 && Street.Scanning && Street.Strength()>.90 && TryAt(Tagged(Radio)))Phase(9);
+            if(((ProbePhase==7 && !Porch) || (ProbePhase==46 && Me->Lit())) && TryAt(Tagged(Receiver)))Phase(8);
+            if(ProbePhase==8 && Street.Scanning && Street.Strength()>.90 && TryAt(Tagged(Receiver)))Phase(9);
             if(ProbePhase==9 && Street.Matched && TryAt(Tagged(Tape))) {
                 if(!Me->Lit())return Fail(TEXT("lamp for interrupted tape"));
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck street tuning PASS first=%d"),Street.First);Phase(10);
@@ -979,6 +983,19 @@ void ADADesk::CrewProbe(float Dt) {
                     if(!Reach(TEXT("CraneWest"),Other))return Fail(TEXT("travelling crane location"));
                     Phase(61);
                 } else {
+                    // This fixture advances the electrician between stations.
+                    // Move the torch bearer off the exposed cutout as well.
+                    // The real hound is free to come back after the flashes.
+                    FVector Shelter(350,1560,93);
+                    const FRotator Away(0,18,0);
+                    if(!GetWorld()->FindTeleportSpot(Other,Shelter,Away) ||
+                       !GetWorld()->LineTraceTestByChannel(FVector(1180,1135,85),Shelter+FVector(0,0,62),
+                          ECC_Visibility,FCollisionQueryParams(NAME_None,false,Other)))
+                        return Fail(TEXT("missing generator cover"));
+                    Other->GetCharacterMovement()->StopMovementImmediately();
+                    Other->SetActorLocation(Shelter,false,nullptr,ETeleportType::TeleportPhysics);
+                    Partner->ClientSetLocation(Shelter,Away);
+                    UE_LOG(LogTemp,Display,TEXT("CrewCheck passenger shelter PASS"));
                     if(!Reach(TEXT("Selector"),Me) || Power.Source!=DAPower::Feed::Fan)return Fail(TEXT("fan source"));
                     Phase(4);
                 }
@@ -1002,6 +1019,12 @@ void ADADesk::CrewProbe(float Dt) {
             if(ProbePhase==5 && Power.Ready() && Since()>1.4) {
                 if(!Reach(TEXT("Tie"),Me) || !Power.Connected)return Fail(TEXT("power up"));
                 Me->SetActorLocation(FVector(184,1765,93));Phase(6);
+            }
+            if(ProbePhase>2 && ProbePhase<7 && (Other->Fallen || Partner->Satchel.Held()!=DABag::Lamp)) {
+                UE_LOG(LogTemp,Error,TEXT("CrewCheck power phase=%d fallen=%d held=%d rider=%s hound=%s"),
+                    ProbePhase,int(Other->Fallen),int(Partner->Satchel.Held()),*Other->GetActorLocation().ToString(),
+                    *Hunter->GetActorLocation().ToString());
+                return Fail(TEXT("power passenger lost before dispatch"));
             }
             if(ProbePhase==6 && Power.Open() && Since()>3.) {
                 if(!Reach(TEXT("Road"),Me) || !Power.Finished)return Fail(TEXT("road switch"));

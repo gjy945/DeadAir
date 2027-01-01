@@ -1,0 +1,458 @@
+{
+  "ResilientColor.jpg": {
+    "source": "https://polyhaven.com/a/old_linoleum_flooring_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 1990,
+    "channel": "Diffuse",
+    "sha256": "d4d774743f50a151f171ed412ccbd53f2ec928e4f01309a55c36459819a4d691",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/old_linoleum_flooring_01/old_linoleum_flooring_01_diff_4k.jpg",
+    "md5": "d7d218704064b3a781a10cdcc96c0cf0",
+    "size": 11079321
+  },
+  "ResilientNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/old_linoleum_flooring_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 1990,
+    "channel": "nor_dx",
+    "sha256": "d28e443ee72cd5ae6b5fd7f16e3fff22e4ff835bab3cf4d3eeaa88d35f29e4c9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/old_linoleum_flooring_01/old_linoleum_flooring_01_nor_dx_4k.jpg",
+    "md5": "b774cd187e902876c1579646126868e4",
+    "size": 7368511
+  },
+  "ResilientMasks.jpg": {
+    "source": "https://polyhaven.com/a/old_linoleum_flooring_01",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width": 4096,
+    "mm": 1990,
+    "channel": "arm",
+    "sha256": "ea2976bf64da0b981412d67a37305cdd9701007cc62a76ff9e59d673d3612d64",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/old_linoleum_flooring_01/old_linoleum_flooring_01_arm_4k.jpg",
+    "md5": "d239dd9369b73e399ca5d419ad0cd6c1",
+    "size": 8531828
+  },
+  "BufferColor.jpg": {
+    "source": "https://polyhaven.com/a/linoleum_brown",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "8ef8462f319087f59ca05754ca30cf2e3d93d53121156976bb10c402bd8dda3b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/linoleum_brown/linoleum_brown_diff_2k.jpg",
+    "md5": "38bd9c62f39dea33a3eebc680be61ba8",
+    "size": 2805910
+  },
+  "BufferNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/linoleum_brown",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "91ab86879162686df54f651764e9d23b216216e2e3ab16af593a738c4a4795be",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/linoleum_brown/linoleum_brown_nor_dx_2k.jpg",
+    "md5": "5f17c5c5d91a5479b2a9ae79e36d0522",
+    "size": 2487639
+  },
+  "BufferMasks.jpg": {
+    "source": "https://polyhaven.com/a/linoleum_brown",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "1e86627a0abbbce1ce239d155ac906112d16dd5ffe764645a5b987b2131db0a8",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/linoleum_brown/linoleum_brown_arm_2k.jpg",
+    "md5": "99a01253ac54ee610b2704df49221df6",
+    "size": 2910413
+  },
+  "CeilingColor.jpg": {
+    "source": "https://polyhaven.com/a/ceiling_interior",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "347527dd40af77f9b00ac05a0e2c52ea0d4e216650ca366f02f017ecc34ece97",
+    "size": 2505776,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceiling_interior/ceiling_interior_diff_2k.jpg",
+    "md5": "09f18b5a9476a96302fd56bf84951caa"
+  },
+  "CeilingNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/ceiling_interior",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "ae65faec724c6b827bdf08db0a512587ef49bbaaad4e5bb7d8ef6c9fd1f69036",
+    "size": 4930125,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceiling_interior/ceiling_interior_nor_dx_2k.jpg",
+    "md5": "aa2c16f24142716d6bc6d8fb905807f9"
+  },
+  "CeilingMasks.jpg": {
+    "source": "https://polyhaven.com/a/ceiling_interior",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "8943f49f7921826bb002ba70d4d77b77608aa3bb64a9db3bd5b14fd9eb246035",
+    "size": 2705017,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ceiling_interior/ceiling_interior_arm_2k.jpg",
+    "md5": "43d1404720914e03eece1d20a8d70b4f"
+  },
+  "ScreedColor.jpg": {
+    "source": "https://polyhaven.com/a/concrete_floor_worn_001",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 4096,
+    "mm": 3000,
+    "channel": "Diffuse",
+    "sha256": "73a4f3fe96a2c31d34dd7e7af5f1db440362eed770c38384ee2948e10419e4fb",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_floor_worn_001/concrete_floor_worn_001_diff_4k.jpg",
+    "size": 1916459,
+    "md5": "e3ff3e2154ea66ec3bca2fbdee861bb6"
+  },
+  "ScreedNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/concrete_floor_worn_001",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 4096,
+    "mm": 3000,
+    "channel": "nor_dx",
+    "sha256": "985949cd22bd888c918b48fde91d979182d731099b367ec609738acd70eafb1c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_floor_worn_001/concrete_floor_worn_001_nor_dx_4k.jpg",
+    "size": 4781960,
+    "md5": "611b607ab33dab544ad82a816ce19ac7"
+  },
+  "ScreedMasks.jpg": {
+    "source": "https://polyhaven.com/a/concrete_floor_worn_001",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width": 4096,
+    "mm": 3000,
+    "channel": "arm",
+    "sha256": "011a7162f855012242e2b9be49cd2d99d0f0aae82c25f1a81a5a243f9e88e229",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_floor_worn_001/concrete_floor_worn_001_arm_4k.jpg",
+    "size": 2761221,
+    "md5": "62aee681bb2a327ddc564e7e2aea669f"
+  },
+  "MarkColor.jpg": {
+    "source": "https://polyhaven.com/a/concrete_floor_painted",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "0a2a6983d52d20ef21030c4e03b485ce0ce6d6157b94e905fd2c1ec631c8934c",
+    "size": 2493746,
+    "md5": "e4105c6c47c60e9ce98535d4963f8214",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_painted/concrete_floor_painted_diff_2k.jpg"
+  },
+  "MarkNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/concrete_floor_painted",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "a8b3272c87fac724c8719a64c707c4a4b61464efefc93d3a28c4f74024ca34a5",
+    "size": 4359427,
+    "md5": "1dce9fc549675e5a40b9d13f8e5d3e22",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_painted/concrete_floor_painted_nor_dx_2k.jpg"
+  },
+  "MarkMasks.jpg": {
+    "source": "https://polyhaven.com/a/concrete_floor_painted",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "4d24c9ae1709fdcfd95c848ada564f0877a6992be041e870872c0d708fc5e9b9",
+    "size": 1138304,
+    "md5": "62d20a9745894f0785b349b9c2866d6e",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_painted/concrete_floor_painted_arm_2k.jpg"
+  },
+  "SootColor.jpg": {
+    "source": "https://polyhaven.com/a/concrete_wall_005",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi",
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1150,
+    "channel": "Diffuse",
+    "sha256": "5329e73ac835b448ddea3682c78122354ff9050d5726cc36fd312d282e3fe0d5",
+    "size": 2129710,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_005/concrete_wall_005_diff_2k.jpg",
+    "md5": "aacfde5d53dec1618f4e1401c587709a"
+  },
+  "SootNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/concrete_wall_005",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi",
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1150,
+    "channel": "nor_dx",
+    "sha256": "9bf758825d6b4926ea43e003425cc72316d4217143fb9c1b9fe72470de09f34d",
+    "size": 3086286,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_005/concrete_wall_005_nor_dx_2k.jpg",
+    "md5": "1681febaff450b92ae4bc9626ff03c8e"
+  },
+  "SootMasks.jpg": {
+    "source": "https://polyhaven.com/a/concrete_wall_005",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dario Barresi",
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1150,
+    "channel": "arm",
+    "sha256": "9a68a3230fcf9b174f83fd0f36730f4dbcadedd0d724c1d3470820a3b8cee9c0",
+    "size": 1416466,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_wall_005/concrete_wall_005_arm_2k.jpg",
+    "md5": "90b7a1cfb3dc641e58a6628692d7ffaf"
+  },
+  "MarlColor.jpg": {
+    "source": "https://polyhaven.com/a/worn_plaster_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "Diffuse",
+    "sha256": "1cf28fcd1a0aa5873055fbfaf791e4a1528e03d3eeea8f66af23aba651e71f54",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_plaster_wall/worn_plaster_wall_diff_2k.jpg",
+    "md5": "113c336124507f4b3fc7d440f6fd8346",
+    "size": 3096042
+  },
+  "MarlNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/worn_plaster_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "nor_dx",
+    "sha256": "2c9ad2a63d4df2fe8d2e624fdab3ce1dce325574e74c57eef740a42f82b21c61",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_plaster_wall/worn_plaster_wall_nor_dx_2k.jpg",
+    "md5": "e673b57199df1b370b12dd20ff303b5c",
+    "size": 2938612
+  },
+  "MarlMasks.jpg": {
+    "source": "https://polyhaven.com/a/worn_plaster_wall",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width": 2048,
+    "mm": 1800,
+    "channel": "arm",
+    "sha256": "228ec3a51edbb51c1442ffe15b94656f3e15e748e23c138216199681e4928863",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_plaster_wall/worn_plaster_wall_arm_2k.jpg",
+    "md5": "4131b686f55a1e47777f58931d423b66",
+    "size": 1644844
+  },
+  "LathColor.jpg": {
+    "source": "https://polyhaven.com/a/damaged_plaster",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1850,
+    "channel": "Diffuse",
+    "sha256": "7bb34e3829bac09d9bc7d667998e7d02b19ffda50b8be3452f9edfdfedb3012f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_diff_2k.jpg",
+    "md5": "3f3ff6dab4400dd6fca7b3512741bd4e",
+    "size": 3392885
+  },
+  "LathNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/damaged_plaster",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1850,
+    "channel": "nor_dx",
+    "sha256": "56495a4fa7d55a3bda2f1efc188c2e9f316b4c5ebc0865ffe10fd262ce2585d2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_nor_dx_2k.jpg",
+    "md5": "0cabc1deae268c3b756eb7da5ac68193",
+    "size": 3684008
+  },
+  "LathMasks.jpg": {
+    "source": "https://polyhaven.com/a/damaged_plaster",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 1850,
+    "channel": "arm",
+    "sha256": "c618562937238681739c4d77f134133977e1370cd473b6ca1cb3948d585c9832",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_arm_2k.jpg",
+    "md5": "b907a75e601a04a15eb47c47119b7434",
+    "size": 2130954
+  },
+  "PaintColor.jpg": {
+    "source": "https://polyhaven.com/a/rusty_painted_metal",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2200,
+    "channel": "Diffuse",
+    "sha256": "883118fafabb56304f9e33ea2da3c183379b1c1b1c5a4702fdc335b0cf84614f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_painted_metal/rusty_painted_metal_diff_2k.jpg",
+    "md5": "dd4f975d539100c4d31fa91d41e1ea71",
+    "size": 1930544
+  },
+  "PaintNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/rusty_painted_metal",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2200,
+    "channel": "nor_dx",
+    "sha256": "c36579014231b2f5acb0e90296838d7313c817a2c40bd964783c984ceebe982f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_painted_metal/rusty_painted_metal_nor_dx_2k.jpg",
+    "md5": "48a3636d22ab82de9026c7c11b17d88b",
+    "size": 2293244
+  },
+  "PaintMasks.jpg": {
+    "source": "https://polyhaven.com/a/rusty_painted_metal",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2200,
+    "channel": "arm",
+    "sha256": "56f5428c8417f75cd0826fb8aa555d3f2e9cae872640912f32376b6357fac8d7",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_painted_metal/rusty_painted_metal_arm_2k.jpg",
+    "md5": "1ae307c9293e24227313d18f857c226b",
+    "size": 1552679
+  },
+  "ScaleColor.jpg": {
+    "source": "https://polyhaven.com/a/rusty_metal_04",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "Diffuse",
+    "sha256": "dc17baa7c113af0a8db59a7166dbebd1d8bc842e69b1f07b89d9e90531ebbd22",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_04/rusty_metal_04_diff_2k.jpg",
+    "md5": "4506564abb3ff16ff7a3dfecf0386ba8",
+    "size": 3463347
+  },
+  "ScaleNormalDX.jpg": {
+    "source": "https://polyhaven.com/a/rusty_metal_04",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "nor_dx",
+    "sha256": "0e6fb6217b31b2476da9ed7e1135f3c105b428e827e90171096421318b65f12d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_04/rusty_metal_04_nor_dx_2k.jpg",
+    "md5": "51b5eaf1bfccaeec73e1a5a1ace67298",
+    "size": 3580485
+  },
+  "ScaleMasks.jpg": {
+    "source": "https://polyhaven.com/a/rusty_metal_04",
+    "licensePage": "https://polyhaven.com/license",
+    "license": "CC0-1.0",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width": 2048,
+    "mm": 2000,
+    "channel": "arm",
+    "sha256": "ac62465ccd41994d31fc5b6f0c1651a1e9cdd2d80ec32e3bb0cc3b4fe22f3caa",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_04/rusty_metal_04_arm_2k.jpg",
+    "md5": "62baf816b4e6c839c94a6d9769bffa56",
+    "size": 2940102
+  }
+}

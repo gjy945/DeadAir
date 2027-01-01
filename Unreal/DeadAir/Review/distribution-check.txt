@@ -1,0 +1,28 @@
+失频    独立版本复核    UE 5.7.4    Linux
+
+从 Git 文件重新准备素材
+取一份只含仓库文件的工程，使用 Python 3.11、Blender 4.3 和 FFmpeg 重新执行 Tools/prepare.py。
+649 个 GLB 和 100 个 WAV 的 SHA-256 与现有导入源逐项相同。转换清单 47 组内容相同，JSON 排列或空白不参与内容比较。
+引擎导入后的缓存和旧版残留文件没有混入原始素材计数。Blender 提示可选的 Draco 编码器未安装，本项目输出不使用 Draco。
+Windows wrapper simulation: 10 icon sizes, 94 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+Launch arguments, private saves, incomplete checks, cache loss, failed audio reads and campaign simulation passed on both platforms.
+Playtest reader: window weighting, distinct settings and modes, budget gaps and incomplete files passed.
+
+Level 74 观众衣料
+先从 30 张地图和强制发布目录追踪引用，以下四项不在依赖图中。改为在烹制时逐一登记，不让其他关在启动时加载这些材质。
+/Game/Imported/Surfaces/M_FootlightsInk
+/Game/Imported/Surfaces/M_FootlightsShell
+/Game/Imported/Surfaces/M_FootlightsSmoke
+/Game/Imported/Surfaces/M_FootlightsWine
+StageCheck ghost lights both aisles, pose, torch, close sight and 3 costumes checked
+StationCheck L074 PASS
+DeadAirEditor Linux Development    Result: Succeeded
+DeadAir Linux Development    Result: Succeeded
+
+UnrealEditor-Cmd -run=Cook -TargetPlatform=Linux -CookList
+Success - 0 error(s), 0 warning(s)
+清单中有 6676 个 /Game 包。抽取的 324 个运行时资源均列在内。
+另用 Tools/cook_audit.py 逐项核对了 30 张地图、4 种剧场材质、101 个声音资源和 5 张背包图片。这一组与前一组有重叠。
+Cook audit rejected missing maps, empty materials and rejected cook entries.
+
+Windows 脚本为模拟测试。尚未验证 Windows 真机、4 GB 独显帧时间、异地语音、四人全程或真人熟练通关时长。

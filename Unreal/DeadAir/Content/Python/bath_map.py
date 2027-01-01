@@ -73,7 +73,7 @@ def assemble(spawn,body,p,mats,bulbs,light,looks,hdr,world):
         part("BathRim",4.52,10.19*sign,-.054,0.,(2.,1.,1.),solid=True)
         rail((4.95,10.01*sign,.19),(4.95,10.01*sign,1.63),.056)
         rail((4.95,10.01*sign,1.63),(4.95,10.48*sign,1.63),.054)
-        part("Grate",13.67,sign*6.,-.13,90.,2.)
+        part("Grate",13.67,sign*6.,-.685,90.,2.)
         glow(12.61,sign*6.,2.57,132,501,5020,True,"WashArchA" if sign<0 else "WashArchB")
     part("Hose",1.42,-4.13,.11,11.,1.14)
     part("BathBench",-.85,-7.49,.002,85.,1.42,solid=True)

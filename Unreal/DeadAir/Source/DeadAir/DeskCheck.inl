@@ -1,6 +1,7 @@
 // Only invoked by the editor's still capture and isolated arrival test.
 void ADADesk::PoseDesk(const FString& Shot) {
     if (Shot==TEXT("Title"))return;
+    if (Shot==TEXT("RadioKeys")) {Show(Page::Controls);SelectRow(Keys.Num()+2);return;}
     if (Shot==TEXT("LocalRoom")) {Show(Page::Room);PhoneList.Reset();SelectRow(1);return;}
     if (Shot==TEXT("TitleResume") || Shot==TEXT("Recordings")) {
         for (int I=0;I<18;++I)Arrivals.Reach(I,I?DATape::Torch:0);
@@ -45,6 +46,11 @@ void ADADesk::PoseDesk(const FString& Shot) {
             Satchel.Equip(Satchel.Find(Kind));
             SyncPack(false);
             if (Shot==TEXT("Backpack")) {Show(Page::Pack);PackFocus=1;}
+        }
+        if(Shot==TEXT("Messages")) {
+            // The screenshot exercises the live HUD, including line wrapping.
+            ClientLetter_Implementation(1,TEXT("听见电话了，我去接。"));
+            ClientLetter_Implementation(2,TEXT("我在靠窗的走廊等你。"));
         }
         if (Shot==TEXT("PauseDesk"))Show(Page::Title);
         if (Shot==TEXT("DeskTape")) {
@@ -114,10 +120,14 @@ void ADADesk::CheckDesk() {
         Press(EKeys::MiddleMouseButton);
         Check(!Capturing && Binding(TEXT("Use"))==EKeys::MiddleMouseButton,TEXT("mouse assignment"));
         Press(EKeys::End);
-        Check(FirstRow>0 && Row==Keys.Num()+3,TEXT("scroll to back"));
+        Check(FirstRow>0 && Row==Keys.Num()+4,TEXT("scroll to back"));
         SelectRow(Keys.Num());Press(EKeys::Right);
         Press(EKeys::Down);Press(EKeys::Right);
         Check(ReverseY && LookSpeed>1.f,TEXT("look controls"));
+        Check(Binding(TEXT("Message"))==EKeys::Enter && Binding(TEXT("Transmit"))==EKeys::V,TEXT("radio defaults"));
+        Press(EKeys::Down);Press(EKeys::Right);Check(RadioMode==1,TEXT("hands free"));
+        Press(EKeys::Right);Check(RadioMode==2,TEXT("quiet radio"));
+        Press(EKeys::Left);Check(RadioMode==1,TEXT("restore hands free"));
         FString DiskText;
         const FString Ini=FPaths::GeneratedConfigDir()/FPlatformProperties::PlatformName()/TEXT("GameUserSettings.ini");
         Check(FFileHelper::LoadFileToString(DiskText,*Ini) && DiskText.Contains(TEXT("Use=MiddleMouseButton")) &&
@@ -127,6 +137,7 @@ void ADADesk::CheckDesk() {
         Press(EKeys::Enter);
         Check(Story && Screen==Page::Play && !NightLens.IsValid() && GetViewTarget()==Agent &&
             DATape::Read(SlotPrefix).Reached==1,TEXT("first arrival"));
+        TestIntercom();
         TArray<AActor*> Decks;
         UGameplayStatics::GetAllActorsWithTag(this,TEXT("ShiftPlayer"),Decks);
         Check(Decks.Num()==1 && Rewind,TEXT("working tape and reel"));
@@ -245,7 +256,8 @@ void ADADesk::CheckDesk() {
               Satchel.Held()==DABag::Signal && Satchel.Item[9]==DABag::Lamp && Satchel.Item[11]==DABag::Apple &&
               Agent->Prop->IsVisible(),TEXT("continue grid, switch and right hand"));
         Check(Binding(TEXT("Use"))==EKeys::MiddleMouseButton && ReverseY && LookSpeed>1.f,TEXT("persist input"));
-        Show(Page::Controls);SelectRow(Keys.Num()+2);Press(EKeys::Enter);
+        Show(Page::Controls);Check(RadioMode==1,TEXT("persist radio"));SelectRow(Keys.Num()+3);Press(EKeys::Enter);
+        Check(RadioMode==0,TEXT("reset radio"));
         Check(Binding(TEXT("Use"))==EKeys::F && !ReverseY && LookSpeed==1.f,TEXT("reset input"));
         if (Valid) {
             UE_LOG(LogTemp,Display,TEXT("DeskCheck L006 PASS"));

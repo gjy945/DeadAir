@@ -17,6 +17,7 @@ private:
     FString File,Map,Role;
     FIntPoint Size=FIntPoint::ZeroValue;
     DAPlayback::Clock Timer;
+    DAPlayback::Visit Visit;
     DAPlayback::Times Frame,Gpu,Game,Render;
     DAMemory::FWindow Video;
     double NextRead=0.;
@@ -24,4 +25,5 @@ private:
     float Scale=0.f;
     UE::Tasks::FPipe Writes{TEXT("Dead Air local playtest")};
     TAtomic<bool> Failed{false};
+    TAtomic<bool> TextUnavailable{false};
 };

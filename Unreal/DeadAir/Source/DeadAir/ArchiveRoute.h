@@ -7,7 +7,7 @@
 // speaker. Shifting the storage bay changes the mix without restarting it.
 namespace DAArchive {
 enum class Cue { None, Listen, Grip, Release, Blocked, Latched, Copy, Master, Isolate, Online,
-                 Repair, Slip, Recorded, Warn, Clear, Failure, Door, Exit };
+                 Repair, Splice, Slip, Recorded, Warn, Clear, Failure, Door, Exit };
 enum class Control { Free, Shelves, Reels };
 enum class Sound { Bolt, Paper, Heel, Latch };
 inline double Move(double A,double B,double Limit) {return A+std::clamp(B-A,-Limit,Limit);}
@@ -15,6 +15,8 @@ struct Store {
     Control Mode=Control::Free;
     int Original=1;
     double Time=0.,Carriage=0.,Heat=0.,Speed=0.,Tape=0.,Fault=0.,Opening=0.;
+    // One clean length of leader can be taken from the edited copy.
+    bool Leader=false,Joined=false,Braked=false;
     bool Listening=false,Spool=false,Dead=false,Copied=false,Open=false,Done=false,Alarm=false;
     // Tape area is conserved between the two hubs. Equal tape speed means
     // that the smaller reel must rotate faster, including during coast-down.
@@ -50,7 +52,8 @@ struct Store {
     Cue Eject(int Side) {
         if(Hands() || Spool || Done || (Side!=1 && Side!=-1))return Cue::None;
         if(Side!=ClearSide())return Cue::Latched;
-        if(Side!=Original) {Listening=true;return Cue::Copy;}
+        if(Side!=Original && !Leader) {Listening=Leader=true;return Cue::Copy;}
+        if(Side!=Original)return Cue::None;
         Listening=false;Spool=true;return Cue::Master;
     }
     Cue Disconnect() {
@@ -82,6 +85,13 @@ struct Store {
     // must slow down as it fills. The reaction arm is the player's gauge.
     double Target()const{return 1.42/std::sqrt(1.+.24*Tape);}
     double Arm()const{return std::clamp((Speed-Target())/.60,-1.,1.);}
+    bool Runaway()const{return Spool && !Copied && !Done && Arm()>.60 && Fault>.14;}
+    // A second set of hands takes the weight off the feed hub. It cannot
+    // wind the tape, clean up an idle deck or seize the operator's controls.
+    bool Feather() {
+        if(Mode!=Control::Reels || !Runaway())return false;
+        Braked=true;Fault=0.;Speed=Target()*.94;return true;
+    }
     bool Obstructed(double X,double Y,double Dt,double Across,double Radius)const {
         if(std::abs(X-11.9)>3.99+Radius)return false;
         const double Next=std::clamp(Carriage+Across*.64*Dt,-.9,.9);
@@ -102,6 +112,9 @@ struct Store {
         Fault=std::clamp(Fault+Dt*(std::abs(Arm())>.60 && Speed>.15?.73:-1.17),0.,1.);
         if(Fault>=1.) {
             Fault=0.;Speed=0.;
+            if(Leader && !Joined) {
+                Joined=true;Mode=Control::Free;return Cue::Splice;
+            }
             Tape=std::max(0.,Tape-1.3);
             Mode=Control::Free;return Cue::Slip;
         }

@@ -93,7 +93,15 @@ bool ADADesk::CheckBath(bool Transfer) {
     };
     if(!Wait(24) || (!Transfer && (!Tap(TEXT("Torch")) || !Check(Agent->Carrying(),TEXT("torch")))))return false;
     if(!Walk(-2.66,0.) || !Walk(.43,-.09) || !Tap(TEXT("WashFloat")) ||
-       !Check(Pool.Ball>=0.,TEXT("release")) || !Wait(169))return false;
+       !Check(Pool.Ball>=0.,TEXT("release")))return false;
+    if(Transfer) {
+        if(!Wait(24) || !Tap(TEXT("WashFloat")) || !Check(Pool.Bend>0,TEXT("second touch")) ||
+           !Wait(392) || !Check(Pool.Plugged(),TEXT("ball at grate")))return false;
+        auto* Shell=Landmark(TEXT("WashFloat"))->FindComponentByClass<UStaticMeshComponent>();
+        const auto Q=Pool.Buoy();
+        if(!Check(Shell && FVector::Dist(Shell->Bounds.Origin,FVector(Q.X,Q.Y,Q.Z)*100.)<.35,
+                 TEXT("grate ball centre")))return false;
+    } else if(!Wait(169))return false;
     // Deliberately enter the wrong arcade, feel the pull and back out.
     // Stay on the walking capsule throughout, with no trial teleport.
     if(!Transfer) {
@@ -102,12 +110,14 @@ bool ADADesk::CheckBath(bool Transfer) {
            !Walk(8.48,-Side*6.) || !Walk(4.52,-Side*3.94) ||
            !Check(!Pool.Warned && Pool.Risk==0.,TEXT("back in the shallows")))return false;
     }
-    if(!Walk(4.52,Side*3.94) ||
-       !Walk(8.48,Side*6.) || !Walk(14.84,Side*6.) || !Walk(14.84,Side*.73) ||
-       !Check(Pool.Buoy().Y*Side>5.38 && Pool.Risk==0.,TEXT("safe opening")) ||
-       !Walk(16.48,Side*.73) || !Walk(22.83,Side*.73) || !Walk(23.64,.19) ||
+    const int Lane=Transfer?-Side:Side;
+    if(!Walk(4.52,Lane*3.94) ||
+       !Walk(8.48,Lane*6.) || !Walk(14.84,Lane*6.) || !Walk(14.84,Lane*.73) ||
+       !Check(Pool.Buoy().Y*Lane>5.38 && Pool.Risk==0. && Pool.Plugged()==Transfer,TEXT("safe opening")) ||
+       !Walk(16.48,Lane*.73) || !Walk(22.83,Lane*.73) || !Walk(23.64,.19) ||
        !Check(PumpLanding,TEXT("upper landing")) || !Tap(TEXT("WashDial")))return false;
     if(Transfer) {
+        UE_LOG(LogTemp,Display,TEXT("BathCheck blocked arcade PASS bend=%u risk=%.2f"),Pool.Bend,PeakRisk);
         for(int I=0;I<38;++I)if(!Frame(0.,-Side))return false;
         if(!Tap(TEXT("WashDial")) || !Check(!Pool.Busy() && Pool.Valve<-.4 && Pool.Throw==0.,TEXT("slack")) ||
            !Tap(TEXT("WashDial")))return false;

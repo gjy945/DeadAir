@@ -92,6 +92,14 @@ void ADADesk::StartArchive() {
         if(Shot==TEXT("Capstan")) {
             Records.Tape=7.;Records.Speed=Records.Target();View({32.86,-.32,1.54},{34.47,.07,1.33});
         }
+        if(Shot==TEXT("Leader")) {
+            Records.Leader=Records.Spool=true;Records.Tape=3.5;Records.Speed=1.31;
+            View({33.14,-.83,1.43},{34.31,-.33,1.19});
+        }
+        if(Shot==TEXT("Overwind")) {
+            Records.Joined=Records.Leader=Records.Spool=true;Records.Speed=1.81;Records.Tape=7.;Records.Fault=.75;
+            View({33.41,.31,1.55},{34.21,.06,1.37});
+        }
         if(Shot==TEXT("FireExit")) {
             Records.Copied=Records.Open=true;Records.Opening=.85;View({37.35,1.23,1.54},{40.62,-.17,1.52});
         }
@@ -111,7 +119,8 @@ const TCHAR* ADADesk::ArchivePrompt(const AActor* Target) const {
         return FileBusy==FGrip115::Shelves?TEXT("队友在移架"):TEXT("握住摇柄");
     if((Id==ChannelPart(-1) || Id==ChannelPart(1)) && !Records.Spool)return TEXT("取出磁带");
     if(Id==TEXT("FileSwitch") && !Records.Copied)return Records.Dead?TEXT("合闸"):TEXT("切断库区电源");
-    if(Id==TEXT("FileDeck") && FileBusy==FGrip115::Reels)return TEXT("队友正在收带");
+    if(Id==TEXT("FileDeck") && FileBusy==FGrip115::Reels)
+        return Records.Runaway()?TEXT("帮队友压住放带轮"):TEXT("队友正在收带");
     if(Id==TEXT("FileDeck") && !Records.Copied)return Records.Spool?TEXT("穿带"):TEXT("检查转录机");
     if(Id==TEXT("FileLeaf") && !Records.Open)return TEXT("压下推杆");
     return nullptr;
@@ -156,7 +165,7 @@ void ADADesk::FileEvent(FCue115 State) {
     case FCue115::Blocked:BaySound(TEXT("Snap"),Here);Say(TEXT("架子卡住了。退开一点。"));break;
     case FCue115::Latched:Say(TEXT("卡扣还没弹开。把这条过道摇到最宽。"),3.3f);break;
     case FCue115::Copy:
-        BaySound(TEXT("ShutLatch"),Here,.86f);Say(TEXT("两声关门。这盘接过头了，换另一排。"),3.61f);break;
+        BaySound(TEXT("ShutLatch"),Here,.86f);Say(TEXT("两声关门，拿错了。留段带头备用，去另一排。"),3.61f);break;
     case FCue115::Master:
         BaySound(TEXT("Snap"),Here,.65f);
         if(auto* Reel=Landmark(ChannelPart(Records.Original))) {
@@ -172,6 +181,8 @@ void ADADesk::FileEvent(FCue115 State) {
             Signal=UGameplayStatics::SpawnSoundAtLocation(this,Sound,FVector(3421,0,143),FRotator::ZeroRotator,
                     .59f,1.f,float(Records.Tape),Machinery);
         Say(Key(TEXT("Forward"))+TEXT(" 收紧    ")+Key(TEXT("Back"))+TEXT(" 放松。让指针留在两根铜柱中间。"),6.1f);break;
+    case FCue115::Splice:
+        BaySound(TEXT("Snap"),Here,.81f);Say(TEXT("带子断了。备用的带头接上了，接着卷。"),3.1f);break;
     case FCue115::Slip:BaySound(TEXT("Snap"),Here);Say(TEXT("打滑了。接着上一段卷。"),2.73f);break;
     case FCue115::Recorded:
         BaySound(TEXT("Relay"),FVector(4000,0,122));Say(TEXT("录好了。防火门的锁开了。"),3.8f);break;
@@ -294,6 +305,10 @@ void ADADesk::PoseArchive() {
                                                 Turn*Part->Rest.GetRotation());
         }
     }
+    if(Records.Leader)if(auto* Copy=Landmark(ChannelPart(-Records.Original));Copy && !Copy->IsHidden()) {
+        Copy->SetActorHiddenInGame(true);Copy->SetActorEnableCollision(false);
+    }
+    Hide(TEXT("FileLeader"),!Records.Spool || !Records.Leader || Records.Joined || Records.Copied);
     if(auto* Arm=Landmark(TEXT("FileNeedle")))Arm->SetActorRotation(FRotator(0.,0.,Records.Arm()*52.));
     if(InCrew() && IsValid(Signal) && FileBusy!=FGrip115::Reels) {
         Signal->FadeOut(.11f,0.f);Signal=nullptr;

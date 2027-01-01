@@ -65,6 +65,40 @@ if(InEcho) {
     if(ProbePhase==5 && Booth.Audible() && (Guest || Partner->Booth.Audible())) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck two headsets PASS track=%d"),Booth.Source);Phase(6);
     }
+    if(FParse::Param(FCommandLine::Get(),TEXT("DACrewHeel"))) {
+        if(ProbePhase==6 && Since()>.47) {
+            Press(Binding(TEXT("Echo")));Phase(7);
+        }
+        if(!Guest && ProbePhase==7 && !Booth.Scanning && !Partner->Booth.Scanning) {
+            Stand(Me,{390.,-61.,97.});Stand(Other,{430.,67.,97.});Phase(8);
+        }
+        if(Guest && ProbePhase==7 && Here.X>300. && !Booth.Scanning && Since()>.79) {
+            Hold(TEXT("Jump"),true);Phase(8);
+        }
+        if(Guest && ProbePhase==8 && Since()>.12)Hold(TEXT("Jump"),false);
+        if(ProbePhase==8 && Booth.Ringing() && !Booth.Audible()) {
+            if((Booth.Contact>.94)!=Guest)return Fail(TEXT("undamped shared impact"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck shared thump PASS contact=%.2f"),Booth.Contact);
+            Phase(9);
+        }
+        if(ProbePhase==9 && Since()>1.55 && !Booth.Ringing() && !Booth.Audible()) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck heel decay PASS"));Phase(10);
+        }
+        if(!Guest && ProbePhase==10 && Since()>.67) {
+            Stand(Me,{2550.,0.,-126.});Stand(Other,{2881.,0.,-126.});Phase(11);
+        }
+        if(Guest && ProbePhase==10 && Here.X>2770.)Phase(11);
+        if(!Guest && ProbePhase==11 && Since()>.46) {
+            Footstep(false,true);
+            if(!Booth.Ringing() || Partner->Booth.Ringing())return Fail(TEXT("heel through leaf"));
+            Phase(12);
+        }
+        if(ProbePhase==(Guest?11:12) && Since()>(Guest?1.12:.54)) {
+            if(Guest && Booth.Ringing())return Fail(TEXT("heel heard from far side"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck baffled heel PASS"));Phase(13);
+        }
+        return;
+    }
     if(!Guest && ProbePhase==6 && Since()>.8) {
         if(!Tap(TEXT("EchoWall")))return Fail(TEXT("wall switch"));
         Phase(7);

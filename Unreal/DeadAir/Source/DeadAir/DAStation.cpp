@@ -30,6 +30,8 @@
 #include "Engine/PostProcessVolume.h"
 #include "Engine/TextureCube.h"
 #include "FilmMeasure.h"
+#include "GameDelegates.h"
+#include "TheatreWardrobe.h"
 #include "UnrealClient.h"
 #endif
 #include "GameFramework/CharacterMovementComponent.h"
@@ -41,7 +43,24 @@
 #include "Sound/SoundBase.h"
 #include "Sound/SoundAttenuation.h"
 
-IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, DeadAir, "DeadAir");
+class FDeadAirModule final : public FDefaultGameModuleImpl {
+#if WITH_EDITOR
+    FDelegateHandle CookHandle;
+public:
+    void StartupModule() override {
+        FDefaultGameModuleImpl::StartupModule();
+        CookHandle=FGameDelegates::Get().GetModifyCookDelegate().AddLambda(
+            [](TConstArrayView<const ITargetPlatform*>,TArray<FName>& Include,TArray<FName>&) {
+                for(const TCHAR* Package:DAWardrobe::Packages)Include.AddUnique(FName(Package));
+            });
+    }
+    void ShutdownModule() override {
+        FGameDelegates::Get().GetModifyCookDelegate().Remove(CookHandle);
+        FDefaultGameModuleImpl::ShutdownModule();
+    }
+#endif
+};
+IMPLEMENT_PRIMARY_GAME_MODULE(FDeadAirModule, DeadAir, "DeadAir");
 
 namespace {
 using DAPatch::Device;
@@ -92,7 +111,8 @@ const TArray<DAKey>& Defaults() {
         {TEXT("Equip"),EKeys::One,TEXT("快捷位 1")},{TEXT("Switch"),EKeys::RightMouseButton,TEXT("使用物品或车灯")},
         {TEXT("Wipe"),EKeys::G,TEXT("雨刷")}, {TEXT("Echo"),EKeys::T,TEXT("回声测距")},
         {TEXT("Second"),EKeys::Two,TEXT("快捷位 2")},{TEXT("Third"),EKeys::Three,TEXT("快捷位 3")},
-        {TEXT("Pack"),EKeys::B,TEXT("背包")}
+        {TEXT("Pack"),EKeys::B,TEXT("背包")},
+        {TEXT("Message"),EKeys::Enter,TEXT("文字聊天")},{TEXT("Transmit"),EKeys::V,TEXT("麦克风")}
     };
     return List;
 }
@@ -204,11 +224,13 @@ void ADAOperator::SetupPlayerInputComponent(UInputComponent* Input) {
 bool ADADesk::Driving() const {return Motorway && Motorway->Car.Seated();}
 void ADAOperator::Turn(float Axis) {
     const auto* P=Cast<ADADesk>(Controller);
+    if(P && P->Writing)return;
     if (P && P->Screen==ADADesk::Page::Play && P->Driving()) {P->Motorway->Look(Axis*.24*P->LookSpeed,0);return;}
     if (P && P->Screen==ADADesk::Page::Play) AddControllerYawInput(Axis*P->LookSpeed*(P->Binoculars()?.047f:.16f));
 }
 void ADAOperator::Look(float Axis) {
     const auto* P=Cast<ADADesk>(Controller);
+    if(P && P->Writing)return;
     if (P && P->Screen==ADADesk::Page::Play && P->Driving()) {P->Motorway->Look(0,Axis*.24*P->LookSpeed*(P->ReverseY?-1.:1.));return;}
     if (P && P->Screen==ADADesk::Page::Play) AddControllerPitchInput(Axis*P->LookSpeed*(P->ReverseY?-1.f:1.f)*(P->Binoculars()?.047f:.16f));
 }
@@ -708,7 +730,7 @@ FKey ADADesk::Binding(FName Action) const {
     int32 I=Actions.IndexOfByKey(Action);
     return Keys.IsValidIndex(I)?Keys[I]:EKeys::Invalid;
 }
-bool ADADesk::Held(FName Action) const { return IsInputKeyDown(Binding(Action)); }
+bool ADADesk::Held(FName Action) const { return !Writing && IsInputKeyDown(Binding(Action)); }
 void ADADesk::Say(const FString& Message,float Duration) {
     Feedback=Message;
     Until=GetWorld()->GetTimeSeconds()+Duration;
@@ -852,6 +874,7 @@ void ADADesk::TravelTo(const TCHAR* Path) {
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::EndPlay(const EEndPlayReason::Type Reason) {
+    RadioStop(true);
     if(PlayMeter) {
         PlayMeter->Cut(Reason==EEndPlayReason::LevelTransition?TEXT("travel"):TEXT("exit"));
         PlayMeter.Reset();
@@ -884,6 +907,7 @@ void ADADesk::PlayerTick(float Dt) {
 #if WITH_EDITOR
     if(FParse::Param(FCommandLine::Get(),TEXT("DACrewProbe")))CrewProbe(Dt);
 #endif
+    RadioTick();
     if(PlayMeter)PlayMeter->Tick(*this);
     if(InCrew()) {CrewTick(Dt);return;}
     // A pending driver may fail one tick before UE browses back to L000.
@@ -1049,6 +1073,10 @@ void ADADesk::LowerFootstep(ADAOperator* Agent,bool Running,bool Landing) {
 }
 void ADADesk::Footstep(bool Running,bool Landing) {
     auto* Agent=Cast<ADAOperator>(GetPawn());
+    // The remote pawn's landing reaches the server before the local audio
+    // filter below. Do not trust a client-supplied step or play it twice.
+    if(InCrew() && InEcho && Agent && Landing && HasAuthority() && !Agent->Fallen)
+        if(auto* Lead=FloorDesk())Lead->EchoImpact(Agent);
     if(InCrew() && (InSummit || InAerie || InCourt || InStrand || InBeacon || InKarst || InGrove || InSpring || InBath || InArchive || InEcho) && (!Agent || !Agent->IsLocallyControlled()))return;
     if(InCrew() && !InSummit && !InAerie && !InCourt && !InStrand && !InBeacon && !InKarst && !InGrove && !InSpring && !InBath && !InArchive && !InEcho) {
         auto* Lead=FloorDesk();
@@ -1369,8 +1397,11 @@ void ADADesk::ChangeSetting(int32 Direction) {
 }
 void ADADesk::Press(FKey Key) {
     if(Departing || !ChapterReady)return;
+    if(Writing || GFrameCounter==FinishWritingFrame)return;
     if(Screen==Page::Pack) {PackKey(Key);return;}
     if (Screen==Page::Play) {
+        if(Key==Binding(TEXT("Message"))) {OpenLetter();return;}
+        if(Key==Binding(TEXT("Transmit"))) {PressTalk();return;}
         if (Key==EKeys::Escape && (InCrew() || !Caught())) { Show(Page::Title); return; }
         if(Fallen()) {
             if(Key==EKeys::LeftMouseButton || Key==EKeys::Right || Key==EKeys::Left)SwapView=Key==EKeys::Left?-1:1;
@@ -1488,6 +1519,7 @@ void ADAScope::DrawHUD() {
         Item.EnableShadow(FLinearColor(0,0,0,.75f),FVector2D(1,1));
         Canvas->DrawItem(Item);
     };
+    if(P->Screen==Page::Play)P->RadioPaint(Canvas);
     if (P->Screen!=Page::Play) {
         if(P->Screen==Page::Pack)PaintPack(P);
         else PaintDesk(P);

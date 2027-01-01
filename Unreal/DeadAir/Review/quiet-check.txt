@@ -1,0 +1,135 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 14:35:31 +0800
+Local map SHA256 8a2aab61a87d4cb2241249b12146cedf9cedbe6c6d12e3ad1ef3e32d982d68df
+Gameplay module SHA256 32b303ef5be4d147dda5d07e4c11b87f6b16f27065d20a49f0a9e259cdb33868
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+QuietRoom: 30 building and ground scan layers verified.
+Heel pickup: 459 ranges, rates, fade, power, priority and late receivers passed.
+Echo crew: 120 decisions plus independent receivers, channel continuity and late joins passed.
+Echo: 128 voice, blackout, quiet, bypass and ending cases passed.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 94 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+QuietRoomSource BoardColor PASS
+QuietRoomSource BoardNormalDX PASS
+QuietRoomSource BoardMasks PASS
+QuietRoomSource DustColor PASS
+QuietRoomSource DustNormalDX PASS
+QuietRoomSource DustMasks PASS
+QuietRoomSource ScreedColor PASS
+QuietRoomSource ScreedNormalDX PASS
+QuietRoomSource ScreedMasks PASS
+QuietRoomSource WearColor PASS
+QuietRoomSource WearNormalDX PASS
+QuietRoomSource WearMasks PASS
+QuietRoomSource MatColor PASS
+QuietRoomSource MatNormalDX PASS
+QuietRoomSource MatMasks PASS
+QuietRoomSource StippleColor PASS
+QuietRoomSource StippleNormalDX PASS
+QuietRoomSource StippleMasks PASS
+QuietRoomSource BlueColor PASS
+QuietRoomSource BlueNormalDX PASS
+QuietRoomSource BlueMasks PASS
+QuietRoomSource LacquerColor PASS
+QuietRoomSource LacquerNormalDX PASS
+QuietRoomSource LacquerMasks PASS
+QuietRoomSource LeatherColor PASS
+QuietRoomSource LeatherNormalDX PASS
+QuietRoomSource LeatherMasks PASS
+QuietRoomSource FlakeColor PASS
+QuietRoomSource FlakeNormalDX PASS
+QuietRoomSource FlakeMasks PASS
+Check quiet reload PASS
+
+L006 -DAStationCheck | physical traces, local input and progression
+EchoCheck heel PASS no extra pings
+EchoCheck air 54.08 m 39.30 s drop 2.20 m pings 14 track 1
+StationCheck L006 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+[2027.01.01-06.23.21:101][  2]LogPython: Quiet check PASS physical pickup, door, room and headphones {'Plank': 13, 'Sill': 1, 'Plate': 8, 'Tunnel': 18, 'Steel': 2, 'Phones': 1}
+
+Tests/crew.py --heel --lag
+host CrewCheck private receiver PASS
+host CrewCheck two headsets PASS track=1
+host CrewCheck shared thump PASS contact=0.78
+host CrewCheck heel decay PASS
+host CrewCheck baffled heel PASS
+guest CrewCheck private receiver PASS
+guest CrewCheck two headsets PASS track=1
+guest CrewCheck shared thump PASS contact=1.00
+guest CrewCheck heel decay PASS
+guest CrewCheck baffled heel PASS
+
+Tests/crew.py --echo --lag
+host CrewCheck private receiver PASS
+host CrewCheck two headsets PASS track=1
+host CrewCheck silent circuit PASS
+host CrewCheck circuit restored PASS
+host CrewCheck second footfall PASS
+host CrewCheck halted steel PASS door=0.546
+host CrewCheck quiet hinge PASS
+host CrewCheck duck under wheel PASS at X=2751.402 Y=0.000 Z=-149.439
+host CrewCheck studio assembly PASS
+host CrewCheck first decision PASS
+host CrewCheck split decision PASS
+host CrewCheck broadcast master PASS track=1
+host CrewCheck end credits PASS
+host chapters L006
+guest CrewCheck private receiver PASS
+guest CrewCheck two headsets PASS track=1
+guest CrewCheck silent circuit PASS
+guest CrewCheck circuit restored PASS
+guest CrewCheck second footfall PASS
+guest CrewCheck halted steel PASS door=0.188
+guest CrewCheck quiet hinge PASS
+guest CrewCheck duck under wheel PASS at X=2751.400 Y=0.000 Z=-149.440
+guest CrewCheck studio assembly PASS
+guest CrewCheck first decision PASS
+guest CrewCheck split decision PASS
+guest CrewCheck broadcast master PASS track=1
+guest CrewCheck end credits PASS
+guest chapters L006
+Master channel 1 air
+
+Tests/crew.py --erase --lag
+host CrewCheck private receiver PASS
+host CrewCheck two headsets PASS track=-1
+host CrewCheck silent circuit PASS
+host CrewCheck circuit restored PASS
+host CrewCheck empty booth PASS
+host CrewCheck halted steel PASS door=0.546
+host CrewCheck quiet hinge PASS
+host CrewCheck duck under wheel PASS at X=2751.371 Y=0.000 Z=-149.442
+host CrewCheck studio assembly PASS
+host CrewCheck first decision PASS
+host CrewCheck split decision PASS
+host CrewCheck blank tape PASS track=-1
+host CrewCheck end credits PASS
+host chapters L006
+guest CrewCheck private receiver PASS
+guest CrewCheck two headsets PASS track=-1
+guest CrewCheck silent circuit PASS
+guest CrewCheck circuit restored PASS
+guest CrewCheck empty booth PASS
+guest CrewCheck halted steel PASS door=0.172
+guest CrewCheck quiet hinge PASS
+guest CrewCheck duck under wheel PASS at X=2751.370 Y=0.000 Z=-149.440
+guest CrewCheck studio assembly PASS
+guest CrewCheck first decision PASS
+guest CrewCheck split decision PASS
+guest CrewCheck blank tape PASS track=-1
+guest CrewCheck end credits PASS
+guest chapters L006
+Master channel -1 erase
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.
+One build, import, restart and full campaign for L037, L115 and L006. Each level has its own station, crew runs and camera samples.

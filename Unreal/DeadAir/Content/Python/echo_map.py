@@ -31,7 +31,7 @@ def receiver():
     rgb=s.wire(src,n("ComponentMask",-1110,-330,r=True,g=True,b=True,a=False))
     wave=n("Custom",-450,80,description="Binaural range, depth breaks and surface return",
            output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,
-           inputs=s.ports("Picture","Surface","Ear","Sweep","Listen","Dark","Gain"),code="""
+           inputs=s.ports("Picture","Surface","Ear","Sweep","Listen","Dark","Gain","Heel","Contact"),code="""
 // Derive a view-dependent return from real surfaces only. No through-wall markers.
 float3 D=Surface-Ear;
 float R=max(length(D),1.);
@@ -58,13 +58,25 @@ float3 echo=body+float3(.36,.79,.62)*(peak*(.25+.32*front)+
 float3 wash=lerp(float3(1.,1.,1.),float3(1.38,.81,.64),Gain);
 float3 black=Picture*.028+float3(.004,.006,.007);
 float3 trace=black+echo*strength*falloff*Listen*wash*smoothstep(12.,38.,R);
+// A brief return from the floor. No repeat phase, silhouettes behind
+// geometry, held brightness or replacement of the source material.
+float reach=190.+247.*Contact;
+float t=1.-Heel;
+float ageAtPoint=t-R/910.;
+float band=exp2(-58.*abs(ageAtPoint));
+float damp=(1.-smoothstep(.64*reach,reach,R))*smoothstep(.0,.19,Heel);
+float foot=step(0.,ageAtPoint)*exp2(-3.1*abs(ageAtPoint));
+float low=1.-smoothstep(-24.,129.,D.z);
+float3 toe=Picture*(.37+.38*front)+float3(.075,.104,.112)*(.19+.42*front+.27*elevation);
+toe=foot*toe+float3(.40,.61,.64)*(.08*foot*slice+ridge*(.44*foot+.53*band)+.17*band);
+trace+=toe*strength*low*damp*Contact*(1.-Listen)*smoothstep(22.,55.,R);
 // Absorption starts at the arch, even while the observer is in the lit booth.
 float inTunnel=smoothstep(-198.,47.,Surface.x);
 return lerp(Picture,trace,max(saturate(Dark),inTunnel));""")
     s.wire(rgb,wave,"Picture")
     s.wire(n("WorldPosition",-1284,-34),wave,"Surface")
     s.wire(n("CameraPositionWS",-1238,185),wave,"Ear")
-    for i,key in enumerate(("Sweep","Listen","Dark","Gain")):s.wire(parameter(key,0.,i),wave,key)
+    for i,key in enumerate(("Sweep","Listen","Dark","Gain","Heel","Contact")):s.wire(parameter(key,0.,i),wave,key)
     s.output(wave,s.P.MP_EMISSIVE_COLOR)
     return s.save(m)
 

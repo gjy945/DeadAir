@@ -108,7 +108,7 @@ bool ADADesk::CheckArchive(bool Transfer) {
     };
     if(!Transfer) {
         if(!Slide(-Side) || !Tap(Side>0?TEXT("FileTakeL"):TEXT("FileTakeR")) ||
-           !Check(!Records.Spool && Records.Listening,TEXT("spliced tape")) ||
+           !Check(!Records.Spool && Records.Listening && Records.Leader,TEXT("spliced tape")) ||
            !Walk(6.29,-Side*1.01) || !Walk(6.18,0.))return false;
     }
     const FName OriginalId=Side<0?TEXT("FileTakeL"):TEXT("FileTakeR");
@@ -135,6 +135,14 @@ bool ADADesk::CheckArchive(bool Transfer) {
     }
     if(!Walk(26.73,.93) || !Check(PeakRisk==0.,TEXT("cable run")) ||
        !Walk(30.89,.76) || !Walk(32.74,.09) || !Tap(TEXT("FileDeck")))return false;
+    auto* Spare=Landmark(TEXT("FileLeader"));
+    if(!Check(Spare && Spare->IsHidden()==Transfer,TEXT("leader on table")))return false;
+    if(!Transfer) {
+        for(int I=0;I<520 && Records.Hands();++I)if(!Frame(1.))return false;
+        if(!Check(Records.Joined && Spare->IsHidden() && !Records.Hands() && !Records.Copied &&
+            Records.Tape>=2.8,TEXT("held splice")) || !Tap(TEXT("FileDeck")))return false;
+        UE_LOG(LogTemp,Display,TEXT("ArchiveCheck spare leader PASS %.2f"),Records.Tape);
+    }
     if(Transfer) {
         for(int I=0;I<520 && Records.Hands();++I)if(!Frame(1.))return false;
         if(!Check(!Records.Hands() && Records.Spool && !Records.Copied,TEXT("slip")) ||

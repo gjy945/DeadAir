@@ -152,6 +152,10 @@ void ADADesk::StartBath() {
         };
         if(Shot==TEXT("Afterimage"))View({-4.01,.04,1.58},{6.1,.71,1.8});
         if(Shot==TEXT("KickOff"))View({-.13,-.7,1.22},{10.36,.97,2.01});
+        if(Shot==TEXT("BallStop") || Shot==TEXT("BallLift")) {
+            Pool.Bend=3;Pool.Ball=Shot==TEXT("BallStop")?12.26:21.46;
+            View({11.71,5.36,1.31},{13.82,6.03,.28});
+        }
         if(Shot==TEXT("DriftBall")) {Pool.Ball=5.75;View({4.29,-2.17,1.36},{11.05,-6.45,1.62});}
         if(Shot==TEXT("SunSteps"))View({13.21,-2.93,1.38},{19.72,.24,2.61});
         if(Shot==TEXT("WetDial"))View({23.12,-.11,4.34},{25.36,1.1,3.62});
@@ -172,6 +176,7 @@ const TCHAR* ADADesk::BathPrompt(const AActor* Target) const {
     if(Pool.Mode==BTask::Stream)return TEXT("收回纸页");
     if(Pool.Busy() || !Target || Target->IsHidden())return nullptr;
     const FName Id=BathTag(Target);
+    if(Id==TEXT("WashFloat") && Pool.CanTip())return TEXT("把球拨向另一边");
     if(Id==TEXT("WashFloat") && Pool.Ball<0.)return TEXT("把球推进水里");
     if(Id==TEXT("WashDial") && !Pool.Arrived)return TEXT("握住水闸阀轮");
     if(Id==TEXT("WashRaft") || Id==TEXT("WashWinch"))
@@ -205,6 +210,10 @@ void ADADesk::BathEvent(BCue State) {
     auto Key=[this](FName Name){return Binding(Name).GetDisplayName().ToString();};
     switch(State) {
     case BCue::Toss:BaySound(TEXT("Puddle"),BathPose(Pool.Buoy()),.81f);break;
+    case BCue::Caught:
+        BaySound(TEXT("Puddle"),BathPose(Pool.Buoy()),.91f);Say(TEXT("球卡住了，水停了。"),2.2f);break;
+    case BCue::Freed:
+        BaySound(TEXT("Sluice"),BathPose(Pool.Buoy()),.91f);Say(TEXT("球弹出来了，小心脚下！"),2.2f);break;
     case BCue::Drift:BaySound(TEXT("Puddle"),BathPose(Pool.Buoy()),.66f);break;
     case BCue::Warning:case BCue::Submerged:
         BaySound(TEXT("Runoff"),Here,.68f);
@@ -309,7 +318,7 @@ void ADADesk::StepBath(double Dt,double Along,double Across) {
     BathEvent(Change);
     const auto Here=Agent->GetActorLocation();
     const FVector Feet=(Here-FVector(0,0,Half))*.01;
-    const bool Pull=Feet.X>11.3 && Feet.X<17.96 && Feet.Y*Pool.Clear< -4.3;
+    const bool Pull=Pool.Draw(Feet.X,Feet.Y);
     const double Depth=Pool.Depth(Feet.X,Feet.Z);
     WadeSpeed=float(1.-FMath::Clamp(Depth*.38,0.,.55));
     if(!Pool.Busy()) {
@@ -335,7 +344,7 @@ void ADADesk::StepBath(double Dt,double Along,double Across) {
         NextLap=Pool.Time+(Pull?1.42:4.37);
         if(FMath::Abs(Pool.Offset-Pool.Throw)>.001)
             BaySound(TEXT("Sluice"),FVector(2620,87,282),.59f);
-        else if(Feet.X<16.3)
+        else if(Feet.X<16.3 && !Pool.Plugged())
             BaySound(TEXT("Runoff"),FVector(1355,-599.*Pool.Clear,35),Pull?.8f:.42f);
         else if(Pool.Mode==BTask::Stream)BaySound(TEXT("Puddle"),BathPose(Pool.Leaf()),.46f);
         else if(Depth>.24)BaySound(TEXT("Puddle"),Here,.16f*float(DABath::Hush(Feet.X,Feet.Y)));
@@ -343,10 +352,15 @@ void ADADesk::StepBath(double Dt,double Along,double Across) {
 }
 
 void ADADesk::PoseBath() {
+    const auto FloatAt=Pool.Buoy();
+    const float Seal=Pool.Bend?float(DABath::Ease((Pool.Ball-7.61)/.39)*(1.-DABath::Ease((Pool.Ball-21.)/.4))):0.f;
     for(const auto& M:Glazes) {
         M->SetScalarParameterValue(TEXT("BathClock"),float(Pool.Time));
         M->SetScalarParameterValue(TEXT("Lift"),float(Pool.Offset));
         M->SetScalarParameterValue(TEXT("Clear"),float(Pool.Clear));
+        M->SetScalarParameterValue(TEXT("Sealed"),Seal);
+        M->SetScalarParameterValue(TEXT("FloatX"),float(FloatAt.X));
+        M->SetScalarParameterValue(TEXT("FloatY"),float(FloatAt.Y));
     }
     auto Light=[this](FName Id,float Intensity) {
         if(auto* Lamp=Landmark(Id))
@@ -358,11 +372,17 @@ void ADADesk::PoseBath() {
     };
     Shift(TEXT("WashLift"),Pool.Offset*100.);
     Shift(TEXT("WashSpill"),(Pool.Header()-3.12)*100.);
-    Light(TEXT("WashArchA"),Pool.Clear<0?510.f:21.f);
-    Light(TEXT("WashArchB"),Pool.Clear>0?510.f:21.f);
+    Light(TEXT("WashArchA"),Pool.Clear<0?510.f:21.f+368.f*Seal);
+    Light(TEXT("WashArchB"),Pool.Clear>0?510.f:21.f+368.f*Seal);
     if(auto* Ball=Landmark(TEXT("WashFloat"))) {
-        Ball->SetActorLocation(BathPose(Pool.Buoy(),-10.));
-        Ball->SetActorRotation(FRotator(-23.*Pool.Ball,32.+38.*Pool.Ball,7.*FMath::Sin(Pool.Time)));
+        const double Spin=Pool.Ball-(Pool.Bend?FMath::Clamp(Pool.Ball-8.,0.,13.):0.);
+        const FRotator Rotation(-23.*Spin,32.+38.*Spin,(7.-6.*Seal)*FMath::Sin(Pool.Time));
+        // This beach ball was imported with its origin at the foot. Roll
+        // about the mesh centre so it cannot dip through the drain basket.
+        if(const auto* Shell=Ball->FindComponentByClass<UStaticMeshComponent>();Shell && Shell->GetStaticMesh()) {
+            const auto Pivot=Shell->GetStaticMesh()->GetBoundingBox().GetCenter()*Shell->GetComponentScale();
+            Ball->SetActorLocationAndRotation(BathPose(FloatAt)-Rotation.RotateVector(Pivot),Rotation);
+        }
     }
     if(auto* Raft=Landmark(TEXT("WashRaft"))) {
         Raft->SetActorLocation(BathPose(Pool.Pontoon(),-25.));

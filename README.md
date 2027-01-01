@@ -1,4 +1,10 @@
-# 失频 · DEAD AIR 2.22.8 开发版
+# 失频 · DEAD AIR
+
+**UE 5.7 版**从 Level 0 的值班电话开始，穿过三十个层级，最后在录音室决定母带的去向。支持单人和最多四人局域网合作。[运行与联机](Unreal/DeadAir/README.md) · [Windows 打包脚本](Unreal/DeadAir/Build-Windows.cmd) · [30 关同机位对比与帧率](Unreal/DeadAir/LookReview.md#三十关实机速查) · [含剧透的路线](Unreal/DeadAir/Route.md)
+
+Windows 上用 UE 5.7.4 和 C++ 构建工具打包。运行新版本请进入 `Unreal/DeadAir` 目录。下方原版仍可单独运行，两版的存档和联机互不通用。
+
+## 原版 · 2.22.8 开发版
 
 1998 年 10 月 17 日零点十七分，停用八年的市话局接到了一通找人的电话。你带着摄像机去营业厅接班，门外的灯一排排熄灭了。
 

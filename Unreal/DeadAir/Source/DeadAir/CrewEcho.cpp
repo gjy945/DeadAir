@@ -9,6 +9,25 @@ using BoothEnd=DAEcho::End;
 bool InStudio(const FVector& P) {return P.X>3040. && FMath::Abs(P.Y)<527.;}
 }
 
+void ADADesk::EchoImpact(ADAOperator* Source) {
+    const auto Start=Source->GetActorLocation();
+    if(Start.X<=0. || Booth.Done())return;
+    for(auto* Peer:LivingReaders()) {
+        auto* Body=Cast<ADAOperator>(Peer->GetPawn());
+        if(!Body || Body->Fallen)continue;
+        if(Body==Source) {
+            Peer->Booth.Foot(.44);Peer->Booth.Impact(0.);continue;
+        }
+        const FVector End=Body->GetActorLocation();
+        const double Meters=FVector::Dist(Start,End)*.01;
+        if(Meters>=4.65 || End.X<=0.)continue;
+        FCollisionQueryParams Trace(SCENE_QUERY_STAT(EchoLanding),false,Source);
+        Trace.AddIgnoredActor(Body);
+        if(GetWorld()->LineTraceTestByChannel(Start,End,ECC_Visibility,Trace))continue;
+        Peer->Booth.Impact(Meters);
+    }
+}
+
 void ADADesk::SaveEcho(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     const auto& E=Reader->Booth;
     auto& F=Frame.Echo;
@@ -19,6 +38,8 @@ void ADADesk::SaveEcho(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     F.Quiet=DACrewClock::EncodeTravel<uint8>(E.Quiet/6.);
     F.Tail=DACrewClock::EncodeTravel<uint8>(Booth.Tail/4.);
     F.Pings=uint16(E.Pings);
+    F.Heel=DACrewClock::EncodeTravel<uint8>(E.Heel/E.Decay);
+    F.Contact=DACrewClock::EncodeTravel<uint8>(E.Contact);
     F.Flags=E.Wearing|(E.Scanning<<1)|(E.Follow<<2)|(Booth.CatchSet<<3)|(Booth.Unlocked<<4)|
         ((Booth.Source<0)<<5)|(uint16(Booth.Choice)<<6)|(uint16(Reader->EchoVote)<<8)|(uint16(CallLights)<<10);
 }
@@ -36,6 +57,7 @@ void ADADesk::ReceiveEcho(float Dt) {
     Booth.Phase=FMath::Fmod(F.Phase*Booth.Sweep/65535.+Elapsed,Booth.Sweep);
     Booth.Outage=F.Outage*3.25/255.;Booth.Quiet=F.Quiet*6./255.;Booth.Tail=F.Tail*4./255.;
     Booth.Noise=F.Noise/255.;Booth.Pings=F.Pings;
+    Booth.Heel=FMath::Max(0.,F.Heel*Booth.Decay/255.-Elapsed);Booth.Contact=F.Contact/255.;
     // Never extrapolate a steel leaf past a teammate holding it back.
     const double Door=F.Door/65535.;
     Booth.Open=!HasFrame || Door>=1.?Door:FMath::Lerp(Booth.Open,Door,1.-FMath::Exp(-34.*Dt));

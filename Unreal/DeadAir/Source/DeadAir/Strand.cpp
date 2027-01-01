@@ -439,7 +439,11 @@ void ADADesk::PoseStrand() {
         const FVector Seat=FRotator(0.,Strand.Heading,0.).RotateVector(FVector(-43.,0.,0.));
         // Keep a grounded observer above the gravel too. Preserve the
         // detached survey camera during the two shallow-water stills.
-        if(!InCrew() && !(Portrait && Strand.Scull>0.))
+        bool MoveRider=!InCrew();
+#if WITH_EDITOR
+        if(Portrait && Strand.Scull>0.)MoveRider=false;
+#endif
+        if(MoveRider)
             Agent->SetActorLocation(FMath::Lerp(RideStart,FVector(U*100.,V*100.,Strand.Waterline(Z)*100.+54.)+Seat,Ease(Cockpit)));
         if(auto* Sun=Landmark(TEXT("SurfSun"))) {
             if(auto* Lamp=Sun->FindComponentByClass<UDirectionalLightComponent>())Lamp->SetIntensity(40.-36.*Mist);

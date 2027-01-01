@@ -3,6 +3,28 @@
 #include <cstdio>
 using namespace DAEcho;
 int main() {
+    unsigned Steps=0;
+    for(int Hz:{20,24,30,45,50,60,90,120,144})for(int Gap=0;Gap<=50;++Gap) {
+        Booth B;
+        assert(!B.Impact(0.) && B.Phones()==Cue::Connected && !B.Impact(0.));
+        assert(B.Toggle()==Cue::Silent);
+        const unsigned Pings=B.Pings;
+        const double D=Gap*.1;
+        const bool Heard=B.Impact(D);
+        assert(Heard==(D<4.65) && B.Ringing()==Heard);
+        if(Heard) {
+            assert(B.Contact<=1. && B.Contact>.22 && !B.Audible());
+            if(Gap<46)assert(!B.Impact(4.6));
+            Booth Late;Late.Join(B);assert(!Late.Ringing());
+            for(int I=0;I<Hz;++I)B.Tick(1./Hz,true,false);
+            assert(B.Ringing() && B.Pings==Pings);
+            for(int I=0;I<Hz/2;++I)B.Tick(1./Hz,true,false);
+            assert(!B.Ringing() && !B.Noisy() && B.Pings==Pings);
+            assert(B.Impact(0.) && B.Switch()==Cue::Lost && !B.Ringing() && !B.Impact(0.));
+        }
+        ++Steps;
+    }
+    printf("Heel pickup: %u ranges, rates, fade, power, priority and late receivers passed.\n",Steps);
     unsigned Votes=0;
     for(int People=1;People<=4;++People) {
         int Limit=1;

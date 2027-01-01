@@ -36,5 +36,16 @@ int main() {
     t.Finish();
     assert(t.LowOne()==2000./250. && t.Long50==2 && t.Long100==1);
     assert(t.Rank(99)==100.);
+    DAPlayback::Visit visit;
+    assert(!visit.Frames && !visit.Fps());
+    visit.Add(t);
+    DAPlayback::Times steady;
+    for(int i=0;i<10;++i)steady.Add(20.);
+    visit.Add(steady);
+    assert(visit.Milliseconds==1480. && visit.Frames==111 && visit.Long100==1);
+    assert(visit.Fps()==75.);
+    visit={};
+    visit.Add(steady);
+    assert(visit.Milliseconds==200. && visit.Fps()==50. && !visit.Long100);
     std::puts("Playtest: budget headroom, menu gaps, tail latency, slow frames and unavailable samples passed.");
 }

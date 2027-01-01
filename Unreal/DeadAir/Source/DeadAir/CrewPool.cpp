@@ -24,7 +24,7 @@ void ADADesk::SavePool(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     F.Time=W.Time;F.Water=W.Offset;F.Paper=W.PaperTime;F.Ball=W.Ball;
     F.Bits=uint16(P.Mode)|((W.Clear<0)<<3)|((W.Mirror<0)<<4)|(P.Warned<<5)|(P.Over<<6)|
            (W.ThroughDrain<<7)|(P.Arrived<<8)|(W.Ledger<<9)|(W.Complete<<10)|
-           ((W.Throw<0.)<<11)|((W.Throw>0.)<<12);
+           ((W.Throw<0.)<<11)|((W.Throw>0.)<<12)|(W.Bend<<13);
     F.Valve=FMath::RoundToInt(W.Valve*16000.);F.Side=FMath::RoundToInt(W.Lateral*10000.);
     F.Speed=FMath::RoundToInt(W.Speed*10000.);
     F.Lift=DACrewClock::EncodeTravel<uint8>(W.Lift);
@@ -80,7 +80,8 @@ void ADADesk::ReceivePool(float Dt) {
     Pool.Lift=F.Lift/255.;Pool.Risk=F.Risk/255.;
     Pool.PaperTime=F.Paper<0.?-1.:FMath::Min(16.,F.Paper+Extra);
     Pool.Speed=F.Speed/10000.;Pool.Lateral=FMath::Clamp(F.Side/10000.+Pool.Speed*Extra,-2.18,2.18);
-    Pool.Ball=F.Ball<0.?-1.:FMath::Min(9.5,F.Ball+Extra);
+    Pool.Bend=S>>13;
+    Pool.Ball=F.Ball<0.?-1.:FMath::Min(Pool.BallEnd(),F.Ball+Extra);
     const double Hand=FMath::Min(1.,F.Hand/65535.+(Pool.Mode==WashMode::Ladder?Extra/3.85:0.));
     const double Ride=FMath::Clamp(F.Ride/65535.+Extra*F.Direction/11.8,0.,1.);
     const double Weight=Prior==Pool.Mode && HasFrame?1.-FMath::Exp(-31.*Dt):1.;
@@ -98,7 +99,7 @@ void ADADesk::ReceivePool(float Dt) {
         const FVector At=Body->GetActorLocation();
         const double Depth=Pool.Depth(At.X*.01,(At.Z-Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight())*.01);
         WadeSpeed=float(1.-FMath::Clamp(Depth*.38,0.,.55));
-        if(At.X>1130. && At.X<1796. && At.Y*Pool.Clear< -430. && Pool.Risk>.056)WadeSpeed*=.67f;
+        if(Pool.Draw(At.X*.01,At.Y*.01) && Pool.Risk>.056)WadeSpeed*=.67f;
     }
     PoolLanded=F.Landed;
     PoseBath();
@@ -221,6 +222,9 @@ void ADADesk::TickPoolCrew(float Dt) {
             JourneySound(TEXT("Runoff"),FVector(2930,454,44),.9f);Announce(TEXT("水退下去了，蹲着过横梁。"),2.76f);
         } else if(Change==WashCue::High) {
             JourneySound(TEXT("OakCreak"),PoolPoint(W.Pontoon()),.68f);Announce(TEXT("浮台靠岸了。"),2.42f);
+        } else if(Change==WashCue::Caught || Change==WashCue::Freed) {
+            JourneySound(W.Plugged()?TEXT("Puddle"):TEXT("Sluice"),PoolPoint(W.Buoy()),.91f);
+            Announce(W.Plugged()?TEXT("球卡住了，水停了。"):TEXT("球弹出来了，小心脚下！"),2.2f);
         } else if(Change==WashCue::Drift)JourneySound(TEXT("Puddle"),PoolPoint(W.Buoy()),.66f);
         const auto Sailing=Basin.Boat(Slice,Passengers>0,Votes);
         if(Sailing==WashCue::Retreat && !Passengers)JourneySound(TEXT("OakCreak"),PoolPoint(W.Pontoon()),.6f);
@@ -257,7 +261,7 @@ void ADADesk::TickPoolCrew(float Dt) {
             const FVector Here=Body->GetActorLocation();
             const FVector Feet=(Here-FVector(0,0,Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))*.01;
             const double Depth=P.Depth(Feet.X,Feet.Z);
-            const bool Pull=Feet.X>11.32 && Feet.X<17.96 && Feet.Y*W.Clear< -4.3;
+            const bool Pull=W.Draw(Feet.X,Feet.Y);
             Peer->WadeSpeed=float(1.-FMath::Clamp(Depth*.38,0.,.55));
             InShallows|=Feet.X<16.3;Pulling|=Pull;
             if(!P.Busy()) {
@@ -286,7 +290,7 @@ void ADADesk::TickPoolCrew(float Dt) {
         if(W.Time>NextLap) {
             NextLap=W.Time+(Pulling?1.42:4.37);
             if(FMath::Abs(W.Offset-W.Throw)>.001)JourneySound(TEXT("Sluice"),FVector(2620,87,282),.59f);
-            else if(InShallows)JourneySound(TEXT("Runoff"),FVector(1355,-599.*W.Clear,35),Pulling?.8f:.42f);
+            else if(InShallows && !W.Plugged())JourneySound(TEXT("Runoff"),FVector(1355,-599.*W.Clear,35),Pulling?.8f:.42f);
             else if(Sheet)JourneySound(TEXT("Puddle"),PoolPoint(W.Leaf()),.46f);
         }
         if(W.Ledger && W.Lift>.89 && Exit) {
