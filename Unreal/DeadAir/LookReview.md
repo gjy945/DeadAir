@@ -3076,6 +3076,16 @@ Linux 的 UE 5.7.4 编辑器模块和独立游戏目标均已编译。使用编�
 
 ### 黄厅单独复测
 
+#### 值班室的电话
+
+对照[录音机待机](Review/exchange-TapeIdle.webp)和[第一次响铃](Review/exchange-TapePulse.webp)。两张都用断电后的同一机位，实机渲染为 1600 × 900。第二张固定在首次亮灯的瞬间，方便检查网罩和桌面的反光。这两个机位用于检查提示，未计入下方的性能复测。铃声来自 rubberduck 的 [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) 中的 `bell_01`。
+
+分机响一声或两声，值班室喇叭跟着响，灯光也按相同次数闪烁。回拨只让入口电话响三声。UE 碰撞测试中，怪物从原位开始寻路，最终停在距电话 75 厘米处。起点与终点的直线距离为 11.75 米，每次模拟步长为 20 毫秒，单步位移小于 13 厘米。
+
+Linux 同机双进程测试给网络加入 35–55 毫秒延迟和 1% 丢包。房主播放双铃，客机回拨，两端都记录到两次分机响铃和三次入口响铃，随后一起进入仓库。该测试关闭音频输出，检查的是触发次数、联机状态和换关。扬声器听感与跨机延迟仍需实测。
+
+#### 五个原有机位
+
 停止后台的联机、关卡和资源检查后，重新跑了五个机位。沿用同一可执行文件和最高画质。[复测原始记录](Review/exchange-repeat.csv)保留每个机位的结果。一次短采样不能代表长时间跑动时的最差表现。
 
 | 机位 | 原版 FPS | 复测 FPS | 原版 P95 毫秒 | 新版并行检查 P95 毫秒 | 新版单独复测 P95 毫秒 | 复测纹理 MiB |
@@ -3090,6 +3100,7 @@ Linux 的 UE 5.7.4 编辑器模块和独立游戏目标均已编译。使用编�
 
 ```sh
 python3 Tools/build.py --benchmark --frames 48 --only Hall ReceiverWall CeilingRun CarpetEdge ExtensionPair SleeperAisle Title Wire
+python3 Tools/build.py --stills --only TapeIdle TapePulse
 python3 Tests/crew.py --exchange --lag
 ```
 

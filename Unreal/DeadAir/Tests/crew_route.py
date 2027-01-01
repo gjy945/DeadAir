@@ -62,6 +62,7 @@ for mode in ("exchange_only","gantry_only","park_only","crane","campaign"):
     seen=[]
     crew.hall_checks(lambda player,mark:seen.append((player,mark)),**({mode:True} if mode!="campaign" else {}))
     for player in ("guest","host"):
+        assert (player,"CrewCheck paired rings and guest callback PASS") in seen
         assert ((player,"CrewCheck ground bell PASS") in seen)==(mode=="park_only")
         assert ((player,"CrewCheck shared park PASS") in seen)==(mode in ("park_only","crane","campaign"))
         for milestone in ("branch matched","shared power"):

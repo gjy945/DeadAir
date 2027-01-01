@@ -191,6 +191,7 @@ if args.stills or args.encounters or args.looks or args.only:
     shots=[("L000","Title"),("L000","LocalRoom"),("L000","Partner"),("L000","PartnerLow"),("L000","Backpack"),("L000","HeldClock"),("L000","HeldSignal"),("L000","HeldWater"),("L000","HeldApple"),("L000","TitleResume"),("L000","Recordings"),("L000","PictureMenu"),
            ("L000","KeyMenu"),("L000","KeyListening"),("L000","RadioKeys"),("L000","Messages"),("L000","DeskTape"),("L000","PauseDesk"),("L000","Hall"),
            ("L000","ReceiverWall"),("L000","CeilingRun"),("L000","ExtensionPair"),
+           ("L000","TapeIdle"),("L000","TapePulse"),
            ("L000","CarpetEdge"),("L000","SleeperAisle"),("L001","Warehouse"),
            ("L001","BaySwitch"),("L001","BaySpur"),("L001","BayFailure"),("L001","BayBrake"),("L001","BayDock"),
            ("L035","Deck"),("L035","Roof"),("L035","Charge"),("L035","ParkRamp"),("L035","WinchBay"),

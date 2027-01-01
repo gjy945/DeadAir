@@ -1791,6 +1791,30 @@ void ADADesk::CheckStation() {
         UE_LOG(LogTemp,Display,TEXT("GantryCheck fittings=%d carriage=%d"),int(Valid),Carriage.Num());
         for (const auto& Pair:BayClips) Valid=Valid && IsValid(Pair.Value);
         Valid=Valid && InAmber({850,2100,90}) && InAmber({1900,890,90}) && !InAmber({2150,2510,90});
+    } else if(Map==TEXT("L000")) {
+        AActor* Entry=ExchangeStations.FindRef(TEXT("Call")).Get();
+        bool Routed=Entry && Hunter && Hunter->Ready() && BankLights.Num()==4 && BankGlass &&
+            ExchangeStations.Num()==5 && DeckMeter && LineMeter && ReceiverRange && SpeakerRange;
+        if(Routed) {
+            const FVector Start=Hunter->GetActorLocation();
+            StartExchangeCue(DAPatch::RingCode::ReturnCall);
+            Routed=Hunter->Investigating() && Hunter->GetActorLocation().Equals(Start) &&
+                DeckMeter->IsVisible() && LineMeter->IsVisible() &&
+                FVector::Dist(LineMeter->GetComponentLocation(),Entry->GetActorLocation())<28.;
+            const FPrey Unseen{FVector(10000,10000,0),FVector(10000,10000,160)};
+            for(int I=0;I<900 && Hunter->Investigating();++I) {
+                const auto From=Hunter->GetActorLocation();
+                Hunter->Advance(.02f,Unseen);
+                Routed&=FVector::Dist(From,Hunter->GetActorLocation())<13.;
+            }
+            const double Miss=FVector::Dist2D(Hunter->GetActorLocation(),Entry->GetActorLocation());
+            StopExchangeCue();
+            Routed&=Miss<160. && !Chimes.Count && !DeckMeter->IsVisible() && !LineMeter->IsVisible();
+            UE_LOG(LogTemp,Display,TEXT("ExchangeCheck return call walking %.0f cm, miss %.1f cm"),
+                FVector::Dist2D(Start,Hunter->GetActorLocation()),Miss);
+        }
+        Valid=Valid && Routed;
+        UE_LOG(LogTemp,Display,TEXT("ExchangeCheck lights and routed callback %s"),Routed?TEXT("PASS"):TEXT("FAIL"));
     }
     Valid=Hunter && Hunter->Exercise() && Valid;
     const TArray<FVector> Closed=ReachableFloor(World,GetPawn());

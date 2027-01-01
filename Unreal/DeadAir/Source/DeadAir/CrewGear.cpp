@@ -288,8 +288,13 @@ void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
         BayEvent(Result);
         LastCue=uint8(Result);
     } else {
+        // Only broadcast a stroke accepted by the server. A repeated press
+        // during playback must not start a second pattern on a delayed guest.
+        const auto Previous=Chimes;
         Use(Target);
-        LastCue=Device==3 && Line.Quiet && Line.Answered?(Line.East?3:2):0;
+        if(Device==uint8(DAPatch::Device::Recorder) &&
+            (Chimes.Code!=Previous.Code || Chimes.StrokeAt!=Previous.StrokeAt))
+            LastCue=uint8(Chimes.Code);
     }
     const auto Local=Feedback;
     for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)

@@ -455,6 +455,11 @@ private:
     void Assign(int32 Index, FKey Key);
     void Use(AActor* Target);
     void Ring(FName Tag);
+    void StartExchangeCue(DAPatch::RingCode Code);
+    void TickExchangeCue();
+    void StopExchangeCue();
+    void StrikeExchangeCue();
+    void CacheExchange();
     void TickBay(float Dt);
     void RenderBay(float Dt,bool Moved);
     void TravelTo(const TCHAR* Path);
@@ -1160,6 +1165,15 @@ private:
     float RetryAt=0;
     bool LightsOut=false;
     UPROPERTY() TObjectPtr<UAudioComponent> Signal;
+    UPROPERTY() TObjectPtr<UAudioComponent> RecorderSignal;
+    UPROPERTY() TObjectPtr<USoundAttenuation> ReceiverRange;
+    UPROPERTY() TObjectPtr<USoundAttenuation> SpeakerRange;
+    UPROPERTY() TObjectPtr<UPointLightComponent> DeckMeter;
+    UPROPERTY() TObjectPtr<UPointLightComponent> LineMeter;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BankGlass;
+    TMap<FName,TWeakObjectPtr<AActor>> ExchangeStations;
+    TArray<TWeakObjectPtr<ULightComponent>> BankLights;
+    DAPatch::Cadence Chimes;
     UPROPERTY() TObjectPtr<USoundBase> Bell;
     UPROPERTY() TObjectPtr<USoundBase> Relay;
     UPROPERTY() TObjectPtr<AActor> Panel;

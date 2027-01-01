@@ -146,7 +146,8 @@ void ADADesk::ClientPulse_Implementation(uint8 Source,uint8 Action) {
         return;
     }
     if(Relay)UGameplayStatics::PlaySound2D(this,Relay,.48f);
-    if(Source==3 && Action>1)Ring(Action==3?TEXT("East"):TEXT("West"));
+    if(Source==uint8(DAPatch::Device::Recorder) && Action>=uint8(DAPatch::RingCode::Single) &&
+        Action<=uint8(DAPatch::RingCode::ReturnCall))StartExchangeCue(DAPatch::RingCode(Action));
 }
 void ADADesk::Publish(ADADesk* Reader) {
     auto& Frame=Reader->Shared;
@@ -193,11 +194,12 @@ void ADADesk::Publish(ADADesk* Reader) {
         Frame.Travel=FMath::RoundToInt(Bay.TravelCm*10);
     } else {
         Frame.Panel=Line.Answered | Line.Quiet<<1 | Line.Heard<<2 | Line.Patched<<3 | Line.Open<<4 |
-            Line.Done<<5 | Line.East<<6;
+            Line.Done<<5 | Line.East<<6 | Line.CalledBack<<7;
     }
 }
 
 void ADADesk::ApplyPanel(float Dt) {
+    TickExchangeCue();
     if(Line.Open && Panel && Progress<1.f) {
         Progress=FMath::Min(1.f,Progress+Dt*.88f);
         Panel->SetActorLocation(ClosedPosition+FVector(0,0,360*FMath::SmoothStep(0.f,1.f,Progress)));
@@ -283,9 +285,9 @@ void ADADesk::UpdateGuest(float Dt) {
     } else {
         const auto Before=Line;
         Line.Answered=Bits&1;Line.Quiet=Bits&2;Line.Heard=Bits&4;Line.Patched=Bits&8;Line.Open=Bits&16;
-        Line.Done=Bits&32;Line.East=Bits&64;
+        Line.Done=Bits&32;Line.East=Bits&64;Line.CalledBack=Bits&128;
         if(!HasFrame || Before.Quiet!=Line.Quiet)ApplyExchangePower();
-        if((Line.Answered && !Before.Answered) || (Line.Open && !Before.Open))Ring(NAME_None);
+        if((Line.Answered && !Before.Answered && !Chimes.Count) || (Line.Open && !Before.Open))Ring(NAME_None);
         if(Line.Patched && !Before.Patched && !Line.Open)Ring(TEXT("Seam"));
         ApplyPanel(Dt);
     }

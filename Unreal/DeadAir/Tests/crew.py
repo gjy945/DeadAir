@@ -780,6 +780,7 @@ def hall_checks(wait_for,*,exchange_only=False,gantry_only=False,cutout=False,pa
     wait_for("host","CrewCheck replicated movement PASS")
     wait_for("host","CrewCheck crouch PASS")
     for name in ("host","guest"):
+        wait_for(name,"CrewCheck paired rings and guest callback PASS")
         wait_for(name,"CrewCheck shared hall PASS")
         wait_for(name,"CrewCheck server travel PASS")
     if exchange_only:return

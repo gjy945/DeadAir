@@ -1089,11 +1089,23 @@ void ADADesk::CrewProbe(float Dt) {
                 Phase(6);
             }
             if(ProbePhase==6 && Since()>.65) {
+                Line.East=true;
                 if(!Reach(TEXT("Recorder"),Me) || !Line.Heard)return Fail(TEXT("playback"));
                 Phase(7);
             }
-            if(ProbePhase==7 && Since()>.35) {
+            if(ProbePhase==7 && Since()>1.6) {
+                if(Chimes.Code!=DAPatch::RingCode::Pair || Chimes.Count!=2)return Fail(TEXT("host paired rings"));
                 if(!Reach(TEXT("Breaker"),Me) || Line.Quiet)return Fail(TEXT("switch up"));
+                if(!Line.CanCallBack() || !Reach(TEXT("Recorder"),Other))return Fail(TEXT("return switch"));
+                Phase(71);
+            }
+            if(ProbePhase==71 && Line.CalledBack) {
+                if(Chimes.Code!=DAPatch::RingCode::ReturnCall || Line.CanCallBack())return Fail(TEXT("guest return call"));
+                Phase(72);
+            }
+            if(ProbePhase==72 && Since()>2.9) {
+                if(Chimes.Count!=3)return Fail(TEXT("host return rings"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck paired rings and guest callback PASS"));
                 Phase(8);
             }
             if(ProbePhase==8 && Since()>.35) {
@@ -1161,9 +1173,15 @@ void ADADesk::CrewProbe(float Dt) {
                 if(Lamps!=4 || !BankMatches(0.f))return Fail(TEXT("recorder tubes still lit"));
                 Phase(9);
             }
-            if(ProbePhase==9 && Line.Open && Line.Patched && Line.Heard && !Line.Quiet && Progress>=1. &&
+            if(ProbePhase==9 && Line.CanCallBack() && Chimes.Code==DAPatch::RingCode::Pair && Chimes.Count==2 &&
+               TryAt(Tagged(TEXT("Recorder"))))Phase(91);
+            if(ProbePhase==91 && Line.CalledBack && Chimes.Code==DAPatch::RingCode::ReturnCall && Chimes.Count==3) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck paired rings and guest callback PASS"));
+                Phase(92);
+            }
+            if(ProbePhase==92 && Line.Open && Line.Patched && Line.Heard && !Line.Quiet && Progress>=1. &&
                 Panel && Panel->GetActorLocation().Z-ClosedPosition.Z>350.) {
-                if(!BankMatches(1.f))return Fail(TEXT("recorder tubes did not restart"));
+                if(!BankMatches(1.f) || Chimes.Count)return Fail(TEXT("recorder tubes or cue did not reset"));
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck shared hall PASS"));Phase(10);
             }
         }

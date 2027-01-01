@@ -20,6 +20,13 @@ void ADADesk::PoseDesk(const FString& Shot) {
         if(Shot==TEXT("ReceiverWall"))HallView({836.,2702.,92.},-3.,-51.);
         if(Shot==TEXT("CeilingRun"))HallView({593.,2654.,92.},22.,-4.);
         if(Shot==TEXT("ExtensionPair"))HallView({3974.,1228.,92.},5.,-3.);
+        if(Shot==TEXT("TapeIdle") || Shot==TEXT("TapePulse")) {
+            HallView({2566.,2592.,92.},-23.,21.);
+            Line.Answered=true;
+            Line.Quiet=true;
+            ApplyExchangePower();
+            if(Shot==TEXT("TapePulse"))Use(ExchangeStations.FindRef(TEXT("Recorder")).Get());
+        }
         if(Shot==TEXT("CarpetEdge"))HallView({513.,3128.,92.},-27.,-35.);
         if(Shot==TEXT("SleeperAisle"))HallView({699.,2637.,92.},-3.,.7);
         if(Shot==TEXT("Partner") || Shot==TEXT("PartnerLow")) {

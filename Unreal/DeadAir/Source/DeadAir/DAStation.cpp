@@ -708,8 +708,7 @@ void ADADesk::StartLocalChapter() {
             SetViewTarget(Rig);
         }
     }
-    for (TActorIterator<AActor> It(GetWorld());It;++It)
-        if (It->ActorHasTag(TEXT("Seam"))) {Panel=*It; ClosedPosition=Panel->GetActorLocation();break;}
+    CacheExchange();
     const AGameModeBase* Game=GetWorld()->GetAuthGameMode();
     Show(InCrew() || (Game && UGameplayStatics::HasOption(Game->OptionsString,TEXT("Retry"))) ? Page::Play : Page::Title);
     if(!InCrew())if(auto* Shift=GetGameInstance<UDANightShift>()) {
@@ -734,43 +733,6 @@ bool ADADesk::Held(FName Action) const { return !Writing && IsInputKeyDown(Bindi
 void ADADesk::Say(const FString& Message,float Duration) {
     Feedback=Message;
     Until=GetWorld()->GetTimeSeconds()+Duration;
-}
-// Switch the visible phosphor and both types of light together. Only the
-// recorder bank has a dynamic glass slot. The other fittings stay batched.
-void ADADesk::ApplyExchangePower() {
-    for(TActorIterator<ALight> It(GetWorld());It;++It)
-        if(It->ActorHasTag(TEXT("Bank")))It->GetLightComponent()->SetVisibility(!Line.Quiet);
-    for(TActorIterator<AActor> It(GetWorld());It;++It) {
-        if(!It->ActorHasTag(TEXT("ExchangeBank")))continue;
-        if(auto* Fixture=It->FindComponentByClass<UStaticMeshComponent>()) {
-            if(auto* Glass=Fixture->CreateDynamicMaterialInstance(1))
-                Glass->SetScalarParameterValue(TEXT("Mains"),Line.Quiet ? 0.f : 1.f);
-        }
-    }
-}
-
-void ADADesk::Ring(FName Tag) {
-    if (IsValid(Signal)) Signal->Stop();
-    if (Tag.IsNone() || !Bell) return;
-    NextRing=GetWorld()->GetTimeSeconds()+2.7f;
-    for (TActorIterator<AActor> It(GetWorld());It;++It) {
-        if (!It->ActorHasTag(Tag)) continue;
-        if (Hunter && (Tag==TEXT("West") || Tag==TEXT("East"))) {
-            FVector Sound=It->GetActorLocation();
-            Sound.Z=0;
-            Hunter->Hear(Sound,7900);
-        }
-        Signal=UGameplayStatics::SpawnSoundAtLocation(this,Bell,It->GetActorLocation());
-        if (Signal) {
-            Signal->bAllowSpatialization=true;
-            FSoundAttenuationSettings Falloff;
-            Falloff.bSpatialize=true;
-            Falloff.AttenuationShapeExtents.X=190;
-            Falloff.FalloffDistance=3400;
-            Signal->AdjustAttenuation(Falloff);
-        }
-        break;
-    }
 }
 void ADADesk::Use(AActor* Target) {
     if (Caught() && !InCrew()) return;
@@ -834,18 +796,24 @@ void ADADesk::Use(AActor* Target) {
     if (D==Device::None) return;
     if (Relay) UGameplayStatics::PlaySound2D(this,Relay,.55f);
     if (!InCrew() && Hunter) Hunter->Hear(GetPawn()->GetActorLocation()-FVector(0,0,90),1150);
-    switch (Line.Use(D)) {
+    const auto Result=Line.Use(D);
+    switch (Result) {
     case Event::PickUp:
         Ring(NAME_None); Say(TEXT("“别挂。先把录音机旁边那排灯关了。”")); break;
-    case Event::Busy: Say(TEXT("听筒里只剩电流声。")); break;
+    case Event::Busy: Say(D==Device::Recorder?TEXT("带子转到头了。"):TEXT("听筒里只剩电流声。")); break;
     case Event::MainsOn:
     case Event::MainsOff:
         ApplyExchangePower();
-        Say(Line.Quiet ? TEXT("灯灭了。录音机还在转。") : TEXT("分机通电了。")); break;
+        Say(Line.Quiet ? TEXT("灯灭了。录音机还在转。") :
+            Line.CanCallBack()?TEXT("分机通了。录音机还能回拨入口那部电话。"):TEXT("分机通电了。")); break;
     case Event::MotorMasked: Say(TEXT("镇流器太响了。听不清。")); break;
     case Event::PlayBack:
-        Say(Line.East?TEXT("“两声响，接双灯底下的分机。”"):TEXT("“只响了一声。找那盏单灯。”"));
-        Ring(Line.East?TEXT("East"):TEXT("West"));break;
+        Say(TEXT("“数一下铃声。分机头顶有几盏灯，就响几声。”"),4.f);
+        StartExchangeCue(Line.Sound(Result));break;
+    case Event::CallBack:
+        StartExchangeCue(Line.Sound(Result));
+        Say(TEXT("入口的电话响了。别出声，听它往哪边走。"),3.6f);break;
+    case Event::Spent: Say(TEXT("回拨键卡住了。"));break;
     case Event::WrongNumber: Say(TEXT("空号。"));break;
     case Event::Connected: Say(TEXT("“听见了吗？墙后面也有一部。”")); Ring(TEXT("Seam"));break;
     case Event::Reveal: Say(TEXT("墙纸后面透进了冷风。")); Ring(NAME_None);break;
@@ -874,6 +842,7 @@ void ADADesk::TravelTo(const TCHAR* Path) {
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::EndPlay(const EEndPlayReason::Type Reason) {
+    if(!ExchangeStations.IsEmpty())StopExchangeCue();
     if(Screen==Page::Options)Picture.Close(false);
     RadioStop(true);
     if(PlayMeter) {
@@ -1002,14 +971,7 @@ void ADADesk::PlayerTick(float Dt) {
     if (InBay) TickBay(Dt);
     TickHunt(Dt);
     if (InBay || Caught()) return;
-    if(Line.Open && Panel && Progress<1.f) {
-        Progress=FMath::Min(1.f,Progress+Dt*.88f);
-        Panel->SetActorLocation(ClosedPosition+FVector(0,0,360*FMath::SmoothStep(0.f,1.f,Progress)));
-    }
-    if (GetWorld()->GetTimeSeconds()>=NextRing && (!IsValid(Signal) || !Signal->IsPlaying()) && (!Line.Answered || (Line.Patched && !Line.Open))) {
-        static const FName First(TEXT("Call")), Last(TEXT("Seam"));
-        Ring(Line.Patched?Last:First);
-    }
+    ApplyPanel(Dt);
 }
 
 bool ADADesk::Hunted() const {
@@ -1259,7 +1221,8 @@ void ADADesk::TickHunt(float Dt) {
     }
     RetryAt=GetWorld()->GetTimeSeconds()+2.25f;
     Agent->GetCharacterMovement()->StopMovementImmediately();
-    if (IsValid(Signal)) Signal->Stop();
+    if(!ExchangeStations.IsEmpty())StopExchangeCue();
+    else if (IsValid(Signal)) Signal->Stop();
     PlayerCameraManager->StartCameraFade(0.f,1.f,.34f,FLinearColor::Black,true,true);
     Say(InWard?TEXT("它伸手前会往后缩。往侧面躲。"):InStage?TEXT("掌声停了，别跑。"):(InPower || InStreet || InTide || InDrain)?TEXT("盯住它的眼睛，用手电连晃两次。"):InBay?TEXT("它不肯进黄灯底下。"):TEXT("电话响时，它也听得见。"),2.f);
 }
@@ -1570,6 +1533,11 @@ void ADAScope::DrawHUD() {
                 Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+BayVerb,W*.5f-48*K,H*.56f,14.f,Paper);
         } else if (P->InPower && P->PowerVerb(Focus)) {
             Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+P->PowerVerb(Focus),W*.5f-54*K,H*.56f,14.f,Paper);
+        } else if (P->ChapterIndex==0 && Identify(Focus)==Device::Recorder) {
+            const auto& Circuit=P->Line;
+            const TCHAR* Action=Circuit.CanCallBack()?TEXT("回拨入口电话"):
+                Circuit.Patched?TEXT("检查磁带"):Circuit.Heard && Circuit.Quiet?TEXT("再听一次"):TEXT("播放录音");
+            Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+Action,W*.5f-64*K,H*.56f,14.f,Paper);
         } else if (Identify(Focus)!=Device::None || BayDevice(Focus)!=DABay::Device::None ||
             ADADesk::FarmDevice(Focus)!=DAHarvest::Device::None ||
             ADADesk::TideDevice(Focus)!=DATide::Device::None ||
