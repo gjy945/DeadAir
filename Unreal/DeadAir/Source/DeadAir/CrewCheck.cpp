@@ -25,6 +25,11 @@
 #include "Components/SkeletalMeshComponent.h"
 extern bool CrewReachPoint(AActor*,ADAOperator*,FVector&,FRotator&);
 
+// MSVC exceeds its optimizer limit on this editor-only multiplayer test (C4883).
+// Scope the opt-out to the probe so the next unity source keeps its build flags.
+#if defined(_MSC_VER) && !defined(__clang__)
+UE_DISABLE_OPTIMIZATION_SHIP
+#endif
 void ADADesk::CrewProbe(float Dt) {
     if(!DATape::PrivateProfile()) {
         UE_LOG(LogTemp,Error,TEXT("CrewCheck requires private profiles"));
@@ -1320,4 +1325,7 @@ void ADADesk::CrewProbe(float Dt) {
         }
     }
 }
+#if defined(_MSC_VER) && !defined(__clang__)
+UE_ENABLE_OPTIMIZATION_SHIP
+#endif
 #endif
