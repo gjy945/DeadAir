@@ -132,6 +132,25 @@ bool ADADesk::CheckAirport(bool Transfer) {
     Check(Air.Viewing,TEXT("wrong registration"));
     Sight(Air.Tail);
     Check(!Air.Viewing && Air.Step==P::Cross,TEXT("photo accepted"));
+    const auto Unsent=Air;
+    auto* Case=AirPart(Id(TEXT("Case"),Air.Bag));
+    Check(Case && !Case->IsHidden() && Case->GetActorLocation().Z>500.,TEXT("tagged baggage delivered"));
+    Tap(Id(TEXT("Case"),Air.Bag));
+    Check(Air.Dispatched && !AirportPrompt(Case),TEXT("case dispatch once"));
+    Air.Time=3.8;
+    Set({DAAir::XWalk,2201.*Side,593});
+    // Step onto the belt after the handle has passed. Both travel at belt speed.
+    for (int I=0;I<46;++I)TickAirport(1.f/60);
+    Set({DAAir::XWalk,2190.*Side,593});
+    for(int I=0;I<251;++I)Frame();
+    const auto Upright=Agent->GetActorLocation();
+    Check(Air.Scanned && Air.Cover>2.59 && Air.Camera==0. && Air.Direction==-Side &&
+          !Agent->bIsCrouched && Upright.Y*Side<940 && Upright.Y*Side>550 &&
+          AirPart(Id(TEXT("Beam"),Air.Wing))->IsHidden() && !AirPart(Id(TEXT("Glow"),Air.Wing))->IsHidden(),
+          TEXT("luggage shields a standing passenger"));
+    UE_LOG(LogTemp,Display,TEXT("AirportCheck screened bag=%d wing=%d cover=%.3f rider=%.2f case=%.2f"),
+        Air.Bag,Air.Wing,Air.Cover,Upright.Y*Side,Case->GetActorLocation().Y*Side);
+    Air=Unsent;PoseAirport();
     Set({DAAir::XWalk,1120.*Side,593});
     Air.Time=7.*FMath::CeilToInt(Air.Time/7.);
     TickAirport(.03f);

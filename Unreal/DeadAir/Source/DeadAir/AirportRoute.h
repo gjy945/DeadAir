@@ -8,13 +8,17 @@ enum class Device { None, Stub, Case, Lost, Desk, CheckIn, Directory, Brake, Sco
 struct Action { Device Key=Device::None; int Index=0; };
 enum class Result { None, Need, Stub, OtherBag, Empty, Luggage, Manifest, WrongFlight, Pass, Directions,
     WrongWing, Clock, Hold, Observe, Cancel, WrongTail, Rebook, WrongStamp, Stamped, Boarding, Admit,
-    Reverse, Dropped, Lost, Call, Missed, Message, Arrived };
+    Reverse, Dropped, Lost, Call, Missed, Message, Arrived, Dispatch, Screened };
 struct Place { double X=0.,Y=0.,Z=0.; };
 struct Traveller {Place Feet;bool Low=false;};
 struct Load { double X,Y,Yaw; };
 constexpr double Cycle=26., Collect=Cycle*10., HalfTrack=600., Bend=120., Rise=500., Run=866.0254;
 constexpr double CentreX=670., CentreY=-230., Foot=3000., Top=Foot+Run;
 constexpr double Rail=138., XWalk=7270., Speed=121., CrossSpeed=328.;
+constexpr double CargoDock=2320., EyeLine=1120., CoverSeconds=4.5;
+// The sensor spans 94 cm either side of the beam. The physical case is
+// 99.7 cm long. Read its leading edge, not the pivot left behind the handle.
+constexpr double SensorHalf=94., CaseHalf=49.85, ReadAt=CargoDock-EyeLine-SensorHalf-CaseHalf;
 inline int Number(int i) {return i<3?27:72;}
 inline int Sector(int i) {return i?1:-1;}
 inline double Deck(double x) {return std::clamp((x-Foot)/Run,0.,1.)*Rise;}
@@ -49,6 +53,8 @@ struct Route {
     int Bag=0,Row=0,Wing=0,Tail=0,Minute=0,Flights=0,Direction=1;
     bool InLost=false,Viewing=false,Revealed=false;
     double Time=0.,Arm=0.,Countdown=0.,Open=0.,Walk=0.,Seal=0.,Camera=0.;
+    double Travel=0.,Cover=0.;
+    bool Dispatched=false,Scanned=false;
     void Seed(int bag,int row,int wing,int tail,int minute) {
         Bag=bag%6;Row=row%3;Wing=wing%2;Tail=tail%3;Minute=minute%6;
         Direction=-Sector(Wing);
@@ -60,9 +66,29 @@ struct Route {
     bool Gone(int i) const {return i==Bag && Step>Phase::Claim;}
     bool Slow(Place p) const {return std::abs(p.Y-Sector(Wing)*2130)<114 && std::abs(p.X-4900)<173 && p.Z>465;}
     bool AtScope(Place p) const {return p.Z>465 && std::abs(p.Y-Sector(Wing)*2500)<297 && std::abs(p.X-7914)<291;}
-    // The hood on each scanner is solid above a crouched player. The light
-    // only diverts exposed passengers travelling on its narrow service lane.
-    bool Sweeping() const {return std::fmod(Time,7.)<3.85;}
+    // The reclaimed case arrives at the head of the correct walkway. Its band
+    // and label stay attached, including if it was recovered from lost property.
+    bool OnPier(int i) const {return i==Bag && Step>=Phase::Meeting;}
+    bool CanDispatch(int i) const {
+        return (Step==Phase::Cross || Step==Phase::Endorse) && i==Bag && !Dispatched;
+    }
+    Load Cargo() const {return {XWalk+99.,Sector(Wing)*(CargoDock-Travel),-90.*Sector(Wing)};}
+    bool Sweeping() const {return Cover<=0. && std::fmod(Time,7.)<3.85;}
+    bool AdvanceCargo(double dt) {
+        Cover=std::max(0.,Cover-dt);
+        if (!Dispatched || Travel>=2.*CargoDock)return false;
+        const double next=Travel-CrossSpeed*dt*Direction*Sector(Wing);
+        Travel=std::clamp(next,0.,2.*CargoDock);
+        if (Travel==0. && !Scanned)Dispatched=false;
+        // A reversal can recall an unscreened case. Once its label has been
+        // read, repeated passes never extend the blue phase.
+        if (!Scanned && Travel>=ReadAt) {
+            Scanned=true;
+            Cover=std::max(0.,CoverSeconds-(next-ReadAt)/CrossSpeed);
+            return Cover>0.;
+        }
+        return false;
+    }
     Result Use(Action a,Place p={}) {return Operate(a,p,Viewing);}
     // Lenses belong to individual observers, the timetable is shared.
     Result Operate(Action a,Place p,bool& lens) {
@@ -73,6 +99,10 @@ struct Route {
         switch(a.Key) {
         case D::Stub:return R::Stub;
         case D::Case:case D::Lost:
+            if (a.Key==D::Case && CanDispatch(i)) {
+                Direction=-Sector(Wing);Dispatched=true;
+                return R::Dispatch;
+            }
             if (Step!=Phase::Claim)return R::None;
             if (a.Key==D::Lost && !InLost)return R::Empty;
             if (a.Key==D::Case && (i!=Bag || InLost))return R::OtherBag;
@@ -133,6 +163,7 @@ struct Route {
         Seal=std::max(0.,Seal-dt*1.8);
         Walk=std::fmod(Walk+CrossSpeed*dt*Direction+4440.,4440.);
         Camera=std::max(0.,Camera-dt);
+        const bool scanned=AdvanceCargo(dt);
         if (Step==Phase::Claim && !InLost && Time>=Collect) {InLost=true;return R::Lost;}
         if (Step==Phase::Ascent && any([](Place p,bool){return p.Z>470 && p.X>4060.;})) {Step=Phase::Meeting;return R::Directions;}
         if (Step==Phase::Meeting) {
@@ -141,7 +172,7 @@ struct Route {
         }
         if (Step==Phase::Cross || Step==Phase::Endorse) {
             if (Sweeping() && Camera<=0. && Direction==-Sector(Wing) &&
-                any([&](Place p,bool low){return OnWalk(p) && !low && std::abs(p.Y-Sector(Wing)*1120.)<94.;})) {
+                any([&](Place p,bool low){return OnWalk(p) && !low && std::abs(p.Y-Sector(Wing)*EyeLine)<SensorHalf;})) {
                 Direction=Sector(Wing); Camera=2.4; return R::Dropped;
             }
             if (Step==Phase::Cross && any([](Place p,bool){
@@ -149,6 +180,7 @@ struct Route {
             })) {
                 Step=Phase::Endorse;Revealed=true;return R::Message;
             }
+            if (scanned)return R::Screened;
         }
         if (Step==Phase::Depart) {
             const double was=Countdown;

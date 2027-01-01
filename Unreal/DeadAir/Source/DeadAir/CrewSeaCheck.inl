@@ -217,6 +217,8 @@ if(InStrand) {
         Phase(7);
     }
     if(ProbePhase==(Guest?6:7) && Strand.Cast && Strand.Slip>=1.) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck brake needle=%.6f mark=%.0f phase=%.7f spinning=%d"),
+            Strand.Needle,Strand.Mark,Strand.Tension,int(Strand.Spinning));
         if(Strand.Spinning || !Strand.Matched())return Fail(TEXT("drum lock"));
         UE_LOG(LogTemp,Display,TEXT("CrewCheck capstan stop PASS"));
         if(!Guest) {

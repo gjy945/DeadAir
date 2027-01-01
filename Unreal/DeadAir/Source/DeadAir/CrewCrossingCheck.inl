@@ -22,14 +22,19 @@ if(InAirport) {
         if(!Guest && !Layover) {
             // Put the correct suitcase on the near straight and leave the
             // belt running while the second process locates and clicks it.
-            Air.Time=(FMath::FloorToDouble(Air.Time/26.)+1.-Air.Bag/6.)*26.+2.;
-            if(Air.Time<10.)Air.Time+=26.;
+            // Direct starts can spend part of the first carousel lap loading.
+            // Move to the next matching instant. The peer clock never rewinds.
+            const double Near=2.-Air.Bag*DAAir::Cycle/6.;
+            Air.Time=Near+DAAir::Cycle*FMath::CeilToDouble((Air.Time+.5-Near)/DAAir::Cycle);
             PoseAirport();
             Place(Other,{390,-525,93});
         }
         Phase(3);
     }
-    if(Guest && ProbePhase==3 && !Layover && Since()>.45 && TryAt(AirPart(Case)))Phase(4);
+    if(Guest && ProbePhase==3 && !Layover && Since()>.45 && TryAt(AirPart(Case))) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck carousel click bag=%d time=%.3f y=%.1f"),Air.Bag,Air.Time,AirPart(Case)->GetActorLocation().Y);
+        Phase(4);
+    }
     if(ProbePhase==(Guest && !Layover?4:3) && Air.Step>=P::Directory && AirPart(Case)->IsHidden()) {
         if(Air.InLost!=Layover)return Fail(TEXT("bag route"));
         UE_LOG(LogTemp,Display,TEXT("CrewCheck bag receipt PASS bag=%d row=%d wing=%d tail=%d minute=%d"),Air.Bag,Air.Row,Air.Wing,Air.Tail,Air.Minute);
@@ -105,7 +110,29 @@ if(InAirport) {
     if(ProbePhase==20 && Air.Revealed && Air.Step>=P::Endorse && StampSign->IsVisible()) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck low crossing PASS"));
         if(Guest)MoveKey(Binding(TEXT("Duck")),IE_Released);
-        else if(!Reach(Tag(TEXT("Press"),(1-Air.Wing)*3+Air.Code()),Me))return Fail(TEXT("press accepted"));
+        else if(!Reach(Case,Other))return Fail(TEXT("checked bag stand"));
+        Phase(25);
+    }
+    if(Guest && ProbePhase==25 && Since()>.46 && !Me->bIsCrouched && TryAt(AirPart(Case)))Phase(26);
+    if(ProbePhase==(Guest?26:25) && Air.Dispatched && Air.Travel>304 && Air.Travel<790) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck checked bag PASS distance=%.1f"),Air.Travel);
+        if(!Guest) {
+            Air.Time=7.*FMath::CeilToDouble(Air.Time/7.)+4.5;
+            Place(Me,{DAAir::XWalk,2192.*Sign,593});
+        }
+        Phase(27);
+    }
+    if(ProbePhase==27 && Air.Scanned && Air.Cover>1.7 && Air.Camera==0. && !Air.Sweeping() &&
+       Air.Direction==-Sign && AirPart(Tag(TEXT("Beam"),Air.Wing))->IsHidden() &&
+       !AirPart(Tag(TEXT("Glow"),Air.Wing))->IsHidden() && AirPart(Case)->GetActorLocation().Y*Sign<1000.) {
+        const auto* Passenger=Guest?Other:Me;
+        if(!Passenger->bIsCrouched && Passenger->GetActorLocation().Y*Sign<939.) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck upright crossing PASS cover=%.3f wing=%d"),Air.Cover,Air.Wing);
+            Phase(28);
+        }
+    }
+    if(ProbePhase==28 && Since()>.82) {
+        if(!Guest && !Reach(Tag(TEXT("Press"),(1-Air.Wing)*3+Air.Code()),Me))return Fail(TEXT("press accepted"));
         Phase(21);
     }
     if(ProbePhase==21 && !Guest && Air.Step==P::Depart && Since()>.57) {

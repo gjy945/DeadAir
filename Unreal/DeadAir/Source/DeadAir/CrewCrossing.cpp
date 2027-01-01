@@ -49,7 +49,10 @@ void ADADesk::SaveFlight(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     auto& F=Frame.Flight;
     F.Clock=Air.Time;
     F.State=uint32(Air.Step)|(Air.Bag<<4)|(Air.Row<<7)|(Air.Wing<<9)|(Air.Tail<<10)|(Air.Minute<<12)|
-        (Air.InLost<<15)|(Air.Revealed<<16)|((Air.Direction<0)<<17)|(Reader->Air.Viewing<<18);
+        (Air.InLost<<15)|(Air.Revealed<<16)|((Air.Direction<0)<<17)|(Reader->Air.Viewing<<18)|
+        (Air.Dispatched<<19)|(Air.Scanned<<20);
+    F.CargoMm=FMath::RoundToInt(Air.Travel*10.);
+    F.CoverMs=FMath::RoundToInt(Air.Cover*1000.);
     F.Arm=FMath::RoundToInt(Air.Arm*10000.);
     F.Belt=FMath::RoundToInt(Air.Walk*10.);
     F.Boarding=FMath::RoundToInt(FMath::Max(0.,Air.Countdown)*32.);
@@ -69,6 +72,9 @@ void ADADesk::ReceiveFlight(float Dt) {
     Air.Viewing=S&(1<<18);
     Air.Time=LocalClock(Air.Time,F.Clock,Dt,!HasFrame,PlayerState);
     const double Gap=FMath::Clamp(Air.Time-F.Clock,0.,.14);
+    Air.Dispatched=S&(1<<19);Air.Scanned=S&(1<<20);
+    Air.Travel=F.CargoMm*.1;Air.Cover=F.CoverMs*.001;
+    if(Gap>0.)Air.AdvanceCargo(Gap);
     Air.Walk=FMath::Fmod(F.Belt*.1+Gap*DAAir::CrossSpeed*Air.Direction+4440.,4440.);
     Air.Arm=F.Arm*.0001;
     Air.Countdown=FMath::Max(0.,F.Boarding/32.-26.*Gap);

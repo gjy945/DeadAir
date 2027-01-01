@@ -79,7 +79,56 @@ static void mixedParty(int count,int wing) {
     assert(r.AdvanceParty(1.,team,count)==R::Arrived);
     assert(r.AdvanceParty(.1,team,count)==R::None);
 }
+static void baggage(int rate,int wing,int bag,bool lost) {
+    Route r;
+    r.Seed(bag,1,wing,2,4);
+    const double dt=1./rate;
+    const int side=Sector(wing);
+    const Action send{D::Case,bag};
+    if(lost)assert(r.Advance(Collect,{})==R::Lost);
+    assert(r.Use(lost?Action{D::Lost}:send)==R::Luggage && !r.OnPier(bag));
+    r.Step=P::Meeting;
+    assert(r.OnPier(bag) && !r.OnPier((bag+1)%6) && r.Use(send)==R::None);
+    r.Step=P::Cross;
+    assert(r.Use({D::Case,(bag+1)%6})==R::None && r.Use({D::Lost})==R::None);
+    assert(r.Use(send)==R::Dispatch && r.Use(send)==R::None);
+    r.Advance(.81,{});
+    assert(r.Travel>265. && !r.Scanned && r.Use({D::Reverse})==R::Reverse);
+    r.Advance(1.,{});
+    assert(r.CanDispatch(bag) && r.Travel==0. && r.Use(send)==R::Dispatch);
+    Route hitch=r;
+    assert(hitch.Advance(20.,{})==R::None && hitch.Cover==0. && hitch.Travel==2.*CargoDock);
+    Route paired=r;
+    paired.Time=4.;
+    assert(paired.Advance((ReadAt-.02)/CrossSpeed,{})==R::None);
+    assert(paired.Sweeping() && !paired.Scanned);
+    assert(paired.Advance(.03,{XWalk,side*EyeLine,Rise})==R::Screened);
+    assert(paired.Direction==-side && paired.Camera==0. && !paired.Sweeping());
+    r.Time=4.;
+    for(int i=0;!r.Scanned;++i) {
+        const auto start=r.Cargo();
+        const auto event=r.Advance(dt,{});
+        assert(event==(r.Scanned?R::Screened:R::None) && i<5*rate);
+        assert(std::abs((start.Y-r.Cargo().Y)*side/dt-CrossSpeed)<1.e-6);
+    }
+    assert(std::abs(r.Cover-(CoverSeconds-(r.Time-4.)+ReadAt/CrossSpeed))<1.e-6);
+    Traveller team[4]={};
+    for(auto& rider:team)rider.Feet={XWalk,EyeLine*side,Rise};
+    assert(!r.Sweeping() && r.AdvanceParty(.02,team,4)==R::None);
+    const double remaining=r.Cover;
+    assert(r.Use({D::Reverse})==R::Reverse && r.Advance(1.,{})==R::None);
+    assert(r.Use({D::Reverse})==R::Reverse && r.Advance(1.5,{})==R::None);
+    assert(std::abs(r.Cover-(remaining-2.5))<1.e-6 && !r.CanDispatch(bag));
+    r.Advance(remaining-2.499,{});
+    r.Time=14.;
+    assert(r.Sweeping() && r.AdvanceParty(dt,team,4)==R::Dropped);
+    assert(r.Use({D::Reverse})==R::Reverse && r.Advance(19.,{})==R::None);
+    assert(r.Cargo().Y==-CargoDock*side && !r.CanDispatch(bag));
+}
 int main() {
+    for(int rate:{5,30,60,144,240})for(int wing:{0,1})for(int bag=0;bag<6;++bag)
+        for(bool lost:{false,true})baggage(rate,wing,bag,lost);
+    puts("Standby: 120 bag checks, recall, four standing travellers, cover expiry and one scan");
     for(int n=2;n<=4;++n)for(int wing:{0,1})mixedParty(n,wing);
     for (int rate:{5,30,60,144})for(int i=0;i<6;++i)for(int j=0;j<3;++j)
         for(int k=0;k<2;++k)for(int l=0;l<3;++l)for(int m=0;m<6;++m)run(rate,i,j,k,l,m);

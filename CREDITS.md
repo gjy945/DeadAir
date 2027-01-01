@@ -619,6 +619,8 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 
 ## UE5 · Level 36 永恒机场
 
+行李厅和候机楼使用 [Poly Haven 的 CC0 实拍材质](https://polyhaven.com/license)。Charlotte Baglioni 提供[花岗岩](https://polyhaven.com/a/granite_tile_03)，Rob Tuytel 提供[机坪沥青](https://polyhaven.com/a/aerial_asphalt_01)、[墙灰](https://polyhaven.com/a/grey_plaster_03)、[大砖](https://polyhaven.com/a/large_floor_tiles_02)和[座椅皮革](https://polyhaven.com/a/leather_white)，Dario Barresi 与 Dimitrios Savva 提供[擦伤水泥](https://polyhaven.com/a/scuffed_cement)，Amal Kumar 提供[廊桥压型板](https://polyhaven.com/a/box_profile_metal_sheet)，Jenelle van Heerden 与 Sergej Majboroda 提供[沥青细部](https://polyhaven.com/a/asphalt_04)。行李捆带沿用旅馆收录的[粗麻布](https://polyhaven.com/a/rough_linen)。另沿用医院的水磨石、橡胶、旅馆的石材、金属板、街道的标线和管廊的旧钢。[原文件、作者、尺寸与校验值](Unreal/DeadAir/Scans/Concourse/sources.json)已随工程保存。
+
 - 候机楼玻璃、步道踏板和 Level 46 风积沙的微表面使用 ambientCG 的 [Surface Imperfections 013](https://ambientcg.com/a/SurfaceImperfections013) 和 [Surface Imperfections 017](https://ambientcg.com/a/SurfaceImperfections017)，按 [CC0 1.0](https://docs.ambientcg.com/license/) 使用。[2K 原件、下载地址和校验值](Unreal/DeadAir/Scans/Crossing/sources.json)。
 
 - 沿用[原层级署名](docs/层级考据.md#level-36--永恒机场)、[机场素材库](public/airport/sources.json)与上文已授权的本地录音。航班编排、识别标志及通行条件为游戏改编。

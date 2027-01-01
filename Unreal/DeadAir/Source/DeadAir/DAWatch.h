@@ -216,6 +216,8 @@ struct FDAFlightFrame {
     UPROPERTY() uint16 Belt=0;
     UPROPERTY() uint16 Arm=0;
     UPROPERTY() uint16 Boarding=0;
+    UPROPERTY() uint16 CargoMm=0;
+    UPROPERTY() uint16 CoverMs=0;
     UPROPERTY() uint8 Gate=0;
     UPROPERTY() uint8 Seal=0;
     UPROPERTY() uint8 Alarm=0;

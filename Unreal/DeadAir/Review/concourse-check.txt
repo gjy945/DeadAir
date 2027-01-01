@@ -1,0 +1,146 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 10:45:32 +0800
+Local map SHA256 d0766339ad6080c46966e40acdba5593864956b34acdb9e271e8a1e8cb95327c
+Airport tests module SHA256 c54c47b96128971b09de64c8f2f7e897b42ad42a883f32b2c5ac08e8201df229
+Coast regression module SHA256 03bdded8bdb5396f473c1162886f0a12590e238512097467d079a0b57cbb95da
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart. 24 scan maps verified.
+Concourse lights PASS 17
+Concourse finishes PASS Counter({'Rails': 575, 'Mullion': 116, 'Signal': 39, 'Rubber': 19, 'Render': 8, 'Trim': 8, 'Housing': 6, 'Edge': 6, 'Wainscot': 5, 'Ceiling': 4, 'Pier': 4, 'Bridge': 3, 'Lane': 3, 'Teal': 2, 'Brick': 2, 'Mustard': 2, 'Stone': 2, 'Mat': 2, 'Claim': 1, 'Footwell': 1, 'Outer': 1, 'Bench': 1})
+Check standby reload PASS
+Standby: 120 bag checks, recall, four standing travellers, cover expiry and one scan
+airport: 2592 routes, carousel seams, missed flight, scanner, both escalators
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 80 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+L036 -DAStationCheck | real interaction traces, placed starts, carousel, upright and low crossings, sliding gate and exit
+AirportCheck floor 56643 from X=-904.000 Y=-3225.000 Z=0.000 to X=8346.000 Y=3225.000 Z=500.000
+AirportCheck ray AirStub 1 stage 0
+AirportCheck ray Torch 1 stage 0
+AirportCheck ray AirCase2 1 stage 0
+AirportCheck ray AirCase1 1 stage 1
+AirportCheck ray AirDesk 1 stage 2
+AirportCheck ray AirCheck0 1 stage 2
+AirportCheck ray AirCheck2 1 stage 3
+AirportCheck escalator 1 X=4061.400 Y=-138.000 Z=592.149
+AirportCheck escalator -1 X=2779.600 Y=138.000 Z=91.905
+AirportCheck ray AirMap 1 stage 4
+AirportCheck ray AirBrake1 1 stage 4
+AirportCheck ray AirBrake0 1 stage 5
+AirportCheck ray AirScope0 1 stage 5
+AirportCheck scope 2 saw 2
+AirportCheck scope 0 saw 0
+AirportCheck scope 1 saw 1
+AirportCheck ray AirCase1 1 stage 6
+AirportCheck screened bag=1 wing=0 cover=2.770 rider=817.87 case=696.40
+AirportCheck ray AirReverse0 1 stage 6
+AirportCheck walk X=7270.000 Y=2223.400 Z=542.150 crouched=1
+AirportCheck ray AirPress1 1 stage 7
+AirportCheck ray AirPress5 1 stage 7
+AirportCheck ray AirPress4 1 stage 8
+AirportCheck ray AirReader 1 stage 8
+AirportCheck ray AirReader 1 stage 9
+AirportCheck floor 57921 from X=-904.000 Y=-3225.000 Z=0.000 to X=10796.000 Y=3225.000 Z=550.926
+AirportCheck walking route side=-1 157.67 m to scanner bypass
+AirportCheck boarded at X=10510.445 Y=-0.209 Z=592.090
+StationCheck L036 PASS
+
+Early runs failed. A carousel probe rewound only the host clock. An upright test rider boarded ahead of the case.
+Retest uses a forward-only next lap and boards behind the luggage. Read the leading edge in the scanner volume.
+
+Tests/crew.py --airport --to-desert --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck bag receipt PASS bag=5 row=2 wing=0 tail=2 minute=5
+host CrewCheck shared manifest PASS
+host CrewCheck escalator ascent PASS x=4061.2 z=592.1
+host CrewCheck clock brake PASS
+host CrewCheck private lens PASS
+host CrewCheck aircraft photo PASS
+host CrewCheck scanner reverse PASS
+host CrewCheck low crossing PASS
+host CrewCheck checked bag PASS distance=306.1
+host CrewCheck upright crossing PASS cover=2.953 wing=0
+host CrewCheck boarding gate PASS
+host CrewCheck jet bridge PASS
+host chapters L036 L046
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck bag receipt PASS bag=5 row=2 wing=0 tail=2 minute=5
+guest CrewCheck shared manifest PASS
+guest CrewCheck escalator ascent PASS x=4061.2 z=592.1
+guest CrewCheck clock brake PASS
+guest CrewCheck private lens PASS
+guest CrewCheck aircraft photo PASS
+guest CrewCheck scanner reverse PASS
+guest CrewCheck low crossing PASS
+guest CrewCheck checked bag PASS distance=306.7
+guest CrewCheck upright crossing PASS cover=2.915 wing=0
+guest CrewCheck boarding gate PASS
+guest CrewCheck jet bridge PASS
+guest chapters L036 L046
+
+Tests/crew.py --layover --to-desert --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host CrewCheck bag before join PASS
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck bag receipt PASS bag=0 row=2 wing=1 tail=2 minute=3
+host CrewCheck shared manifest PASS
+host CrewCheck escalator ascent PASS x=4061.6 z=592.1
+host CrewCheck clock brake PASS
+host CrewCheck private lens PASS
+host CrewCheck aircraft photo PASS
+host CrewCheck scanner reverse PASS
+host CrewCheck low crossing PASS
+host CrewCheck checked bag PASS distance=306.1
+host CrewCheck upright crossing PASS cover=2.953 wing=1
+host CrewCheck boarding gate PASS
+host CrewCheck jet bridge PASS
+host chapters L036 L046
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck bag receipt PASS bag=0 row=2 wing=1 tail=2 minute=3
+guest CrewCheck shared manifest PASS
+guest CrewCheck escalator ascent PASS x=4061.6 z=592.1
+guest CrewCheck clock brake PASS
+guest CrewCheck private lens PASS
+guest CrewCheck aircraft photo PASS
+guest CrewCheck scanner reverse PASS
+guest CrewCheck low crossing PASS
+guest CrewCheck checked bag PASS distance=306.8
+guest CrewCheck upright crossing PASS cover=2.898 wing=1
+guest CrewCheck boarding gate PASS
+guest CrewCheck jet bridge PASS
+guest chapters L036 L046
+
+Earlier airport guest startup: Signal 11, LLM Bins[BinIndex].UsedCount == 0. Fresh run passed. Cause unconfirmed.
+Earlier extended guest run stopped in L048: CrewCheck failed drum lock. Host already latched.
+Same-width wire sample corrected for an authoritative stop at the edge of the notch.
+Capstan: 20 brake edges, 10 raw rounding misses, all locked after transmission.
+Strand: 640 launches, two signals, tide, hoist, brake, steering and landfall. 16 collision recovery checks.
+
+Tests/crew.py --airport --lag | two processes, scripted placements, 35-55 ms, 1% outgoing packet loss per peer
+host chapters L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+host CrewCheck brake needle=53.553209 mark=68 phase=2.4334072 spinning=0
+host CrewCheck capstan stop PASS
+host CrewCheck end credits PASS
+guest chapters L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+guest CrewCheck brake needle=53.552582 mark=68 phase=2.4333989 spinning=0
+guest CrewCheck capstan stop PASS
+guest CrewCheck end credits PASS
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

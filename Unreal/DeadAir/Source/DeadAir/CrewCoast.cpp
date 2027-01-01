@@ -15,7 +15,7 @@ void ADADesk::SaveStrand(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     F.Mark=int8(Strand.Mark);
     F.Raise=EncodeTravel<uint8>(Strand.Raise);F.Slip=EncodeTravel<uint8>(Strand.Slip);
     F.Flash=EncodeTravel<uint8>(Strand.Flash/.21);
-    F.Tension=EncodeTravel<uint16>(Strand.Tension/7.2);
+    F.Tension=uint16(Strand.WireSample(EncodeTravel<uint16>(Strand.Tension/7.2)));
     if(!Strand.Pilot())return;
     F.Boat=FVector(Strand.X*100.,Strand.Y*100.,0.);
     F.Heading=FRotator::CompressAxisToShort(Strand.Heading);
@@ -151,7 +151,7 @@ void ADADesk::ReceiveStrand(float Dt) {
     Strand.Flash=F.Flash*(.21/255.);
     const double Age=FMath::Clamp(Strand.Time-F.Time,0.,.22);
     Strand.Tension=7.2*F.Tension/65535.+(Strand.Spinning?Age:0.);
-    if(Strand.Spinning || Strand.Cast)Strand.Needle=-102.*cos(Strand.Tension*2.*DAStrand::Pi/7.2);
+    if(Strand.Spinning || Strand.Cast)Strand.Needle=DAStrand::Passage::DialAt(Strand.Tension);
     if(Afloat) {
         Strand.Current=DAStrand::Mode::Pilot;
         Strand.Speed=F.Speed*.001;Strand.Rudder=F.Rudder/127.;

@@ -211,7 +211,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L004","DeskLamp"),("L004","DeskPrinter"),("L004","DeskFrame"),
            ("L004","HalfFrame"),("L004","Airside"),("L036","ClaimHall"),("L036","Carousel"),("L036","Departures"),
            ("L036","Escalators"),("L036","Concourse"),("L036","GateClock"),("L036","Flightline"),
-           ("L036","Walkway"),("L036","Boarding"),("L036","JetBridge"),("L036","Sandfall"),
+           ("L036","BagDrop"),("L036","BlueLane"),("L036","Walkway"),("L036","Boarding"),("L036","JetBridge"),("L036","Sandfall"),
            ("L046","RoseCamp"),("L046","Bluff"),("L046","Oasis"),("L046","Vessels"),
            ("L046","Meridian"),("L046","Windward"),("L046","DustWall"),("L046","Observatory"),
            ("L046","FrostPass"),("L093","TreeLine"),("L093","SnowSearch"),("L093","RopeSpan"),

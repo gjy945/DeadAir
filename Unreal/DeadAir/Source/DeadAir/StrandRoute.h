@@ -53,7 +53,17 @@ struct Passage {
     double AimError(double Bearing,double Elevation)const {
         return std::hypot(Wrap(Bearing-68.),Wrap(Elevation-6.15));
     }
+    static double DialAt(double Phase){return -102.*std::cos(Phase*2.*Pi/7.2);}
     bool Matched()const{return std::abs(Needle-Mark)<15.;}
+    // One wire step can put a just-braked needle on the wrong side of a notch.
+    // Preserve the host's lock without widening the actual input window.
+    unsigned WireSample(unsigned Sample)const {
+        const double Phase=7.2*Sample/65535.;
+        if(!Cast || std::abs(DialAt(Phase)-Mark)<15.)return Sample;
+        const int Adjacent=int(Sample)+(Tension<Phase?-1:1);
+        if(Adjacent<0 || Adjacent>65535)return Sample;
+        return std::abs(DialAt(7.2*Adjacent/65535.)-Mark)<15.?unsigned(Adjacent):Sample;
+    }
     Result Interact(Action A,double Bearing=0.,double Elevation=0.) {
         return Operate(A,Current,Bearing,Elevation);
     }
@@ -174,7 +184,7 @@ struct Passage {
             }
             if(Spinning) {
                 Tension=std::fmod(Tension+Step,7.2);
-                Needle=-102.*std::cos(Tension*2.*Pi/7.2);
+                Needle=DialAt(Tension);
             }
             if(Cast && Slip<1.)Slip=Clamp(Slip+Step*.314);
             if(Pilot() && OnWater(Step,Power,Helm))Out=Result::Rock;

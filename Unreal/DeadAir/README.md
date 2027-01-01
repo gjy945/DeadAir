@@ -155,6 +155,8 @@ python3 Tests/crew.py --office --to-airport --lag
 python3 Tests/crew.py --afterprint --to-airport --lag
 python3 Tests/crew.py --airport --lag
 python3 Tests/crew.py --layover --lag
+python3 Tests/crew.py --airport --to-desert --lag
+python3 Tests/crew.py --layover --to-desert --lag
 python3 Tests/crew.py --desert --lag
 python3 Tests/crew.py --heatwave --lag
 python3 Tests/crew.py --sandfall --lag
@@ -223,7 +225,7 @@ python3 Tests/crew.py --rim --lag
 
 用 `--summit` 从雪山出发，`--avalanche` 检查房主遇难后队友能否继续找卡、两人都死后能否重开，`--snowdog` 检查两人各用一次手电驱赶猎犬。用 `--aerie` 从云桥出发，`--riggers` 检查两人中途进房、握绳的老队员离场、新队员接手放梯。`--linecut` 会强制结束测试自己启动的握绳客户端，验证未发离房请求时的交接。自动测试会移动角色到指定操作点，不用于估计真人游玩时长。
 
-用 `--airport` 从行李转盘走到终章片尾，`--layover` 等房主在失物招领取回箱子后加入。用 `--desert` 从营地出发，`--heatwave` 检查一人倒下后另一人继续校准罗盘及全队死亡后重开，`--sandfall` 检查泼水、驱散和单独补水。`--caravan` 先让两人量好水，再让另两人加入。新来的两人分别操作罗盘和井绳，四人应该同时看到井绳收起。
+用 `--airport` 从行李转盘走到终章片尾，`--layover` 等房主在失物招领取回箱子后加入。两种开局都能加 `--to-desert`，在双方核对完箱子位置、红灯倒转、蹲行、行李掩护和登机后，进入沙漠营地就结束检查。用 `--desert` 从营地出发，`--heatwave` 检查一人倒下后另一人继续校准罗盘及全队死亡后重开，`--sandfall` 检查泼水、驱散和单独补水。`--caravan` 先让两人量好水，再让另两人加入。新来的两人分别操作罗盘和井绳，四人应该同时看到井绳收起。
 
 用 `--utility` 从管廊进入办公室，或用 `--office` 从前台开始。`--treadle` 让客机踩下格栅，检查两端试灯同时亮起，松脚后的延迟供电，以及从管廊接通办公室的电话。`--duet` 把两个队员放到不同的笑魇面前，检查各自追赶和房主坠落后的阀门操作。`--afterprint` 等房主在前台拍好底片，再让队友进来接手。两种办公室开局都可以加 `--to-airport`，两端确认串线、摘机、接通和登机牌交接后，在机场入口结束检查。省略该参数就继续到片尾。
 
@@ -272,7 +274,7 @@ python3 Tests/crew.py --rim --lag
 
 机场测十一个固定机位，另测角色站在运行中的扶梯上。动态采样水平行程 12.4 米，上升 5 米，依次记录下平台、坡段和上平台。
 
-    py Tools/build.py --benchmark --only ClaimHall Carousel Departures Escalators Concourse GateClock Flightline Walkway Boarding JetBridge Sandfall StepRide --frames 64
+    py Tools/build.py --benchmark --only ClaimHall Carousel Departures Escalators Concourse GateClock Flightline Walkway BagDrop BlueLane Boarding JetBridge Sandfall StepRide --frames 64
 
 沙漠的九个机位覆盖黎明、正午、寒夜、沙暴和山口。沙灵所在机位使用固定的扑击动作相位。
 

@@ -33,7 +33,7 @@ def itinerary(opt):
         ("office","L004",("contact plate","open pouch","safe loading","darkroom shade","developed sheet",
                           "crossed line","extension silent","ringing line","broken tape","shared boarding pass","reverse walk","office departure")),
         ("airport","L036",("bag receipt","shared manifest","escalator ascent","clock brake","private lens",
-                            "aircraft photo","scanner reverse","low crossing","boarding gate","jet bridge")),
+                            "aircraft photo","scanner reverse","low crossing","checked bag","upright crossing","boarding gate","jet bridge")),
         ("desert","L046",("canteens","bearing and water","well rope","signal gust","private scope","ridge group",
                            "raised stone","snow line")),
         ("summit","L093",("shared beacon","secured rope","belay crossing","moving snow","tent card","ice crossing",
@@ -118,6 +118,7 @@ def verify_trip(log,route,*,guest=False):
 def main():
     args=argparse.ArgumentParser()
     args.add_argument("--engine",type=Path,default=os.environ.get("UE_ROOT"))
+    args.add_argument("--to-desert",action="store_true",help="stop an airport or layover probe at the survey camp")
     args.add_argument("--to-airport",action="store_true",help="stop an office or afterprint probe at baggage claim")
     args.add_argument("--four",action="store_true",help="join two late guests and check a fifth player cannot enter")
     args.add_argument("--lag",action="store_true",help="simulate 35–55 ms per outgoing link and 1%% packet loss")
@@ -210,6 +211,8 @@ def main():
     hills.add_argument("--shipmates",action="store_true",help="board two late guests, then lose the pilot")
     hills.add_argument("--turtle",action="store_true",help="rescue and answer the radio instead of using the mirror")
     opt=args.parse_args()
+    if opt.to_desert and not (opt.airport or opt.layover):
+        args.error("--to-desert needs --airport or --layover")
     if opt.to_airport and not (opt.office or opt.afterprint):
         args.error("--to-airport requires --office or --afterprint")
     if (opt.exchange or opt.gantry or opt.cutout or opt.parking or opt.switchroom) and (opt.road or opt.rejoin or opt.convoy or opt.four):
@@ -621,9 +624,10 @@ def main():
                     if log.read_text(errors="replace").count("CrewCheck L010 phase=2\n")<2:
                         raise RuntimeError("No return to the field after wipe: "+str(log))
                 return
-            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle or opt.to_airport:
+            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle or opt.to_airport or opt.to_desert:
                 route=itinerary(opt)[:2]
-                chapters=(["L004","L036"] if opt.to_airport else
+                chapters=(["L036","L046"] if opt.to_desert else
+                          ["L004","L036"] if opt.to_airport else
                           ["L002","L004"] if opt.treadle else
                           ["L034","L002"] if opt.outfall else
                           ["L011","L034"] if opt.refuge else

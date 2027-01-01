@@ -60,9 +60,12 @@ DAAir::Action ADADesk::TerminalRay(const AActor* Target,ADAOperator* Agent,bool 
 const TCHAR* ADADesk::AirportPrompt(const AActor* Target) const {
     if (!InAirport)return nullptr;
     if (Air.Viewing)return Target && Target->ActorHasTag(AirId(TEXT("Scope"),Air.Wing))?TEXT("放下取景器"):TEXT("核对机号");
-    switch(AirportAction(Target).Key) {
+    const auto Action=AirportAction(Target);
+    switch(Action.Key) {
     case AirKey::Stub:return TEXT("看行李小票");
-    case AirKey::Case:return Air.Step==AirStage::Claim?TEXT("核对行李"):nullptr;
+    case AirKey::Case:
+        if (Air.CanDispatch(Action.Index))return TEXT("让箱子先过安检");
+        return Air.Step==AirStage::Claim?TEXT("核对行李"):nullptr;
     case AirKey::Lost:return TEXT("失物招领");
     case AirKey::Desk:return TEXT("查行李去向");
     case AirKey::CheckIn:return TEXT("办理值机");
@@ -223,6 +226,13 @@ void ADADesk::StartAirport() {
         if (Shot==TEXT("GateClock")) {Air.Step=AirStage::Meeting;Air.Arm=1.94;View({4395,-1862,657},3,-16);}
         if (Shot==TEXT("Flightline")) View({7834,-2410,670},5,23);
         if (Shot==TEXT("Walkway")) {Air.Step=AirStage::Endorse;Air.Revealed=true;View({7255,-2009,655},-6,87);}
+        if (Shot==TEXT("BagDrop") || Shot==TEXT("BlueLane")) {
+            Air.Step=AirStage::Cross;Air.Wing=0;Air.Direction=1;Air.Time=1.;
+            if (Shot==TEXT("BlueLane")) {
+                Air.Use({AirKey::Case,Air.Bag});Air.AdvanceCargo(3.71);
+                View({7227,-1570,641},-10,77);
+            } else View({7204,-2569,637},-18,67);
+        }
         if (Shot==TEXT("Boarding")) {Air.Step=AirStage::Depart;Air.Countdown=638;Air.Revealed=true;View({7498,333,668},1,-23);}
         if (Shot==TEXT("Sandfall")) {Air.Step=AirStage::Tunnel;Air.Open=1;View({10010,-43,656},-7,4);}
         if (Shot==TEXT("JetBridge")) {Air.Step=AirStage::Tunnel;Air.Open=1;View({8548,20,666},0,-2);}
@@ -254,10 +264,11 @@ void ADADesk::PoseAirport() {
         }
     };
     for (int I=0;I<6;++I) {
-        const auto Bag=DAAir::Suitcase(I,Air.Time);
-        const FVector Pos(Bag.X,Bag.Y,72);
+        const bool Outbound=Air.OnPier(I);
+        const auto Bag=Outbound?Air.Cargo():DAAir::Suitcase(I,Air.Time);
+        const FVector Pos(Bag.X,Bag.Y,Outbound?502.:72.);
         const FRotator Rot(0,Bag.Yaw,0);
-        const bool Hide=Air.Gone(I) || Air.Lost(I);
+        const bool Hide=!Outbound && (Air.Gone(I) || Air.Lost(I));
         const FName Body=AirId(TEXT("Case"),I);
         MovePart(Body,Pos,Rot,Hide);
         if (auto* Mesh=AirPart(Body);Mesh && Mesh->GetActorEnableCollision()==Hide)Mesh->SetActorEnableCollision(!Hide);
@@ -329,7 +340,7 @@ void ADADesk::AirportNotice(AirReply Event,FVector At,ADADesk* Reader) {
         case AirStage::Ascent:Tell(TEXT("到二楼看改签牌。"));break;
         case AirStage::Meeting:Tell(FString::Printf(TEXT("改到 %s 区。分针过 %02d 分时，按一下钟下的开关。"),AirSide(Air.Wing),Air.Minute*10+5),6);break;
         case AirStage::Survey:Tell(FString::Printf(TEXT("%s 区窗边有取景器。找 %s，别看错了。"),AirSide(Air.Wing),AirTail(Air.Tail)),6);break;
-        case AirStage::Cross:Tell(TEXT("步道正中有块玻璃，改签章印在下面。红灯亮时低头过。"),6);break;
+        case AirStage::Cross:Tell(TEXT("改签章在步道中段的玻璃下。红灯亮了就蹲下，或让箱子先过。"),6);break;
         case AirStage::Endorse:Tell(FString::Printf(TEXT("去 %s 区盖章。对照步道中段玻璃下的字母。"),AirSide(1-Air.Wing)),5);break;
         case AirStage::Depart:Tell(TEXT("登机口 M17，在两排窗户中间。"));break;
         default:break;
@@ -350,6 +361,8 @@ void ADADesk::AirportNotice(AirReply Event,FVector At,ADADesk* Reader) {
     case R::Cancel:Tell(TEXT("取景器已放下。"),1.5f);break;
     case R::WrongTail:Sound(TEXT("Snap"));Tell(FString::Printf(TEXT("照片上看不清 %s。"),AirTail(Air.Tail)));break;
     case R::Rebook:Sound(TEXT("Snap"));Info();break;
+    case R::Dispatch:Sound(TEXT("Lift"));Tell(TEXT("让箱子先过。站稳，等灯变蓝。"));break;
+    case R::Screened:Sound(TEXT("Relay"));Tell(TEXT("安检在读行李牌，蓝灯亮了。"),2.6f);break;
     case R::Dropped:Sound(TEXT("ShutLatch"));Tell(TEXT("步道倒转了。等灯变蓝，或者蹲着通过。"));break;
     case R::Reverse:Sound(TEXT("Lift"));Tell(FString::Printf(TEXT("步道换向，开往 %s 区。"),AirSide(Air.Direction>0)),2.8f);break;
     case R::Message:Sound(TEXT("Relay"));Info();break;
@@ -393,8 +406,8 @@ void ADADesk::TickAirport(float Dt) {
             Seats.Add({Feet,CastChecked<ADAOperator>(Reader->GetPawn())->bIsCrouched!=0});
         }
         const auto Status=Air.AdvanceParty(Dt,Seats.GetData(),Seats.Num());
-        if(Status!=AirReply::None)AirportNotice(Status,Status==AirReply::Dropped?
-            FVector(7270,DAAir::Sector(Air.Wing)*1120.,600):FVector(8040,0,630));
+        if(Status!=AirReply::None)AirportNotice(Status,(Status==AirReply::Dropped || Status==AirReply::Screened)?
+            FVector(DAAir::XWalk,DAAir::Sector(Air.Wing)*DAAir::EyeLine,600):FVector(8040,0,630));
         AirportAmbience(Dt);
         return;
     }
@@ -406,7 +419,8 @@ void ADADesk::TickAirport(float Dt) {
     for (int I=0;I<Steps && Air.Step!=AirStage::End;++I) {
         const auto P=AirportPosition();
         const auto Status=Air.Advance(Delta,P,Agent->bIsCrouched);
-        if (Status!=AirReply::None)AirportNotice(Status,Agent->GetActorLocation());
+        if (Status!=AirReply::None)AirportNotice(Status,Status==AirReply::Screened?
+            FVector(DAAir::XWalk,DAAir::Sector(Air.Wing)*DAAir::EyeLine,600):Agent->GetActorLocation());
         if (!Movement->IsMovingOnGround())continue;
         if (int Lane=DAAir::Escalator(P)) {
             const double DX=Lane*DAAir::Speed*Delta;

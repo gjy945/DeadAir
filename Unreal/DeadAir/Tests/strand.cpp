@@ -63,6 +63,27 @@ void Check(int rate,int rope,int gate,int phase,bool mirror) {
 }
 }
 int main() {
+    int edges=0, roundedOut=0;
+    for(int mark=-68;mark<=68;mark+=34)for(int side:{-1,1})for(bool inward:{false,true}) {
+        Passage host;
+        host.Contact=host.Spinning=true;
+        host.Mark=mark;
+        double angle=std::acos(-(mark+side*(15.-1.e-6))/102.);
+        host.Tension=7.2*(inward?2.*Pi-angle:angle)/(2.*Pi);
+        host.Needle=Passage::DialAt(host.Tension);
+        const unsigned raw=unsigned(std::lround(host.Tension/7.2*65535.));
+        assert(host.WireSample(raw)==raw);
+        assert(host.Interact(Action::Clutch)==Result::Launch);
+        const unsigned encoded=host.WireSample(raw);
+        if(std::abs(Passage::DialAt(7.2*raw/65535.)-mark)>=15.)++roundedOut;
+        Passage guest;
+        guest.Mark=mark;
+        guest.Needle=Passage::DialAt(7.2*encoded/65535.);
+        assert(guest.Matched() && std::abs(guest.Needle-host.Needle)<.010);
+        ++edges;
+    }
+    assert(roundedOut && edges==20);
+    std::printf("Capstan: %d brake edges, %d raw rounding misses, all locked after transmission.\n",edges,roundedOut);
     int n=0;
     for(int rate:{15,30,60,144})for(int phase:{0,7,14,21,28,35,42,49})
         for(int line:{0,1})for(int mark=-2;mark<=2;++mark)for(bool mirror:{false,true}) {

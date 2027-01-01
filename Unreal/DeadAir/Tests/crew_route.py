@@ -9,6 +9,10 @@ config=(crew.project/"Config/DefaultGame.ini").read_text(encoding="utf8")
 levels=re.findall(r'FilePath="/Game/Generated/(L\d{3})"',config)
 route=crew.itinerary(SimpleNamespace(boiler=False,latebell=False))
 assert len(route)==30 and [code for _,code,_ in route]==levels[:len(route)]
+for start in ("airport","layover"):
+    active=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,airport=True,layover=start=="layover"))
+    assert [chapter[1] for chapter in active[:2]]==["L036","L046"]
+    assert active[0][2][-4:]==("checked bag","upright crossing","boarding gate","jet bridge")
 markers=[test for _,_,checks in route for test in checks]
 assert len(markers)==len(set(markers)), "A previous chapter could satisfy this check"
 for index,(station,level,_) in enumerate(route):
