@@ -505,7 +505,7 @@ def assets():
 def stamp(project):
     return project/"Saved/Transfer/ImportedMaterials.ready"
 
-def signature(project):
+def graph_signature(project):
     records={}
     for name in assets():
         stat=(project/"Content"/(name+".uasset")).stat()
@@ -539,11 +539,45 @@ def signature(project):
     return json.dumps([31,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
-def ready(project):
+def signature(project):
+    return "shared-textures-v1\n"+graph_signature(project)
+
+
+def update_mode(project):
+    # On a clean v31 import all the material graphs are already correct.
+    # Limit that migration to rebinding exact duplicate texture references.
     try:
-        return stamp(project).read_text(encoding="utf8")==signature(project)
+        current=stamp(project).read_text(encoding="utf8")
+        wanted=signature(project)
+        if current==wanted:
+            return "verify"
+        if current==wanted.partition("\n")[2]:
+            return "share"
     except (OSError,UnicodeError):
-        return False
+        pass
+    return "repair"
+
+
+def ready(project):
+    return update_mode(project)=="verify"
+
+
+def share_textures(u,write):
+    registry=u.AssetRegistryHelpers.get_asset_registry()
+    registry.search_all_assets(True)
+    assets=registry.get_assets_by_path("/Game/Imported",recursive=True)
+    materials=[item.get_asset() for item in assets if str(item.asset_class_path.asset_name)
+               in ("Material","MaterialInstanceConstant")]
+    if not materials or not all(materials):
+        raise RuntimeError("Failed to load imported materials for texture comparison")
+    changed=u.DAMapAuthor.share_imported_textures(materials,write)
+    if not changed:
+        return
+    if not write:
+        raise RuntimeError("Shared texture references did not persist: "+changed[0].get_path_name())
+    if not u.EditorAssetLibrary.save_loaded_assets(changed,False):
+        raise RuntimeError("Could not save materials with shared textures")
+    u.log(f"Saved {len(changed)} materials with shared textures")
 
 def check_or_repair():
     import unreal as u
@@ -552,7 +586,8 @@ def check_or_repair():
     import surfaces as s
     import culvert_map,erg_surfaces,dive_light
     marker=stamp(project)
-    fix=not ready(project)
+    mode=update_mode(project)
+    fix=mode=="repair"
     # Some editor versions return zero even when the Python script aborts.
     # Never leave an old stamp in place across a failed reload check.
     marker.unlink(missing_ok=True)
@@ -788,6 +823,7 @@ def check_or_repair():
     quiet_scans=crossing_finish.import_scans(project,QUIET_TEXTURES,fix,load,"QuietRoom")
     import quiet
     quiet.apply(fix,quiet_scans,load)
+    share_textures(u,mode!="verify")
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":

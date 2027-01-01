@@ -10,6 +10,11 @@ UCLASS()
 class UDAMapAuthor : public UBlueprintFunctionLibrary {
     GENERATED_BODY()
 public:
+#if WITH_EDITOR
+    // Operates on generated materials only. Source assets remain intact for reimport.
+    UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
+    static TArray<UMaterialInterface*> ShareImportedTextures(const TArray<UMaterialInterface*>& Materials,bool Apply);
+#endif
     UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")
     static float GroundAt(AActor* Surface,FVector From,float Reach);
     UFUNCTION(BlueprintCallable,Category="DeadAir|Authoring")

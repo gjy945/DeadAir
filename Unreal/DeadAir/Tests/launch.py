@@ -138,7 +138,11 @@ with TemporaryDirectory() as temp:
         model=root/"Content"/(path+".uasset")
         model.parent.mkdir(parents=True,exist_ok=True)
         model.touch()
+    assert cast.update_mode(root)=="repair"
+    cast.stamp(root).write_text(cast.graph_signature(root))
+    assert cast.update_mode(root)=="share" and not cast.ready(root)
     cast.stamp(root).write_text(cast.signature(root))
+    assert cast.update_mode(root)=="verify"
     for sample in (photos/(cast.CROSSING[0]+".jpg"),snow/"TracksColor.jpg",snow/"sources.json",
                    exchange/"ExchangeLamp.glb",exchange/"ExchangeHandset.glb",exchange/"sources.json",
                    *(gantry/name for name in cast.GANTRY_FILES),

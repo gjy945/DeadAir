@@ -1,0 +1,44 @@
+失频 · 导入贴图与独立包对照
+2027-01-01  Linux Development  UE 5.7.4  AMD Renoir 核显  Vulkan SM5
+基准为 0ed940a 的独立包。对照包使用同一套生成地图和导入素材的隔离副本。
+保留原始素材和引擎资产，只改导入材质及实例的贴图引用。没有修改画质预设。
+
+编辑器写回
+第一次检查 3,721 个纹理对象。1,048 个可共用，涉及 662 个材质和实例，修改了 2,381 处引用。
+第二个编辑器进程从磁盘重载后检查 2,673 个纹理对象。没有待替换的引用，没有再次写入。
+真实工程也独立执行了上述两步，统计相同。加载失败、写回失败、复核发现残留引用均有拒绝用例。
+UE 自动测试 DeadAir.Import.TextureSharing 通过。两份相同的测试图可以共用，改变 sRGB、法线压缩、寻址方式、
+LOD 偏移或第二级 mip 的最后一个字节都会阻止合并。测试过程没有往工程中写入图片。
+两次中文环境编辑器启动仍有引擎自测的两条 Condition failed，空工程对照见 distribution-check.txt。
+
+独立包
+BuildCookRun 成功，Cook 汇报 0 个错误、0 个警告。以 DeadAir/Content/Paks 下所有普通文件的字节数之和计。
+                              共享前             共享后
+全部资源容器              6,891,061,317      6,118,467,268 字节
+/Game 包名                       6,676              5,724
+导入资源 BulkData 不同内容        3,045              3,045
+相同内容的额外 BulkData 块          908                 28
+额外块的压缩量                  706.58              34.00 MiB
+
+从 UnrealPak 的容器清单取 Imported 目录的 BulkData，按 Hash 和 Size 配对。两组键完全相同。
+容器大小还受头信息、非 BulkData 条目、对齐等影响。余下的相同内容可能有不同纹理设置或独立引用。
+新包包含中文字体，全部 354 个地图和运行时资源引用都能解析。25 个资源名只有大小写差异。
+新包通过了 30 次独立进程启动检查，每个关卡都核对了载入地图。逐关启动使用 NullRHI，不检查画面或音频。
+正式工程另跑 Tools/build.py --check。菜单、背包和 30 关单人检查通过，连续流程核对了 30 处到达、补给和转场，
+并从档案室重跑最后两关，验证了左右两条母带结局。此项没有测试真实玩家通关用时或跨机联机。
+94 份授权与来源文件均和仓库文件逐字节一致。检查散文件、.pak 和 IoStore 清单，未发现旧客户端脚本、Electron 或项目测试目录。
+UE 自带 GPUDumpViewer.html 和 InterchangeTests.uplugin 仍在开发包内。
+
+十组画面和贴图
+详见 shared-textures.csv。独立进程、单独存档目录、原生 1600 × 900、最高档、关闭声音。
+启动地图 /Game/Generated/Lxxx。L000 进入主菜单，其余九张为关卡初始视角。
+-deterministic -fps=30 -RenderOffscreen -windowed -ResX=1600 -ResY=900 -ForceRes -NoSound
+-csvGpuStats "-ExecCmds=CsvProfile FRAMES=84" -ExitAfterCsvProfiling -csvExecCmds=60:Shot,70:ListTextures,76:r.Vulkan.DumpMemory
+固定步长用于对齐截图，不能当作实测帧率。每次启动一次采样。ListTextures 结果在引擎第 71 帧。
+count 是列出的纹理数量。resident 是 TMC_ResidentMips，saved 为共享前减共享后。
+maxMip 是 TMC_AllMipsBiased 的估计，UE 5.7.4 将该列打印为 OnDisk。它与磁盘包体、显卡总占用分开统计。
+RGB 以 0 到 255 的通道值计算绝对差。最后一列是任一通道差超过 8 的像素百分比。
+逐对检查画面，未见明显的贴图缺失或错位。各组都存在像素差异，医院的平均差最高，沙漠的超阈值比例最高。
+十处常驻贴图用量平均少 4.961 MiB。医院多 6.42 MiB，沙漠多 5.76 MiB。载入时间、串流和后台工作会影响结果。
+所有 20 个渲染进程退出时都记录了相同的 23 笔 Vulkan 未释放分配，总计 12,589,232 字节。短测无法判断长期增长情况。
+不同阶段有编辑器、测试并行运行。这组对照不用于证明帧率改善。尚未在 Windows 4 GB 独显上验收。

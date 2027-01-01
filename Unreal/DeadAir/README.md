@@ -79,6 +79,7 @@ python3 Tools/build.py --launch
 - 首次构建编译 DeadAirEditor，默认无渲染导入。需要渲染时可加 `--render-import`。引擎默认使用三个并行编译任务，可通过 `--jobs` 修改。
 - Level 0 的墙纸、地毯、吊顶、电话和灯具随构建自动更新。总机的进度判定、暗门和分机位置保持不变。[看八个机位的实拍对比和帧时间](LookReview.md#level-0-黄厅的灯具和墙纸)。
 - 已有旧地图可以直接运行 `--launch`。首次升级时，构建工具用编辑器检查 11 个骨骼网格的材质，更新麦穗、车辙、石板路和昼夜天空。之后按文件大小、修改时间和材质版本判断是否需要再次处理。如果材质没有写回就终止启动或打包。执行 `--check` 或 `--package` 时还会在新的编辑器进程里复核落盘的材质。
+- 相同的导入贴图可以跨材质共用。编辑器逐级比对像素，并核对颜色空间、压缩和采样设置。已有的 v31 材质只更新引用，原始图片和地图保留。重新打开编辑器后，若共享引用没有保存，检查会失败。[独立包体积和贴图占用实测](LookReview.md#导入贴图共享)
 - 更换导入素材后重新执行 prepare。更改生成脚本、成像参数或材质后，关闭编辑器并用 `--regenerate` 重建。旧的 Content/Generated、Content/Imported 和导入标记会移到 Saved/ImportBackups。手工编辑请另存到其他目录。平时运行只需 `--launch`。
 - `--check` 先用临时用户目录核对菜单、改键写盘、相机切换、交接带、拾取、投掷、旧存档导入、损坏存档回退、终章读档和回放。`--transfer` 会在另一份临时存档里从黄厅开局，每到一关都从磁盘读回进度，与实际进入时的装备和声道比对。还会检查每一处补给附近的可站立空间和拾取视线，侧翻公寓使用实际游动路线上的视点。缺少任意一关的记录就会报错。
 - 用 `python3 Tools/build.py --stills --highest --only Title TitleResume Recordings PictureMenu KeyMenu KeyListening DeskTape PauseDesk` 复拍界面。用 `python3 Tools/build.py --stills --highest --only Backpack HeldWater HeldClock HeldApple HeldSignal` 查看背包和第一人称握姿。展示用库存和章节进度仅存在于截图进程。
