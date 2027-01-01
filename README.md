@@ -2,6 +2,17 @@
 
 使用 Unreal Engine 5.7.4 开发的第一人称合作恐怖游戏。三十个层级从市话局的值班电话开始，最后在录音室决定母带的去向。支持单人和最多四人局域网合作。
 
+## Windows 首次下载
+
+已经有仓库时，切到 `main` 后运行 `git pull --ff-only origin main`。首次下载如果出现 `unexpected disconnect` 或 `bad pack header`，可以在上级目录的 CMD 分批拉取。需要 Git 和 Python 3.11。
+
+```bat
+curl.exe -fL --retry 3 https://raw.githubusercontent.com/gjy945/DeadAir/main/.github/Download-UE5.py -o Download-UE5.py
+py -3.11 Download-UE5.py
+```
+
+[下载脚本](.github/Download-UE5.py)默认创建 `DeadAir-UE5-New`。也能接着下载用 `--filter=blob:none --no-checkout` 建立的同名空工作区。文件全部取齐才会显示在目录里。网络中断后重新运行第二行，已完成的批次会保留。网络不稳时可以用 `py -3.11 Download-UE5.py --batch 6`。需要换目录时把新目录名放在脚本名后面。脚本只下载首次检出所需的版本，完成后可正常使用 Git 更新。
+
 ## Windows 打包
 
 1. 拉取或解压完整仓库，安装 Windows 版 UE 5.7.4、Visual Studio 2022 的 C++ 游戏开发组件和 64 位 Python 3.11。

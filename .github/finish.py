@@ -30,6 +30,7 @@ def main():
         if git("merge-base", ref, commit) != git("rev-parse", ref):
             sys.exit("先合并 main 的变更并重新测试。")
     git("diff", "--check", base, commit)
+    subprocess.run([sys.executable, "-B", ".github/test_download.py"], check=True)
     subprocess.run([sys.executable, "-B", "Unreal/DeadAir/Tests/checkout.py"], check=True)
     require_clean()
     if git("rev-parse", "HEAD") != commit or git("branch", "--show-current") != branch:
