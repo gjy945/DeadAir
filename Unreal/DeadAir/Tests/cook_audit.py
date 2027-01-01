@@ -2,10 +2,13 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys
+from io import StringIO
+from unittest.mock import patch
 
 project = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project / "Tools"))
 from cook_audit import check, required
+from staged import inventory, packages, validate_boot
 
 
 def reject(path, missing):
@@ -41,3 +44,53 @@ with TemporaryDirectory(prefix="失频 cook ") as tmp:
     log.write_text("".join(lines.values()), encoding="utf8")
     reject(log, shell)
 print("Cook audit rejected missing maps, empty materials and rejected cook entries.")
+
+
+header = "OrderInContainer, PackageName, Filename, ChunkType\n"
+sample = (header + "0, /Game/Generated/L000, , ExportBundleData\n"
+          "1, /Game/Generated/L001, , BulkData\n"
+          "2, , ../../../DeadAir/Content/Imported/Audio/Relay.uasset, ExportBundleData\n")
+assert packages(StringIO(sample)) == {"/Game/Generated/L000", "/Game/Imported/Audio/Relay"}
+
+with TemporaryDirectory(prefix="失频 stage ") as tmp:
+    folder = Path(tmp)
+    files = folder / "DeadAir/Content/Paks"
+    files.mkdir(parents=True)
+    for ext in ("pak", "utoc", "ucas"):
+        (files / ("DeadAir." + ext)).write_bytes(b"x")
+    cooked = folder / "cooked"
+    (cooked / "Imported").mkdir(parents=True)
+    (cooked / "Imported/Ticket.uasset").write_bytes(b"x")
+    archive = {"/Game/" + key.rsplit(".", 1)[0] for key in items}
+
+    def listing(cmd, stdout, **kwargs):
+        if "-List" in cmd:
+            stdout.write(b'"../../../DeadAir/Content/Lettering/ZCOOLXiaoWei-Regular.ttf"\n')
+            return
+        result = Path(next(arg[5:] for arg in cmd[1:] if arg.startswith("-csv=")))
+        result.write_text(header + "".join(f"{i}, {name}, , ExportBundleData\n"
+                                            for i, name in enumerate(archive)), encoding="utf-8-sig")
+
+    with patch("subprocess.run", side_effect=listing):
+        try:
+            inventory(folder, "UnrealPak", folder, cooked)
+        except ValueError as error:
+            assert "/Game/Imported/Ticket" in str(error)
+        else:
+            raise AssertionError("An asset cooked but omitted from the final container went unnoticed")
+        archive.add("/Game/Imported/Ticket")
+        assert inventory(folder, "UnrealPak", folder, cooked) == archive
+
+started = "Game Engine Initialized.\nLogWorld: Bringing World /Game/Generated/L074.L074 up for play"
+validate_boot("L074", started, False)
+validate_boot("L074", started + "\nLogVulkanRHI: Initializing", True)
+validate_boot("L074", started + "\nLogD3D12RHI: Initializing", True)
+for text, rendered in ((started, True), (started.replace("074", "000"), False),
+                       (started + "\nLogStreaming: Error: missing material", False),
+                       ("Game Engine Initialized.\nLoadMap: /Game/Generated/L074", False)):
+    try:
+        validate_boot("L074", text, rendered)
+    except ValueError:
+        continue
+    raise AssertionError("False successful boot")
+print("Container audit rejected bulk-only data, missing headers, failed loads and wrong startup worlds.")

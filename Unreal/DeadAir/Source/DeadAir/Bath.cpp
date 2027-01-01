@@ -296,15 +296,9 @@ void ADADesk::StepBath(double Dt,double Along,double Across) {
     const double Half=Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
     if(Last==BTask::Raft || Last==BTask::Ladder) {
         const bool Raft=Last==BTask::Raft;
-        const double Blend=1.-DABath::Ease(Raft?Pool.Ride/.215:Pool.Hand/.28);
-        FVector Goal=BathPose(Raft?Pool.Pontoon():Pool.Rung(),Half)+RideOffset*Blend;
-        if(Raft) {
-            // Match the boarding foot to the sill during both transfers. No
-            // interpolation across the map on recovery or when reversing.
-            const double Bank=DABath::Ease((Pool.Ride-.81)/.19);
-            Goal.X+=Bank*154.;
-            Goal.Z=FMath::Max(Goal.Z,Half+273.+14.*FMath::Sin(UE_DOUBLE_PI*Bank));
-        }
+        const DABath::Point Shift{RideOffset.X*.01,RideOffset.Y*.01,RideOffset.Z*.01};
+        const FVector Goal=Raft?BathPose(Pool.Rider(Shift,{},1.54),Half):
+            BathPose(Pool.Rung(),Half)+RideOffset*(1.-DABath::Ease(Pool.Hand/.28));
         FHitResult Hit;
         Agent->SetActorLocation(Goal,true,&Hit);
         if(Hit.bBlockingHit && FVector::Dist(Agent->GetActorLocation(),Goal)>28.) {

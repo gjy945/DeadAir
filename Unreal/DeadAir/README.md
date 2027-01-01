@@ -95,6 +95,19 @@ python3 Tools/build.py --launch
 
 [构建检查记录](Review/distribution-check.txt)包含从干净工程准备素材、Linux 资源清单和 Windows 启动脚本模拟。Windows 上的构建、启动和显卡表现仍需真机验证。
 
+### 检查打包后的游戏
+
+在打包用的电脑上进入本目录，先设置 `UE_ROOT`。Windows 用 `py -3.11`，Linux 用 `python3`。第一条命令只读取安装包，第二条还会逐关启动游戏。
+
+```powershell
+py -3.11 Tests/staged.py
+py -3.11 Tests/staged.py --launch --render
+```
+
+- 直接用 UnrealPak 检查容器里有没有中文字体、各关地图和关键素材。如果本次烹制的文件还在，另比对所有关卡和导入资源的文件名。检查自选目录可以追加 `--folder "游戏目录"`。请使用同一次构建的工程与成品包，避免旧文件影响核对。
+- `--launch` 逐关启动独立游戏进程，检查实际进入的地图和加载错误。全程静音，不渲染。首关不指定地图，用来验证默认启动位置。
+- `--render` 另外用显卡离屏启动黄厅、剧场、泳池和终章。启动检查使用单独的临时玩家目录，日志写到 `Saved/Check-*`。这些检查只覆盖程序启动和进关。测帧率、显存和通关时间请用下方的实玩记录。
+
 ### Windows 实玩记录
 
 正常玩直接点 `DeadAir.exe`。想知道是哪一关掉帧，同一目录双击 `Playtest.cmd`。它使用原来的画质、按键和存档，不锁帧，也不会自动降画质。记录只保存在本机。退出后双击 `Playtest-Reports.cmd`，也可以用 Win+R 打开 `%LOCALAPPDATA%\DeadAir\Playtests`。同一次运行会写出同名的 TXT 和 CSV。TXT 直接看每次进关的累计用时、平均帧率，以及各段的低帧、GPU 耗时和显存余量。再进同一张图会重新计时。中途换过画质时，用 CSV 区分不同设置。

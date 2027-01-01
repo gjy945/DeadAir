@@ -93,6 +93,16 @@ struct Basin {
         const double F=Ease(Ride);
         return {26.56+12.88*F,-4.5+.62*std::sin(6.283185*Ride),Level()+.25+Wave(26.56+12.88*F,-4.5,Time)};
     }
+    Point Rider(Point BoardingOffset,Point Seat,double Step)const {
+        const Point Deck=Pontoon();
+        const double Boarding=1.-Ease(Ride/.215),Bank=Ease((Ride-.81)/.19);
+        // A falling wave can make the boarding offset negative. Apply the
+        // sill clearance last, or a passenger still on the tiles sweeps
+        // into the floor and the obstruction is mistaken for a drowning.
+        return {Deck.X+Seat.X+Boarding*BoardingOffset.X+Step*Bank,
+                Deck.Y+Seat.Y+Boarding*BoardingOffset.Y,
+                std::max(Deck.Z+Boarding*BoardingOffset.Z,2.73+.14*std::sin(3.141592653589793*Bank))};
+    }
     Cue Take() {
         if(Busy() || Arrived || !High() || Ride>0.)return Cue::None;
         Mode=Task::Raft;return Cue::Clutch;

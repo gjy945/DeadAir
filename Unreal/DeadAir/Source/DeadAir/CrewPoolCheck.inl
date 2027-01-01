@@ -46,7 +46,10 @@ if(InBath) {
                 if(FVector::Dist2D(At,{Center.X*100.,Center.Y*100.,0.})<149.)++Count;
                 if(*It!=Me && FVector::Dist2D(At,Here)<48.)return Fail(TEXT("pool seat overlap"));
             }
-            if(Count!=4 || !PoolSeat || Pool.Mode!=TestMode::Raft)return Fail(TEXT("missing pool passenger"));
+            if(Count!=4 || !PoolSeat || Pool.Mode!=TestMode::Raft) {
+                UE_LOG(LogTemp,Error,TEXT("Pool readers=%d seat=%d mode=%d ride=%.3f"),Count,PoolSeat,int(Pool.Mode),Pool.Ride);
+                return Fail(TEXT("missing pool passenger"));
+            }
             UE_LOG(LogTemp,Display,TEXT("CrewCheck four on board PASS seat=%d"),PoolSeat);Phase(6);
         }
         if(ProbePhase==6 && Pool.Arrived && !Pool.Busy() && Here.X>4006. && Me->GetCharacterMovement()->IsMovingOnGround()) {

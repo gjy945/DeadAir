@@ -24,5 +24,37 @@ Success - 0 error(s), 0 warning(s)
 清单中有 6676 个 /Game 包。抽取的 324 个运行时资源均列在内。
 另用 Tools/cook_audit.py 逐项核对了 30 张地图、4 种剧场材质、101 个声音资源和 5 张背包图片。这一组与前一组有重叠。
 Cook audit rejected missing maps, empty materials and rejected cook entries.
+Container audit rejected bulk-only data, missing headers, failed loads and wrong startup worlds.
+
+剧场修复后复测    Linux 独立进程    测试站位和加速行程    NullRHI
+Tests/crew.py --stage --lag
+host chapters L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+host CrewCheck spotlight PASS
+host CrewCheck guest in audience PASS
+host CrewCheck stage descent PASS
+host CrewCheck end credits PASS
+guest chapters L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+guest CrewCheck spotlight PASS
+guest CrewCheck guest in audience PASS
+guest CrewCheck stage descent PASS
+guest CrewCheck end credits PASS
+
+泳池登船修复后，在同一份工程重新编译编辑器和游戏，复测两条单人路线。四人过池的记录见 raft-check.txt。
+StationCheck L037 PASS
+Boarding: 1600 trips across five frame rates and 64 wave phases, 1832 old sill violations reproduced.
+Tools/build.py --check
+StationCheck    L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck    L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck    L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck    L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+另一结局再进档案库和录音间，另核对两次换关与补给。
+Left master retained through the archive and recording booth.
+
+UE 编辑器启动时的两条 Condition failed
+以 -LogCmds="LogAutomationTest Log" 记录用例名。另建一份没有游戏模块、只打开引擎 Entry 的空工程作对照。
+空工程，默认中文    FStructuredLogFormatTest: 失败 (0.66ms)    2 条条件失败
+失频，默认中文    FStructuredLogFormatTest: 失败 (0.63ms)    2 条条件失败
+失频，单次 -culture=en    FStructuredLogFormatTest: Success (0.55ms)    0 条条件失败
+失败的是引擎 Core 中的日志格式用例。游戏语言和构建时语言都没改，未屏蔽错误。
 
 Windows 脚本为模拟测试。尚未验证 Windows 真机、4 GB 独显帧时间、异地语音、四人全程或真人熟练通关时长。

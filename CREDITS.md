@@ -28,7 +28,7 @@ Windows 桌面版采用 [Electron 44.9.0](https://github.com/electron/electron/r
 ## 引擎与网络
 
 - [Three.js r180](https://threejs.org/)，含 RoundedBoxGeometry、GLTFLoader 和 BufferGeometryUtils，调整 ES 模块导入路径及 GLB 内嵌贴图解码，附 [MIT 许可](public/vendor/THREE-LICENSE.txt)。
-- [ws](https://github.com/websockets/ws)，附 [MIT 许可](node_modules/ws/LICENSE)。
+- [ws](https://github.com/websockets/ws) 8.23.4，使用 [MIT 许可](https://github.com/websockets/ws/blob/8.23.4/LICENSE)。
 - 发行包内的 [Node.js v22.22.1](https://nodejs.org/dist/v22.22.1/) 使用官方 x64 版本，其许可和第三方声明随运行时提供于 `runtime/LICENSE`。
 
 ## 现场照片和对白复现

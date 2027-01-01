@@ -8,12 +8,9 @@ namespace {
 using WashMode=DABath::Task;
 using WashCue=DABath::Cue;
 FVector PoolPoint(DABath::Point P,double Half=0.) {return {100.*P.X,100.*P.Y,100.*P.Z+Half};}
-FVector PlatformPoint(const DABath::Basin& State,int Slot,double Half) {
-    FVector At=PoolPoint(State.Pontoon(),Half)+PoolPoint(DABath::SharedPool::Seat(Slot));
-    const double Bank=DABath::Ease((State.Ride-.81)/.19);
-    At.X+=Bank*164.;
-    At.Z=FMath::Max(At.Z,Half+273.+14.*FMath::Sin(UE_DOUBLE_PI*Bank));
-    return At;
+FVector PlatformPoint(const DABath::Basin& State,int Slot,double Half,FVector Offset=FVector::ZeroVector) {
+    const DABath::Point Shift{Offset.X*.01,Offset.Y*.01,Offset.Z*.01};
+    return PoolPoint(State.Rider(Shift,DABath::SharedPool::Seat(Slot),1.64),Half);
 }
 }
 
@@ -60,11 +57,19 @@ void ADADesk::PoolGrip(bool Grab) {
 bool ADADesk::PoolTravel(bool Raft,bool Sweep) {
     auto* Body=CastChecked<ADAOperator>(GetPawn());
     const double Half=Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-    const double Blend=1.-DABath::Ease(Raft?Pool.Ride/.215:Pool.Hand/.28);
-    const FVector Goal=(Raft?PlatformPoint(Pool,PoolSeat,Half):PoolPoint(Pool.Rung(),Half))+RideOffset*Blend;
+    const FVector Goal=Raft?PlatformPoint(Pool,PoolSeat,Half,RideOffset):
+        PoolPoint(Pool.Rung(),Half)+RideOffset*(1.-DABath::Ease(Pool.Hand/.28));
     FHitResult Hit;
     Body->SetActorLocation(Goal,Sweep,&Hit);
-    return !Sweep || !Hit.IsValidBlockingHit() || FVector::Dist(Body->GetActorLocation(),Goal)<28.;
+    const bool Blocked=Sweep && Hit.IsValidBlockingHit() && FVector::Dist(Body->GetActorLocation(),Goal)>=28.;
+#if WITH_EDITOR
+    if(Blocked && FParse::Param(FCommandLine::Get(),TEXT("DACrewProbe"))) {
+        UE_LOG(LogTemp,Error,TEXT("CrewCheck pool blocked seat=%d ride=%.4f goal=%s at=%s impact=%s normal=%s"),
+            PoolSeat,Pool.Ride,*Goal.ToString(),*Body->GetActorLocation().ToString(),
+            *Hit.ImpactPoint.ToString(),*Hit.ImpactNormal.ToString());
+    }
+#endif
+    return !Blocked;
 }
 void ADADesk::ReceivePool(float Dt) {
     const auto& F=Shared.Pool;

@@ -1,0 +1,63 @@
+Level 37    登船时的落脚点    UE 5.7.4    Linux
+
+四名乘客都有座位，离岸后却少了一名。复现时记录到，第二个座位的乘客还在岸上，脚底已低于地砖表面。
+CrewCheck failed missing pool passenger
+PoolDebug blocked seat=2 ride=0.0480 goal=X=2446.080 Y=-427.969 Z=358.906 at=X=2419.194 Y=-437.960 Z=359.800 hit=Actor_0 part=HierarchicalInstancedStaticMeshComponent_0 point=X=2419.311 Y=-437.916 Z=269.796 normal=X=0.000 Y=0.000 Z=1.000
+单位为厘米。目标中心高度 358.906，减去胶囊半高 90 后得到 268.906。地面碰撞点高 269.796，法线朝上。
+现在先计算登船时相对座位的偏移，再保证脚底高于岸边。保留原来的扫掠碰撞、速度、浪高和四个座位。
+
+Tests/bath.cpp    单人及四个座位，各试 64 个起始时刻和 20、30、60、90、144 Hz。
+下方 1832 指旧公式算出脚底低于 2.70 米的帧数，同一趟可能有多帧。新公式下为 0。
+Boarding: 1600 trips across five frame rates and 64 wave phases, 1832 old sill violations reproduced.
+Pool deflection: 126 starts, continuous flight, grate hold, release and submersion passed.
+Basin: 288 fork, backwash, water height, raft and paper routes passed. Peak raft 1.674, buoy 3.294 m/s.
+Pool crew: 96 reversals, seat, release, return and outlet cases passed.
+StationCheck L037 PASS
+
+Tests/crew.py --pontoon --lag    本机四进程，预置登船位置，全程不渲染。每次重新启动进程。
+第 1 趟    身份、座位、上岸位置（厘米）    最近两人相距 76.0 厘米
+host     2  X=4146.000 Y=-408.000 Z=361.946
+guest    1  X=4146.000 Y=-492.000 Z=361.946
+third    4  X=4070.000 Y=-408.000 Z=361.900
+fourth   3  X=4070.000 Y=-492.000 Z=361.900
+第 2 趟    身份、座位、上岸位置（厘米）    最近两人相距 76.0 厘米
+host     2  X=4146.000 Y=-408.000 Z=361.946
+guest    1  X=4146.000 Y=-492.000 Z=361.900
+third    3  X=4070.000 Y=-492.000 Z=361.900
+fourth   4  X=4070.000 Y=-408.000 Z=361.900
+第 3 趟    身份、座位、上岸位置（厘米）    最近两人相距 76.0 厘米
+host     3  X=4070.000 Y=-492.000 Z=361.946
+guest    1  X=4146.000 Y=-492.000 Z=361.946
+third    4  X=4070.000 Y=-408.000 Z=361.900
+fourth   2  X=4146.000 Y=-408.000 Z=361.946
+
+唯一乘客离线，空筏返航。另测球堵住排水口后水流恢复，以及从泳池走到片尾。
+host CrewCheck loose cable PASS
+host CrewCheck unoccupied return PASS
+host CrewCheck reclaimed pallet PASS
+host CrewCheck grate sealed PASS
+host CrewCheck suction returns PASS
+host CrewCheck end credits PASS
+
+Level 115 与 Level 6    双人操作中断和四人结局确认
+=== splice ===
+host CrewCheck mid splice PASS
+guest CrewCheck mid splice PASS
+host CrewCheck stopped deck PASS
+host CrewCheck reclaimed deck PASS
+=== choir ===
+host CrewCheck wheel before join PASS
+host CrewCheck open on arrival PASS
+host CrewCheck four confirm PASS
+host CrewCheck four credits PASS
+guest CrewCheck open on arrival PASS
+guest CrewCheck four confirm PASS
+guest CrewCheck four credits PASS
+third CrewCheck open on arrival PASS
+third CrewCheck four confirm PASS
+third CrewCheck four credits PASS
+fourth CrewCheck open on arrival PASS
+fourth CrewCheck four confirm PASS
+fourth CrewCheck four credits PASS
+
+同一台电脑上使用 UDP 回环，每端模拟 35–55 毫秒发包延迟和 1% 丢包。四人只测了部分关卡。

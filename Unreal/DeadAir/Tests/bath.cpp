@@ -3,6 +3,40 @@
 #include <cstdio>
 using namespace DABath;
 int main() {
+    // The landing is 2.70 m above the origin. The crew capsule has 90 cm
+    // half-height. In a recorded crossing its centre fell to 358.906 cm
+    // while the passenger was still on dry land, blocking their next step.
+    int Departures=0,UnsafeBefore=0;
+    for(int Hz:{20,30,60,90,144})for(int Slot=0;Slot<=4;++Slot)for(int Tide=0;Tide<64;++Tide) {
+        Basin Water;
+        Water.Offset=Water.Throw=2.05;
+        Water.Time=Tide*.47;
+        const Point Seat=Slot?SharedPool::Seat(Slot):Point{};
+        const double Landing=Slot?1.64:1.54;
+        const auto First=Slot?Water.Rider({},Seat,Landing):Water.Pontoon();
+        const Point Offset{24.-First.X,-4.52-First.Y,2.71946-First.Z};
+        const double Dt=1./Hz;
+        Point Prev=Water.Rider(Offset,Seat,Landing);
+        for(int Frame=0;Frame<=Hz*12;++Frame) {
+            Water.Time+=Dt;
+            Water.Ride=std::min(1.,Frame*Dt/11.8);
+            const auto Feet=Water.Rider(Offset,Seat,Landing);
+            const auto Deck=Water.Pontoon();
+            if(Slot && Feet.X<25.5 && std::max(Deck.Z,2.73)+Offset.Z*(1.-Ease(Water.Ride/.215))<2.70)
+                ++UnsafeBefore;
+            assert(Feet.Z>=2.73 && Length(Feet,Prev)<3.3*Dt);
+            if(Water.Ride>=.215 && Water.Ride<=.81) {
+                assert(std::abs(Feet.X-Deck.X-Seat.X)<1.e-8);
+                assert(std::abs(Feet.Y-Deck.Y-Seat.Y)<1.e-8);
+            }
+            Prev=Feet;
+        }
+        assert(Prev.X>40.06 && Water.Ride==1.);
+        ++Departures;
+    }
+    assert(UnsafeBefore>0);
+    printf("Boarding: %d trips across five frame rates and 64 wave phases, %d old sill violations reproduced.\n",
+           Departures,UnsafeBefore);
     int Trials=0;
     for(int Hz:{20,24,30,45,50,60,90,120,144})for(int Sign:{-1,1})for(int Step=0;Step<7;++Step) {
         SharedPool Team;
