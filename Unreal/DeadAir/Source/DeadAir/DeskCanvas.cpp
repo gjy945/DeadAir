@@ -85,7 +85,8 @@ void ADAScope::PaintDesk(ADADesk* P) {
     if (Main) {
         Type(TEXT("失"),-6,138,112,Cream,true);
         Type(TEXT("频"),164,138,112,Cream,true);
-        if(Network && P->HasAuthority() && !P->PhoneList.IsEmpty())Type(P->PhoneList,2,375,12.5f,Muted);
+        if(Network && P->HasAuthority() && !P->PhoneList.IsEmpty())
+            Type(P->RoomLink==DARoomLink::Host?FString(TEXT("WireGuard    10.79.0.2")):P->PhoneList,2,375,12.5f,Muted);
         if (P->Started?P->ChapterIndex!=INDEX_NONE:P->Arrivals.Reached>0)
             Type(DATape::Caption(P->Started?P->ChapterIndex:P->Arrivals.Reached-1),2,342,16.5f,Cream);
     } else {
@@ -99,9 +100,19 @@ void ADAScope::PaintDesk(ADADesk* P) {
         // in at small sizes on the runtime font atlas.
         Type(Title,-1,Short?214:116,Short?33:28,Cream);
         if(Room) {
-            Type(TEXT("1 — 4 人     联机试玩"),1,292,15,Cream);
-            Type(TEXT("从黄厅到熄灯，共三十关。"),1,328,14,Muted);
-            Type(TEXT("加入时填房主 IP，也可用蒲公英虚拟 IP。"),1,355,14,Muted);
+            if(P->RoomLink==DARoomLink::Host) {
+                Type(TEXT("WireGuard     房主    /    DA-Host"),1,292,15,Cream);
+                Type(TEXT("创建房间，等黄厅的灯亮起来。"),1,328,14,Muted);
+                Type(TEXT("队友用各自的配置加入 10.79.0.2。"),1,355,14,Muted);
+            } else if(DARoomLink::Guest(P->RoomLink)) {
+                Type(FString::Printf(TEXT("WireGuard     队友    /    DA-%d"),P->RoomLink-1),1,292,15,Cream);
+                Type(TEXT("等房主进入黄厅，再加入房间。"),1,328,14,Muted);
+                Type(P->AutoRoom?TEXT("已填入房主的隧道地址。"):TEXT("按 F5 可填回房主的隧道地址。"),1,355,14,Muted);
+            } else {
+                Type(TEXT("1 — 4 人     从黄厅出发"),1,292,15,Cream);
+                Type(TEXT("填房主的局域网或蒲公英地址。"),1,328,14,Muted);
+                Type(TEXT("用 WireGuard 时，激活隧道后按 F5。"),1,355,14,Muted);
+            }
             if(!P->PhoneList.IsEmpty())Type(TEXT("本机    ")+P->PhoneList,0,693,13,Muted);
         } else if(Network && Short && !P->AtEnd)Type(P->HasAuthority()?TEXT("房主退出，所有人会与房间断开。"):TEXT("队友可以继续游戏。"),1,310,15,Muted);
         else if (Short && P->Started && !P->AtEnd)

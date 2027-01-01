@@ -70,7 +70,7 @@ bool UDANightShift::Endpoint(const FString& Text,FString& Host) {
     Host=FString::Join(Bytes,TEXT("."))+TEXT(":")+(Port.IsEmpty()?TEXT("7777"):FString::FromInt(FCString::Atoi(*Port)));
     return true;
 }
-FString UDANightShift::Addresses() {
+FString UDANightShift::Addresses(int32 Slot) {
     TArray<TSharedPtr<FInternetAddr>> All;
     auto* Net=ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
     if(Net)Net->GetLocalAdapterAddresses(All);
@@ -78,17 +78,56 @@ FString UDANightShift::Addresses() {
     for(const auto& IP:All)if(IP) {
         FString V=IP->ToString(false),Parsed;
         if(!Endpoint(V,Parsed) || V.StartsWith(TEXT("127.")) || V.StartsWith(TEXT("169.254.")))continue;
+        if(Results.Contains(V))continue;
         if(V.StartsWith(TEXT("172.16.")))Results.Insert(V,0);
-        else if(V.StartsWith(TEXT("10.")) || V.StartsWith(TEXT("192.168.")) || V.StartsWith(TEXT("172.")))Results.AddUnique(V);
+        else if(V.StartsWith(TEXT("10.")) || V.StartsWith(TEXT("192.168.")))Results.Add(V);
+        else if(V.StartsWith(TEXT("172."))) {
+            const int32 Second=FCString::Atoi(*V+4);
+            if(Second>=17 && Second<=31)Results.Add(V);
+        }
+    }
+    if(Slot==DARoomLink::Host || DARoomLink::Guest(Slot)) {
+        const FString Tunnel=FString::Printf(TEXT("10.79.0.%d"),Slot);
+        Results.Remove(Tunnel);
+        Results.Insert(Tunnel,0);
     }
     if(Results.Num()>3)Results.SetNum(3);
     return FString::Join(Results,TEXT("    "));
+}
+
+void ADADesk::ReadRoomLink(int32 Slot,bool Refresh) {
+    RoomLink=Slot;
+    PhoneList=UDANightShift::Addresses(Slot);
+    if(AutoRoom)RoomAddress.Reset();
+    AutoRoom=false;
+    if(Refresh)Feedback.Reset();
+    if(DARoomLink::Guest(Slot) && (RoomAddress.IsEmpty() || Refresh)) {
+        RoomAddress=TEXT("10.79.0.2");
+        AutoRoom=true;
+        Editing=false;
+        SelectRow(2);
+    } else if(Slot==DARoomLink::Host && Refresh) {
+        Editing=false;
+        SelectRow(0);
+    } else if(Slot==DARoomLink::Conflict) {
+        Feedback=TEXT("同时启用了多份配置，请只保留自己的那一份，再按 F5。");
+    } else if(Refresh && Slot==DARoomLink::None) {
+        Feedback=TEXT("没找到组队配置。请先激活 WireGuard 隧道，再按 F5。");
+    }
 }
 
 void ADADesk::CallRoom() {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || InCrew() || Shift->Calling)return;
     FString Host;
+    if(Row && AutoRoom) {
+        const int32 Current=DARoomLink::Active();
+        if(Current!=RoomLink) {
+            ReadRoomLink(Current,true);
+            Feedback=TEXT("隧道已切换。请确认配置后再连接。");
+            return;
+        }
+    }
     if(Row && !UDANightShift::Endpoint(RoomAddress,Host)) {
         Editing=true;SelectRow(1);Feedback=TEXT("填房主的 IPv4 地址。用蒲公英时，填房主的虚拟 IP。");
         return;
@@ -100,7 +139,8 @@ void ADADesk::CallRoom() {
         UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"),true,TEXT("listen"));
     } else {
         Feedback=TEXT("正在连接…    Esc  取消");
-        Shift->LastAddress=RoomAddress;
+        // A temporary tunnel must not replace the player's last manual LAN address.
+        if(!AutoRoom)Shift->LastAddress=RoomAddress;
         ClientTravel(Host,TRAVEL_Absolute);
     }
 }
@@ -120,7 +160,12 @@ bool ADADesk::PhoneKey(FKey Key) {
         else MenuBack();
         return true;
     }
+    if(Key==EKeys::F5) {
+        ReadRoomLink(DARoomLink::Active(),true);
+        return true;
+    }
     if(Key==EKeys::BackSpace || Key==EKeys::Delete) {
+        AutoRoom=false;
         SelectRow(1);Editing=true;
         if(Key==EKeys::Delete)RoomAddress.Reset();
         else if(RoomAddress.Len())RoomAddress.LeftChopInline(1);
@@ -130,7 +175,7 @@ bool ADADesk::PhoneKey(FKey Key) {
         FString Raw,Address;
         FPlatformApplicationMisc::ClipboardPaste(Raw);
         if(UDANightShift::Endpoint(Raw,Address)) {
-            RoomAddress=Raw.TrimStartAndEnd();SelectRow(2);Editing=false;Feedback.Reset();
+            RoomAddress=Raw.TrimStartAndEnd();SelectRow(2);Editing=AutoRoom=false;Feedback.Reset();
         } else Feedback=TEXT("剪贴板里没有可用的 IPv4 地址。");
         return true;
     }
@@ -140,7 +185,8 @@ bool ADADesk::PhoneKey(FKey Key) {
     TCHAR Ch=Key==EKeys::Period || Key==EKeys::Decimal ? '.':0;
     for(int I=0;I<UE_ARRAY_COUNT(Digits);++I)if(Key==Digits[I])Ch='0'+I%10;
     if(Ch) {
-        if(!Editing)RoomAddress.Reset();
+        if(!Editing || AutoRoom)RoomAddress.Reset();
+        AutoRoom=false;
         Editing=true;SelectRow(1);
         if(RoomAddress.Len()<21)RoomAddress.AppendChar(Ch);
         Feedback.Reset();return true;

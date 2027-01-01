@@ -27,6 +27,12 @@ sudo bash install.sh 服务器公网IPv4
 
 Windows 在 [WireGuard 官网](https://www.wireguard.com/install/) 安装客户端，选择「从文件导入隧道」并激活。Linux 在配置文件所在目录执行 `sudo wg-quick up ./DA-Host.conf`，队友换成自己的文件名。退出后用 `sudo wg-quick down ./DA-Host.conf` 断开。客户端只把游戏中其他玩家的虚拟地址送进隧道。
 
+## 游戏里少填一次地址
+
+保留上表中的隧道名。当前源码版在进入「局域网联机」时检查本机网卡名称和 IPv4，不读取配置文件。用 `DA-Host` 时选中[创建房间](../../Review/room-RelayHost.webp)，用 `DA-2`、`DA-3` 或 `DA-4` 时为队友填入[房主地址](../../Review/room-RelayGuest.webp)。看到自己的身份只说明本机已启用配置，仍需等房主进入黄厅再加入。
+
+按 **F5** 重新识别，适用于打开游戏后才激活隧道、切换配置或想从手动地址换回组队地址的情况。队友直接打字或粘贴即可改连其他局域网。自动填入的地址不会覆盖上次手动连接的记录。如果游戏里没有 WireGuard 字样，按上表手动填写即可。
+
 ## 连接不上时
 
 - 在服务器执行 `sudo wg show da-game`，活跃玩家应有近期握手时间和收发字节。没有握手先查腾讯云防火墙、玩家配置是否重复、公网地址和 UDP 51820 是否一致。不要贴出配置文件。

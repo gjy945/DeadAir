@@ -2,7 +2,15 @@
 void ADADesk::PoseDesk(const FString& Shot) {
     if (Shot==TEXT("Title"))return;
     if (Shot==TEXT("RadioKeys")) {Show(Page::Controls);SelectRow(Keys.Num()+2);return;}
-    if (Shot==TEXT("LocalRoom")) {Show(Page::Room);PhoneList.Reset();SelectRow(1);return;}
+    if (Shot==TEXT("LocalRoom") || Shot==TEXT("RelayHost") || Shot==TEXT("RelayGuest")) {
+        Show(Page::Room);
+        const int32 Slot=Shot==TEXT("LocalRoom")?0:Shot==TEXT("RelayHost")?2:3;
+        ReadRoomLink(Slot,true);
+        Feedback.Reset();
+        PhoneList=Slot?FString::Printf(TEXT("10.79.0.%d"),Slot):FString();
+        if(!Slot)SelectRow(1);
+        return;
+    }
     if (Shot==TEXT("TitleResume") || Shot==TEXT("Recordings")) {
         for (int I=0;I<18;++I)Arrivals.Reach(I,I?DATape::Torch:0);
         if (Shot==TEXT("Recordings"))Show(Page::Reels);
@@ -100,6 +108,27 @@ void ADADesk::CheckDesk() {
             Check(!UDANightShift::Endpoint(Value,Parsed),TEXT("reject bad destination"));
         SelectRow(Lines().Num()-2);Press(EKeys::Enter);
         Check(InRoom() && !Started && !InCrew(),TEXT("private LAN page"));
+        ReadRoomLink(DARoomLink::None,false);
+        ReadRoomLink(3,false);
+        Check(AutoRoom && Row==2 && RoomAddress==TEXT("10.79.0.2") && PhoneList.StartsWith(TEXT("10.79.0.3")),
+            TEXT("guest sees a ready address, no automatic travel"));
+        SelectRow(1);Press(EKeys::Enter);Press(EKeys::One);
+        Check(!AutoRoom && Editing && RoomAddress==TEXT("1"),TEXT("typing replaces a suggested endpoint"));
+        ReadRoomLink(4,false);
+        Check(RoomAddress==TEXT("1") && !AutoRoom,TEXT("manual endpoint retained"));
+        ReadRoomLink(4,true);
+        Check(AutoRoom && !Editing && Row==2 && RoomAddress==TEXT("10.79.0.2"),TEXT("explicit tunnel refresh"));
+        ReadRoomLink(DARoomLink::Conflict,true);
+        Check(!AutoRoom && RoomAddress.IsEmpty() && !Feedback.IsEmpty(),TEXT("conflicting profiles cannot autojoin"));
+        ReadRoomLink(DARoomLink::Host,true);
+        Check(Row==0 && !AutoRoom && PhoneList.StartsWith(TEXT("10.79.0.2")),TEXT("host selection and room IP"));
+        ReadRoomLink(5,true);
+        ReadRoomLink(DARoomLink::None,true);
+        Check(!AutoRoom && RoomAddress.IsEmpty() && !GetGameInstance<UDANightShift>()->Calling,
+            TEXT("lost tunnel clears suggestion without dialing"));
+        Press(EKeys::F5);
+        Check(RoomLink==DARoomLink::Active() && InRoom(),TEXT("refresh reads local interfaces"));
+        ReadRoomLink(DARoomLink::None,false);
         for(FKey Key:{EKeys::One,EKeys::Seven,EKeys::Two,EKeys::Period,EKeys::NumPadOne,EKeys::NumPadSix,
             EKeys::Decimal,EKeys::Zero,EKeys::Period,EKeys::One,EKeys::Six,EKeys::Five,EKeys::BackSpace,EKeys::Three})Press(Key);
         Check(Editing && RoomAddress==TEXT("172.16.0.163"),TEXT("address entry and correction"));

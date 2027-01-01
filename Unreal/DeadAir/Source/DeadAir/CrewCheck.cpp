@@ -137,6 +137,10 @@ void ADADesk::CrewProbe(float Dt) {
         SelectRow(Lines().Num()-2);
         Press(EKeys::Enter);
         if(!InRoom())return Fail(TEXT("room page"));
+        // A live WireGuard profile on the test PC must never redirect a
+        // localhost probe or turn its listen server into a guest.
+        ReadRoomLink(DARoomLink::None,false);
+        SelectRow(0);
         if(Guest) {
             FString Normal;
             if(!UDANightShift::Endpoint(Endpoint,Normal) || !Normal.StartsWith(TEXT("127.0.0.1:")))return Fail(TEXT("loopback"));

@@ -46,7 +46,10 @@ void ADADesk::CrewBegin() {
         Shift->Calling=false;Shift->Closing=false;Shift->Moving=false;
         Shift->Message.Reset();
     }
-    if(HasAuthority())PhoneList=UDANightShift::Addresses();
+    if(HasAuthority() && IsLocalController()) {
+        RoomLink=DARoomLink::Active();
+        PhoneList=UDANightShift::Addresses(RoomLink);
+    }
     SetNetUpdateFrequency(40.f);
     FixedKit.SetNum(6);
     for(TActorIterator<AActor> It(GetWorld());It;++It) {

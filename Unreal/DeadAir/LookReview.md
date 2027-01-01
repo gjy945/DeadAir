@@ -3036,6 +3036,16 @@ Linux，AMD Radeon Graphics（RADV RENOIR 核显），1600 × 900，内部解析
 
 十一个关内机位平均 4.65–5.21 FPS，游戏线程 P95 为 3.40–4.69 毫秒，GPU P95 为 196.65–251.56 毫秒。本轮采样时另有联机测试在跑，早期样本长度也不同。纹理流送池均未超额。各进程退出时 Vulkan 报告了 23 项未释放分配，共 12,589,232 字节。多次换关是否累积还没有结论。这些核显数据不能判断 Windows 4 GB 独显能否稳帧。
 
+## WireGuard 联机菜单
+
+[普通局域网](Review/room-LocalRoom.webp) · [房主](Review/room-RelayHost.webp) · [队友](Review/room-RelayGuest.webp)
+
+三张图取自 UE 5.7.4 的同一台录音桌，Linux Vulkan，1600 × 900，最高画质。截图时分别指定无隧道、房主和二号队友三种本机状态。菜单按键测试另跑了手动改址、F5 重新识别、冲突配置和断开隧道。只有玩家确认才会发起连接。
+
+在一台隔离的 Linux 虚拟机内，中转节点和四名玩家各用独立的网络命名空间。用安装脚本生成的四份配置测试，识别程序依次读到房主和三名队友，停用二号队友的隧道后返回未连接。已发布的 5.7.4 游戏包用手动地址连接，三名队友都进入了房主的黄厅，发往 UDP 7766 的数据被拦截。该包不含自动填址。
+
+另用开发版双进程加入本机房间，在双方发包延迟 35–55 毫秒、丢包率 1% 下，黄厅电话回拨和切关、两人同乘公交到排水渠、双人驾船到灯塔均通过。以上没有覆盖腾讯云公网链路、异地语音或 Windows 实机。
+
 ## 队内通讯与实玩记录
 
 [聊天实拍](Review/radio-Messages.webp) · [改键和语音设置](Review/radio-RadioKeys.webp) · [本轮检查记录](Review/radio-check.txt) · [实玩记录样例](Review/radio-live-linux.txt) · [CSV](Review/radio-live-linux.csv)

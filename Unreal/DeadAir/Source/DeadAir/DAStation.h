@@ -38,6 +38,7 @@
 #include "HuntRoute.h"
 #include "TapeIndex.h"
 #include "DAWatch.h"
+#include "RoomLink.h"
 #include "PictureDesk.h"
 #include "DAStation.generated.h"
 
@@ -194,7 +195,9 @@ public:
     FGuid CrewTicket;
     bool InRoom() const {return Screen==Page::Room;}
     FString RoomAddress,PhoneList;
-    bool Editing=false;
+    bool Editing=false,AutoRoom=false;
+    int32 RoomLink=DARoomLink::None;
+    void ReadRoomLink(int32 Slot,bool Refresh);
     void CallRoom();
     bool PhoneKey(FKey Key);
     void HangUp();

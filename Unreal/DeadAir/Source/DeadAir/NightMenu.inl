@@ -69,9 +69,10 @@ void ADADesk::Show(Page Next) {
     } else SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
     if(!InCrew())SetPause(Started && Next!=Page::Play);
     if(Next==Page::Room) {
-        Editing=false;
-        PhoneList=UDANightShift::Addresses();
+        Editing=AutoRoom=false;
+        RoomAddress.Reset();
         if(auto* Shift=GetGameInstance<UDANightShift>())RoomAddress=Shift->LastAddress;
+        ReadRoomLink(DARoomLink::Active(),false);
     }
     float X,Y;
     LastPointer=GetMousePosition(X,Y)?FVector2D(X,Y):FVector2D(-1,-1);

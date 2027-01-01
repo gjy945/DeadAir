@@ -529,7 +529,7 @@ public:
     bool Moving=false;
     void ClearRoom();
     static bool Endpoint(const FString& Text,FString& Host);
-    static FString Addresses();
+    static FString Addresses(int32 Slot);
 };
 
 UCLASS()
