@@ -632,6 +632,8 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 
 ## UE5 · Level 46 阿拉伯沙漠
 
+营地、旱沟、砂岩和沙灵皮肤上的裂纹使用 [Poly Haven 的 CC0 实拍扫描](https://polyhaven.com/license)。Rob Tuytel 提供[俯拍石地](https://polyhaven.com/a/aerial_ground_rock)、[车辙](https://polyhaven.com/a/dirt_aerial_02)、[干涸淤泥](https://polyhaven.com/a/dry_ground_01)、[碎石](https://polyhaven.com/a/dry_ground_rocks)和[砂岩裂缝](https://polyhaven.com/a/sandstone_cracks)，Dario Barresi 提供[细砾沙](https://polyhaven.com/a/sandy_gravel_02)，James Ray Cock、Jenelle van Heerden 和 Dario Barresi 提供[崖壁](https://polyhaven.com/a/cliff_side)，Dimitrios Savva 提供[风化砂岩](https://polyhaven.com/a/old_sandstone_02)。[原图、渠道、作者与文件校验](Unreal/DeadAir/Scans/Wadi/sources.json)随工程保存。泼水后直接在沙丘原材质上改变颜色、粗糙度和法线。
+
 沙漠营地、风化石柱、量水器具、绿洲植被及雪线使用 Tevy 的 CC0 模型。原有模型沿用仓库沙漠、海岸及雪山素材登记，新增九件保留原始下载地址、摘要与解码后摘要，见 [新增素材清单](Unreal/DeadAir/Scans/Desert/sources.json)。模型按实物尺寸复核，合并静态网格，调整落地轴心。下列为本章首次登记的来源。
 
 - [SpringJar](https://tevy.dev/models/painted-terracotta-amphora)

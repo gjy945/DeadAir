@@ -16,6 +16,7 @@ bool ADADesk::DuneHeight(FVector& Position) const {
 }
 
 bool ADADesk::SandEdge(FVector From,FVector To) const {
+    if(InDesert && Erg.Blocked({From.X,From.Y},{To.X,To.Y}))return false;
     const int Count=FMath::Max(1,FMath::CeilToInt(FVector::Dist2D(From,To)/66.));
     FVector Prev=From;
     const FVector Lift(0,0,InBeacon?58:109);
@@ -150,7 +151,8 @@ void ADADesk::MoveSpirits(double Dt) {
             S.Seen=S.Pursuit=true;
             S.Last=Here;
             S.Search=4.23;
-            if (Range<114. && FMath::Abs(Offset.Z-90.)<120.) {
+            if (Range<114. && FMath::Abs(Offset.Z-90.)<120. &&
+                !Erg.Blocked({S.Feet.X,S.Feet.Y},{Here.X,Here.Y})) {
                 JourneySound(TEXT("Rasp"),Here,1.f);
                 if(InCrew()) {
                     DieHere(Agent);

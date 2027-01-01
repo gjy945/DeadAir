@@ -187,6 +187,13 @@ if(InDesert) {
                 if(Desk==this || Desk->GetPawn()==First.Get())continue;
                 (Surveyor.IsValid()?Rigger:Surveyor)=CastChecked<ADAOperator>(Desk->GetPawn());
             }
+            // Guest loading can outlast the first calm spell. The compass
+            // sits beside a den. Set the approach within a clear period
+            // without winding back either peer's clock. The sandfall case
+            // covers a deliberately occupied den and the real water cost.
+            const double Cycle=FMath::Fmod(Erg.Time,109.);
+            if(Cycle>21. && Cycle<73.)Erg.Time+=73.-Cycle;
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck survey weather start=%.2f arrival=%.2f"),Erg.Time,Cycle);
             if(!Rigger.IsValid() || !Surveyor.IsValid() || !Reach(TEXT("ErgBearing"),Surveyor.Get()))
                 return Fail(TEXT("late compass position"));
             Phase(4);
@@ -205,6 +212,9 @@ if(InDesert) {
             UE_LOG(LogTemp,Display,TEXT("CrewCheck joined compass PASS"));Phase(4);
         }
         if(!Guest && ProbePhase==4 && Erg.At==S::Court && Erg.Aligned) {
+            if(!Surveyor.IsValid() || Surveyor->Fallen)return Fail(TEXT("lost compass operator"));
+            // Return the reader to the oasis while the other player rigs the line.
+            Place(Surveyor.Get(),Ground(4375.,-3750.));
             if(!Reach(Mark(TEXT("Channel"),Erg.Key),Me))return Fail(TEXT("four player channel"));
             Phase(5);
         }
@@ -272,6 +282,21 @@ if(InDesert) {
         if(ProbePhase==(Guest?5:4) && Ghost.Wet && !Ghost.Pursuit && !Ghost.Body->IsVisible() && Erg.InStorm) {
             if(Erg.Water!=(Guest?2:3) || Me->Fallen || Other->Fallen)return Fail(TEXT("stolen water"));
             UE_LOG(LogTemp,Display,TEXT("CrewCheck water rescue PASS"));
+            if(Guest) {
+                const FRotator Down(-78.,26.,0.);
+                SetControlRotation(Down);Me->Eye->SetWorldRotation(Down);
+                if(DesertAction(Me->Aim()).Id!=DAErg::Thing::Soak)return Fail(TEXT("ground throw"));
+                Press(Binding(TEXT("Use")));SetControlRotation(FRotator::ZeroRotator);
+            }
+            Phase(9);
+        }
+        if(ProbePhase==9 && Erg.Pool[0].Until>Erg.Time && Erg.InStorm) {
+            const auto& Patch=Erg.Pool[0];
+            if(Erg.Water!=(Guest?1:3) || !WetSand ||
+                !Erg.Blocked({Patch.Centre.X-315.,Patch.Centre.Y},{Patch.Centre.X+315.,Patch.Centre.Y}))
+                return Fail(TEXT("shared wet ground"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck wet crossing PASS x=%.1f y=%.1f water=%d remaining=%.2f"),
+                   Patch.Centre.X,Patch.Centre.Y,Erg.Water,Patch.Until-Erg.Time);
             if(!Guest && !Reach(TEXT("ErgCache2"),Other))return Fail(TEXT("spare water"));
             Phase(6);
         }

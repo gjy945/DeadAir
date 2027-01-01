@@ -2,7 +2,7 @@
 import unreal as u
 from surfaces import bind_skin,E,L,P,FOLDER,graph,wire,output,save,macro,ports,grade_source
 
-def sandstone(model,key,originals=None):
+def sandstone(model,key,originals=None,wadi=None):
     # Keep the UVs for the large sediment bands, but break up the repeated
     # silhouettes with a second, metre-scale scan fixed in world space.
     for i,slot in enumerate(model.get_editor_property("static_materials")):
@@ -25,7 +25,9 @@ return float2(q.x+.63*q.y+.12*sin(q.z),q.z+.39*q.y-.44*q.x+.09*sin(q.y));""")
             wire(n("ObjectPositionWS",-2810,434),pos,"B")
         wire(pos,uv,"Pos")
         def read(suffix,kind,y):
-            t=L.load_asset(FOLDER+"/SandRock/rock"+suffix)
+            layer="Shelf" if key in ("DuneArch","Butte") else "Ledge"
+            channel={"":"Color","-n":"NormalDX","-arm":"Masks"}[suffix]
+            t=wadi[layer+channel] if wadi else L.load_asset(FOLDER+"/SandRock/rock"+suffix)
             if not t:raise RuntimeError("Missing sandstone scan "+suffix)
             return wire(uv,n("TextureSample",-1350,y,texture=t,sampler_type=kind),"UVs")
         def combine(param,suffix,kind,y,amount):
@@ -106,7 +108,7 @@ def heavens(skies):
     output(sand,P.MP_EMISSIVE_COLOR)
     return save(m)
 
-def sand(dirt,scans=None):
+def sand(dirt,scans=None,wadi=None):
     m,n=graph("M_Sandbar")
     st=u.MaterialSamplerType
     # The shore and deposit colours were baked alongside the collision mesh.
@@ -220,6 +222,9 @@ return normalize(float3(B.xy*(1.+.47*L.x)+L.x*(grit*.49+float2(.078,.191)*L.y),m
                    B=grain,N=(speck,"RGB"),L=relief)
         finish=call(n,-1021,2716,1,"return clamp(R+(.135*D-.067-.08*L.w)*L.x,.23,.958);",
                     R=finish,D=(dust,"R"),L=relief)
+    if wadi:
+        import wadi_finish
+        value,grain,finish,ao=wadi_finish.ground(n,wadi,value,grain,finish,ao,rock,frost,wet,grit)
     output(value,P.MP_BASE_COLOR)
     output(grain,P.MP_NORMAL)
     output(finish,P.MP_ROUGHNESS)
@@ -227,7 +232,7 @@ return normalize(float3(B.xy*(1.+.47*L.x)+L.x*(grit*.49+float2(.078,.191)*L.y),m
     output(n("Constant",-378,690,r=.26),P.MP_SPECULAR)
     return save(m)
 
-def spirit(mesh):
+def spirit(mesh,wadi=None):
     slots=list(mesh.get_editor_property("materials"))
     assert len(slots)==4
     name="M_Eroded"
@@ -244,7 +249,8 @@ def spirit(mesh):
         uv=n("TextureCoordinate",-1480,-64,u_tiling=6.3,v_tiling=6.3)
         st=u.MaterialSamplerType
         def read(suffix,y,kind):
-            t=L.load_asset(FOLDER+"/Gravel/grit"+suffix)
+            channel={"":"Color","-n":"NormalDX","-arm":"Masks"}[suffix]
+            t=wadi["Vein"+channel] if wadi else L.load_asset(FOLDER+"/Gravel/grit"+suffix)
             return wire(uv,n("TextureSample",-1160,y,texture=t,sampler_type=kind),"UVs")
         body=n("TextureSample",-1160,-774,texture=original)
         grains=read("",-382,st.SAMPLERTYPE_COLOR)
@@ -256,7 +262,7 @@ float tone=dot(Skin,float3(.24,.67,.09));
 float fill=smoothstep(.12,.76,dot(Mineral,float3(.31,.49,.2))+.38*Pores);
 float3 ash=lerp(Skin,tone*float3(1.19,.887,.664),.78);
 float3 salt=Mineral*float3(.74,.525,.30)*(.55+tone);
-return lerp(ash,salt,.085+.43*fill)*(.77+.21*Pores);""",
+return lerp(ash,salt,.18+.48*fill)*(.76+.23*Pores);""",
                    Skin=(body,"RGB"),Mineral=(grains,"RGB"),Pores=(ao,"R"))
         output(shade,P.MP_BASE_COLOR)
         flat=n("Constant3Vector",-947,275,constant=u.LinearColor(0,0,1,1))

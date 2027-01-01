@@ -1,0 +1,107 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 11:24:45 +0800
+Local map SHA256 a7680a649b13fa6241619619a5b082c2aec36ca5818059570eb40985fcda1de2
+Baseline desert module SHA256 f0892bb3bd79e12ed0808522819ebf1ad67bc50fd3d58b7c324004b2e1fe26c9
+Four-player test adjustment module SHA256 911d8bb2381492ad27f9ead66d27e60c6697f2176f98dec5a12263d8b52bb393
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Wadi: 24 building and ground scan layers verified.
+Wadi: 15 day, night, dawn, wet passage, evaporation and shared canteen checks
+Desert: 72 combinations, either landmark first, thermal shelter, storm and capstan.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 81 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+WadiSource HamadaColor PASS
+WadiSource HamadaNormalDX PASS
+WadiSource HamadaMasks PASS
+WadiSource RutsColor PASS
+WadiSource RutsNormalDX PASS
+WadiSource RutsMasks PASS
+WadiSource SiltColor PASS
+WadiSource SiltNormalDX PASS
+WadiSource SiltMasks PASS
+WadiSource TalusColor PASS
+WadiSource TalusNormalDX PASS
+WadiSource TalusMasks PASS
+WadiSource BarchanColor PASS
+WadiSource BarchanNormalDX PASS
+WadiSource BarchanMasks PASS
+WadiSource VeinColor PASS
+WadiSource VeinNormalDX PASS
+WadiSource VeinMasks PASS
+WadiSource ShelfColor PASS
+WadiSource ShelfNormalDX PASS
+WadiSource ShelfMasks PASS
+WadiSource LedgeColor PASS
+WadiSource LedgeNormalDX PASS
+WadiSource LedgeMasks PASS
+Check wadi reload PASS
+
+L046 -DAStationCheck | shot trace, wet area, detour, expiry in the same reader frame
+DesertCheck water path segments=3 cm=732.1 life=8.17
+DesertCheck pass: lift 0.00 hit DuneRock at X=15805.454 Y=-900.000 Z=631.000
+DesertCheck 254.3 m, water, 4 dens, direct sight, search, retreat, stars and pass
+StationCheck L046 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+
+Tests/crew.py --sandfall --lag
+host CrewCheck storm contact PASS
+host CrewCheck water rescue PASS
+host CrewCheck wet crossing PASS x=11567.0 y=1827.1 water=3 remaining=8.88
+host CrewCheck individual refill PASS
+guest CrewCheck storm contact PASS
+guest CrewCheck water rescue PASS
+guest CrewCheck wet crossing PASS x=11567.0 y=1827.0 water=1 remaining=8.83
+guest CrewCheck individual refill PASS
+
+Tests/crew.py --heatwave --lag
+host CrewCheck separate heat PASS
+host CrewCheck survivor compass PASS
+host CrewCheck camp restart PASS
+guest CrewCheck separate heat PASS
+guest CrewCheck survivor compass PASS
+guest CrewCheck camp restart PASS
+
+Initial caravan probe timed out after the late compass operator stayed on the ridge.
+At timeout the operator was fallen and the shared itinerary was already at Signal. Cause of death not instrumented.
+The revised probe starts the climb in calm weather, returns the operator to shelter and addresses each controller separately.
+A subsequent attempt reached the relay on all four processes. Two late peers lost the local cache connection, so the run was rejected.
+An earlier campaign run caught Signal 11 during startup of ReviewNight. Cause not established. Clean reruns below.
+One retry was discarded after L063. Its ZenLocal endpoint on ::1 port 8558 closed during a concurrent test teardown.
+
+Tests/crew.py --caravan --lag | four clients including two late arrivals
+host CrewCheck measured camp PASS key=2 star=0 late=0
+host CrewCheck survey weather start=73.00 arrival=29.99
+host CrewCheck camp relay PASS
+guest CrewCheck measured camp PASS key=2 star=0 late=0
+guest CrewCheck camp relay PASS
+third CrewCheck measured camp PASS key=2 star=0 late=1
+third CrewCheck joined rope PASS
+third CrewCheck camp relay PASS
+fourth CrewCheck measured camp PASS key=2 star=0 late=1
+fourth CrewCheck joined compass PASS
+fourth CrewCheck camp relay PASS
+camp ('2', '0') {'rope': 'third', 'compass': 'fourth'}
+
+Tests/crew.py --caravan --lag | four clients including two late arrivals
+host CrewCheck measured camp PASS key=0 star=2 late=0
+host CrewCheck survey weather start=73.00 arrival=31.53
+host CrewCheck camp relay PASS
+guest CrewCheck measured camp PASS key=0 star=2 late=0
+guest CrewCheck camp relay PASS
+third CrewCheck measured camp PASS key=0 star=2 late=1
+third CrewCheck joined compass PASS
+third CrewCheck camp relay PASS
+fourth CrewCheck measured camp PASS key=0 star=2 late=1
+fourth CrewCheck joined rope PASS
+fourth CrewCheck camp relay PASS
+camp ('0', '2') {'compass': 'third', 'rope': 'fourth'}
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

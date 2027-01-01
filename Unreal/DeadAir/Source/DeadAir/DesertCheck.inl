@@ -13,7 +13,7 @@ bool ADADesk::CheckDesert(bool Transfer) {
     };
     auto Id=[](const TCHAR* Type,int I){return FName(FString::Printf(TEXT("Erg%s%d"),Type,I));};
     Check(Agent->Carrying()==Transfer && !Agent->Lit(),TEXT("carried torch"));
-    Check(Spirits.Num()==4 && SandBed.IsValid() && SkyTime,TEXT("cast, sky and terrain"));
+    Check(Spirits.Num()==4 && SandBed.IsValid() && SkyTime && WetSand,TEXT("cast, sky and terrain"));
     for (const auto& Cue:BayClips)Check(IsValid(Cue.Value),*Cue.Key.ToString());
     for (FName Name:{FName(TEXT("SandStep1")),FName(TEXT("SandStep2")),FName(TEXT("SandStep3"))}) {
         auto* StepClip=BayClips.FindRef(Name).Get();
@@ -133,6 +133,34 @@ bool ADADesk::CheckDesert(bool Transfer) {
     Check(Erg.Water==2 && Ghost.Wet,TEXT("water repels"));
     for (int I=0;I<62;++I)TickDesert(1.f/60);
     Check(!Ghost.Body->IsVisible() && !Ghost.Pursuit,TEXT("no return during same storm"));
+    Agent->Eye->SetWorldRotation(FRotator(-78.,26.,0.));
+    const auto Pour=DesertAction(Agent->Aim());
+    Check(Pour.Id==DAErg::Thing::Soak,TEXT("ground in reach"));
+    Press(Binding(TEXT("Use")));
+    Agent->Eye->SetWorldRotation(FRotator(0.,0.,0.));
+    const auto Spot=Erg.Pool[0];
+    Check(Spot.Until>Erg.Time && Erg.Water==1,TEXT("shared wet ground"));
+    const auto StartSpot=FeetAt(Spot.Centre.X-310.,Spot.Centre.Y);
+    const auto EndSpot=FeetAt(Spot.Centre.X+310.,Spot.Centre.Y);
+    TArray<FVector> Trail;
+    Check(!SandEdge(StartSpot,EndSpot) && TraceWadi(StartSpot,EndSpot,Trail) && Trail.Num()>=2 &&
+          FVector::Dist2D(Trail.Last(),EndSpot)<1.,TEXT("detour around water"));
+    FVector Cursor=StartSpot;
+    double Around=0.;
+    for(const auto& Next:Trail) {
+        Check(!Erg.Blocked({Cursor.X,Cursor.Y},{Next.X,Next.Y}),TEXT("wet shortcut"));
+        Around+=FVector::Dist2D(Cursor,Next);
+        Cursor=Next;
+    }
+    FDAWatchFrame WetFrame;
+    SaveErg(WetFrame,this);
+    Check(WetFrame.Erg.Pools[0].Ticks>0,TEXT("puddle reaches crew"));
+    const auto DryTime=Erg.Time;
+    Erg.Time=Spot.Until+.1;
+    SaveErg(WetFrame,this);
+    Check(!WetFrame.Erg.Pools[0].Ticks && SandEdge(StartSpot,EndSpot),TEXT("dry crossing reopens for crew"));
+    Erg.Time=DryTime;
+    UE_LOG(LogTemp,Display,TEXT("DesertCheck water path segments=%d cm=%.1f life=%.2f"),Trail.Num(),Around,Spot.Until-Erg.Time);
     Tap(Id(TEXT("Cache"),2));
     Check(Erg.Water==3,TEXT("water cache"));
     Erg.Time=206.;

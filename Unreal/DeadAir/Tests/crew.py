@@ -664,7 +664,7 @@ def main():
                 both("separate heat","survivor compass","camp restart")
                 return
             if opt.sandfall:
-                both("storm contact","water rescue","individual refill")
+                both("storm contact","water rescue","wet crossing","individual refill")
                 return
             if opt.duet:
                 both("separate passengers","pipe loss","partner vent")

@@ -215,12 +215,12 @@ def check(mat,label):
     u.log("CrossingMaterials "+label+" PASS")
 
 
-def formation(key,root,slots,repair,load):
+def formation(key,root,slots,repair,load,wadi):
     mesh=load(root+"/StaticMeshes/"+key)
     if len(mesh.get_editor_property("static_materials"))!=len(slots):
         raise RuntimeError("Sandstone slot count changed for "+key)
     if repair:
-        erg_surfaces.sandstone(mesh,key,[load(root+"/Materials/"+name) for name in slots])
+        erg_surfaces.sandstone(mesh,key,[load(root+"/Materials/"+name) for name in slots],wadi)
         L.save_loaded_asset(mesh,False)
     for i,_ in enumerate(slots):
         label=f"M_Strata_{key}_{i}"
@@ -229,17 +229,20 @@ def formation(key,root,slots,repair,load):
         check(mat,label)
 
 
-def apply(project,terminal,instances,keys,masters,props,repair,load):
+def apply(project,terminal,instances,keys,masters,props,repair,load,wadi):
     scans=import_scans(project,keys,repair,load)
     pipework_finish.apply(terminal,instances,repair,load,layers=LAYERS,chapter="Crossing")
     if repair:
         glass(scans)
         for label in masters[1:]:tread(label,scans)
-        erg_surfaces.sand(load("Imported/Surfaces/Wear/dirty_carpet"),scans)
+        erg_surfaces.sand(load("Imported/Surfaces/Wear/dirty_carpet"),scans,wadi)
     for name in masters:
         check(load("Imported/Surfaces/Crossing/"+name),name)
     for name in ("M_Sandbar","M_Eroded"):
         check(load("Imported/Surfaces/"+name),name)
+    params=set(map(str,E.get_vector_parameter_names(load("Imported/Surfaces/M_Sandbar"))))
+    if not {"SeepA","SeepB","SeepC"}<=params:raise RuntimeError("Wet sand parameters "+str(params))
+    u.log("Wet sand uniforms PASS")
     for key,(group,instance,label) in props.items():
         root=f"Imported/{group}/{key}/{key}"
         mesh=load(root+"/StaticMeshes/"+key)

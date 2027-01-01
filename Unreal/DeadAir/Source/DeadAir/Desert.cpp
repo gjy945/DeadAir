@@ -60,6 +60,7 @@ void ADADesk::StartDesert() {
             if (auto* Dome=It->FindComponentByClass<UStaticMeshComponent>())
                 SkyTime=Dome->CreateDynamicMaterialInstance(0);
     }
+    if(SandBed.IsValid())WetSand=SandBed->CreateDynamicMaterialInstance(0);
     // A band of suspended grains sits over each dry stream bed. Its
     // density is tied to the storm, not to camera distance or screen UV.
     for (int I=0;I<16;++I) if (auto* Site=Landmark(ErgMark(TEXT("Dust"),I))) {
@@ -153,6 +154,14 @@ void ADADesk::StartDesert() {
             DuneHeight(Here);
             View(Here+FVector(0,0,164),-1,-49,46.);
         }
+        if (Shot==TEXT("WetTrack") || Shot==TEXT("Evaporating")) {
+            Erg.At=ErgStep::Stars;
+            const auto Centre=Spirits[3].Home;
+            FVector Eye=Centre+FVector(-212.,258.,0.);
+            DuneHeight(Eye);
+            View(Eye+FVector(0.,0.,154.),-19,-49,44.);
+            Erg.Pool[0]={{Centre.X,Centre.Y},Erg.Time+(Shot==TEXT("WetTrack")?8.:.59)};
+        }
         if (Shot==TEXT("Observatory")) {Erg.At=ErgStep::Stars;View({13100,-1152,889},11,5,209.);}
         if (Shot==TEXT("FrostPass")) {Erg.At=ErgStep::Pass;Erg.Bolt=1.;View({15562,-887,642},-1,1,19.);}
     }
@@ -190,7 +199,15 @@ DAErg::Use ADADesk::SandRay(const AActor* Focus,ADAOperator* Agent,bool Viewing,
         if (Range<Limit && (Chest-Eye).GetSafeNormal().Dot(Sight)>.906 &&
             !GetWorld()->LineTraceTestByChannel(Eye,Chest,ECC_Visibility,Trace)) {Limit=Range;Closest=I;}
     }
-    return Closest>=0 ? DAErg::Use{D::Splash,Closest} : Nearby;
+    if(Closest>=0)return {D::Splash,Closest};
+    if(Nearby.Id==D::None && Erg.InStorm && !Agent->GetCharacterMovement()->IsFalling() &&
+       Sight.Z<-.58 && SandBed.IsValid() && Focus==SandBed->GetOwner()) {
+        FHitResult Hit;
+        if(GetWorld()->LineTraceSingleByChannel(Hit,Eye,Eye+Sight*246.,ECC_Visibility,Trace) &&
+           Hit.GetComponent()==SandBed.Get() && Hit.ImpactNormal.Z>.76)
+            return {D::Soak,0,{Hit.ImpactPoint.X,Hit.ImpactPoint.Y}};
+    }
+    return Nearby;
 }
 
 const TCHAR* ADADesk::DesertPrompt(const AActor* Focus) const {
@@ -210,6 +227,7 @@ const TCHAR* ADADesk::DesertPrompt(const AActor* Focus) const {
     case D::Scope:return Erg.Viewing?TEXT("放下望远镜"):TEXT("举起望远镜");
     case D::Beacon:return TEXT("核对灯数");
     case D::Catch:return Erg.At<ErgStep::Pass?TEXT("拉动绞盘"):nullptr;
+    case D::Soak:return Erg.Water?TEXT("泼湿沙地"):TEXT("壶空了");
     case D::Splash:return Erg.Water?TEXT("泼水"):TEXT("壶空了");
     default:return nullptr;
     }
@@ -235,6 +253,12 @@ void ADADesk::DesertOperate(DAErg::Use Act,ADADesk* Reader,FVector At) {
             else Person->Erg.Viewing=false;
         }
     }
+    if(Result==ErgReply::Soaked) {
+        At=FVector(Act.Ground.X,Act.Ground.Y,0.);
+        DuneHeight(At);At.Z+=8.;
+        SandSpray(At);SceneCue(254,0,At);
+        for(auto& S:Spirits) {S.Trail.Reset();S.NextPath=0.;}
+    }
     if (Result==ErgReply::Scatter && Spirits.IsValidIndex(Act.N)) {
         auto& S=Spirits[Act.N];
         S.Wet=true;S.Pursuit=false;S.Seen=false;S.Trail.Reset();
@@ -250,7 +274,7 @@ void ADADesk::DesertNotice(ErgReply Result,FVector Where,ADADesk* Reader) {
     using R=ErgReply;
     using S=ErgStep;
     const bool Private=Reader && (Result==R::Hint || Result==R::Focus || Result==R::Away || Result==R::Wrong ||
-        Result==R::Dry || Result==R::Full || Result==R::Scatter || Result==R::Short || Result==R::Loose ||
+        Result==R::Dry || Result==R::Full || Result==R::Saturated || Result==R::Scatter || Result==R::Short || Result==R::Loose ||
         Result==R::Shelter || Result==R::Recover || Result==R::Heat || Result==R::Cold);
     auto Tell=[&](const FString& Text,float Seconds=4.f) {
         if(!InCrew() || !HasAuthority())Say(Text,Seconds);
@@ -293,6 +317,8 @@ void ADADesk::DesertNotice(ErgReply Result,FVector Where,ADADesk* Reader) {
     case R::Open:Sound(TEXT("Chain"));Bearings();break;
     case R::Full:Sound(TEXT("Runoff"));Tell(TEXT("水壶满了，还能泼三次。"),2.4f);break;
     case R::Dry:Tell(TEXT("一滴也没了。帐篷边有备用水。"));break;
+    case R::Soaked:Sound(TEXT("Puddle"),.92f);Tell(TEXT("脚下的沙湿了，趁它绕路快走。"),2.6f);break;
+    case R::Saturated:Tell(TEXT("沙还湿着，省点水。"),1.7f);break;
     case R::Scatter:Sound(TEXT("Puddle"),1.f);Tell(FString::Printf(TEXT("它缩回沙里了。还能泼 %d 次。"),Reader?Reader->Erg.Water:Erg.Water),2.4f);break;
     case R::Dust:Tell(TEXT("起沙了。往帐篷或绿洲靠。"),2.6f);break;
     case R::Shelter:Tell(Erg.Now().Moon>.48?TEXT("手已经冻僵了。去火盆边暖一暖。"):TEXT("晒得头晕，先去柱子底下躲躲。"));break;
@@ -315,6 +341,14 @@ void ADADesk::DesertNotice(ErgReply Result,FVector Where,ADADesk* Reader) {
 }
 
 void ADADesk::PoseDesert() {
+    if(WetSand) {
+        static const FName SeepParameters[]={TEXT("SeepA"),TEXT("SeepB"),TEXT("SeepC")};
+        for(int I=0;I<DAErg::PatchCount;++I) {
+            const auto& Spot=Erg.Pool[I];
+            const float SoakStrength=DAErg::Blend(Spot.Until-Erg.Time,0.,1.34);
+            WetSand->SetVectorParameterValue(SeepParameters[I],FLinearColor(Spot.Centre.X,Spot.Centre.Y,SoakStrength,1.f));
+        }
+    }
     const auto W=Erg.Now();
     auto Raise=[&](FName Tag,double Dz,bool Visible=true,bool Solid=false) {
         auto* Part=ErgParts.Find(Tag);

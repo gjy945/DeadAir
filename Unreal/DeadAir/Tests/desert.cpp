@@ -32,7 +32,35 @@ static void group(int count) {
     assert(world.Expose(.1,{16610,-900},false,last)==R::Exit);
     assert(world.Expose(.1,{16610,-900},false,players[0])==R::None);
 }
+static void wet(double time,double lifetime,int rate) {
+    Survey w;Walker a,b;
+    w.At=S::Survey;w.Time=time;a.Water=b.Water=3;
+    const Point home={5300.,-460.};
+    auto pour=[&](Walker& who,double x,double y) {
+        return w.Operate({D::Soak,0,{home.X+x,home.Y+y}},home,who);
+    };
+    assert(pour(a,0.,0.)==R::None && a.Water==3);
+    w.InStorm=true;
+    assert(pour(a,250.,0.)==R::None && a.Water==3);
+    assert(pour(a,0.,0.)==R::Soaked && a.Water==2 && b.Water==3);
+    assert(std::abs(w.Pool[0].Until-time-lifetime)<.001);
+    assert(pour(a,60.,-20.)==R::Saturated && a.Water==2);
+    assert(w.Blocked({4800.,-460.},{5800.,-460.}));
+    assert(!w.Blocked({4800.,-303.},{5800.,-303.}));
+    assert(!w.Blocked(home,{5600.,-460.}) && w.Blocked({5500.,-460.},home));
+    assert(pour(b,0.,179.)==R::Soaked && pour(b,-177.,0.)==R::Soaked);
+    assert(pour(b,161.,0.)==R::Saturated && a.Water==2 && b.Water==1);
+    b.Water=0;assert(pour(b,0.,0.)==R::Dry);
+    for(int frame=0;frame<int(lifetime*rate)-1;++frame)w.AdvanceSky(1./rate);
+    assert(w.Blocked({4800.,-460.},{5800.,-460.}));
+    w.AdvanceSky(2./rate);
+    assert(!w.Blocked({4800.,-460.},{5800.,-460.}));
+}
 int main() {
+    for(int rate:{5,30,60,144,240}) {
+        wet(16.,9.,rate);wet(94.,7.,rate);wet(202.,12.,rate);
+    }
+    puts("Wadi: 15 day, night, dawn, wet passage, evaporation and shared canteen checks");
     for(int n=2;n<=4;++n)group(n);
     const Point scope{13290,-1120}, edge{16610,-900}, bluff{3000,-1600};
     assert(Refuge(scope) && !Refuge(bluff) && Refuge({4680,-4100}));

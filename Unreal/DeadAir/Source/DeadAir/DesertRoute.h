@@ -4,11 +4,14 @@
 
 namespace DAErg {
 enum class Step { Camp, Survey, Court, Rope, Signal, Stars, Door, Pass, End };
-enum class Thing { None, Bottle, Chart, Bearing, Draw, Pour, Drain, Refill, Channel, Line, Peg, Scope, Beacon, Catch, Splash };
+enum class Thing { None, Bottle, Chart, Bearing, Draw, Pour, Drain, Refill, Channel, Line, Peg, Scope, Beacon, Catch, Splash, Soak };
 enum class Reply { None, Hint, Kit, Compass, Measure, Balanced, Both, Short, Tide, Rig, Loose, Rising, Focus,
-    Away, Wrong, Found, Open, Full, Dry, Scatter, Dust, Shelter, Recover, Heat, Cold, Exit };
-struct Use { Thing Id=Thing::None; int N=0; };
+    Away, Wrong, Found, Open, Full, Dry, Scatter, Soaked, Saturated, Dust, Shelter, Recover, Heat, Cold, Exit };
 struct Point {double X=0.,Y=0.;};
+struct Use { Thing Id=Thing::None; int N=0; Point Ground{}; };
+constexpr int PatchCount=3;
+constexpr double WetRadius=146.;
+struct Patch {Point Centre; double Until=0.;};
 inline bool Within(Point p,double x,double y,double r) {return (p.X-x)*(p.X-x)+(p.Y-y)*(p.Y-y)<r*r;}
 inline double Blend(double t,double lo,double hi) {
     t=std::clamp((t-lo)/(hi-lo),0.,1.);
@@ -44,6 +47,21 @@ struct Survey : Walker {
     int Key=0,Star=0,Large=0,Small=0;
     bool Measured=false,Aligned=false,InStorm=false;
     double Time=0.,Bolt=0.,Float=0.,Flag=0.,Plume=0.,Rock=0.;
+    Patch Pool[PatchCount]{};
+    // Only the spirits avoid the damp ground. Test the whole segment so
+    // the graph and the last movement substep agree even on a tangent.
+    bool Blocked(Point a,Point b) const {
+        for(const auto& patch:Pool) {
+            if (patch.Until<=Time)continue;
+            const auto p=patch.Centre;
+            const double x=a.X-p.X,y=a.Y-p.Y,dx=b.X-a.X,dy=b.Y-a.Y;
+            const double dot=x*dx+y*dy;
+            if (x*x+y*y<WetRadius*WetRadius && dot>=0. && dx*dx+dy*dy>0.)continue;
+            const double t=std::clamp(-dot/std::max(.00001,dx*dx+dy*dy),0.,1.);
+            if(Within({a.X+t*dx,a.Y+t*dy},p.X,p.Y,WetRadius))return true;
+        }
+        return false;
+    }
     Weather Now() const {
         return Sky(Time,Blend(Plume,0.,6.)*(1.-Blend(Plume,26.,33.)));
     }
@@ -102,6 +120,20 @@ struct Survey : Walker {
         case D::Catch:
             if (At!=Step::Door)return R::Hint;
             At=Step::Pass;return R::Open;
+        case D::Soak: {
+            if(!InStorm || At==Step::Camp || !Within(p,item.Ground.X,item.Ground.Y,248.))return R::None;
+            if(!actor.Water)return R::Dry;
+            Patch* free=nullptr;
+            for(auto& patch:Pool) {
+                if(patch.Until<=Time) {if(!free)free=&patch;}
+                else if(Within(item.Ground,patch.Centre.X,patch.Centre.Y,93.))return R::Saturated;
+            }
+            if(!free)return R::Saturated;
+            --actor.Water;
+            const auto weather=Now();
+            *free={item.Ground,Time+9.-2.*weather.Sun+3.*weather.Moon};
+            return R::Soaked;
+        }
         case D::Splash:
             if (!actor.Water)return R::Dry;
             --actor.Water;return R::Scatter;

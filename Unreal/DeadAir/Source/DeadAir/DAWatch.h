@@ -234,6 +234,14 @@ struct FDASpiritFrame {
 };
 
 USTRUCT()
+struct FDAWetSand {
+    GENERATED_BODY()
+    UPROPERTY() int16 X=0;
+    UPROPERTY() int16 Y=0;
+    UPROPERTY() uint8 Ticks=0;
+};
+
+USTRUCT()
 struct FDAErgFrame {
     GENERATED_BODY()
     UPROPERTY() float Clock=0;
@@ -245,6 +253,7 @@ struct FDAErgFrame {
     UPROPERTY() uint8 Flag=0;
     UPROPERTY() uint8 Rock=0;
     UPROPERTY() FDASpiritFrame Spirits[4];
+    UPROPERTY() FDAWetSand Pools[3];
 };
 
 USTRUCT()

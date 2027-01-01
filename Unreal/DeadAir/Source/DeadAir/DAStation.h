@@ -798,6 +798,7 @@ private:
     TMap<FName,FMovingPart> ErgParts;
     TMap<FName,DAErg::Use> ErgInputs;
     TWeakObjectPtr<class UStaticMeshComponent> SandBed;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WetSand;
     DAErg::Survey Erg;
     bool InDesert=false;
     UPROPERTY() TObjectPtr<UAudioComponent> DesertWind;

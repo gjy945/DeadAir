@@ -855,7 +855,8 @@ void ADADesk::CrewProbe(float Dt) {
     auto Place=[&](ADAOperator* Person,FVector Spot,FRotator Look=FRotator::ZeroRotator) {
         Person->GetCharacterMovement()->StopMovementImmediately();
         Person->SetActorLocation(Spot,false,nullptr,ETeleportType::TeleportPhysics);
-        if(Person!=Me)Partner->ClientSetLocation(Spot,Look);
+        // The second late arrival may not be the walking probe's default partner.
+        if(Person!=Me)CastChecked<ADADesk>(Person->GetController())->ClientSetLocation(Spot,Look);
         else {SetControlRotation(Look);Me->Eye->SetWorldRotation(Look);}
     };
     #include "CrewHillsCheck.inl"

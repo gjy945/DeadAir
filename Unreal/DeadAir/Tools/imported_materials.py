@@ -59,7 +59,10 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "outfall_finish.py","outfall_map.py","culvert_map.py",
               "feedline_map.py","feedline_finish.py","utility_map.py",
               "contact_map.py","contact_finish.py","office_map.py",
-              "concourse_map.py","concourse_finish.py","airport_map.py")
+              "concourse_map.py","concourse_finish.py","airport_map.py","wadi_finish.py","desert_map.py")
+WADI_TEXTURES=tuple(stem+channel for stem in ("Hamada","Ruts","Silt","Talus","Barchan","Vein","Shelf","Ledge")
+                    for channel in ("Color","NormalDX","Masks"))
+WADI_FILES=("sources.json",*(name+".jpg" for name in WADI_TEXTURES))
 CONCOURSE_LAYERS=("Claim","Pier","Ceiling","Render","Wainscot","Stone","Footwell","Mat","Bridge","Mullion",
                   "Rails","Rubber","Housing","Outer","Lane","Signal","Edge","Trim","Bench","Teal","Brick","Mustard")
 CONCOURSE_TEXTURES=tuple(stem+channel for stem in ("Speckle","Apron","Lining","Patch","Folds","Curb","Bitumen","Bone")
@@ -255,6 +258,7 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for key in WADI_TEXTURES:yield "Imported/Surfaces/Wadi/"+key
     for layer in CONCOURSE_LAYERS:yield "Imported/Surfaces/M_Pier"+layer
     for key in CONCOURSE_TEXTURES:yield "Imported/Surfaces/Concourse/"+key
     for layer in CONTACT_LAYERS:yield "Imported/Surfaces/M_ContactDesk"+layer
@@ -436,7 +440,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004","L036","L046"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -456,7 +460,7 @@ def signature(project):
                     for key in MILL_FILES})
     for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES),("Toytown",TOYTOWN_FILES),("Footlights",FOOTLIGHT_FILES),("Porter",PORTER_FILES),
                         ("Ballast",BALLAST_FILES),("Shoal",SHOAL_FILES),("Orderly",ORDERLY_FILES),("Crosswalk",DISPATCH_FILES),
-                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES)):
+                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES),("Concourse",CONCOURSE_FILES),("Wadi",WADI_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
     return json.dumps([31,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
@@ -479,6 +483,8 @@ def check_or_repair():
     # Some editor versions return zero even when the Python script aborts.
     # Never leave an old stamp in place across a failed reload check.
     marker.unlink(missing_ok=True)
+    import crossing_finish
+    wadi=crossing_finish.import_scans(project,WADI_TEXTURES,fix,lambda key:s.L.load_asset("/Game/"+key),"Wadi")
     u.log("CastBindings mode="+("repair" if fix else "reload"))
     for name,expected in EXPECTED.items():
         mesh=s.L.load_asset("/Game/"+mesh_path(name))
@@ -488,7 +494,7 @@ def check_or_repair():
             elif name=="Passenger":s.passenger(mesh,s.L.load_asset(s.FOLDER+"/Wear/dirty_carpet"))
             elif name=="Whisker":culvert_map.pelage(s,mesh)
             elif name=="Agnathan":dive_light.eel(mesh)
-            elif name=="SandSpirit":erg_surfaces.spirit(mesh)
+            elif name=="SandSpirit":erg_surfaces.spirit(mesh,wadi)
         paths=[v.get_editor_property("material_interface").get_path_name()
                for v in mesh.get_editor_property("materials")]
         if len(paths)!=len(expected) or not all(
@@ -536,9 +542,9 @@ def check_or_repair():
     import pipework_finish
     pipework_finish.apply(PIPEWORK,pipe_instances(),fix,load)
     import crossing_finish
-    crossing_finish.apply(project,TERMINAL,terminal_instances(),CROSSING,CROSSING_MASTERS,PROPS,fix,load)
+    crossing_finish.apply(project,TERMINAL,terminal_instances(),CROSSING,CROSSING_MASTERS,PROPS,fix,load,wadi)
     for key,slots in STRATA.items():
-        crossing_finish.formation(key,formation(key),slots,fix,load)
+        crossing_finish.formation(key,formation(key),slots,fix,load,wadi)
     import alpine_finish
     alpine_finish.apply(project,ALPINE,ALPINE_MASTERS,VINES,fix,load)
     import shore_finish

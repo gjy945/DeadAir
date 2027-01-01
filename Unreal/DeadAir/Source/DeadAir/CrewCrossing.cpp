@@ -86,6 +86,15 @@ void ADADesk::ReceiveFlight(float Dt) {
 void ADADesk::SaveErg(FDAWatchFrame& Frame,const ADADesk* Reader)const {
     auto& F=Frame.Erg;
     F.Clock=Erg.Time;
+    static_assert(UE_ARRAY_COUNT(F.Pools)==DAErg::PatchCount);
+    for(int I=0;I<DAErg::PatchCount;++I) {
+        const auto& Patch=Erg.Pool[I];
+        // Reader->Shared persists across publications. A dry slot must revoke its old expiry.
+        if(Patch.Until<=Erg.Time){F.Pools[I]=FDAWetSand{};continue;}
+        F.Pools[I].X=FMath::RoundToInt(Patch.Centre.X);
+        F.Pools[I].Y=FMath::RoundToInt(Patch.Centre.Y);
+        F.Pools[I].Ticks=FMath::CeilToInt((Patch.Until-Erg.Time)*20.);
+    }
     F.State=uint32(Erg.At)|(Erg.Key<<4)|(Erg.Star<<6)|(Erg.Large<<8)|(Erg.Small<<11)|
         (Erg.Aligned<<13)|(Erg.Measured<<14)|(Erg.InStorm<<15)|(Reader->Erg.Water<<16)|
         (Reader->Erg.Viewing<<18)|(Reader->Erg.Warned<<19);
@@ -110,6 +119,10 @@ void ADADesk::ReceiveErg(float Dt) {
     const auto& F=Shared.Erg;
     const uint32 Bits=F.State;
     Erg.Time=LocalClock(Erg.Time,F.Clock,Dt,!HasFrame,PlayerState);
+    for(int I=0;I<DAErg::PatchCount;++I) {
+        const auto& Patch=F.Pools[I];
+        Erg.Pool[I]={{double(Patch.X),double(Patch.Y)},Patch.Ticks?F.Clock+Patch.Ticks*.05:0.};
+    }
     Erg.At=DAErg::Step(Bits&15);Erg.Key=(Bits>>4)&3;Erg.Star=(Bits>>6)&3;
     Erg.Large=(Bits>>8)&7;Erg.Small=(Bits>>11)&3;Erg.Aligned=Bits&(1<<13);
     Erg.Measured=Bits&(1<<14);Erg.InStorm=Bits&(1<<15);
