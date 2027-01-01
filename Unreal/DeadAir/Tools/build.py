@@ -293,6 +293,7 @@ if args.package:
     # Keep cook jobs outside it and let idle workers survive large scan imports.
     # Both options only apply to the cooker, not runtime shader quality.
     run(uat,"BuildCookRun","-project="+str(uproject),"-platform="+target,"-clientconfig=Development",
+        *(["-prereqs"] if win else []),
         "-AdditionalCookerOptions=-ShaderWorkingDir=Intermediate/CookSCW -ini:Engine:[DevOptions.Shaders]:WorkerTimeToLive=1200",
         "-nop4","-build","-cook","-stage","-pak","-archive","-archivedirectory="+str(project/"Saved/Builds"))
     # The default local cook keeps the packages on disk. A Zen-only cook

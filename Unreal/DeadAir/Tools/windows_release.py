@@ -1,5 +1,6 @@
 """Build the UE5 game and keep build diagnostics available after cmd closes."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import zipfile
 
 PROJECT=Path(__file__).resolve().parents[1]
 
@@ -30,8 +33,28 @@ def locate_engine(env):
         if all((base/"Engine"/name).is_file() for name in (
             "Build/BatchFiles/Build.bat","Build/BatchFiles/RunUAT.bat","Binaries/Win64/UnrealEditor-Cmd.exe")):
             return base
-    raise SystemExit("找不到完整的 UE 5.7.4 安装。已检查 "+", ".join(map(str,locations))+
-                     "。请安装 Windows 版引擎，或将 UE_ROOT 设为包含 Engine 文件夹的目录。")
+    raise SystemExit("找不到完整的 UE 5.7 安装。已检查 "+", ".join(map(str,locations))+
+                     "。请在 Epic 的虚幻引擎库中安装 5.7 系列，优先使用 5.7.4。若已安装，可将 UE_ROOT 设为包含 Engine 文件夹的目录。")
+
+
+def version_note(engine):
+    # The tile in the launcher can display the base release of the series.
+    # Read the actual build without requiring a launcher or a network request.
+    source=engine/"Engine/Build/Build.version"
+    try:
+        data=json.loads(source.read_text(encoding="utf-8-sig"))
+        numbers=tuple(data[key] for key in ("MajorVersion","MinorVersion","PatchVersion"))
+        if not all(type(n) is int and n>=0 for n in numbers):
+            raise ValueError
+    except (OSError,ValueError,KeyError,TypeError):
+        return f"未能读取 UE 补丁版本。可在安装目录查看 {source}。"
+    version=".".join(map(str,numbers))
+    note=f"UE 实际版本   {version}"
+    if numbers[:2]!=(5,7):
+        return note+"。工程指定 5.7，请核对 UE_ROOT 和 Epic 安装目录。"
+    if numbers[2]!=4:
+        return note+"。开发使用 5.7.4，当前补丁版本尚未验证。"
+    return note
 
 
 def prepare(project,env):
@@ -94,6 +117,62 @@ def validate(folder):
     return exe
 
 
+def player_zip(stage,archive):
+    """Package only the staged game, plus the distributor's notices and optional playtest shortcuts."""
+    validate(stage)
+    redist=stage/"Engine/Extras/Redist/en-us/vc_redist.x64.exe"
+    if not redist.is_file() or not redist.stat().st_size:
+        raise SystemExit("缺少 Windows x64 运行库安装程序，请检查 BuildCookRun 的 -prereqs。")
+    if not (archive/"Notices/CREDITS.md").is_file():
+        raise SystemExit("打包目录缺少素材许可清单。")
+    # Use UAT's fresh stage, not an archive folder that players may have run
+    # a previous build from. Never zip player saves, logs, or debug symbols.
+    output=archive.parent/"DeadAir-Windows-x64.zip"
+    sources=[(stage/"DeadAir.exe","DeadAir.exe")]
+    for root,group in ((stage,"DeadAir"),(stage,"Engine"),(archive,"Notices")):
+        for item in sorted((root/group).rglob("*")):
+            name=item.relative_to(root)
+            if (item.is_symlink() or not item.resolve().is_relative_to(root.resolve())):
+                raise SystemExit(f"打包目录包含外部链接 {name}")
+            if (item.is_file() and "saved" not in (p.casefold() for p in name.parts)
+                    and item.suffix.lower() not in (".pdb",".debug",".sym",".dmp",".log")):
+                sources.append((item,name.as_posix()))
+    for shortcut in ("Playtest.cmd","Playtest-Reports.cmd"):
+        sources.append((archive/shortcut,shortcut))
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        pending=Path(tmp)/output.name
+        with zipfile.ZipFile(pending,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=2,allowZip64=True) as bundle:
+            for item,name in sources:
+                # IoStore data is already compressed. Stream large containers
+                # unchanged, including those over the 4 GiB ZIP32 limit.
+                method=zipfile.ZIP_STORED if item.suffix.lower() in (".ucas",".pak") else zipfile.ZIP_DEFLATED
+                bundle.write(item,"DeadAir/"+name,compress_type=method)
+            bundle.writestr("DeadAir/开始游戏.txt",(
+                "完整解压到本地文件夹，双击 DeadAir.exe。请保留旁边的 DeadAir 和 Engine 文件夹。\r\n"
+                "首次运行若提示缺少 Microsoft Visual C++ 运行库，可安装 Engine\\Extras\\Redist\\en-us\\vc_redist.x64.exe。\r\n"
+                "同一局的玩家应使用同一个版本。按 Esc 打开菜单，可调整画质、按键和语音。\r\n"
+            ).encode("utf-8-sig"))
+        with zipfile.ZipFile(pending) as bundle:
+            bad=bundle.testzip()
+            if bad is not None:
+                raise SystemExit(f"压缩包校验失败 {bad}")
+        with pending.open("rb") as stream:
+            digest=hashlib.file_digest(stream,"sha256").hexdigest()
+        checkfile=pending.with_suffix(".zip.sha256")
+        checkfile.write_text(f"{digest}  {output.name}\n",encoding="ascii")
+        pending.replace(output)
+        checkfile.replace(output.with_suffix(".zip.sha256"))
+    return output
+
+
+def verify_and_zip(project,engine,env,archive):
+    stage=project/"Saved/StagedBuilds/Windows"
+    validate(stage)
+    subprocess.run([sys.executable,project/"Tests/staged.py","--engine",engine,"--folder",stage,"--launch"],
+                   cwd=project,env=env,check=True)
+    return player_zip(stage,archive)
+
+
 def build(project,engine,env,refresh=False):
     if not (project/"Build/Windows/Application.ico").is_file():
         raise SystemExit("缺少游戏图标。请检查工程是否完整。")
@@ -131,7 +210,9 @@ def build(project,engine,env,refresh=False):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--refresh",action="store_true",help="重新准备素材，备份并重建已导入的地图和模型")
-    parser.add_argument("--check",action="store_true",help="只检查 Python、工程文件和引擎安装位置")
+    output=parser.add_mutually_exclusive_group()
+    output.add_argument("--check",action="store_true",help="只检查 Python、工程文件和引擎安装位置")
+    output.add_argument("--zip",action="store_true",help="打包后逐关启动检查，再生成供玩家解压的 ZIP")
     opt=parser.parse_args()
     if sys.platform!="win32" or sys.version_info[:2]!=(3,11) or sys.maxsize<=2**32:
         sys.exit("需要 Windows 和 64 位 Python 3.11。")
@@ -144,12 +225,18 @@ def main():
             sys.exit(f"缺少 {file}。请解压完整仓库，保留 Unreal 文件夹和根目录的 CREDITS.md。")
     engine=locate_engine(env)
     print(f"UE 安装目录   {engine}",flush=True)
+    print(version_note(engine),flush=True)
     if opt.check:
         print("Python、工程入口和 UE 安装位置检查通过。未运行编译或打包。")
         return
     exe=build(PROJECT,engine,env,opt.refresh)
+    if opt.zip:
+        print("正在核对打包资源并逐关启动，成功后将生成 ZIP。",flush=True)
+        bundle=verify_and_zip(PROJECT,engine,env,exe.parent)
+        print(f"玩家压缩包已校验   {bundle}   {bundle.stat().st_size:,} 字节",flush=True)
     print(f"打包完成。双击 {exe} 启动。分发时请复制整个 Windows 文件夹。")
-    os.startfile(str(exe.parent))
+    if env.get("DEADAIR_BUILD_UNATTENDED")!="1":
+        os.startfile(str(exe.parent.parent if opt.zip else exe.parent))
 
 
 def logged_run(command,env,log):

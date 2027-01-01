@@ -90,11 +90,13 @@ python3 Tools/build.py --launch
 - `--stills` 拍主菜单、黄厅、仓库、停车楼、发电站、公路、郊区、麦田、动画镇、剧场、旅馆、楼梯间、医院、公交换乘、排水站、砖拱、分水轮、锅炉房、回油间、检修车、配重桥、登记窗、底片柜、暗房、总机室、套印台、机场转盘、候机钟、机坪、登机廊桥、绿洲、石柱庭院、沙暴、观测台、雪线、顶峰、空桥滑轮、藤帘、转桥、窗井、百窗庭、病区、庭院钟、窗影、暗房、海景窗、沙洲、吊桥、船台、礁群、白塔、墓灯、食尸鬼和夜海。`--encounters` 拍线影、守库人、猎犬、笑魇、土浪、木偶、机械犬、白面具、鼓掌的观众、两只死亡飞蛾、斜桥上的猎犬、肢团、引路的猎犬、暗渠鼠群、笑魇、追击的猎犬、钝人和手持灯。`--looks` 拍三处光照测试景。使用 `--only` 可单独选择。详见[成像参数与回归记录](LookReview.md)。
 ### Windows 双击打包
 
-1. 安装 UE 5.7.4、Visual Studio 2022 的 C++ 游戏开发组件和 64 位 Python 3.11。在工程目录双击 [Build-Windows.cmd](Build-Windows.cmd)。自动检查 Epic 的安装记录和默认目录。自定义安装位置可用环境变量 `UE_ROOT` 指定。
+1. 按[安装说明](../../README.md#windows-打包)选择 UE 5.7 系列，优先使用开发版本 5.7.4。另装 Visual Studio 2022 的 C++ 游戏开发组件和 64 位 Python 3.11。在工程目录双击 [Build-Windows.cmd](Build-Windows.cmd)。自动检查 Epic 的安装记录和默认目录。自定义安装位置可用环境变量 `UE_ROOT` 指定。
 2. 首次使用会准备素材。找不到可用的 bpy、NumPy、Pillow 或 FFmpeg 时，脚本会在 `Saved/BuildPython` 创建项目专用环境并联网安装依赖。已有转换文件时会复用，改动模型或地图源文件后可在此目录运行 `Build-Windows.cmd --refresh`。刷新会备份原有导入目录和地图，预留足够的硬盘空间。
 3. 脚本先运行三十关换关检查，再交给 UE 构建 Win64 Development 包。通过检查后会打开 `Saved/Builds/Windows`。双击里面的 `DeadAir.exe` 进入游戏。初始设置为全屏，已有玩家设置会保留。给队友时复制整个 Windows 文件夹，保留 `Notices` 中的署名和许可。
 
-双击后窗口会停留，启动和构建日志写入 `Saved/Logs/Build-Windows.log`。目录不可写时请查看 `%TEMP%\DeadAir-Build-Windows.log`。在命令提示符运行 `Build-Windows.cmd --check` 可以只检查 Python、工程文件和引擎位置。
+双击后窗口会停留，启动和构建日志写入 `Saved/Logs/Build-Windows.log`。目录不可写时请查看 `%TEMP%\DeadAir-Build-Windows.log`。在命令提示符运行 `Build-Windows.cmd --check` 可以检查 Python、工程文件和引擎位置，并从 Build.version 读取引擎的实际版本。
+
+在构建机上运行 `Build-Windows.cmd --zip`，可额外生成 `Saved/Builds/DeadAir-Windows-x64.zip`。这一步读取本次打包的资源清单，使用独立存档逐关启动 30 个无画面进程，随后压缩并回读校验。失败时看本次返回码和日志，先前成功的压缩包会保留。随包提供运行库、许可清单和实玩记录入口，排除调试符号、日志及玩家存档。压缩包支持单文件超过 4 GiB，解压时请用 NTFS 或 exFAT 分区。校验下载可用 `certutil -hashfile DeadAir-Windows-x64.zip SHA256` 比对随包的校验文件。
 
 该入口使用工程内的游戏图标。常规磁盘构建完成后会核对 30 张地图、剧场衣料与面罩、音效和背包图标。遇到缺件会列出文件名。如果改用 Zen 存储，构建器会提示跳过磁盘检查，可以用 `py Tools/cook_audit.py <CookList日志路径>` 复查拟打包的条目。
 

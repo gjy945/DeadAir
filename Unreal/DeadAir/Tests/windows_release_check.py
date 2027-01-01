@@ -8,6 +8,7 @@ import os
 import struct
 import subprocess
 import sys
+import zipfile
 
 PROJECT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(PROJECT/"Tools"))
@@ -77,6 +78,17 @@ def check():
                      "Binaries/Win64/UnrealEditor-Cmd.exe"):
             stub(engine/"Engine"/name)
         assert release.locate_engine(env)==engine
+        assert "未能读取" in release.version_note(engine)
+        version=engine/"Engine/Build/Build.version"
+        for invalid in (b"bad json",b"{}",b"null",b'{"MajorVersion":5,"MinorVersion":7,"PatchVersion":"4"}'):
+            stub(version,invalid)
+            assert "未能读取" in release.version_note(engine)
+        for minor,patch_no,message in ((7,0,"尚未验证"),(9,0,"UE_ROOT"),(7,4,"5.7.4")):
+            version.write_text(json.dumps(dict(MajorVersion=5,MinorVersion=minor,PatchVersion=patch_no)),encoding="utf-8-sig")
+            note=release.version_note(engine)
+            assert f"5.{minor}.{patch_no}" in note and message in note
+            if (minor,patch_no)==(7,4):
+                assert "未" not in note
         assert release.locate_engine({"UE_ROOT":f'"{engine}"'})==engine
         assert release.locate_engine({"UE_ROOT":str(engine/"Engine")})==engine
         programs=home/"Other Disk"
@@ -123,6 +135,42 @@ def check():
             assert args[-4:]==["--engine",engine,"--transfer","--package"]
             assert run.call_args.kwargs["check"] and run.call_args.kwargs["cwd"]==project
             docs_copy.assert_called_once_with(project.parents[1],folder)
+            # Simulate UAT's separate stage. A previously launched archive may
+            # contain user data or binaries that did not ship this time.
+            stage=project/"Saved/StagedBuilds/Windows"
+            for key in ("DeadAir.exe","DeadAir/Binaries/Win64/DeadAir.exe","DeadAir/Content/Paks/game.pak",
+                        "DeadAir/Content/Paks/game.utoc","DeadAir/Content/Paks/game.ucas"):
+                stub(stage/key,(folder/key).read_bytes())
+            stub(stage/"DeadAir/Binaries/Win64/DeadAir.pdb")
+            stub(stage/"DeadAir/Saved/SaveGames/test.sav")
+            stub(stage/"DeadAir/Saved/Logs/game.log")
+            stub(folder/"DeadAir/Content/Paks/stale.pak")
+            stub(folder/"Notices/CREDITS.md")
+            rejected(lambda:release.player_zip(stage,folder))
+            redist="Engine/Extras/Redist/en-us/vc_redist.x64.exe"
+            stub(stage/redist,b"MZfixture")
+            # Exercise ZIP64 with small fixtures, then read every entry back.
+            with patch.object(zipfile,"ZIP64_LIMIT",4):
+                bundle=release.verify_and_zip(project,engine,env,folder)
+            assert run.call_args.args[0][1:]==[project/"Tests/staged.py","--engine",engine,"--folder",stage,"--launch"]
+            assert run.call_args.kwargs["check"]
+            with zipfile.ZipFile(bundle) as z:
+                assert not z.testzip()
+                names=set(z.namelist())
+                assert {"DeadAir/DeadAir.exe","DeadAir/DeadAir/Binaries/Win64/DeadAir.exe","DeadAir/"+redist,
+                        "DeadAir/Notices/CREDITS.md","DeadAir/开始游戏.txt","DeadAir/Playtest.cmd",
+                        "DeadAir/DeadAir/Content/Paks/game.ucas"}<=names
+                assert not any(k.endswith((".pdb",".log",".sav","stale.pak")) for k in names)
+                assert z.getinfo("DeadAir/DeadAir.exe").extract_version>=45
+            before=bundle.read_bytes()
+            assert bundle.with_suffix(".zip.sha256").read_text().split()==[hashlib.sha256(before).hexdigest(),bundle.name]
+            with patch.object(subprocess,"run",side_effect=subprocess.CalledProcessError(1,"staged.py")):
+                try:release.verify_and_zip(project,engine,env,folder)
+                except subprocess.CalledProcessError:pass
+                else:raise AssertionError("Should stop on failed map launch")
+            with patch.object(zipfile.ZipFile,"testzip",return_value="bad.pak"):
+                rejected(lambda:release.player_zip(stage,folder))
+            assert bundle.read_bytes()==before
             for key in ("assets.json","Orchard.glb","RedSignal.glb","AppleBite.wav","WaterSip.wav"):
                 stub(project/"Saved/Transfer"/key)
             prep.reset_mock()

@@ -2,7 +2,7 @@
 
 使用 Unreal Engine 5.7.4 开发的第一人称合作恐怖游戏。三十个层级从市话局的值班电话开始，最后在录音室决定母带的去向。支持单人和最多四人局域网合作。
 
-**只想玩游戏**的队友拿到打包好的 Windows 文件夹后，完整解压，双击其中的 `DeadAir.exe`。不要单独复制 exe。只有负责打包的人需要安装引擎、编译工具并拉取源码。
+**只想玩游戏**的队友拿到 `DeadAir-Windows-x64.zip` 后，右键选择「全部解压」，打开解压后的 `DeadAir` 文件夹，双击 `DeadAir.exe`。请保留旁边的 `Engine` 和 `DeadAir` 文件夹。只有打包用的 Windows 电脑需要引擎、编译工具和工程源码。GitHub 的 Code → Download ZIP 下载的是源码。
 
 ## Windows 首次克隆
 
@@ -42,11 +42,27 @@ git -C DeadAir-UE5-New pull --ff-only
 
 ## Windows 打包
 
-1. 拉取或解压完整仓库。打开 [Epic Games 启动器](https://www.unrealengine.com/download)，在「虚幻引擎 → 库」点引擎版本旁的加号，选择 Windows 版 **5.7.4**。只打 Windows 包时可跳过其他目标平台、调试符号、模板和示例。安装选项显示所需磁盘空间。另装 [Visual Studio 2022 17.14 的「使用 C++ 的游戏开发」工作负载](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.7)，包含 MSVC v143 和 Windows SDK，以及 [64 位 Python 3.11](https://www.python.org/downloads/release/python-3119/)。首次打包需要联网下载缺少的素材处理工具。
+1. 拉取或解压完整仓库。打开 [Epic Games 启动器](https://www.unrealengine.com/download)，在「虚幻引擎 → 库」找到「引擎版本」。有版本卡片就直接点卡片上的版本号，没有卡片才需要点加号。选择 **5.7 系列**，再点这张卡片上的「安装」。如果每个系列只列一项，选 5.7.0。开发使用 5.7.4，有此补丁时优先更新。只打 Windows 包时可跳过其他目标平台、调试符号、模板和示例。安装选项显示所需磁盘空间。另装 [Visual Studio 2022 17.14 的「使用 C++ 的游戏开发」工作负载](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.7)，包含 MSVC v143 和 Windows SDK，以及 [64 位 Python 3.11](https://www.python.org/downloads/release/python-3119/)。首次打包需要联网下载缺少的素材处理工具。
 2. 双击 [Build-Windows.cmd](Unreal/DeadAir/Build-Windows.cmd)。首次构建会准备模型、声音与地图。若已在其他盘安装引擎，可将环境变量 `UE_ROOT` 指向包含 `Engine` 的安装目录。
 3. 成功后会打开 `Unreal\DeadAir\Saved\Builds\Windows`。双击其中的 `DeadAir.exe` 开始游戏。发给队友时请复制整个 Windows 文件夹。
 
-如遇启动问题，在工程目录打开命令提示符，运行 `Build-Windows.cmd --check`。完整日志位于 `Unreal\DeadAir\Saved\Logs\Build-Windows.log`。目录不可写时查看 `%TEMP%\DeadAir-Build-Windows.log`。
+**给队友打包**时，在装有 Windows 版 UE 的构建机上，从仓库根目录执行下面的命令。它会用打包后的程序逐关启动检查，全部通过再压缩。玩家只需要 `Unreal\DeadAir\Saved\Builds\DeadAir-Windows-x64.zip`，同目录的 `.sha256` 文件用于核对下载是否完整。
+
+```bat
+Unreal\DeadAir\Build-Windows.cmd --zip
+```
+
+安装后可在 `Unreal\DeadAir` 目录打开命令提示符，运行 `Build-Windows.cmd --check`。命令会读取本机引擎的实际版本，检查通过仅表示找到了必需文件。完整日志位于 `Unreal\DeadAir\Saved\Logs\Build-Windows.log`。目录不可写时查看 `%TEMP%\DeadAir-Build-Windows.log`。
+
+### 点了安装没有弹窗
+
+按 `Alt + Tab` 看是否有协议或安装位置窗口，再看启动器左侧「下载」有没有 UE 任务。已有任务时，先查看进度和暂停状态。没有窗口也没有任务时，可按以下顺序排查。
+
+1. 从 Windows 右下角托盘右键退出 Epic，重新启动后再试。选择 5.7 时以版本卡片为准，右上角可能指向其他版本。
+2. 若仍然无响应，完全退出 Epic。按 `Win + R` 打开 `%LOCALAPPDATA%\EpicGamesLauncher\Saved`。把其中存在的 `webcache`、`webcache_4147`、`webcache_4430` 文件夹改成尚未使用的备份名，例如 `webcache.old`。保留 Logs 和其他目录。重新启动，让 Epic 重建缓存。
+3. 如果仍然没有窗口，记下点击时间，到 `%LOCALAPPDATA%\EpicGamesLauncher\Saved\Logs` 查看最新启动器日志。求助时只截取对应时间的报错，隐去账号、令牌和网址参数。
+
+[Epic 安装说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/install-unreal-engine?application_version=5.7) · [官方清理缓存步骤](https://www.epicgames.com/help/c-32735058/c-36403860/pc-a20673770) · [服务状态](https://status.epicgames.com/)
 
 ## 工程
 
