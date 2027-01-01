@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 
 unit=Path(__file__).resolve().parents[1]
 root=unit.parents[1]
-source=root/'public/coast/rowboat.glb'
+source=unit/'SourceAssets/coast/rowboat.glb'
 original=json.loads(source.with_name('sources.json').read_text())['rowboat.glb']
 target=unit/'Scans/Shallows'
 catalog=target/'sources.json'

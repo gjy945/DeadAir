@@ -1,6 +1,6 @@
 {
   "baggage-tractor.glb": {
-    "library": "public/airport",
+    "library": "SourceAssets/airport",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/baggage-tractor/v1/lod0.glb",
     "originalHash": "15f59f862360e5e78dbc42f328df1a519fb54453ea1238bc414f65fd3d6d607a",
@@ -17,7 +17,7 @@
     "triangles": 5448
   },
   "camera-tripod.glb": {
-    "library": "public/town",
+    "library": "SourceAssets/town",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/camera-tripod/v1/lod0.glb",
     "originalHash": "dc1843df7be5a95e19d9dc768c00f6c37d800a0d103fb66ba9287aefaa8d404b",
@@ -34,21 +34,21 @@
     "triangles": 12290
   },
   "dirty_carpet-arm.jpg": {
-    "library": "public/tex/hd",
+    "library": "SourceAssets/tex/hd",
     "license": "CC0-1.0",
     "sha256": "c3315ad549d4ed2980808262aa19205dee5466203494dea578ea3157b7dc5f31",
     "source": "https://polyhaven.com/a/dirty_carpet",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_carpet/dirty_carpet_arm_2k.jpg"
   },
   "dirty_carpet-n.jpg": {
-    "library": "public/tex/hd",
+    "library": "SourceAssets/tex/hd",
     "license": "CC0-1.0",
     "sha256": "b59b74a4aa2ef9389704019d376cdca1f5f799490632a6aca8583bb3280b9117",
     "source": "https://polyhaven.com/a/dirty_carpet",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirty_carpet/dirty_carpet_nor_gl_2k.jpg"
   },
   "dirty_carpet.jpg": {
-    "library": "public/tex/hd",
+    "library": "SourceAssets/tex/hd",
     "license": "CC0-1.0",
     "sha256": "6337d3ef1a11ca8bea2d31b86da15a65f10ae92c7f3345fae62924bae194f6c0",
     "source": "https://polyhaven.com/a/dirty_carpet",
@@ -79,7 +79,7 @@
     "triangles": 910
   },
   "paint-tray.glb": {
-    "library": "public/court",
+    "library": "SourceAssets/court",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/paint-tray/v1/lod0.glb",
     "originalHash": "962595b1f9e2f741d126e34b2000215b72090b276c3590c00800bc58294c18ae",
@@ -88,21 +88,21 @@
     "triangles": 284
   },
   "painted_plaster_wall-arm.jpg": {
-    "library": "public/tex/hd",
+    "library": "SourceAssets/tex/hd",
     "license": "CC0-1.0",
     "sha256": "8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5",
     "source": "https://polyhaven.com/a/painted_plaster_wall",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_arm_2k.jpg"
   },
   "painted_plaster_wall-n.jpg": {
-    "library": "public/tex/hd",
+    "library": "SourceAssets/tex/hd",
     "license": "CC0-1.0",
     "sha256": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1",
     "source": "https://polyhaven.com/a/painted_plaster_wall",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_nor_gl_2k.jpg"
   },
   "painted_plaster_wall.jpg": {
-    "library": "public/tex/hd",
+    "library": "SourceAssets/tex/hd",
     "license": "CC0-1.0",
     "sha256": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be",
     "source": "https://polyhaven.com/a/painted_plaster_wall",
@@ -117,7 +117,7 @@
     "triangles": 404
   },
   "wooden-venetian-blind.glb": {
-    "library": "public/court",
+    "library": "SourceAssets/court",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/wooden-venetian-blind/v1/lod0.glb",
     "originalHash": "673349da56f9d655a4bcf7dc8cc69fbf6a0b9d3abe0e633c0727bbefc8578867",

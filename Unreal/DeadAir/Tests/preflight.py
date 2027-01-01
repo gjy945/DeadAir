@@ -30,7 +30,7 @@ for key,(low,high,slope,world) in film.SURFACES.items():
 
 folder = project / "Saved/Transfer"
 files = json.loads((folder / "assets.json").read_text(encoding="utf8"))
-source = project.parents[1] / "public"
+source = project / "SourceAssets"
 trim = source / "tex/trim"
 licenses = json.loads((trim / "sources.json").read_text(encoding="utf8"))
 assert set(files["surfaces"])==set(film.SURFACES)|{"Wear"}
@@ -136,7 +136,7 @@ assert files["skies"]["Rooftop"]["source"]=="https://polyhaven.com/a/rooftop_day
 for name,cert in city_sources.items():
     assert cert["license"]=="CC0-1.0"
     if cert.get("library"):
-        assert cert["library"] in ("public/city","public/airport","public/sewer")
+        assert cert["library"] in ("SourceAssets/city","SourceAssets/airport","SourceAssets/sewer")
         assert not (project/"Scans/City"/name).exists()
         stored=json.loads((source.parent/cert["library"]/"sources.json").read_text())[name]
         assert all(cert[k]==stored[k] for k in ("source","originalHash","sha256"))
@@ -207,7 +207,7 @@ print("Courtyard and jetty: nine original Poly Haven scans verified.")
 for name,cert in office_sources.items():
     assert cert["license"]=="CC0-1.0"
     if cert.get("library"):
-        assert cert["library"] in ("public/airport","public/court","public/town","public/tex/hd")
+        assert cert["library"] in ("SourceAssets/airport","SourceAssets/court","SourceAssets/town","SourceAssets/tex/hd")
         assert not (project/"Scans/Office"/name).exists()
         assert hashlib.sha256((source.parent/cert["library"]/name).read_bytes()).hexdigest()==cert["sha256"]
 airport=files["airport"]

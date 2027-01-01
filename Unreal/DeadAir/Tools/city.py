@@ -5,7 +5,7 @@ from mathutils import Vector
 def transfer(mesh,manifest,sources):
     def piece(key,name,*members,**kwargs):
         cert=sources[name+".glb"]
-        folder=cert.get("library","City").removeprefix("public/")
+        folder=cert.get("library","City").removeprefix("SourceAssets/")
         mesh(key,name,folder,"city",members or None,**kwargs)
         assert manifest["city"][key]["original"]==cert["sha256"]
     for key,name in (

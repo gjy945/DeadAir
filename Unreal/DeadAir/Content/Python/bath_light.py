@@ -138,7 +138,7 @@ return water*(1.-.84*E);""",D=d,E=eddy),P.MP_BASE_COLOR)
 
 def mosaic(load,transfer):
     # Original entrance mural from this project. Preserve the 3:1 composition.
-    texture=load(transfer.parents[3]/"public/tex/carp.png","/Game/Imported/Bath/Mosaic",u.Texture2D)
+    texture=load(transfer.parents[1]/"SourceAssets/tex/carp.png","/Game/Imported/Bath/Mosaic",u.Texture2D)
     m,n=graph("M_BathCarp")
     m.set_editor_property("two_sided",True)
     E.set_material_usage(m,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)

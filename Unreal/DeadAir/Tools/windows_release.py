@@ -1,24 +1,37 @@
-"""Windows double-click entry point. Keep the original JS launcher independent."""
+"""Build the UE5 game and keep build diagnostics available after cmd closes."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-import venv
 
 PROJECT=Path(__file__).resolve().parents[1]
 
 
 def locate_engine(env):
-    base=Path(env["UE_ROOT"].strip('"')) if env.get("UE_ROOT") else (
-        Path(env.get("ProgramFiles",r"C:\Program Files"))/"Epic Games/UE_5.7")
-    for name in ("Build/BatchFiles/Build.bat","Build/BatchFiles/RunUAT.bat",
-                 "Binaries/Win64/UnrealEditor-Cmd.exe"):
-        if not (base/"Engine"/name).is_file():
-            raise SystemExit(f"找不到 {base/'Engine'/name}。请设置 UE_ROOT，指向包含 Engine 的安装目录。")
-    return base
+    if env.get("UE_ROOT"):
+        base=Path(env["UE_ROOT"].strip().strip('"'))
+        locations=[base.parent if base.name.lower()=="engine" else base]
+    else:
+        locations=[Path(env.get("ProgramFiles",r"C:\Program Files"))/"Epic Games/UE_5.7"]
+        if env.get("ProgramData"):
+            manifest=Path(env["ProgramData"])/"Epic/UnrealEngineLauncher/LauncherInstalled.dat"
+            try:
+                data=json.loads(manifest.read_text(encoding="utf-8-sig"))
+                for entry in data["InstallationList"]:
+                    if entry.get("AppName")=="UE_5.7" and entry.get("InstallLocation"):
+                        locations.append(Path(entry["InstallLocation"]))
+            except (OSError,ValueError,KeyError,TypeError,AttributeError):
+                pass
+    for base in locations:
+        if all((base/"Engine"/name).is_file() for name in (
+            "Build/BatchFiles/Build.bat","Build/BatchFiles/RunUAT.bat","Binaries/Win64/UnrealEditor-Cmd.exe")):
+            return base
+    raise SystemExit("找不到完整的 UE 5.7.4 安装。已检查 "+", ".join(map(str,locations))+
+                     "。请安装 Windows 版引擎，或将 UE_ROOT 设为包含 Engine 文件夹的目录。")
 
 
 def prepare(project,env):
@@ -35,6 +48,7 @@ def prepare(project,env):
         local=project/"Saved/BuildPython"
         python=local/"Scripts/python.exe"
         if not available():
+            import venv
             print("正在为本项目准备 Blender 和图片处理工具。",flush=True)
             venv.EnvBuilder(with_pip=True).create(local)
             subprocess.run([python,"-m","pip","install","bpy==4.3.0","numpy==1.26.4",
@@ -51,7 +65,7 @@ def notices(repo,folder):
              Path("Unreal/DeadAir/Content/Lettering/OFL.txt")}
     for raw in re.findall(r"\]\(([^)]+)\)",(repo/"CREDITS.md").read_text(encoding="utf8")):
         item=Path(raw.split("#",1)[0])
-        if (item.parts[:1] in (("public",),("docs",),("Unreal",)) and ".." not in item.parts
+        if (item.parts[:1]==("Unreal",) and ".." not in item.parts
                 and item.suffix.lower() in (".md",".txt",".json")):
             entries.add(item)
     for item in sorted(entries):
@@ -117,15 +131,46 @@ def build(project,engine,env,refresh=False):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--refresh",action="store_true",help="重新准备素材，备份并重建已导入的地图和模型")
+    parser.add_argument("--check",action="store_true",help="只检查 Python、工程文件和引擎安装位置")
     opt=parser.parse_args()
     if sys.platform!="win32" or sys.version_info[:2]!=(3,11) or sys.maxsize<=2**32:
         sys.exit("需要 Windows 和 64 位 Python 3.11。")
     env=os.environ.copy()
     env["PYTHONUTF8"]="1"
-    exe=build(PROJECT,locate_engine(env),env,opt.refresh)
+    print(f"Python {sys.version.split()[0]}   {sys.executable}",flush=True)
+    for file in (PROJECT/"DeadAir.uproject",PROJECT/"Tools/build.py",PROJECT/"SourceAssets/tex/trim/sources.json",
+                 PROJECT/"Build/Windows/Application.ico",PROJECT.parents[1]/"CREDITS.md"):
+        if not file.is_file():
+            sys.exit(f"缺少 {file}。请解压完整仓库，保留 Unreal 文件夹和根目录的 CREDITS.md。")
+    engine=locate_engine(env)
+    print(f"UE 安装目录   {engine}",flush=True)
+    if opt.check:
+        print("Python、工程入口和 UE 安装位置检查通过。未运行编译或打包。")
+        return
+    exe=build(PROJECT,engine,env,opt.refresh)
     print(f"打包完成。双击 {exe} 启动。分发时请复制整个 Windows 文件夹。")
     os.startfile(str(exe.parent))
 
 
+def logged_run(command,env,log):
+    # Inherit stdin, mirror both output streams (including UAT) and keep the
+    # child exit code. Do not keep an entire build's output in memory.
+    with Path(log).open("a",encoding="utf8") as stream:
+        with subprocess.Popen(command,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                              text=True,encoding="utf8",errors="replace") as process:
+            for line in process.stdout:
+                stream.write(line)
+                stream.flush()
+                print(line,end="",flush=True)
+            return process.wait()
+
+
 if __name__=="__main__":
-    main()
+    log=os.environ.pop("DA_BUILD_LOG",None)
+    try:
+        if log:
+            sys.exit(logged_run([sys.executable,"-u",str(Path(__file__).resolve()),*sys.argv[1:]],os.environ.copy(),log))
+        main()
+    except subprocess.CalledProcessError as exc:
+        print(f"构建中止，返回码 {exc.returncode}。失败命令 {subprocess.list2cmdline(list(map(str,exc.cmd)))}",file=sys.stderr)
+        sys.exit(exc.returncode or 1)

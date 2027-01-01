@@ -1,6 +1,6 @@
 {
   "bicycle-parking-set.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/bicycle-parking-set/v1/lod0.glb",
     "originalHash": "2683b6a0bbcaba5c43d1b2754507a3eda0e8d097457a70c7a8ae92c1a3cfbf71",
@@ -9,7 +9,7 @@
     "triangles": 24292
   },
   "black-steel-street-bollard.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/black-steel-street-bollard/v1/lod0.glb",
     "originalHash": "bb076dbf3595bcf5c34639b688121b2dd8515839b3832d13b1e88942199ea29e",
@@ -26,7 +26,7 @@
     "triangles": 872
   },
   "brick-sewer-tunnel-ladder-shaft.glb": {
-    "library": "public/sewer",
+    "library": "SourceAssets/sewer",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/brick-sewer-tunnel-ladder-shaft/v1/lod0.glb",
     "originalHash": "baeaba8394da896df44ac4fd4f398c9f260cdefb236b01d2aeba00b567ce2d52",
@@ -35,7 +35,7 @@
     "triangles": 9980
   },
   "bus-stop.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/bus-stop/v1/lod0.glb",
     "originalHash": "cc925ba18cfd7b3c2f70ea2f1c138ffcd9c449d13ec740af35c60377ef67a06d",
@@ -44,7 +44,7 @@
     "triangles": 2792
   },
   "concrete-planter.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/concrete-planter/v1/lod0.glb",
     "originalHash": "5328fabe6f8184e60975938f50e8e416024fc5e9fabe9993855fd6b531c6a356",
@@ -69,7 +69,7 @@
     "triangles": 32788
   },
   "delivery-van.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/delivery-van/v1/lod0.glb",
     "originalHash": "1d76ab54664f2762964e80972229297078a1a3756e3d202e6b7cc020af08afab",
@@ -86,7 +86,7 @@
     "triangles": 4250
   },
   "elevated-expressway-straight.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/elevated-expressway-straight/v1/lod0.glb",
     "originalHash": "fef0daab9e2251a579b57ad2a3c6fd958a0db64ea4e35379ce21747fc6afa0d7",
@@ -111,7 +111,7 @@
     "triangles": 2734
   },
   "korean-apartment-tower.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/korean-apartment-tower/v1/lod0.glb",
     "originalHash": "34d3349f42b7f38dba31de58ff65a139bb7ed1ab9180783bff1b825b74a565e2",
@@ -128,7 +128,7 @@
     "triangles": 18963
   },
   "newsstand-kiosk.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/newsstand-kiosk/v1/lod0.glb",
     "originalHash": "3e5a4ccb252bb822666237833a75007827db0a07c0850cde541bed5ebac059c2",
@@ -137,7 +137,7 @@
     "triangles": 2876
   },
   "non-step-city-bus.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/non-step-city-bus/v1/lod0.glb",
     "originalHash": "7d18b7f8a87c3e451456ba117fd8bd84ad2d702fc5f76c4ef9def7b898978fad",
@@ -146,7 +146,7 @@
     "triangles": 36395
   },
   "pedestrian-guardrail-straight.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/pedestrian-guardrail-straight/v1/lod0.glb",
     "originalHash": "ced7ac33db5b84893e099a68f45320175f51a9c57f22a29016b4e0e4252f5ef2",
@@ -155,7 +155,7 @@
     "triangles": 2340
   },
   "pencil-building.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/pencil-building/v1/lod0.glb",
     "originalHash": "183f94c3530e33a6856454687de626abf687de2a1cb839ef5294e04d7cf62357",
@@ -188,7 +188,7 @@
     "triangles": 6888
   },
   "steel-crowd-control-barrier.glb": {
-    "library": "public/airport",
+    "library": "SourceAssets/airport",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/steel-crowd-control-barrier/v1/lod0.glb",
     "originalHash": "08e7ee86e384f73842c118f8610633543e76554f95935f79035026f56a37d430",
@@ -213,7 +213,7 @@
     "triangles": 72
   },
   "traffic-cone.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/traffic-cone/v1/lod0.glb",
     "originalHash": "5f391207e5544da3ddd82bb820b24b13f6eda979a579011769b34792475ab6bb",
@@ -222,7 +222,7 @@
     "triangles": 1679
   },
   "traffic-light.glb": {
-    "library": "public/city",
+    "library": "SourceAssets/city",
     "license": "CC0-1.0",
     "original": "https://tevy.dev/models/traffic-light/v1/lod0.glb",
     "originalHash": "55137e75d784fb2cbc1b24832da86472a5f3f9b117de7ee2b9cf2926fc762397",

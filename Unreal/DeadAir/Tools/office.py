@@ -21,5 +21,5 @@ def transfer(mesh,manifest,project):
         manifest["surfaces"][key]=dict(base,tint=tint,textureGroup=shared)
     for label,name in FITTINGS.items():
         record=sources[name+".glb"]
-        mesh(label,name,record.get("library","Office").removeprefix("public/"),"office")
+        mesh(label,name,record.get("library","Office").removeprefix("SourceAssets/"),"office")
         assert manifest["office"][label]["original"]==record["sha256"]

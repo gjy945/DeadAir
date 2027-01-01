@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "scripts": {
+    "finish": "python3 -B finish.py"
+  }
+}

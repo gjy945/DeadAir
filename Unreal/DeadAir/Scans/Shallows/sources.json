@@ -407,7 +407,7 @@
   "PortOar.glb": {
     "source": "https://tevy.dev/models/rowboat",
     "license": "CC0-1.0",
-    "original": "public/coast/rowboat.glb",
+    "original": "Unreal/DeadAir/SourceAssets/coast/rowboat.glb",
     "originalSha256": "f1b157e967c6e0b93af0687c668d39edce15cbde90045f4c3ec69b0d8a26be97",
     "member": "oar_L_mesh",
     "triangles": 300,
@@ -422,7 +422,7 @@
   "StarboardOar.glb": {
     "source": "https://tevy.dev/models/rowboat",
     "license": "CC0-1.0",
-    "original": "public/coast/rowboat.glb",
+    "original": "Unreal/DeadAir/SourceAssets/coast/rowboat.glb",
     "originalSha256": "f1b157e967c6e0b93af0687c668d39edce15cbde90045f4c3ec69b0d8a26be97",
     "member": "oar_R_mesh",
     "triangles": 300,
@@ -437,7 +437,7 @@
   "LaunchHull.glb": {
     "source": "https://tevy.dev/models/rowboat",
     "license": "CC0-1.0",
-    "original": "public/coast/rowboat.glb",
+    "original": "Unreal/DeadAir/SourceAssets/coast/rowboat.glb",
     "originalSha256": "f1b157e967c6e0b93af0687c668d39edce15cbde90045f4c3ec69b0d8a26be97",
     "member": "rowboat",
     "triangles": 4744,

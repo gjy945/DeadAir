@@ -39,7 +39,7 @@ from mathutils import Vector
 
 project = Path(__file__).resolve().parents[1]
 root = project.parents[1]
-public = root / "public"
+public = project / "SourceAssets"
 out = project / "Saved/Transfer"
 out.mkdir(parents=True, exist_ok=True)
 credits = (root / "CREDITS.md").read_text(encoding="utf8")

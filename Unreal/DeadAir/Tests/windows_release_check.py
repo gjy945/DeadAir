@@ -2,6 +2,9 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+import hashlib
+import json
+import os
 import struct
 import subprocess
 import sys
@@ -26,7 +29,7 @@ def stub(path,data=b"x"):
 def check():
     repo=PROJECT.parents[1]
     icon=(PROJECT/"Build/Windows/Application.ico").read_bytes()
-    assert icon==(repo/"desktop/icon.ico").read_bytes()
+    assert hashlib.sha256(icon).hexdigest()=="557f971dd7c10ffe0a0307ce9b0d51d7fac2ffaedfb92d534c306d879c77254f"
     reserved,kind,count=struct.unpack_from("<HHH",icon)
     assert (reserved,kind)==(0,1)
     sizes=set()
@@ -36,7 +39,10 @@ def check():
         sizes.add(width or 256)
     assert {16,32,48,256}<=sizes
     script=(PROJECT/"Build-Windows.cmd").read_text(encoding="ascii")
-    assert 'pushd "%~dp0"' in script and r"py -3.11 Tools\windows_release.py" in script
+    assert 'pushd "%~dp0"' in script and r'py.exe -3.11 -u "Tools\windows_release.py"' in script
+    assert script.count("exit /b")==1 and script.index(" pause")<script.index("exit /b")
+    assert 'goto badpath' in script and 'goto incomplete' in script and "DA_BUILD_LOG" in script
+    assert 'py.exe -3.11 -c' in script and 'set "exe=python.exe"' in script
     assert "FullscreenMode=0" in (PROJECT/"Config/DefaultGameUserSettings.ini").read_text().splitlines()
     with TemporaryDirectory(prefix="UE 失频 ") as tmp:
         home=Path(tmp)
@@ -46,7 +52,7 @@ def check():
         opus=Path("Unreal/DeadAir/Notices/Opus.txt")
         assert (docs/opus).read_bytes()==(repo/opus).read_bytes() and b"Xiph.Org" in (docs/opus).read_bytes()
         assert (docs/"CREDITS.md").read_bytes()==(repo/"CREDITS.md").read_bytes()
-        assert (docs/"public/audio/KENNEY-LICENSE.txt").is_file()
+        assert (docs/"Unreal/DeadAir/SourceAssets/audio/KENNEY-LICENSE.txt").is_file()
         assert (docs/"Unreal/DeadAir/Content/Lettering/OFL.txt").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Hotel/sources.json").is_file()
         assert (docs/"Unreal/DeadAir/Scans/Exchange/sources.json").is_file()
@@ -72,6 +78,19 @@ def check():
             stub(engine/"Engine"/name)
         assert release.locate_engine(env)==engine
         assert release.locate_engine({"UE_ROOT":f'"{engine}"'})==engine
+        assert release.locate_engine({"UE_ROOT":str(engine/"Engine")})==engine
+        programs=home/"Other Disk"
+        data=home/"ProgramData"
+        manifest=data/"Epic/UnrealEngineLauncher/LauncherInstalled.dat"
+        probe={"ProgramData":str(data),"ProgramFiles":str(programs)}
+        stub(manifest,b"bad json")
+        rejected(lambda:release.locate_engine(probe))
+        manifest.write_text(json.dumps({"InstallationList":[{"AppName":"UE_5.7","InstallLocation":str(engine)}]}))
+        assert release.locate_engine(probe)==engine
+        log=home/"Build-Windows.log"
+        text="import sys; print('first line'); print('错误消息',file=sys.stderr); sys.exit(23)"
+        assert release.logged_run([sys.executable,"-u","-c",text],dict(os.environ,PYTHONIOENCODING="utf-8"),log)==23
+        assert log.read_text(encoding="utf8").splitlines()==["first line","错误消息"]
         project=home/"Source/Unreal/DeadAir"
         stub(project/"Build/Windows/Application.ico",icon)
         folder=project/"Saved/Builds/Windows"

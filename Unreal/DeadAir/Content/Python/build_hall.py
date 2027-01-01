@@ -109,7 +109,7 @@ def material(name, obj):
             raise RuntimeError("Failed to connect "+str(prop))
 
     def sample(channel,y):
-        base_path=project/"Scans"/obj["scan"] if "scan" in obj else project.parents[1]/"public/tex"/obj.get("directory","trim")
+        base_path=project/"Scans"/obj["scan"] if "scan" in obj else project/"SourceAssets/tex"/obj.get("directory","trim")
         tex=load(base_path/obj["maps"][channel],folder+"/"+obj.get("textureGroup",name),u.Texture2D)
         normal=channel in ("normalgl","normal")
         color=channel in ("color","diffuse")
@@ -424,9 +424,9 @@ for key,entry in {**manifest["sounds"],**manifest["beds"]}.items():
         library.save_loaded_asset(snd,False)
     if snd.get_name()!=key:
         raise RuntimeError("Audio import name differs from gameplay reference: "+key)
-dirt=load(project.parents[1]/"public/tex/hd"/manifest["surfaces"]["Wear"]["maps"]["color"],
+dirt=load(project/"SourceAssets/tex/hd"/manifest["surfaces"]["Wear"]["maps"]["color"],
           "/Game/Imported/Surfaces/Wear",u.Texture2D)
-sizing=load(project.parents[1]/"public/tex/hd/decrepit_wallpaper.jpg","/Game/Imported/Surfaces/Sizing",u.Texture2D)
+sizing=load(project/"SourceAssets/tex/hd/decrepit_wallpaper.jpg","/Game/Imported/Surfaces/Sizing",u.Texture2D)
 glass=surfaces.lens()
 liquid=surfaces.pool_water()
 spill=surfaces.pool_water(dirt)
@@ -465,7 +465,7 @@ extras["RockCut"]=load(transfer/manifest["geometry"]["Fault"]["file"],"/Game/Imp
 for key in ("RockCut","PoolArch","Shelter"):
     u.DAMapAuthor.use_surface_collision(extras[key])
     library.save_loaded_asset(extras[key],False)
-extras["Sky"]=load(project.parents[1]/"public"/manifest["skies"]["Night"]["file"],"/Game/Imported/Sets/NightSky",u.TextureCube)
+extras["Sky"]=load(project/"SourceAssets"/manifest["skies"]["Night"]["file"],"/Game/Imported/Sets/NightSky",u.TextureCube)
 for kind,category in [(k,"Props") for k in models]+[(k,"Kit") for k in kit]+[(k,"Creatures") for k in manifest["cast"]]:
     for path in library.list_assets(f"/Game/Imported/{category}/{kind}",recursive=True,include_folder=False):
         if "/Materials/" in path:
@@ -530,13 +530,13 @@ for key,model in field.items():
     u.log(f"Field bounds {key} {model.get_bounds().origin} {model.get_bounds().box_extent}")
 surfaces.motorway_materials([field["Poplar"],field["Reeds"],houses["Hedge"],
                             *(extras[k] for k in ("Grass","Alder","Shrub","Beech","Branches","Paddock"))])
-cloud=load(project.parents[1]/"public"/manifest["skies"]["Cloud"]["file"],"/Game/Imported/Sets/Cloud",u.TextureCube)
+cloud=load(project/"SourceAssets"/manifest["skies"]["Cloud"]["file"],"/Game/Imported/Sets/Cloud",u.TextureCube)
 overcast=surfaces.night_sky(cloud,True)
 grain=surfaces.wheat(extras["Corn"],dirt)
 timber={}
 for kind,name in (("Boards","old_planks_02"),("Tiles","grey_roof_tiles_02")):
     for suffix in ("","-n","-arm"):
-        tex=load(project.parents[1]/"public"/"tex"/"hd"/(name+suffix+".jpg"),
+        tex=load(project/"SourceAssets"/"tex"/"hd"/(name+suffix+".jpg"),
                  "/Game/Imported/Surfaces/Facade/"+kind,u.Texture2D)
         tex.set_editor_property("srgb",not suffix)
         if suffix=="-n":
@@ -563,7 +563,7 @@ for key,model in town.items():
     u.log(f"Town bounds {key} {model.get_bounds().origin} {model.get_bounds().box_extent}")
 surfaces.motorway_materials([town["Flowers"],extras["Boulder"]])
 surfaces.fairground_enamel(town)
-day=load(project.parents[1]/"public"/manifest["skies"]["Day"]["file"],"/Game/Imported/Sets/Day",u.TextureCube)
+day=load(project/"SourceAssets"/manifest["skies"]["Day"]["file"],"/Game/Imported/Sets/Day",u.TextureCube)
 sky_time=surfaces.moving_sky(day,extras["Sky"])
 slope=surfaces.hillside(dirt)
 glass_walk=motor["ScreenGlass"].get_material(0)
@@ -602,7 +602,7 @@ for key,model in tide.items():
     for slot in model.get_editor_property("static_materials"):
         surfaces.grade_source(slot.get_editor_property("material_interface"),key)
     library.save_loaded_asset(model,False)
-coast=load(project.parents[1]/"public"/manifest["skies"]["Coast"]["file"],"/Game/Imported/Sets/Coast",u.TextureCube)
+coast=load(project/"SourceAssets"/manifest["skies"]["Coast"]["file"],"/Game/Imported/Sets/Coast",u.TextureCube)
 breaker,phosphor=surfaces.tidal_window(coast)
 maps["L054"]=lambda:tide_map.assemble(spawn,body,box,
     {**models,**kit,**houses,**home,**plant,**extras,**field,**town,**stage,**hotel,**tide,"Cables":garage["Cables"]},
@@ -623,7 +623,7 @@ maps["L109"]=lambda:ward_map.assemble(spawn,body,box,
      "Cables":garage["Cables"],"Bollard":garage["Bollard"],"Sedan":garage["Sedan"]},
     bay_light,cube,ward_lamps,mats,night_sky)
 city,street_paint=city_map.load_city(library,meshes,load,manifest["city"],transfer,surfaces,dirt,motor["ScreenGlass"].get_material(0))
-rooftop=load(project.parents[1]/"public"/manifest["skies"]["Rooftop"]["file"],"/Game/Imported/Sets/Rooftop",u.TextureCube)
+rooftop=load(project/"SourceAssets"/manifest["skies"]["Rooftop"]["file"],"/Game/Imported/Sets/Rooftop",u.TextureCube)
 city_sky=city_map.daylight(surfaces,day)
 maps["L011"]=lambda:city_map.assemble(spawn,body,box,
     {**models,**kit,**houses,**home,**plant,**extras,**field,**town,**stage,**hotel,**tide,**ward,**garage,**city},
@@ -645,7 +645,7 @@ office,silver,prints=office_map.assets(load,manifest["office"],transfer,library,
 maps["L004"]=lambda:office_map.assemble(spawn,body,box,
     {**models,**kit,**home,**plant,**extras,**field,**town,**ward,**city,**office},
     cube,street_paint,ward_lamps,bay_light,glass_walk,silver,prints,city_sky,spill)
-dusk_air=load(project.parents[1]/"public"/manifest["skies"]["DuskAir"]["file"],"/Game/Imported/Sets/DuskAir",u.TextureCube)
+dusk_air=load(project/"SourceAssets"/manifest["skies"]["DuskAir"]["file"],"/Game/Imported/Sets/DuskAir",u.TextureCube)
 terminal,apron_sky=airport_map.assets(load,manifest["airport"],transfer,library,meshes,surfaces,dusk_air)
 terminal["FirstDrift"]=load(transfer/manifest["geometry"]["FirstDrift"]["file"],"/Game/Imported/Airport/FirstDrift",u.StaticMesh)
 windblown=airport_map.windblown(surfaces,dirt)
@@ -653,7 +653,7 @@ maps["L036"]=lambda:airport_map.assemble(spawn,body,box,
     {**models,**kit,**home,**plant,**extras,**field,**town,**ward,**city,**office,**terminal},
     cube,street_paint,ward_lamps,bay_light,glass_walk,silver,dusk_air,apron_sky,editor.get_editor_world(),mats["Dune"],windblown)
 erg=erg_surfaces.import_camp(load,manifest,transfer,meshes)
-desert_skies=[load(project.parents[1]/"public"/manifest["skies"][key]["file"],"/Game/Imported/Sets/"+key,u.TextureCube)
+desert_skies=[load(project/"SourceAssets"/manifest["skies"][key]["file"],"/Game/Imported/Sets/"+key,u.TextureCube)
               for key in ("RoseDawn","Zenith","ColdSky")]
 erg_surfaces.spirit(cast["SandSpirit"])
 sands=erg_surfaces.sand(dirt)
@@ -661,24 +661,24 @@ sand_sky=erg_surfaces.heavens(desert_skies)
 maps["L046"]=lambda:desert_map.assemble(spawn,body,{**models,**kit,**town,**terminal,**erg},
     ward_lamps,bay_light,liquid,desert_skies[0],sand_sky,sands,windblown,editor.get_editor_world())
 alpine=alpine_surfaces.import_slope(load,manifest,transfer,meshes)
-summit_skies=[load(project.parents[1]/"public"/manifest["skies"][k]["file"],"/Game/Imported/Sets/"+k,u.TextureCube)
+summit_skies=[load(project/"SourceAssets"/manifest["skies"][k]["file"],"/Game/Imported/Sets/"+k,u.TextureCube)
               for k in ("FrostSky","Squall")]
 snowpack=alpine_surfaces.snow()
 northlight=alpine_surfaces.cloudlight(summit_skies)
 maps["L093"]=lambda:summit_map.assemble(spawn,body,{**extras,**models,**kit,**home,**town,**erg,**alpine},
     ward_lamps,bay_light,northlight,summit_skies[0],snowpack,mats["Ice"],editor.get_editor_world())
 grove=aerie_light.import_wood(load,manifest,transfer,meshes,mats)
-open_air=[load(project.parents[1]/"public"/manifest["skies"][k]["file"],"/Game/Imported/Sets/"+k,u.TextureCube)
+open_air=[load(project/"SourceAssets"/manifest["skies"][k]["file"],"/Game/Imported/Sets/"+k,u.TextureCube)
           for k in ("HighAir","LongDay")]
 undercast=aerie_light.air(open_air)
 maps["L063"]=lambda:aerie_map.assemble(spawn,body,{**kit,**town,**tide,**office,**drain_kit,**erg,**alpine,**grove},
     mats,bay_light,undercast,open_air[0],editor.get_editor_world())
-rain_hdr=load(project.parents[1]/"public"/manifest["skies"]["RainCourt"]["file"],"/Game/Imported/Sets/RainCourt",u.TextureCube)
+rain_hdr=load(project/"SourceAssets"/manifest["skies"]["RainCourt"]["file"],"/Game/Imported/Sets/RainCourt",u.TextureCube)
 yard,yard_glass=court_light.assets(load,manifest["court"],transfer,meshes,summit_skies[1],open_air[0],coast,desert_skies[0],dirt)
 maps["L188"]=lambda:court_map.assemble(spawn,body,box,{**models,**kit,**houses,**home,**plant,**extras,**field,**town,
     **stage,**hotel,**tide,**ward,**office,**terminal,**erg,**alpine,**grove,**yard},mats,ward_lamps,bay_light,glass_walk,
     yard_glass,prints,editor.get_editor_world(),rain_hdr)
-sunset=[load(project.parents[1]/"public"/manifest["skies"][k]["file"],"/Game/Imported/Sets/"+k,u.TextureCube)
+sunset=[load(project/"SourceAssets"/manifest["skies"][k]["file"],"/Game/Imported/Sets/"+k,u.TextureCube)
         for k in ("Afterglow","WestLight")]
 littoral,tideline=strand_light.assets(load,manifest,transfer,meshes,sunset,project)
 maps["L048"]=lambda:strand_map.assemble(spawn,body,box,{**models,**kit,**houses,**home,**plant,**extras,**field,

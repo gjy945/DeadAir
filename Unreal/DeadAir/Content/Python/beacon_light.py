@@ -120,7 +120,7 @@ def assets(load,manifest,transfer,meshes,hdr,project,coast):
         u.DAMapAuthor.use_surface_collision(coast[key])
         L.save_loaded_asset(coast[key],False)
     survey_meshes(load,manifest,transfer,meshes,result,"Beacon","BlackIsle","Atlantic")
-    moon=load(project.parents[1]/"public"/manifest["moon"]["file"],"/Game/Imported/Beacon/Moon",u.Texture2D)
+    moon=load(project/"SourceAssets"/manifest["moon"]["file"],"/Game/Imported/Beacon/Moon",u.Texture2D)
     ripple=L.load_asset("/Game/Imported/Strand/Ripples/waternormals")
     assert ripple
     boards={"plankdeck":timber("M_MainDeck","WakeOak/weathered"),
