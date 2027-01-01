@@ -29,6 +29,8 @@ assert outfall[1:]==route[14:] and "drifting can" not in markers
 pair=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,utility=True,treadle=True))[:2]
 assert [chapter for _,chapter,_ in pair]==["L002","L004"]
 assert pair[0][2][4:7]==("held treadle","delayed contact","feed restored")
+handoff=pair[1][2].index("developed sheet")
+assert pair[1][2][handoff:handoff+4]==("developed sheet","crossed line","extension silent","ringing line")
 alternate=crew.itinerary(SimpleNamespace(boiler=True,latebell=True))
 actions=[action for _,_,checks in alternate for action in checks]
 assert {"shared cab","steam loss","emergency release"}<=set(actions)

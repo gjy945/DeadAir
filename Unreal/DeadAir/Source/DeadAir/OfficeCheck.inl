@@ -166,19 +166,24 @@ bool ADADesk::CheckOffice(bool Transfer) {
     Touch(TEXT("LabTray1"));Touch(TEXT("LabTray0"));Touch(TEXT("LabTray2"));
     Check(Lab.Step==Stage4::Switchboard && !LabPart(TEXT("LabPrint"))->IsHidden(),TEXT("print on fixing line"));
     Set({4400,-1179,93});
-    auto Ring=[&](bool On) {
+    auto Ring=[&](int Which) {
         for (int I=0;I<3;++I) {
             auto* Lamp=LabPart(Id(TEXT("Ring"),I));
-            Check(Lamp && !Lamp->IsHidden()==(I==Lab.Line && On),TEXT("ring lamp"));
+            Check(Lamp && !Lamp->IsHidden()==(I==Which),TEXT("ring lamp"));
         }
     };
-    TickOffice(.01f);Ring(true);
-    for (int I=0;I<96;++I)TickOffice(1.f/60);
-    Ring(false);
-    for (int I=0;I<116;++I)TickOffice(1.f/60);
-    Ring(true);
-    Touch(Id(TEXT("Phone"),(Lab.Line+1)%3));
-    Check(Lab.Step==Stage4::Switchboard,TEXT("static line"));
+    TickOffice(.01f);Ring(Lab.Line);
+    auto Pulse=[&](int Frames,int Which) {
+        for(int I=0;I<Frames;++I)TickOffice(1.f/60);
+        Ring(Which);
+    };
+    Pulse(92,-1);Pulse(10,Lab.Crossed());Pulse(21,-1);Pulse(16,Lab.Crossed());
+    Touch(Id(TEXT("Phone"),Lab.Crossed()));
+    Check(Lab.Step==Stage4::Switchboard && Lab.OffHook(Lab.Crossed()) &&
+        !OfficePrompt(LabPart(Id(TEXT("Phone"),Lab.Crossed()))),TEXT("off hook after feedback"));
+    Ring(-1);Pulse(74,Lab.Line);
+    UE_LOG(LogTemp,Display,TEXT("OfficeCheck two pulses on %d, disconnected %d, print line %d"),
+        Lab.Crossed(),Lab.Disconnected,Lab.Line);
     Touch(Id(TEXT("Phone"),Lab.Line));
     Touch(TEXT("LabSpool"));Settle(1.);
     Touch(TEXT("LabSpool"));

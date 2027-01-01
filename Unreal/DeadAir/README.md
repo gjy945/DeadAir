@@ -151,6 +151,8 @@ python3 Tests/crew.py --treadle --lag
 python3 Tests/crew.py --duet --lag
 python3 Tests/crew.py --office --lag
 python3 Tests/crew.py --afterprint --lag
+python3 Tests/crew.py --office --to-airport --lag
+python3 Tests/crew.py --afterprint --to-airport --lag
 python3 Tests/crew.py --airport --lag
 python3 Tests/crew.py --layover --lag
 python3 Tests/crew.py --desert --lag
@@ -223,7 +225,7 @@ python3 Tests/crew.py --rim --lag
 
 用 `--airport` 从行李转盘走到终章片尾，`--layover` 等房主在失物招领取回箱子后加入。用 `--desert` 从营地出发，`--heatwave` 检查一人倒下后另一人继续校准罗盘及全队死亡后重开，`--sandfall` 检查泼水、驱散和单独补水。`--caravan` 先让两人量好水，再让另两人加入。新来的两人分别操作罗盘和井绳，四人应该同时看到井绳收起。
 
-用 `--utility` 从管廊进入办公室，或用 `--office` 从前台开始。`--treadle` 让客机踩下格栅，检查两端试灯同时亮起，松脚后的延迟供电，以及从管廊接通办公室的电话。`--duet` 把两个队员放到不同的笑魇面前，检查各自追赶和房主坠落后的阀门操作。`--afterprint` 等房主在前台拍好底片，再让队友进来接手。
+用 `--utility` 从管廊进入办公室，或用 `--office` 从前台开始。`--treadle` 让客机踩下格栅，检查两端试灯同时亮起，松脚后的延迟供电，以及从管廊接通办公室的电话。`--duet` 把两个队员放到不同的笑魇面前，检查各自追赶和房主坠落后的阀门操作。`--afterprint` 等房主在前台拍好底片，再让队友进来接手。两种办公室开局都可以加 `--to-airport`，两端确认串线、摘机、接通和登机牌交接后，在机场入口结束检查。省略该参数就继续到片尾。
 
 `--city` 从公交站上车，`--drain` 从暗渠入口开始。`--busload` 让两个人等车开动后再加入，四个进程各自检查乘客站位和下车位置。`--latebell` 检查错过水塔后的应急开门。`--refuge` 让队友请求停车，双方核对四台车的位置，再一起乘车进入下水道。`--crosswalk` 让房主被车撞倒后，由队友继续取票。`--outfall` 让队友踢出东岸的油壶，两端分别核对入水和转弯的位置，再经过回汽阀和检修梯前往 Level 2。`--backwash` 分别检查干路和被水冲走的队员，随后全员重开。
 

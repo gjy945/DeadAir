@@ -854,6 +854,35 @@ UE 的 15 关单图检查和 3 张独立成像测试图均通过。随后从 Lev
 
 ## Level 4 废弃办公室
 
+### 暗房里洗出的电话 · 2027 年 1 月 1 日
+
+前台登记窗留下的亮痕用来分清底片。显影到最后一步时，相纸上会出现一张办公桌的照片。到了总机室，还能听见第二部电话在响。对照相片选桌子，或者听一遍完整的铃声。接错后那条线路会断开，动静会引来钝人。
+
+[长臂台灯](Review/contactdesk-DeskLamp.webp) · [打印机](Review/contactdesk-DeskPrinter.webp) · [立式相框](Review/contactdesk-DeskFrame.webp) · [材质来源与授权](Scans/ContactDesk/sources.json) · [测试记录](Review/contactdesk-check.txt) · [逐机位采样](Review/contactdesk-benchmark.csv)
+
+- 电话机、桌面上的物件和背景直接取自本局的总机室。定影时按选中的桌号拍一次，照片分辨率 768 × 512，浮点颜色，排除玩家和钝人。红灯下的底板用哑光纸纤维，桌面和柜门按木纹走向取样。走道的地毯分两种铺向，吊顶的长边间距 124 厘米，短边 62 厘米。水磨石磨亮的地方粗糙度约 0.13–0.23。保留暖色暗房和较冷的总机室，补了十处灯光。
+- 每轮来电持续 3.4 秒。真线亮一次长灯，串线亮两次短灯。用 216 组组合检查接错、摘机、铃声和恢复。两组本机双端 UE 测试都经 UDP 回环，每端模拟发包延迟 35–55 毫秒和 1% 丢包。第一组一起进入前台，第二组在拍好底片以后加入。两端核对照片、串线和摘机，再使用同一张登机牌进入机场。另跑了从办公室到片尾的双端流程。检查时由脚本安排交互前的站位，未做异地联机或真人通关计时。
+- 首次隔离长测和登记窗的一次取样遇到本地资源缓存断连，已舍弃。重跑时让两个进程共用同一轮缓存服务，复拍登记窗，检查每张图的独立日志。截图工具现在会拒收含缓存读取错误的样本。重新导入后另开编辑器检查 24 张材质贴图，再串行检查 30 关和 3 张试光图、换关和两个结局。UE 在引擎初始化前仍有两条无用例名的 `LogAutomationTest: Error: Condition failed`，原因未确认。玩法走无渲染模式，实拍另开 Vulkan 进程。
+
+[对照样本](Review/office-benchmark.csv)取自 2026 年 12 月 28 日。UE 5.7.4，Linux Renoir 核显，1600 × 900 原生，Lumen 间接光和反射、体积雾、最高阴影，镜头暗角为零。预热后每个机位采 64 帧。原图沿用存档 WebP，本轮从 PNG 转码。两轮后台负载有差异。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 旧版 | [原](Review/office-Reception.webp) / [本轮](Review/contactdesk-Reception-after.webp) | 4.49 → 4.14 | 224.34 → 265.99 | 219.56 → 259.89 | 1618.63 → 1703.15 | 2199.75 → 2353.75 |
+| 窗框 | [原](Review/office-BlindTest.webp) / [本轮](Review/contactdesk-BlindTest-after.webp) | 4.73 → 4.49 | 215.16 → 243.25 | 208.35 → 243.96 | 1579.6 → 1672.13 | 2183.75 → 2343.75 |
+| 旧版 | [原](Review/office-GroundGlass.webp) / [本轮](Review/contactdesk-GroundGlass-after.webp) | 4.61 → 4.5 | 219.25 → 238.32 | 213.59 → 234.06 | 1633.56 → 1730.9 | 2327.75 → 2488.75 |
+| 底片柜 | [原](Review/office-Files.webp) / [本轮](Review/contactdesk-Files-after.webp) | 4.59 → 4.43 | 220.29 → 246.94 | 214.4 → 242.59 | 1666.98 → 1778.87 | 2456.75 → 2480.75 |
+| 旧版 | [原](Review/office-Safelight.webp) / [本轮](Review/contactdesk-Safelight-after.webp) | 4.64 → 4.66 | 217.58 → 225.46 | 212.23 → 222.84 | 1673.53 → 1783.88 | 2439.75 → 2439.75 |
+| 定影相纸 | [原](Review/office-ContactSheet.webp) / [本轮](Review/contactdesk-ContactSheet-after.webp) | 4.53 → 4.47 | 223.53 → 235.69 | 217.7 → 231.83 | 1676.46 → 1791.82 | 2319.75 → 2447.75 |
+| 旧版 | [原](Review/office-Switchboard.webp) / [本轮](Review/contactdesk-Switchboard-after.webp) | 4.72 → 4.62 | 216.41 → 230.34 | 209.21 → 227.29 | 1674.33 → 1742.2 | 2431.75 → 2440.75 |
+| 套印 | [原](Review/office-HalfFrame.webp) / [本轮](Review/contactdesk-HalfFrame-after.webp) | 4.86 → 4.84 | 208.0 → 211.81 | 202.94 → 210.97 | 1638.74 → 1712.26 | 2319.75 → 2327.75 |
+| 廊桥 | [原](Review/office-Airside.webp) / [本轮](Review/contactdesk-Airside-after.webp) | 4.19 → 4.1 | 243.04 → 267.1 | 235.95 → 263.78 | 1720.26 → 1790.71 | 2431.75 → 2439.75 |
+| 旧版 | [原](Review/office-Duller.webp) / [本轮](Review/contactdesk-Duller-after.webp) | 4.9 → 4.95 | 205.75 → 205.8 | 200.53 → 203.35 | 1668.54 → 1733.92 | 2439.75 → 2455.75 |
+
+十组对照的帧率中位数从 4.62 变为 4.50 FPS，GPU P95 中位数从 212.91 变为 232.94 毫秒。含三张照片特写在内，十三个机位为 4.10–4.95 FPS，纹理最高 1813.03 MiB，纹理池未超预算。Vulkan 分配峰值最高 2584.75 MB，与纹理用量有重叠。当前核显不能流畅运行此档，Windows 4 GB 独显尚待实测。
+
+### 上一轮样片
+
 2026 年 12 月 28 日，UE 5.7.4 编辑器游戏进程，Linux，Vulkan，AMD Radeon Graphics 核显（RADV RENOIR）。固定机位采用 1600 × 900 原生分辨率、100% 屏幕比例、Lumen 全局光和反射、体积雾以及最高阴影。预热后每个机位采集 64 帧。[十个机位的采样记录](Review/office-benchmark.csv)包含游戏线程、渲染线程、RHI、GPU 与流送池统计。
 
 ### 从登记窗到廊桥

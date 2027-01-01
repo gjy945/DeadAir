@@ -66,7 +66,7 @@ void ADADesk::SaveOffice(FDAWatchFrame& Frame)const {
     auto& F=Frame.Lab;
     F.Clock=Lab.Clock;
     F.State=Lab.Dark|(Lab.Stamped<<4)|(Lab.File<<8)|(Lab.Line<<10)|(Lab.Wash<<12)|
-        (uint32(Lab.Step)<<14)|(Lab.BagOpen<<18)|(Lab.Shaded<<19)|(Lab.Playing<<20);
+        (uint32(Lab.Step)<<14)|(Lab.BagOpen<<18)|(Lab.Shaded<<19)|(Lab.Playing<<20)|(uint32(Lab.Disconnected)<<25);
     for(int I=0;I<4;++I) {
         F.State|=Lab.Open[I]<<(21+I);
         F.Panel[I]=EncodeTravel<uint8>(Lab.Panel[I]);
@@ -82,20 +82,20 @@ void ADADesk::SaveOffice(FDAWatchFrame& Frame)const {
 void ADADesk::ReceiveOffice(float Dt) {
     using StageID=DAOffice::Stage;
     const auto Old=Lab;
-    const bool Ring=NextPhone-Old.Clock>1.97;
+    const double PreviousRing=NextPhone-Old.Clock;
     const auto& F=Shared.Lab;
     const uint32 S=F.State;
     Lab.Clock=LocalClock(Old.Clock,F.Clock,Dt,!HasFrame,PlayerState);
     Lab.Dark=S&15;Lab.Stamped=(S>>4)&15;Lab.File=(S>>8)&3;Lab.Line=(S>>10)&3;
     Lab.Wash=(S>>12)&3;Lab.Step=StageID((S>>14)&15);
-    Lab.BagOpen=S&(1<<18);Lab.Shaded=S&(1<<19);Lab.Playing=S&(1<<20);
+    Lab.BagOpen=S&(1<<18);Lab.Shaded=S&(1<<19);Lab.Playing=S&(1<<20);Lab.Disconnected=(S>>25)&7;
     Lab.Slat=F.Slat/255.;Lab.Cover=F.Cover/255.;Lab.Gate=F.Gate/255.;
     const double Age=FMath::Clamp(Lab.Clock-F.Clock,0.,.12);
     Lab.Broadcast=FMath::Max(0.,F.Broadcast*.001-Age);
     Lab.Reel=std::fmod(F.Reel*.001+(Lab.Playing?Age:0.),7.);
     bool Changed=!HasFrame || Old.Step!=Lab.Step || Old.Dark!=Lab.Dark || Old.Stamped!=Lab.Stamped ||
         Lab.Slat!=Old.Slat || Lab.Cover!=Old.Cover || Lab.BagOpen!=Old.BagOpen || Old.Wash!=Lab.Wash ||
-        Lab.Playing || Old.Playing || Lab.Gate>0.;
+        Lab.Playing || Old.Playing || Lab.Gate>0. || Lab.Disconnected!=Old.Disconnected;
     for(int I=0;I<4;++I) {
         Lab.Open[I]=S&(1<<(21+I));
         Lab.Panel[I]=F.Panel[I]/255.;
@@ -104,13 +104,14 @@ void ADADesk::ReceiveOffice(float Dt) {
     if(Lab.Step==StageID::Switchboard) {
         const double Next=F.Clock+F.Phone*.001;
         if(Next>NextPhone+.5 && F.Phone>0 && (HasFrame || F.Phone>2000))
-            if(auto* Phone=LabPart(*FString::Printf(TEXT("LabPhone%d"),Lab.Line)))
-                BaySound(TEXT("Bell"),Phone->GetActorLocation(),1.21f);
+            RingOffice(Lab.Line,false);
+        else if (HasFrame && Lab.EchoBegins(PreviousRing,Next-Lab.Clock))RingOffice(Lab.Crossed(),true);
         NextPhone=Next;
-        Changed|=Ring!=(NextPhone-Lab.Clock>1.97);
+        Changed|=Old.LitPhone(PreviousRing)!=Lab.LitPhone(NextPhone-Lab.Clock);
     }
     if(Changed)PoseOffice();
     if(Lab.Step>=StageID::Files && Old.Step<StageID::Files)ExposeOffice();
+    if(Lab.Wash==3 && Old.Wash!=3)PrintOfficeDesk();
     if(HasFrame && !Old.Broken() && Lab.Broken())
         if(auto* Deck=LabPart(TEXT("LabSpool")))BaySound(TEXT("GlassHit"),Deck->GetActorLocation());
 }

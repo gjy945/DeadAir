@@ -1,0 +1,152 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 10:12:18 +0800
+Local map SHA256 6398ad34275502958a0443f8b51313afacc372b6b38be2345bb32fd2b8515753
+Module SHA256 303864510abcde3d595c22cc84284e7d31a1c1651b6a2bf13423e276d736d9fd
+NullRHI gameplay. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Asset checks on fresh editor restart. 24 scan maps verified.
+ContactDesk lights PASS 10
+ContactDesk prints PASS {1: ['Printer', 'Bakelite'], 0: ['Lamp', 'Bakelite'], 2: ['Album', 'Bakelite']}
+ContactDesk finishes PASS Counter({'Jamb': 713, 'Wall': 48, 'Fascia': 13, 'Pad': 13, 'Pier': 10, 'Cabinet': 7, 'Door': 5, 'Bench': 4, 'Tile': 3, 'Card': 3, 'Proof': 3, 'Carpet': 2, 'Terrazzo': 2, 'Lino': 1})
+Check proof reload PASS
+Office: 216 rates, glass, drawer, crossed call and receiver combinations.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 79 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+L004 -DAStationCheck | real interaction traces, placed starts, contact print, switchboard and exit
+OfficeCheck floor 21844 X=-537.000 Y=-1993.000 Z=0.000 to X=4938.000 Y=1982.000 Z=0.000
+OfficeCheck ray Torch 1 stage 0
+OfficeCheck ray LabCord 1 stage 0
+OfficeCheck ray LabPane1 1 stage 0
+OfficeCheck ray LabPane2 1 stage 0
+OfficeCheck ray LabPane3 1 stage 0
+OfficeCheck ray LabCord 1 stage 1
+OfficeCheck ray LabGlass 1 stage 2
+OfficeCheck ray LabFile2 1 stage 2
+OfficeCheck ray LabFile1 1 stage 3
+OfficeCheck ray LabTest 1 stage 3
+OfficeCheck ray LabDoor0 1 stage 3
+OfficeCheck ray LabDoor1 1 stage 3
+OfficeCheck ray LabDoor2 1 stage 3
+OfficeCheck ray LabDoor3 1 stage 3
+OfficeCheck floor 30641 X=-537.000 Y=-1993.000 Z=0.000 to X=4938.000 Y=1982.000 Z=0.000
+OfficeCheck ray LabPress0_1 1 stage 3
+OfficeCheck ray LabPress0_-1 1 stage 3
+OfficeCheck ray LabDoor0 1 stage 3
+OfficeCheck ray LabBag 1 stage 3
+OfficeCheck ray LabBag 1 stage 3
+OfficeCheck crouch from X=3109.000 Y=-1031.000 Z=90.000 at X=2997.000 Y=-1031.000 Z=49.000 ended at LabSlot
+OfficeCheck ray LabShade 1 stage 4
+OfficeCheck floor walk 132.72 m through both wings
+OfficeCheck ray LabTray1 1 stage 4
+OfficeCheck ray LabTray2 1 stage 4
+OfficeCheck ray LabTray1 1 stage 4
+OfficeCheck ray LabTray0 1 stage 4
+OfficeCheck ray LabTray2 1 stage 5
+OfficeCheck ray LabPhone0 1 stage 5
+OfficeCheck two pulses on 0, disconnected 1, print line 2
+OfficeCheck ray LabPhone2 1 stage 6
+OfficeCheck ray LabSpool 1 stage 6
+OfficeCheck ray LabSpool 1 stage 6
+OfficeCheck ray LabDrum0 1 stage 6
+OfficeCheck ray LabDrum1 1 stage 7
+OfficeCheck ray LabLens 1 stage 7
+OfficeCheck crouch from X=4664.000 Y=1111.000 Z=90.000 at X=4870.000 Y=1204.000 Z=138.000 ended at LabLens
+OfficeCheck facing 118.3 cm back 299.6 cm
+OfficeCheck ray LabReader 1 stage 9
+OfficeCheck floor 32953 X=-537.000 Y=-1993.000 Z=0.000 to X=8113.000 Y=1982.000 Z=0.000
+OfficeCheck boarding 31.54 m opposing belt 468 frames endpoint X=7929.363 Y=-85.000 Z=92.150
+StationCheck L004 PASS
+
+Tests/crew.py --office --to-airport --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck two windows PASS
+host CrewCheck contact plate PASS
+host CrewCheck open pouch PASS
+host CrewCheck safe loading PASS
+host CrewCheck darkroom shade PASS
+host CrewCheck developed sheet PASS
+host CrewCheck crossed line PASS
+host CrewCheck extension silent PASS
+host CrewCheck ringing line PASS
+host CrewCheck broken tape PASS
+host CrewCheck shared boarding pass PASS
+host CrewCheck reverse walk PASS
+host CrewCheck office departure PASS
+host zero-based extension=1 crossed=2 disconnected=4
+host chapters L004 L036
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck two windows PASS
+guest CrewCheck contact plate PASS
+guest CrewCheck open pouch PASS
+guest CrewCheck safe loading PASS
+guest CrewCheck darkroom shade PASS
+guest CrewCheck developed sheet PASS
+guest CrewCheck crossed line PASS
+guest CrewCheck extension silent PASS
+guest CrewCheck ringing line PASS
+guest CrewCheck broken tape PASS
+guest CrewCheck shared boarding pass PASS
+guest CrewCheck reverse walk PASS
+guest CrewCheck office departure PASS
+guest zero-based extension=1 crossed=2 disconnected=4
+guest chapters L004 L036
+
+Tests/crew.py --afterprint --to-airport --lag | 2 processes | UDP loopback | NullRHI | NoSound | scripted approach positions
+host CrewCheck printed before join PASS
+host PktLoss set to 1
+host PktLagMin set to 35
+host PktLagMax set to 55
+host CrewCheck handshake PASS
+host CrewCheck contact plate PASS
+host CrewCheck open pouch PASS
+host CrewCheck safe loading PASS
+host CrewCheck darkroom shade PASS
+host CrewCheck developed sheet PASS
+host CrewCheck crossed line PASS
+host CrewCheck extension silent PASS
+host CrewCheck ringing line PASS
+host CrewCheck broken tape PASS
+host CrewCheck shared boarding pass PASS
+host CrewCheck reverse walk PASS
+host CrewCheck office departure PASS
+host zero-based extension=0 crossed=1 disconnected=2
+host chapters L004 L036
+guest PktLoss set to 1
+guest PktLagMin set to 35
+guest PktLagMax set to 55
+guest CrewCheck handshake PASS
+guest CrewCheck contact plate PASS
+guest CrewCheck open pouch PASS
+guest CrewCheck safe loading PASS
+guest CrewCheck darkroom shade PASS
+guest CrewCheck developed sheet PASS
+guest CrewCheck crossed line PASS
+guest CrewCheck extension silent PASS
+guest CrewCheck ringing line PASS
+guest CrewCheck broken tape PASS
+guest CrewCheck shared boarding pass PASS
+guest CrewCheck reverse walk PASS
+guest CrewCheck office departure PASS
+guest zero-based extension=0 crossed=1 disconnected=2
+guest chapters L004 L036
+
+Discarded initial isolated long test and one registration-window capture after a ZenLocal read failure.
+Fresh Tests/crew.py --office --lag | L004 through credits
+host chapters L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+host CrewCheck end credits PASS
+guest chapters L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+guest CrewCheck end credits PASS
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

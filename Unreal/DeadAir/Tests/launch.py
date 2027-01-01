@@ -84,6 +84,7 @@ with TemporaryDirectory() as temp:
     mill=root/"Scans/Mill"
     mill.mkdir(parents=True)
     for name in cast.MILL_FILES:(mill/name).touch()
+    contact=root/"Scans/ContactDesk"
     feed=root/"Scans/Feedline"
     outfall=root/"Scans/Outfall"
     dispatch=root/"Scans/Crosswalk"
@@ -99,7 +100,7 @@ with TemporaryDirectory() as temp:
     glass=root/"Scans/Windscreen"
     for folder,files in ((cutting,cast.CUTTING_FILES),(glass,cast.GLASS_FILES),(verge,cast.VERGE_FILES),(furrow,cast.FURROW_FILES),(toytown,cast.TOYTOWN_FILES),(footlights,cast.FOOTLIGHT_FILES),(porter,cast.PORTER_FILES),
                          (ballast,cast.BALLAST_FILES),(shoal,cast.SHOAL_FILES),(orderly,cast.ORDERLY_FILES),(dispatch,cast.DISPATCH_FILES),
-                         (outfall,cast.OUTFALL_FILES),(feed,cast.FEEDLINE_FILES)):
+                         (outfall,cast.OUTFALL_FILES),(feed,cast.FEEDLINE_FILES),(contact,cast.CONTACT_FILES)):
         folder.mkdir(parents=True)
         for name in files:(folder/name).touch()
     station=root/"Scans/Switchroom"
@@ -129,6 +130,7 @@ with TemporaryDirectory() as temp:
                    *(gantry/name for name in cast.GANTRY_FILES),
                    *(mill/name for name in cast.MILL_FILES),
                    *(ballast/name for name in cast.BALLAST_FILES),root/"Content/Generated/L054.umap",
+                   *(contact/name for name in cast.CONTACT_FILES),root/"Content/Generated/L004.umap",
                    *(feed/name for name in cast.FEEDLINE_FILES),root/"Content/Generated/L002.umap",
                    *(outfall/name for name in cast.OUTFALL_FILES),root/"Content/Generated/L034.umap",
                    *(dispatch/name for name in cast.DISPATCH_FILES),root/"Content/Generated/L011.umap",
@@ -205,7 +207,7 @@ with TemporaryDirectory() as temp:
             assert Path(launch[0]).name==editor
             assert launch[2:]==["/Game/Generated/"+want,"-game","-log"],launch
 
-    def campaign(system):
+    def campaign(system,interrupted=False):
         from benchmark import campaign_views
         expected=campaign_views(maps)
         visited=[]
@@ -219,9 +221,21 @@ with TemporaryDirectory() as temp:
             target=Path(next(x[8:] for x in args if x.startswith("-abslog=")))
             target.parent.mkdir(parents=True,exist_ok=True)
             target.write_text(f'HoundFrame {name} visible PASS\\nFilmMeasure {name} test\\nTracing Screenshot "{name}" taken')
+            if interrupted:
+                with target.open("a") as file:
+                    file.write("\nLogDerivedDataCache: Display: ZenLocal: Error response received from GetCacheValues RPC: Failed to connect to ::1 port 8558")
         argv=[str(build),"--engine",str(engine),"--campaign","--width","1920","--height","1080"]
         with patch.object(sys,"argv",argv), patch("platform.system",return_value=system), \
              patch("subprocess.run",side_effect=stub), patch("benchmark.Benchmark") as suite:
+            if interrupted:
+                try:runpy.run_path(str(build),run_name="__main__")
+                except SystemExit as e:
+                    assert "Local asset cache interrupted" in str(e),e
+                    assert visited==expected[:1]
+                    suite.return_value.add.assert_not_called()
+                    suite.return_value.finish.assert_not_called()
+                    return
+                raise AssertionError("Accepted a screenshot with an interrupted texture read")
             runpy.run_path(str(build),run_name="__main__")
             assert visited==expected and len(visited)==35 and ("L069","RoadRun") in visited
             assert suite.return_value.add.call_count==len(visited)
@@ -310,6 +324,7 @@ with TemporaryDirectory() as temp:
         for invalid in (None,"desk","save","gear","reach","cache","chunk","seek","decode"):
             arrivals(os_name,invalid)
         campaign(os_name)
+        campaign(os_name,interrupted=True)
         command(os_name,["--campaign","--only","Hall"],None)
         command(os_name,["--campaign","--frames","31"],None)
         command(os_name,["--launch"],"L000")

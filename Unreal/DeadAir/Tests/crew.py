@@ -31,7 +31,7 @@ def itinerary(opt):
                           *(("drifting can","can at bend") if getattr(opt,"outfall",False) else ()),"steam return","service ladder")),
         ("utility","L002",("pressure drop","occupied rail","counterweight","carrier switch","held treadle","delayed contact","feed restored","shared relay","switchboard arrival")),
         ("office","L004",("contact plate","open pouch","safe loading","darkroom shade","developed sheet",
-                          "ringing line","broken tape","shared boarding pass","reverse walk","office departure")),
+                          "crossed line","extension silent","ringing line","broken tape","shared boarding pass","reverse walk","office departure")),
         ("airport","L036",("bag receipt","shared manifest","escalator ascent","clock brake","private lens",
                             "aircraft photo","scanner reverse","low crossing","boarding gate","jet bridge")),
         ("desert","L046",("canteens","bearing and water","well rope","signal gust","private scope","ridge group",
@@ -118,6 +118,7 @@ def verify_trip(log,route,*,guest=False):
 def main():
     args=argparse.ArgumentParser()
     args.add_argument("--engine",type=Path,default=os.environ.get("UE_ROOT"))
+    args.add_argument("--to-airport",action="store_true",help="stop an office or afterprint probe at baggage claim")
     args.add_argument("--four",action="store_true",help="join two late guests and check a fifth player cannot enter")
     args.add_argument("--lag",action="store_true",help="simulate 35–55 ms per outgoing link and 1%% packet loss")
     args.add_argument("--road",action="store_true",help="start the paired probe at the motorway")
@@ -209,6 +210,8 @@ def main():
     hills.add_argument("--shipmates",action="store_true",help="board two late guests, then lose the pilot")
     hills.add_argument("--turtle",action="store_true",help="rescue and answer the radio instead of using the mirror")
     opt=args.parse_args()
+    if opt.to_airport and not (opt.office or opt.afterprint):
+        args.error("--to-airport requires --office or --afterprint")
     if (opt.exchange or opt.gantry or opt.cutout or opt.parking or opt.switchroom) and (opt.road or opt.rejoin or opt.convoy or opt.four):
         args.error("--exchange, --gantry, --parking, --switchroom and --cutout start a pair in the hall")
     if opt.erase or opt.choir:opt.echo=True
@@ -618,9 +621,10 @@ def main():
                     if log.read_text(errors="replace").count("CrewCheck L010 phase=2\n")<2:
                         raise RuntimeError("No return to the field after wipe: "+str(log))
                 return
-            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle:
+            if opt.mill or opt.fair or opt.matinee or opt.laundry or opt.scald or opt.highwater or opt.handpump or opt.callback or opt.refuge or opt.outfall or opt.treadle or opt.to_airport:
                 route=itinerary(opt)[:2]
-                chapters=(["L002","L004"] if opt.treadle else
+                chapters=(["L004","L036"] if opt.to_airport else
+                          ["L002","L004"] if opt.treadle else
                           ["L034","L002"] if opt.outfall else
                           ["L011","L034"] if opt.refuge else
                           ["L109","L011"] if opt.callback else
@@ -628,6 +632,7 @@ def main():
                           ["L010","L094"] if opt.mill else ["L074","L005"] if opt.matinee else
                           ["L005","L054"] if opt.laundry or opt.scald else ["L094","L074"])
                 if [row[1] for row in route]!=chapters:args.error("Select just one chapter pair")
+                if opt.to_airport and not opt.afterprint:both("two windows")
                 both(*route[0][2])
                 for name in ("host","guest"):wait_for(name,"CrewCheck "+chapters[-1]+" phase=2")
                 for name in ("host","guest"):

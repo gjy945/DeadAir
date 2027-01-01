@@ -208,6 +208,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L002","GantryView"),("L002","Deadweight"),("L002","WireTurn"),("L002","OfficeGlass"),
            ("L002","ReceiverRoom"),("L004","Reception"),("L004","BlindTest"),("L004","GroundGlass"),
            ("L004","Files"),("L004","Safelight"),("L004","ContactSheet"),("L004","Switchboard"),
+           ("L004","DeskLamp"),("L004","DeskPrinter"),("L004","DeskFrame"),
            ("L004","HalfFrame"),("L004","Airside"),("L036","ClaimHall"),("L036","Carousel"),("L036","Departures"),
            ("L036","Escalators"),("L036","Concourse"),("L036","GateClock"),("L036","Flightline"),
            ("L036","Walkway"),("L036","Boarding"),("L036","JetBridge"),("L036","Sandfall"),
@@ -269,7 +270,9 @@ if args.stills or args.encounters or args.looks or args.only:
             f"-ResX={args.width}",f"-ResY={args.height}","-ForceRes",f"-DAFrames={args.frames}",
             *(["-DAHighest"] if args.highest else []),"-notraceserver","-nowrite","-unattended","-nosplash","-NoScreenMessages","-nocrashreports",
             "-stdout","-DAStill="+label,"-abslog="+str(log))
-        capture=log.read_text(encoding="utf8",errors="replace")
+        # The renderer may still write a PNG after a failed texture read.
+        # Apply the same streaming checks as the continuous playthrough.
+        capture=checked_game_log(log)
         if re.search(r"Failed to compile Material|LogShaderCompilers: Error|LogMaterial: Error|Default Material will be used in game",capture,re.I):
             sys.exit("Material or shader failure in "+label)
         if label in ("Sounding","Below","Guide","Cistern") and not re.search(rf"HoundFrame {label} .* PASS",capture):

@@ -610,6 +610,8 @@ Tevy 发布的 [停车楼与道闸](https://tevy.dev/models/parking-garage)、[�
 
 ## UE5 · Level 4 废弃办公室
 
+暗房、交换台和登记窗使用 [Poly Haven 的 CC0 扫描](https://polyhaven.com/license)。Dimitrios Savva 的[蓝灰抹墙](https://polyhaven.com/a/blue_plaster_wall)与[磨损灰泥](https://polyhaven.com/a/worn_plaster_wall)，他与 Rico Cilliers 合作的[旧木桌](https://polyhaven.com/a/wood_table_worn)，Rob Tuytel 的[灰泥](https://polyhaven.com/a/grey_plaster_02)、[棕色地胶](https://polyhaven.com/a/linoleum_brown)、[棕皮革](https://polyhaven.com/a/brown_leather)和[胶合板](https://polyhaven.com/a/plywood)，以及 Amal Kumar 的[花岗岩地砖](https://polyhaven.com/a/granite_tile_04)共八组。[原图地址、尺寸、作者和校验值](Unreal/DeadAir/Scans/ContactDesk/sources.json)与贴图一同归档。地毯和框料沿用旅馆与管廊已收录的素材。定影后的桌面照片由游戏直接拍摄。
+
 - 沿用[原版考据和作者信息](docs/夜班录像.md#level-4--废弃办公室)。黑窗、亮窗与钝人取材自 [Level 4](https://backrooms-wiki-cn.wikidot.com/level-4)。登记底片与暗房、录音和登机的串联为本作设计。
 - Tevy 的 [百叶窗](https://tevy.dev/models/wooden-venetian-blind)、[柜台](https://tevy.dev/models/bank-teller-counter)、[麦克风](https://tevy.dev/models/microphone-set)、[浅盘](https://tevy.dev/models/paint-tray)、[相机](https://tevy.dev/models/digital-camera)、[三脚架](https://tevy.dev/models/camera-tripod)、[证件卡](https://tevy.dev/models/photo-id-access-card)、[衣钩](https://tevy.dev/models/oak-coat-hook-rail)、[长凳](https://tevy.dev/models/locker-room-coat-rail-bench)和[行李牵引车](https://tevy.dev/models/baggage-tractor)均按 CC0 1.0 使用。使用 LOD 0 并解码网格和纹理，百叶窗、浅盘、三脚架、牵引车与原版素材库共用原件。办公桌椅、售货机、电话与录音设备复用上文所列素材。
 - 地毯和漆墙取自 Poly Haven 的 [Dirty Carpet](https://polyhaven.com/a/dirty_carpet) 与 [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall)，CC0 1.0。保留 2K 颜色、法线和 ARM。[来源及校验值](Unreal/DeadAir/Scans/Office/sources.json)。

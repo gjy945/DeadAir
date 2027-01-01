@@ -850,6 +850,8 @@ private:
     void StartOffice();
     void PoseOffice();
     void ExposeOffice();
+    void PrintOfficeDesk();
+    void RingOffice(int32 Extension, bool Crossed);
     void TickOffice(float Dt);
     void ResetOffice();
     void UseOffice(AActor* Target,ADADesk* Caller=nullptr);
@@ -868,6 +870,7 @@ private:
     double BeamTime=0.,NextPhone=0.;
     UPROPERTY() TObjectPtr<class USceneCaptureComponent2D> PlateCamera;
     UPROPERTY() TObjectPtr<class UTextureRenderTarget2D> Negative;
+    UPROPERTY() TObjectPtr<class UTextureRenderTarget2D> DeskPrint;
     void StartDrain();
     void TickDrain(float Dt);
     void ResetDrain();

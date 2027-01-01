@@ -54,7 +54,20 @@ static void check(int hz,int pair,int file,int line) {
     assert(!tick(.8,{3790,-1600}) && r.Slat==1. && r.Cover==1.);
     assert(use(S::Bath,1)==E::Image && use(S::Bath,2)==E::Spoil && !r.Wash);
     assert(use(S::Bath,1)==E::Image && use(S::Bath,0)==E::Rinse && use(S::Bath,2)==E::Fix);
-    assert(use(S::Phone,(line+2)%3)==E::Static && use(S::Phone,line)==E::Live);
+    const int echo=r.Crossed();
+    const int spare=3-line-echo;
+    assert(echo!=line && !r.OffHook(echo));
+    assert(r.LitPhone(3.4)==line && r.LitPhone(1.9)==-1 && r.LitPhone(1.6)==echo);
+    assert(r.LitPhone(1.31)==-1 && r.LitPhone(1.1)==echo && r.LitPhone(.79)==-1);
+    int sounds=0;
+    for(double left=Route::Cycle;left>0.;left-=dt)sounds+=r.EchoBegins(left,left-dt);
+    assert(sounds==1 && !r.EchoBegins(1.56,1.01));
+    assert(use(S::Phone,echo)==E::Static && r.OffHook(echo) && !r.OffHook(line));
+    assert(!r.EchoBegins(2.,1.4) && r.LitPhone(1.65)==-1 && r.LitPhone(1.1)==-1);
+    r.Retry();
+    assert(use(S::Phone,echo)==E::None && r.Alarm==0. && r.LitPhone(3.)==line);
+    assert(use(S::Phone,spare)==E::Static && use(S::Phone,line)==E::Live);
+    assert(r.LitPhone(3.4)==-1 && !r.EchoBegins(2.,1.5));
     assert(use(S::Spool)==E::Start);
     tick(2.);assert(use(S::Spool)==E::Miss);
     use(S::Spool);tick(6.);assert(use(S::Spool)==E::Miss);
@@ -98,5 +111,5 @@ int main() {
     assert(OnWalk(6550,-40) && !OnWalk(6550,95) && !OnWalk(5300,0));
     for (int hz:{5,30,60,144}) for(int pair=0;pair<6;++pair)
         for(int file=0;file<3;++file)for(int line=0;line<3;++line)check(hz,pair,file,line);
-    std::puts("Office: 216 rates, glass, drawer and receiver combinations.");
+    std::puts("Office: 216 rates, glass, drawer, crossed call and receiver combinations.");
 }

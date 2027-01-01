@@ -46,7 +46,7 @@ const TCHAR* ADADesk::OfficePrompt(const AActor* Target) const {
     case LabSite::Slot:return Lab.Step<=Progress::Loading?TEXT("装入底片"):nullptr;
     case LabSite::Shade:return Lab.Shaded?nullptr:TEXT("拉下遮光帘");
     case LabSite::Bath:return Lab.Step>Progress::Washing?nullptr:I==0?TEXT("清水"):I==1?TEXT("显影液"):TEXT("定影液");
-    case LabSite::Phone:return Lab.Step<=Progress::Switchboard?TEXT("接听"):nullptr;
+    case LabSite::Phone:return Lab.Step<=Progress::Switchboard && !Lab.OffHook(I)?TEXT("接听"):nullptr;
     case LabSite::Spool:return Lab.Step>Progress::Tape?nullptr:Lab.Playing?TEXT("按停"):TEXT("放录音");
     case LabSite::Lens:return Lab.Step>Progress::Align?nullptr:TEXT("套印登机牌");
     case LabSite::Gate:return Lab.Step<Progress::Passage?TEXT("插入登机牌"):nullptr;
@@ -131,6 +131,12 @@ void ADADesk::StartOffice() {
             if (Shot==TEXT("GroundGlass"))View({1031,67,158},-2,-9);
             if (Shot==TEXT("Files"))View({1966,5,151},-4,0);
             if (Shot==TEXT("Safelight"))View({3445,-685,160},-7,-134);
+            if (Shot==TEXT("DeskLamp") || Shot==TEXT("DeskPrinter") || Shot==TEXT("DeskFrame")) {
+                Lab.Line=Shot==TEXT("DeskLamp")?0:Shot==TEXT("DeskPrinter")?1:2;
+                Lab.Wash=3;Lab.Shaded=true;Lab.Cover=1.;
+                Lab.Step=Progress::Switchboard;
+                View({4693,-992,173},1.2,0);
+            }
             if (Shot==TEXT("ContactSheet")) {
                 Lab.Wash=3;Lab.Shaded=true;Lab.Cover=1.;
                 Lab.Step=Progress::Switchboard;
@@ -160,9 +166,13 @@ void ADADesk::StartOffice() {
     PoseOffice();
 #if WITH_EDITOR
     // Wait until render proxies have seen the selected slats and bars.
-    if (Portrait && (Shot==TEXT("GroundGlass") || Shot==TEXT("ContactSheet"))) {
+    if (Portrait && (Shot==TEXT("GroundGlass") || Lab.Wash==3)) {
         FTimerHandle Warm;
         GetWorldTimerManager().SetTimer(Warm,this,&ADADesk::ExposeOffice,.47f,false);
+        if (Lab.Wash==3) {
+            FTimerHandle Fix;
+            GetWorldTimerManager().SetTimer(Fix,this,&ADADesk::PrintOfficeDesk,.79f,false);
+        }
     }
 #endif
 }
@@ -194,6 +204,39 @@ void ADADesk::ExposeOffice() {
         }
     }
     PlateCamera->CaptureSceneDeferred();
+}
+
+void ADADesk::PrintOfficeDesk() {
+    // A second exposure replaces just the emulsion in the fixing room. The
+    // registration glass still shows the original negative. Never send pixels
+    // over the network or let a waiting partner stand in front of the clue.
+    if (!FApp::CanEverRender() || DeskPrint || Lab.Wash<3)return;
+    auto* Sheet=LabPart(TEXT("LabPrint"));
+    auto* Mesh=Sheet?Sheet->FindComponentByClass<UStaticMeshComponent>():nullptr;
+    if (!Mesh)return;
+    DeskPrint=NewObject<UTextureRenderTarget2D>(this);
+    DeskPrint->InitCustomFormat(768,512,PF_FloatRGBA,true);
+    DeskPrint->ClearColor=FLinearColor::Black;
+    DeskPrint->UpdateResourceImmediate();
+    auto* View=NewObject<USceneCaptureComponent2D>(this);
+    View->TextureTarget=DeskPrint;
+    View->CaptureSource=ESceneCaptureSource::SCS_FinalColorHDR;
+    View->bCaptureEveryFrame=false;
+    View->bCaptureOnMovement=false;
+    View->FOVAngle=48.f;
+    View->SetWorldLocationAndRotation({2929.+317.*Lab.Line,1606.,162.},FRotator(-19.,90.,0.));
+    for(TActorIterator<ADAOperator> It(GetWorld());It;++It)View->HideActorComponents(*It);
+    for(TActorIterator<ADAPursuer> It(GetWorld());It;++It)View->HideActorComponents(*It);
+    View->RegisterComponent();
+    auto* Ink=Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(0));
+    if (!Ink)Ink=Mesh->CreateDynamicMaterialInstance(0);
+    if (Ink)Ink->SetTextureParameterValue(TEXT("Exposure"),DeskPrint);
+    View->CaptureSceneDeferred();
+}
+
+void ADADesk::RingOffice(int32 Extension,bool Crossed) {
+    if (auto* Phone=LabPart(LabNumber(TEXT("Phone"),Extension)))
+        BaySound(TEXT("Bell"),Phone->GetActorLocation(),Crossed?.76f:1.21f);
 }
 
 void ADADesk::PoseOffice() {
@@ -240,7 +283,7 @@ void ADADesk::PoseOffice() {
             Shift(FName(FString::Printf(TEXT("LabSlidePin%d_%d"),I,14*D)),Pull);
             Shift(FName(FString::Printf(TEXT("LabSlideSide%d_%d"),I,49*D)),Pull);
         }
-        const bool Ring=Lab.Step==Progress::Switchboard && I==Lab.Line && NextPhone-Lab.Clock>1.97;
+        const bool Ring=I==Lab.LitPhone(NextPhone-Lab.Clock);
         Reveal(LabNumber(TEXT("Ring"),I),Ring);
         if (auto* A=LabPart(LabNumber(TEXT("Bell"),I)))
             if (auto* L=A->FindComponentByClass<ULightComponent>())L->SetVisibility(Ring);
@@ -286,6 +329,7 @@ void ADADesk::UseOffice(AActor* Target,ADADesk* Caller) {
     if(!Personal)SceneCue(Device,uint8(E),At);
     PoseOffice();
     if(E==Outcome::Print)ExposeOffice();
+    if(E==Outcome::Fix)PrintOfficeDesk();
     if(Hunter && (E==Outcome::Cover || E==Outcome::Slide || E==Outcome::Unlatch))Hunter->Reconsider();
 }
 
@@ -326,8 +370,8 @@ void ADADesk::OfficeCue(uint8 Device,Outcome E,FVector At) {
     case Outcome::Spoil:Noise(TEXT("Puddle"),TEXT("相纸糊了。换一张，先显影。"));break;
     case Outcome::Image:BaySound(TEXT("Puddle"),At);Say(TEXT("影子出来了。冲掉药水。"),2.4f);break;
     case Outcome::Rinse:BaySound(TEXT("Puddle"),At);Say(TEXT("水清了。可以定影了。"),2.3f);break;
-    case Outcome::Fix:BaySound(TEXT("Pages"),At);Say(TEXT("照片定住了。对面总机室有电话响。"),3.f);break;
-    case Outcome::Static:Noise(TEXT("Static"),TEXT("这条线只有杂音。"),3230);break;
+    case Outcome::Fix:BaySound(TEXT("Pages"),At);Say(TEXT("照片里有张办公桌。隔壁的电话响了。"),3.f);break;
+    case Outcome::Static:Noise(TEXT("Static"),TEXT("串线了。听筒里全是杂音。"),3230);break;
     case Outcome::Live:BaySound(TEXT("DeckTape"),At);Say(TEXT("听筒里是倒带声。去旁边的录音间。"),3.5f);break;
     case Outcome::Start:BaySound(TEXT("DeckTape"),At);Say(TEXT("在玻璃碎的那一段按停。"),2.5f);break;
     case Outcome::Miss:BaySound(TEXT("Crank"),At);Say(TEXT("没录上。按播放键再来一遍。"),2.5f);break;
@@ -394,7 +438,7 @@ void ADADesk::TickOffice(float Dt) {
             if (FMath::Abs(H.X-DAOffice::PortX(I))<157. && FMath::Abs(H.Y-DAOffice::PortY(I))<95.)Occupied|=1<<I;
     }
     const bool WasBroken=Lab.Broken();
-    const bool WasRinging=NextPhone-Lab.Clock>1.97;
+    const double PreviousRing=NextPhone-Lab.Clock;
     // Static actors keep their last pose until an interaction or a moving
     // part needs them. Ordinary patrol ticks do not touch the five lights.
     bool Moving=Lab.Playing || Lab.Step==Progress::Passage ||
@@ -410,11 +454,10 @@ void ADADesk::TickOffice(float Dt) {
         SceneCue(255,0,Point);
     }
     if (Lab.Step==Progress::Switchboard && Lab.Clock>=NextPhone) {
-        if (auto* Phone=LabPart(LabNumber(TEXT("Phone"),Lab.Line)))
-            BaySound(TEXT("Bell"),Phone->GetActorLocation(),1.21f);
-        NextPhone=Lab.Clock+3.4;
-    }
-    if (Moving || (Lab.Step==Progress::Switchboard && WasRinging!=(NextPhone-Lab.Clock>1.97)))PoseOffice();
+        RingOffice(Lab.Line,false);
+        NextPhone=Lab.Clock+DAOffice::Route::Cycle;
+    } else if (Lab.EchoBegins(PreviousRing,NextPhone-Lab.Clock))RingOffice(Lab.Crossed(),true);
+    if (Moving || Lab.LitPhone(PreviousRing)!=Lab.LitPhone(NextPhone-Lab.Clock))PoseOffice();
     if (Lab.Step==Progress::End) {TravelTo(TEXT("/Game/Generated/L036"));return;}
     if (!WasBroken && Lab.Broken()) {
         if (auto* Deck=LabPart(TEXT("LabSpool")))BaySound(TEXT("GlassHit"),Deck->GetActorLocation());

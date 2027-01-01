@@ -170,10 +170,22 @@ if(InOffice) {
     }
     if(ProbePhase==15 && Lab.Step==LabStage::Switchboard && !LabPart(TEXT("LabPrint"))->IsHidden()) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck developed sheet PASS"));
-        if(!Guest && !Reach(PartId(TEXT("Phone"),Lab.Line),Other))return Fail(TEXT("receiver setup"));
+        if(!Guest && !Reach(PartId(TEXT("Phone"),Lab.Crossed()),Other))return Fail(TEXT("interference setup"));
         Phase(16);
     }
-    if(ProbePhase==16 && !LabPart(PartId(TEXT("Ring"),Lab.Line))->IsHidden()) {
+    if(ProbePhase==16 && !LabPart(PartId(TEXT("Ring"),Lab.Crossed()))->IsHidden()) {
+        if(!LabPart(PartId(TEXT("Ring"),Lab.Line))->IsHidden())return Fail(TEXT("overlapping lamps"));
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck crossed line PASS desk=%d echo=%d"),Lab.Line,Lab.Crossed());
+        Phase(160);
+    }
+    if(Guest && ProbePhase==160 && Since()>.38 && TryAt(LabPart(PartId(TEXT("Phone"),Lab.Crossed()))))Phase(161);
+    if(ProbePhase==(Guest?161:160) && Lab.OffHook(Lab.Crossed()) && Lab.Step==LabStage::Switchboard) {
+        if(!LabPart(PartId(TEXT("Ring"),Lab.Crossed()))->IsHidden())return Fail(TEXT("interference still lit"));
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck extension silent PASS mask=%d"),Lab.Disconnected);
+        if(!Guest && !Reach(PartId(TEXT("Phone"),Lab.Line),Other))return Fail(TEXT("receiver setup"));
+        Phase(162);
+    }
+    if(ProbePhase==162 && !LabPart(PartId(TEXT("Ring"),Lab.Line))->IsHidden()) {
         UE_LOG(LogTemp,Display,TEXT("CrewCheck ringing line PASS line=%d"),Lab.Line);Phase(17);
     }
     if(Guest && ProbePhase==17 && Since()>.32 && TryAt(LabPart(PartId(TEXT("Phone"),Lab.Line))))Phase(18);

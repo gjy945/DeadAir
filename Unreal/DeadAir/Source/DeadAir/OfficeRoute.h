@@ -30,7 +30,7 @@ inline bool OnWalk(double x,double y) {return x>5340. && x<7620. && y>-191. && y
 inline bool Unwatched(double dot,bool visible) {return visible && dot<-.34;}
 struct Route {
     Stage Step=Stage::Windows;
-    int Dark=0,Stamped=0,File=0,Line=0,Wash=0;
+    int Dark=0,Stamped=0,File=0,Line=0,Wash=0,Disconnected=0;
     bool Open[4]={},BagOpen=false,Shaded=false,Playing=false;
     double Slat=0.,Cover=0.,Gate=0.,Panel[4]={},Clock=0.,Reel=0.,Alarm=0.,Leak=0.,Broadcast=0.;
     void Seed(int pair,int file,int line) {
@@ -39,6 +39,22 @@ struct Route {
     }
     bool Black(int i) const {return (Dark&(1<<i))!=0;}
     bool Marked(int i) const {return (Stamped&(1<<i))!=0;}
+    // An intermittent cross-connection imitates the call from the print.
+    // Use the line already selected for this run. No additional RNG or timer
+    // is needed on the remote end, including a player who joins mid-cycle.
+    static constexpr double Cycle=3.4;
+    int Crossed() const {return (Line+1+((Dark+File)&1))%3;}
+    bool OffHook(int i) const {return i<0 || i>=3 || (Disconnected&(1<<i))!=0;}
+    int LitPhone(double remaining) const {
+        if (Step!=Stage::Switchboard || remaining<=0.)return -1;
+        if (remaining>1.97)return Line;
+        if (!OffHook(Crossed()) && ((remaining<=1.79 && remaining>1.48) ||
+            (remaining<=1.23 && remaining>.88)))return Crossed();
+        return -1;
+    }
+    bool EchoBegins(double from,double to) const {
+        return Step==Stage::Switchboard && !OffHook(Crossed()) && from>1.79 && to<=1.79 && to>.88;
+    }
     bool Broken() const {return Playing && Reel>=2.6 && Reel<5.4;}
     Event Use(Action a,Operator p={}) {
         using S=Station;
@@ -79,7 +95,8 @@ struct Route {
             Step=Stage::Switchboard;return E::Fix;
         case S::Phone:
             if (Step!=Stage::Switchboard)return E::Locked;
-            if (i!=Line) {Alarm=1.9;return E::Static;}
+            if (OffHook(i))return E::None;
+            if (i!=Line) {Disconnected|=1<<i;Alarm=1.9;return E::Static;}
             Step=Stage::Tape;return E::Live;
         case S::Spool:
             if (Step!=Stage::Tape)return E::Locked;

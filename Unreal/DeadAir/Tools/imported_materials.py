@@ -57,7 +57,12 @@ FINISH_FILES=("surfaces.py","scan_finish.py","infirmary_finish.py","transit_fini
               "orderly_finish.py","orderly_map.py","ward_map.py",
               "dispatch_finish.py","dispatch_map.py","city_map.py",
               "outfall_finish.py","outfall_map.py","culvert_map.py",
-              "feedline_map.py","feedline_finish.py","utility_map.py")
+              "feedline_map.py","feedline_finish.py","utility_map.py",
+              "contact_map.py","contact_finish.py","office_map.py")
+CONTACT_LAYERS=("Wall","Pier","Tile","Carpet","Lino","Terrazzo","Cabinet","Bench","Pad","Jamb","Fascia","Door","Proof","Card")
+CONTACT_TEXTURES=tuple(stem+channel for stem in ("Crackle","Undercoat","Fibre","Amber","Veneer","Granite","Hide","Larch")
+                       for channel in ("Color","NormalDX","Masks"))
+CONTACT_FILES=("sources.json",*(name+".jpg" for name in CONTACT_TEXTURES))
 FEEDLINE_LAYERS=("Lamp","Course","Apron","Vault","Spall","Exchange","Track","Strut","Crossing","ApronPlate",
                  "Partition","Foot","Pipe","Wheel","Bank","Tank","Drier","Grating","Guard","Radiator","Reel","Fan")
 FEEDLINE_TEXTURES=tuple(stem+channel for stem in ("Rivet","Sleeve","Skirt","Enamel","Crown","Deck","Pit","Louvre")
@@ -244,6 +249,8 @@ def city_instances():
             yield key,f"Imported/Surfaces/MI_{base}_{size}"
 
 def assets():
+    for layer in CONTACT_LAYERS:yield "Imported/Surfaces/M_ContactDesk"+layer
+    for key in CONTACT_TEXTURES:yield "Imported/Surfaces/ContactDesk/"+key
     yield "Imported/Feedline/PilotGuard/StaticMeshes/PilotGuard"
     for layer in FEEDLINE_LAYERS:yield "Imported/Surfaces/M_Feedline"+layer
     for key in FEEDLINE_TEXTURES:yield "Imported/Surfaces/Feedline/"+key
@@ -421,7 +428,7 @@ def signature(project):
     from hashlib import sha256
     # A restored level can predate the cable fix even when all shader
     # packages have the expected signatures. Check the small map as well.
-    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002"):
+    for code in ("L000","L001","L023","L035","L003","L069","L009","L010","L094","L074","L005","L054","L109","L011","L034","L002","L004"):
         records["Generated/"+code]=sha256((project/"Content/Generated"/(code+".umap")).read_bytes()).hexdigest()
     shaders={key:sha256((project/"Content/Python"/key).read_bytes()).hexdigest() for key in FINISH_FILES}
     sources={key:sha256((project/"Scans/Crossing"/key).read_bytes()).hexdigest() for key in crossing_sources()}
@@ -441,7 +448,7 @@ def signature(project):
                     for key in MILL_FILES})
     for group,files in (("Cutting",CUTTING_FILES),("Windscreen",GLASS_FILES),("Verge",VERGE_FILES),("Furrow",FURROW_FILES),("Toytown",TOYTOWN_FILES),("Footlights",FOOTLIGHT_FILES),("Porter",PORTER_FILES),
                         ("Ballast",BALLAST_FILES),("Shoal",SHOAL_FILES),("Orderly",ORDERLY_FILES),("Crosswalk",DISPATCH_FILES),
-                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES)):
+                        ("Outfall",OUTFALL_FILES),("Feedline",FEEDLINE_FILES),("ContactDesk",CONTACT_FILES)):
         sources.update({group+"/"+key:sha256((project/"Scans"/group/key).read_bytes()).hexdigest()
                         for key in files})
     return json.dumps([31,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
@@ -642,6 +649,8 @@ def check_or_repair():
     outfall_map.apply(project,fix,OUTFALL_LAYERS,OUTFALL_TEXTURES)
     import feedline_map
     feedline_map.apply(project,fix,FEEDLINE_LAYERS,FEEDLINE_TEXTURES)
+    import contact_map
+    contact_map.apply(project,fix,CONTACT_LAYERS,CONTACT_TEXTURES)
     marker.write_text(signature(project),encoding="utf8")
 
 if __name__=="__main__":
