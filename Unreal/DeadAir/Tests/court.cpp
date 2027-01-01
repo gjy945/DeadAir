@@ -71,7 +71,21 @@ void motion(int hz) {
             p.Advance(dt,false,false,false);
             assert(std::abs(old-p.BedX())<=147.*dt);
             if(p.Rolling()) {
-                assert(p.Brake()==Event::None);
+                if(i==hz*4 || i==hz*10) {
+                    assert(p.Brake()==Event::Park && !p.Rolling());
+                    const double stop=p.BedX();
+                    for(int j=0;j<hz*2;++j) {
+                        p.Advance(dt,false,false,false);
+                        assert(p.BedX()==stop);
+                        assert(p.BehindScreen(stop,2550.,1063.,stop,2111.));
+                        assert(!p.BehindScreen(stop+260.,2550.,1063.,stop,2111.));
+                        assert(!p.BehindScreen(stop,2300.,1063.,stop,2111.));
+                        assert(!p.BehindScreen(stop,2550.,1170.,stop,2111.));
+                        assert(!p.BehindScreen(stop,2650.,1063.,stop+270.,2111.));
+                        assert(p.BehindScreen(stop+144.,2650.,1041.,stop,2111.));
+                    }
+                    assert(p.Brake()==Event::Wheel && p.Rolling() && p.Rolls==(pass==0));
+                }
                 assert(v.Advance(dt,p.BedX(),true,true,false,true,p.BedX())==Event::None);
                 assert(std::abs(x-v.X)<=434.01*dt);
             }

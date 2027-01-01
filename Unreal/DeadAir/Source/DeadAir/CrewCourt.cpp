@@ -23,7 +23,7 @@ void ADADesk::SaveCourt(FDAWatchFrame& Frame,const ADADesk* Reader)const {
         Yard.Changed<<5 | Yard.Solved<<6 | Yard.Done<<7 | Yard.Phone<<8 | Yard.Hour<<10 |
         Yard.Flip<<14 | Yard.Lights<<16 | Yard.SetTo<<19 | int(Reader->Yard.Mode)<<23 |
         Yard.Rolls<<25 | Yard.Doors[0].Open<<26 | (Yard.Doors[0].Direction<0)<<27 |
-        Yard.Doors[1].Open<<28 | (Yard.Doors[1].Direction<0)<<29 | Reader->PaneVisitor.Alarm<<30;
+        Yard.Doors[1].Open<<28 | (Yard.Doors[1].Direction<0)<<29 | Reader->PaneVisitor.Alarm<<30 | uint32(Yard.Rolling())<<31;
     F.Dark=EncodeTravel<uint8>(Yard.Dark);
     F.Reveal=EncodeTravel<uint8>(Yard.Reveal);
     F.Bed=EncodeTravel<uint16>(Yard.Bed);
@@ -49,6 +49,7 @@ void ADADesk::ReceiveCourt(float Dt) {
         D.Angle=(i?F.Leaf1:F.Leaf0)/255.;
     }
     PaneVisitor.Alarm=(S>>30)&1;
+    Yard.WheelsFree=(S>>31)&1;
     Yard.Dark=F.Dark/255.;Yard.Reveal=F.Reveal/255.;Yard.Bed=F.Bed/65535.;
     VisitorArm=F.Reach/255.;VisitorFace=F.Face*.1;
     PaneVisitor.X=HasFrame?FMath::FInterpTo(PaneVisitor.X,F.Visitor*.1,Dt,27.):F.Visitor*.1;

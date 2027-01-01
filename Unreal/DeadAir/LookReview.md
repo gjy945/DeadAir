@@ -1238,6 +1238,39 @@ Linux，AMD Renoir 核显，UE 5.7.4 Vulkan，1600 × 900 原生分辨率，Lume
 
 ## Level 188 百窗庭
 
+### 病区的推床可以停了 · 2027 年 1 月 1 日
+
+玻璃后面的人会跟着脚步换窗。把推床送到两扇窗之间，踩下刹车，隔帘能替后面的人挡住视线。等队友靠过来，谁都能再松一次刹车。人还留在帘子外面，光靠近床沿也会被发现。
+
+[脚刹近景](Review/sickbay-BrakeFoot.webp) · [从帘边看窗户](Review/sickbay-WardCover.webp) · [材质来源](Scans/Sickbay/sources.json)
+
+- 视线从窗内追到每个人的上半身，检查穿过布面的位置和高度。停车后隔帘留在原地，来回两程都能随时停。滚轮声随车轮停止，往回走时也能听见。
+- 天井外墙、诊室墙裙、灰泥隔墙和地砖各用独立的扫描材质。推床上贴近眼睛的隔帘、床单和金属件单独处理，保留其他关卡共用的原始材质。
+- 单机让人影和隔帘对齐后停车 2.3 秒，检查滑移和帘边露身。双人测试中，房主停车，队友松闸，两人核对窗帘变化、冲洗底片，从海景窗进入日落海岸。
+
+本机在 Linux 上运行 UE 5.7.4，使用 AMD Renoir 核显和 Vulkan。两轮均为 1600 × 900 原生分辨率，Lumen 间接光和反射、最高阴影、体积雾。每处采样 64 帧。[原始数据](Review/court-benchmark.csv)和[本轮数据](Review/sickbay-benchmark.csv)来自不同批次，部分采样同时运行了无渲染测试。
+
+| 机位 | 实拍 | FPS | 帧时间 P95 毫秒 | GPU P95 毫秒 | 纹理 MiB | Vulkan 分配峰值 MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 旧版 | [原](Review/court-AtriumRain.webp) / [本轮](Review/sickbay-AtriumRain-after.webp) | 4.62 → 4.4 | 218.63 → 237.55 | 217.27 → 235.96 | 1748.84 → 1997.11 | 2330.38 → 2592.38 |
+| 云桥旧窗 | [原](Review/court-CloudPrint.webp) / [本轮](Review/sickbay-CloudPrint-after.webp) | 4.91 → 4.74 | 205.12 → 226.29 | 204.66 → 217.94 | 1758.4 → 1982.75 | 2329.38 → 2594.38 |
+| 旧版 | [原](Review/court-CallRoom.webp) / [本轮](Review/sickbay-CallRoom-after.webp) | 4.88 → 4.44 | 206.55 → 237.8 | 205.54 → 232.6 | 1753.34 → 2011.28 | 2320.38 → 2713.38 |
+| 两折楼梯 | [原](Review/court-WardStairs.webp) / [本轮](Review/sickbay-WardStairs-after.webp) | 4.84 → 4.58 | 207.67 → 233.87 | 207.17 → 226.9 | 1750.05 → 2018.43 | 2320.38 → 2712.38 |
+| 玻璃连廊 | [原](Review/court-GlassWalk.webp) / [本轮](Review/sickbay-GlassWalk-after.webp) | 4.27 → 3.71 | 235.91 → 297.73 | 235.92 → 294.54 | 1753.68 → 2005.09 | 2314.38 → 2577.38 |
+| 庭院钟 | [原](Review/court-BorrowedTime.webp) / [本轮](Review/sickbay-BorrowedTime-after.webp) | 5.17 → 4.59 | 195.48 → 248.12 | 193.89 → 245.82 | 1772.03 → 2003.16 | 2449.38 → 2576.38 |
+| 旧版 | [原](Review/court-Visitors.webp) / [本轮](Review/sickbay-Visitors-after.webp) | 4.84 → 4.41 | 208.19 → 250.56 | 206.4 → 245.2 | 1760.53 → 2020.43 | 2432.38 → 2696.38 |
+| 旧版 | [原](Review/court-WardRed.webp) / [本轮](Review/sickbay-WardRed-after.webp) | 5.04 → 4.48 | 200.14 → 244.2 | 198.32 → 236.1 | 1729.96 → 2008.2 | 2320.38 → 2576.38 |
+| 旧版 | [原](Review/court-MissingPane.webp) / [本轮](Review/sickbay-MissingPane-after.webp) | 5.11 → 4.84 | 197.24 → 225.59 | 196.0 → 224.73 | 1717.51 → 1919.79 | 2329.38 → 2584.38 |
+| 海景窗 | [原](Review/court-EveningTide.webp) / [本轮](Review/sickbay-EveningTide-after.webp) | 5.01 → 4.86 | 201.22 → 214.39 | 200.35 → 211.13 | 1715.43 → 1909.31 | 2329.38 → 2465.38 |
+
+十处固定机位的帧率中位数从 4.89 变为 4.53 FPS，GPU P95 中位数从 205.10 变为 234.28 毫秒。另有[上轮的五个机位](Review/shore-benchmark.csv)也出现在本轮，帧率中位数从 4.79 变为 4.44 FPS。上轮每处记录 48 帧，采样长度不同。
+
+十二个机位中纹理峰值为 2032.41 MiB，测速期间纹理池没有超额。Vulkan 分配峰值最高为 2823.38 MB，和纹理数据有重叠。本机核显无法流畅运行这档画质，Windows 4 GB 独显仍需实测。
+
+[检查记录](Review/sickbay-check.txt)包含单关、联机和两个结局。单关和联机测试会跳过部分移动，不能用于估算玩家通关时间。联机使用同一台电脑上的独立 UE 进程，每端发包延迟 35–55 毫秒，模拟 1% 丢包。尚未验证蒲公英异地联机。UE 启动时仍可见没有用例名的 `LogAutomationTest: Error: Condition failed` 提示。
+
+### 上一轮样片
+
 从云桥的断口落进院子，回头还能看见上一关的藤蔓和栏杆。两条玻璃桥离地 9 米和 13.5 米。低处能看清院里的钟，高处正对三扇会变的窗。入口、两翼病区和庭院在同一张地图里。
 
 ### 实拍对比

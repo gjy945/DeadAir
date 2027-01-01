@@ -727,6 +727,8 @@ Level 93 的营地、绳桥和山路补入 ambientCG 的 [Snow 013](https://ambi
 
 ## UE5 · Level 188 百窗庭
 
+天井和病房的表面使用 [Poly Haven 的 CC0 实拍扫描](https://polyhaven.com/license)。Rob Tuytel 提供[白色灰泥](https://polyhaven.com/a/white_plaster_02)，Amal Kumar 提供[涂漆墙](https://polyhaven.com/a/painted_plaster_wall)、[蓝色旧漆](https://polyhaven.com/a/blue_plaster_weathered)、[水磨石](https://polyhaven.com/a/terrazzo_tiles)和[防滑砖](https://polyhaven.com/a/anti_skid_tiles)。Dimitrios Savva 提供[受潮墙面](https://polyhaven.com/a/worn_plaster_wall)和[磨损地砖](https://polyhaven.com/a/worn_tile_floor)。colormass 与 Rico Cilliers 提供[粗亚麻](https://polyhaven.com/a/rough_linen)和[毛圈布](https://polyhaven.com/a/terry_cloth)。[原始下载记录和校验值](Unreal/DeadAir/Scans/Sickbay/sources.json)。
+
 电话室、病区与庭院外墙使用 Amal Kumar 的 [Blue Plaster Weathered](https://polyhaven.com/a/blue_plaster_weathered)。连廊与暗房地砖使用 Charlotte Baglioni 的 [Interior Tiles](https://polyhaven.com/a/interior_tiles)。两套素材均来自 Poly Haven，按 [CC0](https://polyhaven.com/license) 使用。原始 2K 颜色、法线和遮蔽度／粗糙度／金属度贴图见[文件清单](Unreal/DeadAir/Scans/Shore/sources.json)。
 
 [层级原文、窗户实体及原版配乐](#level-188--百窗庭)沿用本作的署名和许可。原始文件和 SHA-256 见[素材清单](public/court/sources.json)。门扇和把手合并为一个活动部件，保留独立门框。共用道具按原始文件摘要复用。

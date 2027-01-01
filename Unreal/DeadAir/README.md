@@ -288,9 +288,9 @@ python3 Tests/crew.py --rim --lag
 
     py Tools/build.py --benchmark --only StillAir Crosswind SkyTackle VineGlass OakKeys Turning Overhand Underpass LeafGust LeafDrop WindowWell --frames 64
 
-百窗庭的十个机位覆盖地面、两层玻璃连廊和两翼病区。庭院钟与窗帘对照使用玩家操作时的取景点。默认交互键为 F，设置里改键后，门、相机和暗房开关会跟着改。
+百窗庭的十二个机位覆盖天井、两层玻璃连廊和两翼病区。新增近景拍推床下的刹车和隔帘挡住人影的角度。庭院钟与窗帘对照使用玩家操作时的取景点。默认交互键为 F，设置里改键后，门、相机和暗房开关会跟着改。
 
-    py Tools/build.py --benchmark --only AtriumRain CloudPrint CallRoom WardStairs GlassWalk BorrowedTime Visitors WardRed MissingPane EveningTide --frames 64
+    py Tools/build.py --benchmark --only AtriumRain CloudPrint CallRoom WardStairs GlassWalk BorrowedTime Visitors WardRed BrakeFoot WardCover MissingPane EveningTide --frames 64
 
 海岸的十个机位从西湾廊下拍到白塔前，分别覆盖望远镜、浅滩、吊桥、船台和海上驾驶。机位测量时不会推进航程。
 

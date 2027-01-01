@@ -164,13 +164,25 @@ bool ADADesk::CheckCourt(bool Transfer) {
        !Walk(1200,1200) || !Walk(1200,2070) || !Walk(1337,2070) || !Walk(1337,2545) || !Walk(1160,2545))return false;
     if(!Transfer) {
         if(!Tap(TEXT("YBlanket")) || !Check(Yard.Rolls,TEXT("release trolley")) ||
+           !Walk(20,2545,146.f) || !Tap(TEXT("YBlanket")) || !Check(!Yard.Rolling(),TEXT("brake near centre")))return false;
+        const double Mark=Yard.BedX();
+        if(!WaitFor(138) || !Check(Yard.BedX()==Mark && !Alarm && PaneVisitor.Aperture(),TEXT("parked shelter")))return false;
+        UE_LOG(LogTemp,Display,TEXT("CourtCheck screen parked x=%.1f visitor=%.1f hold=2.30"),Mark,PaneVisitor.X);
+        if(!Tap(TEXT("YBlanket")) || !Check(Yard.Rolling() && Yard.Rolls,TEXT("resume without reversing")) ||
            !Walk(-644,2545,146.f) || !Check(Covered && !Alarm,TEXT("cross behind screen")))return false;
     } else {
         // Keep a direct sightline through the first pane. The figure must
         // recoil. Walk past the other panes before it returns to the glass.
         if(!Walk(605,2555))return false;
         Look({600,2111,1110});
-        if(!WaitFor(31) || !Check(Alarm && PaneVisitor.Shy>0.,TEXT("guard recoil")))return false;
+        // The stationary screen can lead the visitor away from the window.
+        // Measure eye contact from the first unobstructed frame, not arrival.
+        int Approach=0,Contact=0;
+        while(!PaneVisitor.Alarm && Approach<48){if(!Frame())return false;++Approach;}
+        if(!Check(PaneVisitor.Alarm && PaneVisitor.Aperture(),TEXT("guard at open pane")))return false;
+        while(PaneVisitor.Shy<=0. && Contact<24){if(!Frame())return false;++Contact;}
+        UE_LOG(LogTemp,Display,TEXT("CourtCheck first pane approach=%d gaze=%d shy=%.3f"),Approach,Contact,PaneVisitor.Shy);
+        if(!Check(Alarm && Contact>=20 && PaneVisitor.Shy>2.60 && PaneVisitor.Shy<=2.68,TEXT("guard recoil")))return false;
         if(!Walk(-644,2545,520.f))return false;
     }
     if(!Tap(TEXT("YLeaf1")) || !WaitFor(48) || !Walk(-644,3010) || !Walk(-462,3740) ||

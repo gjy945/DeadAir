@@ -113,7 +113,20 @@ if(InCourt) {
         }
         Phase(11);
     }
-    if(ProbePhase==11 && Yard.Bed>.052) {
+    if(!Guest && ProbePhase==11 && Yard.Bed>.055 && Yard.Rolling()) {
+        if(!Reach(TEXT("YBlanket"),Me) || Yard.Rolling())return Fail(TEXT("pedal lock"));
+    }
+    if(ProbePhase==11 && Yard.Bed>.052 && !Yard.Rolling()) {
+        UE_LOG(LogTemp,Display,TEXT("CrewCheck parking brake PASS x=%.2f"),Yard.BedX());
+        Phase(71);
+    }
+    if(!Guest && ProbePhase==71 && Since()>1.05 && !Yard.Rolling()) {
+        if(!Reach(TEXT("YBlanket"),Other))return Fail(TEXT("guest access to parked trolley"));
+        Phase(72);
+    }
+    if(Guest && ProbePhase==71 && !Yard.Rolling() && At.Y>2245. && TryAt(Landmark(TEXT("YBlanket"))))Phase(72);
+    if(ProbePhase==72 && Yard.Bed>.081 && Yard.Rolling()) {
+        if(!Yard.Rolls)return Fail(TEXT("reversed after guest release"));
         if(FMath::Abs(Landmark(TEXT("YBlanket"))->GetActorLocation().X-Yard.BedX())>6.)return Fail(TEXT("bed shift"));
         UE_LOG(LogTemp,Display,TEXT("CrewCheck rolling cover PASS"));
         if(!Guest) {

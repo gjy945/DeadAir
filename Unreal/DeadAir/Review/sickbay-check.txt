@@ -1,0 +1,80 @@
+UE 5.7.4 | Linux | automated tests | 2027-01-01 12:26:30 +0800
+Local map SHA256 99c45b4d1fce4f6fb557adce4b8dbcaaf67be04da21b2b0b19b34e49869547c4
+Gameplay module SHA256 4264a31bf591fbc56fd412c3a35394771abef02cff991f94f5303d953e9123a7
+NullRHI gameplay, scripted placements. Separate Vulkan captures. No physical LAN, WAN or human timing.
+
+Sickbay: 27 building and ground scan layers verified.
+Court: 1512 photo, line, clock, lamp and blind permutations; windows, trolley and hinges at four rates.
+Crew itinerary: 30 starts, normal and alternate routes, restart and invalid logs PASS.
+Windows wrapper simulation: 10 icon sizes, 84 notices, optional playtest, fresh/cached imports, missing files and failed build passed.
+
+Editor import and restart
+SickbaySource ChalkColor PASS
+SickbaySource ChalkNormalDX PASS
+SickbaySource ChalkMasks PASS
+SickbaySource BoardColor PASS
+SickbaySource BoardNormalDX PASS
+SickbaySource BoardMasks PASS
+SickbaySource DampColor PASS
+SickbaySource DampNormalDX PASS
+SickbaySource DampMasks PASS
+SickbaySource ScuffColor PASS
+SickbaySource ScuffNormalDX PASS
+SickbaySource ScuffMasks PASS
+SickbaySource PebbleColor PASS
+SickbaySource PebbleNormalDX PASS
+SickbaySource PebbleMasks PASS
+SickbaySource WaxColor PASS
+SickbaySource WaxNormalDX PASS
+SickbaySource WaxMasks PASS
+SickbaySource StripColor PASS
+SickbaySource StripNormalDX PASS
+SickbaySource StripMasks PASS
+SickbaySource DrapeColor PASS
+SickbaySource DrapeNormalDX PASS
+SickbaySource DrapeMasks PASS
+SickbaySource CottonColor PASS
+SickbaySource CottonNormalDX PASS
+SickbaySource CottonMasks PASS
+Check sickbay reload PASS
+
+L188 -DAStationCheck | physical visibility traces and moving surfaces
+CourtCheck screen parked x=-26.4 visitor=-26.4 hold=2.30
+CourtCheck 330.2 m, 124.47 s, camera, phone 2, hour 2, pane 2, trolley
+StationCheck L188 PASS
+
+Separate local processes, UDP 35 to 55 ms outgoing lag with 1% packet loss per peer.
+
+Tests/crew.py --court --to-strand --lag
+host CrewCheck entry exposure PASS
+host CrewCheck switchboard call PASS
+host CrewCheck garden clock PASS
+host CrewCheck ward standoff PASS
+host CrewCheck parking brake PASS x=998.81
+host CrewCheck rolling cover PASS
+host CrewCheck unwatched blind PASS
+host CrewCheck old negative PASS
+host CrewCheck sea window PASS
+host chapters L188 L048
+guest CrewCheck entry exposure PASS
+guest CrewCheck switchboard call PASS
+guest CrewCheck garden clock PASS
+guest CrewCheck ward standoff PASS
+guest CrewCheck parking brake PASS x=998.82
+guest CrewCheck rolling cover PASS
+guest CrewCheck unwatched blind PASS
+guest CrewCheck old negative PASS
+guest CrewCheck sea window PASS
+guest chapters L188 L048
+
+L188 exposed crossing | frames at 60 Hz
+CourtCheck first pane approach=10 gaze=22 shy=2.680
+Timing starts at the clear sightline. The old fixed 31-frame deadline included the approach.
+
+Tools/build.py --check | full campaign
+DeskCheck PASS (3) L000 L006 L001
+StationCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+SupplyCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+ArrivalCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+TransferCheck PASS (30) L000 L001 L035 L003 L069 L009 L010 L094 L074 L005 L054 L109 L011 L034 L002 L004 L036 L046 L093 L063 L188 L048 L097 L007 L008 L023 L027 L037 L115 L006
+Left master retained through the archive and recording booth.

@@ -84,6 +84,7 @@ with TemporaryDirectory() as temp:
     mill=root/"Scans/Mill"
     mill.mkdir(parents=True)
     for name in cast.MILL_FILES:(mill/name).touch()
+    sickbay=root/"Scans/Sickbay"
     stillness=root/"Scans/Stillness"
     whiteout=root/"Scans/Whiteout"
     wadi=root/"Scans/Wadi"
@@ -104,7 +105,7 @@ with TemporaryDirectory() as temp:
     glass=root/"Scans/Windscreen"
     for folder,files in ((cutting,cast.CUTTING_FILES),(glass,cast.GLASS_FILES),(verge,cast.VERGE_FILES),(furrow,cast.FURROW_FILES),(toytown,cast.TOYTOWN_FILES),(footlights,cast.FOOTLIGHT_FILES),(porter,cast.PORTER_FILES),
                          (ballast,cast.BALLAST_FILES),(shoal,cast.SHOAL_FILES),(orderly,cast.ORDERLY_FILES),(dispatch,cast.DISPATCH_FILES),
-                         (outfall,cast.OUTFALL_FILES),(feed,cast.FEEDLINE_FILES),(contact,cast.CONTACT_FILES),(concourse,cast.CONCOURSE_FILES),(wadi,cast.WADI_FILES),(whiteout,cast.WHITEOUT_FILES),(stillness,cast.STILLNESS_FILES)):
+                         (outfall,cast.OUTFALL_FILES),(feed,cast.FEEDLINE_FILES),(contact,cast.CONTACT_FILES),(concourse,cast.CONCOURSE_FILES),(wadi,cast.WADI_FILES),(whiteout,cast.WHITEOUT_FILES),(stillness,cast.STILLNESS_FILES),(sickbay,cast.SICKBAY_FILES)):
         folder.mkdir(parents=True)
         for name in files:(folder/name).touch()
     station=root/"Scans/Switchroom"
@@ -134,6 +135,7 @@ with TemporaryDirectory() as temp:
                    *(gantry/name for name in cast.GANTRY_FILES),
                    *(mill/name for name in cast.MILL_FILES),
                    *(ballast/name for name in cast.BALLAST_FILES),root/"Content/Generated/L054.umap",
+                   *(sickbay/name for name in cast.SICKBAY_FILES),root/"Content/Generated/L188.umap",
                    *(stillness/name for name in cast.STILLNESS_FILES),root/"Content/Generated/L063.umap",
                    *(whiteout/name for name in cast.WHITEOUT_FILES),root/"Content/Generated/L093.umap",
                    *(wadi/name for name in cast.WADI_FILES),root/"Content/Generated/L046.umap",

@@ -6,7 +6,7 @@
 // initial blind heights. Only an unobserved pane can change afterwards.
 namespace DACourt {
 enum class Event { None,Camera,Negative,Missed,Spare,Line,DeadLine,Before,Clock,WrongTime,
-                   Wheel,Lamps,LightLeak,Develop,Swap,WrongPane,Opened,Exit,Knock,Retreat,Grab };
+                   Wheel,Park,Lamps,LightLeak,Develop,Swap,WrongPane,Opened,Exit,Knock,Retreat,Grab };
 enum class View { Walk,Clock,Compare };
 struct Door {
     bool Open=false;
@@ -31,13 +31,23 @@ struct Passage {
     bool Camera=false,Image=false,Called=false,Timed=false,Read=false,Printed=false;
     bool Changed=false,Solved=false,Done=false,Faded=false;
     double Time=0.,Dark=0.,Away=0.,Reveal=0.,Zoom=0.;
-    double Bed=0.,BedSince=-1.;
-    bool Rolls=false;
+    double Bed=0.;
+    bool Rolls=false,WheelsFree=false;
     Door Doors[2];
     View Mode=View::Walk;
     bool Entry() const {return Time<155.;}
     double BedX() const {return 1123.-2250.*Bed;}
-    bool Rolling() const {return Rolls && Bed>0. && Bed<1.;}
+    bool Rolling() const {return WheelsFree;}
+    // The imported screen is 173.57 cm across and 176.15 cm high. Its
+    // cloth is narrower than the feet. Check where the line between the
+    // observer and the player actually crosses it, in either travel direction.
+    bool BehindScreen(double x,double y,double z,double sourceX,double sourceY) const {
+        if(y<=2352. || sourceY>=2352.)return false;
+        const double t=(2352.-sourceY)/(y-sourceY);
+        const double across=sourceX+t*(x-sourceX);
+        const double height=1117.+t*(z-1117.);
+        return std::abs(across-(BedX()-2.))<94. && height>931. && height<1089.;
+    }
     double Drop(int i) const {
         const double initial[3]={.76,.58,.87};
         return initial[i]-(Changed && i==Flip?.50:0.);
@@ -67,10 +77,13 @@ struct Passage {
         return Timed?Event::Clock:Event::WrongTime;
     }
     Event Brake() {
-        if(Bed>0. && Bed<1.)return Event::None;
-        if(Bed==0.)Rolls=true;
-        else Rolls=false;
-        BedSince=Time;
+        if(WheelsFree) {
+            WheelsFree=false;
+            return Event::Park;
+        }
+        if(Bed<=0.)Rolls=true;
+        if(Bed>=1.)Rolls=false;
+        WheelsFree=true;
         return Event::Wheel;
     }
     Event Switch(int i) {
@@ -107,7 +120,10 @@ struct Passage {
     Event Advance(double dt,bool looking,bool obstruct0,bool obstruct1) {
         Time+=dt;
         Doors[0].Advance(dt,obstruct0); Doors[1].Advance(dt,obstruct1);
-        if(BedSince>=0.)Bed=std::clamp(Bed+(Rolls?1.:-1.)*dt/15.4,0.,1.);
+        if(WheelsFree && dt>0.) {
+            Bed=std::clamp(Bed+(Rolls?1.:-1.)*dt/15.4,0.,1.);
+            if(Bed==0. || Bed==1.)WheelsFree=false;
+        }
         Dark=std::clamp(Dark+(Printed?dt:-dt)/1.65,0.,1.);
         Reveal=std::clamp(Reveal+(Solved?dt:-dt)*.68,0.,1.);
         Zoom=std::clamp(Zoom+(Mode==View::Clock?dt:-dt)*3.1,0.,1.);

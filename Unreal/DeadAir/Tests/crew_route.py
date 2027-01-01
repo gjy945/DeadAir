@@ -9,6 +9,9 @@ config=(crew.project/"Config/DefaultGame.ini").read_text(encoding="utf8")
 levels=re.findall(r'FilePath="/Game/Generated/(L\d{3})"',config)
 route=crew.itinerary(SimpleNamespace(boiler=False,latebell=False))
 assert len(route)==30 and [code for _,code,_ in route]==levels[:len(route)]
+yard=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,court=True))
+assert [r[1] for r in yard[:2]]==["L188","L048"]
+assert yard[0][2][3:6]==("ward standoff","parking brake","rolling cover")
 piers=crew.itinerary(SimpleNamespace(boiler=False,latebell=False,aerie=True))
 assert [r[1] for r in piers[:2]]==["L063","L188"]
 assert piers[0][2][-3:]==("wind release","listening post","courtyard drop")

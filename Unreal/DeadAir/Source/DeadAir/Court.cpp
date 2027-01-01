@@ -135,6 +135,12 @@ void ADADesk::StartCourt() {
             Yard.Zoom=1.;
             Agent->Eye->SetFieldOfView(33.);
         }
+        if(Shot==TEXT("BrakeFoot") || Shot==TEXT("WardCover")) {
+            Yard.Bed=.499;Yard.Rolls=true;
+            PaneVisitor.X=4.;
+            if(Shot==TEXT("BrakeFoot"))View({139,2580,1014},-13.,-120.);
+            else View({-211,2683,1062},-2.,-70.);
+        }
         if(Shot==TEXT("Visitors")) {
             PaneVisitor.X=10.;PaneVisitor.Reach=.75;Yard.Bed=.863;
             View({169,2654,1060},2.,-112.);
@@ -234,7 +240,8 @@ const TCHAR* ADADesk::CourtPrompt(const AActor* Target) const {
     }
     if(Key==TEXT("YClockLens"))return TEXT("看庭院里的钟");
     if(Key==TEXT("YDial") && !Yard.Timed)return CourtHour()<0?TEXT("瞄准钟面刻度"):TEXT("拨到这里");
-    if(Key==TEXT("YBed") || Key==TEXT("YBlanket"))return Yard.Rolling()?nullptr:TEXT("松开推床刹车");
+    if(Key==TEXT("YBed") || Key==TEXT("YBlanket") || Key==TEXT("YBar"))
+        return Yard.Rolling()?TEXT("踩下刹车"):TEXT("松开推床刹车");
     if(Key==TEXT("YFilmTray") && !Yard.Printed)return TEXT("冲洗底片");
     if((Key==TEXT("YProbe") || Key==TEXT("YCase")) && !Yard.Solved)return TEXT("对照窗户");
     if(Key==TEXT("YSeaWindow") && Yard.Solved && Yard.Reveal>=.81)return TEXT("翻窗");
@@ -323,7 +330,7 @@ void ADADesk::CourtOperate(AActor* Target,ADADesk* Reader,FVector Eye,FVector Si
         Reader->CourtView(YView::Clock);
         Tip(TEXT("从这里能看见木盘上的时针。"),3.f);
     }
-    if(Key==TEXT("YBed") || Key==TEXT("YBlanket"))Act(Yard.Brake());
+    if(Key==TEXT("YBed") || Key==TEXT("YBlanket") || Key==TEXT("YBar"))Act(Yard.Brake());
     if(Key==TEXT("YFilmTray"))Act(Yard.Immerse());
     if(!Yard.Solved && (Key==TEXT("YProbe") || Key==TEXT("YCase"))) {
         if(!Yard.Printed)Tip(TEXT("相架是空的。楼下暗房有一盘显影液。"));
@@ -376,7 +383,11 @@ void ADADesk::CourtEvent(YEvent Result,ADADesk* Reader) {
         break;
     case E::WrongTime:Play(TEXT("Relay"));Tell(TEXT("时针卡住了。走到连廊中央，往下看。"),3.);break;
     case E::Clock:Play(TEXT("Chain"));Tell(TEXT("咔哒。桥对面的暗房通电了。"),3.5);break;
-    case E::Wheel:Play(TEXT("OpenLatch"));Tell(TEXT("轮子动了。贴着隔帘往前走。"),3.3);break;
+    case E::Wheel:
+        Play(TEXT("OpenLatch"));
+        if(Yard.Bed<=0. || Yard.Bed>=1.)Tell(TEXT("跟紧隔帘。再碰一下，床就停。"),3.);
+        break;
+    case E::Park:Play(TEXT("OpenLatch"));break;
     case E::Lamps:
         Play(TEXT("Snap"));
         Tell(!Yard.Lights?TEXT("白灯全熄了。红灯下面有药盘。"):TEXT("一只开关会牵动旁边的灯。"),2.35);break;
@@ -538,7 +549,7 @@ void ADADesk::TickCourt(float Dt) {
         Watching|=Here.Z>1370 && FMath::Abs(Here.Y)<2110 && Reader->CanHoldEquipment() &&
             FVector::DotProduct(Forward,(PicturePoint(Yard.Flip)-Eye).GetSafeNormal())>.64;
         const bool Within=Here.Y>2245 && Here.Y<2741 && Here.Z>935 && Here.Z<1175;
-        const bool Cover=Within && Yard.Rolling() && Here.Y>2392. && FMath::Abs(Here.X-Yard.BedX())<117.;
+        const bool Cover=Within && Yard.BehindScreen(Eye.X,Eye.Y,Eye.Z,PaneVisitor.X,2111.+31.*VisitorArm);
         const int Index=People.Add(Observer{Reader,Here,Eye,Forward,Within,Cover});
         const double Cost=FMath::Abs(Here.X-PaneVisitor.X)+(Cover?5000.:0.);
         if(Within && Cost<Best){Target=Index;Best=Cost;}
@@ -556,12 +567,17 @@ void ADADesk::TickCourt(float Dt) {
         for(const auto& P:People) {
             const bool Facing=FVector::DotProduct(P.Forward,(Other-P.Eye).GetSafeNormal())>.84;
             const double Ratio=FMath::Clamp((P.Here.Y-2249.)/FMath::Max(1.,P.Here.Y-Other.Y),0.,1.);
+            FCollisionQueryParams Sight(NAME_None,true,P.Reader->GetPawn());
+            // The sheet's coarse collision hull includes the open space
+            // below its hem. Walls and the trolley still use scene traces.
+            if(auto* Sheet=Landmark(TEXT("YBlanket")))Sight.AddIgnoredActor(Sheet);
             const bool Blocked=P.Within && GetWorld()->LineTraceTestByChannel(P.Eye,FMath::Lerp(P.Eye,Other,Ratio),
-                ECC_Visibility,FCollisionQueryParams(NAME_None,true,P.Reader->GetPawn()));
+                ECC_Visibility,Sight);
+            const bool Screened=P.Within && Yard.BehindScreen(P.Eye.X,P.Eye.Y,P.Eye.Z,Other.X,Other.Y);
             auto& Risk=P.Reader->PaneVisitor;
             Risk.X=PaneVisitor.X;
             Risk.Shy=PaneVisitor.Shy;
-            const auto Result=Risk.Inspect(Dt,P.Here.X,P.Within,P.Cover,Facing,!Blocked);
+            const auto Result=Risk.Inspect(Dt,P.Here.X,P.Within,Screened,Facing,!Blocked);
             VisitorArm=FMath::Max(VisitorArm,Risk.Reach);
             if(Result==YEvent::Retreat)Defender=P.Reader;
             else if(Result==YEvent::Grab && !Victim)Victim=P.Reader;

@@ -220,7 +220,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L063","OakKeys"),("L063","Turning"),("L063","Overhand"),("L063","Underpass"),("L063","LeafGust"),("L063","LeafDrop"),("L063","WindowWell"),
            ("L188","AtriumRain"),("L188","CloudPrint"),("L188","CallRoom"),("L188","WardStairs"),
            ("L188","GlassWalk"),("L188","BorrowedTime"),("L188","Visitors"),("L188","WardRed"),
-           ("L188","MissingPane"),("L188","EveningTide"),
+           ("L188","BrakeFoot"),("L188","WardCover"),("L188","MissingPane"),("L188","EveningTide"),
            ("L048","Verandah"),("L048","SaltGlass"),("L048","Undertow"),("L048","ShellLine"),
            ("L048","TidalRoad"),("L048","CableSpan"),("L048","WinchHouse"),("L048","Slipway"),
            ("L048","Soundings"),("L048","Lightfall"),
