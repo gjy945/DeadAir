@@ -42,6 +42,9 @@ void ADADesk::LoadReel(int32 Index) {
 }
 
 void ADADesk::Show(Page Next) {
+    // A crew can finish the chapter while someone is comparing settings.
+    if(Screen==Page::Options && Next!=Page::Options)Picture.Close(false);
+    if(Screen!=Page::Options && Next==Page::Options)Picture.Open();
     if(Next!=Page::Play)RadioStop();
     if(PlayMeter && Next!=Page::Play)PlayMeter->Cut(Next==Page::End?TEXT("ending"):TEXT("menu"));
     Capturing=false;
@@ -118,27 +121,7 @@ TArray<FString> ADADesk::Lines() const {
         Menu.Add(ReverseY?TEXT("反转鼠标纵轴\t开"):TEXT("反转鼠标纵轴\t关"));
         Menu.Add(FString(TEXT("队内语音\t"))+(RadioMode==0?TEXT("按住说话"):RadioMode==1?TEXT("按键开关"):TEXT("关闭收发")));
         Menu.Add(TEXT("恢复默认操作"));
-    } else if (Screen==Page::Options) {
-        UGameUserSettings* S=GEngine->GetGameUserSettings();
-        auto Tier=[](int Q) {
-            static const TCHAR* Levels[]={TEXT("低"),TEXT("中"),TEXT("高"),TEXT("极高"),TEXT("电影")};
-            return FString(Levels[FMath::Clamp(Q,0,4)]);
-        };
-        Menu.Add(TEXT("纹理\t")+Tier(S->GetTextureQuality()));
-        Menu.Add(TEXT("阴影\t")+Tier(S->GetShadowQuality()));
-        Menu.Add(TEXT("反射\t")+Tier(S->GetReflectionQuality()));
-        Menu.Add(TEXT("全局光照\t")+Tier(S->GetGlobalIlluminationQuality()));
-        float Normalized,Current,Min,Max;
-        S->GetResolutionScaleInformationEx(Normalized,Current,Min,Max);
-        Menu.Add(FString::Printf(TEXT("渲染比例\t%.0f%%"),Current));
-        const int Limit=FMath::RoundToInt(S->GetFrameRateLimit());
-        Menu.Add(FString(TEXT("帧率上限\t"))+(Limit>0 ? FString::FromInt(Limit):FString(TEXT("不限"))));
-        Menu.Add(FString(TEXT("垂直同步\t"))+(S->IsVSyncEnabled()?TEXT("开"):TEXT("关")));
-        Menu.Add(TEXT("抗锯齿\t")+Tier(S->GetAntiAliasingQuality()));
-        Menu.Add(TEXT("特效\t")+Tier(S->GetVisualEffectQuality()));
-        Menu.Add(TEXT("视距\t")+Tier(S->GetViewDistanceQuality()));
-        Menu.Add(TEXT("后期处理\t")+Tier(S->GetPostProcessingQuality()));
-    }
+    } else if (Screen==Page::Options)return Picture.Rows();
     Menu.Add(TEXT("返回"));
     return Menu;
 }
@@ -152,6 +135,7 @@ void ADADesk::SelectRow(int32 Index) {
 bool ADADesk::PointMenu(float X,float Y,float Width,float Height,bool Click) {
     if (InRoom() && Editing && !Click)return false;
     if (Capturing || Screen==Page::Play || Width<=0 || Height<=0)return false;
+    if (Screen==Page::Options && IsInputKeyDown(EKeys::SpaceBar))return false;
     const FVector2D Point(X,Y);
     if (!Click && LastPointer.Equals(Point,.5))return false;
     LastPointer=Point;
@@ -171,6 +155,11 @@ void ADADesk::MenuBack() {
         Show(AtEnd?Page::End:Page::Title);
         SelectRow(ParentRow);
     }
+}
+
+void ADADesk::ConfirmPicture() {
+    Picture.Close(true);
+    MenuBack();
 }
 
 void ADADesk::ActivateRow(int32 Step) {
@@ -211,9 +200,11 @@ void ADADesk::ActivateRow(int32 Step) {
             SetPause(false);
             UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"));
         }
+    } else if (Screen==Page::Options) {
+        if(Row==Last)ConfirmPicture();
+        else Picture.Change(Row,Step);
     } else if (Row==Last)MenuBack();
     else if (Screen==Page::Reels)LoadReel(Row);
-    else if (Screen==Page::Options)ChangeSetting(Step);
     else if (Screen==Page::Controls) {
         if (Row<Keys.Num()) {Capturing=true;Feedback.Reset();return;}
         if (Row==Keys.Num())LookSpeed=FMath::Clamp(LookSpeed+.1f*Step,.2f,3.f);
@@ -233,6 +224,10 @@ void ADADesk::ActivateRow(int32 Step) {
 
 void ADADesk::MenuKey(FKey Key) {
     if(PhoneKey(Key))return;
+    if(Screen==Page::Options) {
+        if(IsInputKeyDown(EKeys::SpaceBar) && Key!=EKeys::Escape)return;
+        if(Key==EKeys::F) {ConfirmPicture();return;}
+    }
     if (Capturing) {
         if (Key!=EKeys::Escape) {
             if (Key.IsGamepadKey() || Key.IsAxis1D() || !Key.IsValid())return;

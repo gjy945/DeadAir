@@ -133,6 +133,52 @@ void ADADesk::CheckDesk() {
         Check(FFileHelper::LoadFileToString(DiskText,*Ini) && DiskText.Contains(TEXT("Use=MiddleMouseButton")) &&
               DiskText.Contains(TEXT("ReverseY=")) && DiskText.Contains(TEXT("Sensitivity=")),TEXT("input written to disk"));
         Press(EKeys::Escape);
+        SelectRow(1);Press(EKeys::Enter);
+        UGameUserSettings* Settings=GEngine->GetGameUserSettings();
+        const auto Opening=Settings->ScalabilityQuality;
+        const bool OriginalSync=Settings->IsVSyncEnabled();
+        const float OriginalCap=Settings->GetFrameRateLimit();
+        Check(Screen==Page::Options && !Picture.Dirty() && Lines().Num()==DAPicture::Return+1,
+            TEXT("all picture controls visible"));
+        for(const auto Size:{FVector2D(800,600),FVector2D(1920,1080),FVector2D(3440,1440)}) {
+            const FDeskLayout Layout(Page::Options,Size.X,Size.Y);
+            const float HitY=Layout.Top+Layout.Pitch*.5f;
+            const auto Before=Picture.Current;
+            PointMenu(Layout.Left+333*Layout.Scale,HitY,Size.X,Size.Y,true);
+            Check(Row==0 && Picture.Current!=Before,TEXT("left preset arrow"));
+            PointMenu(Layout.Left+515*Layout.Scale,HitY,Size.X,Size.Y,true);
+            Check(Layout.Hit(Layout.Left,HitY+Layout.Pitch*DAPicture::Return,0,Lines().Num())==DAPicture::Return,
+                  TEXT("save row inside viewport"));
+        }
+        for(int I=0;I<3 && Picture.Current.Profile()!=DAPicture::Cinema;++I)Press(EKeys::Right);
+        Press(EKeys::Left);
+        Check(Picture.Current.Profile()==DAPicture::Balanced && Settings->GetGlobalIlluminationQuality()==3 &&
+            Settings->GetShadowQuality()==3 && Settings->GetReflectionQuality()==4 &&
+            Settings->ScalabilityQuality.ResolutionQuality==100,TEXT("native balanced preview"));
+        Press(EKeys::Left);
+        Check(Picture.Current.Profile()==DAPicture::Smooth && Settings->GetViewDistanceQuality()==4 &&
+            Settings->ScalabilityQuality.ResolutionQuality==75,TEXT("voluntary performance preview"));
+        SelectRow(DAPicture::Limit);Press(EKeys::Right);
+        SelectRow(DAPicture::VSync);Press(EKeys::Enter);
+        Check(Picture.Dirty() && Settings->IsVSyncEnabled()!=OriginalSync && Settings->GetFrameRateLimit()!=OriginalCap,
+            TEXT("frame pacing preview"));
+        FString PreviewDisk;
+        Check(FFileHelper::LoadFileToString(PreviewDisk,*Ini) && PreviewDisk==DiskText,TEXT("preview leaves profile on disk untouched"));
+        Press(EKeys::Escape);
+        Check(Screen==Page::Title && Row==1 && Settings->ScalabilityQuality==Opening &&
+            Settings->IsVSyncEnabled()==OriginalSync && Settings->GetFrameRateLimit()==OriginalCap,TEXT("cancel preview"));
+        Press(EKeys::Enter);
+        for(int I=0;I<3 && Picture.Current.Profile()!=DAPicture::Balanced;++I)Press(EKeys::Left);
+        SelectRow(DAPicture::Resolution);Press(EKeys::Left);
+        Check(Picture.Current.Profile()==DAPicture::Custom && Settings->ScalabilityQuality.ResolutionQuality==95,TEXT("adjust scale independently"));
+        Press(EKeys::F);
+        Check(Screen==Page::Title && FFileHelper::LoadFileToString(PreviewDisk,*Ini) &&
+            PreviewDisk.Contains(TEXT("sg.ResolutionQuality=95")) && PreviewDisk.Contains(TEXT("Use=MiddleMouseButton")),
+            TEXT("confirm writes quality and keeps input"));
+        Press(EKeys::Enter);Press(EKeys::Right);
+        Check(Picture.Dirty(),TEXT("preview from a custom profile"));
+        Show(Page::Title);
+        Check(Settings->ScalabilityQuality.ResolutionQuality==95 && Settings->GetShadowQuality()==3,TEXT("interrupted menu restores preview"));
         Press(EKeys::Home);
         Press(EKeys::Enter);
         Check(Story && Screen==Page::Play && !NightLens.IsValid() && GetViewTarget()==Agent &&
@@ -248,7 +294,11 @@ void ADADesk::CheckDesk() {
         Press(EKeys::Escape);Press(EKeys::Home);
         if (Valid) {
             UE_LOG(LogTemp,Display,TEXT("DeskCheck L000 PASS"));
-            Press(EKeys::Enter);return;
+            Press(EKeys::Enter);
+            // A travel request is already pending. A final uncommitted change
+            // must not leak to the next controller or override the saved one.
+            Show(Page::Options);Press(EKeys::Right);
+            return;
         }
     } else if (ChapterIndex==DATape::Count-1 && Agent) {
         Check(Story && Screen==Page::Play && Arrivals.Reached==DATape::Count && Booth.Source==-1,TEXT("continue master"));
@@ -256,6 +306,13 @@ void ADADesk::CheckDesk() {
               Satchel.Held()==DABag::Signal && Satchel.Item[9]==DABag::Lamp && Satchel.Item[11]==DABag::Apple &&
               Agent->Prop->IsVisible(),TEXT("continue grid, switch and right hand"));
         Check(Binding(TEXT("Use"))==EKeys::MiddleMouseButton && ReverseY && LookSpeed>1.f,TEXT("persist input"));
+        Show(Page::Options);
+        Check(Picture.Current.Profile()==DAPicture::Custom && Picture.Current.Image.Scale==95 &&
+            GEngine->GetGameUserSettings()->GetGlobalIlluminationQuality()==3,TEXT("travel rolls back unsaved picture"));
+        Press(EKeys::Right);Press(EKeys::End);Press(EKeys::Enter);
+        Check(Screen==Page::Title && GEngine->GetGameUserSettings()->GetShadowQuality()==4 &&
+            GEngine->GetGameUserSettings()->ScalabilityQuality.ResolutionQuality==100,TEXT("save from last row"));
+        UE_LOG(LogTemp,Display,TEXT("DeskCheck live picture, rollback, travel and save PASS"));
         Show(Page::Controls);Check(RadioMode==1,TEXT("persist radio"));SelectRow(Keys.Num()+3);Press(EKeys::Enter);
         Check(RadioMode==0,TEXT("reset radio"));
         Check(Binding(TEXT("Use"))==EKeys::F && !ReverseY && LookSpeed==1.f,TEXT("reset input"));

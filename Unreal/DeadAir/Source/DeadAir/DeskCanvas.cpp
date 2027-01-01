@@ -10,6 +10,11 @@
 void ADAScope::PaintDesk(ADADesk* P) {
     using Page=ADADesk::Page;
     const float W=Canvas->SizeX,H=Canvas->SizeY;
+    const bool Options=P->Screen==Page::Options;
+    if(Options) {
+        P->Picture.Sample({Canvas->SizeX,Canvas->SizeY});
+        if(P->IsInputKeyDown(EKeys::SpaceBar))return;
+    }
     const FDeskLayout L(P->Screen,W,H);
     const float K=L.Scale,Left=L.Left,Origin=(H-900*K)*.5f;
     float MouseX,MouseY;
@@ -27,6 +32,16 @@ void ADAScope::PaintDesk(ADADesk* P) {
         const float Right=FMath::RoundToFloat(Span*(I+1)/160);
         const float Shade=1.f-FMath::SmoothStep(Short?.21f:.50f,1.f,I/159.f);
         DrawRect(FLinearColor(.003f,.003f,.002f,.95f*Shade),X,0,Right-X,H);
+    }
+    if(Options) {
+        // The instrument readout needs to survive against snow and water, too.
+        const float Bottom=Origin+900*K;
+        for(int I=0;I<52;++I) {
+            const float Y=FMath::RoundToFloat(Bottom-(220.f-4*I)*K);
+            const float Y2=FMath::RoundToFloat(Bottom-(216.f-4*I)*K);
+            DrawRect(FLinearColor(.003f,.003f,.002f,.79f*FMath::SmoothStep(0.f,35.f,float(I))),
+                0,Y,W,I==51?H-Y:Y2-Y);
+        }
     }
     // FCanvasTextItem needs a UObject-backed typeface, even with runtime caching.
     if (!Ink) {
@@ -111,7 +126,9 @@ void ADAScope::PaintDesk(ADADesk* P) {
         }
         FString Key,Value;
         if (!Rows[I].Split(TEXT("\t"),&Key,&Value))Key=Rows[I];
-        Type(Key,0,Center-Size*.8f,Size,Tint);
+        Type(Key,0,Center-Size*.8f,Size,Options && I==DAPicture::Return && P->Picture.Dirty()?Amber:Tint);
+        if(Options && !P->Picture.Current.SameRow(P->Picture.Original,I))
+            Stroke(286,Center,294,Center,Amber,2.f);
         if (!Value.IsEmpty()) {
             const bool Adjust=P->Screen==Page::Options || I>=P->Keys.Num();
             if (Selected && Adjust) {
@@ -126,8 +143,33 @@ void ADAScope::PaintDesk(ADADesk* P) {
         Stroke(X,Start,X,Start+Height,FLinearColor(.17,.15,.12,.6));
         Stroke(X,Start+Height*P->FirstRow/Rows.Num(),X,Start+Height*End/Rows.Num(),Muted,2);
     }
+    if(Options) {
+        const auto& Panel=P->Picture;
+        const auto& Sample=Panel.Meter;
+        Type(Panel.Explain(P->Row),0,758,14,Cream);
+        Type(Panel.Dirty()?TEXT("← →  调节     按住空格看全景     F  保存     Esc  撤销"):
+            TEXT("← →  调节     按住空格看全景     Esc  返回"),0,809,13,Muted);
+        // Physical display size and the internal render scale are separate.
+        const float X=(W-2*Left)/K-547.f;
+        const float Y=754.f;
+        Stroke(X,Y+3,X+17,Y+3,Amber,1.5f);
+        Stroke(X,Y+3,X,Y+20,Amber,1.5f);
+        Stroke(X+547,Y+80,X+530,Y+80,Amber,1.5f);
+        Stroke(X+547,Y+80,X+547,Y+63,Amber,1.5f);
+        const FString Rate=Sample.Fps>0?FString::Printf(TEXT("%.1f FPS"),Sample.Fps):FString(TEXT("采样中"));
+        Type(Rate,X+24,Y+11,21,Cream);
+        Type(FString::Printf(TEXT("%d × %d     渲染 %.0f%%"),Canvas->SizeX,Canvas->SizeY,Panel.Current.Image.Scale),
+            X+260,Y+17,14,Muted);
+        const FString Preview=Sample.Previous>0?FString::Printf(TEXT("调整前  %.1f FPS"),Sample.Previous):FString(TEXT("当前画面预览"));
+        Type(Preview,X+25,Y+50,13,Muted);
+        if(Panel.Video.Reads)
+            Type(FString::Printf(TEXT("显存  %.0f / %.0f MiB"),Panel.Video.Peak/1048576.,Panel.Video.MinimumBudget/1048576.),
+                X+260,Y+50,13,Panel.Video.Over?Amber:Muted);
+        else if(Sample.Fps>0)Type(FString::Printf(TEXT("每帧  %.1f ms"),1000./Sample.Fps),X+260,Y+50,13,Muted);
+        return;
+    }
     const FString Help=Room?TEXT("Ctrl + V  粘贴地址     Enter  确认     Esc  返回"):P->Capturing?TEXT("按下新键     Esc  取消"):P->Screen==Page::Controls?TEXT("滚轮  翻看      点击改键      Esc  返回"):
-        P->Screen==Page::Options?TEXT("←  →  调节      Esc  返回"):Reels?TEXT("滚轮  翻看      Enter  播放      Esc  返回"):
+        Reels?TEXT("滚轮  翻看      Enter  播放      Esc  返回"):
         Main && P->Started?TEXT("Esc  继续游戏"):TEXT("↑  ↓  选择      Enter  确认");
     if (P->RecordingError)Type(TEXT("存档写入失败，请检查剩余磁盘空间。"),0,765,14,Amber);
     Type(P->Feedback.IsEmpty()?Help:P->Feedback,0,803,13,P->Feedback.IsEmpty()?Muted:Amber);

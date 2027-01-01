@@ -539,19 +539,55 @@ def graph_signature(project):
     return json.dumps([31,EXPECTED,CLINIC,PIER,TRANSIT,BAYS,PIPEWORK,TERMINAL,PROPS,STRATA,
                        sources,shaders,records],sort_keys=True)
 
+# These scans are not power-of-two on one axis. With a single uncompressed
+# mip even distant theatre seats sample the largest level of all three maps.
+# Do not apply this to film negatives, UI, or explicitly authored mip chains.
+def tiled_scans():
+    for stem in ("Footlights/Damask","Footlights/Velour","Cutting/Shutter",
+                 "Sickbay/Drape","Sickbay/Cotton","Whiteout/Ripstop"):
+        for channel in ("Color","NormalDX","Masks"):
+            yield "Imported/Surfaces/"+stem+channel
+    for suffix in ("","-arm","-n"):
+        yield "Imported/Surfaces/Canvas/denim_fabric_05"+suffix
+
+
+def stream_scans(u,load,write):
+    # UE rounds each axis UP independently, without padding a seam into the
+    # tile. All three channels keep their original UVs and sampler types.
+    options={"power_of_two_mode":u.TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO,
+             "mip_gen_settings":u.TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP,
+             "never_stream":False}
+    touched=0
+    for path in tiled_scans():
+        tex=load(path)
+        if not tex:
+            raise RuntimeError("Missing tiled texture "+path)
+        if write and any(tex.get_editor_property(k)!=v for k,v in options.items()):
+            for k,v in options.items():
+                if tex.get_editor_property(k)!=v:
+                    tex.set_editor_property(k,v)
+            if not u.EditorAssetLibrary.save_loaded_asset(tex,False):
+                raise RuntimeError("Could not save tiled texture "+path)
+            touched+=1
+        if any(tex.get_editor_property(k)!=v for k,v in options.items()):
+            raise RuntimeError("Missing streaming mips on "+path)
+    u.log(f"Tiled scans: updated {touched} textures")
+
+
 def signature(project):
-    return "shared-textures-v1\n"+graph_signature(project)
+    return "streaming-scans-v1\n"+graph_signature(project)
 
 
 def update_mode(project):
     # On a clean v31 import all the material graphs are already correct.
-    # Limit that migration to rebinding exact duplicate texture references.
+    # Only migrate the tiling scans and rebind duplicate texture references.
     try:
         current=stamp(project).read_text(encoding="utf8")
         wanted=signature(project)
         if current==wanted:
             return "verify"
-        if current==wanted.partition("\n")[2]:
+        graph=wanted.partition("\n")[2]
+        if current in (graph,"shared-textures-v1\n"+graph):
             return "share"
     except (OSError,UnicodeError):
         pass
@@ -823,6 +859,7 @@ def check_or_repair():
     quiet_scans=crossing_finish.import_scans(project,QUIET_TEXTURES,fix,load,"QuietRoom")
     import quiet
     quiet.apply(fix,quiet_scans,load)
+    stream_scans(u,load,mode!="verify")
     share_textures(u,mode!="verify")
     marker.write_text(signature(project),encoding="utf8")
 

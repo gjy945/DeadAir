@@ -874,6 +874,7 @@ void ADADesk::TravelTo(const TCHAR* Path) {
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::EndPlay(const EEndPlayReason::Type Reason) {
+    if(Screen==Page::Options)Picture.Close(false);
     RadioStop(true);
     if(PlayMeter) {
         PlayMeter->Cut(Reason==EEndPlayReason::LevelTransition?TEXT("travel"):TEXT("exit"));
@@ -1365,36 +1366,6 @@ void ADADesk::RenderBay(float Dt,bool Moved) {
 }
 
 #include "NightMenu.inl"
-void ADADesk::ChangeSetting(int32 Direction) {
-    UGameUserSettings* S=GEngine->GetGameUserSettings();
-    auto Next=[Direction](int V){return FMath::Clamp(V+Direction,0,4);};
-    switch (Row) {
-    case 0: S->SetTextureQuality(Next(S->GetTextureQuality())); break;
-    case 1: S->SetShadowQuality(Next(S->GetShadowQuality())); break;
-    case 2: S->SetReflectionQuality(Next(S->GetReflectionQuality())); break;
-    case 3: S->SetGlobalIlluminationQuality(Next(S->GetGlobalIlluminationQuality())); break;
-    case 4: {
-        float Normalized,Current,Min,Max;
-        S->GetResolutionScaleInformationEx(Normalized,Current,Min,Max);
-        S->SetResolutionScaleValueEx(FMath::Clamp(Current+Direction*5.f,Min,Max));
-        break;
-    }
-    case 5: {
-        static const TArray<int> Caps={0,30,45,60,75,90,120,144,165};
-        int Index=FMath::Max(0,Caps.IndexOfByKey(FMath::RoundToInt(S->GetFrameRateLimit())));
-        S->SetFrameRateLimit(float(Caps[(Index+Direction+Caps.Num())%Caps.Num()]));
-        break;
-    }
-    case 6: S->SetVSyncEnabled(!S->IsVSyncEnabled()); break;
-    case 7: S->SetAntiAliasingQuality(Next(S->GetAntiAliasingQuality())); break;
-    case 8: S->SetVisualEffectQuality(Next(S->GetVisualEffectQuality())); break;
-    case 9: S->SetViewDistanceQuality(Next(S->GetViewDistanceQuality())); break;
-    case 10: S->SetPostProcessingQuality(Next(S->GetPostProcessingQuality())); break;
-    default: return;
-    }
-    S->ApplyNonResolutionSettings();
-    S->SaveSettings();
-}
 void ADADesk::Press(FKey Key) {
     if(Departing || !ChapterReady)return;
     if(Writing || GFrameCounter==FinishWritingFrame)return;

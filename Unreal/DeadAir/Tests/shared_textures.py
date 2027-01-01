@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"Tools"))
-from imported_materials import share_textures
+from imported_materials import assets, share_textures, stream_scans, tiled_scans
 
 
 def entry(name,asset):
@@ -51,3 +51,48 @@ share_textures(api,False)
 save.assert_called_once()
 other.get_asset.assert_not_called()
 print("Shared textures: missing material, failed save, stale reload and read-only verification passed.")
+
+# Only the non-square repeating scan sets opt into the new UE import policy.
+paths=list(tiled_scans())
+assert len(paths)==len(set(paths))==21 and set(paths)<=set(assets())
+assert all(p.startswith("Imported/Surfaces/") for p in paths)
+assert all(paths[i].endswith("Color") and paths[i+1]==paths[i][:-5]+"NormalDX"
+           and paths[i+2]==paths[i][:-5]+"Masks" for i in range(0,18,3))
+assert paths[-2:]==[paths[-3]+"-arm",paths[-3]+"-n"]
+textures={}
+for path in paths:
+    props={"power_of_two_mode":None,"mip_gen_settings":None,"never_stream":True,"srgb":True}
+    textures[path]=SimpleNamespace(get_editor_property=props.__getitem__,set_editor_property=props.__setitem__)
+save_one=api.EditorAssetLibrary.save_loaded_asset
+
+
+def scan_failure(reason,load,write):
+    try:
+        stream_scans(api,load,write)
+    except RuntimeError as exc:
+        assert reason in str(exc) and paths[0] in str(exc),str(exc)
+    else:
+        raise AssertionError(reason)
+
+
+scan_failure("Missing tiled texture",lambda _:None,True)
+scan_failure("Missing streaming mips",textures.get,False)
+save_one.assert_not_called()
+save_one.return_value=False
+scan_failure("Could not save",textures.get,True)
+save_one.assert_called_once_with(textures[paths[0]],False)
+textures[paths[0]].set_editor_property("never_stream",True)
+save_one.reset_mock()
+save_one.return_value=True
+stream_scans(api,textures.get,True)
+assert save_one.call_count==21
+save_one.reset_mock()
+stream_scans(api,textures.get,False)
+stream_scans(api,textures.get,True)
+save_one.assert_not_called()
+for texture in textures.values():
+    prop=texture.get_editor_property
+    assert prop("power_of_two_mode")==api.TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO
+    assert prop("mip_gen_settings")==api.TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP
+    assert prop("never_stream") is False and prop("srgb") is True
+print("Tiled scans: 21 channels, reload, missing texture, failed save and repeat import passed.")

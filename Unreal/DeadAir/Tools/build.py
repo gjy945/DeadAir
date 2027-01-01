@@ -147,6 +147,8 @@ if args.check:
     menu_log=checked_game_log(desk)
     if "PackCheck L000 PASS" not in menu_log:
         sys.exit("Missing gear pickup and restore check. See "+str(desk))
+    if "DeskCheck live picture, rollback, travel and save PASS" not in menu_log:
+        sys.exit("Missing graphics preview and settings persistence check. See "+str(desk))
     tested=re.findall(r"DeskCheck (L[0-9]+) PASS",menu_log)
     if tested!=["L000","L006","L001"]:
         sys.exit("Missing menu, resume or replay check. See "+str(desk))

@@ -141,6 +141,8 @@ with TemporaryDirectory() as temp:
     assert cast.update_mode(root)=="repair"
     cast.stamp(root).write_text(cast.graph_signature(root))
     assert cast.update_mode(root)=="share" and not cast.ready(root)
+    cast.stamp(root).write_text("shared-textures-v1\n"+cast.graph_signature(root))
+    assert cast.update_mode(root)=="share" and not cast.ready(root)
     cast.stamp(root).write_text(cast.signature(root))
     assert cast.update_mode(root)=="verify"
     for sample in (photos/(cast.CROSSING[0]+".jpg"),snow/"TracksColor.jpg",snow/"sources.json",
@@ -296,6 +298,7 @@ with TemporaryDirectory() as temp:
                 assert "-nowrite" not in args
                 text="".join(f"DeskCheck {code} PASS\n" for code in ("L000","L006","L001") if not (missing=="desk" and code=="L001"))
                 if missing!="gear":text+="PackCheck L000 PASS\n"
+                if missing!="picture":text+="DeskCheck live picture, rollback, travel and save PASS\n"
             elif "-DAStationCheck" in args:
                 text="StationCheck "+args[2].split("/")[-1]+" PASS"
             elif "-DAArchiveLeft" in args:
@@ -322,7 +325,8 @@ with TemporaryDirectory() as temp:
                 assert missing is None and len(profiles)==2
             except SystemExit as error:
                 assert missing and str(error).startswith({"save":"Lost entry saves","desk":"Missing menu",
-                        "gear":"Missing gear","reach":"Missing supply","cache":"Local asset cache interrupted",
+                        "gear":"Missing gear","picture":"Missing graphics preview",
+                        "reach":"Missing supply","cache":"Local asset cache interrupted",
                         "chunk":"Audio stream failure",
                         "seek":"Audio stream failure","decode":"Audio stream failure"}[missing]),error
         assert all(not p.exists() for p in profiles)
@@ -360,7 +364,7 @@ with TemporaryDirectory() as temp:
         missing_asset(os_name,kit/"Pictures/PackApple.uasset",False)
         missing_asset(os_name,kit/"RedSignal/RedSignal/StaticMeshes/RedSignal.uasset",False)
         missing_asset(os_name,kit.parent/"Audio/AppleBite.uasset",False)
-        for invalid in (None,"desk","save","gear","reach","cache","chunk","seek","decode"):
+        for invalid in (None,"desk","save","gear","picture","reach","cache","chunk","seek","decode"):
             arrivals(os_name,invalid)
         campaign(os_name)
         campaign(os_name,interrupted=True)

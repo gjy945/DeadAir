@@ -38,6 +38,7 @@
 #include "HuntRoute.h"
 #include "TapeIndex.h"
 #include "DAWatch.h"
+#include "PictureDesk.h"
 #include "DAStation.generated.h"
 
 class ADAPursuer;
@@ -449,7 +450,8 @@ private:
     void ActivateRow(int32 Step);
     void PlayNote(AActor* Deck);
     void Show(Page Next);
-    void ChangeSetting(int32 Direction);
+    FPictureDesk Picture;
+    void ConfirmPicture();
     void Assign(int32 Index, FKey Key);
     void Use(AActor* Target);
     void Ring(FName Tag);
