@@ -15,14 +15,14 @@ void ADAScope::PaintDesk(ADADesk* P) {
         P->Picture.Sample({Canvas->SizeX,Canvas->SizeY});
         if(P->IsInputKeyDown(EKeys::SpaceBar))return;
     }
-    const FDeskLayout L(P->Screen,W,H);
+    const auto Rows=P->Lines();
+    const FDeskLayout L(P->Screen,W,H,Rows.Num());
     const float K=L.Scale,Left=L.Left,Origin=(H-900*K)*.5f;
     float MouseX,MouseY;
     if (P->bShowMouseCursor && P->GetMousePosition(MouseX,MouseY))
         P->PointMenu(MouseX,MouseY,W,H,false);
-    const auto Rows=P->Lines();
     const bool Main=P->Screen==Page::Title,Reels=P->Screen==Page::Reels;
-    const bool Short=L.Visible==6;
+    const bool Short=Main || L.Visible==6;
     const bool Network=P->InCrew();
     const bool Room=P->InRoom();
     const FLinearColor Cream(.982,.879,.674),Muted(.562,.526,.445),Amber(.996,.294,.075);

@@ -96,6 +96,33 @@ void ADADesk::PlayNote(AActor* Deck) {
     else Say(TEXT("“电话一响就接。别让它替你接。”"));
 }
 
+bool ADADesk::CanCheckUpdates() const {
+    return !UpdateEntry.IsEmpty() && Screen==Page::Title && !Started && !InCrew() && !Departing;
+}
+
+void ADADesk::OpenUpdateWindow() {
+    if (!CanCheckUpdates())return;
+    if (!UpdateWindow.IsValid()) {
+        const FString Folder=FPaths::GetPath(UpdateEntry);
+        UpdateWindow=FPlatformProcess::CreateProc(*UpdateEntry,TEXT("--da-menu"),true,false,false,
+            nullptr,0,*Folder,nullptr);
+    }
+    Feedback=UpdateWindow.IsValid()?TEXT("更新窗口已打开。按 Alt + Tab 可以切换。"):
+        TEXT("没能打开更新窗口。请检查游戏文件夹里的「检查更新.exe」。");
+}
+
+bool ADADesk::PollUpdateWindow() {
+    int32 Result=0;
+    if (!FPlatformProcess::GetProcReturnCode(UpdateWindow,&Result))return false;
+    FPlatformProcess::CloseProc(UpdateWindow);
+    // A player who moved on to a chapter or a room must never be kicked out.
+    if (!CanCheckUpdates())return false;
+    Feedback.Reset();
+    if (Result!=42)return false; // See readyToRestart in the Windows launcher.
+    UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
+    return true;
+}
+
 TArray<FString> ADADesk::Lines() const {
     if (Screen==Page::Room)return {TEXT("创建房间"),FString(TEXT("地址    "))+(RoomAddress.IsEmpty()&&!Editing?TEXT("房主的 IPv4"):RoomAddress)+(Editing?TEXT("▏"):TEXT("")),TEXT("加入房间"),TEXT("返回")};
     if (Screen==Page::End)return {TEXT("回到主菜单"),TEXT("退出游戏")};
@@ -107,6 +134,7 @@ TArray<FString> ADADesk::Lines() const {
         if (!Started && Arrivals.Reached)Menu.Add(TEXT("章节回放"));
         Menu.Add(TEXT("画面设置"));
         Menu.Add(TEXT("操作设置"));
+        if(CanCheckUpdates())Menu.Add(TEXT("检查更新"));
         if (Started)Menu.Add(InCrew() ? (HasAuthority()?TEXT("解散房间"):TEXT("离开房间")):TEXT("回到主菜单"));
         else Menu.Add(TEXT("局域网联机"));
         Menu.Add(TEXT("退出游戏"));
@@ -140,8 +168,9 @@ bool ADADesk::PointMenu(float X,float Y,float Width,float Height,bool Click) {
     const FVector2D Point(X,Y);
     if (!Click && LastPointer.Equals(Point,.5))return false;
     LastPointer=Point;
-    const FDeskLayout Layout(Screen,Width,Height);
-    const int32 Hit=Layout.Hit(X,Y,FirstRow,Lines().Num());
+    const int32 Count=Lines().Num();
+    const FDeskLayout Layout(Screen,Width,Height,Count);
+    const int32 Hit=Layout.Hit(X,Y,FirstRow,Count);
     if (Hit==INDEX_NONE)return false;
     SelectRow(Hit);
     if (Click)ActivateRow(X<Layout.Split && X>Layout.Split-111*Layout.Scale?-1:1);
@@ -188,6 +217,7 @@ void ADADesk::ActivateRow(int32 Step) {
             }
         } else if (!Started && Arrivals.Reached && Row==1)Show(Page::Reels);
         else if (Row==Last-1)Show(Started?Page::Leave:Page::Room);
+        else if (Row==Last-2 && CanCheckUpdates())OpenUpdateWindow();
         else Show(Row==(Started || !Arrivals.Reached?1:2)?Page::Options:Page::Controls);
         return;
     }

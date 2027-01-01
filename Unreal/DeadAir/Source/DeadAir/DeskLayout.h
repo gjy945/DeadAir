@@ -8,15 +8,16 @@ struct FDeskLayout {
     int32 Visible;
     static int32 Capacity(Page Sheet) {
         if(Sheet==Page::Options)return DAPicture::Return+1;
-        return Sheet==Page::Controls?12:Sheet==Page::Reels?9:6;
+        return Sheet==Page::Controls?12:Sheet==Page::Reels?9:Sheet==Page::Title?7:6;
     }
-    FDeskLayout(Page Sheet,float W,float H) {
+    FDeskLayout(Page Sheet,float W,float H,int32 Rows=0) {
         Scale=FMath::Max(.001f,FMath::Min(W/1600.f,H/900.f));
         Left=W*.073f;
         const bool Long=Sheet==Page::Options || Sheet==Page::Controls;
         const bool List=Sheet==Page::Reels;
         Top=(H-900*Scale)*.5f+Scale*(Sheet==Page::Options?189.f:Long?202.f:List?226.f:410.f);
         Pitch=Scale*(Sheet==Page::Options?43.f:Long?45.f:List?58.f:57.f);
+        if(Sheet==Page::Title && Rows==7)Pitch=49.f*Scale;
         Width=(Long?536.f:List || Sheet==Page::Room?487.f:332.f)*Scale;
         Split=Left+Width-112*Scale;
         Visible=Capacity(Sheet);

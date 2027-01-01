@@ -156,6 +156,40 @@ func TestPlayerPackages(t *testing.T) {
 	parts := filepath.Join(home, "2", "parts")
 	pkg, e := offline(filepath.Join(parts, zipName+".001"))
 	must(t, e)
+	t.Run("title grants exit only after staging", func(t *testing.T) {
+		root := fresh(t)
+		refused := errors.New("player entered a room")
+		calls := 0
+		handoff := func() error {
+			calls++
+			verify(t, root, 1)
+			staged := filepath.Join(root, workspace, "next")
+			for _, entry := range pkg.Files {
+				if !matches(filepath.Join(root, entry.Name), entry) && !matches(filepath.Join(staged, entry.Name), entry) {
+					t.Fatal("asked game to quit before verification", entry.Name)
+				}
+			}
+			if calls == 1 {
+				return refused
+			}
+			return nil
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		if _, e := applyAfter(ctx, root, pkg, silent, os.Rename, handoff); !errors.Is(e, context.Canceled) || calls != 0 {
+			t.Fatal("cancelled check asked game to quit")
+		}
+		if _, e := applyAfter(t.Context(), root, pkg, silent, os.Rename, handoff); !errors.Is(e, refused) {
+			t.Fatal("continued after refusal", e)
+		}
+		verify(t, root, 1)
+		_, e := applyAfter(t.Context(), root, pkg, silent, os.Rename, handoff)
+		must(t, e)
+		if calls != 2 {
+			t.Fatal("missing title handoff")
+		}
+		verify(t, root, 2)
+	})
 	t.Run("split ZIP then executable update", func(t *testing.T) {
 		root := fresh(t)
 		restart, e := apply(t.Context(), root, pkg, silent, os.Rename)

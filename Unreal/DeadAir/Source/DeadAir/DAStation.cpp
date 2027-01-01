@@ -39,6 +39,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
 #include "Modules/ModuleManager.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundAttenuation.h"
@@ -402,6 +404,14 @@ void ADADesk::StartLocalChapter() {
     const FString Map=UGameplayStatics::GetCurrentLevelName(this);
     PlayMeter=FDAPlayMeter::Begin(Map);
     ReadDesk(Map);
+#if PLATFORM_WINDOWS && !WITH_EDITOR
+    if (ChapterIndex==0 && !InCrew() && !NoSave) {
+        const FString Folder=FPaths::ConvertRelativePathToFull(FPlatformProcess::BaseDir(),TEXT("../../.."));
+        const FString Entry=Folder/TEXT("检查更新.exe");
+        if (IFileManager::Get().FileExists(*Entry) && IFileManager::Get().FileExists(*(Folder/TEXT("DeadAir.update"))))
+            UpdateEntry=Entry;
+    }
+#endif
     bool Corrupt=false;
     for (const auto& D: Defaults()) {
         FString Saved;
@@ -842,6 +852,7 @@ void ADADesk::TravelTo(const TCHAR* Path) {
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::EndPlay(const EEndPlayReason::Type Reason) {
+    if (UpdateWindow.IsValid())FPlatformProcess::CloseProc(UpdateWindow);
     if(!ExchangeStations.IsEmpty())StopExchangeCue();
     if(Screen==Page::Options)Picture.Close(false);
     RadioStop(true);
@@ -854,6 +865,7 @@ void ADADesk::EndPlay(const EEndPlayReason::Type Reason) {
 void ADADesk::PlayerTick(float Dt) {
     Super::PlayerTick(Dt);
     if(!IsLocalController() || Departing)return;
+    if(UpdateWindow.IsValid() && PollUpdateWindow())return;
     // UE allows PlayerController ticks before BeginPlay. On a late join the
     // pawn and even a reply can precede the map's cast, levers and pack.
     // Keep engine input/network ticks, but never interpret that reply as L000.

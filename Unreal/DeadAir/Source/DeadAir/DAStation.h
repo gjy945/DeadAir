@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HAL/PlatformProcess.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
@@ -263,6 +264,11 @@ public:
     static DAPark::Device ParkDevice(const AActor* Target);
     void Say(const FString& Message,float Duration=4.f);
 private:
+    FString UpdateEntry;
+    FProcHandle UpdateWindow;
+    bool CanCheckUpdates() const;
+    void OpenUpdateWindow();
+    bool PollUpdateWindow();
 #if WITH_EDITOR
     void CheckStation();
     void CheckDesk();

@@ -135,6 +135,26 @@ void ADADesk::CheckDesk() {
         Press(EKeys::Delete);Press(EKeys::Enter);
         Check(!Feedback.IsEmpty() && InRoom(),TEXT("no travel to malformed address"));
         Press(EKeys::Escape);Press(EKeys::Escape);Press(EKeys::Home);
+        // Probe both title layouts without starting the external program.
+        {
+            const FString PriorEntry=UpdateEntry;
+            const DATape::Index PriorArrivals=Arrivals;
+            Arrivals.Reach(0,0);
+            UpdateEntry=TEXT("MenuLayoutProbe");
+            const auto UpdatedRows=Lines();
+            Check(UpdatedRows.Num()==7 && UpdatedRows[4]==TEXT("检查更新") &&
+                UpdatedRows[5]==TEXT("局域网联机") && UpdatedRows[6]==TEXT("退出游戏"),TEXT("update row preserves room and quit"));
+            for (const auto Size:{FVector2D(800,600),FVector2D(1920,1080),FVector2D(3440,1440)}) {
+                const FDeskLayout Title(Page::Title,Size.X,Size.Y,UpdatedRows.Num());
+                for(int I=0;I<UpdatedRows.Num();++I) {
+                    PointMenu(Title.Left+10,Title.Top+Title.Pitch*(I+.5f),Size.X,Size.Y,false);
+                    Check(Row==I,TEXT("title update pointer alignment"));
+                }
+            }
+            UpdateEntry=PriorEntry;
+            Arrivals=PriorArrivals;
+            SelectRow(0);
+        }
         for (const auto Size:{FVector2D(800,600),FVector2D(1920,1080),FVector2D(3440,1440)}) {
             FDeskLayout Title(Page::Title,Size.X,Size.Y);
             Check(!PointMenu(1,1,Size.X,Size.Y,true),TEXT("outside hit"));

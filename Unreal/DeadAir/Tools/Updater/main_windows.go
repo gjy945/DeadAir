@@ -44,6 +44,10 @@ func enterGame() {
 	if app.closing {
 		return
 	}
+	if app.title != 0 {
+		quit()
+		return
+	}
 	if err := start(filepath.Join(root, boot), args...); err != nil {
 		alert("无法启动游戏。请完整解压游戏文件夹，再检查运行库。\n" + err.Error())
 		return
@@ -84,7 +88,11 @@ func main() {
 		if err == nil {
 			runner := filepath.Join(work, fmt.Sprintf("session-%d-%d.exe", os.Getpid(), time.Now().UnixNano()))
 			if err = copyFile(path, runner); err == nil {
-				err = start(runner, append([]string{mode}, args...)...)
+				if manual && len(args) == 1 && args[0] == "--da-menu" {
+					err = menuSession(runner)
+				} else {
+					err = start(runner, append([]string{mode}, args...)...)
+				}
 			}
 		}
 		if err != nil {
@@ -100,6 +108,7 @@ func main() {
 		return
 	}
 	auto := args[0] == "auto"
+	fromTitle := args[0] == "menu"
 	args = args[1:]
 	work := root
 	root = filepath.Dir(work)
@@ -111,6 +120,22 @@ func main() {
 		return
 	}
 	defer unlock()
+	if fromTitle {
+		if len(args) != 1 {
+			return
+		}
+		if _, e := os.Lstat(filepath.Join(work, "pending.json")); !os.IsNotExist(e) {
+			alert("请先退出游戏，再打开文件夹里的「检查更新」恢复原版。")
+			return
+		}
+		app.title, err = waitForTitle(args[0])
+		if err != nil {
+			alert("找不到正在运行的游戏，请从游戏文件夹继续更新。")
+			return
+		}
+		defer syscall.CloseHandle(app.title)
+		args = nil
+	}
 	files, _ := os.ReadDir(work)
 	for _, f := range files {
 		if strings.HasPrefix(f.Name(), "session-") && strings.HasSuffix(f.Name(), ".exe") && f.Name() != filepath.Base(path) && f.Type().IsRegular() {
@@ -146,6 +171,7 @@ func quit() {
 
 type window struct {
 	handle                          uintptr
+	title                           syscall.Handle
 	next                            *Release
 	local                           *Package
 	busy, commit, checking, closing bool
@@ -259,7 +285,7 @@ func (w *window) install() {
 	if w.busy || (w.local == nil && w.next == nil) {
 		return
 	}
-	if !available() {
+	if w.title == 0 && !available() {
 		alert("请先关闭游戏，并确认文件夹可写。")
 		return
 	}
@@ -274,6 +300,7 @@ func (w *window) install() {
 	w.transfer = ""
 	w.redraw()
 	local, next := w.local, w.next
+	title := w.title
 	go func() {
 		defer cancel()
 		var err error
@@ -281,8 +308,17 @@ func (w *window) install() {
 			local, err = online(ctx, root, next, func(s string) { w.post(func() { w.transfer = s }) })
 		}
 		restart := false
+		var handoff func() error
+		if title != 0 {
+			handoff = func() error {
+				if e := ctx.Err(); e != nil {
+					return e
+				}
+				return releaseTitle(title)
+			}
+		}
 		if err == nil {
-			restart, err = apply(ctx, root, local, func(s string, n, total int64) {
+			restart, err = applyAfter(ctx, root, local, func(s string, n, total int64) {
 				w.post(func() {
 					w.done = n
 					w.total = total
@@ -292,9 +328,14 @@ func (w *window) install() {
 						w.transfer = ""
 					}
 				})
-			}, os.Rename)
+			}, os.Rename, handoff)
 		}
 		w.post(func() {
+			if title != 0 {
+				if status, e := syscall.WaitForSingleObject(title, 0); e == nil && status == syscall.WAIT_OBJECT_0 {
+					w.title = 0
+				}
+			}
 			w.busy = false
 			w.transfer = ""
 			w.commit = false
@@ -337,6 +378,15 @@ func (w *window) actions() [3]string {
 			return [3]string{"", "", "正在安装"}
 		}
 		return [3]string{"", "", "暂停更新"}
+	}
+	if w.title != 0 {
+		if w.checking {
+			return [3]string{"", "", "返回游戏"}
+		}
+		if w.next != nil || w.local != nil {
+			return [3]string{"导入离线包", "返回游戏", "更新并重启"}
+		}
+		return [3]string{"导入离线包", "重新检查", "返回游戏"}
 	}
 	if w.checking {
 		return [3]string{"", "", "直接进入"}

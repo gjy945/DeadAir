@@ -353,6 +353,12 @@ func commit(root, work, staged string, j journal, replace func(string, string) e
 type progress func(text string, done, total int64)
 
 func apply(ctx context.Context, root string, pkg *Package, notify progress, replace func(string, string) error) (bool, error) {
+	return applyAfter(ctx, root, pkg, notify, replace, nil)
+}
+
+// A running game may keep reading old assets until every replacement is staged.
+// Only the menu caller supplies a handoff. Never request exit during a download.
+func applyAfter(ctx context.Context, root string, pkg *Package, notify progress, replace func(string, string) error, handoff func() error) (bool, error) {
 	raw, err := readSmall(filepath.Join(root, installed))
 	if err != nil {
 		return false, err
@@ -453,6 +459,15 @@ func apply(ctx context.Context, root string, pkg *Package, notify progress, repl
 		return false, err
 	}
 	j.Changes = append(j.Changes, change{installed, true, false})
+	if handoff != nil {
+		if err = ctx.Err(); err != nil {
+			return false, err
+		}
+		notify("校验通过，正在等待游戏退出…", done, total)
+		if err = handoff(); err != nil {
+			return false, err
+		}
+	}
 	notify("校验通过，正在替换文件…", done, total)
 	return restart, commit(root, work, staged, j, replace)
 }
