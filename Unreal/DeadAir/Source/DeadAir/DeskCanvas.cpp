@@ -22,15 +22,18 @@ void ADAScope::PaintDesk(ADADesk* P) {
     if (P->bShowMouseCursor && P->GetMousePosition(MouseX,MouseY))
         P->PointMenu(MouseX,MouseY,W,H,false);
     const bool Main=P->Screen==Page::Title,Reels=P->Screen==Page::Reels;
+    const bool Library=P->Screen==Page::Library,New=P->Screen==Page::NewFile;
+    const bool File=P->Screen==Page::File,Delete=P->Screen==Page::DeleteFile;
+    const bool Front=Main && !P->Started;
     const bool Short=Main || L.Visible==6;
     const bool Network=P->InCrew();
     const bool Room=P->InRoom();
-    const FLinearColor Cream(.982,.879,.674),Muted(.562,.526,.445),Amber(.996,.294,.075);
-    const float Span=FMath::Min(W,Left+K*(Short?586.f:847.f));
+    const FLinearColor Cream(.96,.88,.72),Muted(.55,.52,.46),Amber(.97,.207,.07);
+    const float Span=FMath::Min(W,Left+K*(P->IsLibrary()?915.f:Short?622.f:847.f));
     for(int I=0;I<160;++I) {
         const float X=FMath::RoundToFloat(Span*I/160);
         const float Right=FMath::RoundToFloat(Span*(I+1)/160);
-        const float Shade=1.f-FMath::SmoothStep(Short?.21f:.50f,1.f,I/159.f);
+        const float Shade=1.f-FMath::SmoothStep(Short && !P->IsLibrary()?.20f:.53f,1.f,I/159.f);
         DrawRect(FLinearColor(.003f,.003f,.002f,.95f*Shade),X,0,Right-X,H);
     }
     if(Options) {
@@ -67,30 +70,39 @@ void ADAScope::PaintDesk(ADADesk* P) {
         Stroke(X-5*Sign,Y-6,X,Y,Tint,1.8f);
         Stroke(X,Y,X-5*Sign,Y+6,Tint,1.8f);
     };
-    const auto Time=FPlatformTime::Seconds();
-    // Two take-up hubs and the tape between them. The transport freezes on pause.
-    const float Phase=P->Started?0.f:FMath::Fmod(Time*1.27,2.*PI);
-    for (float X:{9.f,37.f}) {
-        for(int I=0;I<20;++I) {
-            const float A=I*PI/10,B=(I+1)*PI/10;
-            Stroke(X+9*FMath::Cos(A),83+9*FMath::Sin(A),X+9*FMath::Cos(B),83+9*FMath::Sin(B),Amber,1.6f);
+    // A short-wave dial. The scale and labels stay put while the needle
+    // drifts, with an occasional sweep as the unattended receiver retunes.
+    if(Front) {
+        const float T=P->GetWorld()->GetTimeSeconds();
+        Type(TEXT("失"),-8,111,113,Cream,true);
+        Type(TEXT("频"),157,111,113,Cream,true);
+        Type(TEXT("D  E  A  D       A  I  R"),2,282,15,Cream);
+        const float Needle=151+77*FMath::Sin(.38f*T)+31*FMath::Sin(.84f*T)+1.8f*FMath::Sin(5.17f*T);
+        for(int I=0;I<65;++I) {
+            const float X=2+I*4.75f;
+            const float Size=I%8==0?12.f:I%4==0?8.f:4.f;
+            const float Reception=1.f-FMath::Min(1.f,FMath::Abs(Needle-X)/43.f);
+            Stroke(X,340,X,340-Size,FLinearColor(.59,.51,.41,.36f+.53f*Reception));
         }
-        for(int I=0;I<3;++I) {
-            const float R=Phase+I*(2*PI/3);
-            Stroke(X+FMath::Cos(R)*2,83+FMath::Sin(R)*2,X+FMath::Cos(R)*5,83+FMath::Sin(R)*5,Amber,2.1f);
-        }
+        Stroke(Needle,321,Needle,345,Amber,2.3f);
+        Type(TEXT("03"),278,285,12,Muted);
+    } else {
+        Stroke(1,82,28,82,Amber,2.f);
+        Type(P->AtEnd?TEXT("E N D"):Network?TEXT("O N    A I R"):P->Started?TEXT("P A U S E"):TEXT("D E A D    A I R"),45,72,13,Cream);
     }
-    Stroke(9,92,37,92,Amber,1.6f);
-    Type(P->AtEnd?TEXT("E N D"):Network?TEXT("O N    A I R"):P->Started?TEXT("P A U S E"):TEXT("D E A D    A I R"),65,73,12.5f,Cream);
     if (Main) {
-        Type(TEXT("失"),-6,138,112,Cream,true);
-        Type(TEXT("频"),164,138,112,Cream,true);
+        if(P->Started) {
+            Type(TEXT("失"),-6,138,112,Cream,true);
+            Type(TEXT("频"),164,138,112,Cream,true);
+        }
         if(Network && P->HasAuthority() && !P->PhoneList.IsEmpty())
-            Type(P->RoomLink==DARoomLink::Host?FString(TEXT("WireGuard    10.79.0.2")):P->PhoneList,2,375,12.5f,Muted);
-        if (P->Started?P->ChapterIndex!=INDEX_NONE:P->Arrivals.Reached>0)
-            Type(DATape::Caption(P->Started?P->ChapterIndex:P->Arrivals.Reached-1),2,342,16.5f,Cream);
+            Type(P->RoomLink==DARoomLink::Host?FString(TEXT("WireGuard    10.79.0.2")):P->PhoneList,2,356,12.5f,Muted);
+        if (P->Started && P->ChapterIndex!=INDEX_NONE)
+            Type(DATape::Caption(P->ChapterIndex)+TEXT("    /    ")+DACampaign::Mode(P->Difficulty),2,325,16.5f,Cream);
     } else {
         const FString Title=Network && P->Screen==Page::End?P->ReelTitle():
+            Library?FString(P->HostFile?TEXT("选择房主存档"):TEXT("选择存档")):
+            New?FString(TEXT("新建存档")):File?FString(TEXT("读取存档")):Delete?FString(TEXT("删除这份存档？")):
             Room?FString(TEXT("局域网联机")):
             (Network && P->Screen==Page::Leave)?FString(P->HasAuthority()?TEXT("解散房间？"):TEXT("离开房间？")):
             P->Screen==Page::Options?FString(TEXT("画面设置")):
@@ -99,18 +111,28 @@ void ADAScope::PaintDesk(ADADesk* P) {
         // Keep the display face on the two title glyphs. Its 回 counter fills
         // in at small sizes on the runtime font atlas.
         Type(Title,-1,Short?214:116,Short?33:28,Cream);
-        if(Room) {
+        if(Library) {
+            Type(P->HostFile?TEXT("从房主的进度出发。队友的存档保持不变。"):TEXT("单人和联机共用存档。进度保存在每关入口。"),0,181,14,Muted);
+        } else if(New) {
+            Type(P->HostFile?TEXT("联机房主    /    Level 0    黄厅"):TEXT("单人游戏    /    Level 0    黄厅"),0,300,16,Cream);
+            Type(DACampaign::Detail(P->NewDifficulty),0,345,14,Muted);
+        } else if((File || Delete) && P->Files.IsValidIndex(P->FileRow)) {
+            const auto& Save=P->Files[P->FileRow];
+            Type(Save.Name,0,289,21,Cream);
+            Type(DATape::Caption(Save.Reached-1)+TEXT("    /    ")+DACampaign::Mode(Save.Difficulty),0,335,15,Muted);
+            Type(Delete?TEXT("删除后，单人和联机都无法再读取这份进度。"):TEXT("从上次到达的关卡入口继续。"),0,369,13,Delete?Amber:Muted);
+        } else if(Room) {
             if(P->RoomLink==DARoomLink::Host) {
                 Type(TEXT("WireGuard     房主    /    DA-Host"),1,292,15,Cream);
-                Type(TEXT("创建房间，等黄厅的灯亮起来。"),1,328,14,Muted);
+                Type(TEXT("创建房间后选择存档，或新建一份。"),1,328,14,Muted);
                 Type(TEXT("队友用各自的配置加入 10.79.0.2。"),1,355,14,Muted);
             } else if(DARoomLink::Guest(P->RoomLink)) {
                 Type(FString::Printf(TEXT("WireGuard     队友    /    DA-%d"),P->RoomLink-1),1,292,15,Cream);
-                Type(TEXT("等房主进入黄厅，再加入房间。"),1,328,14,Muted);
+                Type(TEXT("等房主进入关卡，再加入房间。"),1,328,14,Muted);
                 Type(P->AutoRoom?TEXT("已填入房主的隧道地址。"):TEXT("按 F5 可填回房主的隧道地址。"),1,355,14,Muted);
             } else {
-                Type(TEXT("1 — 4 人     从黄厅出发"),1,292,15,Cream);
-                Type(TEXT("填房主的局域网或蒲公英地址。"),1,328,14,Muted);
+                Type(TEXT("1 — 4 人     进度保存在房主的存档里"),1,292,15,Cream);
+                Type(TEXT("加入时填房主的局域网或蒲公英地址。"),1,328,14,Muted);
                 Type(TEXT("用 WireGuard 时，激活隧道后按 F5。"),1,355,14,Muted);
             }
             if(!P->PhoneList.IsEmpty())Type(TEXT("本机    ")+P->PhoneList,0,693,13,Muted);
@@ -140,6 +162,21 @@ void ADAScope::PaintDesk(ADADesk* P) {
         Type(Key,0,Center-Size*.8f,Size,Options && I==DAPicture::Return && P->Picture.Dirty()?Amber:Tint);
         if(Options && !P->Picture.Current.SameRow(P->Picture.Original,I))
             Stroke(286,Center,294,Center,Amber,2.f);
+        if(Library && P->Files.IsValidIndex(I-1)) {
+            const auto& Save=P->Files[I-1];
+            Type(DATape::Caption(Save.Reached-1),320,Center-12,15,Tint);
+            Type(DACampaign::Mode(Save.Difficulty),546,Center-12,14,Selected?Amber:Muted);
+            Stroke(0,Center+34,601,Center+34,FLinearColor(.53f,.45f,.33f,.25f));
+        }
+        if(New && I==0) {
+            if(!P->NameOverlay)Type(P->NewName.IsEmpty()?TEXT("输入存档名"):P->NewName,158,Center-15,19,P->NewName.IsEmpty()?Muted:Cream);
+            Stroke(158,Center+22,544,Center+22,Selected?Amber:Muted);
+        }
+        if(New && I==1) {
+            Chevron(340,Center,-1,Selected?Amber:Muted);
+            Type(DACampaign::Mode(P->NewDifficulty),437,Center-15,19,Cream,false,1);
+            Chevron(531,Center,1,Selected?Amber:Muted);
+        }
         if (!Value.IsEmpty()) {
             const bool Adjust=P->Screen==Page::Options || I>=P->Keys.Num();
             if (Selected && Adjust) {
@@ -179,7 +216,9 @@ void ADAScope::PaintDesk(ADADesk* P) {
         else if(Sample.Fps>0)Type(FString::Printf(TEXT("每帧  %.1f ms"),1000./Sample.Fps),X+260,Y+50,13,Muted);
         return;
     }
-    const FString Help=Room?TEXT("Ctrl + V  粘贴地址     Enter  确认     Esc  返回"):P->Capturing?TEXT("按下新键     Esc  取消"):P->Screen==Page::Controls?TEXT("滚轮  翻看      点击改键      Esc  返回"):
+    const FString Help=Library?TEXT("↑  ↓  选择      Enter  打开      Esc  返回"):
+        New?TEXT("最多 12 个字      ←  →  难度      Esc  返回"):
+        File || Delete?TEXT("Enter  确认      Esc  返回"):Room?TEXT("Ctrl + V  粘贴地址     Enter  确认     Esc  返回"):P->Capturing?TEXT("按下新键     Esc  取消"):P->Screen==Page::Controls?TEXT("滚轮  翻看      点击改键      Esc  返回"):
         Reels?TEXT("滚轮  翻看      Enter  播放      Esc  返回"):
         Main && P->Started?TEXT("Esc  继续游戏"):TEXT("↑  ↓  选择      Enter  确认");
     if (P->RecordingError)Type(TEXT("存档写入失败，请检查剩余磁盘空间。"),0,765,14,Amber);

@@ -150,10 +150,12 @@ if args.check:
     desk=project/"Saved/Logs/Desk-check.log"
     desk.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix="deadair-input-") as profile:
-        subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L000","-game","-NullRHI","-notraceserver",
+        subprocess.run(list(map(str,(editor,uproject,"/Game/NightShift","-game","-NullRHI","-notraceserver",
                        "-userdir="+profile,"-unattended","-nosplash","-stdout","-DADeskCheck","-abslog="+str(desk)))),
                        cwd=project,check=True,start_new_session=not win,timeout=120)
     menu_log=checked_game_log(desk)
+    if "CampaignCheck single-host-single PASS" not in menu_log:
+        sys.exit("Missing campaign transfer and delete check. See "+str(desk))
     if "PackCheck L000 PASS" not in menu_log:
         sys.exit("Missing gear pickup and restore check. See "+str(desk))
     if "DeskCheck live picture, rollback, travel and save PASS" not in menu_log:
@@ -197,7 +199,7 @@ if args.check or args.transfer:
         sys.exit("Missing left master at the recording booth. See "+str(left))
     print("Left master retained through the archive and recording booth.")
 if args.stills or args.encounters or args.looks or args.only:
-    shots=[("L000","Title"),("L000","LocalRoom"),("L000","Partner"),("L000","PartnerLow"),("L000","Backpack"),("L000","HeldClock"),("L000","HeldSignal"),("L000","HeldWater"),("L000","HeldApple"),("L000","TitleResume"),("L000","Recordings"),("L000","PictureMenu"),
+    shots=[("L000","Title"),("L000","LocalRoom"),("L000","Partner"),("L000","PartnerLow"),("L000","Backpack"),("L000","HeldClock"),("L000","HeldSignal"),("L000","HeldWater"),("L000","HeldApple"),("L000","TitleResume"),("L000","NewCampaign"),("L000","Recordings"),("L000","PictureMenu"),
            ("L000","KeyMenu"),("L000","KeyListening"),("L000","RadioKeys"),("L000","Messages"),("L000","DeskTape"),("L000","PauseDesk"),("L000","Hall"),
            ("L000","ReceiverWall"),("L000","CeilingRun"),("L000","ExtensionPair"),
            ("L000","TapeIdle"),("L000","TapePulse"),
@@ -281,7 +283,8 @@ if args.stills or args.encounters or args.looks or args.only:
     for code,label in shots:
         log=project/"Saved/Logs"/("Still-"+label+".log")
         log.unlink(missing_ok=True)
-        run(editor,uproject,"/Game/Generated/"+code,"-game","-RenderOffscreen","-windowed",
+        lobby = label in {"Title","TitleResume","NewCampaign","Recordings","PictureMenu","KeyMenu","KeyListening","RadioKeys","LocalRoom","RelayHost","RelayGuest"}
+        run(editor,uproject,"/Game/NightShift" if lobby else "/Game/Generated/"+code,"-game","-RenderOffscreen","-windowed",
             f"-ResX={args.width}",f"-ResY={args.height}","-ForceRes",f"-DAFrames={args.frames}",
             *(["-DAHighest"] if args.highest else []),"-notraceserver","-nowrite","-unattended","-nosplash","-NoScreenMessages","-nocrashreports",
             "-stdout","-DAStill="+label,"-abslog="+str(log))
@@ -316,4 +319,4 @@ if args.package:
     else:
         print("没有可直接读取的 Cook 文件，未执行逐项核对。可用 Tools/cook_audit.py 检查 -CookList 日志。")
 if args.launch:
-    run(editor.with_name("UnrealEditor.exe") if win else editor,uproject,f"/Game/Generated/L{args.level or 0:03d}","-game","-log")
+    run(editor.with_name("UnrealEditor.exe") if win else editor,uproject,f"/Game/Generated/L{args.level:03d}" if args.level is not None else "/Game/NightShift","-game","-log")

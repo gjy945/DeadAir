@@ -72,6 +72,13 @@ def fixtures(home, key_dir, bootstrap=b"MZ bootstrap", real_launcher=False):
                 assert package.read(updates.RECORD) == manifest
                 assert "DeadAir/Notices/new.txt" in package.namelist()
                 assert "DeadAir/DeadAir-UE.exe" not in package.namelist()
+        if n == 3:
+            # Ensure a changed game image is streamed into the patch and verified.
+            patch_path = dest / "game-patch.zip"
+            pub.patch_archive(home / "2" / updates.ARCHIVE, archive, patch_path)
+            with zipfile.ZipFile(patch_path) as package:
+                assert package.read("DeadAir/DeadAir/Binaries/Win64/DeadAir.exe") == b"MZ new game"
+                assert package.read(updates.RECORD) == manifest
         parts = dest / "parts"
         checks = player_release.split(archive, parts, pub.version["Tag"], 10 * updates.BLOCK // 8)
         assert len(checks) >= 3

@@ -265,7 +265,7 @@ void ADAOperator::Tick(float Dt) {
     AddMovementInput(GetActorForwardVector(),Front);
     AddMovementInput(GetActorRightVector(),Side);
     const bool Ground=Movement->IsMovingOnGround();
-    Stamina=(P->Hunted() || P->Fed>0)?1.f:FMath::Clamp(Stamina+Dt*(Run&&Ground&&GetVelocity().Size2D()>320 ? -.06f : .16f),0.f,1.f);
+    Stamina=(P->Hunted() || P->Fed>0)?1.f:FMath::Clamp(Stamina+Dt*(Run&&Ground&&GetVelocity().Size2D()>320 ? -DACampaign::Drain(P->Difficulty) : .16f),0.f,1.f);
     // Intentional lean only. Neither velocity, breathing nor stamina changes the camera.
     const FVector Center=GetActorLocation()+FVector(0,0,bIsCrouched?47:70);
     const float Lean=float(P->Held(TEXT("LeanRight")))-float(P->Held(TEXT("LeanLeft")));
@@ -405,7 +405,7 @@ void ADADesk::StartLocalChapter() {
     PlayMeter=FDAPlayMeter::Begin(Map);
     ReadDesk(Map);
 #if PLATFORM_WINDOWS && !WITH_EDITOR
-    if (ChapterIndex==0 && !InCrew() && !NoSave) {
+    if ((Map==TEXT("NightShift") || ChapterIndex==0) && !InCrew() && !NoSave) {
         const FString Folder=FPaths::ConvertRelativePathToFull(FPlatformProcess::BaseDir(),TEXT("../../.."));
         const FString Entry=Folder/TEXT("检查更新.exe");
         if (IFileManager::Get().FileExists(*Entry) && IFileManager::Get().FileExists(*(Folder/TEXT("DeadAir.update"))))
@@ -457,6 +457,20 @@ void ADADesk::StartLocalChapter() {
         return;
     }
 #endif
+    if(Map==TEXT("NightShift")) {
+        StartNight();
+        Show(Page::Title);
+#if WITH_EDITOR
+        FString Pose;
+        if(FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Pose))PoseDesk(Pose);
+#endif
+        if(auto* Shift=GetGameInstance<UDANightShift>()) {
+            Shift->ClearRoom();
+            Shift->Closing=false;
+            if(!Shift->Message.IsEmpty()) {Show(Page::Room);Feedback=Shift->Message;Shift->Message.Reset();}
+        }
+        return;
+    }
     InBay=Map==TEXT("L001");
     InPark=Map==TEXT("L035");
     InPower=Map==TEXT("L003");
@@ -702,29 +716,8 @@ void ADADesk::StartLocalChapter() {
     }
     Line.East=HasAuthority() && FMath::RandBool();
     Rewind=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/DeckTape.DeckTape"));
-    // Film the operator's desk from inside the room. The pawn stays on its
-    // actual arrival mark so opening the game never needs a camera teleport.
-    if (!InCrew() && !FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) && !FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck"))) {
-        auto* Rig=GetWorld()->SpawnActor<ACameraActor>();
-        if (Rig) {
-            Rig->SetActorLocationAndRotation(FVector(168.,3087.,112.5),FRotator(-13.,31.,0.));
-            auto* Lens=Rig->GetCameraComponent();
-            Lens->bConstrainAspectRatio=false;
-            Lens->SetFieldOfView(56.f);
-            auto& Post=Lens->PostProcessSettings;
-            Post.bOverride_DepthOfFieldFocalDistance=true;Post.DepthOfFieldFocalDistance=112.f;
-            Post.bOverride_DepthOfFieldFstop=true;Post.DepthOfFieldFstop=3.9f;
-            NightLens=Rig;
-            SetViewTarget(Rig);
-        }
-    }
     CacheExchange();
-    const AGameModeBase* Game=GetWorld()->GetAuthGameMode();
-    Show(InCrew() || (Game && UGameplayStatics::HasOption(Game->OptionsString,TEXT("Retry"))) ? Page::Play : Page::Title);
-    if(!InCrew())if(auto* Shift=GetGameInstance<UDANightShift>()) {
-        Shift->Closing=false;
-        if(!Shift->Message.IsEmpty()) {Show(Page::Room);Feedback=Shift->Message;Shift->Message.Reset();}
-    }
+    Show(Page::Play);
 #if WITH_EDITOR
     FString Shot;
     if (NoSave && (FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) || FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck")))) Show(Page::Play);
@@ -852,6 +845,7 @@ void ADADesk::TravelTo(const TCHAR* Path) {
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::EndPlay(const EEndPlayReason::Type Reason) {
+    CloseName();
     if (UpdateWindow.IsValid())FPlatformProcess::CloseProc(UpdateWindow);
     if(!ExchangeStations.IsEmpty())StopExchangeCue();
     if(Screen==Page::Options)Picture.Close(false);
@@ -897,6 +891,7 @@ void ADADesk::PlayerTick(float Dt) {
     if(auto* Shift=GetGameInstance<UDANightShift>(); Shift && !Shift->Message.IsEmpty() && !InRoom()) {
         Show(Page::Room);Feedback=Shift->Message;
     }
+    if(NightSet)TickNight(Dt);
     if (Screen!=Page::Play) return;
     TickGear(Dt);
     // Every chapter returns independently below. Expire short field notes first.
@@ -1347,7 +1342,7 @@ void ADADesk::RenderBay(float Dt,bool Moved) {
 #include "NightMenu.inl"
 void ADADesk::Press(FKey Key) {
     if(Departing || !ChapterReady)return;
-    if(Writing || GFrameCounter==FinishWritingFrame)return;
+    if(Writing || NameOverlay || GFrameCounter==FinishWritingFrame)return;
     if(Screen==Page::Pack) {PackKey(Key);return;}
     if (Screen==Page::Play) {
         if(Key==Binding(TEXT("Message"))) {OpenLetter();return;}

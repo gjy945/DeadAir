@@ -5,7 +5,7 @@ public class DeadAir : ModuleRules
     public DeadAir(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-        PrivateDependencyModuleNames.AddRange(new [] { "RHI", "RenderCore", "Voice" });
+        PrivateDependencyModuleNames.AddRange(new [] { "RHI", "RenderCore", "Voice", "EngineSettings" });
         AddEngineThirdPartyPrivateStaticDependencies(Target, "libOpus");
         if (Target.Platform == UnrealTargetPlatform.Win64)
         {

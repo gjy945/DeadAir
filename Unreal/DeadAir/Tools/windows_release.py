@@ -42,6 +42,8 @@ def player_instructions(bundle,update):
         "若提示显存不足，双击 Start-4GB.cmd 以 DX11、1280×720 窗口启动，跳过更新检查。\r\n"
         +update_help+
         "首次运行若提示缺少 Microsoft Visual C++ 运行库，可安装 Engine\\Extras\\Redist\\en-us\\vc_redist.x64.exe。\r\n"
+        "在「开始游戏」或「局域网联机 → 创建房间」里新建或选择存档。老进度在「原有存档」里。\r\n"
+        "队友加入时跟随房主。换关时记录房主的背包与关卡入口。删除存档会同时影响单人和联机。\r\n"
         "同一局的玩家应使用同一个版本。按 Esc 打开菜单，可调整画质、按键和语音。\r\n"
     ).encode("utf-8-sig"))
 

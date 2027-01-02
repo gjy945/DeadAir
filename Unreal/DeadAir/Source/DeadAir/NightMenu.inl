@@ -19,7 +19,23 @@ void ADADesk::ReadDesk(const FString& Map) {
     GConfig->GetInt(Section,TEXT("RadioMode"),RadioMode,GGameUserSettingsIni);
     if(RadioMode<0 || RadioMode>2)RadioMode=0;
     const AGameModeBase* Mode=GetWorld()->GetAuthGameMode();
-    if(InCrew())return;
+    LibraryRoot=SlotPrefix;
+    const auto* Shift=GetGameInstance<UDANightShift>();
+    if(Shift && Shift->Campaign.Active() && HasAuthority() && ChapterIndex>=0) {
+        SlotPrefix=Shift->Campaign.Prefix;
+        Difficulty=Shift->Campaign.Difficulty;
+    }
+    if(InCrew()) {
+        if(!HasAuthority() || !IsLocalController() || !Shift || !Shift->Campaign.Active() || NoSave || ChapterIndex<0)return;
+        Story=true;
+        Arrivals=DATape::Read(SlotPrefix);
+        uint8 Bits=0;
+        if(Satchel.Find(DABag::Lamp)>=0)Bits=DATape::Torch | (RoomLamp?DATape::Lit:0) |
+            (Satchel.Held()==DABag::Lamp?0:DATape::Stowed);
+        if(ChapterIndex==DATape::Count-1)Bits|=Shift->MasterTrack<0?DATape::Left:DATape::Right;
+        if(Arrivals.Reach(ChapterIndex,Bits,Satchel))WriteDesk();
+        return;
+    }
     if (Mode && ChapterIndex>0)Satchel=DATape::ArrivalBag(ChapterIndex,Mode->OptionsString);
     if (NoSave || ChapterIndex<0) return;
     Story=Mode && UGameplayStatics::HasOption(Mode->OptionsString,TEXT("OnTape"));
@@ -43,6 +59,7 @@ void ADADesk::LoadReel(int32 Index) {
 
 void ADADesk::Show(Page Next) {
     // A crew can finish the chapter while someone is comparing settings.
+    if(Next!=Page::NewFile)CloseName();
     if(Screen==Page::Options && Next!=Page::Options)Picture.Close(false);
     if(Screen!=Page::Options && Next==Page::Options)Picture.Open();
     if(Next!=Page::Play)RadioStop();
@@ -124,19 +141,27 @@ bool ADADesk::PollUpdateWindow() {
 }
 
 TArray<FString> ADADesk::Lines() const {
+    if(Screen==Page::Library) {
+        TArray<FString> Rows{TEXT("新建存档")};
+        for(const auto& File:Files)Rows.Add(File.Name);
+        Rows.Add(TEXT("返回"));
+        return Rows;
+    }
+    if(Screen==Page::NewFile)return {TEXT("存档名称"),TEXT("难度"),HostFile?TEXT("创建并开房"):TEXT("创建并开始"),TEXT("返回")};
+    if(Screen==Page::File)return {HostFile?TEXT("从这里开房"):TEXT("继续游戏"),TEXT("章节回放"),TEXT("删除存档"),TEXT("返回")};
+    if(Screen==Page::DeleteFile)return {TEXT("取消"),TEXT("确认删除")};
     if (Screen==Page::Room)return {TEXT("创建房间"),FString(TEXT("地址    "))+(RoomAddress.IsEmpty()&&!Editing?TEXT("房主的 IPv4"):RoomAddress)+(Editing?TEXT("▏"):TEXT("")),TEXT("加入房间"),TEXT("返回")};
     if (Screen==Page::End)return {TEXT("回到主菜单"),TEXT("退出游戏")};
     if (Screen==Page::Leave)return {TEXT("继续游戏"),TEXT("回到主菜单")};
     if (Screen==Page::Quit)return {TEXT("取消"),TEXT("退出游戏")};
     TArray<FString> Menu;
     if (Screen==Page::Title) {
-        Menu.Add(Started || Arrivals.Reached?TEXT("继续游戏"):TEXT("进入黄厅"));
-        if (!Started && Arrivals.Reached)Menu.Add(TEXT("章节回放"));
+        Menu.Add(Started?TEXT("继续游戏"):TEXT("开始游戏"));
+        if(!Started)Menu.Add(TEXT("局域网联机"));
         Menu.Add(TEXT("画面设置"));
         Menu.Add(TEXT("操作设置"));
         if(CanCheckUpdates())Menu.Add(TEXT("检查更新"));
-        if (Started)Menu.Add(InCrew() ? (HasAuthority()?TEXT("解散房间"):TEXT("离开房间")):TEXT("回到主菜单"));
-        else Menu.Add(TEXT("局域网联机"));
+        if(Started)Menu.Add(InCrew() ? (HasAuthority()?TEXT("解散房间"):TEXT("离开房间")):TEXT("回到主菜单"));
         Menu.Add(TEXT("退出游戏"));
         return Menu;
     }
@@ -162,7 +187,7 @@ void ADADesk::SelectRow(int32 Index) {
 }
 
 bool ADADesk::PointMenu(float X,float Y,float Width,float Height,bool Click) {
-    if (InRoom() && Editing && !Click)return false;
+    if ((InRoom() && Editing && !Click) || NameOverlay)return false;
     if (Capturing || Screen==Page::Play || Width<=0 || Height<=0)return false;
     if (Screen==Page::Options && IsInputKeyDown(EKeys::SpaceBar))return false;
     const FVector2D Point(X,Y);
@@ -178,6 +203,18 @@ bool ADADesk::PointMenu(float X,float Y,float Width,float Height,bool Click) {
 }
 
 void ADADesk::MenuBack() {
+    if(Screen==Page::DeleteFile) {Show(Page::File);SelectRow(2);return;}
+    if(Screen==Page::Reels && Files.IsValidIndex(FileRow)) {Show(Page::File);SelectRow(1);return;}
+    if(Screen==Page::NewFile || Screen==Page::File) {
+        const int32 Focus=Screen==Page::NewFile?0:FileRow+1;
+        Show(Page::Library);SelectRow(Focus);return;
+    }
+    if(Screen==Page::Library) {
+        Arrivals={};
+        Show(HostFile?Page::Room:Page::Title);
+        SelectRow(0);
+        return;
+    }
     if(InRoom())if(auto* Shift=GetGameInstance<UDANightShift>())Shift->Message.Reset();
     if (Screen==Page::Title) {
         if(Started)Show(Page::Play);
@@ -193,6 +230,7 @@ void ADADesk::ConfirmPicture() {
 }
 
 void ADADesk::ActivateRow(int32 Step) {
+    if(FileAction(Step))return;
     const int32 Last=Lines().Num()-1;
     if(InRoom()) {
         if(Row==Last)MenuBack();
@@ -204,21 +242,13 @@ void ADADesk::ActivateRow(int32 Step) {
         ParentRow=Row;
         if (Row==Last)Show(Page::Quit);
         else if (Screen==Page::End) {
-            if(InCrew()) {HangUp();return;}
-            SetPause(false);
-            UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"));
-        } else if (Row==0) {
-            if (Started)Show(Page::Play);
-            else if (Arrivals.Reached>1)LoadReel(Arrivals.Reached-1);
-            else {
-                Story=!NoSave;
-                if (Arrivals.Reach(0,0))WriteDesk();
-                Show(Page::Play);
-            }
-        } else if (!Started && Arrivals.Reached && Row==1)Show(Page::Reels);
-        else if (Row==Last-1)Show(Started?Page::Leave:Page::Room);
-        else if (Row==Last-2 && CanCheckUpdates())OpenUpdateWindow();
-        else Show(Row==(Started || !Arrivals.Reached?1:2)?Page::Options:Page::Controls);
+            if(InCrew())HangUp();else FrontDoor();
+        } else if(Row==0) {
+            if(Started)Show(Page::Play);else BrowseFiles(false);
+        } else if(!Started && Row==1)Show(Page::Room);
+        else if(Started && Row==Last-1)Show(Page::Leave);
+        else if(Row==Last-1 && CanCheckUpdates())OpenUpdateWindow();
+        else Show(Row==(Started?1:2)?Page::Options:Page::Controls);
         return;
     }
     if (Screen==Page::Quit) {
@@ -227,15 +257,12 @@ void ADADesk::ActivateRow(int32 Step) {
     } else if (Screen==Page::Leave) {
         if (Row==0)Show(Page::Play);
         else if(InCrew())HangUp();
-        else {
-            SetPause(false);
-            UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"));
-        }
+        else FrontDoor();
     } else if (Screen==Page::Options) {
         if(Row==Last)ConfirmPicture();
         else Picture.Change(Row,Step);
     } else if (Row==Last)MenuBack();
-    else if (Screen==Page::Reels)LoadReel(Row);
+    else if (Screen==Page::Reels && Files.IsValidIndex(FileRow))OpenFile(Files[FileRow],Row);
     else if (Screen==Page::Controls) {
         if (Row<Keys.Num()) {Capturing=true;Feedback.Reset();return;}
         if (Row==Keys.Num())LookSpeed=FMath::Clamp(LookSpeed+.1f*Step,.2f,3.f);
@@ -299,7 +326,7 @@ void ADADesk::MenuKey(FKey Key) {
     else if (Key==EKeys::Left || Key==EKeys::Right) {
         const int Step=Key==EKeys::Right?1:-1;
         if (Screen==Page::Reels)SelectRow(Row+PageSize*Step);
-        if ((Screen==Page::Options && Row<Count-1) ||
+        if ((Screen==Page::NewFile && Row==1) || (Screen==Page::Options && Row<Count-1) ||
             (Screen==Page::Controls && (Row>=Keys.Num() && Row<=Keys.Num()+2)))ActivateRow(Step);
     }
 }

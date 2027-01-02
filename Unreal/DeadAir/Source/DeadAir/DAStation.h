@@ -172,7 +172,7 @@ public:
     TArray<FKey> Keys;
     TArray<FString> Names;
     TArray<FString> Lines() const;
-    enum class Page : uint8 { Play, Title, Options, Controls, Reels, Leave, Quit, End, Pack, Room };
+    enum class Page : uint8 { Play, Title, Options, Controls, Reels, Leave, Quit, End, Pack, Room, Library, NewFile, File, DeleteFile };
     Page Screen=Page::Title;
     int32 Row=0;
     float LookSpeed=1.f;
@@ -194,6 +194,7 @@ public:
     virtual void PreClientTravel(const FString& PendingURL,ETravelType TravelType,bool Seamless)override;
     virtual void PawnLeavingGame()override;
     FGuid CrewTicket;
+    UPROPERTY(Replicated) uint8 Difficulty=1;
     bool InRoom() const {return Screen==Page::Room;}
     FString RoomAddress,PhoneList;
     bool Editing=false,AutoRoom=false;
@@ -441,6 +442,25 @@ private:
     FVector LightBait()const;
     static const TCHAR* ItemName(DABag::Kind Kind);
     TWeakObjectPtr<AActor> NightLens;
+    TSharedPtr<struct FDANightSet> NightSet;
+    void StartNight();
+    void TickNight(float Dt);
+    TArray<DACampaign::Record> Files;
+    FString LibraryRoot,NewName;
+    int32 FileRow=0;
+    uint8 NewDifficulty=1;
+    bool HostFile=false;
+    bool IsLibrary()const {return Screen==Page::Library || Screen==Page::File || Screen==Page::NewFile || Screen==Page::DeleteFile;}
+    TSharedPtr<class SWidget> NameOverlay;
+    void EditName();
+#if WITH_EDITOR
+    bool ProbeName();
+#endif
+    void CloseName();
+    void BrowseFiles(bool Host);
+    bool FileAction(int32 Step);
+    void OpenFile(const DACampaign::Record& File,int32 Chapter);
+    void FrontDoor();
     DATape::Index Arrivals;
     FString SlotPrefix=TEXT("DeadAir-Arrival-");
     int32 ChapterIndex=INDEX_NONE;

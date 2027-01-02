@@ -34,6 +34,12 @@ with TemporaryDirectory(prefix="失频 cook ") as tmp:
     log.write_text("".join(lines.values()), encoding="utf-8-sig")
     check(project, folder)
     check(project, log)
+    for key in ("Imported/Surfaces/M_WakeOak.uasset",
+                "Imported/Hotel/CornicedBay/CornicedBay/StaticMeshes/CornicedBay.uasset",
+                "Imported/Props/Phone/Phone/StaticMeshes/Phone.uasset"):
+        (folder / key).unlink()
+        reject(folder, key)
+        (folder / key).write_bytes(b"x")
     shell = "Imported/Surfaces/M_FootlightsShell.uasset"
     (folder / shell).write_bytes(b"")
     reject(folder, shell)
@@ -92,6 +98,7 @@ with TemporaryDirectory(prefix="失频 stage ") as tmp:
             raise AssertionError("Ambiguous package names were accepted")
 
 started = "Game Engine Initialized.\nLogWorld: Bringing World /Game/Generated/L074.L074 up for play"
+validate_boot("NightShift", "Bringing World /Game/NightShift.NightShift up for play\nGame engine initialized", False)
 validate_boot("L074", started, False)
 validate_boot("L074", started + "\nLogVulkanRHI: Initializing", True)
 validate_boot("L074", started + "\nLogD3D12RHI: Initializing", True)

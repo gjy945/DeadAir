@@ -1,4 +1,5 @@
 #include "DAPursuer.h"
+#include "DAWatch.h"
 #include "OfficeRoute.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
@@ -402,7 +403,9 @@ bool ADAPursuer::Walk(float Dt) {
         if (!Route.Path(Here,Goal,Waypoints)) {Waypoints.Reset();return true;}
     }
     const float Target=Flight>0?382.f:Pursuing()?(bDuller?(BackTurned?568.f:226.f):bClump?492.f:bTheatre?395.f:bHound?506.f:bKeeper?498.f:478.f):Mode==ETrack::Listen?262.f:148.f;
-    Speed=FMath::FInterpConstantTo(Speed,Target,Dt,1330.f);
+    const auto* Shift=GetGameInstance<UDANightShift>();
+    const float Pace=Pursuing() && Shift ? DACampaign::Pursuit(Shift->Campaign.Difficulty) : 1.f;
+    Speed=FMath::FInterpConstantTo(Speed,Target*Pace,Dt,1330.f);
     double Left=Speed*Dt;
     while (Left>.001 && Waypoints.IsValidIndex(Next)) {
         const FVector Delta=Waypoints[Next]-Here;

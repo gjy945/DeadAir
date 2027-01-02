@@ -24,6 +24,7 @@ template<class Action>void CrewList(UWorld* World,Action Visit) {
 void ADADesk::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps)const {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ADADesk,Shared);
+    DOREPLIFETIME(ADADesk,Difficulty);
 }
 ADADesk* ADADesk::FloorDesk()const {
     return Cast<ADADesk>(GetWorld()->GetFirstPlayerController());
@@ -348,7 +349,7 @@ void ADADesk::UpdateHost(float Dt) {
         if(auto* Who=Cast<ADAOperator>(Reader->GetPawn());Who && !Who->Fallen) {
             auto* M=CastChecked<UDAStride>(Who->GetCharacterMovement());
             const bool Charge=M->Sprint && M->IsMovingOnGround() && Who->GetVelocity().Size2D()>320;
-            Who->Stamina=Reader->Hunted() || Reader->Fed>0?1.f:FMath::Clamp(Who->Stamina+Dt*(Charge?-.06f:.16f),0.f,1.f);
+            Who->Stamina=Reader->Hunted() || Reader->Fed>0?1.f:FMath::Clamp(Who->Stamina+Dt*(Charge?-DACampaign::Drain(Reader->Difficulty):.16f),0.f,1.f);
         }
         Publish(Reader);
     });

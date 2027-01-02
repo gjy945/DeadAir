@@ -5,6 +5,7 @@
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PackRoute.h"
+#include "Campaign.h"
 #include "DAWatch.generated.h"
 
 // Road coordinates fit in centimetres at the end of the 6.5 km motorway.
@@ -519,6 +520,9 @@ class UDANightShift : public UGameInstance {
 public:
     virtual void Init() override;
     virtual void Shutdown() override;
+    virtual void PreloadContentForURL(FURL InURL) override;
+    DACampaign::Record Campaign;
+    TOptional<FDAEntry> HostArrival;
     void Failure(UWorld* World, UNetDriver* Driver, ENetworkFailure::Type Code, const FString& Message);
     FString Message,LastAddress;
     TMap<FGuid,FDAEntry> Checkpoint;

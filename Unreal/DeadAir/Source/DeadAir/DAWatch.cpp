@@ -1,4 +1,5 @@
 #include "DAWatch.h"
+#include "GameMapsSettings.h"
 #include "DAStation.h"
 #include "Engine/Engine.h"
 #include "Engine/NetDriver.h"
@@ -18,13 +19,26 @@ FString UDALineUser::GetGameLoginOptions()const {
 
 void UDANightShift::Init() {
     Super::Init();
+    // The front desk is built from cooked props in its own transient world.
+    // This also changes the default destination for a failed network browse.
+    if(!IsRunningDedicatedServer() && !IsRunningCommandlet() && !GIsEditor)
+        UGameMapsSettings::SetGameDefaultMap(DACampaign::Lobby);
     GEngine->OnNetworkFailure().AddUObject(this,&UDANightShift::Failure);
+}
+void UDANightShift::PreloadContentForURL(FURL InURL) {
+    Super::PreloadContentForURL(InURL);
+    if(InURL.Map!=DACampaign::Lobby || FindPackage(nullptr,DACampaign::Lobby))return;
+    // UEngine::LoadMap will own the world and run InitWorld after this hook.
+    UPackage* Package=CreatePackage(DACampaign::Lobby);
+    Package->SetFlags(RF_Transient);
+    UWorld::CreateWorld(EWorldType::Game,false,TEXT("NightShift"),Package,false,ERHIFeatureLevel::Num,nullptr,true);
 }
 void UDANightShift::Shutdown() {
     if(GEngine)GEngine->OnNetworkFailure().RemoveAll(this);
     Super::Shutdown();
 }
 void UDANightShift::ClearRoom() {
+    HostArrival.Reset(); Campaign={};
     Checkpoint.Reset(); SurveyPost=0; MasterTrack=1; Calling=false; Moving=false;
 }
 void UDANightShift::Failure(UWorld* W,UNetDriver* Driver,ENetworkFailure::Type Code,const FString& Text) {
@@ -119,8 +133,9 @@ void ADADesk::ReadRoomLink(int32 Slot,bool Refresh) {
 void ADADesk::CallRoom() {
     auto* Shift=GetGameInstance<UDANightShift>();
     if(!Shift || InCrew() || Shift->Calling)return;
+    if(!Row) {Editing=false;BrowseFiles(true);return;}
     FString Host;
-    if(Row && AutoRoom) {
+    if(AutoRoom) {
         const int32 Current=DARoomLink::Active();
         if(Current!=RoomLink) {
             ReadRoomLink(Current,true);
@@ -128,21 +143,15 @@ void ADADesk::CallRoom() {
             return;
         }
     }
-    if(Row && !UDANightShift::Endpoint(RoomAddress,Host)) {
+    if(!UDANightShift::Endpoint(RoomAddress,Host)) {
         Editing=true;SelectRow(1);Feedback=TEXT("填房主的 IPv4 地址。用蒲公英时，填房主的虚拟 IP。");
         return;
     }
     Shift->ClearRoom();Shift->Closing=false;Shift->Calling=true;Shift->Message.Reset();
     Editing=false;
-    if(!Row) {
-        Feedback=TEXT("正在开房间…");
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"),true,TEXT("listen"));
-    } else {
-        Feedback=TEXT("正在连接…    Esc  取消");
-        // A temporary tunnel must not replace the player's last manual LAN address.
-        if(!AutoRoom)Shift->LastAddress=RoomAddress;
-        ClientTravel(Host,TRAVEL_Absolute);
-    }
+    Feedback=TEXT("正在连接…    Esc  取消");
+    if(!AutoRoom)Shift->LastAddress=RoomAddress;
+    ClientTravel(Host,TRAVEL_Absolute);
 }
 bool ADADesk::PhoneKey(FKey Key) {
     if(!InRoom())return false;
@@ -203,8 +212,7 @@ void ADADesk::HangUp() {
     if(auto* Shift=GetGameInstance<UDANightShift>()) {
         Shift->Closing=true;Shift->ClearRoom();
     }
-    if(GetNetMode()==NM_Client)ClientTravel(TEXT("/Game/Generated/L000"),TRAVEL_Absolute);
-    else UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L000"),true);
+    FrontDoor();
 }
 
 void ADAStationMode::PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& Id,FString& Error) {
@@ -236,6 +244,13 @@ FString ADAStationMode::InitNewPlayer(APlayerController* NewPlayer,const FUnique
         FGuid::ParseExact(UGameplayStatics::ParseOption(Options,TEXT("Crew")),EGuidFormats::Digits,P->CrewTicket);
         if(!P->CrewTicket.IsValid() && P->IsLocalController())P->CrewTicket=FGuid(1,0,0,1);
         if(!P->CrewTicket.IsValid())return TEXT("MissingShift");
+        if(auto* Shift=GetGameInstance<UDANightShift>()) {
+            P->Difficulty=Shift->Campaign.Difficulty;
+            if(P->IsLocalController() && Shift->HostArrival.IsSet()) {
+                Shift->Checkpoint.Add(P->CrewTicket,Shift->HostArrival.GetValue());
+                Shift->HostArrival.Reset();
+            }
+        }
         P->RestoreBag();
     }
     return Error;

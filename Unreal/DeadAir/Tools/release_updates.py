@@ -133,13 +133,22 @@ class Publisher:
                         continue
                     name = "DeadAir/" + entry["Name"]
                     info = new.getinfo(name)
-                    if info.file_size > 256 * 1024**2 or out.fp.tell() > 256 * 1024**2:
+                    # The uncompressed UE executable is larger than the complete
+                    # patch budget. Stream it and enforce the limit on the actual
+                    # embedded bytes, including the central directory below.
+                    if info.file_size != entry["Size"] or info.file_size > 512 * 1024**2:
                         raise ValueError("变动过大，请使用分卷包")
-                    payload = new.read(name)
-                    if len(payload) != entry["Size"] or hashlib.sha256(payload).hexdigest() != entry["SHA256"]:
+                    digest = hashlib.sha256()
+                    member = zipfile.ZipInfo(name)
+                    member.compress_type = zipfile.ZIP_STORED if entry["Blocks"] else zipfile.ZIP_DEFLATED
+                    with new.open(info) as payload, out.open(member, "w") as dest:
+                        while chunk := payload.read(BLOCK):
+                            digest.update(chunk)
+                            dest.write(chunk)
+                            if out.fp.tell() > 256 * 1024**2:
+                                raise ValueError("离线补丁过大，请使用分卷包")
+                    if digest.hexdigest() != entry["SHA256"]:
                         raise ValueError("文件校验失败 " + name)
-                    method = zipfile.ZIP_STORED if entry["Blocks"] else zipfile.ZIP_DEFLATED
-                    out.writestr(name, payload, compress_type=method)
                 out.writestr(RECORD, new.read(RECORD))
         if patch.stat().st_size > 256 * 1024**2:
             raise ValueError("离线补丁过大，请使用分卷包")

@@ -310,7 +310,7 @@ def main():
             log=output/(prefix+role+".log")
             path=Path(home)/role
             path.mkdir()
-            flags=[str(editor),str(project/"DeadAir.uproject"),"/Game/Generated/L000","-game",
+            flags=[str(editor),str(project/"DeadAir.uproject"),"/Game/NightShift","-game",
                 "-NullRHI","-unattended","-nosplash","-notraceserver","-NoLiveCoding","-NoAnalytics","-NoSound",
                 "-stdout","-FullStdOutLogOutput","-nocrashreports","-MULTIHOME=127.0.0.1","-DACrewProbe",
                 "-userdir="+str(path),"-abslog="+str(path/"ue.log"),"-ExecCmds=t.MaxFPS 60",*extra]
@@ -343,7 +343,7 @@ def main():
                 flags.extend(["-DACrewRadio","-DACrewClip="+str(clip)])
             if opt.lag:flags.extend(["-PktLagMin=35","-PktLagMax=55","-PktLoss=1"])
             with log.open("wb") as target:
-                child=subprocess.Popen(flags,cwd=project,stdout=target,stderr=subprocess.STDOUT)
+                child=subprocess.Popen(flags,cwd=project,stdout=target,stderr=subprocess.STDOUT,start_new_session=os.name!="nt")
             running[role]=(child,log)
             print(role,child.pid,log,flush=True)
         def wait_for(role,text,seconds=98):
@@ -755,7 +755,20 @@ def main():
                 both("lit crossing","porch diversion")
             if route[0][0]=="hall":
                 hall_checks(wait_for,exchange_only=opt.exchange,gantry_only=opt.gantry or opt.cutout,cutout=opt.cutout,park_only=opt.parking,crane=opt.switchroom)
-                if opt.exchange or opt.gantry or opt.cutout or opt.parking or opt.switchroom:return
+                if opt.exchange:
+                    # The listen server owns the campaign, even after ServerTravel.
+                    host,guest=(Path(home)/name for name in ("host","guest"))
+                    labels=list(host.rglob("DeadAir-Arrival-*-Name.sav"))
+                    if len(labels)!=1 or labels[0].read_bytes()[4:-4].decode("utf-16-le")!="夜班联机":
+                        raise RuntimeError(f"Host campaign label missing or duplicated: {labels}")
+                    progress=labels[0].with_name(labels[0].name.removesuffix("Name.sav")+"B.sav")
+                    if not progress.is_file() or progress.read_bytes()[:4]!=b"DA\x02\x02":
+                        raise RuntimeError("Host did not save arrival in the second chapter")
+                    if any(guest.rglob("DeadAir-Arrival-*.sav")):
+                        raise RuntimeError("Joining a game wrote a campaign to the guest profile")
+                    print("CrewCheck host-only campaign after travel PASS",flush=True)
+                    return
+                if opt.gantry or opt.cutout or opt.parking or opt.switchroom:return
             if opt.rejoin:both("cabin rejoin")
             for chapter,_,checks in route:
                 if chapter=="office" and not opt.afterprint:both("two windows")

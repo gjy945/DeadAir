@@ -139,7 +139,7 @@ void ADADesk::CrewProbe(float Dt) {
         if(Tried && !(Guest && Rejoin && Recalled))return Fail(TEXT("unexpected return to title"));
         Tried=true;
         if(Screen!=Page::Title)return Fail(TEXT("main menu"));
-        SelectRow(Lines().Num()-2);
+        SelectRow(1);
         Press(EKeys::Enter);
         if(!InRoom())return Fail(TEXT("room page"));
         // A live WireGuard profile on the test PC must never redirect a
@@ -180,7 +180,15 @@ void ADADesk::CrewProbe(float Dt) {
         else if(!Guest && (FieldOnly || CastleOnly))UGameplayStatics::OpenLevel(this,
             CastleOnly?TEXT("/Game/Generated/L094"):TEXT("/Game/Generated/L010"),true,TEXT("listen"));
         else if(!Guest && RoadOnly)UGameplayStatics::OpenLevel(this,TEXT("/Game/Generated/L069"),true,TEXT("listen"));
-        else Press(EKeys::Enter);
+        else if(Guest)Press(EKeys::Enter);
+        else {
+            if(!DATape::PrivateProfile())return Fail(TEXT("host needs a private userdir"));
+            Press(EKeys::Enter);
+            if(Screen!=Page::Library || !HostFile)return Fail(TEXT("host library"));
+            SelectRow(0);Press(EKeys::Enter);
+            if(Screen!=Page::NewFile)return Fail(TEXT("host new campaign"));
+            CloseName();NewName=TEXT("夜班联机");SelectRow(2);Press(EKeys::Enter);
+        }
         return;
     }
     // During a pending connection GetNetMode can already return NM_Client.

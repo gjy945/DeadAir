@@ -99,7 +99,7 @@ def validate_boot(level, log, render):
     for line in log.splitlines():
         if errors.search(line):
             raise ValueError(f"{level} 启动异常\n{line}")
-    worlds = re.findall(r"Bringing World /Game/Generated/(L\d+)\b", log)
+    worlds = re.findall(r"Bringing World /Game/(?:Generated/)?(L\d+|NightShift)\b", log)
     if worlds != [level] or "game engine initialized" not in log.lower():
         raise ValueError(f"{level} 未能确认进入关卡，实际进入 {worlds}")
     if render and not re.search(r"Log(?:Vulkan|D3D12)RHI:", log):
@@ -111,7 +111,7 @@ def boot(stage, binary, out, level, render):
     log = out / (label + ".log")
     with TemporaryDirectory(prefix="deadair-profile-") as profile:
         args = [binary]
-        if level != "L000":  # Also check the default launch map.
+        if level != "NightShift":  # The front desk and L000 are separate worlds.
             args.append("/Game/Generated/" + level)
         args += ["-unattended", "-notraceserver", "-NoAnalytics", "-nosplash", "-NoSound",
                  "-NoCrashReports", "-userdir=" + profile, "-abslog=" + str(log), "-stdout"]
@@ -150,11 +150,12 @@ def main():
     print(f"本次检查记录保存在 {out}", flush=True)
     inventory(stage, tool, out, project / "Saved/Cooked" / target / "DeadAir/Content")
     if args.launch:
+        boot(stage, binary, out, "NightShift", False)
         for name in sorted(cook_audit.required(project)):
             if name.endswith(".umap"):
                 boot(stage, binary, out, Path(name).stem, False)
     if args.render:
-        for level in ("L000", "L074", "L037", "L006"):
+        for level in ("NightShift", "L000", "L074", "L037", "L006"):
             boot(stage, binary, out, level, True)
 
 

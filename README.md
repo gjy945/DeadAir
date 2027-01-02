@@ -8,7 +8,18 @@
 
 Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir` 文件夹，双击 `DeadAir.exe`。Linux 完整包是 `DeadAir-Linux-x64.tar.gz`，解压后运行 `./DeadAir/DeadAir.sh`。两个平台都请保留启动文件旁边的 `Engine` 和 `DeadAir` 文件夹。联机前对照发行说明核对兼容版本。
 
+## 试玩版 03 的存档
+
+启动后会停在[夜班前厅](Unreal/DeadAir/Review/desk-nightshift.png)。选「开始游戏」或「局域网联机 → 创建房间」都会打开[同一份存档列表](Unreal/DeadAir/Review/desk-library.png)。
+
+- 第一次玩，请点[新建存档](Unreal/DeadAir/Review/desk-new-campaign.png)，填入不重复的名字（最多 12 个字），选简单、标准或困难，再点「创建并开始」或「创建并开房」。
+- 接着玩，选中存档后点「继续游戏」或「从这里开房」。以前玩过的进度会显示为「原有存档」，难度为标准。每次到达新关卡时自动保存，退出后从关卡入口继续。
+- 加入别人的房间时，进度由房主保存。队友不用选档，自己的存档也不会变。组队前请让所有人更新到相同版本。
+- 删除前请核对名字和关卡。点「删除存档」后还要选「确认删除」，默认焦点在「取消」。一旦删掉，单人和联机都会失去这份进度。
+
 ## Windows 玩家更新
+
+**从试玩版 02 升级到 03**　退出游戏后双击 `检查更新.exe`。平时用兼容模式的玩家请双击 `Check-4GB.cmd`，安装后仍以兼容模式启动。若连不上更新服务，请从 [03 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-03) 下载 `DeadAir-UpdateFix.exe`，放在 `DeadAir.exe` 旁边运行。此补丁需要完整的 02 版。
 
 **从试玩版 01 升级到 02**　旧更新器连不上 GitHub，或已经手动放过 `Start-4GB.cmd`，请用浏览器[下载 Windows 离线补丁](https://github.com/gjy945/DeadAir/releases/download/playtest-ue59-windows-02/DeadAir-UpdateFix.exe)（13.7 MB）。退出游戏和更新窗口，把补丁放到游戏根目录，旁边应有 `DeadAir.exe` 和 `DeadAir.update`。双击补丁，点「安装更新」。显示「更新完成」后关闭窗口即可删除补丁。无需解压、导入文件或重新下载游戏。补丁只适用于完整的 Windows 试玩版 01。
 
@@ -18,7 +29,7 @@ Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir`
 
 首个 UE 5.9 Windows 试玩包已带更新器。双击 `DeadAir.exe` 会先检查 [GitHub Releases](https://github.com/gjy945/DeadAir/releases)。有新版时可以边看公告边更新，也可以选择「稍后再说」。检查超时或没有新版会自动进游戏。联机前可打开更新窗口，对照左下角的「本机版本」。
 
-- 在游戏中，回到单人主菜单，点「操作设置」下方的「检查更新」。查看公告或取消更新都能留在游戏里。选择「更新并重启」后，请留在主菜单。文件准备好后，游戏才会退出并重新启动。进入关卡或联机房间后，更新不会打断这局游戏。
+- 在游戏中，回到主菜单，点「操作设置」下方的「检查更新」。查看公告或取消更新都能留在游戏里。选择「更新并重启」后，请留在主菜单。文件准备好后，游戏才会退出并重新启动。进入关卡或联机房间后，更新不会打断这局游戏。
 - 在文件夹里，双击 **检查更新.exe** 可以查看公告、继续下载或导入离线包。导入时可以选择完整 ZIP，也可以把同一版本的全部 Windows 分卷放在一起，选择 `.zip.001`。
 - 启动前的纯资源更新安装完会直接进入游戏。程序或动态库有变化时，启动器会重启。已经加载到关卡里的资源会在下一次启动时替换。
 

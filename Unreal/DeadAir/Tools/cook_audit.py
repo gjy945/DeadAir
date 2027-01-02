@@ -14,6 +14,21 @@ def required(project):
     if len(costumes) != 4 or len(set(costumes)) != 4:
         raise ValueError("剧场衣料和面罩清单不完整")
     result.update(name + ".uasset" for name in costumes)
+    # NightShift is a transient world. Its string references do not cause
+    # Unreal to cook an asset just because it appears on the title screen.
+    lobby = (project / "Source/DeadAir/NightShift.cpp").read_text(encoding="utf8")
+    walls = re.findall(r'Wall\(TEXT\("(\w+)"\)', lobby)
+    props = re.findall(r'Prop\(TEXT\("(\w+)"\),([^,]+),', lobby)
+    if not walls or not props:
+        raise ValueError("未能读取前厅的运行时资源")
+    result.update(f"Imported/Surfaces/M_{key}.uasset" for key in walls)
+    for group, expression in props:
+        # Also include both alternatives of the window / pillar selection.
+        keys = re.findall(r'TEXT\("(\w+)"\)', expression)
+        if not keys:
+            raise ValueError("前厅模型名无法解析 " + expression)
+        result.update(f"Imported/{group}/{key}/{key}/StaticMeshes/{key}.uasset" for key in keys)
+    result.update(path + ".uasset" for path in re.findall(r'"/Game/(Imported/[\w/]+)\.\w+"', lobby))
     content = project / "Content"
     for folder in ("Audio", "Kit/Pictures"):
         for path in (content / "Imported" / folder).glob("*.uasset"):
