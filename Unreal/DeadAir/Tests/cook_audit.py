@@ -110,11 +110,14 @@ for text, rendered in ((started, True), (started.replace("074", "000"), False),
     except ValueError:
         continue
     raise AssertionError("False successful boot")
-hall = started.replace("074", "000") + "\nExchange bays 177 + 29, 18 batches\n"
-retry = ("LogVulkanRHI: Initializing\n" + hall + "LogLoad: LoadMap: /Game/Generated/L000?Retry\n"
+hall = started.replace("074", "000") + "\nExchange bays 177 + 32, 20 batches\n"
+keys = 'CSVEvent "Cmd: Input.+key W" [Frame 3]\nCSVEvent "Cmd: Input.+key LeftShift" [Frame 4]\n'
+retry = ("LogVulkanRHI: Initializing\n" + hall + keys + "LogLoad: LoadMap: /Game/Generated/L000?Retry\n"
          + hall + "LogExit: Exiting")
 validate_boot("L000", retry, True, hall_retry=True)
-for broken in (retry.replace("?Retry", ""), retry.replace("177 + 29", "177 + 0", 1),
+for broken in (retry.replace("?Retry", ""), retry.replace("177 + 32", "177 + 29", 1),
+               retry.replace(keys, ""), retry.replace("LeftShift", "SpaceBar"),
+               retry.replace(keys, "").replace("LogExit:", keys + "LogExit:"),
                retry.replace("LogExit: Exiting", ""), retry.replace("L000.L000", "L001.L001", 1),
                retry.replace("LogExit:", "LogUnrealMath: Error: non-invertible matrix\nLogExit:")):
     try:

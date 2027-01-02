@@ -78,7 +78,7 @@ return normalize(float3(N.xy*.64+float2(lip*.12,0.),max(.60,N.z)));
 def perimeter():
     # Encode the real neighbouring partitions. A corridor spanning ten bays
     # must not acquire ten dark transverse joints. No screen-space mask.
-    rows=[sum(1<<i for i,tile in enumerate(row) if tile=="#") for row in hall.PLAN]
+    rows=[sum(1<<i for i,tile in enumerate(row) if tile=="#") for row in hall.playable_plan()]
     assert len(hall.PLAN[0])<32
     return "const uint walls[]={"+",".join(str(bits)+"u" for bits in rows)+"};\n"+"""
 int2 cell=clamp(int2(floor(Pt.xy/240.+.5)),int2(1,1),int2(21,13));

@@ -206,8 +206,10 @@ bool ADAPursuer::StartCircuit(APawn* Player,int32 Dispatch) {
                         {2210,2910,0},{3100,3050,0},{4520,2980,0}}:
         bKeeper?
         TArray<FVector>{{4280,2070,0},{3100,810,0},{1900,2320,0},{1000,1790,0},{2910,3170,0},{4600,2780,240}}:
-        TArray<FVector>{{1680,1680,0},{1680,2640,0},{480,2640,0},{720,1200,0},{1940,720,0},
-                        {2630,1680,0},{3600,2160,0},{4560,1200,0},{2630,1680,0}};
+        // Follow the two extensions, not the answering desk. A runner, a
+        // sighting or the recorder's return call can still draw it there.
+        TArray<FVector>{{1680,1680,0},{720,1200,0},{480,720,0},{960,240,0},{1940,720,0},
+                        {2630,1680,0},{3600,2160,0},{4560,1200,0},{3360,1200,0},{2630,1680,0}};
     SetActorLocationAndRotation(Circuit[0],(Circuit[1]-Circuit[0]).Rotation());
     if (!Route.Build(GetWorld(),Player,Circuit[0],CollisionRadius,bClump?64:bTheatre?96:bHound?61:106)) return false;
     if (bStair) Route.Changing(FBox(FVector(-400,-211,-1960),FVector(-60,211,-1620)));

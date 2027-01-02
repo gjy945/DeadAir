@@ -1,5 +1,7 @@
 """Level 0 — the night exchange. Horizontal plan in 2.4 m bays. +X east, +Y south."""
 from collections import deque
+from pathlib import Path
+import re
 
 CELL, HEIGHT = 240, 336
 PLAN = (
@@ -55,6 +57,25 @@ LAMPS = [(1,3),(19,5),(18,5),(2,13),(4,11),(7,11),(6,9),(2,7),(3,5),
          (21,9),(19,10),(21,13),(16,13),(21,3),(18,1),(20,1)]
 BANK = {(10,9),(11,11)}
 SIDES = [(1,0),(-1,0),(0,1),(0,-1)]
+
+
+def playable_plan():
+    """The cooked shell is expanded on load. Use its final edges for surface wear."""
+    header = Path(__file__).resolve().parents[2] / "Source/DeadAir/ExchangeBays.h"
+    text = re.sub(r"//.*", "", header.read_text(encoding="utf-8"))
+    declaration = re.search(r"\bRecesses\s*\[\s*\]\s*=\s*\{(.*?)\}\s*;", text, re.S)
+    if declaration is None:
+        raise ValueError(f"Missing hall openings in {header}")
+    entries = re.findall(r"\{\s*(\d+)\s*,\s*(\d+)\s*\}", declaration[1])
+    if not entries or len(entries) != declaration[1].count("{"):
+        raise ValueError(f"Invalid hall openings in {header}")
+    rows = [list(row) for row in PLAN]
+    for sx, sy in entries:
+        x, y = int(sx), int(sy)
+        if not (0 < y < len(rows)-1 and 0 < x < len(rows[y])-1 and rows[y][x] == "#"):
+            raise ValueError(f"Invalid or duplicate hall opening {(x,y)}")
+        rows[y][x] = "."
+    return tuple("".join(row) for row in rows)
 
 
 def walkable(x, y, opened=True):

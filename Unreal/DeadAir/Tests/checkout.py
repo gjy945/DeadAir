@@ -36,7 +36,7 @@ def main():
             exe = Path(temp) / suite.stem
             subprocess.run(["g++", "-std=c++20", "-Wall", "-Wextra", "-Werror", suite, "-o", exe], check=True)
             subprocess.run([exe], check=True)
-    for name in ("benchmark", "crew_route", "windows_release_check", "cook_audit", "shared_textures", "play_stats", "launch"):
+    for name in ("benchmark", "crew_route", "windows_release_check", "cook_audit", "hall_routes", "shared_textures", "play_stats", "launch"):
         subprocess.run([sys.executable, "-B", tests / (name + ".py")], check=True)
     if sys.platform.startswith("linux"):
         subprocess.run([sys.executable, "-B", tests / "player_release_check.py"], check=True)

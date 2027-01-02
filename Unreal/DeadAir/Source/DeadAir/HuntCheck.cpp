@@ -100,6 +100,36 @@ bool ADAPursuer::Exercise() {
             TEXT("entry phone lateral escape lanes"));
         Require(!Route.Free({4320,240,0},{4800,240,0}),TEXT("no bypass through paper lift"));
         UE_LOG(LogTemp,Display,TEXT("HuntCheck new bays reachable %d"),Count);
+
+        // Follow the actual capsule around the circuit, including the paths
+        // between stops. Checking waypoint distances alone misses shortcuts
+        // through the entrance after a corner has been widened.
+        Reset(Circuit[0],(Circuit[1]-Circuit[0]).Rotation().Yaw);
+        const FPrey Arrival=At({480,3120,0});
+        const FVector Phone(960,2640,0);
+        const FVector PhoneLane[]={{480,2890,0},{675,2690,0},{835,2650,0},Phone};
+        double Nearest=DBL_MAX;
+        int Laps=0;
+        bool Clear=true;
+        for(int Frame=0;Frame<2400 && Clear;++Frame) {
+            const int Previous=Stop;
+            Clear=!Advance(.05f,Arrival) && Mode==ETrack::Patrol;
+            if(Previous==0 && Stop==1)++Laps;
+            for(const FVector& Spot:PhoneLane) {
+                Nearest=FMath::Min(Nearest,FVector::Dist2D(GetActorLocation(),Spot));
+                if(Sees(At(Spot)))Clear=false;
+            }
+            Hear(Phone,1150.f);
+            Clear&=Mode==ETrack::Patrol;
+        }
+        UE_LOG(LogTemp,Display,TEXT("HuntCheck first call laps=%d closest=%.1f clear=%d at %s"),
+            Laps,Nearest,Clear,*GetActorLocation().ToString());
+        Require(Clear && Laps>=1,TEXT("unprovoked patrol clears spawn and handset for two minutes"));
+        Reset({1440,2640,0},180);
+        Require(Sees(At(Phone)),TEXT("no immunity at handset"));
+        Reset({1440,2640,0});
+        Hear(Phone,1830.f);
+        Require(Investigating(),TEXT("the entrance carries sprint noise"));
     }
     int32 Excursions=0;
     for (int32 I=0;I<Circuit.Num();++I) {
@@ -135,6 +165,27 @@ bool ADAPursuer::Exercise() {
             for(int I=0;I<1.f/Dt;++I)Dodge&=!Advance(Dt,At(Start-FVector(87.,0,0)));
             Require(Dodge,TEXT("passing behind cancels the grab"));
             UE_LOG(LogTemp,Display,TEXT("HuntCheck corner %.0f Hz stationary %.3f evade=%d"),1.f/Dt,Time,Dodge);
+            // A player can break sideways with a human reaction delay. Use
+            // continuous ground sweeps rather than jumping past the attacker.
+            auto Escape=[&](FVector Feet,FVector From,FVector Direction) {
+                Reset(From,(Feet-From).Rotation().Yaw);
+                if(!Sees(At(Feet)) || !Route.Free(Feet,Feet+Direction*240.))return false;
+                double Travel=0.;
+                for(double Age=0.;Age<1.045;Age+=Dt) {
+                    const double Run=FMath::Max(0.,Age-.30);
+                    const double AccelTime=FMath::Min(Run,537./2048.);
+                    const double Distance=1024.*AccelTime*AccelTime+537.*(Run-AccelTime);
+                    const FVector NextFeet=Feet+Direction*Distance;
+                    if(!Route.Free(Feet+Direction*Travel,NextFeet) || Advance(Dt,At(NextFeet)))return false;
+                    Travel=Distance;
+                }
+                return Travel>290.;
+            };
+            const bool Across=Escape({2160,2400,0},{2160,2210,0},{-1,0,0});
+            const bool AtTape=Escape({2360,2400,0},{2360,2210,0},{1,0,0});
+            const bool AtPair=Escape({4560,1200,0},{4370,1200,0},{0,-1,0});
+            UE_LOG(LogTemp,Display,TEXT("HuntCheck lanes %.0f Hz aisle=%d tape=%d pair=%d"),1.f/Dt,Across,AtTape,AtPair);
+            Require(Across && AtTape && AtPair,TEXT("lateral exits during a live charge"));
         }
         if (bStair) {
             Reset({1200,0,-1200},90);

@@ -105,10 +105,12 @@ def validate_boot(level, log, render, *, hall_retry=False):
         # Only a real solo death reload is allowed. Do not accept two separate
         # successful boots, or stop reading after the first world is drawn.
         retries = re.findall(r"LogLoad: LoadMap: /Game/Generated/L000\?Retry\b", log)
-        rebuilt = re.findall(r"Exchange bays 177 \+ 29, \d+ batches", log)
-        if (not render or level != "L000" or not retries or len(rebuilt) != len(retries) + 1
+        rebuilt = re.findall(r"Exchange bays 177 \+ 32, \d+ batches", log)
+        first = log.split("LogLoad: LoadMap: /Game/Generated/L000?Retry", 1)[0]
+        running = all(f'Cmd: Input.+key {key}"' in first for key in ("W", "LeftShift"))
+        if (not render or level != "L000" or not running or not retries or len(rebuilt) != len(retries) + 1
                 or "LogExit: Exiting" not in log):
-            raise ValueError("未确认黄厅死亡重进、转角重建及正常退出")
+            raise ValueError("未确认黄厅主动冲刺、死亡重进、转角重建及正常退出")
         expected += [level] * len(retries)
     if worlds != expected or "game engine initialized" not in log.lower():
         raise ValueError(f"{level} 未能确认进入关卡，实际进入 {worlds}")
@@ -116,8 +118,8 @@ def validate_boot(level, log, render, *, hall_retry=False):
         raise ValueError(f"{level} 没有图形后端启动记录")
 
 
-def boot(stage, binary, out, level, render, *, hall_retry=False):
-    label = ("retry-" if hall_retry else "gpu-" if render else "cpu-") + level
+def boot(stage, binary, out, level, render, *, hall_retry=False, idle=False):
+    label = ("idle-" if idle else "retry-" if hall_retry else "gpu-" if render else "cpu-") + level
     log = out / (label + ".log")
     with TemporaryDirectory(prefix="deadair-profile-") as profile:
         args = [binary]
@@ -128,13 +130,23 @@ def boot(stage, binary, out, level, render, *, hall_retry=False):
         if render:
             args += ["-RenderOffscreen", "-windowed", "-ResX=1600", "-ResY=900",
                      "-ForceRes", "-Seconds=35" if hall_retry else "-Seconds=12"]
+            if hall_retry:
+                # Enhanced Input drives a noisy sprint out of the entrance.
+                # No teleport, reload command or forced AI/health state.
+                args += ["-csvExecCmds=3:Input.+key W,4:Input.+key LeftShift",
+                         "-ExecCmds=CsvProfile FRAMES=13"]
+        elif idle:
+            args += ["-NullRHI", "-deterministic", "-fps=60", "-Seconds=120"]
         else:
             args += ["-NullRHI", "-Seconds=5"]
         with (out / (label + ".stdout")).open("wb") as stream:
             subprocess.run(args, cwd=stage, stdout=stream, stderr=subprocess.STDOUT,
                            check=True, timeout=240)
-        validate_boot(level, log.read_text(encoding="utf-8-sig", errors="replace"), render,
-                      hall_retry=hall_retry)
+        trace = log.read_text(encoding="utf-8-sig", errors="replace")
+        validate_boot(level, trace, render, hall_retry=hall_retry)
+        if idle and ("?Retry" in trace or "LogExit: Exiting" not in trace
+                     or "Exchange bays 177 + 32," not in trace or "Hunt Wire:" not in trace):
+            raise ValueError("入口静置时追兵未就绪、发生重进或未正常退出")
     print(f"{label} standalone start PASS", flush=True)
 
 
@@ -149,7 +161,7 @@ def main():
     parser.add_argument("--launch", action="store_true", help="Start all campaign maps without rendering")
     parser.add_argument("--render", action="store_true", help="Also render the hall, theatre, pool and finale")
     parser.add_argument("--hall-retry", action="store_true",
-                        help="Render Level 0 through a real solo capture and reload at normal speed")
+                        help="Check two idle minutes, then sprint and render a solo capture and reload")
     args = parser.parse_args()
     if not args.engine:
         parser.error("Set UE_ROOT or pass --engine")
@@ -171,6 +183,7 @@ def main():
         for level in ("NightShift", "L000", "L074", "L037", "L006"):
             boot(stage, binary, out, level, True)
     if args.hall_retry:
+        boot(stage, binary, out, "L000", False, idle=True)
         boot(stage, binary, out, "L000", True, hall_retry=True)
 
 
