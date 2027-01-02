@@ -92,7 +92,9 @@ struct FTransitPiece {
 struct FDeckVehicle {
     DAPark::Car Motion;
     TWeakObjectPtr<AActor> Body;
+    float AxleLow=0.f,AxleHigh=0.f;
     TWeakObjectPtr<USpotLightComponent> Lamps[2];
+    TWeakObjectPtr<UMaterialInstanceDynamic> FrontGlass,RearGlass;
     bool Headlights=false;
     void Lights(bool On);
 };
@@ -1237,6 +1239,16 @@ private:
     DAPark::Event UsePark(DAPark::Device Device);
     bool CallTraffic(FVector At);
     void UpdateCall(float Dt);
+    void InstallAxleStrip();
+    void UpdateAxleStrip();
+    void BroadcastPark(DAPark::Event Change);
+    TWeakObjectPtr<UStaticMeshComponent> StripGlass;
+    TWeakObjectPtr<ULightComponent> RoadLight;
+    TArray<TWeakObjectPtr<ULightComponent>> BellLights;
+    int32 LastStrip=INDEX_NONE;
+    int32 LastBellGlow=INDEX_NONE;
+    float RoadLumens=0;
+    FLinearColor RoadTint;
     TArray<TWeakObjectPtr<AActor>> PullHandles;
     TWeakObjectPtr<UStaticMeshComponent> CallLens,LoopLens,CircuitLens,BlueLens,AmberLens;
     int32 LastCall=-1,LastCircuit=-1;

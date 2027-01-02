@@ -285,7 +285,7 @@ void ADADesk::CheckTransfer() {
         Valid&=Bay.Finished;
     } else if (Agent && InPark) {
         Valid&=Agent->Carrying() && Agent->Equipped() && Agent->Lit() && Screen==Page::Play;
-        Act(TEXT("JumpPack")); Act(TEXT("Roller"));
+        Act(TEXT("Donor"));Act(TEXT("JumpPack")); Act(TEXT("Roller"));
         for (int I=0;I<150 && !Parking.Powered;++I) TickPark(.1f);
         if (Parking.EntryTicket) Act(TEXT("Reverser"));
         Act(TEXT("Pay"));
@@ -1670,6 +1670,9 @@ void ADADesk::CheckStation() {
         Valid&=Traffic.Num()==6 && Vacant.Num()==8 && Mains.Num()==28 && BayClips.Num()==5;
         Valid&=PullHandles.Num()==2 && CallLens.IsValid() && LoopLens.IsValid() && CircuitLens.IsValid()
              && BlueLens.IsValid() && AmberLens.IsValid();
+        const auto* Rail=Cast<UInstancedStaticMeshComponent>(StripGlass.Get());
+        Valid&=BellLights.Num()==2 && RoadLight.IsValid() && RoadLumens>0 && Rail &&
+            Rail->GetInstanceCount()==4 && Rail->GetCollisionEnabled()==ECollisionEnabled::NoCollision;
         for (auto& Pair:BayClips) Valid&=IsValid(Pair.Value);
         Valid&=BlueLight.IsValid() && AmberLight.IsValid() && CircuitLight.IsValid() && LoopLight.IsValid();
         auto Rotating=[](AActor* Car) {
@@ -1760,6 +1763,7 @@ void ADADesk::CheckStation() {
                 return Count==14;
             };
             if (Terminals.Num()==1 && Grid.Num()==1 && Parking.Powered) {
+                Parking.Ticket=true;
                 for (bool Entry:{false,true}) {
                     Parking.EntryTicket=Entry;
                     Parking.EntryCircuit=Entry;
@@ -1780,6 +1784,43 @@ void ADADesk::CheckStation() {
                     Valid&=Passage && Revealed && !LightsOut && Parking.Open() && PoweredStrips(1);
                     Valid&=BlueLight.IsValid() && AmberLight.IsValid() &&
                         BlueLight->IsVisible()==Entry && AmberLight->IsVisible()!=Entry;
+                }
+                // No ticket on the outward run, wrong circuit on the
+                // return. Use the same sedan, including the cooldown.
+                for(bool East:{true,false}) {
+                    Parking.Authorized=false;
+                    Parking.Tripped=false;
+                    Parking.GateTime=0;
+                    Parking.Ticket=!East;
+                    Parking.EntryTicket=true;
+                    Parking.EntryCircuit=false;
+                    EntryArm->SetActorRotation(FRotator::ZeroRotator);
+                    ExitArm->SetActorRotation(FRotator::ZeroRotator);
+                    Use(Terminals[0]);
+                    for(int I=0;I<100;++I)TickPark(.1f);
+                    bool Held=Parking.NeedsCar() && LastStrip==1 && LastBellGlow==3 && !LightsOut &&
+                        !Parking.Open() && RoadLight.IsValid() && RoadLight->Intensity>RoadLumens &&
+                        UsePark(DAPark::Device::Pay)==DAPark::Event::NeedCar;
+                    const auto Pull=UsePark(East?DAPark::Device::GroundCall:DAPark::Device::RelayCall);
+                    Held&=Pull==(East?DAPark::Event::CallEast:DAPark::Event::CallWest);
+                    bool First=false;
+                    for(int I=0;I<360 && !Parking.Open();++I) {
+                        TickPark(1.f/60.f);
+                        First|=LastStrip==2 && !Parking.Authorized && !Parking.Lift();
+                    }
+                    const bool Cleared=Parking.Open() && LastStrip==3 && Parking.EntryCircuit==East &&
+                        FMath::Abs((East?EntryArm:ExitArm)->GetActorRotation().Pitch)>80. &&
+                        !LightsOut && !Caught() && LastCall==2;
+                    UE_LOG(LogTemp,Display,TEXT("ParkCheck axle east=%d held=%d first=%d released=%d"),
+                        int(East),int(Held),int(First),int(Cleared));
+                    Valid&=Held && First && Cleared;
+                }
+                for(const TCHAR* Role:{TEXT("Winch"),TEXT("Pay"),TEXT("GroundCall"),TEXT("Grid")}) {
+                    TArray<AActor*> Choices;
+                    UGameplayStatics::GetAllActorsWithTag(World,Role,Choices);
+                    if(Choices.Num()==1 && CrewReachPoint(Choices[0],Agent,Stand,Aim))
+                        UE_LOG(LogTemp,Display,TEXT("ParkCheck pose %s %.1f %.1f %.1f %.3f %.3f"),Role,
+                            Stand.X,Stand.Y,Stand.Z,Aim.Pitch,Aim.Yaw);
                 }
                 Use(Grid[0]);
                 Valid&=Parking.Finished;

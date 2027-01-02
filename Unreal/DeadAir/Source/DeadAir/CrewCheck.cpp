@@ -918,7 +918,11 @@ void ADADesk::CrewProbe(float Dt) {
         }
         if(CheckBell && ProbePhase==42 && Ground.Motion.Lured && LastCall==2 && !Ground.Headlights &&
             Ground.Motion.X>1250 && PullAngle==0) {
-            UE_LOG(LogTemp,Display,TEXT("CrewCheck ground bell PASS"));Phase(Guest?43:5);
+            if(!Parking.Authorized || !Parking.Tripped || !Parking.EntryCircuit || LastStrip!=3)
+                return Fail(TEXT("remote axle switch"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck ground bell PASS"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck two axles blue gate PASS"));
+            Phase(Guest?5:6);
         }
         if(!Guest) {
             if(ProbePhase==2 && Since()>.45) {
@@ -937,8 +941,12 @@ void ADADesk::CrewProbe(float Dt) {
             if(ProbePhase==4 && Since()>1.1) {
                 for(int I=0;I<100 && !Parking.Powered;++I)TickPark(.095f);
                 if(!Parking.Powered)return Fail(TEXT("roller position"));
-                if(Parking.EntryTicket && !Reach(TEXT("Reverser"),Me))return Fail(TEXT("circuit switch"));
-                if(CheckBell && !Reach(TEXT("RelayCall"),Other))return Fail(TEXT("remote bell reach"));
+                if(Parking.EntryTicket!=CheckBell && !Reach(TEXT("Reverser"),Me))return Fail(TEXT("circuit switch"));
+                if(CheckBell) {
+                    if(!Reach(TEXT("Pay"),Me) || !Parking.NeedsCar())return Fail(TEXT("miswired booth"));
+                    Me->SetActorLocation(FVector(1410,930,98));
+                    if(!Reach(TEXT("RelayCall"),Other))return Fail(TEXT("remote bell reach"));
+                }
                 Phase(CheckBell?41:5);
             }
             if(ProbePhase==5 && Since()>.52) {
@@ -954,8 +962,10 @@ void ADADesk::CrewProbe(float Dt) {
             if(ProbePhase==2 && TryAt(Tagged(TEXT("JumpPack"))))Phase(3);
             if(ProbePhase==3 && Parking.Ticket && Parking.Battery && Parking.Running && Parking.Travel>80 &&
                 Tagged(TEXT("JumpPack"))->IsHidden() && Roller->GetActorLocation().X<1430.)Phase(4);
-            if(CheckBell && ProbePhase==4 && Parking.Powered && TryAt(Tagged(TEXT("RelayCall"))))Phase(41);
-            if(ProbePhase==(CheckBell?43:4) && Parking.Powered && Parking.Blackout() && LightsOut && Filled && Shared.Space!=0)Phase(5);
+            if(ProbePhase==4 && Parking.Powered && Parking.Blackout() && LightsOut && Filled && Shared.Space!=0)
+                Phase(CheckBell?40:5);
+            if(CheckBell && ProbePhase==40 && Parking.NeedsCar() && !LightsOut && LastStrip==1 && LastBellGlow==3 &&
+               TryAt(Tagged(TEXT("RelayCall"))))Phase(41);
             if(ProbePhase==5 && Parking.Open() && !LightsOut && FMath::Abs(Roller->GetActorLocation().X+1510.)<1. &&
                FMath::Abs((Parking.EntryCircuit?EntryArm:ExitArm)->GetActorRotation().Pitch)>80.) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck shared park PASS"));Phase(6);
@@ -971,6 +981,21 @@ void ADADesk::CrewProbe(float Dt) {
                    FMath::Abs(CraneSpan->GetActorLocation().X-4385)<.5;
         };
         if(!Guest) {
+            // The simulated operator has no movement input between actions.
+            // Take cover after either route's last remote switch. The hound
+            // can still hunt both players while the host finishes the job.
+            auto TakeCover=[&]() {
+                FVector Shelter(350,1560,93);
+                const FRotator Away(0,18,0);
+                if(!GetWorld()->FindTeleportSpot(Other,Shelter,Away) ||
+                   !GetWorld()->LineTraceTestByChannel(FVector(1180,1135,85),Shelter+FVector(0,0,62),
+                      ECC_Visibility,FCollisionQueryParams(NAME_None,false,Other)))return false;
+                Other->GetCharacterMovement()->StopMovementImmediately();
+                Other->SetActorLocation(Shelter,false,nullptr,ETeleportType::TeleportPhysics);
+                Partner->ClientSetLocation(Shelter,Away);
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck passenger shelter PASS"));
+                return true;
+            };
             if(ProbePhase==2 && Since()>.5) {
                 // One player is the nearer target. Their partner, behind
                 // them, has the lamp and must land two distinct flashes.
@@ -1001,24 +1026,13 @@ void ADADesk::CrewProbe(float Dt) {
                     if(!Reach(TEXT("CraneWest"),Other))return Fail(TEXT("travelling crane location"));
                     Phase(61);
                 } else {
-                    // This fixture advances the electrician between stations.
-                    // Move the torch bearer off the exposed cutout as well.
-                    // The real hound is free to come back after the flashes.
-                    FVector Shelter(350,1560,93);
-                    const FRotator Away(0,18,0);
-                    if(!GetWorld()->FindTeleportSpot(Other,Shelter,Away) ||
-                       !GetWorld()->LineTraceTestByChannel(FVector(1180,1135,85),Shelter+FVector(0,0,62),
-                          ECC_Visibility,FCollisionQueryParams(NAME_None,false,Other)))
-                        return Fail(TEXT("missing generator cover"));
-                    Other->GetCharacterMovement()->StopMovementImmediately();
-                    Other->SetActorLocation(Shelter,false,nullptr,ETeleportType::TeleportPhysics);
-                    Partner->ClientSetLocation(Shelter,Away);
-                    UE_LOG(LogTemp,Display,TEXT("CrewCheck passenger shelter PASS"));
+                    if(!TakeCover())return Fail(TEXT("missing generator cover"));
                     if(!Reach(TEXT("Selector"),Me) || Power.Source!=DAPower::Feed::Fan)return Fail(TEXT("fan source"));
                     Phase(4);
                 }
             }
             if(ProbePhase==61 && Power.Direction==1 && Power.Crab>.045f) {
+                if(!TakeCover())return Fail(TEXT("missing crane operator cover"));
                 if(!Reach(TEXT("PhaseDial"),Me) || !Power.Unlatched)return Fail(TEXT("relay lid"));
                 Me->SetActorLocation(FVector(266,1805,93));
                 Phase(62);

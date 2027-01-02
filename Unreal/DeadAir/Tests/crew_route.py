@@ -64,6 +64,8 @@ for mode in ("exchange_only","gantry_only","park_only","crane","campaign"):
     for player in ("guest","host"):
         assert (player,"CrewCheck paired rings and guest callback PASS") in seen
         assert ((player,"CrewCheck ground bell PASS") in seen)==(mode=="park_only")
+        assert ((player,"CrewCheck two axles blue gate PASS") in seen)==(mode=="park_only")
+        assert ((player,"CrewCheck passenger shelter PASS") in seen)==(player=="host" and mode in ("campaign","crane"))
         assert ((player,"CrewCheck shared park PASS") in seen)==(mode in ("park_only","crane","campaign"))
         for milestone in ("branch matched","shared power"):
             assert ((player,"CrewCheck "+milestone+" PASS") in seen)==(mode in ("campaign","crane"))
@@ -73,7 +75,8 @@ for mode in ("exchange_only","gantry_only","park_only","crane","campaign"):
             assert seen.index((player,"CrewCheck branch matched PASS"))<seen.index(marker)
             assert seen.index(marker)<seen.index((player,"CrewCheck shared power PASS"))
         if mode=="park_only":
-            assert seen.index((player,"CrewCheck ground bell PASS"))<seen.index((player,"CrewCheck shared park PASS"))
+            axle=seen.index((player,"CrewCheck two axles blue gate PASS"))
+            assert seen.index((player,"CrewCheck ground bell PASS"))<axle<seen.index((player,"CrewCheck shared park PASS"))
 
 for track in ("-1","1"):
     for erase in (False,True):

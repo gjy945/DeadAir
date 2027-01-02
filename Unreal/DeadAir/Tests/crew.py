@@ -811,11 +811,14 @@ def hall_checks(wait_for,*,exchange_only=False,gantry_only=False,cutout=False,pa
         wait_for(name,"CrewCheck shared bay PASS")
     if gantry_only:return
     if park_only:
-        for name in ("host","guest"):wait_for(name,"CrewCheck ground bell PASS")
+        for name in ("host","guest"):
+            wait_for(name,"CrewCheck ground bell PASS")
+            wait_for(name,"CrewCheck two axles blue gate PASS")
     for name in ("host","guest"):wait_for(name,"CrewCheck shared park PASS")
     if park_only:return
     wait_for("host","CrewCheck partner flash PASS")
     for name in ("host","guest"):wait_for(name,"CrewCheck branch matched PASS")
+    wait_for("host","CrewCheck passenger shelter PASS")
     if crane:
         for name in ("host","guest"):wait_for(name,"CrewCheck travelling crane PASS")
     for name in ("host","guest"):wait_for(name,"CrewCheck shared power PASS")

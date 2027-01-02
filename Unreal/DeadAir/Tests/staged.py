@@ -133,7 +133,114 @@ def validate_gantry(log):
         raise ValueError("没有确认北线岔口停车、跟灯过弯、靠站和进入停车楼")
 
 
-def validate_boot(level, log, render, *, hall_retry=False, gantry=False):
+def hall_lane_commands(rate):
+    # Same starting points as HuntCheck's close encounters. This run
+    # checks the shipped CharacterMovement and scene collision using keys.
+    events = {}
+    for n, (x, y, yaw, key) in enumerate(((2160, 2400, -90, "A"), (2360, 2400, -90, "D"),
+                                          (4560, 1200, 180, "D"))):
+        start = round((.4 + n*1.8) * rate)
+        move, stop = round(.30 * rate), round(1.045 * rate)
+        for offset, command in ((0, f"BugItGo {x} {y} 93 0 {yaw} 0"), (1, "Walk"), (3, "BugIt"),
+                                (move-1, "Input.+key LeftShift"), (move, f"Input.+key {key}"),
+                                (stop, "BugIt"), (stop+1, f"Input.-key {key}"),
+                                (stop+2, "Input.-key LeftShift")):
+            events[start+offset] = command
+    return ",".join(f"{frame}:{events[frame]}" for frame in sorted(events))
+
+
+def hall_run_commands(veer):
+    # Start at PlayerStart without any positioning commands. Keep sprint
+    # held. Only the evading run releases the right strafe at frame 84.
+    return ("3:Input.+key W,4:Input.+key LeftShift,72:BugIt,80:Input.+key D,83:BugIt,"
+            + ("84:Input.-key D," if veer else "") + "90:BugIt,132:BugIt,201:BugIt")
+
+
+def walk_samples(trace, commands):
+    expected = [event.split(":", 1)[1] for event in commands.split(",")]
+    actual = re.findall(r'Cmd: (BugItGo [^"]+|Walk|Fly|Ghost|BugIt|Input\.[+-]key [A-Za-z]+)"', trace)
+    if actual != expected:
+        raise ValueError("定位、恢复碰撞、按键或取样的顺序不符合预期")
+    return [(float(x), float(y), float(z)) for x, y, z in re.findall(
+        r"LogCheatManager: BugItGo ([-.\d]+) ([-.\d]+) ([-.\d]+) ", trace)]
+
+
+def validate_hall_lanes(log, rate):
+    poses = walk_samples(log, hall_lane_commands(rate))
+    if ("?Retry" in log or "LogExit: Exiting" not in log or len(poses) != 6 or
+            "Exchange bays 177 + 32," not in log or "Hunt Wire:" not in log):
+        raise ValueError("黄厅侧路未完成三次冲刺")
+    for n, (x, y, dx, dy) in enumerate(((2160, 2400, -1, 0), (2360, 2400, 1, 0), (4560, 1200, 0, -1))):
+        (a, b, c), (u, v, w) = poses[2*n:2*n+2]
+        along = (u-a)*dx + (v-b)*dy
+        across = (u-a)*dy - (v-b)*dx
+        if (abs(a-x) > 3 or abs(b-y) > 3 or not (90 < c < 95 and 90 < w < 95) or
+                not 290 < along < 340 or abs(across) > 8):
+            raise ValueError(f"黄厅第 {n+1} 条侧路未通过地面冲刺检查，采样频率 {rate} Hz")
+
+
+def hall_run_pair(stage, binary, out):
+    samples = []
+    for veer in (False, True):
+        name = "evade" if veer else "contact"
+        label = out / ("hall-" + name + ".log")
+        with TemporaryDirectory(prefix="deadair-turn-") as profile:
+            args = [binary, "/Game/Generated/L000", "-unattended", "-notraceserver", "-NoAnalytics",
+                    "-NoSound", "-NoCrashReports", "-nosplash", "-NullRHI", "-deterministic", "-fps=30",
+                    "-Seconds=9", "-userdir=" + profile, "-abslog=" + str(label), "-ExecCmds=CsvProfile FRAMES=268",
+                    "-csvExecCmds=" + hall_run_commands(veer)]
+            with label.with_suffix(".stdout").open("wb") as stream:
+                subprocess.run(args, cwd=stage, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=240)
+        log = label.read_text(encoding="utf-8-sig", errors="replace")
+        validate_boot("L000", log, False, hall_contact=not veer)
+        points = walk_samples(log, hall_run_commands(veer))
+        if (len(points) != 5 or "LogExit: Exiting" not in log or "Hunt Wire:" not in log or
+                not 1190 < points[0][0] < 1300 or not 2210 < points[1][1] < 2310):
+            raise ValueError("未能从出生点冲到第一个交叉口")
+        samples.append(points)
+    held, escaped = samples
+    if (held[:2] != escaped[:2] or held[3][1] < 2100 or escaped[3][1] > 1750 or escaped[4][1] > 1000):
+        raise ValueError("两次冲刺的起点不一致，或玩家没能跑出交叉口")
+    print("hall contact and escape from spawn PASS", flush=True)
+
+
+def parking_commands():
+    # BugItGo enables Ghost. Restore normal walking after every placement,
+    # before interacting or testing the actual boom with the player capsule.
+    events = {}
+    for start, use, pose in ((12, 14, "-1498.5 -52 693.7 -39.934 180"),  # winch
+                             (307, 312, "1376.3 953 98.1 -24.361 180"),  # no ticket
+                             (369, 374, "1343.2 455.2 98.1 -17.446 180")):  # bell
+        events[start] = "BugItGo " + pose + " 0"
+        events[start+1] = "Walk"
+        events[use] = "Input.+key F"
+        events[use+1] = "Input.-key F"
+    # Identical approaches. The first must stop at the closed arm. The
+    # second must reach the switch without repositioning after the walk.
+    for start in (24, 553):
+        for offset, cmd in ((0, "BugItGo 1496 905 98 -13 45 0"), (2, "Walk"),
+                            (5, "Input.+key W"), (6, "Input.+key D"),
+                            (21, "BugIt"), (54, "BugIt"), (124, "Input.-key W"),
+                            (125, "Input.-key D"), (137, "BugIt")):
+            events[start+offset] = cmd
+    events[696] = "Input.+key F"
+    events[697] = "Input.-key F"
+    return ",".join(f"{frame}:{events[frame]}" for frame in sorted(events))
+
+
+def validate_parking(log):
+    trip, sep, after = log.partition("LogLoad: LoadMap: /Game/Generated/L003")
+    poses = walk_samples(trip, parking_commands())
+    if (not sep or "?Retry" in log or "LogExit: Exiting" not in after or
+            len(poses) != 6 or any(not (1430 < x < 1540 and 92 < z < 101) for x, y, z in poses)):
+        raise ValueError("未确认停车楼两次步行、四次交互和进入发电站")
+    a, b, c, d, e, f = (point[1] for point in poses)
+    if not (985 < a < 1080 and abs(a-d) < 10 and 1120 < b < 1190 and abs(b-c) < 5 and
+            1290 < e < 1420 and 1980 < f < 2140):
+        raise ValueError("未确认停车楼落杆拦截和抬杆后步行通过")
+
+
+def validate_boot(level, log, render, *, hall_retry=False, hall_contact=False, gantry=False, parking=False):
     errors = re.compile(
         r"Fatal error|Signal 11|Ensure condition failed|Log\w+: Error:|Missing theatre material|"
         r"Failed to compile Material|Default Material will be used in game|Missing Dependency|"
@@ -143,14 +250,14 @@ def validate_boot(level, log, render, *, hall_retry=False, gantry=False):
             raise ValueError(f"{level} 启动异常\n{line}")
     worlds = re.findall(r"Bringing World /Game/(?:Generated/)?(L\d+|NightShift)\b", log)
     expected = [level]
-    if hall_retry:
+    if hall_retry or hall_contact:
         # Only a real solo death reload is allowed. Do not accept two separate
         # successful boots, or stop reading after the first world is drawn.
         retries = re.findall(r"LogLoad: LoadMap: /Game/Generated/L000\?Retry\b", log)
         rebuilt = re.findall(r"Exchange bays 177 \+ 32, \d+ batches", log)
         first = log.split("LogLoad: LoadMap: /Game/Generated/L000?Retry", 1)[0]
         running = all(f'Cmd: Input.+key {key}"' in first for key in ("W", "LeftShift"))
-        if (not render or level != "L000" or not running or not retries or len(rebuilt) != len(retries) + 1
+        if ((hall_retry and not render) or level != "L000" or not running or not retries or len(rebuilt) != len(retries) + 1
                 or "LogExit: Exiting" not in log):
             raise ValueError("未确认黄厅主动冲刺、死亡重进、转角重建及正常退出")
         expected += [level] * len(retries)
@@ -159,14 +266,20 @@ def validate_boot(level, log, render, *, hall_retry=False, gantry=False):
             raise ValueError("北线检查应从 Level 1 启动")
         validate_gantry(log)
         expected.append("L035")
+    if parking:
+        if level != "L035" or hall_retry or gantry:
+            raise ValueError("道闸检查应从 Level 35 启动")
+        validate_parking(log)
+        expected.append("L003")
     if worlds != expected or "game engine initialized" not in log.lower():
         raise ValueError(f"{level} 未能确认进入关卡，实际进入 {worlds}")
     if render and not re.search(r"Log(?:Vulkan|D3D12)RHI:", log):
         raise ValueError(f"{level} 没有图形后端启动记录")
 
 
-def boot(stage, binary, out, level, render, *, hall_retry=False, idle=False, gantry=False):
-    label = ("gantry-" if gantry else "idle-" if idle else "retry-" if hall_retry else "gpu-" if render else "cpu-") + level
+def boot(stage, binary, out, level, render, *, hall_retry=False, idle=False, gantry=False, parking=False, lanes=0):
+    label = (f"lanes-{lanes}-" if lanes else "parking-" if parking else "gantry-" if gantry else "idle-" if idle else
+             "retry-" if hall_retry else "gpu-" if render else "cpu-") + level
     log = out / (label + ".log")
     with TemporaryDirectory(prefix="deadair-profile-") as profile:
         args = [binary]
@@ -182,6 +295,12 @@ def boot(stage, binary, out, level, render, *, hall_retry=False, idle=False, gan
                 # No teleport, reload command or forced AI/health state.
                 args += ["-csvExecCmds=3:Input.+key W,4:Input.+key LeftShift",
                          "-ExecCmds=CsvProfile FRAMES=13"]
+        elif lanes:
+            args += ["-NullRHI", "-deterministic", f"-fps={lanes}", "-Seconds=6",
+                     f"-ExecCmds=CsvProfile FRAMES={int(lanes*5.7)}", "-csvExecCmds=" + hall_lane_commands(lanes)]
+        elif parking:
+            args += ["-NullRHI", "-deterministic", "-fps=30", "-Seconds=25",
+                     "-ExecCmds=CsvProfile FRAMES=735", "-csvExecCmds=" + parking_commands()]
         elif gantry:
             args += ["-NullRHI", "-deterministic", "-fps=30", "-Seconds=46",
                      "-ExecCmds=CsvProfile FRAMES=1330", "-csvExecCmds=" + gantry_commands()]
@@ -193,7 +312,9 @@ def boot(stage, binary, out, level, render, *, hall_retry=False, idle=False, gan
             subprocess.run(args, cwd=stage, stdout=stream, stderr=subprocess.STDOUT,
                            check=True, timeout=240)
         trace = log.read_text(encoding="utf-8-sig", errors="replace")
-        validate_boot(level, trace, render, hall_retry=hall_retry, gantry=gantry)
+        validate_boot(level, trace, render, hall_retry=hall_retry, gantry=gantry, parking=parking)
+        if lanes:
+            validate_hall_lanes(trace, lanes)
         if idle and ("?Retry" in trace or "LogExit: Exiting" not in trace
                      or "Exchange bays 177 + 32," not in trace or "Hunt Wire:" not in trace):
             raise ValueError("入口静置时追兵未就绪、发生重进或未正常退出")
@@ -212,6 +333,10 @@ def main():
     parser.add_argument("--render", action="store_true", help="Also render the hall, theatre, pool and finale")
     parser.add_argument("--gantry", action="store_true",
                         help="Operate the five devices, check the north lamp and enter the parking deck")
+    parser.add_argument("--parking", action="store_true",
+                        help="Test the closed boom, draw a car over the strip and walk to the substation")
+    parser.add_argument("--hall-lanes", action="store_true",
+                        help="Sprint sideways through three hall openings at 30, 60 and 144 simulation steps/s")
     parser.add_argument("--hall-retry", action="store_true",
                         help="Check two idle minutes, then sprint and render a solo capture and reload")
     args = parser.parse_args()
@@ -236,6 +361,12 @@ def main():
             boot(stage, binary, out, level, True)
     if args.gantry:
         boot(stage, binary, out, "L001", False, gantry=True)
+    if args.parking:
+        boot(stage, binary, out, "L035", False, parking=True)
+    if args.hall_lanes:
+        for rate in (30, 60, 144):
+            boot(stage, binary, out, "L000", False, lanes=rate)
+        hall_run_pair(stage, binary, out)
     if args.hall_retry:
         boot(stage, binary, out, "L000", False, idle=True)
         boot(stage, binary, out, "L000", True, hall_retry=True)

@@ -22,6 +22,7 @@ views=[tuple(v.value for v in node.elts) for node in ast.walk(tree)
        and re.fullmatch(r"L\d{3}|Review\w+",node.elts[0].value)]
 assert len(views)>100
 assert ("L001","BayCalling") in views and ("L001","BayBeam") in views
+assert all(("L035", stage) in views for stage in ("AxleWait", "AxlePass", "AxleGreen"))
 assert len({name.casefold() for _,name in views})==len(views)
 assert ("L048","Undertow") in views and ("L037","DriftBall") in views
 

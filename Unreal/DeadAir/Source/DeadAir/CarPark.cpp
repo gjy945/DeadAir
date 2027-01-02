@@ -1,6 +1,7 @@
 #include "DAStation.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/LightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -19,6 +20,37 @@ void RollTyres(AActor* Body,double SignedCm) {
     const FQuat Turn(FVector::ForwardVector,-SignedCm/33.4);
     for (auto* Mesh:Meshes) if (Mesh->ComponentHasTag(TEXT("Hub"))) Mesh->AddLocalRotation(Turn);
 }
+
+void ParkFinish(AActor* Body,FDeckVehicle* Car=nullptr) {
+    // Tint the imported body map, keeping its own UVs, AO and clear coat.
+    // Use bay coordinates so a late join sees the same row of parked cars.
+    const FLinearColor Tints[]={{2.9f,2.08f,1.32f},{.92f,1.38f,.78f},{3.4f,.68f,.42f},
+        {1.24f,1.17f,1.02f},{4.1f,2.3f,1.03f},{.73f,.88f,1.f},{1.8f,1.6f,1.f}};
+    const auto Place=Body->GetActorLocation();
+    const int32 Pick=FMath::Abs(FMath::RoundToInt(Place.X/100. + Place.Z/60.))%UE_ARRAY_COUNT(Tints);
+    TInlineComponentArray<UStaticMeshComponent*> Parts(Body);
+    for(auto* Part:Parts)if(!Part->ComponentHasTag(TEXT("Hub"))) {
+        for(int I=0;I<Part->GetNumMaterials();++I) {
+            auto* Source=Part->GetMaterial(I);
+            if(!Source)continue;
+            const auto Key=Source->GetFName();
+            if(Key==TEXT("paint_body") || Key==TEXT("paint")) {
+                if(auto* Coat=Part->CreateDynamicMaterialInstance(I)) {
+                    FLinearColor Base;
+                    if(Source->GetVectorParameterValue(FMaterialParameterInfo(TEXT("BaseColorFactor")),Base))
+                        Coat->SetVectorParameterValue(TEXT("BaseColorFactor"),Base*Tints[Pick]);
+                    Coat->SetScalarParameterValue(TEXT("ClearCoatRoughnessFactor"),.11f+.025f*(Pick%4));
+                    Coat->SetScalarParameterValue(TEXT("RoughnessFactor"),.32f+.043f*(Pick%3));
+                }
+            } else if(Key==TEXT("light_front") || Key==TEXT("light_rear")) {
+                if(auto* Lamp=Part->CreateDynamicMaterialInstance(I)) {
+                    Lamp->SetVectorParameterValue(TEXT("EmissiveFactor"),FLinearColor::Black);
+                    if(Car)(Key==TEXT("light_front")?Car->FrontGlass:Car->RearGlass)=Lamp;
+                }
+            }
+        }
+    }
+}
 }
 
 DAPark::Device ADADesk::ParkDevice(const AActor* Target) {
@@ -36,6 +68,10 @@ void FDeckVehicle::Lights(bool On) {
     Headlights=On;
     const float Facing=Body->GetActorRightVector().X>0 ? 1.f : -1.f;
     const bool Reverse=Facing!=Motion.Sign;
+    if(auto* Lens=FrontGlass.Get())Lens->SetVectorParameterValue(TEXT("EmissiveFactor"),
+        On && !Reverse?FLinearColor(4.4f,3.75f,2.63f):FLinearColor::Black);
+    if(auto* Lens=RearGlass.Get())Lens->SetVectorParameterValue(TEXT("EmissiveFactor"),
+        On && Reverse?FLinearColor(3.6f,.35f,.13f):FLinearColor::Black);
     for (int I=0;I<2;++I) if (auto* Light=Lamps[I].Get()) {
         if (On) {
             Light->SetRelativeLocation(FVector(I?64:-64,Reverse?-249:249,Reverse?81:64));
@@ -56,6 +92,13 @@ void ADADesk::StartPark() {
     for (TActorIterator<AActor> It(GetWorld());It;++It) {
         if (It->ActorHasTag(TEXT("ExitBank")) || It->ActorHasTag(TEXT("LitStrip"))) Mains.Add(*It);
         if (auto* Lamp=Cast<ALight>(*It)) {
+            if (It->ActorHasTag(TEXT("CallLight"))) BellLights.Add(Lamp->GetLightComponent());
+            if (It->ActorHasTag(TEXT("ExitBank")) &&
+                FVector::DistSquared2D(It->GetActorLocation(),FVector(DAPark::StripX,DAPark::AisleY,0))<30.*30.) {
+                RoadLight=Lamp->GetLightComponent();
+                RoadLumens=RoadLight->Intensity;
+                RoadTint=RoadLight->GetLightColor();
+            }
             if (It->ActorHasTag(TEXT("LoopLamp"))) LoopLight=Lamp->GetLightComponent();
             if (It->ActorHasTag(TEXT("CircuitLamp"))) CircuitLight=Lamp->GetLightComponent();
             if (It->ActorHasTag(TEXT("GateBlue"))) BlueLight=Lamp->GetLightComponent();
@@ -69,12 +112,19 @@ void ADADesk::StartPark() {
         Lens(TEXT("CircuitLens"),CircuitLens); Lens(TEXT("BlueLens"),BlueLens); Lens(TEXT("AmberLens"),AmberLens);
         if (It->ActorHasTag(TEXT("EntryArm"))) EntryArm=*It;
         if (It->ActorHasTag(TEXT("ExitArm"))) ExitArm=*It;
-        if (It->ActorHasTag(TEXT("Occupied"))) Vacant.Add(*It);
-        if (It->ActorHasTag(TEXT("Roller"))) Roller=*It;
+        if (It->ActorHasTag(TEXT("Occupied"))) {Vacant.Add(*It);ParkFinish(*It);}
+        if (It->ActorHasTag(TEXT("Roller"))) {Roller=*It;ParkFinish(*It);}
         if (!It->ActorHasTag(TEXT("Traffic"))) continue;
         auto& V=Traffic.AddDefaulted_GetRef();
         V.Body=*It;
+        ParkFinish(*It,&V);
         V.Motion.X=It->GetActorLocation().X;
+        TInlineComponentArray<UStaticMeshComponent*> Parts(*It);
+        for(const auto* Part:Parts)if(Part->ComponentHasTag(TEXT("Hub"))) {
+            const float Offset=Part->GetComponentLocation().X-V.Motion.X;
+            V.AxleLow=FMath::Min(V.AxleLow,Offset);
+            V.AxleHigh=FMath::Max(V.AxleHigh,Offset);
+        }
         for (auto& Lamp:V.Lamps) {
             auto* C=NewObject<USpotLightComponent>(*It);
             C->SetMobility(EComponentMobility::Movable);
@@ -84,6 +134,8 @@ void ADADesk::StartPark() {
             C->SetInnerConeAngle(13);
             C->SetOuterConeAngle(32);
             C->SetSourceRadius(8);
+            C->ContactShadowLengthInWS=true;
+            C->ContactShadowLength=14.f;
             C->SetAttenuationRadius(2020);
             C->SetVolumetricScatteringIntensity(1.45f);
             C->SetCastShadows(true);
@@ -99,9 +151,79 @@ void ADADesk::StartPark() {
         });
         Vacant.Sort([](const auto& A,const auto& B){return A->GetActorLocation().X<B->GetActorLocation().X;});
     }
+    InstallAxleStrip();
     UpdateParkLamps();
     UpdateCall(0);
-    Say(TEXT("Level 35   一座空荡荡的停车场    /    烧坏的车里还夹着一张票。"),5.f);
+    Say(TEXT("Level 35   停车楼    /    烧坏的车里还夹着一张票。"),5.f);
+}
+
+// Reuse the garage's fitted steel, hazard paint, screws and ribbed glass.
+// The strip is flush with the apron. It never obstructs the chassis sweep.
+void ADADesk::InstallAxleStrip() {
+    const double X=DAPark::StripX,Y=DAPark::AisleY;
+    FHitResult Ground;
+    const double Z=GetWorld()->LineTraceSingleByChannel(Ground,FVector(X,Y,24),FVector(X,Y,-12),ECC_Pawn)
+        ? Ground.ImpactPoint.Z : 5.;
+    for(TActorIterator<AActor> It(GetWorld());It;++It) {
+        if(!It->ActorHasTag(TEXT("ParkDetail")))continue;
+        const bool Steel=It->ActorHasTag(TEXT("Supports"));
+        const bool Mark=It->ActorHasTag(TEXT("Corners"));
+        const bool Bolt=It->ActorHasTag(TEXT("Fasteners"));
+        const bool Lens=It->ActorHasTag(TEXT("CallLens"));
+        if(!Steel && !Mark && !Bolt && !Lens)continue;
+        auto* Original=It->FindComponentByClass<UInstancedStaticMeshComponent>();
+        if(!Original || !Original->GetStaticMesh())continue;
+        auto* Run=NewObject<UInstancedStaticMeshComponent>(*It);
+        Run->SetMobility(EComponentMobility::Static);
+        Run->SetStaticMesh(Original->GetStaticMesh());
+        Run->SetMaterial(0,Original->GetMaterial(0));
+        Run->SetCanEverAffectNavigation(false);
+        Run->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Run->SetGenerateOverlapEvents(false);
+        Run->SetCastShadow(false);
+        auto Add=[&](double Dx,double Dy,double Dz,double W,double L,double H) {
+            Run->AddInstance(FTransform(FQuat::Identity,FVector(X+Dx,Y+Dy,Z+Dz),FVector(W,L,H)*.01),true);
+        };
+        if(Steel) {
+            Add(0,0,.16,21,265,.72);
+            for(int Side:{-1,1}) {
+                Add(0,Side*122,.5,27,19,1.25);
+                Add(Side*9,0,.56,1.7,244,.29);
+            }
+        } else if(Mark) {
+            for(int I=-5;I<=5;++I)Add(0,I*20,.53,13,14,.15);
+        } else if(Bolt) {
+            for(int I=-3;I<=3;++I)for(int Side:{-1,1})Add(Side*8.95,I*33,.77,1.4,1.4,.31);
+        } else {
+            for(int Side:{-1,1})for(int End:{-1,1})Add(End*6,Side*122,1.14,8,8,.6);
+            StripGlass=Run;
+        }
+        Run->RegisterComponent();
+    }
+}
+
+void ADADesk::UpdateAxleStrip() {
+    const int32 State=Parking.NeedsCar() ? (Parking.Axles.First || Parking.Axles.Passed?2:1) :
+        Parking.Tripped && Parking.Authorized ? 3 : 0;
+    if(State!=LastStrip) {
+        LastStrip=State;
+        const FVector Glow[]={FVector::ZeroVector,FVector(5.4,1.5,.09),FVector(7.,3.6,.26),FVector(.12,3.,.92)};
+        if(StripGlass.IsValid())StripGlass->SetVectorParameterValueOnMaterials(TEXT("Glow"),Glow[State]);
+        if(auto* Spot=RoadLight.Get()) {
+            Spot->SetLightColor(State==1 || State==2 ? FLinearColor(1.f,.35f,.052f) : RoadTint);
+            Spot->SetIntensity(RoadLumens*(State==1?1.64f:State==2?2.2f:1.f));
+        }
+    }
+    const int32 BellState=LastCall==0 && Parking.NeedsCar()?3:LastCall;
+    if(BellState!=LastBellGlow && BellState>=0) {
+        LastBellGlow=BellState;
+        const FLinearColor Colors[]={FLinearColor(1,.59f,.255f),FLinearColor(1,.12f,.04f),
+            FLinearColor(.13f,1,.47f),FLinearColor(1,.32f,.04f)};
+        for(auto Lamp:BellLights)if(auto* Bulb=Lamp.Get()) {
+            Bulb->SetLightColor(Colors[BellState]);
+            Bulb->SetIntensity(BellState==0?97.f:215.f);
+        }
+    }
 }
 
 void ADADesk::UpdateParkLamps() {
@@ -110,7 +232,7 @@ void ADADesk::UpdateParkLamps() {
         Light->SetVisibility(On);
         Light->SetLightColor(Blue?FLinearColor(.08f,.54f,1.f):FLinearColor(1.f,.39f,.053f));
     };
-    const bool Live=Parking.Powered && !Parking.Blackout();
+    const bool Live=Parking.Powered && !Parking.Blackout() && !Parking.NeedsCar();
     const int32 Circuit=int(Parking.Powered) | Live<<1 | Parking.EntryCircuit<<2 | Parking.EntryTicket<<3;
     if(Circuit==LastCircuit)return;
     LastCircuit=Circuit;
@@ -172,6 +294,7 @@ void ADADesk::UpdateCall(float Dt) {
         }
         break;
     }
+    UpdateAxleStrip();
 }
 
 void ADADesk::ParkEvent(DAPark::Event Event) {
@@ -204,9 +327,15 @@ void ADADesk::ParkEvent(DAPark::Event Event) {
     case E::NoPower: Say(TEXT("感应线圈上没车。三楼坡底有台绞盘。"));break;
     case E::SetEntry: Say(TEXT("蓝灯，入口通电。"));break;
     case E::SetExit: Say(TEXT("黄灯，出口通电。"));break;
-    case E::Mismatch:
+    case E::Mismatch: case E::MissingTicket:
         BaySound(TEXT("ImpactCar"),FVector(1201,953,108));
-        Say(TEXT("接反了！跳闸后会自动换线，再刷一次。"),3.f);break;
+        Say(Event==E::Mismatch ? TEXT("接反了。闸机只认车了，得让车压过黄灯下的铁条。") :
+                                  TEXT("没票。黄灯下有条压线，得让车从上面开过去。"),5.f);break;
+    case E::NeedCar:
+        Say(TEXT("柱子上有个红色拉盒。车一响，贴着柱子躲。"),3.8f);break;
+    case E::ReadEntry: case E::ReadExit:
+        BaySound(TEXT("Lift"),FVector(1625,1200,100),.55f);
+        Say(Event==E::ReadEntry?TEXT("车过线了，蓝闸在抬。"):TEXT("车过线了，黄闸在抬。"),1.8f);break;
     case E::Wait: Say(TEXT("等闸杆抬起。"),1.2f);break;
     case E::Lift:
         BaySound(TEXT("Lift"),FVector(1625,1200,100),.48f);
@@ -238,6 +367,7 @@ void ADADesk::TickTraffic(float Dt) {
         if (!Body) continue;
         auto& Car=V.Motion;
         const FVector Here=Body->GetActorLocation();
+        const bool AtRest=Car.Mode==DAPark::Phase::Parked;
         if(Car.Mode==DAPark::Phase::Parked)for(auto* Agent:Drivers) {
             const FVector Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
             if(Agent->Fallen || FMath::Abs(Feet.Z-Here.Z)>=145 || FMath::Abs(Feet.Y-Here.Y)>=134)continue;
@@ -251,6 +381,9 @@ void ADADesk::TickTraffic(float Dt) {
                 break;
             }
         }
+        // The first visible warning frame belongs to the player. Do not
+        // subtract a slow frame accumulated before they entered the lane.
+        if(AtRest)continue;
         const bool Moving=Car.Active();
         Car.Advance(Dt);
         if (FMath::Abs(Here.X-Car.X)>.001) {
@@ -271,11 +404,23 @@ void ADADesk::TickTraffic(float Dt) {
                 if (!InCrew() && Hit.GetActor()==GetPawn()) {Impact();return;}
             }
         }
+        if(Moving && Parking.NeedsCar()) {
+            const auto Change=Parking.CrossStrip(Here.X,Body->GetActorLocation().X,Here.Y,Here.Z,
+                V.AxleLow,V.AxleHigh,!Car.Active());
+            if(Change!=DAPark::Event::None)BroadcastPark(Change);
+        }
         if (Moving && !Car.Active()) {
             BaySound(TEXT("ImpactCar"),Body->GetActorLocation(),.64f);
             V.Lights(false);
         }
     }
+}
+
+void ADADesk::BroadcastPark(DAPark::Event Event) {
+    ParkEvent(Event);
+    if(InCrew() && Event!=DAPark::Event::None)
+        for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)
+            if(auto* Peer=Cast<ADADesk>(It->Get());Peer && Peer!=this && Peer->Briefed)Peer->ClientPulse(0,uint8(Event));
 }
 
 void ADADesk::TickPark(float Dt) {
@@ -284,10 +429,7 @@ void ADADesk::TickPark(float Dt) {
     const bool WasRolling=Parking.Running;
     const auto Event=Parking.Advance(Dt);
     RenderGarage(WasRolling,Event);
-    ParkEvent(Event);
-    if(InCrew() && Event!=DAPark::Event::None)
-        for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)
-            if(auto* Peer=Cast<ADADesk>(It->Get());Peer && Peer!=this && Peer->Briefed)Peer->ClientPulse(0,uint8(Event));
+    BroadcastPark(Event);
     TickTraffic(Dt);
     UpdateCall(Dt);
 }
@@ -355,7 +497,7 @@ void ADADesk::StrikeCars(FVector From,FVector To,FVector Box) {
 void ADADesk::SavePark(FDAWatchFrame& Frame) {
     Frame.Panel=int(Parking.Ticket) | Parking.Battery<<1 | Parking.Running<<2 | Parking.Powered<<3 |
         Parking.EntryCircuit<<4 | Parking.EntryTicket<<5 | Parking.Tripped<<6 | Parking.Authorized<<7 |
-        Parking.Finished<<8 | Filled<<9;
+        Parking.Finished<<8 | Filled<<9 | (Parking.Axles.First!=0)<<10 | Parking.Axles.Passed<<11;
     Frame.PowerTime=FMath::RoundToInt(Parking.TripLeft*1000);
     Frame.Travel=FMath::RoundToInt(Parking.Travel*10);
     Frame.Door=FMath::RoundToInt(255.f*FMath::Clamp(Parking.GateTime/2.05f,0.f,1.f));
@@ -374,6 +516,9 @@ void ADADesk::ReceivePark(float Dt) {
     Parking.Ticket=B&1;Parking.Battery=B&2;Parking.Running=B&4;Parking.Powered=B&8;
     Parking.EntryCircuit=B&16;Parking.EntryTicket=B&32;Parking.Tripped=B&64;Parking.Authorized=B&128;
     Parking.Finished=B&256;Filled=B&512;
+    // Guests only display the contact. The host owns direction and release.
+    Parking.Axles.First=(B&1024)?1:0;
+    Parking.Axles.Passed=B&2048;
     Parking.TripLeft=Shared.PowerTime*.001f;
     const float Target=Shared.Travel*.1f;
     Parking.Travel=(!HasFrame || Parking.Powered)?Target:FMath::FInterpTo(Old.Travel,Target,Dt,24);

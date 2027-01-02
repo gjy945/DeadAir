@@ -678,6 +678,19 @@ void ADADesk::StartLocalChapter() {
                 }
             }
         }
+        if(Still==TEXT("AxleWait") || Still==TEXT("AxlePass") || Still==TEXT("AxleGreen")) {
+            Landing(590,885,5,-16,-9);
+            Parking.Powered=true;
+            Parking.Travel=DAPark::Route::Run;
+            RenderGarage(true,DAPark::Event::None);
+            UsePark(DAPark::Device::Pay);
+            for(int I=0;I<30;++I)TickPark(1.f/30.f);
+            if(Still!=TEXT("AxleWait")) {
+                UsePark(DAPark::Device::GroundCall);
+                for(int I=0;I<(Still==TEXT("AxlePass")?105:165);++I)TickPark(1.f/30.f);
+            }
+            Feedback.Reset();
+        }
         if(Still==TEXT("PayGate") || Still==TEXT("GateDark")) {
             Landing(765,518,5,38,-6);
             Parking.Powered=true;
@@ -1683,7 +1696,12 @@ void ADAScope::DrawHUD() {
             static const TCHAR* Verbs[]={TEXT(""),TEXT("取停车票"),TEXT("拿搭电宝"),TEXT("松手刹"),
                 TEXT("收紧绞盘"),TEXT("切换闸机供电"),TEXT("刷票"),TEXT("接通电网"),
                 TEXT("拉铃引车"),TEXT("拉响一楼警铃")};
-            Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+Verbs[int(ADADesk::ParkDevice(Focus))],
+            const auto Device=ADADesk::ParkDevice(Focus);
+            const TCHAR* GarageVerb=Verbs[int(Device)];
+            if(Device==DAPark::Device::Pay)
+                GarageVerb=P->Parking.NeedsCar()?TEXT("查看压线开关"):P->Parking.Ticket?TEXT("刷票"):TEXT("按无票键");
+            if(Device==DAPark::Device::Donor && P->Parking.Ticket)GarageVerb=TEXT("再看一眼票面");
+            Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+GarageVerb,
                   W*.5f-51*K,H*.56f,14.f,Paper);
         }
         else if (P->InBay && Focus && Focus->ActorHasTag(TEXT("Torch")))

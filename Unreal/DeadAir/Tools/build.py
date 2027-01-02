@@ -213,6 +213,7 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L035","Deck"),("L035","Roof"),("L035","Charge"),("L035","ParkRamp"),("L035","WinchBay"),
            ("L035","Changeover"),("L035","PayGate"),("L035","GateDark"),
            ("L035","BellReady"),("L035","BellPull"),("L035","BellClear"),
+           ("L035","AxleWait"),("L035","AxlePass"),("L035","AxleGreen"),
            ("L003","Power"),("L003","Gallery"),("L003","Duct"),("L003","Starter"),("L003","Contacts"),("L003","Valve"),
            ("L003","TripBoard"),("L003","ShortCircuit"),("L003","RunCrane"),("L003","OpenContacts"),
            ("L069","Drive"),("L069","Spray"),("L069","Brush"),("L069","DoubleBeam"),("L069","CounterSteer"),("L069","Hotline"),("L069","Navigator"),("L069","LeftSeat"),("L069","BackSeat"),("L069","Exit"),("L069","Bore"),("L069","Layby"),("L009","Verge"),("L009","Twin"),("L009","FlyBy"),("L009","DoorLight"),("L009","Attic"),("L009","TapeDeck"),("L009","Garage"),("L010","Furrow"),("L010","Mill"),("L010","RunoffValve"),("L010","Thresher"),("L010","Awn"),("L010","PumpHouse"),("L010","Granary"),("L010","Opened"),("L010","Silver"),("L094","Green"),("L094","Bulb"),("L094","Cottage"),("L094","MarketStalls"),("L094","Pianola"),("L094","Belfry"),("L094","Dusk"),("L094","Fair"),("L094","Throne"),

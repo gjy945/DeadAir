@@ -8,7 +8,7 @@ from unittest.mock import patch
 project = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project / "Tools"))
 from cook_audit import check, required
-from staged import inventory, packages, validate_boot
+from staged import hall_lane_commands, inventory, packages, parking_commands, validate_boot, validate_hall_lanes
 
 
 def reject(path, missing):
@@ -142,4 +142,46 @@ for broken in (warehouse.replace("2850", "1950"), warehouse.replace("PointLight_
     except ValueError:
         continue
     raise AssertionError("Incomplete gantry run accepted")
+
+# Reject missing movement, a slide through scenery or teleporting past the wall.
+lanes = hall + "Hunt Wire: active\n"
+points = iter(((2160, 2400), (1860, 2400), (2360, 2400), (2660, 2400), (4560, 1200), (4560, 900)))
+for event in hall_lane_commands(60).split(","):
+    command = event.split(":", 1)[1]
+    lanes += f'CSVEvent "Cmd: {command}"\n'
+    if command == "BugIt":
+        x, y = next(points)
+        lanes += f"LogCheatManager: BugItGo {x} {y} 92 0 -90 0\n"
+lanes += "LogExit: Exiting"
+validate_hall_lanes(lanes, 60)
+for broken in (lanes.replace("1860", "2060"), lanes.replace("2660", "2060"), lanes.replace("4560 900", "4600 900"),
+               lanes.replace("900 92", "900 0"), lanes.replace("Cmd: Walk", "Cmd: Fly", 1),
+               lanes.replace("key A", "key D", 1), lanes.replace("Hunt Wire:", ""), lanes + "?Retry"):
+    try:
+        validate_hall_lanes(broken, 60)
+    except ValueError:
+        continue
+    raise AssertionError("Invalid hall escape accepted")
+
+# The player must hit a solid barrier, not just visit coordinates beyond it.
+walk = started.replace("074", "035") + "\n"
+samples = iter((1025, 1156, 1156, 1025, 1353, 2061))
+for event in parking_commands().split(","):
+    command = event.split(":", 1)[1]
+    walk += f'CSVEvent "Cmd: {command}"\n'
+    if command == "BugIt":
+        walk += f"LogCheatManager: BugItGo 1496.0 {next(samples)} 97.2 -13 45 0\n"
+walk += ("LogLoad: LoadMap: /Game/Generated/L003\n"
+         "Bringing World /Game/Generated/L003.L003 up for play\nLogExit: Exiting")
+validate_boot("L035", walk, False, parking=True)
+for broken in (walk.replace("1156", "1364"), walk.replace("1353", "1156"),
+               walk.replace("2061", "2970"), walk.replace("97.2 -13", "32.0 -13", 1),
+               walk.replace('Cmd: Walk"', 'Cmd: Ghost"', 1), walk.replace("+key F", "+key E", 1),
+               walk.replace("Cmd: BugItGo", "Cmd: BugItGo 1234", 1), walk.replace("L003", "L035"),
+               walk.replace("up for play", "up for play?Retry", 1), walk.replace("LogExit: Exiting", "")):
+    try:
+        validate_boot("L035", broken, False, parking=True)
+    except ValueError:
+        continue
+    raise AssertionError("Incomplete parking run accepted")
 print("Container audit rejected bulk-only data, missing headers, failed loads and wrong startup worlds.")
