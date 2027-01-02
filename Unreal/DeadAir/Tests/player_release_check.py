@@ -78,4 +78,5 @@ with tempfile.TemporaryDirectory(prefix="player check ") as tmp:
     assert batch.count(b"call :fetch ") == 2 and b"@FULL@" not in batch
     assert b".zip.001+DeadAir-Windows-x64.zip.002" in batch and b"\r\n" in batch
     assert release.digest(win).encode() in batch
+    assert b"if not defined HTTPS_PROXY" in batch and b"GetSystemWebProxy" in batch
 print("Player release archive, split, checksums, corrupt volumes, resume and extraction passed.")

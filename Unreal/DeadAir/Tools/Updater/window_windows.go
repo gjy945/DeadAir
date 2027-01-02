@@ -200,7 +200,12 @@ func (w *window) draw() {
 	}
 	label(w.status, 332, 372, 824, 16, 500, bone)
 	hint := "来源   GitHub Releases     ·     gjy945 / DeadAir"
-	if w.local != nil {
+	if s := proxyRoute(); s != "" {
+		hint += "     ·     " + s
+	}
+	if bundledPatch != nil {
+		hint = "来源   本地离线补丁"
+	} else if w.local != nil {
 		hint = "来源   本地玩家包     ·     已验证发行签名"
 	}
 	if w.transfer != "" {

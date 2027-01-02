@@ -15,14 +15,15 @@ import (
 )
 
 var (
-	user    = syscall.NewLazyDLL("user32.dll")
-	kern    = syscall.NewLazyDLL("kernel32.dll")
-	gdi     = syscall.NewLazyDLL("gdi32.dll")
-	mutex   uintptr
-	root    string
-	args    []string
-	current *Catalog
-	app     window
+	user         = syscall.NewLazyDLL("user32.dll")
+	kern         = syscall.NewLazyDLL("kernel32.dll")
+	gdi          = syscall.NewLazyDLL("gdi32.dll")
+	mutex        uintptr
+	root         string
+	args         []string
+	current      *Catalog
+	app          window
+	bundledPatch []byte
 )
 
 func wchar(s string) *uint16 {
@@ -79,7 +80,18 @@ func main() {
 			enterGame()
 			return
 		}
-		manual := strings.EqualFold(filepath.Base(path), ticker)
+		manual := strings.EqualFold(filepath.Base(path), ticker) || bundledPatch != nil
+		if len(args) > 0 && args[0] == "--da-check" {
+			manual = true
+			args = args[1:]
+		}
+		if bundledPatch != nil {
+			if _, e := os.Stat(filepath.Join(root, installed)); e != nil {
+				alert("请把离线补丁放到解压好的游戏文件夹，和 DeadAir.exe 放在一起。")
+				return
+			}
+			args = nil
+		}
 		mode := "auto"
 		if manual {
 			mode = "manual"
@@ -191,10 +203,28 @@ func (w *window) check(auto bool) {
 	if w.busy {
 		return
 	}
+	if bundledPatch != nil {
+		w.local = nil
+		p, err := readPatch(bundledPatch, current)
+		switch {
+		case err != nil:
+			w.caption = "补丁不可用"
+			w.status = err.Error()
+		case p.Serial <= current.Serial:
+			w.caption = "无需更新"
+			w.status = "已安装这个版本或更新的版本。"
+		default:
+			w.local = p
+			w.caption = "已验证离线补丁"
+			w.status = "安装时无需联网。请先退出游戏。"
+		}
+		w.redraw()
+		return
+	}
 	if w.cancel != nil {
 		w.cancel()
 	}
-	duration := 18 * time.Second
+	duration := 35 * time.Second
 	if auto {
 		duration = 5 * time.Second
 	}
@@ -359,6 +389,13 @@ func (w *window) install() {
 			current = local.Catalog
 			w.next = nil
 			w.local = nil
+			if bundledPatch != nil {
+				w.caption = "更新完成"
+				w.status = "关闭窗口后，可用原来的方式启动游戏。"
+				w.done, w.total = 0, 0
+				w.redraw()
+				return
+			}
 			if restart {
 				w.caption = "更新完成，正在重启"
 				w.redraw()
@@ -378,6 +415,12 @@ func (w *window) actions() [3]string {
 			return [3]string{"", "", "正在安装"}
 		}
 		return [3]string{"", "", "暂停更新"}
+	}
+	if bundledPatch != nil {
+		if w.local != nil {
+			return [3]string{"", "取消", "安装更新"}
+		}
+		return [3]string{"", "", "关闭"}
 	}
 	if w.title != 0 {
 		if w.checking {
@@ -403,6 +446,14 @@ func (w *window) activate(i int) {
 	if w.busy {
 		if !w.commit {
 			w.cancel()
+		}
+		return
+	}
+	if bundledPatch != nil {
+		if i == 2 && w.local != nil {
+			w.install()
+		} else {
+			quit()
 		}
 		return
 	}

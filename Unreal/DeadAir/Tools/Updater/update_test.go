@@ -156,6 +156,70 @@ func TestPlayerPackages(t *testing.T) {
 	parts := filepath.Join(home, "2", "parts")
 	pkg, e := offline(filepath.Join(parts, zipName+".001"))
 	must(t, e)
+	t.Run("signed offline delta reuses only matching signed files", func(t *testing.T) {
+		root := fresh(t)
+		prior, e := catalog(read(t, filepath.Join(root, installed)))
+		must(t, e)
+		data := read(t, filepath.Join(home, "2", "delta.zip"))
+		if _, err := readPackage(bytes.NewReader(data), int64(len(data)), nil); err == nil {
+			t.Fatal("accepted incomplete full package")
+		}
+		delta, e := readPatch(data, prior)
+		must(t, e)
+		if delta.FilesByName[boot] != nil {
+			t.Fatal("unchanged file was bundled")
+		}
+		_, e = apply(t.Context(), root, delta, silent, os.Rename)
+		must(t, e)
+		verify(t, root, 2)
+		root = fresh(t)
+		must(t, os.Remove(filepath.Join(root, boot)))
+		if _, e = apply(t.Context(), root, delta, silent, os.Rename); e == nil {
+			t.Fatal("missing installed file ignored")
+		}
+		for i, f := range prior.Files {
+			if f.Name == boot {
+				prior.Files[i].SHA256 = sha([]byte("different"))
+			}
+		}
+		if _, e = readPatch(data, prior); e == nil {
+			t.Fatal("accepted wrong base")
+		}
+	})
+	t.Run("signed prerelease via fallback channels", func(t *testing.T) {
+		raw := read(t, filepath.Join(parts, asset))
+		for _, blockedAPI := range []bool{true, false} {
+			serve(t, func(req *http.Request) *http.Response {
+				switch req.URL.String() {
+				case feed:
+					if blockedAPI {
+						return reply(req, nil, 403, "")
+					}
+					return reply(req, []byte("[{\"tag_name\":\"test-2\",\"assets\":[{\"name\":\"Update-Windows.json\",\"id\":321}]}]"), 200, "")
+				case repo + ".atom":
+					return reply(req, []byte("<feed><entry><link href=\""+repo+"/tag/linux-only\"/></entry><entry><link href=\""+repo+"/tag/test-2\"/></entry></feed>"), 200, "")
+				case repo + "/download/linux-only/" + asset:
+					return reply(req, nil, 404, "")
+				case repo + "/download/test-2/" + asset:
+					if !blockedAPI {
+						return reply(req, nil, 503, "")
+					}
+				case assetAPI + "321":
+					if blockedAPI || req.Header.Get("Accept") != "application/octet-stream" {
+						t.Fatal("incorrect API fallback")
+					}
+				default:
+					t.Fatal("unexpected endpoint", req.URL)
+				}
+				return reply(req, raw, 200, "")
+			})
+			next, e := latest(t.Context())
+			must(t, e)
+			if next.Tag != "test-2" || next.Serial != 2 {
+				t.Fatal("wrong version")
+			}
+		}
+	})
 	t.Run("title grants exit only after staging", func(t *testing.T) {
 		root := fresh(t)
 		refused := errors.New("player entered a room")

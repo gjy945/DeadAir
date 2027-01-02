@@ -32,7 +32,7 @@ def scan(stream, blocks):
     return size, digest.hexdigest(), chunks
 
 
-def build_launcher(destination, source=SRC):
+def build_launcher(destination, source=SRC, *, patch=None):
     """Build away from the checkout. Embed the game's icon in the Windows PE."""
     windres = os.getenv("WINDRES") or shutil.which("llvm-windres") or shutil.which("x86_64-w64-mingw32-windres")
     llvm_rc = shutil.which("llvm-rc") and shutil.which("llvm-cvtres")
@@ -52,7 +52,11 @@ def build_launcher(destination, source=SRC):
         else:
             subprocess.run([windres, "-i", "app.rc", "-O", "coff", "-o", "app_windows_amd64.syso"],
                            cwd=folder, check=True, env=env)
-        subprocess.run(["go", "build", "-buildvcs=false", "-trimpath", "-ldflags=-s -w -H=windowsgui",
+        tags = []
+        if patch is not None:
+            shutil.copyfile(patch, folder / "patch.zip")
+            tags = ["-tags=offlinepatch"]
+        subprocess.run(["go", "build", *tags, "-buildvcs=false", "-trimpath", "-ldflags=-s -w -H=windowsgui",
                         "-o", str(destination.resolve()), "."], cwd=folder, check=True, env=env)
 
 
@@ -109,6 +113,43 @@ class Publisher:
             raise ValueError("版本清单过大")
         bundle.writestr(RECORD, data)
 
+    def verified_catalog(self, bundle):
+        envelope = json.loads(bundle.read(RECORD))
+        data = base64.b64decode(envelope["Data"], validate=True)
+        self.key.public_key().verify(base64.b64decode(envelope["Signature"], validate=True), data)
+        return json.loads(data)
+
+    def patch_archive(self, base, archive, patch):
+        """Bundle only changed files. Keep the exact signed target catalog, never an unsigned delta."""
+        with zipfile.ZipFile(base) as old, zipfile.ZipFile(archive) as new:
+            before, after = self.verified_catalog(old), self.verified_catalog(new)
+            if (before["Channel"] != CHANNEL or before["Serial"] >= self.version["Serial"] or
+                    any(after[key] != value for key, value in self.version.items())):
+                raise ValueError("请检查离线补丁的起止版本")
+            prior = {f["Name"]: f for f in before["Files"]}
+            with zipfile.ZipFile(patch, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=7) as out:
+                for entry in after["Files"]:
+                    if prior.get(entry["Name"]) == entry:
+                        continue
+                    name = "DeadAir/" + entry["Name"]
+                    info = new.getinfo(name)
+                    if info.file_size > 256 * 1024**2 or out.fp.tell() > 256 * 1024**2:
+                        raise ValueError("变动过大，请使用分卷包")
+                    payload = new.read(name)
+                    if len(payload) != entry["Size"] or hashlib.sha256(payload).hexdigest() != entry["SHA256"]:
+                        raise ValueError("文件校验失败 " + name)
+                    method = zipfile.ZIP_STORED if entry["Blocks"] else zipfile.ZIP_DEFLATED
+                    out.writestr(name, payload, compress_type=method)
+                out.writestr(RECORD, new.read(RECORD))
+        if patch.stat().st_size > 256 * 1024**2:
+            raise ValueError("离线补丁过大，请使用分卷包")
+
+    def offline_installer(self, base, archive, dest):
+        with tempfile.TemporaryDirectory() as tmp:
+            patch = Path(tmp) / "patch.zip"
+            self.patch_archive(base, archive, patch)
+            build_launcher(dest, self.source, patch=patch)
+
     def publish_index(self, archive, dest, checks):
         # An interrupted release must never advertise a mix of old and new ZIP volumes.
         parts = []
@@ -133,10 +174,7 @@ class Publisher:
                 raise ValueError("分卷与 ZIP 不一致")
         with zipfile.ZipFile(archive) as bundle:
             raw = bundle.read(RECORD)
-            envelope = json.loads(raw)
-            data = base64.b64decode(envelope["Data"])
-            self.key.public_key().verify(base64.b64decode(envelope["Signature"]), data)
-            check = json.loads(data)
+            check = self.verified_catalog(bundle)
             if any(check[k] != v for k, v in self.version.items()):
                 raise ValueError("清单版本和分卷版本不一致")
         signed = self.sign(dict(self.version, Parts=parts, CatalogSHA256=hashlib.sha256(raw).hexdigest()))
@@ -157,8 +195,13 @@ if __name__ == "__main__":
     parser.add_argument("--stage", type=Path, required=True)
     parser.add_argument("--extras", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--patch-from", type=Path, help="额外生成从此完整 ZIP 升级的独立离线补丁")
     args = parser.parse_args()
     publisher = Publisher(args.key, args.serial, args.tag, args.label, args.notes.read_text(encoding="utf-8-sig").strip())
+    if args.patch_from and args.patch_from.resolve() == (args.extras.parent / ARCHIVE).resolve():
+        parser.error("请将旧版完整 ZIP 保存在单独的目录")
     archive = win.player_zip(args.stage, args.extras, update=publisher)
     checks = release.split(archive, args.out, args.tag, 512 * 1024**2)
+    if args.patch_from:
+        publisher.offline_installer(args.patch_from, archive, args.out / "DeadAir-UpdateFix.exe")
     print(publisher.publish_index(archive, args.out, checks))

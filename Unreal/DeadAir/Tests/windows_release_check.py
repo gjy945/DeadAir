@@ -127,6 +127,9 @@ def check():
         with patch.object(release,"prepare") as prep,patch.object(release,"notices") as docs_copy, \
              patch.object(subprocess,"run") as run:
             assert release.build(project,engine,env)==exe
+            compat=(folder/"Start-4GB.cmd").read_bytes()
+            assert b"-dx11 -sm5" in compat and b"pending.json" in compat and b"DeadAir-UE.exe" in compat
+            assert b"\n" not in compat.replace(b"\r\n",b"")
             script=(folder/"Playtest.cmd").read_bytes()
             report=(folder/"Playtest-Reports.cmd").read_bytes()
             assert b"explorer.exe" in report and b"%LOCALAPPDATA%" in report and b"run-*.txt" in report
@@ -162,6 +165,8 @@ def check():
             with zipfile.ZipFile(bundle) as z:
                 assert not z.testzip()
                 names=set(z.namelist())
+                assert z.read("DeadAir/Start-4GB.cmd")==compat
+                assert "DeadAir/Check-4GB.cmd" not in names
                 assert z.read("DeadAir/NOTICES.txt")==b"engine runtime notice"
                 assert {"DeadAir/DeadAir.exe","DeadAir/DeadAir/Binaries/Win64/DeadAir.exe","DeadAir/"+redist,
                         "DeadAir/Notices/CREDITS.md","DeadAir/开始游戏.txt","DeadAir/Playtest.cmd",

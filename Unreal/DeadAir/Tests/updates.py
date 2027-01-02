@@ -57,10 +57,21 @@ def fixtures(home, key_dir, bootstrap=b"MZ bootstrap", real_launcher=False):
         with zipfile.ZipFile(archive) as package:
             assert package.read("DeadAir/DeadAir-UE.exe") == bootstrap
             assert package.read("DeadAir/DeadAir.exe") == package.read("DeadAir/检查更新.exe")
+            direct = package.read("DeadAir/Start-4GB.cmd")
+            check = package.read("DeadAir/Check-4GB.cmd")
+            assert b'--da-check -dx11' in check
+            assert direct.split(b"-dx11 ", 1)[1].splitlines()[0] == check.split(b"-dx11 ", 1)[1].splitlines()[0]
             assert not any("Saved" in name for name in package.namelist())
             if n == 1:
                 package.extractall(home / "base")
             manifest = package.read(updates.RECORD)
+        if n == 2:
+            patch = dest / "delta.zip"
+            pub.patch_archive(home / "1" / updates.ARCHIVE, archive, patch)
+            with zipfile.ZipFile(patch) as package:
+                assert package.read(updates.RECORD) == manifest
+                assert "DeadAir/Notices/new.txt" in package.namelist()
+                assert "DeadAir/DeadAir-UE.exe" not in package.namelist()
         parts = dest / "parts"
         checks = player_release.split(archive, parts, pub.version["Tag"], 10 * updates.BLOCK // 8)
         assert len(checks) >= 3

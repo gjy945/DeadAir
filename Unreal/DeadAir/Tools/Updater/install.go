@@ -404,10 +404,17 @@ func applyAfter(ctx context.Context, root string, pkg *Package, notify progress,
 			return false, errors.New("文件名仅改变了大小写，请用完整包更新")
 		}
 		if info != nil && !known {
+			// An official rescue script may have been downloaded before it shipped.
+			if name == "Start-4GB.cmd" && matches(dst, entry) {
+				continue
+			}
 			return false, fmt.Errorf("请先移走同名个人文件 %s", name)
 		}
 		if known && info != nil && info.Size() == entry.Size && before.SHA256 == entry.SHA256 {
 			continue
+		}
+		if pkg.FilesByName[name] == nil {
+			return false, fmt.Errorf("本机文件不完整，请用完整包恢复 %s", name)
 		}
 		if ext := strings.ToLower(filepath.Ext(name)); ext == ".exe" || ext == ".dll" {
 			restart = true

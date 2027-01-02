@@ -10,6 +10,12 @@ Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir`
 
 ## Windows 玩家更新
 
+**从试玩版 01 升级到 02**　旧更新器连不上 GitHub，或已经手动放过 `Start-4GB.cmd`，请用浏览器[下载 Windows 离线补丁](https://github.com/gjy945/DeadAir/releases/download/playtest-ue59-windows-02/DeadAir-UpdateFix.exe)（13.7 MB）。退出游戏和更新窗口，把补丁放到游戏根目录，旁边应有 `DeadAir.exe` 和 `DeadAir.update`。双击补丁，点「安装更新」。显示「更新完成」后关闭窗口即可删除补丁。无需解压、导入文件或重新下载游戏。补丁只适用于完整的 Windows 试玩版 01。
+
+**查看代理**　从 02 开始，检查窗口下方会显示「系统代理」「环境代理」或「直连」。打开代理软件里的系统代理开关，点「重新检查」。浏览器插件的代理仅供浏览器使用。菜单、启动器和文件夹里的更新程序使用同一套网络设置。
+
+**显存不足时**　双击 `Start-4GB.cmd` 直接进入，或用 `Check-4GB.cmd` 检查更新后进入。两个入口都用 DX11 和 1280×720 窗口，会调整部分光影。双击 `DeadAir.exe` 仍按正常画质启动。
+
 首个 UE 5.9 Windows 试玩包已带更新器。双击 `DeadAir.exe` 会先检查 [GitHub Releases](https://github.com/gjy945/DeadAir/releases)。有新版时可以边看公告边更新，也可以选择「稍后再说」。检查超时或没有新版会自动进游戏。联机前可打开更新窗口，对照左下角的「本机版本」。
 
 - 在游戏中，回到单人主菜单，点「操作设置」下方的「检查更新」。查看公告或取消更新都能留在游戏里。选择「更新并重启」后，请留在主菜单。文件准备好后，游戏才会退出并重新启动。进入关卡或联机房间后，更新不会打断这局游戏。

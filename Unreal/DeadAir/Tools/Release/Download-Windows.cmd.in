@@ -8,6 +8,8 @@ if exist "DeadAir" (
   goto :failed
 )
 if exist "%file%" goto :unpack
+rem curl.exe does not inherit the Windows desktop proxy. Set it for this script only.
+if not defined HTTPS_PROXY if not defined ALL_PROXY for /f "delims=" %%P in ('powershell.exe -NoProfile -NonInteractive -Command "$u=[Uri]$env:base; $p=[Net.WebRequest]::GetSystemWebProxy().GetProxy($u); if ($p -and $p -ne $u -and $p.Scheme -in 'http','https' -and !$p.UserInfo) { $p.GetLeftPart([UriPartial]::Authority) }"') do set "HTTPS_PROXY=%%P"
 @PARTS@
 echo Joining volumes...
 copy /b /y @JOIN@ "%file%.tmp" >nul || goto :failed

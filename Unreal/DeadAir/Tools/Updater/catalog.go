@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"bytes"
 	"crypto/ed25519"
 	"crypto/sha256"
 	_ "embed"
@@ -57,6 +58,7 @@ type Release struct {
 	Version
 	CatalogSHA256 string
 	Parts         []Part
+	apiFiles      map[string]int64 // Untrusted transport hints, never used for version or integrity checks.
 }
 
 var validTag = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_.-]{0,126}$")
@@ -175,6 +177,18 @@ type Package struct {
 }
 
 func readPackage(r io.ReaderAt, size int64, release *Release) (*Package, error) {
+	return parsePackage(r, size, release, nil)
+}
+
+// Only the dedicated offline installer may omit files. Each omission must be
+// identical in both signed catalogs. applyAfter also checks presence on disk.
+func readPatch(data []byte, base *Catalog) (*Package, error) {
+	if base == nil {
+		return nil, errors.New("请把补丁放在 DeadAir.exe 旁边")
+	}
+	return parsePackage(bytes.NewReader(data), int64(len(data)), nil, indexOf(base))
+}
+func parsePackage(r io.ReaderAt, size int64, release *Release, prior map[string]Entry) (*Package, error) {
 	z, err := zip.NewReader(r, size)
 	if err != nil {
 		return nil, err
@@ -207,14 +221,23 @@ func readPackage(r io.ReaderAt, size int64, release *Release) (*Package, error) 
 	if release != nil && (c.Version != release.Version || sha(raw) != release.CatalogSHA256) {
 		return nil, errors.New("下载的包与公告版本不一致")
 	}
-	if len(entries) != len(c.Files)+1 {
-		return nil, errors.New("安装文件数量不正确")
-	}
+	expected := 1
 	for _, entry := range c.Files {
 		a := entries[entry.Name]
+		if a == nil && prior != nil {
+			f, ok := prior[strings.ToLower(entry.Name)]
+			if !ok || f.Name != entry.Name || f.SHA256 != entry.SHA256 || f.Size != entry.Size {
+				return nil, errors.New("补丁与本机版本不匹配，请使用完整包")
+			}
+			continue
+		}
+		expected++
 		if a == nil || a.UncompressedSize64 != uint64(entry.Size) || (len(entry.Blocks) > 0 && a.Method != zip.Store) {
 			return nil, fmt.Errorf("缺少完整文件 %s", entry.Name)
 		}
+	}
+	if len(entries) != expected {
+		return nil, errors.New("安装文件数量不正确")
 	}
 	return &Package{c, raw, entries, r}, nil
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -17,7 +18,9 @@ import (
 )
 
 const repo = "https://github.com/gjy945/DeadAir/releases"
-const feed = "https://api.github.com/repos/gjy945/DeadAir/releases?per_page=30"
+const api = "https://api.github.com/repos/gjy945/DeadAir/releases"
+const feed = api + "?per_page=30"
+const assetAPI = api + "/assets/"
 
 var client = &http.Client{
 	Timeout: 4 * time.Minute,
@@ -36,7 +39,10 @@ func request(ctx context.Context, url, span string) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "DeadAir-Windows-Player/1")
+	req.Header.Set("User-Agent", "DeadAir-Windows-Player/2")
+	if strings.HasPrefix(url, assetAPI) {
+		req.Header.Set("Accept", "application/octet-stream")
+	}
 	req.Header.Set("Accept-Encoding", "identity")
 	if span != "" {
 		req.Header.Set("Range", span)
@@ -50,52 +56,155 @@ func fetchJSON(ctx context.Context, url string) ([]byte, error) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub HTTP %d", res.StatusCode)
+		return nil, httpStatus(res.StatusCode)
 	}
 	return limited(res.Body, maxCatalog)
 }
+
+type httpStatus int
+
+func (s httpStatus) Error() string { return fmt.Sprintf("GitHub 返回 HTTP %d", s) }
+
+func connectionError(err error) error {
+	// Never show a proxy URL, a signed redirect or credentials in the UI.
+	var status httpStatus
+	switch {
+	case errors.Is(err, badProxy):
+		return badProxy
+	case errors.Is(err, context.DeadlineExceeded):
+		return errors.New("连接 GitHub 超时，请检查代理后重试")
+	case errors.As(err, &status):
+		switch status {
+		case 403, 429:
+			return errors.New("GitHub 限制了请求，请稍后重试")
+		case 407:
+			return errors.New("代理需要登录，请检查 Windows 代理设置")
+		}
+		return status
+	}
+	return errors.New("无法连接 GitHub，请检查系统代理或导入离线包")
+}
+
+// Leave time for an alternate route even if the first host silently drops packets.
+func firstRoute(ctx context.Context, url string) ([]byte, error) {
+	timeout := 9 * time.Second
+	if d, ok := ctx.Deadline(); ok {
+		timeout = min(timeout, time.Until(d)*2/5)
+	}
+	sub, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	return fetchJSON(sub, url)
+}
+
+type githubRelease struct {
+	Tag_Name string
+	Draft    bool
+	Assets   []struct {
+		Name string
+		ID   int64
+	}
+}
+
+func assetURL(id int64) string { return assetAPI + strconv.FormatInt(id, 10) }
+func verifiedRelease(raw []byte, tag string, ids map[string]int64) (*Release, error) {
+	var r Release
+	if err := unpack(raw, &r); err != nil {
+		return nil, err
+	}
+	if tag == "" {
+		tag = r.Tag
+	}
+	if err := r.verify(tag); err != nil {
+		return nil, err
+	}
+	r.apiFiles = ids
+	return &r, nil
+}
+func atomTags(data []byte) []string {
+	type link struct {
+		Href string `xml:"href,attr"`
+	}
+	var page struct {
+		Entries []struct {
+			Links []link `xml:"link"`
+		} `xml:"entry"`
+	}
+	if xml.Unmarshal(data, &page) != nil {
+		return nil
+	}
+	var tags []string
+	for _, entry := range page.Entries {
+		for _, link := range entry.Links {
+			if tag, ok := strings.CutPrefix(link.Href, repo+"/tag/"); ok && validTag.MatchString(tag) {
+				tags = append(tags, tag)
+				break
+			}
+		}
+		if len(tags) == 5 {
+			break
+		}
+	}
+	return tags
+}
+
 func latest(ctx context.Context) (*Release, error) {
-	data, err := fetchJSON(ctx, feed)
-	var items []struct {
-		Tag_Name string
-		Draft    bool
-		Assets   []struct{ Name string }
-	}
-	if err != nil || json.Unmarshal(data, &items) != nil {
-		// A public stable release can still be available when the API rate limit is reached.
-		raw, e := fetchJSON(ctx, repo+"/latest/download/"+asset)
-		if e != nil {
-			return nil, errors.New("暂时连不上 GitHub，可离线进入游戏或导入完整包")
-		}
-		var r Release
-		if e = unpack(raw, &r); e != nil {
-			return nil, e
-		}
-		return &r, r.verify(r.Tag)
-	}
-	for _, item := range items {
-		if item.Draft || !validTag.MatchString(item.Tag_Name) {
-			continue
-		}
-		for _, file := range item.Assets {
-			if file.Name != asset {
+	data, err := firstRoute(ctx, feed)
+	var items []githubRelease
+	if err == nil && json.Unmarshal(data, &items) == nil {
+		for _, item := range items {
+			if item.Draft || !validTag.MatchString(item.Tag_Name) {
 				continue
 			}
-			raw, e := fetchJSON(ctx, repo+"/download/"+item.Tag_Name+"/"+asset)
+			ids := map[string]int64{}
+			for _, file := range item.Assets {
+				ids[file.Name] = file.ID
+			}
+			id, found := ids[asset]
+			if !found {
+				continue
+			}
+			url := repo + "/download/" + item.Tag_Name + "/" + asset
+			var raw []byte
+			if id > 0 {
+				raw, err = firstRoute(ctx, url)
+				if err != nil {
+					raw, err = fetchJSON(ctx, assetURL(id))
+				}
+			} else {
+				raw, err = fetchJSON(ctx, url)
+			}
+			if err != nil {
+				return nil, connectionError(err)
+			}
+			return verifiedRelease(raw, item.Tag_Name, ids)
+		}
+		return nil, errors.New("尚未找到已发布的 Windows 更新，可继续玩当前版")
+	}
+	// /latest only covers stable releases. GitHub's Atom feed also lists public playtests.
+	data, err = fetchJSON(ctx, repo+".atom")
+	if err == nil {
+		for _, tag := range atomTags(data) {
+			raw, e := fetchJSON(ctx, repo+"/download/"+tag+"/"+asset)
+			if e == httpStatus(404) {
+				continue
+			}
 			if e != nil {
-				return nil, errors.New("没能下载更新公告，请稍后再试")
+				return nil, connectionError(e)
 			}
-			var r Release
-			if e = unpack(raw, &r); e != nil {
-				return nil, e
-			}
-			if e = r.verify(item.Tag_Name); e != nil {
-				return nil, e
-			}
-			return &r, nil
+			return verifiedRelease(raw, tag, nil)
 		}
 	}
-	return nil, errors.New("尚未找到已发布的 Windows 更新，可继续玩当前版")
+	if ctx.Err() != nil {
+		return nil, connectionError(ctx.Err())
+	}
+	raw, e := fetchJSON(ctx, repo+"/latest/download/"+asset)
+	if e != nil {
+		if err != nil && e == httpStatus(404) {
+			return nil, connectionError(err)
+		}
+		return nil, connectionError(e)
+	}
+	return verifiedRelease(raw, "", nil)
 }
 
 type report func(string)
@@ -219,6 +328,9 @@ func (t *transfer) load(i int, start, size int64, sum string) ([]byte, error) {
 	for tries := 0; tries < 3; tries++ {
 		if tries > 0 {
 			delete(t.url, i)
+			if id := t.r.apiFiles[fmt.Sprintf("%s.%03d", zipName, i+1)]; tries == 1 && id > 0 {
+				t.url[i] = assetURL(id)
+			}
 			select {
 			case <-t.ctx.Done():
 				return nil, t.ctx.Err()
@@ -265,7 +377,7 @@ func (t *transfer) download(i int, start, size int64, sum, name string) ([]byte,
 		begin, end := start+before, start+size-1
 		res, e := request(t.ctx, url, fmt.Sprintf("bytes=%d-%d", begin, end))
 		if e != nil {
-			return nil, errors.New("无法连接文件服务器")
+			return nil, connectionError(e)
 		}
 		defer res.Body.Close()
 		span := fmt.Sprintf("bytes %d-%d/%d", begin, end, t.r.Parts[i].Size)

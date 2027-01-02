@@ -14,6 +14,38 @@ import zipfile
 PROJECT=Path(__file__).resolve().parents[1]
 
 
+def compatibility_script():
+    raw=(PROJECT/"Tools/Release/Start-4GB.cmd").read_text(encoding="ascii")
+    return raw.replace("\n","\r\n").encode("ascii")
+
+
+def update_compatibility_script():
+    # Both entries must pass the exact same graphics arguments to UE.
+    command,=[s for s in compatibility_script().splitlines() if s.startswith(b'".\\%entry%" ')]
+    return (b'@echo off\r\nsetlocal EnableExtensions DisableDelayedExpansion\r\n'
+            b'pushd "%~dp0" || exit /b 1\r\n'
+            b'".\\DeadAir.exe" --da-check '+command.split(b" ",1)[1]+b'\r\npopd\r\n')
+
+
+def player_instructions(bundle,update):
+    bundle.writestr("DeadAir/Start-4GB.cmd",compatibility_script())
+    if update:
+        bundle.writestr("DeadAir/Check-4GB.cmd",update_compatibility_script())
+    update_help=(
+        "启动时自动检查 GitHub Releases。主菜单或「检查更新.exe」可查看公告、更新或导入完整离线包。\r\n"
+        "更新器会使用 Windows 系统代理。切换代理后可点「重新检查」。下载中断后可继续。\r\n"
+        "用兼容模式游玩时，先退出游戏，双击 Check-4GB.cmd，可在更新后继续用兼容设置启动。\r\n"
+        "请保留 DeadAir.update。如启动器无法连接，可直接用 DeadAir-UE.exe 离线游玩。\r\n"
+    ) if update else ""
+    bundle.writestr("DeadAir/开始游戏.txt",(
+        "完整解压到本地文件夹，双击 DeadAir.exe。请保留旁边的 DeadAir 和 Engine 文件夹。\r\n"
+        "若提示显存不足，双击 Start-4GB.cmd 以 DX11、1280×720 窗口启动，跳过更新检查。\r\n"
+        +update_help+
+        "首次运行若提示缺少 Microsoft Visual C++ 运行库，可安装 Engine\\Extras\\Redist\\en-us\\vc_redist.x64.exe。\r\n"
+        "同一局的玩家应使用同一个版本。按 Esc 打开菜单，可调整画质、按键和语音。\r\n"
+    ).encode("utf-8-sig"))
+
+
 def locate_engine(env):
     if env.get("UE_ROOT"):
         base=Path(env["UE_ROOT"].strip().strip('"'))
@@ -156,17 +188,7 @@ def player_zip(stage,archive,*,update=None):
                 # unchanged, including those over the 4 GiB ZIP32 limit.
                 method=zipfile.ZIP_STORED if item.suffix.lower() in (".ucas",".pak") else zipfile.ZIP_DEFLATED
                 bundle.write(item,"DeadAir/"+name,compress_type=method)
-            update_help=(
-                "启动时自动检查 GitHub Releases。主菜单可检查更新，文件夹里的「检查更新.exe」也能导入离线包。\r\n"
-                "下载中断后可继续。需要重启时请留在主菜单，等安装完成。请保留 DeadAir.update。\r\n"
-                "如启动器无法连接，可直接用 DeadAir-UE.exe 离线游玩。\r\n"
-            ) if update else ""
-            bundle.writestr("DeadAir/开始游戏.txt",(
-                "完整解压到本地文件夹，双击 DeadAir.exe。请保留旁边的 DeadAir 和 Engine 文件夹。\r\n"
-                +update_help+
-                "首次运行若提示缺少 Microsoft Visual C++ 运行库，可安装 Engine\\Extras\\Redist\\en-us\\vc_redist.x64.exe。\r\n"
-                "同一局的玩家应使用同一个版本。按 Esc 打开菜单，可调整画质、按键和语音。\r\n"
-            ).encode("utf-8-sig"))
+            player_instructions(bundle,update)
             if update:
                 update.seal(bundle)
         with zipfile.ZipFile(pending) as bundle:
@@ -203,6 +225,7 @@ def build(project,engine,env,refresh=False):
     folder=project/"Saved/Builds/Windows"
     exe=validate(folder)
     notices(project.parents[1],folder)
+    (folder/"Start-4GB.cmd").write_bytes(compatibility_script())
     # Run the exact same packaged build. No extra graphics flags or custom
     # profile: regular saves, bindings and picture settings stay in use.
     (folder/"Playtest.cmd").write_bytes((
