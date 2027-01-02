@@ -8,7 +8,8 @@ from unittest.mock import patch
 project = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project / "Tools"))
 from cook_audit import check, required
-from staged import hall_lane_commands, inventory, packages, parking_commands, validate_boot, validate_hall_lanes
+from staged import (exhaust_commands, hall_lane_commands, inventory, packages, parking_commands,
+                    validate_boot, validate_hall_lanes, validate_initial_lighting)
 
 
 def reject(path, missing):
@@ -101,6 +102,24 @@ started = "Game Engine Initialized.\nLogWorld: Bringing World /Game/Generated/L0
 validate_boot("NightShift", "Bringing World /Game/NightShift.NightShift up for play\nGame engine initialized", False)
 validate_boot("L074", started, False)
 validate_boot("L074", started + "\nLogVulkanRHI: Initializing", True)
+lighting = started.replace("074", "000") + """
+LogVulkanRHI: Initializing
+Initial lighting ordered for 8 frames in L000
+[time][  3]r.RDG.ParallelExecute = "0"
+CSVEvent "Cmd: Input.+key LeftShift"
+Initial lighting finished, RDG execution restored to 2
+[time][ 14]r.RDG.ParallelExecute = "2"
+LogExit: Exiting"""
+validate_initial_lighting(lighting)
+for broken in (lighting.replace('= "0"', '= "2"'), lighting.replace('= "2"', '= "0"'),
+               lighting.replace("[ 14]", "[  6]"), lighting.replace("LeftShift", "F"),
+               lighting.replace("LogVulkanRHI:", ""), lighting.replace("LogExit: Exiting", ""),
+               lighting + "\nLogCore: Error: Assertion failed: PSOPrecache.cpp"):
+    try:
+        validate_initial_lighting(broken)
+    except ValueError:
+        continue
+    raise AssertionError("Incomplete light warmup accepted")
 validate_boot("L074", started + "\nLogD3D12RHI: Initializing", True)
 for text, rendered in ((started, True), (started.replace("074", "000"), False),
                        (started + "\nLogStreaming: Error: missing material", False),
@@ -184,4 +203,34 @@ for broken in (walk.replace("1156", "1364"), walk.replace("1353", "1156"),
     except ValueError:
         continue
     raise AssertionError("Incomplete parking run accepted")
+
+vent = started.replace("074", "003") + "\n"
+samples = iter(((3280, 2688), (3465, 2688), (3465, 2688), (5100, 2130)))
+signals = {0: (0, 0, 0., 0.), 386: (1, 0, 0., 0.), 398: (2, 0, .014, .027),
+           443: (3, 1, .354, .357), 491: (4, 0, 1., .996)}
+commands = dict((int(n), c) for n, c in (e.split(":", 1) for e in exhaust_commands().split(",")))
+for frame in sorted(commands.keys() | signals.keys()):
+    if frame in commands:
+        command = commands[frame]
+        vent += f'CSVEvent "Cmd: {command}"\n'
+        if command == "BugIt":
+            x, y = next(samples)
+            vent += f"LogCheatManager: BugItGo {x} {y} 92.15 0 0 0\n"
+    if frame in signals:
+        state, held, valve, density = signals[frame]
+        vent += f"ExhaustCheck state={state} held={held} valve={valve:.3f} steam={density:.3f}\n"
+vent += ("LogLoad: LoadMap: /Game/Generated/L069\n"
+         "Bringing World /Game/Generated/L069.L069 up for play\nLogExit: Exiting")
+validate_boot("L003", vent, False, exhaust=True)
+for broken in (vent.replace("state=3 held=1", "state=3 held=0"), vent.replace("state=4", "state=3"),
+               vent.replace("steam=0.996", "steam=0.240"), vent.replace("valve=1.000", "valve=0.779"),
+               vent.replace("3465 2688 92", "3333 2688 92", 1), vent.replace("5100 2130", "4962 2130"),
+               vent.replace("92.15 0 0", "124.0 0 0", 1), vent.replace('Cmd: Walk"', 'Cmd: Fly"', 1),
+               vent.replace("Input.+key W", "Input.+key A", 1), vent.replace("L069", "L035"),
+               vent.replace("up for play", "up for play?Retry", 1), vent.replace("LogExit: Exiting", "")):
+    try:
+        validate_boot("L003", broken, False, exhaust=True)
+    except ValueError:
+        continue
+    raise AssertionError("Incomplete exhaust run accepted")
 print("Container audit rejected bulk-only data, missing headers, failed loads and wrong startup worlds.")

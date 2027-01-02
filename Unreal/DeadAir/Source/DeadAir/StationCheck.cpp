@@ -296,7 +296,10 @@ void ADADesk::CheckTransfer() {
         Valid&=Agent->Carrying() && Agent->Equipped() && Agent->Lit() && Screen==Page::Play;
         const FName Leads[]={TEXT("BranchOne"),TEXT("BranchTwo"),TEXT("BranchThree")};
         Act(TEXT("Diesel")); Act(Leads[Power.Fault]); Act(TEXT("Selector")); Act(TEXT("Purge"));
+        Agent->SetActorLocation(FVector(DAPower::TreadX,DAPower::TreadY,93));
+        Agent->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
         for (int I=0;I<27;++I) TickPower(.1f);
+        Valid&=Power.Ready() && ExhaustSignal==4;
         Act(TEXT("Tie"));
         for (int I=0;I<26;++I) TickPower(.1f);
         Act(TEXT("Road"));
@@ -1548,6 +1551,9 @@ void ADADesk::CheckStation() {
         Valid=Hunter && Hunter->Exercise() && Valid;
         Valid&=BoxCover.IsValid() && Manometer.IsValid() && CraneSpan.IsValid() &&
                SyncLens[0].IsValid() && SyncLens[1].IsValid();
+        Valid&=ExhaustGrates.IsValid() && ExhaustGrates->GetInstanceCount()==9 &&
+               ExhaustLenses.IsValid() && ExhaustLenses->GetInstanceCount()==6 && ExhaustLight.IsValid();
+        for(auto& Volume:Vapour)Valid&=Volume.IsValid() && !Volume->IsVisible();
         for(int I=0;I<3;++I)
             Valid&=Cutout[I].IsValid() && HotJacket[I].IsValid() && FaultGlow[I].IsValid() && BankPilot[I].IsValid();
         auto Duct=[&](float Half) {
@@ -1575,7 +1581,10 @@ void ADADesk::CheckStation() {
             const bool AtBreaker=CanReach(World,Devices.FindRef(TEXT("Tie")),Agent,Low);
             FVector LowAim=FVector::ZeroVector;
             const bool Below=CanReach(World,Devices.FindRef(TEXT("PhaseDial")),Agent,Low,&LowAim);
-            const bool DuctRoute=AtValve && AtBreaker && !Below;
+            const bool Pedal=Low.ContainsByPredicate([](const FVector& Site) {
+                return FMath::Abs(Site.X-DAPower::TreadX)<30 && FMath::Abs(Site.Y-DAPower::TreadY)<30 && Site.Z<5;
+            });
+            const bool DuctRoute=AtValve && AtBreaker && Pedal && !Below;
             UE_LOG(LogTemp,Display,TEXT("PowerCheck lower path=%d samples=%d purge=%d breaker=%d reachUp=%d from %s"),
                 int(DuctRoute),Low.Num(),int(AtValve),int(AtBreaker),int(Below),*LowAim.ToString());
             Valid&=DuctRoute;
@@ -1588,7 +1597,8 @@ void ADADesk::CheckStation() {
                 if (!CanReach(World,Fixture,Agent,Accessible,&Stand,&Aim)) {Valid=false;return;}
                 Agent->SetActorLocation(Stand);
                 Agent->Eye->SetWorldRotation(Aim);
-                UE_LOG(LogTemp,Display,TEXT("PowerCheck press %s aim=%d"),*Tag.ToString(),int(Agent->Aim()==Fixture));
+                UE_LOG(LogTemp,Display,TEXT("PowerCheck press %s aim=%d at %s %s"),*Tag.ToString(),int(Agent->Aim()==Fixture),
+                       *Stand.ToString(),*Aim.ToString());
                 Valid&=Agent->Aim()==Fixture;
                 Press(Binding(TEXT("Use")));
                 Agent->Eye->SetWorldRotation(Aim+FRotator(0,135,0));
@@ -1634,13 +1644,52 @@ void ADADesk::CheckStation() {
             TickPower(1);
             Valid&=!Power.Ready() && !Manometer->GetActorLocation().Equals(Needle,1.);
             Act(TEXT("Tie"));Valid&=!Power.Connected;
-            TickPower(1.6f);
-            Valid&=Power.Ready() && !Power.Matched && !Valve->GetActorRotation().Equals(Closed,1);
+            TickPower(12.f);
+            Valid&=!Power.Ready() && Power.Valve==DAPower::BackPressure && ExhaustSignal==2;
+            const auto Jet=FVector(DAPower::TreadX,DAPower::JetY,0);
+            const auto Tread=FVector(DAPower::TreadX,DAPower::TreadY,93);
+            const FVector NearSide=Jet-FVector(302.,0.,0.);
+            FPrey Across{Jet+FVector(285.,0,0),Jet+FVector(285.,0,159)};
+            Across.Look=(NearSide+FVector(50,0,52)-Across.Eyes).GetSafeNormal();
+            Hunter->Portrait(NearSide,FRotator::ZeroRotator);
+            const bool Clear=Hunter->Sees(Across);
+            Agent->SetActorLocation(Tread);
+            Agent->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+            TickPower(.3f);
+            Valid&=!Power.Weighted && Power.Valve==DAPower::BackPressure;
+            Agent->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+            TickPower(.49f);
+            const bool Masked=Power.Weighted && Power.Steam>.96f && !Hunter->Sees(Across) && !Hunter->CanFlash(Across) &&
+                ExhaustSignal==3 && TreadDepth>2.9f && Vapour[0].IsValid() && Vapour[0]->IsVisible();
+            const FPrey Beside{NearSide+FVector(90,0,0),NearSide+FVector(90,0,120)};
+            Valid&=Clear && Masked && Hunter->Sees(Beside);
+            const auto Kept=Power.Valve;
+            Agent->SetActorLocation(Origin);
+            TickPower(6.f);
+            Valid&=!Power.Weighted && Power.Valve==Kept && Kept>DAPower::BackPressure &&
+                TreadDepth==0 && Hunter->Sees(Across);
+            Agent->SetActorLocation(Tread);
+            TickPower(1.4f);
+            Valid&=Power.Ready() && !Power.Matched && !Valve->GetActorRotation().Equals(Closed,1) &&
+                ExhaustSignal==4 && Power.Steam>.85f && !Hunter->Sees(Across);
+            TickPower(5.f);
+            const bool ClearAgain=Hunter->Sees(Across) && Power.Steam==0 && PreviousMistDistance<0 &&
+                Vapour[0].IsValid() && !Vapour[0]->IsVisible();
+            Valid&=ClearAgain;
+            UE_LOG(LogTemp,Display,TEXT("PowerCheck exhaust reach=%d clear=%d masked=%d resumed=%d clearAgain=%d"),
+                int(Pedal),int(Clear),int(Masked),int(Power.Ready()),int(ClearAgain));
+            Agent->SetActorLocation(Origin);
             UE_LOG(LogTemp,Display,TEXT("PowerCheck pressure drop and needle=%d"),int(Valid));
             Act(TEXT("Tie"));
             for (int I=0;I<30;++I) TickPower(.1f);
             const auto Open=ReachableFloor(World,Agent);
-            const bool Reached=CanReach(World,Devices.FindRef(TEXT("Road")),Agent,Open);
+            FVector RoadStand;
+            FRotator RoadLook;
+            const bool Reached=CanReach(World,Devices.FindRef(TEXT("Road")),Agent,Open,&RoadStand,&RoadLook);
+            if(Reached)UE_LOG(LogTemp,Display,TEXT("PowerCheck road at %s %s"),*RoadStand.ToString(),*RoadLook.ToString());
+            Valid&=RollingSteel.IsValid() && DoorGasket.IsValid() &&
+                FMath::Abs(RollingSteel->GetComponentLocation().Z-365)<.01 &&
+                DoorGasket->GetComponentLocation().Equals(RollingSteel->GetComponentLocation(),.01);
             UE_LOG(LogTemp,Display,TEXT("PowerCheck lift=%.1f road=%d"),Panel->GetActorLocation().Z,int(Reached));
             Valid&=Open.Num()>Area.Num() && Reached && Power.Open();
             Use(Devices.FindRef(TEXT("Road")));

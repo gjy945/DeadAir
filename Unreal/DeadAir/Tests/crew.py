@@ -141,6 +141,7 @@ def main():
     args.add_argument("--alarm",action="store_true",help="leave the street alarm connected")
     args.add_argument("--convoy",action="store_true",help="four people in the same car, continue to the street")
     hills=args.add_mutually_exclusive_group()
+    hills.add_argument("--exhaust",action="store_true",help="operate the pressure tread from the guest and open the red valve on the host")
     hills.add_argument("--switchroom",action="store_true",help="match the cutout, move the crane and take the bridge")
     hills.add_argument("--parking",action="store_true",help="trip the ground bell from the relay floor")
     hills.add_argument("--gantry",action="store_true",help="ride the bypass with a remote catch operator")
@@ -255,8 +256,8 @@ def main():
         args.error("--to-desert needs --airport or --layover")
     if opt.to_airport and not (opt.office or opt.afterprint):
         args.error("--to-airport requires --office or --afterprint")
-    if (opt.exchange or opt.gantry or opt.cutout or opt.parking or opt.switchroom) and (opt.road or opt.rejoin or opt.convoy or opt.four):
-        args.error("--exchange, --gantry, --parking, --switchroom and --cutout start a pair in the hall")
+    if (opt.exchange or opt.gantry or opt.cutout or opt.parking or opt.switchroom or opt.exhaust) and (opt.road or opt.rejoin or opt.convoy or opt.four):
+        args.error("--exchange, --gantry, --parking, --switchroom, --exhaust and --cutout start a pair in the hall")
     if opt.erase or opt.choir or opt.heel:opt.echo=True
     if opt.stacks or opt.arc or opt.splice or opt.brake:opt.archive=True
     if opt.pontoon or opt.mooring or opt.eddy or opt.plug:opt.bath=True
@@ -297,7 +298,7 @@ def main():
     if not editor.is_file():args.error("UnrealEditor not found")
     output=project/"Saved/Logs"
     output.mkdir(parents=True,exist_ok=True)
-    scenario=next((key.title()+"-" for key in ("radio","switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","heel","choir","erase","echo","splice","brake","arc","stacks","archive","pontoon","mooring","plug","eddy","bath","rim","valve","fault","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","refuge","crosswalk","outfall","backwash","latebell","busload","city","drain","highwater","handpump","undertow","callback","swipe","tide","ward","scald","laundry","boiler","hotel","matinee","stage","soil","mill","field","fair","town","four",
+    scenario=next((key.title()+"-" for key in ("radio","exhaust","switchroom","parking","gantry","cutout","exchange","linecut","visitor","postcard","lifeline","donor","blackwater","dive","heel","choir","erase","echo","splice","brake","arc","stacks","archive","pontoon","mooring","plug","eddy","bath","rim","valve","fault","plume","thermal","basket","glass","glint","canopy","fracture","winch","karst","glare","beacon","shipmates","turtle","court","strand","riggers","avalanche","snowdog","summit","aerie","caravan","layover","sandfall","heatwave","airport","desert","duet","afterprint","treadle","utility","office","refuge","crosswalk","outfall","backwash","latebell","busload","city","drain","highwater","handpump","undertow","callback","swipe","tide","ward","scald","laundry","boiler","hotel","matinee","stage","soil","mill","field","fair","town","four",
         "porch","convoy","rejoin","road") if getattr(opt,key)),"")
     prefix="Crew-"+scenario+("Lag-" if opt.lag else "")
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
@@ -364,7 +365,9 @@ def main():
             raise RuntimeError(f"Timeout waiting for {role} {text}")
         try:
             start("host",f"-port={port}")
-            wait_for("host",f"IpNetDriver listening on port {port}")
+            # Loading editor plug-ins from a cold disk can take longer than a
+            # gameplay step. Only the process-start markers get this allowance.
+            wait_for("host",f"IpNetDriver listening on port {port}",seconds=300)
             endpoint=f"-DAJoin=127.0.0.1:{port}"
             if opt.layover:wait_for("host","CrewCheck bag before join PASS")
             if opt.afterprint:wait_for("host","CrewCheck printed before join PASS")
@@ -376,7 +379,7 @@ def main():
             if opt.lag:
                 for role in ("host","guest"):
                     for setting in ("PktLoss set to 1","PktLagMin set to 35","PktLagMax set to 55"):
-                        wait_for(role,setting)
+                        wait_for(role,setting,seconds=300)
             if opt.choir:
                 for role in ("third","fourth"):start(role,endpoint)
                 for role in ("host","guest","third","fourth"):
@@ -768,7 +771,7 @@ def main():
                         raise RuntimeError("Joining a game wrote a campaign to the guest profile")
                     print("CrewCheck host-only campaign after travel PASS",flush=True)
                     return
-                if opt.gantry or opt.cutout or opt.parking or opt.switchroom:return
+                if opt.gantry or opt.cutout or opt.parking or opt.switchroom or opt.exhaust:return
             if opt.rejoin:both("cabin rejoin")
             for chapter,_,checks in route:
                 if chapter=="office" and not opt.afterprint:both("two windows")
@@ -821,6 +824,9 @@ def hall_checks(wait_for,*,exchange_only=False,gantry_only=False,cutout=False,pa
     wait_for("host","CrewCheck passenger shelter PASS")
     if crane:
         for name in ("host","guest"):wait_for(name,"CrewCheck travelling crane PASS")
+    else:
+        for mark in ("shared steam","latched pedal"):
+            for name in ("host","guest"):wait_for(name,"CrewCheck "+mark+" PASS")
     for name in ("host","guest"):wait_for(name,"CrewCheck shared power PASS")
 
 if __name__=="__main__":main()

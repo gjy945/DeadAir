@@ -31,9 +31,18 @@ int main() {
             if (Fan) {
                 assert(R.Use(D::Purge)==E::Vent && R.Use(D::Tie)==E::Draining);
                 assert(R.Use(D::Selector)==E::Draining);
-                for (float T=0;T<2;T+=Dt) R.Tick(Dt,true);
+                for(float T=0;T<10;T+=Dt)R.Tick(Dt,false);
+                assert(!R.Weighted && R.Valve==BackPressure && R.Steam<.30f);
                 assert(!R.Ready() && R.Use(D::Tie)==E::Draining);
-                R.Tick(.5f,true);
+                for(float T=0;T<.55f;T+=Dt)R.Tick(Dt,false,true);
+                assert(R.Weighted && R.Steam==1 && R.Valve>BackPressure && R.Valve<1);
+                const float Saved=R.Valve;
+                R.Tick(9.f,false);
+                assert(!R.Weighted && R.Valve==Saved && R.Steam<.30f && !R.Ready());
+                for(float T=0;T<1.4f;T+=Dt)R.Tick(Dt,false,true);
+                assert(!R.Weighted && R.Ready() && R.Steam>.84f);
+                R.Tick(CloudSeconds,false,true);
+                assert(R.Steam==0 && !R.Weighted && R.Valve==1);
             } else {
                 assert(R.Use(D::Selector)==E::Bridge && R.Use(D::Purge)==E::WrongFeed);
                 assert(R.Use(D::PhaseDial)==E::Unlatched && R.Lid==0);
@@ -73,6 +82,33 @@ int main() {
             assert(R.Direction==0 && R.CraneX()==(Sign==1?4385:1570));
             assert(!R.Isolated() && R.Live());
         }
+        R.Use(Branch(R.Fault));
+        R.Use(D::Selector);
+        R.Tick(8,false,true);
+        assert(R.Weighted && !R.Bleeding && !R.Ready() && R.Valve==0 && R.Steam==0);
+        R.Use(D::Purge);
+        float Elapsed=0;
+        while(!R.Ready() && Elapsed<3) {R.Tick(Dt,false,true);Elapsed+=Dt;}
+        assert(Elapsed>=VentSeconds-.001f && Elapsed<VentSeconds+Dt+.001f);
+        assert(R.Steam>.95f && !R.Weighted && R.Ready());
+        R.Tick(14,false,true);
+        assert(!R.Steam && R.Use(D::Tie)==E::Raised);
     }
-    std::puts("Power: 24 fault, branch, exposure, contact and gate paths plus 8 crane trips passed.");
+    assert(OnTread(TreadX,TreadY,1,true,true));
+    assert(OnTread(TreadX-HalfWidth,TreadY+HalfDepth,2,true,true));
+    assert(!OnTread(TreadX+HalfWidth+.1,TreadY,1,true,true));
+    assert(!OnTread(TreadX,TreadY-HalfDepth-.1,0,true,true));
+    assert(!OnTread(TreadX,TreadY,310,true,true));
+    assert(!OnTread(TreadX,TreadY,4,false,true));
+    assert(!OnTread(TreadX,TreadY,0,true,false));
+    assert(Screened(TreadX,JetY-675,52,TreadX,TreadY,164,1));
+    assert(Screened(TreadX-300,JetY,52,TreadX+390,JetY,94,1));
+    assert(!Screened(TreadX-300,JetY,52,TreadX+390,JetY,94,.24f));
+    assert(!Screened(TreadX-350,JetY,52,TreadX-246,JetY,110,1));
+    assert(!Screened(TreadX-50,JetY,52,TreadX+30,JetY,143,1));
+    assert(!Screened(TreadX,JetY-675,452,TreadX,TreadY,382,1));
+    assert(!Screened(TreadX,JetY-675,52,TreadX,JetY-220,105,1));
+    assert(!Screened(TreadX,JetY+220,52,TreadX,JetY+675,105,1));
+    assert(!Screened(TreadX-500,JetY+168,104,TreadX+500,JetY+168,104,1));
+    std::puts("Power: 24 switch paths, 8 crane trips, weighted exhaust, hand-offs and bounded steam sightlines passed.");
 }

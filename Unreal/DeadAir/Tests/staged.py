@@ -240,7 +240,65 @@ def validate_parking(log):
         raise ValueError("未确认停车楼落杆拦截和抬杆后步行通过")
 
 
-def validate_boot(level, log, render, *, hall_retry=False, hall_contact=False, gantry=False, parking=False):
+def exhaust_commands():
+    # Locate at the controls only. The two W runs use normal walking and collision.
+    events = {}
+
+    def place(start, position, use=False):
+        events[start] = "BugItGo " + position + " 0"
+        events[start+1] = "Walk"
+        if use:
+            events[start+4] = "Input.+key F"
+            events[start+5] = "Input.-key F"
+
+    place(5, "509 1690 93 -25.97 -54.24", True)
+    # Each possible faulty branch gets a turn after the trip relay has reset.
+    for i, pos in enumerate(("1084 1215 93 -10.46 -101.18", "1059 1340 93 -10.53 -95.23", "984 1465 93 -10.23 -76.80")):
+        start = 16+i*58
+        place(start, pos, True)
+        place(start+8, "214 1690 93 0 0")
+    place(155, "1009 2090 93 -6.95 82.47", True)  # Send the crane east.
+    place(381, "784 1815 93 -6.24 57.23", True)
+    place(393, "3284 3115 93 -10.78 54.08", True)
+    place(401, "209 1675 93 0 0")
+    # Test the tie before the tread has latched, then approach from the west.
+    place(408, "4634 1865 93 -5.83 -45.71", True)
+    place(418, "3280 2688 93 -18 0")
+    events[421] = "BugIt"
+    events[423] = "Input.+key W"
+    events[445] = "Input.-key W"
+    events[453] = "BugIt"
+    events[496] = "BugIt"
+    # Return to the same tie, then walk across the shutter line.
+    place(499, "4634 1865 93 -5.83 -45.71", True)
+    place(508, "212 1690 93 0 0")
+    place(583, "4740 2130 93 0 0")
+    events[586] = "Input.+key W"
+    events[625] = "Input.-key W"
+    events[626] = "BugIt"
+    place(629, "5459 1815 93 -14.41 50", True)
+    return ",".join(f"{frame}:{events[frame]}" for frame in sorted(events))
+
+
+def validate_exhaust(log):
+    trip, sep, after = log.partition("LogLoad: LoadMap: /Game/Generated/L069")
+    poses = walk_samples(trip, exhaust_commands())
+    states = re.findall(r"ExhaustCheck state=(\d+) held=(\d+) valve=([.\d]+) steam=([.\d]+)", trip)
+    if (not sep or "?Retry" in log or "LogExit: Exiting" not in after or len(poses) != 4 or
+            [(int(i), int(held)) for i, held, _, _ in states] != [(0, 0), (1, 0), (2, 0), (3, 1), (4, 0)]):
+        raise ValueError("发电站未按顺序排汽、锁定踏板并进入公路")
+    if not (0 < float(states[2][2]) < .1 and .34 < float(states[3][2]) < .4 and
+            float(states[4][2]) == 1 and .90 < float(states[4][3]) <= 1):
+        raise ValueError("踏板未实际承压，或泄压时没有形成浓汽")
+    (start, _, _), (press, _, _), (end, _, _), (exit_x, exit_y, _) = poses
+    if not (all(91 < z < 95 for _, _, z in poses) and
+            all(abs(y-2688) < 5 for _, y, _ in poses[:3]) and
+            abs(start-3280) < 5 and 3430 < press < 3500 and abs(end-press) < 3 and
+            5075 < exit_x < 5130 and abs(exit_y-2130) < 5):
+        raise ValueError("未从踏板外走上踏板、站稳等待锁定并穿过卷闸")
+
+
+def validate_boot(level, log, render, *, hall_retry=False, hall_contact=False, gantry=False, parking=False, exhaust=False):
     errors = re.compile(
         r"Fatal error|Signal 11|Ensure condition failed|Log\w+: Error:|Missing theatre material|"
         r"Failed to compile Material|Default Material will be used in game|Missing Dependency|"
@@ -271,14 +329,47 @@ def validate_boot(level, log, render, *, hall_retry=False, hall_contact=False, g
             raise ValueError("道闸检查应从 Level 35 启动")
         validate_parking(log)
         expected.append("L003")
+    if exhaust:
+        if level != "L003" or hall_retry or gantry or parking:
+            raise ValueError("排汽检查应从 Level 3 启动")
+        validate_exhaust(log)
+        expected.append("L069")
     if worlds != expected or "game engine initialized" not in log.lower():
         raise ValueError(f"{level} 未能确认进入关卡，实际进入 {worlds}")
     if render and not re.search(r"Log(?:Vulkan|D3D12)RHI:", log):
         raise ValueError(f"{level} 没有图形后端启动记录")
 
 
-def boot(stage, binary, out, level, render, *, hall_retry=False, idle=False, gantry=False, parking=False, lanes=0):
-    label = (f"lanes-{lanes}-" if lanes else "parking-" if parking else "gantry-" if gantry else "idle-" if idle else
+def validate_initial_lighting(log):
+    validate_boot("L000", log, True)
+    # Query the actual RDG setting from the console on both sides of the
+    # warmup. Merely seeing the map load doesn't exercise the first draw.
+    modes = re.findall(r'\]\[\s*(\d+)\]r\.RDG\.ParallelExecute = "(\d+)"', log)
+    if (len(modes) != 2 or not 0 < int(modes[0][0]) < 8 < int(modes[1][0]) or
+            [m[1] for m in modes] != ["0", "2"] or "Initial lighting ordered for 8 frames in L000" not in log or
+            "Initial lighting finished, RDG execution restored to 2" not in log or
+            'Cmd: Input.+key LeftShift"' not in log or "LogExit: Exiting" not in log):
+        raise ValueError("未确认首帧灯光按序绘制、冲刺和并行渲染恢复")
+
+
+def lighting_starts(stage, binary, out):
+    commands = ("2:r.RDG.ParallelExecute,3:Input.+key W,4:Input.+key LeftShift,"
+                "13:r.RDG.ParallelExecute")
+    for i in range(5):
+        log = out / f"lighting-{i}.log"
+        with TemporaryDirectory(prefix="deadair-light-") as profile, log.with_suffix(".stdout").open("wb") as stream:
+            args = [binary, "/Game/Generated/L000", "-RenderOffscreen", "-windowed", "-ResX=1600",
+                    "-ResY=900", "-ForceRes", "-notraceserver", "-nosplash", "-NoScreenMessages",
+                    "-nocrashreports", "-unattended", "-stdout", "-NoAnalytics", "-NoSound",
+                    "-userdir=" + profile, "-abslog=" + str(log), "-deterministic", "-fps=30",
+                    "-Seconds=1", "-csvExecCmds=" + commands, "-ExecCmds=CsvProfile FRAMES=16"]
+            subprocess.run(args, cwd=stage, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=180)
+        validate_initial_lighting(log.read_text(encoding="utf-8-sig", errors="replace"))
+        print(f"Level 0 Vulkan lighting {i+1}/5 PASS", flush=True)
+
+
+def boot(stage, binary, out, level, render, *, hall_retry=False, idle=False, gantry=False, parking=False, lanes=0, exhaust=False):
+    label = ("exhaust-" if exhaust else f"lanes-{lanes}-" if lanes else "parking-" if parking else "gantry-" if gantry else "idle-" if idle else
              "retry-" if hall_retry else "gpu-" if render else "cpu-") + level
     log = out / (label + ".log")
     with TemporaryDirectory(prefix="deadair-profile-") as profile:
@@ -298,6 +389,9 @@ def boot(stage, binary, out, level, render, *, hall_retry=False, idle=False, gan
         elif lanes:
             args += ["-NullRHI", "-deterministic", f"-fps={lanes}", "-Seconds=6",
                      f"-ExecCmds=CsvProfile FRAMES={int(lanes*5.7)}", "-csvExecCmds=" + hall_lane_commands(lanes)]
+        elif exhaust:
+            args += ["-DAFieldCheck", "-NullRHI", "-deterministic", "-fps=30", "-Seconds=24",
+                     "-ExecCmds=CsvProfile FRAMES=690", "-csvExecCmds=" + exhaust_commands()]
         elif parking:
             args += ["-NullRHI", "-deterministic", "-fps=30", "-Seconds=25",
                      "-ExecCmds=CsvProfile FRAMES=735", "-csvExecCmds=" + parking_commands()]
@@ -312,7 +406,7 @@ def boot(stage, binary, out, level, render, *, hall_retry=False, idle=False, gan
             subprocess.run(args, cwd=stage, stdout=stream, stderr=subprocess.STDOUT,
                            check=True, timeout=240)
         trace = log.read_text(encoding="utf-8-sig", errors="replace")
-        validate_boot(level, trace, render, hall_retry=hall_retry, gantry=gantry, parking=parking)
+        validate_boot(level, trace, render, hall_retry=hall_retry, gantry=gantry, parking=parking, exhaust=exhaust)
         if lanes:
             validate_hall_lanes(trace, lanes)
         if idle and ("?Retry" in trace or "LogExit: Exiting" not in trace
@@ -335,11 +429,17 @@ def main():
                         help="Operate the five devices, check the north lamp and enter the parking deck")
     parser.add_argument("--parking", action="store_true",
                         help="Test the closed boom, draw a car over the strip and walk to the substation")
+    parser.add_argument("--exhaust", action="store_true",
+                        help="Send the crane, bleed the fan, walk onto the tread and through the shutter to the road")
     parser.add_argument("--hall-lanes", action="store_true",
                         help="Sprint sideways through three hall openings at 30, 60 and 144 simulation steps/s")
     parser.add_argument("--hall-retry", action="store_true",
                         help="Check two idle minutes, then sprint and render a solo capture and reload")
+    parser.add_argument("--lighting", action="store_true",
+                        help="Check Vulkan light initialization and RDG restoration in five new Linux game processes")
     args = parser.parse_args()
+    if args.lighting and not sys.platform.startswith("linux"):
+        parser.error("--lighting requires a Linux Vulkan build")
     if not args.engine:
         parser.error("Set UE_ROOT or pass --engine")
     tool = args.engine.expanduser().resolve() / "Engine/Binaries" / arch / ("UnrealPak" + suffix)
@@ -363,6 +463,10 @@ def main():
         boot(stage, binary, out, "L001", False, gantry=True)
     if args.parking:
         boot(stage, binary, out, "L035", False, parking=True)
+    if args.exhaust:
+        boot(stage, binary, out, "L003", False, exhaust=True)
+    if args.lighting:
+        lighting_starts(stage, binary, out)
     if args.hall_lanes:
         for rate in (30, 60, 144):
             boot(stage, binary, out, "L000", False, lanes=rate)

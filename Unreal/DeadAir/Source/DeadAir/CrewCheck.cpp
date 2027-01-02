@@ -1045,8 +1045,26 @@ void ADADesk::CrewProbe(float Dt) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck travelling crane PASS"));Phase(5);
             }
             if(ProbePhase==4 && Since()>.6) {
-                if(!Reach(TEXT("Purge"),Me) || !Power.Bleeding)return Fail(TEXT("red valve"));
-                Me->SetActorLocation(FVector(245,1782,93));Phase(5);
+                const FVector Pad(DAPower::TreadX,DAPower::TreadY,93);
+                Other->GetCharacterMovement()->StopMovementImmediately();
+                Other->SetActorLocation(Pad,false,nullptr,ETeleportType::TeleportPhysics);
+                Partner->ClientSetLocation(Pad,FRotator(-20,90,0));
+                Phase(41);
+            }
+            if(ProbePhase==41 && Power.Weighted && Since()>.48) {
+                if(Power.Valve>0 || Power.Bleeding || !WeighsOnTread(Other) ||
+                   !Reach(TEXT("Purge"),Me) || !Power.Bleeding)return Fail(TEXT("red valve and guest tread"));
+                Me->SetActorLocation(FVector(245,1782,93));Phase(42);
+            }
+            if(ProbePhase==42 && Power.Weighted && Power.Valve>.58f) {
+                if(WeighsOnTread(Me) || !WeighsOnTread(Other) || Power.Steam<.95f || ExhaustSignal!=3 ||
+                    !Vapour[0].IsValid() || !Vapour[0]->IsVisible())return Fail(TEXT("guest pedal load"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared steam PASS"));Phase(43);
+            }
+            if(ProbePhase==43 && Power.Ready()) {
+                if(ExhaustSignal!=4 || Power.Steam<.9f || Other->Fallen || !TakeCover())
+                    return Fail(TEXT("guest pressure latch"));
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck latched pedal PASS"));Phase(5);
             }
             if(ProbePhase==5 && Power.Ready() && Since()>1.4) {
                 if(!Reach(TEXT("Tie"),Me) || !Power.Connected)return Fail(TEXT("power up"));
@@ -1085,7 +1103,14 @@ void ADADesk::CrewProbe(float Dt) {
             if(ProbePhase==63 && AtCraneEnd() && Power.Matched && BoxCover.IsValid() && BoxCover->GetActorRotation().Yaw>106) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck travelling crane PASS"));Phase(5);
             }
-            if(ProbePhase==4 && Power.Source==DAPower::Feed::Fan && Power.Bleeding && Power.Valve>.2f)Phase(5);
+            if(ProbePhase==4 && Power.Source==DAPower::Feed::Fan && Power.Bleeding && Power.Weighted &&
+               Power.Valve>.36f && Power.Steam>.94f && ExhaustSignal==3 && TreadDepth>2.8f &&
+               Vapour[0].IsValid() && Vapour[0]->IsVisible()) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck shared steam PASS"));Phase(42);
+            }
+            if(ProbePhase==42 && Power.Ready() && !Power.Weighted && Power.Steam>.65f && ExhaustSignal==4) {
+                UE_LOG(LogTemp,Display,TEXT("CrewCheck latched pedal PASS"));Phase(5);
+            }
             if(ProbePhase==5 && Power.Open() && Panel->GetActorLocation().Z>ClosedPosition.Z+360) {
                 UE_LOG(LogTemp,Display,TEXT("CrewCheck shared power PASS"));Phase(6);
             }

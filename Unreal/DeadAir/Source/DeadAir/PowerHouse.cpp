@@ -93,6 +93,7 @@ void ADADesk::StartPower() {
             Power.Fault=FMath::RandRange(0,2);
     }
     CraneVisual=Power.Crab;
+    InstallTread();
     UpdatePowerLights();
     MoveSwitchgear(0.f);
     Say(TEXT("Level 3    发电站    /    卷闸没电。先启动柴油机。"),5.f);
@@ -171,8 +172,8 @@ PE ADADesk::UsePower(AActor* Target) {
     case PE::WrongFeed:Say(Power.Live()?TEXT("排风没开。桥上的同步箱有电。"):TEXT("桥上没电。下层的排风阀能用了。"));break;
     case PE::Miss:Say(TEXT("错开了。等两盏灯一起亮。"),2.5f);break;
     case PE::Synced:Say(TEXT("两路电对上了。下桥，在卷闸旁送电。"));break;
-    case PE::Vent:Say(TEXT("开始泄压了。看表针。"),2.f);break;
-    case PE::Draining:Say(TEXT("压力还在降。"),1.f);break;
+    case PE::Vent:Say(Power.Weighted?TEXT("踏板压住了。等一声响。"):TEXT("听见漏气了？踩住冒白汽的铁板。"),4.5f);break;
+    case PE::Draining:Say(Power.Weighted?TEXT("再踩一会儿。"):TEXT("压力没卸完，踩住冒白汽的铁板。"),2.6f);break;
     case PE::Isolated:Say(Power.Ready()?TEXT("去合卷闸旁的总闸。"):TEXT("这路已经断开了。"));break;
     case PE::NotReady:Say(Power.Source==DAPower::Feed::Fan?TEXT("先拧开下层的红阀。"):TEXT("检修桥上的两盏灯还没对上。"));break;
     case PE::Raised:Say(TEXT("卷闸开了。上那辆车。"));break;
@@ -187,6 +188,7 @@ PE ADADesk::UsePower(AActor* Target) {
 }
 
 void ADADesk::MoveSwitchgear(float Dt) {
+    ShowExhaust(Dt);
     if(BoxCover.IsValid()) {
         const float Angle=108.f*FMath::SmoothStep(0.f,1.f,Power.Lid);
         if(!FMath::IsNearlyEqual(BoxCover->GetActorRotation().Yaw,double(Angle),.001))
@@ -259,7 +261,7 @@ void ADADesk::TickPower(float Dt) {
     const bool Contact=FMath::Abs(Here.X-2760)<319 && FMath::Abs(Here.Y-3080)<238 && Floor<8;
     const auto Prior=Power;
     const float PreviousLift=Power.Lift,PreviousTurn=Power.Valve;
-    const auto Event=Power.Tick(Dt,Contact);
+    const auto Event=Power.Tick(Dt,Contact,WeighsOnTread(Agent));
     if (Prior.Left()!=Power.Left() || Prior.Right()!=Power.Right() || Prior.Rejected!=Power.Rejected) UpdatePowerLights();
     MoveSwitchgear(Dt);
     if(Prior.Valve<1 && Power.Valve>=1)Say(TEXT("压力归零。卷闸旁的总闸能合了。"));
@@ -287,15 +289,31 @@ void ADADesk::RenderPower(float PreviousLift,float PreviousTurn) {
         for (auto& Lamp:WaterLights) if (auto* Light=Cast<ALight>(Lamp.Get()))
             Light->GetLightComponent()->SetIntensity(146.f+53.f*FMath::Sin(Now*27.f)+(NextArc-Now<.13f?380.f:0.f));
     }
-    if (Valve.IsValid() && PreviousTurn!=Power.Valve)
-        Valve->SetActorRotation(FRotator(0,180,327*FMath::SmoothStep(0.f,1.f,Power.Valve)));
-    if (Panel && PreviousLift!=Power.Lift)
-        Panel->SetActorLocation(ClosedPosition+FVector(0,0,365*FMath::SmoothStep(0.f,1.f,Power.Lift)));
+    if (Valve.IsValid() && PreviousTurn!=Power.Valve && PreviousTurn<DAPower::BackPressure)
+        Valve->SetActorRotation(FRotator(0,180,327*FMath::SmoothStep(0.f,DAPower::BackPressure,Power.Valve)));
+    if (Panel && PreviousLift!=Power.Lift) {
+        const FVector Rise(0,0,365*FMath::SmoothStep(0.f,1.f,Power.Lift));
+        Panel->SetActorLocation(ClosedPosition+Rise);
+        if(RollingSteel.IsValid())RollingSteel->SetWorldLocation(Rise);
+        if(DoorGasket.IsValid())DoorGasket->SetWorldLocation(Rise);
+    }
 }
 
 void ADADesk::ShiftPower(float Dt) {
     const auto Prior=Power;
-    Power.Tick(Dt,false);
+    // Collect weight first. Even if the whole team is standing on the
+    // pedal the shared pressure advances exactly once per server tick.
+    bool Pressed=false;
+    if(Power.Source==DAPower::Feed::Fan && !Power.Ready()) {
+        for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It) {
+            auto* Reader=Cast<ADADesk>(It->Get());
+            if(Reader && Reader->Briefed && WeighsOnTread(Cast<ADAOperator>(Reader->GetPawn()))) {
+                Pressed=true;
+                break;
+            }
+        }
+    }
+    Power.Tick(Dt,false,Pressed);
     RenderPower(Prior.Lift,Prior.Valve);
     if(Prior.Left()!=Power.Left() || Prior.Right()!=Power.Right() || Prior.Rejected!=Power.Rejected)UpdatePowerLights();
     MoveSwitchgear(Dt);
@@ -323,9 +341,13 @@ void ADADesk::ShiftPower(float Dt) {
 // and a crane already halfway down the rails when a player joins.
 void ADADesk::SavePower(FDAWatchFrame& Frame) const {
     Frame.Panel=uint16(Power.Source) | Power.Matched<<2 | Power.Bleeding<<3 | Power.Connected<<4 | Power.Finished<<5 |
-        Power.Primed<<6 | Power.Unlatched<<7 | Power.Fault<<8 | (Power.Rejected+1)<<10 | (Power.Direction+1)<<12;
-    Frame.PowerTime=FMath::RoundToInt(Power.Phase*1000);
-    Frame.Travel=FMath::RoundToInt(Power.Valve*1023) | FMath::RoundToInt(Power.Lid*63)<<10;
+        Power.Primed<<6 | Power.Unlatched<<7 | Power.Fault<<8 | (Power.Rejected+1)<<10 | (Power.Direction+1)<<12 |
+        Power.Weighted<<14;
+    // Phasing and bleeding are mutually exclusive. Reuse the clock so a
+    // late join sees the current plume, including the tail after latching.
+    Frame.PowerTime=Power.Source==DAPower::Feed::Fan ?
+        FMath::RoundToInt(Power.Steam*1000):FMath::RoundToInt(Power.Phase*1000);
+    Frame.Travel=FMath::FloorToInt(Power.Valve*1023) | FMath::RoundToInt(Power.Lid*63)<<10;
     Frame.Door=FMath::RoundToInt(Power.Lift*255);
     Frame.Space=FMath::RoundToInt(Power.Crab*65535);
 }
@@ -340,7 +362,9 @@ void ADADesk::ReceivePower(float Dt) {
     Power.Rejected=((Bits>>10)&3)-1;
     Power.Direction=((Bits>>12)&3)-1;
     Power.Crab=Shared.Space/65535.f;
-    Power.Phase=.001f*Shared.PowerTime;
+    Power.Weighted=Bits&(1<<14);
+    Power.Phase=Power.Source==DAPower::Feed::Fan?0.f:.001f*Shared.PowerTime;
+    Power.Steam=Power.Source==DAPower::Feed::Fan?.001f*Shared.PowerTime:0.f;
     Power.Valve=(Shared.Travel&1023)/1023.f;
     Power.Lid=(Shared.Travel>>10)/63.f;
     Power.Lift=Shared.Door/255.f;

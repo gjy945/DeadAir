@@ -69,6 +69,13 @@ for mode in ("exchange_only","gantry_only","park_only","crane","campaign"):
         assert ((player,"CrewCheck shared park PASS") in seen)==(mode in ("park_only","crane","campaign"))
         for milestone in ("branch matched","shared power"):
             assert ((player,"CrewCheck "+milestone+" PASS") in seen)==(mode in ("campaign","crane"))
+        steam=(player,"CrewCheck shared steam PASS")
+        latch=(player,"CrewCheck latched pedal PASS")
+        assert (steam in seen)==(mode=="campaign")
+        assert (latch in seen)==(mode=="campaign")
+        if mode=="campaign":
+            assert seen.index((player,"CrewCheck branch matched PASS")) < seen.index(steam)
+            assert seen.index(steam) < seen.index(latch) < seen.index((player,"CrewCheck shared power PASS"))
         marker=(player,"CrewCheck travelling crane PASS")
         assert (marker in seen)==(mode=="crane")
         if mode=="crane":

@@ -752,6 +752,24 @@ void ADADesk::StartLocalChapter() {
     } else if (Label==TEXT("Valve")) {
         GetPawn()->SetActorLocation(FVector(3030,3053,94));
         SetControlRotation(FRotator(-3,23,0));
+    } else if(Label==TEXT("VentCold") || Label==TEXT("VentOpen") || Label==TEXT("VentLatch") ||
+              Label==TEXT("OnTread") || Label==TEXT("VentRoad")) {
+        GetPawn()->SetActorLocation(FVector(3044,2906,94));
+        SetControlRotation(FRotator(-8,-12,0));
+        Energize();
+        Power.Use(DAPower::Device::Selector);
+        Power.Use(DAPower::Device::Purge);
+        Power.Tick(1.35f,false);
+        if(Label!=TEXT("VentCold"))Power.Tick(Label==TEXT("VentOpen")?.79f:2.f,false,true);
+        if(Label==TEXT("VentLatch"))Power.Tick(3.f,false);
+        if(Label==TEXT("OnTread")) {
+            GetPawn()->SetActorLocation(FVector(DAPower::TreadX,DAPower::TreadY,94));
+            SetControlRotation(FRotator(-9,-33,0));
+        }
+        if(Label==TEXT("VentRoad")) {
+            Power.Use(DAPower::Device::Tie);
+            Power.Tick(2.8f,false);
+        }
     } else if (Label==TEXT("Starter")) {
         SetControlRotation(FRotator(-7,4,0));
     } else if (Label==TEXT("Hound") && Hunter && Hunter->Ready()) {
@@ -775,6 +793,9 @@ void ADADesk::StartLocalChapter() {
     if (InPower) {
         Show(Page::Play);
         StartPower();
+#if WITH_EDITOR
+        if(Portrait)RenderPower(0,0);
+#endif
         return;
     }
     if (InBay) {
@@ -979,6 +1000,7 @@ void ADADesk::TravelTo(const TCHAR* Path) {
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::EndPlay(const EEndPlayReason::Type Reason) {
+    RestoreMistDistance();
     ClearCornerLight();
     CloseName();
     if (UpdateWindow.IsValid())FPlatformProcess::CloseProc(UpdateWindow);

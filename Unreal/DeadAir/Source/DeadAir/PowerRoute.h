@@ -16,6 +16,30 @@ constexpr auto Branch(int Index) {return static_cast<Device>(int(Device::BranchO
 constexpr float RunSeconds=6.4f;
 constexpr float VentSeconds=2.45f;
 constexpr float LidSeconds=.55f;
+constexpr double TreadX=3520.,TreadY=2688.,HalfWidth=91.,HalfDepth=71.;
+constexpr double JetY=TreadY-79.;
+constexpr float BackPressure=.34f;
+constexpr float CloudSeconds=4.6f;
+
+inline bool OnTread(double X,double Y,double Floor,bool Ground,bool Alive) {
+    return Alive && Ground && Floor>=-3. && Floor<=8. &&
+        std::abs(X-TreadX)<=HalfWidth && std::abs(Y-TreadY)<=HalfDepth;
+}
+
+// The dense core is just beyond the sprung edge of the tread. Only the
+// portion of the finite sight ray inside it counts, even on the gallery.
+inline bool Screened(double X,double Y,double Z,double ToX,double ToY,double ToZ,float Density) {
+    if(Density<=.30f)return false;
+    const double U=ToX-X,V=ToY-Y,W=ToZ-Z,Length2=U*U+V*V+W*W;
+    if(Length2<165.*165.)return false;
+    const double A=TreadX-X,B=JetY-Y,C=104.-Z;
+    const double Length=std::sqrt(Length2),Along=(A*U+B*V+C*W)/Length;
+    const double Radius=171.*Density;
+    const double Half2=Radius*Radius-(A*A+B*B+C*C-Along*Along);
+    if(Half2<=0.)return false;
+    const double Half=std::sqrt(Half2);
+    return std::min(Length,Along+Half)-std::max(0.,Along-Half)>=76.;
+}
 
 // The diesel initially supplies only the trip circuit and crane. Disconnecting
 // the faulty feeder energizes the bridge. The submerged fan cable has its own
@@ -23,9 +47,9 @@ constexpr float LidSeconds=.55f;
 struct Route {
     Feed Source=Feed::Off;
     bool Matched=false, Bleeding=false, Connected=false, Finished=false;
-    bool Primed=false, Unlatched=false;
+    bool Primed=false, Unlatched=false, Weighted=false;
     int Fault=1,Rejected=-1,Direction=0;
-    float Phase=0, Valve=0, Lift=0, Exposure=0, Reset=0, Lid=0, Crab=0;
+    float Phase=0, Valve=0, Lift=0, Exposure=0, Reset=0, Lid=0, Crab=0, Steam=0;
     bool Left() const {return Source==Feed::Bridge && (Matched || Phase<1.64f);}
     bool Right() const {return Source==Feed::Bridge && (Matched || (Phase>=.78f && Phase<2.42f));}
     bool Live() const {return Source!=Feed::Fan && !Matched;}
@@ -93,7 +117,7 @@ struct Route {
         }
     }
 
-    Event Tick(float Dt,bool InWater) {
+    Event Tick(float Dt,bool InWater,bool OnPlate=false) {
         if (Finished || !(Dt>0)) return Event::None;
         if (Reset>0) {
             Reset=std::max(0.f,Reset-Dt);
@@ -105,7 +129,22 @@ struct Route {
         }
         if (Unlatched) Lid=std::min(1.f,Lid+Dt/LidSeconds);
         if (Source==Feed::Bridge && !Matched) Phase=std::fmod(Phase+Dt,3.2f);
-        if (Bleeding && Valve<1) Valve=std::min(1.f,Valve+Dt/VentSeconds);
+        // A non-return valve keeps the progress if someone steps off to
+        // escape. The handwheel alone only drains the short inlet pipe.
+        Weighted=OnPlate && !Ready() && Source==Feed::Fan;
+        float Fade=Dt;
+        if(Bleeding && Valve<1) {
+            const float Before=Valve;
+            const float Stop=Weighted?1.f:std::max(BackPressure,Before);
+            Valve=std::min(Stop,Before+Dt/VentSeconds);
+            if(Weighted) {
+                Fade=std::max(0.f,Dt-(1.f-Before)*VentSeconds);
+                Steam=std::min(1.f,Steam+(Dt-Fade)*3.5f);
+            }
+        }
+        Steam=std::max(0.f,Steam-Fade/CloudSeconds);
+        if(Bleeding && !Ready())Steam=std::max(Steam,std::min(.24f,Valve*2));
+        if(Ready())Weighted=false;
         if (Connected && Lift<1) Lift=std::min(1.f,Lift+Dt/2.35f);
         if (!Live() || !InWater) {Exposure=0; return Event::None;}
         const float Previous=Exposure;

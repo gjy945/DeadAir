@@ -390,7 +390,11 @@ bool ADAPursuer::Sees(const FPrey& Visitor) const {
     if (Offset.SizeSquared()>Range*Range ||
         FVector::DotProduct(Offset.GetSafeNormal2D(),GetActorForwardVector())<(bKeeper?.54:.44)) return false;
     const FVector Eye=Here+FVector(0,0,bClump?94:bHound?52:bDuller?165:bTheatre?167:bKeeper?177:186);
-    return Visible(Eye,Visitor.Eyes) || Visible(Eye,FMath::Lerp(Visitor.Feet,Visitor.Eyes,.69));
+    const auto Clear=[&](const FVector& End) {
+        return !(SteamScreen>0 && DAPower::Screened(Eye.X,Eye.Y,Eye.Z,End.X,End.Y,End.Z,SteamScreen))
+            && Visible(Eye,End);
+    };
+    return Clear(Visitor.Eyes) || Clear(FMath::Lerp(Visitor.Feet,Visitor.Eyes,.69));
 }
 
 void ADAPursuer::GoTo(ETrack State,FVector Destination) {

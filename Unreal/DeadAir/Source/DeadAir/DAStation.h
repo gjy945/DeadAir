@@ -1220,7 +1220,16 @@ private:
     void ReceivePower(float Dt);
     void TickPower(float Dt);
     void UpdatePowerLights();
+    void InstallTread();
+    void ShowExhaust(float Dt);
+    void RestoreMistDistance();
+    static bool WeighsOnTread(const ADAOperator* Agent);
     DAPower::Route Power;
+    TWeakObjectPtr<UInstancedStaticMeshComponent> ExhaustGrates,ExhaustLenses,RollingSteel,DoorGasket;
+    TWeakObjectPtr<UPointLightComponent> ExhaustLight;
+    TWeakObjectPtr<ULocalFogVolumeComponent> Vapour[8];
+    float PreviousMistDistance=-1,ExhaustBeat=0,TreadDepth=0;
+    int ExhaustSignal=-1;
     TWeakObjectPtr<AActor> Valve,BoxCover,Manometer,CraneSpan;
     TWeakObjectPtr<AActor> Cutout[3],FaultGlow[3],HotJacket[3],BankPilot[3],SyncLens[2];
     float CutAngle[3]={},CraneBeat=0,CraneVisual=0;

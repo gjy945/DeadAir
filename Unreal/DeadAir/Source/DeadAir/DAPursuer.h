@@ -70,6 +70,7 @@ public:
     void ReleaseTarget();
     bool Pursuing() const {return Mode==ETrack::Chase;}
     bool Sees(const FPrey& Visitor) const;
+    void SetSteam(float Density) {SteamScreen=Density;}
     bool Repelled() const {return Flight>0;}
     bool Hesitates() const {return Hold>0;}
     bool Ready() const {return bReady;}
@@ -89,6 +90,7 @@ private:
     UPROPERTY() TObjectPtr<USoundBase> Foot;
     UPROPERTY() TObjectPtr<USoundBase> Weight;
     TWeakObjectPtr<APawn> Subject;
+    float SteamScreen=0;
     TArray<FTransform> Keys;
     TArray<FVector> Circuit;
     TArray<FVector> Waypoints;
