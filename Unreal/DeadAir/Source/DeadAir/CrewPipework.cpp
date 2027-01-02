@@ -159,7 +159,7 @@ void ADADesk::HuntShift(float Dt,ADAPursuer* Patrol,TWeakObjectPtr<ADAOperator>&
         Candidate.Relay=FVector(Source.X,Source.Y,Source.Z);
     }
     if(Patrol->Advance(Dt,Candidate)) {
-        DieHere(Who);
+        Snatch(Who,Patrol);
         Chosen->ClientScene(255,1,Candidate.Eyes);
     } else if(InUtility && Patrol->HoldingGaze() && !Chosen->WarnedStare) {
         Chosen->WarnedStare=true;

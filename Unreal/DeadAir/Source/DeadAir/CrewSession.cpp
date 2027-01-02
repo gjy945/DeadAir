@@ -160,6 +160,7 @@ void ADADesk::Publish(ADADesk* Reader) {
     Frame.Door=FMath::Clamp(FMath::RoundToInt(Progress*255),0,255);
     if(Hunter && !InCity) {
         Frame.Threat=Hunter->GetActorLocation();
+        Frame.Windup=Hunter->Anticipation();
         Frame.Facing=FRotator::CompressAxisToByte(Hunter->GetActorRotation().Yaw);
         if(InTide || InWard) Frame.Incline=Hunter->Incline();
     }
@@ -229,7 +230,7 @@ void ADADesk::UpdateGuest(float Dt) {
             InStage?ECastRole::Understudy:InBay?ECastRole::Keeper:
             (InPower || InStreet || InDrain)?ECastRole::Hound:ECastRole::Wire;
         Hunter->Mirror(GetPawn(),HunterRole,Shared.Threat,FRotator::DecompressAxisFromByte(Shared.Facing),
-            Shared.Flags&2,Dt,Shared.Incline,Shared.Ward.Arm);
+            Shared.Flags&2,Dt,Shared.Incline,Shared.Ward.Arm,Shared.Windup);
     }
     if(Claimed!=Shared.Removed) {
         Claimed=Shared.Removed;
@@ -370,7 +371,9 @@ void ADADesk::CrewTick(float Dt) {
     TickGear(Dt);
     if(HasAuthority())UpdateHost(Dt);
     else UpdateGuest(Dt);
-    if(Fallen())WatchThrough(Dt);
+    if(Fallen()) {
+        if(auto* Victim=Cast<ADAOperator>(GetPawn());Victim && !Victim->OnFilm())WatchThrough(Dt);
+    }
     if(AtTrialEnd && !Settled) {
         Settled=true;
         Show(Page::End);
@@ -394,7 +397,7 @@ void ADADesk::HuntCrew(float Dt) {
         if(InPark)return;
         const auto Here=Who->GetActorLocation();
         const auto Feet=Here-FVector(0,0,Who->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-        const auto Eyes=Reader==this?Who->Eye->GetComponentLocation():Here+FVector(0,0,Who->bIsCrouched?47:70);
+        const auto Eyes=Reader==this?Who->Eye->GetComponentLocation():Who->LeanEye(Who->Peek);
         const bool JustLit=GetWorld()->GetTimeSeconds()-Reader->FlashTime<.18;
         const bool Lit=bool(Who->Wear&8);
         FPrey Query{Feet,Eyes,InAmber(Here),InStreet?StreetDark(Here):InBay && Bay.Dark(),JustLit?Reader->LampDirection:Who->GetBaseAimRotation().Vector(),Lit};
@@ -427,7 +430,7 @@ void ADADesk::HuntCrew(float Dt) {
     if(Best<50000.)Quarry=Chosen;
     const bool Fled=Hunter->Repelled(),Stared=Hunter->Hesitates();
     Hunter->AssistFlash(GroupEyes,Flash);
-    if(Chosen && Hunter->Advance(Dt,Candidate))DieHere(Chosen);
+    if(Chosen && Hunter->Advance(Dt,Candidate,Chosen))Snatch(Chosen,Hunter);
     if(!Fled && Hunter->Repelled())Announce(TEXT("它躲开了。快走。"),1.7f);
     else if((InTide || InDrain) && !Stared && Hunter->Hesitates())Announce(TEXT("它停了。拿灯晃它的眼睛。"),1.7f);
 }

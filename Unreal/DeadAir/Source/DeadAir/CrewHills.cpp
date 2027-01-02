@@ -147,7 +147,7 @@ void ADADesk::ReceiveTown(float Dt) {
         if(!HasFrame || Figure.Distance>Figure.NextFoot) {
             Figure.NextFoot=Figure.Distance+(Figure.Guard?78.:101.);
             if(HasFrame && Before!=Figure.Distance)
-                BaySound(Figure.Guard?TEXT("Chain"):TEXT("Stride"),Figure.Feet,Figure.Chase?.83f:.44f);
+                BaySound(Figure.Guard?TEXT("Chain"):TEXT("Stride"),Figure.Feet,(Figure.Chase?.94f:.62f)*FieldPrefs.FootVolume);
         }
     };
     Follow(Doll,F.Doll);Follow(Guard,F.Guard);

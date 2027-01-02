@@ -154,16 +154,12 @@ void ADADesk::MoveSpirits(double Dt) {
             if (Range<114. && FMath::Abs(Offset.Z-90.)<120. &&
                 !Erg.Blocked({S.Feet.X,S.Feet.Y},{Here.X,Here.Y})) {
                 JourneySound(TEXT("Rasp"),Here,1.f);
+                SnatchAt(Agent,S.Feet,DAFinal::Drag);
                 if(InCrew()) {
-                    DieHere(Agent);
                     S.Quarry.Reset();S.Pursuit=S.Seen=false;
                     S.NextPath=0.;S.Trail.Reset();PoseSpirit(S);
                     continue;
                 }
-                RetryAt=GetWorld()->GetTimeSeconds()+2.22f;
-                Agent->GetCharacterMovement()->StopMovementImmediately();
-                PlayerCameraManager->StartCameraFade(0.f,1.f,.33f,FLinearColor::Black,true,true);
-                Say(TEXT("等它靠近，瞄准它泼水。帐篷和井边能补水。"),2.f);
                 return;
             }
             if (Erg.Time>=S.NextCry) {S.NextCry=Erg.Time+5.25;JourneySound(TEXT("Rasp"),Eyes,.71f);}
@@ -204,7 +200,7 @@ void ADADesk::MoveSpirits(double Dt) {
             S.Stride+=Advance/(S.Pursuit?238.:142.);
             S.Foot+=Advance;
             if (S.Foot>(S.Pursuit?119.:71.)) {
-                JourneySound(S.Pursuit?TEXT("Stride"):TEXT("SandStep3"),S.Feet,S.Pursuit?.94f:.47f);
+                JourneySound(S.Pursuit?TEXT("Stride"):TEXT("SandStep3"),S.Feet,S.Pursuit?.94f:.47f,true);
                 S.Foot=0.;
             }
             if (FVector::DistSquared2D(Next,S.Trail[0])<.25)S.Trail.RemoveAt(0,1,EAllowShrinking::No);

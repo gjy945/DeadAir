@@ -388,7 +388,7 @@ void ADADesk::GroveHunt(double Dt,FVector Here) {
             if(!Dog.Pursuit || (!Dog.Seen && Spotted)) {Dog.NextPath=0.;Dog.NextCry=0.;}
             Dog.Last=Here;Dog.Pursuit=true;Dog.Search=4.12;
             if(Spotted && Range<112. && FMath::Abs(Here.Z-Dog.Feet.Z-91.)<93. && Free(Here)) {
-                GroveEvent(GCall::Scald);return;
+                Snatch(Agent,Hunter);return;
             }
         }
         Dog.Seen=Spotted;

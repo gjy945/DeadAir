@@ -139,7 +139,7 @@ void ADADesk::MoveCastaways(double Dt) {
         S.Foot+=Step;
         if (S.Foot>=77.) {
             S.Foot-=77.;
-            JourneySound(S.Pursuit?TEXT("ClumpHit"):TEXT("ClumpPalm"),P,S.Pursuit?.68f:.39f);
+            JourneySound(S.Pursuit?TEXT("ClumpHit"):TEXT("ClumpPalm"),P,S.Pursuit?.68f:.39f,true);
         }
     }
 }

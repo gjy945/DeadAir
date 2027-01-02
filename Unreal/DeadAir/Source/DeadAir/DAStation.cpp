@@ -1,4 +1,5 @@
 #include "DAStation.h"
+#include "ExchangeBays.h"
 #include "DAKeyCaption.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "PlayMeter.h"
@@ -201,8 +202,8 @@ ADAOperator::ADAOperator(const FObjectInitializer& Init)
     bUseControllerRotationYaw=true;
     UCharacterMovementComponent* Move=GetCharacterMovement();
     Move->GetNavAgentPropertiesRef().bCanCrouch=true;
-    Move->GravityScale=1.85f;
-    Move->JumpZVelocity=564;
+    Move->GravityScale=DAField::Gravity;
+    Move->JumpZVelocity=DAField::Launch;
     Move->AirControl=.52f;
     Move->MaxWalkSpeedCrouched=158;
     Move->BrakingDecelerationWalking=2200;
@@ -218,26 +219,102 @@ void ADAOperator::SetupPlayerInputComponent(UInputComponent* Input) {
     Hand->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Imported/Kit/Glove/Glove/StaticMeshes/Glove.Glove")));
     Lamp->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Imported/Kit/Inspection/Inspection/StaticMeshes/Inspection.Inspection")));
     Click=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Snap.Snap"));
-    if (UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L046") && UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L093") && UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L063") && UGameplayStatics::GetCurrentLevelName(this)!=TEXT("L048"))
+    // A replicated suit can already have loaded Boots. The local surface
+    // choice must still be made here, including after a room change.
+    const FString Surface=UGameplayStatics::GetCurrentLevelName(this);
+    const bool Soft=Surface==TEXT("L000") || Surface==TEXT("L004") || Surface==TEXT("L005");
+    if(Soft) {
+        TreadLeft=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/SandStep1.SandStep1"));
+        TreadRight=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/SandStep2.SandStep2"));
+        Heel=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/SandStep3.SandStep3"));
+    } else {
         Footfall=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Boots.Boots"));
+        TreadLeft=Footfall;
+        TreadRight=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/OakStep2.OakStep2"));
+        Heel=Footfall;
+    }
     Input->BindAxis(TEXT("LookX"),this,&ADAOperator::Turn);
     Input->BindAxis(TEXT("LookY"),this,&ADAOperator::Look);
 }
 bool ADADesk::Driving() const {return Motorway && Motorway->Car.Seated();}
+void ADAOperator::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult) {
+    Super::CalcCamera(DeltaTime,OutResult);
+    if(Capture.Style && TakeStarted) {TakeCamera(OutResult);return;}
+    if(const auto* Desk=Cast<ADADesk>(Controller);Desk && !InCar && !Fallen) {
+        OutResult.FOV=Desk->FieldPrefs.Lens(OutResult.FOV);
+        OutResult.Rotation.Roll+=Peek*Desk->FieldPrefs.Roll;
+    }
+}
 void ADAOperator::Turn(float Axis) {
     const auto* P=Cast<ADADesk>(Controller);
-    if(P && P->Writing)return;
-    if (P && P->Screen==ADADesk::Page::Play && P->Driving()) {P->Motorway->Look(Axis*.24*P->LookSpeed,0);return;}
-    if (P && P->Screen==ADADesk::Page::Play) AddControllerYawInput(Axis*P->LookSpeed*(P->Binoculars()?.047f:.16f));
+    if(!P || P->Writing || P->Screen!=ADADesk::Page::Play || !Axis)return;
+    const float Rate=Axis*P->FieldPrefs.Rate(false,P->Driving(),P->Binoculars());
+    if(P->Driving())P->Motorway->Look(Rate,0);
+    else AddControllerYawInput(Rate);
 }
 void ADAOperator::Look(float Axis) {
     const auto* P=Cast<ADADesk>(Controller);
-    if(P && P->Writing)return;
-    if (P && P->Screen==ADADesk::Page::Play && P->Driving()) {P->Motorway->Look(0,Axis*.24*P->LookSpeed*(P->ReverseY?-1.:1.));return;}
-    if (P && P->Screen==ADADesk::Page::Play) AddControllerPitchInput(Axis*P->LookSpeed*(P->ReverseY?-1.f:1.f)*(P->Binoculars()?.047f:.16f));
+    if(!P || P->Writing || P->Screen!=ADADesk::Page::Play || !Axis)return;
+    const float Rate=Axis*P->FieldPrefs.Rate(true,P->Driving(),P->Binoculars());
+    if(P->Driving())P->Motorway->Look(0,Rate);
+    else AddControllerPitchInput(Rate);
+}
+void ADAOperator::StopSole() {
+    // Don't hard-cut a waveform mid-cycle when the next contact arrives.
+    if(auto* Audio=SoleAudio.Get())Audio->FadeOut(.022f,0.f);
+    SoleAudio.Reset();
+}
+void ADAOperator::PlaySole(USoundBase* Wave,float Volume,float Pitch) {
+    StopSole();
+#if WITH_EDITOR
+    if(FParse::Param(FCommandLine::Get(),TEXT("DAFieldCheck")))
+        UE_LOG(LogTemp,Display,TEXT("FieldCheck sole %s pitch=%.3f at %.3f"),*GetNameSafe(Wave),Pitch,GetWorld()->GetTimeSeconds());
+#endif
+    if(!Wave || !IsLocallyControlled() || !GetWorld()->AllowAudioPlayback())return;
+    auto* Audio=UGameplayStatics::CreateSound2D(this,Wave,Volume,Pitch);
+    if(!Audio)return;
+    Audio->SetLowPassFilterEnabled(true);
+    Audio->SetLowPassFilterFrequency(Heel==Footfall?4800.f:2100.f);
+    Audio->FadeIn(.008f,1.f);
+    SoleAudio=Audio;
+}
+void ADAOperator::OnJumped_Implementation() {
+    Super::OnJumped_Implementation();
+    StepDistance=0;
+    if(const auto* P=Cast<ADADesk>(Controller);P && IsLocallyControlled() && !P->HasSurfaceSteps())
+        PlaySole(RightFoot?TreadLeft.Get():TreadRight.Get(),.21f,.90f);
+}
+void ADAOperator::ServerLean_Implementation(int8 Side) {
+    if(!Fallen && Side>=-1 && Side<=1)LeanIntent=Side;
+}
+FVector ADAOperator::LeanEye(float Amount,float* Applied) const {
+    const FVector Center=GetActorLocation()+FVector(0,0,bIsCrouched?47:70);
+    const FVector Offset=GetActorRightVector()*(36.*Amount)-FVector(0,0,7.*Amount*Amount);
+    FHitResult Hit;
+    const bool Block=Amount!=0 && GetWorld()->SweepSingleByChannel(Hit,Center,Center+Offset,FQuat::Identity,
+        ECC_Visibility,FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,this));
+    const float Fraction=Block?Hit.Time:1.f;
+    if(Applied)*Applied=Amount*Fraction;
+    return Center+Offset*Fraction;
+}
+void ADAOperator::UpdateLean(float Dt) {
+    if(IsLocallyControlled()) {
+        const auto* P=Cast<ADADesk>(Controller);
+        const bool Allowed=P && !Fallen && !InCar && P->Screen==ADADesk::Page::Play && !P->Caught() &&
+            !P->Diving() && !P->RidingBus() && !P->Bridging() && !P->Binoculars() && !P->Tethered();
+        const int8 Side=Allowed?int8(P->Held(TEXT("LeanRight")))-int8(P->Held(TEXT("LeanLeft"))):0;
+        if(Side!=LeanIntent) {
+            LeanIntent=Side;
+            if(!HasAuthority())ServerLean(Side);
+        }
+    }
+    if(InCar || Fallen || InSea()) {Peek=0;return;}
+    LeanEye(DAField::LeanToward(Peek,LeanIntent,Dt),&Peek);
 }
 void ADAOperator::Tick(float Dt) {
     Super::Tick(Dt);
+    if(Capture.Style) {TakeFrame(Dt);return;}
+    UpdateLean(Dt);
     if(InCar)return;
     if(Suit)ShowCrew(Dt);
     if(GetNetMode()!=NM_Standalone && (!IsLocallyControlled() || Fallen))return;
@@ -267,24 +344,25 @@ void ADAOperator::Tick(float Dt) {
     const bool Ground=Movement->IsMovingOnGround();
     Stamina=(P->Hunted() || P->Fed>0)?1.f:FMath::Clamp(Stamina+Dt*(Run&&Ground&&GetVelocity().Size2D()>320 ? -DACampaign::Drain(P->Difficulty) : .16f),0.f,1.f);
     // Intentional lean only. Neither velocity, breathing nor stamina changes the camera.
-    const FVector Center=GetActorLocation()+FVector(0,0,bIsCrouched?47:70);
-    const float Lean=float(P->Held(TEXT("LeanRight")))-float(P->Held(TEXT("LeanLeft")));
-    const FVector Offset=GetActorRightVector()*36*Lean;
-    FHitResult Hit;
-    const bool Block=Lean!=0 && GetWorld()->SweepSingleByChannel(Hit,Center,Center+Offset,FQuat::Identity,
-        ECC_Visibility,FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,this));
-    Eye->SetWorldLocation(Center+Offset*(Block ? Hit.Time : 1.f));
+    Eye->SetWorldLocation(LeanEye(Peek));
     Carry(Dt);
     const FVector Here=GetActorLocation();
     const float Travel=FVector::Dist2D(LastStep,Here);
     LastStep=Here;
-    if (!Ground || (!Front && !Side) || Travel>100 || Travel<.02f) { StepDistance=0; return; }
-    StepDistance+=Travel;
-    if (StepDistance>(Run ? 138.f : 104.f)) {
+    if (!Ground || (!Front && !Side) || !DAField::ValidTravel(Travel,Dt,Movement->MaxWalkSpeed)) {
+        if(StepDistance>0 && Ground)StopSole();
         StepDistance=0;
+        return;
+    }
+    StepDistance+=Travel;
+    const float Span=Run?138.f:104.f;
+    if (StepDistance>=Span) {
+        StepDistance=FMath::Fmod(StepDistance,Span);
         P->Footstep(Run);
-        if (Footfall && !P->OnCoast())
-            UGameplayStatics::PlaySoundAtLocation(this,Footfall,Here,Run?.46f:.26f,Run?1.08f:.94f);
+        RightFoot=!RightFoot;
+        if (!P->HasSurfaceSteps())
+            PlaySole(RightFoot?TreadRight.Get():TreadLeft.Get(),bIsCrouched?.09f:Run?.39f:.24f,
+                     (Run?1.00f:.91f)*(RightFoot?1.024f:.976f));
     }
 }
 bool ADAOperator::KitReady() const {
@@ -361,9 +439,9 @@ void ADAOperator::Carry(float Dt) {
     const float Press=FMath::Sin(PressDepth*PI);
     const float Lift=FMath::Square(FMath::Sin(Gesture*PI));
     const FVector Arc=Tossing?FVector(17,-4,10):FVector(-15,-9,9);
-    const FVector Local=FVector(44.5,21.8,-14.2-25*Drop-Press)+Sway+Lift*Arc;
+    const FVector Local=FVector(44.5-2.*FMath::Abs(Peek),21.8-6.5*Peek,-14.2-25*Drop-Press-1.8*FMath::Abs(Peek))+Sway+Lift*Arc;
     Grip->SetRelativeLocationAndRotation(Local,FRotator(2+Sway.Z-18*Drop+Lift*(Tossing?17:-33),
-        -17+Sway.Y*1.25-9*Lift,4+5*Press+Lift*(Tossing?13:22)));
+        -17+Sway.Y*1.25-9*Lift+3.5*Peek,4+5*Press+7.*Peek+Lift*(Tossing?13:22)));
     if(!Wearing)return;
     // Place the actual emitter on the camera side of nearby walls. The ray
     // starts at the eye so the cone cannot light the room behind a partition.
@@ -402,6 +480,7 @@ void ADADesk::StartLocalChapter() {
     if(ChapterReady)return;
     ChapterReady=true;
     const FString Map=UGameplayStatics::GetCurrentLevelName(this);
+    if(Map==TEXT("L000"))DAExchange::OpenBays(GetWorld());
     PlayMeter=FDAPlayMeter::Begin(Map);
     ReadDesk(Map);
 #if PLATFORM_WINDOWS && !WITH_EDITOR
@@ -803,7 +882,11 @@ void ADADesk::Use(AActor* Target) {
     switch (Result) {
     case Event::PickUp:
         Ring(NAME_None); Say(TEXT("“别挂。先把录音机旁边那排灯关了。”")); break;
-    case Event::Busy: Say(D==Device::Recorder?TEXT("带子转到头了。"):TEXT("听筒里只剩电流声。")); break;
+    case Event::Busy:
+        if(D==Device::Recorder)Say(TEXT("带子转到头了。"));
+        else Say(!Line.Heard?(Line.Quiet?TEXT("“灯灭了。听听录音机里有什么。”"):TEXT("“先关掉录音机旁边那排灯。”")):
+            Line.Quiet?TEXT("“还记得响了几声吗？先把闸合上。”"):TEXT("“分机上面的灯，跟刚才的铃声一样多。”"),5.f);
+        break;
     case Event::MainsOn:
     case Event::MainsOff:
         ApplyExchangePower();
@@ -818,7 +901,10 @@ void ADADesk::Use(AActor* Target) {
         Say(TEXT("入口的电话响了。别出声，听它往哪边走。"),3.6f);break;
     case Event::Spent: Say(TEXT("回拨键卡住了。"));break;
     case Event::WrongNumber: Say(TEXT("空号。"));break;
-    case Event::Connected: Say(TEXT("“听见了吗？墙后面也有一部。”")); Ring(TEXT("Seam"));break;
+    case Event::Connected:
+        if(Line.Open)Say(TEXT("墙纸掀开了，冷风从里面吹出来。"));
+        else {Say(TEXT("“听见了吗？墙后面也有一部。”"),4.f);Ring(TEXT("Seam"));}
+        break;
     case Event::Reveal: Say(TEXT("墙纸后面透进了冷风。")); Ring(NAME_None);break;
     case Event::OpenLine:
         Say(!Line.Answered?TEXT("远处的电话还在响。"): Line.Heard && Line.Quiet?
@@ -882,6 +968,10 @@ void ADADesk::PlayerTick(float Dt) {
     }
 #if WITH_EDITOR
     if(FParse::Param(FCommandLine::Get(),TEXT("DACrewProbe")))CrewProbe(Dt);
+    if(ChapterIndex==0 && !InCrew() && (FParse::Param(FCommandLine::Get(),TEXT("DAFieldCheck")) || FParse::Param(FCommandLine::Get(),TEXT("DACatchCheck")))) {
+        CheckField(Dt);
+        return;
+    }
 #endif
     RadioTick();
     if(PlayMeter)PlayMeter->Tick(*this);
@@ -898,6 +988,7 @@ void ADADesk::PlayerTick(float Dt) {
     if (!Feedback.IsEmpty() && GetWorld()->GetTimeSeconds()>=Until) Feedback.Reset();
     if (Caught()) {
         if (GetWorld()->GetTimeSeconds()>=RetryAt) {
+            if(auto* Victim=Cast<ADAOperator>(GetPawn()))Victim->ResetContact();
             if (Motorway) {
                 Motorway->Restore();
             } else if (InFarm) TravelTo(TEXT("/Game/Generated/L010"));
@@ -1026,7 +1117,13 @@ void ADAOperator::HoldCrouch(bool Down) {
 }
 void ADAOperator::Landed(const FHitResult& Hit) {
     Super::Landed(Hit);
-    if (auto* Desk=Cast<ADADesk>(Controller);Desk && GetVelocity().Z<-345.) Desk->Footstep(false,true);
+    LastStep=GetActorLocation();
+    StepDistance=0;
+    if (auto* Desk=Cast<ADADesk>(Controller);Desk && GetVelocity().Z<-345.) {
+        Desk->Footstep(false,true);
+        if(IsLocallyControlled() && !Desk->HasSurfaceSteps() && !Desk->Caught() && !Fallen)
+            PlaySole(Heel,FMath::Clamp(float(-GetVelocity().Z/1150.),.32f,.68f),.77f);
+    }
 }
 void ADADesk::LowerFootstep(ADAOperator* Agent,bool Running,bool Landing) {
     if(!Hunter)return;
@@ -1230,12 +1327,9 @@ void ADADesk::TickHunt(float Dt) {
         else if ((InPower || InStreet || InTide || InDrain) && !Stared && Hunter->Hesitates()) Say(TEXT("它停了。拿灯晃它的眼睛。"),1.8f);
         return;
     }
-    RetryAt=GetWorld()->GetTimeSeconds()+2.25f;
-    Agent->GetCharacterMovement()->StopMovementImmediately();
     if(!ExchangeStations.IsEmpty())StopExchangeCue();
-    else if (IsValid(Signal)) Signal->Stop();
-    PlayerCameraManager->StartCameraFade(0.f,1.f,.34f,FLinearColor::Black,true,true);
-    Say(InWard?TEXT("它伸手前会往后缩。往侧面躲。"):InStage?TEXT("掌声停了，别跑。"):(InPower || InStreet || InTide || InDrain)?TEXT("盯住它的眼睛，用手电连晃两次。"):InBay?TEXT("它不肯进黄灯底下。"):TEXT("电话响时，它也听得见。"),2.f);
+    else if (IsValid(Signal))Signal->Stop();
+    Snatch(Agent,Hunter);
 }
 
 void ADADesk::BaySound(FName Cue,FVector At,float Volume) {
@@ -1366,7 +1460,7 @@ void ADADesk::Press(FKey Key) {
             if (Key==Binding(TEXT("Use"))) {
                 if(InCrew()) {
                     const FVector LookAt=GetControlRotation().Vector();
-                    const int8 Side=int8(Held(TEXT("LeanRight")))-int8(Held(TEXT("LeanLeft")));
+                    const int8 Side=int8(FMath::RoundToInt(Operator->Peek*100.f));
                     if(HasAuthority())TouchInRoom(LookAt,Side);
                     else ServerReach(LookAt,Side);
                 } else Use(Bridging()?nullptr:Operator->Aim());
@@ -1471,11 +1565,17 @@ void ADAScope::DrawHUD() {
         if(P->Screen==Page::Pack)PaintPack(P);
         else PaintDesk(P);
     } else if (auto* Operator=Cast<ADAOperator>(P->GetPawn())) {
+        if(Operator->OnFilm() || (Operator->Capture.Style && !P->InCrew()))return;
         if(P->Fallen()) {
             Label(P->Observing.IsValid()?TEXT("观战    /    点击切换队友"):TEXT("全员失联    /    正在返回本关起点"),W*.38f,H*.89f,16,Paper);
             return;
         }
-        if (!P->Driving()) DrawRect(Paper,W*.5f-1,H*.5f-1,2,2);
+        if(!P->Driving() && !P->Caught() && P->FieldPrefs.Reticle>0.f) {
+            const float Size=FMath::Max(1.f,FMath::RoundToFloat(3.f*K*P->FieldPrefs.Reticle));
+            const float X=FMath::RoundToFloat((W-Size)*.5f),Y=FMath::RoundToFloat((H-Size)*.5f);
+            DrawRect(FLinearColor(0,0,0,.48f),X-1,Y-1,Size+2,Size+2);
+            DrawRect(Paper,X,Y,Size,Size);
+        }
         AActor* Focus=P->Driving()?nullptr:Operator->Aim();
         const auto Frequency=P->SummitDial();
         if (!Frequency.IsEmpty())Label(Frequency,W*.078f,H*.785f,13,Paper);
@@ -1546,6 +1646,8 @@ void ADAScope::DrawHUD() {
                 Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+BayVerb,W*.5f-48*K,H*.56f,14.f,Paper);
         } else if (P->InPower && P->PowerVerb(Focus)) {
             Label(KeyCaption(P->Binding(TEXT("Use")))+TEXT("  ")+P->PowerVerb(Focus),W*.5f-54*K,H*.56f,14.f,Paper);
+        } else if(P->ChapterIndex==0 && Identify(Focus)==Device::Call) {
+            Label(KeyCaption(P->Binding(TEXT("Use")))+(P->Line.Answered?TEXT("  再听一遍"):TEXT("  接电话")),W*.5f-43*K,H*.56f,14.f,Paper);
         } else if (P->ChapterIndex==0 && Identify(Focus)==Device::Recorder) {
             const auto& Circuit=P->Line;
             const TCHAR* Action=Circuit.CanCallBack()?TEXT("回拨入口电话"):

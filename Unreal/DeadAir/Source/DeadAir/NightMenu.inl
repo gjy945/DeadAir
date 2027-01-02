@@ -1,10 +1,12 @@
 #include "DeskLayout.h"
+#include "FieldSettings.inl"
 
 void ADADesk::ReadDesk(const FString& Map) {
     ChapterIndex=DATape::Find(Map);
 #if WITH_EDITOR
     FString Shot;
-    NoSave=FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) ||
+    NoSave=FParse::Param(FCommandLine::Get(),TEXT("DACatchCheck")) || FParse::Param(FCommandLine::Get(),TEXT("DAFieldCheck")) ||
+        FParse::Param(FCommandLine::Get(),TEXT("DAStationCheck")) ||
         FParse::Param(FCommandLine::Get(),TEXT("DATransferCheck")) ||
         FParse::Value(FCommandLine::Get(),TEXT("DAStill="),Shot);
     const bool Verify=FParse::Param(FCommandLine::Get(),TEXT("DAArrivalCheck"));
@@ -13,9 +15,7 @@ void ADADesk::ReadDesk(const FString& Map) {
         if (Verify && DATape::PrivateProfile())NoSave=false;
     }
 #endif
-    GConfig->GetFloat(Section,TEXT("Sensitivity"),LookSpeed,GGameUserSettingsIni);
-    LookSpeed=FMath::IsFinite(LookSpeed)?FMath::Clamp(LookSpeed,.2f,3.f):1.f;
-    GConfig->GetBool(Section,TEXT("ReverseY"),ReverseY,GGameUserSettingsIni);
+    FieldConfig(false);
     GConfig->GetInt(Section,TEXT("RadioMode"),RadioMode,GGameUserSettingsIni);
     if(RadioMode<0 || RadioMode>2)RadioMode=0;
     const AGameModeBase* Mode=GetWorld()->GetAuthGameMode();
@@ -160,6 +160,7 @@ TArray<FString> ADADesk::Lines() const {
         if(!Started)Menu.Add(TEXT("局域网联机"));
         Menu.Add(TEXT("画面设置"));
         Menu.Add(TEXT("操作设置"));
+        Menu.Add(TEXT("鼠标与镜头"));
         if(CanCheckUpdates())Menu.Add(TEXT("检查更新"));
         if(Started)Menu.Add(InCrew() ? (HasAuthority()?TEXT("解散房间"):TEXT("离开房间")):TEXT("回到主菜单"));
         Menu.Add(TEXT("退出游戏"));
@@ -171,11 +172,10 @@ TArray<FString> ADADesk::Lines() const {
     } else if (Screen==Page::Controls) {
         for (int I=0;I<Names.Num();++I)
             Menu.Add(Names[I]+TEXT("\t")+(Capturing && I==Row?FString(TEXT("请按新键")):KeyCaption(Keys[I])));
-        Menu.Add(FString::Printf(TEXT("鼠标灵敏度\t%.0f%%"),LookSpeed*100.f));
-        Menu.Add(ReverseY?TEXT("反转鼠标纵轴\t开"):TEXT("反转鼠标纵轴\t关"));
         Menu.Add(FString(TEXT("队内语音\t"))+(RadioMode==0?TEXT("按住说话"):RadioMode==1?TEXT("按键开关"):TEXT("关闭收发")));
         Menu.Add(TEXT("恢复默认操作"));
-    } else if (Screen==Page::Options)return Picture.Rows();
+    } else if (Screen==Page::View)return FieldChoices(FieldPrefs);
+    else if (Screen==Page::Options)return Picture.Rows();
     Menu.Add(TEXT("返回"));
     return Menu;
 }
@@ -248,7 +248,7 @@ void ADADesk::ActivateRow(int32 Step) {
         } else if(!Started && Row==1)Show(Page::Room);
         else if(Started && Row==Last-1)Show(Page::Leave);
         else if(Row==Last-1 && CanCheckUpdates())OpenUpdateWindow();
-        else Show(Row==(Started?1:2)?Page::Options:Page::Controls);
+        else Show(Row==(Started?1:2)?Page::Options:Row==(Started?2:3)?Page::Controls:Page::View);
         return;
     }
     if (Screen==Page::Quit) {
@@ -262,19 +262,15 @@ void ADADesk::ActivateRow(int32 Step) {
         if(Row==Last)ConfirmPicture();
         else Picture.Change(Row,Step);
     } else if (Row==Last)MenuBack();
+    else if (Screen==Page::View) {FieldPrefs.Change(Row,Step);FieldConfig(true);}
     else if (Screen==Page::Reels && Files.IsValidIndex(FileRow))OpenFile(Files[FileRow],Row);
     else if (Screen==Page::Controls) {
         if (Row<Keys.Num()) {Capturing=true;Feedback.Reset();return;}
-        if (Row==Keys.Num())LookSpeed=FMath::Clamp(LookSpeed+.1f*Step,.2f,3.f);
-        else if (Row==Keys.Num()+1)ReverseY=!ReverseY;
-        else if (Row==Keys.Num()+2) {RadioMode=(RadioMode+Step+3)%3;RadioStop();}
+        if (Row==Keys.Num()) {RadioMode=(RadioMode+Step+3)%3;RadioStop();}
         else {
             for (int I=0;I<Keys.Num();++I)Assign(I,Defaults()[I].Key);
-            LookSpeed=1.f;
-            ReverseY=false;RadioMode=0;RadioStop();
+            RadioMode=0;RadioStop();
         }
-        GConfig->SetFloat(Section,TEXT("Sensitivity"),LookSpeed,GGameUserSettingsIni);
-        GConfig->SetBool(Section,TEXT("ReverseY"),ReverseY,GGameUserSettingsIni);
         GConfig->SetInt(Section,TEXT("RadioMode"),RadioMode,GGameUserSettingsIni);
         GConfig->Flush(false,GGameUserSettingsIni);
     }
@@ -327,7 +323,7 @@ void ADADesk::MenuKey(FKey Key) {
         const int Step=Key==EKeys::Right?1:-1;
         if (Screen==Page::Reels)SelectRow(Row+PageSize*Step);
         if ((Screen==Page::NewFile && Row==1) || (Screen==Page::Options && Row<Count-1) ||
-            (Screen==Page::Controls && (Row>=Keys.Num() && Row<=Keys.Num()+2)))ActivateRow(Step);
+            (Screen==Page::View && Row<DAField::Reset) || (Screen==Page::Controls && Row==Keys.Num()))ActivateRow(Step);
     }
 }
 #if WITH_EDITOR

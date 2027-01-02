@@ -1223,7 +1223,8 @@ void ADADesk::CrewProbe(float Dt) {
                 if(Partner->Satchel.Find(DABag::Lamp)!=-1 || Me->Fallen)return Fail(TEXT("isolated death"));
                 Phase(5);
             }
-            if(ProbePhase==5 && Since()>2.) {
+            // The guest needs to finish the capture and see the drop before the host takes it.
+            if(ProbePhase==5 && Since()>DAFinal::Cut+1.3f) {
                 AActor* Lamp=nullptr;
                 for(const auto& Pair:Supplies)if(Pair.Value==DABag::Lamp)Lamp=Pair.Key.Get();
                 if(!Lamp)return Fail(TEXT("missing dropped lamp"));
@@ -1240,7 +1241,7 @@ void ADADesk::CrewProbe(float Dt) {
         } else {
             if(ProbePhase==3 && Me->Fallen && Observing.Get()==Other && ViewRig && GetViewTarget()==ViewRig) {
                 int Loot=0;for(const auto& Pair:Supplies)if(Pair.Value==DABag::Lamp)++Loot;
-                if(Loot==1 && Satchel.Find(DABag::Lamp)<0) {
+                if(Loot==1 && Satchel.Find(DABag::Lamp)<0 && Me->Remains.Num()==6 && Me->Drops.Num()==61) {
                     Press(Binding(TEXT("Use")));Press(Binding(TEXT("Pack")));
                     if(Screen!=Page::Play)return Fail(TEXT("dead player equipped gear"));
                     UE_LOG(LogTemp,Display,TEXT("CrewCheck spectate PASS"));Phase(4);

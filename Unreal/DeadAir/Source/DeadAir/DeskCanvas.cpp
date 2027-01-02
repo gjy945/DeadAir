@@ -106,6 +106,7 @@ void ADAScope::PaintDesk(ADADesk* P) {
             Room?FString(TEXT("局域网联机")):
             (Network && P->Screen==Page::Leave)?FString(P->HasAuthority()?TEXT("解散房间？"):TEXT("离开房间？")):
             P->Screen==Page::Options?FString(TEXT("画面设置")):
+            P->Screen==Page::View?FString(TEXT("鼠标与镜头")):
             P->Screen==Page::Controls?FString(TEXT("操作设置")):Reels?FString(TEXT("章节回放")):
             P->Screen==Page::Quit?FString(TEXT("退出游戏？")):P->Screen==Page::Leave?FString(TEXT("回到主菜单？")):P->ReelTitle();
         // Keep the display face on the two title glyphs. Its 回 counter fills
@@ -178,7 +179,7 @@ void ADAScope::PaintDesk(ADADesk* P) {
             Chevron(531,Center,1,Selected?Amber:Muted);
         }
         if (!Value.IsEmpty()) {
-            const bool Adjust=P->Screen==Page::Options || I>=P->Keys.Num();
+            const bool Adjust=P->Screen==Page::Options || P->Screen==Page::View || I>=P->Keys.Num();
             if (Selected && Adjust) {
                 Chevron(333,Center,-1,Amber);
                 Chevron(515,Center,1,Amber);
@@ -216,7 +217,17 @@ void ADAScope::PaintDesk(ADADesk* P) {
         else if(Sample.Fps>0)Type(FString::Printf(TEXT("每帧  %.1f ms"),1000./Sample.Fps),X+260,Y+50,13,Muted);
         return;
     }
-    const FString Help=Library?TEXT("↑  ↓  选择      Enter  打开      Esc  返回"):
+    if(P->Screen==Page::View) {
+        const TCHAR* Tips[]={
+            TEXT("调整所有视角的转动速度，横向和纵向可再单独微调。"),TEXT("左右转身的速度。"),TEXT("抬头和低头的速度。"),
+            TEXT("使用望远镜和取景器时的转动速度。"),TEXT("坐进车后，自由观察的转动速度。"),TEXT("数值越大，左右两侧能看到的范围越宽。"),
+            TEXT("开启后，向前推鼠标会低头。"),TEXT("探头时镜头跟随肩膀倾斜。调到零可保持画面水平。"),
+            TEXT("调到零可单独关掉准星。"),TEXT("调节追击者落脚的音量，不改变它听到你的距离。"),
+            TEXT("恢复本页初始值，保留按键和画面设置。"),TEXT("改动已自动保存。")};
+        static_assert(UE_ARRAY_COUNT(Tips)==DAField::Back+1);
+        if(P->Row>=0 && P->Row<=DAField::Back)Type(Tips[P->Row],0,759,14,Cream);
+    }
+    const FString Help=P->Screen==Page::View?TEXT("←  →  调整      点击两侧箭头      Esc  返回"):Library?TEXT("↑  ↓  选择      Enter  打开      Esc  返回"):
         New?TEXT("最多 12 个字      ←  →  难度      Esc  返回"):
         File || Delete?TEXT("Enter  确认      Esc  返回"):Room?TEXT("Ctrl + V  粘贴地址     Enter  确认     Esc  返回"):P->Capturing?TEXT("按下新键     Esc  取消"):P->Screen==Page::Controls?TEXT("滚轮  翻看      点击改键      Esc  返回"):
         Reels?TEXT("滚轮  翻看      Enter  播放      Esc  返回"):

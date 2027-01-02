@@ -8,7 +8,16 @@
 
 Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir` 文件夹，双击 `DeadAir.exe`。Linux 完整包是 `DeadAir-Linux-x64.tar.gz`，解压后运行 `./DeadAir/DeadAir.sh`。两个平台都请保留启动文件旁边的 `Engine` 和 `DeadAir` 文件夹。联机前对照发行说明核对兼容版本。
 
-## 试玩版 03 的存档
+## 试玩版 04
+
+进关后平时只显示准星。按 Esc 打开[鼠标与镜头](Unreal/DeadAir/Review/field-settings.png)，可以分开调水平、垂直、望远镜和驾驶灵敏度，修改视野、探头倾角、准星大小和怪物脚步音量。改动会自动保存。
+
+- **Level 0** 进门先听电话响在哪儿，靠近按 F。没看清字幕可以再接一次。听不清录音里的铃声时，看录音机的指示灯。
+- **转角** 按住 Q 或 E 探头，松开回正。入口、分机和录音机旁多了侧路。线影近距离看到你会抬手，趁这一下侧闪或回撤。巡逻和追击的脚步声不同，越靠近越响。
+- **跳跃** 腾空时间缩短，仍能跳上原来的桌椅。跳跃途中恢复体力，被追击时冲刺不消耗体力。
+- **内容提醒** 怪物抓住角色时有一段处决，包含肢解和血迹。联机时同伴可以捡走掉落的装备，死者随后转入观战。全队死亡后回到存档点。
+
+## 存档与联机
 
 启动后会停在[夜班前厅](Unreal/DeadAir/Review/desk-nightshift.png)。选「开始游戏」或「局域网联机 → 创建房间」都会打开[同一份存档列表](Unreal/DeadAir/Review/desk-library.png)。
 
@@ -19,7 +28,9 @@ Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir`
 
 ## Windows 玩家更新
 
-**从试玩版 02 升级到 03**　退出游戏后双击 `检查更新.exe`。平时用兼容模式的玩家请双击 `Check-4GB.cmd`，安装后仍以兼容模式启动。若连不上更新服务，请从 [03 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-03) 下载 `DeadAir-UpdateFix.exe`，放在 `DeadAir.exe` 旁边运行。此补丁需要完整的 02 版。
+**从试玩版 03 升级到 04**　退出游戏后双击 `检查更新.exe`。平时用兼容模式的玩家请双击 `Check-4GB.cmd`，安装后仍以兼容模式启动。连不上更新服务时从 [04 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-04) 下载 `DeadAir-UpdateFix.exe`，放在 `DeadAir.exe` 旁边运行。请全队使用相同版本。离线补丁需要完整的上一版，旧版请按顺序安装。
+
+**从试玩版 02 升级到 03**　从 [03 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-03) 下载 `DeadAir-UpdateFix.exe`，放在 `DeadAir.exe` 旁边运行。此补丁需要完整的 02 版。
 
 **从试玩版 01 升级到 02**　旧更新器连不上 GitHub，或已经手动放过 `Start-4GB.cmd`，请用浏览器[下载 Windows 离线补丁](https://github.com/gjy945/DeadAir/releases/download/playtest-ue59-windows-02/DeadAir-UpdateFix.exe)（13.7 MB）。退出游戏和更新窗口，把补丁放到游戏根目录，旁边应有 `DeadAir.exe` 和 `DeadAir.update`。双击补丁，点「安装更新」。显示「更新完成」后关闭窗口即可删除补丁。无需解压、导入文件或重新下载游戏。补丁只适用于完整的 Windows 试玩版 01。
 

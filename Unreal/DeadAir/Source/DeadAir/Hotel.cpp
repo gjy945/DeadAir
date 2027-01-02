@@ -420,7 +420,7 @@ void ADADesk::FlyHotel(double Dt) {
         Matron.Points.Reset();Matron.Next=0;
     }
     if (Seen && Gap<110 && Brood.Hunting()) {
-        if(InCrew())DieHere(Seen);else FailHotel(false);
+        SnatchAt(Seen,Matron.Feet,DAFinal::Wing);
         return;
     }
     if (Brood.Mode==HF::Search || Brood.Mode==HF::Watch) {

@@ -1,7 +1,8 @@
 // Only invoked by the editor's still capture and isolated arrival test.
 void ADADesk::PoseDesk(const FString& Shot) {
     if (Shot==TEXT("Title"))return;
-    if (Shot==TEXT("RadioKeys")) {Show(Page::Controls);SelectRow(Keys.Num()+2);return;}
+    if (Shot==TEXT("FieldView")) {Show(Page::View);SelectRow(DAField::Angle);return;}
+    if (Shot==TEXT("RadioKeys")) {Show(Page::Controls);SelectRow(Keys.Num());return;}
     if (Shot==TEXT("LocalRoom") || Shot==TEXT("RelayHost") || Shot==TEXT("RelayGuest")) {
         Show(Page::Room);
         const int32 Slot=Shot==TEXT("LocalRoom")?0:Shot==TEXT("RelayHost")?2:3;
@@ -153,8 +154,8 @@ void ADADesk::CheckDesk() {
             Arrivals.Reach(0,0);
             UpdateEntry=TEXT("MenuLayoutProbe");
             const auto UpdatedRows=Lines();
-            Check(UpdatedRows.Num()==6 && UpdatedRows[4]==TEXT("检查更新") &&
-                UpdatedRows[1]==TEXT("局域网联机") && UpdatedRows[5]==TEXT("退出游戏"),TEXT("update row preserves room and quit"));
+            Check(UpdatedRows.Num()==7 && UpdatedRows[5]==TEXT("检查更新") &&
+                UpdatedRows[1]==TEXT("局域网联机") && UpdatedRows[6]==TEXT("退出游戏"),TEXT("update row preserves room and quit"));
             for (const auto Size:{FVector2D(800,600),FVector2D(1920,1080),FVector2D(3440,1440)}) {
                 const FDeskLayout Title(Page::Title,Size.X,Size.Y,UpdatedRows.Num());
                 for(int I=0;I<UpdatedRows.Num();++I) {
@@ -187,12 +188,19 @@ void ADADesk::CheckDesk() {
         Press(EKeys::MiddleMouseButton);
         Check(!Capturing && Binding(TEXT("Use"))==EKeys::MiddleMouseButton,TEXT("mouse assignment"));
         Press(EKeys::End);
-        Check(FirstRow>0 && Row==Keys.Num()+4,TEXT("scroll to back"));
-        SelectRow(Keys.Num());Press(EKeys::Right);
-        Press(EKeys::Down);Press(EKeys::Right);
-        Check(ReverseY && LookSpeed>1.f,TEXT("look controls"));
+        Check(FirstRow>0 && Row==Keys.Num()+2,TEXT("scroll to back"));
+        Press(EKeys::Escape);SelectRow(4);Press(EKeys::Enter);
+        Check(Screen==Page::View && Lines().Num()==DAField::Back+1,TEXT("camera page from title"));
+        for(int I=0;I<DAField::Reset;++I) {SelectRow(I);Press(EKeys::Right);}
+        Check(FieldPrefs.Reverse && FieldPrefs.Gain>1.f && FieldPrefs.X>1.f && FieldPrefs.Y>1.f && FieldPrefs.Zoom>1.f &&
+            FieldPrefs.Car>1.f && FieldPrefs.Fov==84 && FieldPrefs.Roll==14 && FieldPrefs.Reticle>1.f && FieldPrefs.FootVolume>1.f,TEXT("camera controls"));
+        const FDeskLayout CameraPage(Page::View,1600,900);
+        PointMenu(CameraPage.Left+333,CameraPage.Top+CameraPage.Pitch*(DAField::Horizontal+.5f),1600,900,true);
+        Check(FMath::IsNearlyEqual(FieldPrefs.X,1.f) && FieldPrefs.Y>1.f,TEXT("left arrow only affects horizontal"));
+        Press(EKeys::Escape);SelectRow(3);Press(EKeys::Enter);
+        SelectRow(Keys.Num());
         Check(Binding(TEXT("Message"))==EKeys::Enter && Binding(TEXT("Transmit"))==EKeys::V,TEXT("radio defaults"));
-        Press(EKeys::Down);Press(EKeys::Right);Check(RadioMode==1,TEXT("hands free"));
+        Press(EKeys::Right);Check(RadioMode==1,TEXT("hands free"));
         Press(EKeys::Right);Check(RadioMode==2,TEXT("quiet radio"));
         Press(EKeys::Left);Check(RadioMode==1,TEXT("restore hands free"));
         FString DiskText;
@@ -364,7 +372,13 @@ void ADADesk::CheckDesk() {
         if(Valid)UE_LOG(LogTemp,Display,TEXT("PackCheck L000 PASS"));
         Press(EKeys::Escape);
         Check(Screen==Page::Title && Started && UGameplayStatics::IsGamePaused(this),TEXT("pause"));
-        Press(EKeys::End);Press(EKeys::Enter);
+        SelectRow(3);Press(EKeys::Enter);
+        Check(Screen==Page::View && FieldPrefs.Roll==14 && FieldPrefs.Fov==84,TEXT("camera from pause"));
+        FMinimalViewInfo Actual;
+        Agent->CalcCamera(0.f,Actual);
+        Check(Actual.FOV==84.f && Agent->GetCharacterMovement()->GravityScale==DAField::Gravity &&
+            Agent->GetCharacterMovement()->JumpZVelocity==DAField::Launch,TEXT("gameplay camera and jump settings"));
+        Press(EKeys::Escape);Press(EKeys::End);Press(EKeys::Enter);
         Check(Screen==Page::Quit,TEXT("quit confirmation"));
         Press(EKeys::Escape);Press(EKeys::Escape);
         Check(Screen==Page::Play && !UGameplayStatics::IsGamePaused(this),TEXT("resume"));
@@ -407,7 +421,7 @@ void ADADesk::CheckDesk() {
         Check(Agent->Carrying() && !Agent->Equipped() && Agent->LampSwitchOn() &&
               Satchel.Held()==DABag::Signal && Satchel.Item[9]==DABag::Lamp && Satchel.Item[11]==DABag::Apple &&
               Agent->Prop->IsVisible(),TEXT("continue grid, switch and right hand"));
-        Check(Binding(TEXT("Use"))==EKeys::MiddleMouseButton && ReverseY && LookSpeed>1.f,TEXT("persist input"));
+        Check(Binding(TEXT("Use"))==EKeys::MiddleMouseButton && FieldPrefs.Reverse && FieldPrefs.Gain>1.f && FieldPrefs.Roll==14 && FieldPrefs.Fov==84 && FieldPrefs.FootVolume>1.f,TEXT("persist input"));
         Show(Page::Options);
         Check(Picture.Current.Profile()==DAPicture::Custom && Picture.Current.Image.Scale==95 &&
             GEngine->GetGameUserSettings()->GetGlobalIlluminationQuality()==3,TEXT("travel rolls back unsaved picture"));
@@ -415,9 +429,11 @@ void ADADesk::CheckDesk() {
         Check(Screen==Page::Title && GEngine->GetGameUserSettings()->GetShadowQuality()==4 &&
             GEngine->GetGameUserSettings()->ScalabilityQuality.ResolutionQuality==100,TEXT("save from last row"));
         UE_LOG(LogTemp,Display,TEXT("DeskCheck live picture, rollback, travel and save PASS"));
-        Show(Page::Controls);Check(RadioMode==1,TEXT("persist radio"));SelectRow(Keys.Num()+3);Press(EKeys::Enter);
-        Check(RadioMode==0,TEXT("reset radio"));
-        Check(Binding(TEXT("Use"))==EKeys::F && !ReverseY && LookSpeed==1.f,TEXT("reset input"));
+        Show(Page::Controls);Check(RadioMode==1,TEXT("persist radio"));SelectRow(Keys.Num()+1);Press(EKeys::Enter);
+        Check(RadioMode==0 && FieldPrefs.Reverse,TEXT("reset radio keeps camera"));
+        Show(Page::View);SelectRow(DAField::Reset);Press(EKeys::Enter);
+        Check(FieldPrefs.Roll==13 && FieldPrefs.Fov==83 && FieldPrefs.FootVolume==1,TEXT("restore camera defaults"));
+        Check(Binding(TEXT("Use"))==EKeys::F && !FieldPrefs.Reverse && FieldPrefs.Gain==1.f && FieldPrefs.Roll==13 && FieldPrefs.Fov==83,TEXT("reset input"));
         if (Valid) {
             UE_LOG(LogTemp,Display,TEXT("DeskCheck L006 PASS"));
             LoadReel(1);return;
@@ -425,7 +441,7 @@ void ADADesk::CheckDesk() {
     } else if (ChapterIndex==1 && Agent && Pass==3) {
         Check(Story && Arrivals.Reached==DATape::Count && Agent->Carrying() && Agent->Equipped() &&
               !Agent->LampSwitchOn() && DATape::Read(SlotPrefix).Reached==DATape::Count,TEXT("replay with original gear"));
-        Check(Binding(TEXT("Use"))==EKeys::F && !ReverseY && LookSpeed==1.f,TEXT("reset persists"));
+        Check(Binding(TEXT("Use"))==EKeys::F && !FieldPrefs.Reverse && FieldPrefs.Gain==1.f && FieldPrefs.Roll==13 && FieldPrefs.Fov==83,TEXT("reset persists"));
         if(Valid) {Pass=4;FrontDoor();return;}
     } else if(Lobby && Pass==4) {
         SelectRow(1);Press(EKeys::Enter);

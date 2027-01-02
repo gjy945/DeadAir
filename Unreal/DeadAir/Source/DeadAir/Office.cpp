@@ -471,10 +471,6 @@ void ADADesk::TickOffice(float Dt) {
     }
     const auto Feet=Agent->GetActorLocation()-FVector(0,0,Agent->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
     if (Hunter && Hunter->Advance(Dt,{Feet,Eye,false,false,Look,P.Lit,Agent->GetVelocity().Size2D()})) {
-        RetryAt=GetWorld()->GetTimeSeconds()+2.34f;
-        Agent->GetCharacterMovement()->StopMovementImmediately();
-        BaySound(TEXT("DullerCry"),Eye);
-        Say(TEXT("背对它时，它跑得更快。"),2.1f);
-        PlayerCameraManager->StartCameraFade(0.f,1.f,.29f,FLinearColor::Black,true,true);
+        Snatch(Agent,Hunter);
     }
 }

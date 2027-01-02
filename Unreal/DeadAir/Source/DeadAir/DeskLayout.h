@@ -7,13 +7,14 @@ struct FDeskLayout {
     float Scale,Left,Top,Pitch,Width,Split;
     int32 Visible;
     static int32 Capacity(Page Sheet) {
+        if(Sheet==Page::View)return DAField::Back+1;
         if(Sheet==Page::Options)return DAPicture::Return+1;
         return Sheet==Page::Library?7:Sheet==Page::Controls?12:Sheet==Page::Reels?9:Sheet==Page::Title?7:6;
     }
     FDeskLayout(Page Sheet,float W,float H,int32 Rows=0) {
         Scale=FMath::Max(.001f,FMath::Min(W/1600.f,H/900.f));
         Left=W*.073f;
-        const bool Long=Sheet==Page::Options || Sheet==Page::Controls;
+        const bool Long=Sheet==Page::Options || Sheet==Page::Controls || Sheet==Page::View;
         const bool List=Sheet==Page::Reels || Sheet==Page::Library;
         Top=(H-900*Scale)*.5f+Scale*(Sheet==Page::Options?189.f:Long?202.f:List?226.f:Sheet==Page::Title?382.f:410.f);
         Pitch=Scale*(Sheet==Page::Options?43.f:Long?45.f:Sheet==Page::Library?73.f:List?58.f:Sheet==Page::NewFile?64.f:57.f);

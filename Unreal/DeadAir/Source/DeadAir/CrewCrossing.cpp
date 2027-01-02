@@ -42,15 +42,15 @@ void ADADesk::JourneyRay(ADADesk* Reader,AActor* Target,FVector Eye,FVector Sigh
     }
 }
 
-void ADADesk::ClientJourneySound_Implementation(FName Sound,FVector_NetQuantize At,float Volume) {
-    if(InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || InSpring || InBath || InArchive || InEcho)BaySound(Sound,At,Volume);
+void ADADesk::ClientJourneySound_Implementation(FName Sound,FVector_NetQuantize At,float Volume,bool Step) {
+    if(InAirport || InDesert || InSummit || InAerie || InCourt || InStrand || InBeacon || InDive || InKarst || InGrove || InSpring || InBath || InArchive || InEcho)BaySound(Sound,At,Step?Volume*FieldPrefs.FootVolume:Volume);
 }
-void ADADesk::JourneySound(FName Sound,FVector At,float Volume) {
-    BaySound(Sound,At,Volume);
+void ADADesk::JourneySound(FName Sound,FVector At,float Volume,bool Step) {
+    BaySound(Sound,At,Step?Volume*FieldPrefs.FootVolume:Volume);
     if(!InCrew() || !HasAuthority())return;
     for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)
         if(auto* Peer=Cast<ADADesk>(It->Get());Peer && Peer!=this && Peer->Briefed)
-            Peer->ClientJourneySound(Sound,At,Volume);
+            Peer->ClientJourneySound(Sound,At,Volume,Step);
 }
 
 void ADADesk::SaveFlight(FDAWatchFrame& Frame,const ADADesk* Reader)const {

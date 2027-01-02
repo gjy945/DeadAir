@@ -290,7 +290,10 @@ void ADADesk::SummitNotice(SnowEvent What,ADADesk* Reader) {
             FString(TEXT("听不清，再转一点天线。")));break;
     case E::Reply:Sound(TEXT("Static"),.34f);Tell(TEXT("“09 收到。我们在云里的木桥上。”"),4.5f);break;
     case E::Exit:TravelTo(TEXT("/Game/Generated/L063"));break;
-    case E::Attack:case E::Squeezed:case E::Unclipped:case E::Buried:case E::Fall:
+    case E::Attack:
+        Snatch(CastChecked<ADAOperator>(Reader->GetPawn()),Hunter);
+        break;
+    case E::Squeezed:case E::Unclipped:case E::Buried:case E::Fall:
         if (Reader->Caught())break;
         if(InCrew()) {
             Sound(What==E::Attack?TEXT("HoundSnarl"):What==E::Buried?TEXT("SnowStep3"):TEXT("Crack"),.94f);

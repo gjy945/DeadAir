@@ -363,7 +363,7 @@ void ADADesk::GardenThreat(double Dt,const FReaders& People) {
             GroveTarget=Chosen;Dog.Last=Here;Dog.Pursuit=true;Dog.Search=4.12;
             if(Spotted && FVector::Dist2D(Here,Dog.Feet)<112. && FMath::Abs(Here.Z-Dog.Feet.Z-91.)<93. &&
                !GetWorld()->LineTraceTestByChannel(Head,Here,ECC_Visibility,FCollisionQueryParams(NAME_None,true,Body))) {
-                DieHere(Body);GroveTarget.Reset();
+                Snatch(Body,Hunter);GroveTarget.Reset();
                 Dog.Seen=Dog.Pursuit=false;Dog.NextPath=0.;Dog.Trail.Reset();
                 return;
             }

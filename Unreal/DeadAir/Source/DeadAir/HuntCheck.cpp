@@ -1,4 +1,5 @@
 #include "DAPursuer.h"
+#include "ExchangeBays.h"
 
 #if WITH_EDITOR
 #include "Components/PoseableMeshComponent.h"
@@ -18,6 +19,7 @@ bool ADAPursuer::Exercise() {
     auto Reset=[&](FVector Position, double Yaw=0) {
         SetActorLocationAndRotation(Position,FRotator(0,Yaw,0));
         Speed=TimeLeft=Replan=0;
+        Warnings.Reset();bBracing=false;Approach=0;
         RoarDelay=VoiceDelay=1000;
         Hold=Resolve=Flight=FlashWindow=0;
         PreviousLight=false;
@@ -84,6 +86,21 @@ bool ADAPursuer::Exercise() {
         Reset({960,2640,0},-90);
         Require(!Sees(At({960,2160,0})),TEXT("partition blocks sight"));
     }
+    if(bExchange) {
+        int Count=0;
+        for(auto Bay:DAExchange::Recesses) {
+            FVector P(Bay.X*240.,Bay.Y*240.,0);
+            TArray<FVector> Steps;
+            if(Route.Floor(P) && FMath::Abs(P.Z)<1. && Route.Free(P,P) &&
+               Route.Path(Start,P,Steps) && Steps.Num() && FVector::Dist(Steps.Last(),P)<70.)++Count;
+            else UE_LOG(LogTemp,Error,TEXT("Exchange inaccessible bay %d,%d"),Bay.X,Bay.Y);
+        }
+        Require(Count==int(UE_ARRAY_COUNT(DAExchange::Recesses)),TEXT("playable corner bays"));
+        Require(Route.Free({720,2640,0},{720,2400,0}) && Route.Free({1200,2640,0},{1200,2400,0}),
+            TEXT("entry phone lateral escape lanes"));
+        Require(!Route.Free({4320,240,0},{4800,240,0}),TEXT("no bypass through paper lift"));
+        UE_LOG(LogTemp,Display,TEXT("HuntCheck new bays reachable %d"),Count);
+    }
     int32 Excursions=0;
     for (int32 I=0;I<Circuit.Num();++I) {
         const FVector To=Circuit[(I+1)%Circuit.Num()];
@@ -101,6 +118,24 @@ bool ADAPursuer::Exercise() {
     }
     Require(Excursions>0,TEXT("obstacle detour"));
     for (const float Dt:{1.f/30,1.f/60,1.f/144}) {
+        if(bExchange) {
+            const auto Near=At(Start+FVector(88.,0,0));
+            Reset(Start);
+            float Time=0;
+            bool Touch=false;
+            while(Time<1.25f && !Touch) {
+                Touch=Advance(Dt,Near);
+                if(Time==0)Require(!Touch && Pursuing(),TEXT("instant detection, no instant catch"));
+                Time+=Dt;
+            }
+            Require(Touch && Time>=.90f && Time<1.02f,TEXT("close warning before capture"));
+            Reset(Start);
+            bool Dodge=!Advance(Dt,Near);
+            for(int I=0;I<.4f/Dt;++I)Dodge&=!Advance(Dt,Near);
+            for(int I=0;I<1.f/Dt;++I)Dodge&=!Advance(Dt,At(Start-FVector(87.,0,0)));
+            Require(Dodge,TEXT("passing behind cancels the grab"));
+            UE_LOG(LogTemp,Display,TEXT("HuntCheck corner %.0f Hz stationary %.3f evade=%d"),1.f/Dt,Time,Dodge);
+        }
         if (bStair) {
             Reset({1200,0,-1200},90);
             auto Lower=At({1200,1160,-1440});

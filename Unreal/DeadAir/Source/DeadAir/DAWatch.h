@@ -487,6 +487,7 @@ struct FDAWatchFrame {
     UPROPERTY() FDAArchiveFrame Files;
     UPROPERTY() FDAEchoFrame Echo;
     UPROPERTY() int8 Incline=0;
+    UPROPERTY() uint8 Windup=0;
     UPROPERTY() uint16 Panel=0;
     UPROPERTY() uint16 Removed=0;
     UPROPERTY() uint16 Travel=0;

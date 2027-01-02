@@ -355,7 +355,7 @@ void ADADesk::March(FTownPatrol& Figure,double Dt) {
         if (Remaining<=Step+.1) ++Figure.Next;
         if (Figure.Distance>Figure.NextFoot) {
             Figure.NextFoot=Figure.Distance+(IsGuard?78.:101.);
-            BaySound(IsGuard?TEXT("Chain"):TEXT("Stride"),Figure.Feet,Figure.Chase?.83f:.44f);
+            BaySound(IsGuard?TEXT("Chain"):TEXT("Stride"),Figure.Feet,(Figure.Chase?.94f:.62f)*FieldPrefs.FootVolume);
         }
         if(Figure.Chase)for(auto* Reader:Players) {
             auto* Who=CastChecked<ADAOperator>(Reader->GetPawn());
@@ -363,11 +363,11 @@ void ADADesk::March(FTownPatrol& Figure,double Dt) {
             if(Reader->Concealed || FVector::Dist2D(Here,Dest)>=(IsGuard?107.:84.) || FMath::Abs(Here.Z-Dest.Z)>=185.)continue;
             if(GetWorld()->LineTraceTestByChannel(Dest+FVector(0,0,102),Here,ECC_Visibility,
                 FCollisionQueryParams(NAME_None,true,Who)))continue;
+            SnatchAt(Who,Figure.Feet,IsGuard?DAFinal::Jaws:DAFinal::Hands);
             if(InCrew()) {
-                DieHere(Who);
                 Figure.Tracked.Reset();Figure.Chase=false;Figure.Survey=0;Figure.Repath=0;
                 Figure.Points.Reset();
-            } else TownFall(IsGuard);
+            }
             return;
         }
     }

@@ -1,5 +1,6 @@
 #include "DAStation.h"
 #include "Highway.h"
+#include "TimerManager.h"
 #include "DAPursuer.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -171,20 +172,14 @@ void ADADesk::TouchInRoom(FVector Direction,int8 Lean) {
     auto* Host=FloorDesk();
     auto* Agent=Cast<ADAOperator>(GetPawn());
     if(!Host || !HasAuthority() || Host->Driving() || GetGameInstance<UDANightShift>()->Moving || !Agent || Agent->Fallen || !Briefed || Direction.ContainsNaN() ||
-        !FMath::IsNearlyEqual(Direction.SizeSquared(),1.,.02) || Lean<-1 || Lean>1)return;
+        !FMath::IsNearlyEqual(Direction.SizeSquared(),1.,.02) || Lean<-100 || Lean>100)return;
     if(Host->InDive) {Host->DiveReach(this,Direction);return;}
     const float Now=GetWorld()->GetTimeSeconds();
     // Resolve the key-down ray using authoritative capsule position. The
     // direction was sampled before a possible mouse turn, never at RPC arrival.
-    auto EyeAt=Agent->GetActorLocation()+FVector(0,0,Agent->bIsCrouched?47:70);
+    auto EyeAt=Agent->LeanEye(float(Lean)*.01f);
     FHitResult Wall;
     FCollisionQueryParams Query(NAME_None,true,Agent);
-    if(Lean) {
-        const FVector Delta=Agent->GetActorRightVector()*36*Lean;
-        bool Hit=GetWorld()->SweepSingleByChannel(Wall,EyeAt,EyeAt+Delta,FQuat::Identity,ECC_Visibility,
-            FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,Agent));
-        EyeAt+=Delta*(Hit?Wall.Time:1.f);
-    }
     if(Host->InCity && Host->City.Inside()) {
         // The cord runs along the ceiling. It can be pulled while facing a
         // water tower, but only by a passenger anchored to this vehicle.
@@ -319,7 +314,16 @@ void ADADesk::Spill(ADADesk* Person,ADAOperator* Who) {
             }
         }
         if(Place==Here)Place.Z-=Who->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-        if(auto* Prop=GetWorld()->SpawnActor<ADALooseKit>(Place,FRotator(0,N*137,0)))Prop->Configure(Type,true);
+        // Empty the inventory atomically on contact. The floor items appear
+        // on the same beat as the tear, even if the victim has disconnected.
+        auto Drop=[World=GetWorld(),Place,Type,N]() {
+            if(auto* Prop=World->SpawnActor<ADALooseKit>(Place,FRotator(0,N*137,0)))Prop->Configure(Type,true);
+        };
+        if(Who->Capture.Style && Who->TakeAge()<DAFinal::Tear) {
+            FTimerHandle Ticket;
+            GetWorldTimerManager().SetTimer(Ticket,FTimerDelegate::CreateWeakLambda(GetWorld(),Drop),
+                FMath::Max(.001f,DAFinal::Tear-Who->TakeAge()),false);
+        } else Drop();
         ++N;
     }
     Person->Satchel={};

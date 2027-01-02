@@ -20,8 +20,10 @@
 void ADAOperator::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps)const {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ADAOperator,Wear);
+    DOREPLIFETIME_CONDITION(ADAOperator,LeanIntent,COND_SkipOwner);
     DOREPLIFETIME(ADAOperator,DivePose);
     DOREPLIFETIME(ADAOperator,RopeSide);
+    DOREPLIFETIME(ADAOperator,Capture);
     DOREPLIFETIME(ADAOperator,Fallen);
     DOREPLIFETIME(ADAOperator,Aisle);
 }
@@ -31,6 +33,10 @@ bool ADAOperator::Dashing()const {
 }
 void ADAOperator::BeginPlay() {
     Super::BeginPlay();
+    if(UGameplayStatics::GetCurrentLevelName(this)!=TEXT("NightShift")) {
+        FabricBreak=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/Crack.Crack"));
+        WetImpact=LoadObject<USoundBase>(nullptr,TEXT("/Game/Imported/Audio/ClumpHit.ClumpHit"));
+    }
     if(GetNetMode()==NM_Standalone)return;
     // Other players cannot pin someone in a doorway, obstruct a pickup or
     // invalidate a pursuit graph built before the late joiner arrived.
@@ -127,7 +133,7 @@ void ADAOperator::ShowCrew(float Dt) {
         Beam->SetVisibility(On);Penumbra->SetVisibility(On);GlassSpill->SetVisibility(On);
         const float Pitch=FRotator::NormalizeAxis(GetBaseAimRotation().Pitch);
         if(InSea())Eye->SetWorldLocationAndRotation(GetActorLocation(),DiverLook());
-        else Eye->SetRelativeLocationAndRotation(FVector(0,0,bIsCrouched?47.:70.),FRotator(Pitch,0,0));
+        else Eye->SetWorldLocationAndRotation(LeanEye(Peek),FRotator(Pitch,GetActorRotation().Yaw,13.*Peek));
         if(On) {
             // The imported reflector is 15 cm ahead of the handle pivot.
             // Move the emitter past the glass, then pull it back at walls.
@@ -249,8 +255,10 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
                 P->bIsCrouched?.08f:Run>.5f?.43f:.23f,Run>.5f?1.08f:.94f,0,Att);
         }
     }
-    if(P->Fallen)Fall=FMath::Min(1.f,Fall+Dt*1.8f);
-    const int Held=P->Fallen?0:P->Wear&7;
+    const float Beat=P->Capture.Style?P->TakeAge():0.f;
+    const float Struggle=DAFinal::Grip(Beat),Wrench=DAFinal::Shudder(Beat);
+    if(P->Fallen && !P->Capture.Style)Fall=FMath::Min(1.f,Fall+Dt*1.8f);
+    const int Held=P->Fallen || P->Capture.Style?0:P->Wear&7;
     Reach=FMath::FInterpTo(Reach,Held?1.f:0.f,Dt,13);
     const float Gait=2*PI*Phase;
     const double Breath=FMath::Sin(Time*2.18);
@@ -258,7 +266,7 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
     const double Pitch=FMath::Clamp(double(FRotator::NormalizeAxis(Sea?FRotator::DecompressAxisFromByte((P->DivePose>>8)&255):P->GetBaseAimRotation().Pitch)),-62.,55.);
     const auto Shift=FVector(2.*Weight*FMath::Sin(Gait),-Duck*12.,
         -30.*Duck-Weight*(5.+2.*Run+2.3*FMath::Cos(2*Gait))+.43*Breath);
-    const FQuat Spine=FQuat(FVector::ForwardVector,-.04-.39*Duck-.18*Run*Weight+.004*Pitch+.008*Breath)*
+    const FQuat Spine=FQuat(FVector::RightVector,-.39*P->Peek)*FQuat(FVector::ForwardVector,-.04-.39*Duck-.18*Run*Weight+.004*Pitch+.008*Breath)*
         FQuat(FVector::UpVector,.10*Weight*FMath::Cos(Gait));
     auto Rest=[&](int I){return Bind[Root+I].GetTranslation();};
     auto Place=[&](int I,FVector At,FQuat Spin){
@@ -269,7 +277,7 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
     const auto Hip=Rest(35);
     for(int I=35;I<=49;++I)Place(I,Hip+Shift+Spine.RotateVector(Rest(I)-Hip),Spine);
     const auto Head=Work[Root+40].GetTranslation();
-    const auto Tilt=FQuat(FVector::ForwardVector,.012*Pitch+.14*Duck+.07*Run+(Wet?.46+.22*Weight:0.))*Spine;
+    const auto Tilt=FQuat(FVector::RightVector,.15*P->Peek+.22*Wrench)*FQuat(FVector::ForwardVector,.43*Struggle)*FQuat(FVector::ForwardVector,.012*Pitch+.14*Duck+.07*Run+(Wet?.46+.22*Weight:0.))*Spine;
     Place(40,Head,Tilt);Place(41,Head+Tilt.RotateVector(Rest(41)-Rest(40)),Tilt);
     const FVector Direction=FVector(-Velocity.Y,Velocity.X,0).GetSafeNormal();
     auto Limb=[&](int Start,FVector Anchor,FVector Goal,FVector Pole){
@@ -293,6 +301,8 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
         const double Kick=Sign*FMath::Sin(Gait+.45);
         if(Wet)Shoe={Sign*(14.+2.*Breath),-9.+Kick*(5.+22.*Weight),10.+(1.-Kick)*(4.+Weight*6.)};
         if(Rope)Shoe={Sign*15.,18.-Sign*(11.+4.*Feed),15.+Sign*(9.+5.*Feed)};
+        Shoe.Y+=Struggle*(7.+Sign*12.*Wrench);
+        Shoe.Z+=Struggle*(12.+Sign*9.*Wrench);
         const auto Foot=Limb(Leg,Rest(Leg)+Shift,Shoe,{.18*Sign,1.,.1});
         auto Rock=FQuat(FVector::ForwardVector,Wet?-.8+.25*Kick:-Lift*.026);
         for(int I=Boot;I<=Boot+2;++I)Place(I,Foot+Rock.RotateVector(Rest(I)-Rest(Boot)),Rock);
@@ -307,6 +317,7 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
         }
         if(Rope)Grip=Shoulder+FVector(-Sign*12.,31.,8.+Sign*19.);
         if(P->RopeSide && Rope)Grip=Shoulder+FVector(-Sign*16.,42.,-13.+Sign*(19.+Feed*11.));
+        Grip=FMath::Lerp(Grip,Shoulder+FVector(Sign*3.,31.+8.*Wrench,Sign*11.+15.*Wrench),double(Struggle));
         const auto Wrist=Limb(Arm,Shoulder,Grip,{.45*Sign,-1.,-.75});
         const FQuat WristSpin=FQuat(FVector::ForwardVector,Side?Reach*1.16:.1);
         for(int I=Hand;I<Hand+25;++I)Place(I,Wrist+WristSpin.RotateVector(Rest(I)-Rest(Hand)),WristSpin);
@@ -339,7 +350,7 @@ void FDASuit::Draw(ADAOperator* P,float Dt) {
         P->Suit->SetWorldLocationAndRotation(Here+P->GetActorQuat().RotateVector(Smooth)+FVector(0,0,Feet),
             FRotator(0,-90,0).Quaternion());
     } else P->Suit->SetRelativeLocationAndRotation(FVector(Smooth.X-53.*Sink,Smooth.Y,Feet+Sink*19.),FRotator(0,-90,0).Quaternion()*Roll);
-    const uint8 Look=P->Fallen?0:P->Wear;
+    const uint8 Look=P->Fallen || P->Capture.Style?0:P->Wear;
     if(Previous!=Look || (Held && !P->Tool->GetStaticMesh())) {
         Previous=Look;
         UStaticMesh* Mesh=nullptr;

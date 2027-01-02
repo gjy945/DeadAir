@@ -1,5 +1,6 @@
 #include "DAPursuer.h"
 #include "DAWatch.h"
+#include "DAStation.h"
 #include "OfficeRoute.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
@@ -24,6 +25,7 @@ ADAPursuer::ADAPursuer() {
 }
 
 bool ADAPursuer::Prepare(APawn* Player,bool Warehouse,bool Power,bool Street,bool Theatre,bool Stair,int32 Dispatch) {
+    bExchange=UGameplayStatics::GetCurrentLevelName(this)==TEXT("L000");
     bClump=Dispatch>=0;
     // This source faces Blender +Y. Interchange imports the animated
     // creature facing -Y, opposite to our other cast members.
@@ -50,7 +52,7 @@ bool ADAPursuer::LoadCast(APawn* Player) {
     Scream=Sound(bDuller?TEXT("DullerCry"):bUtility?TEXT("PassengerCry"):bClump?TEXT("ClumpCry"):bTheatre?TEXT("Call"):bHound?TEXT("HoundBark"):bKeeper?TEXT("Alarm"):TEXT("Shriek"));
     Growl=Sound(bDuller?TEXT("DullerBreath"):bUtility?TEXT("PassengerClose"):bClump?TEXT("ClumpThroat"):bTheatre?TEXT("Lament"):bHound?TEXT("HoundSnarl"):bKeeper?TEXT("Stalker"):TEXT("Rattle"));
     Weight=Sound(bClump?TEXT("ClumpHit"):TEXT("Stride"));
-    Foot=Sound((bDuller || bUtility)?TEXT("Boots"):bClump?TEXT("ClumpPalm"):bTheatre?TEXT("Boots"):bHound?TEXT("Paws"):bKeeper?TEXT("Stride"):TEXT("Crack"));
+    Foot=Sound((bDuller || bUtility)?TEXT("Boots"):bClump?TEXT("ClumpPalm"):bTheatre?TEXT("Boots"):bHound?TEXT("Paws"):bKeeper?TEXT("Stride"):TEXT("OakStep2"));
     if (!Skin || !Motion || Motion->GetSkeleton()!=Skin->GetSkeleton() ||
         !Scream || !Growl || !Weight || !Foot || !Player) return false;
 #if WITH_EDITOR
@@ -150,6 +152,8 @@ bool ADAPursuer::StartGuide(APawn* Player,FVector At) {
 }
 
 void ADAPursuer::ClimbTo(FVector At,FRotator Slope,float Dt) {
+    if(Executing())return;
+    if(HoldUntil>=0)ReleaseTarget();
     if (!GuideOnly || !bReady)return;
     const auto Before=GetActorLocation();
     SetActorLocationAndRotation(At,Slope);
@@ -157,6 +161,8 @@ void ADAPursuer::ClimbTo(FVector At,FRotator Slope,float Dt) {
 }
 
 void ADAPursuer::GuideTo(FVector At,float Dt,bool Waiting,bool Sniffing) {
+    if(Executing())return;
+    if(HoldUntil>=0)ReleaseTarget();
     if (!GuideOnly || !bReady) return;
     const auto Before=GetActorLocation();
     const double Yaw=Waiting?FMath::Sin(Breath*2.*PI)*47.:Sniffing?-11.+12.*FMath::Sin(Breath*4.*PI):0.;
@@ -223,18 +229,48 @@ bool ADAPursuer::StartCircuit(APawn* Player,int32 Dispatch) {
     return true;
 }
 
+USoundAttenuation* ADAPursuer::Range(TObjectPtr<USoundAttenuation>& Slot,float Distance) {
+    if(!Slot) {
+        Slot=NewObject<USoundAttenuation>(this);
+        auto& Profile=Slot->Attenuation;
+        Profile.bSpatialize=true;
+        Profile.bAttenuate=true;
+        Profile.AttenuationShapeExtents.X=105.f;
+        Profile.FalloffDistance=Distance;
+        Profile.DistanceAlgorithm=EAttenuationDistanceModel::Linear;
+        Profile.bEnableOcclusion=true;
+        Profile.OcclusionLowPassFilterFrequency=1850.f;
+        Profile.OcclusionVolumeAttenuation=.62f;
+        Profile.OcclusionInterpolationTime=.12f;
+    }
+    return Slot.Get();
+}
 void ADAPursuer::Voice(USoundBase* Sound,float Height,float Volume,float Pitch) {
     if (!GetWorld()->AllowAudioPlayback()) return;
-    auto* Cue=UGameplayStatics::SpawnSoundAttached(Sound,RootComponent,NAME_None,FVector(0,0,Height),
-        EAttachLocation::KeepRelativeOffset,true,Volume,Pitch);
-    if (!Cue) return;
-    FSoundAttenuationSettings Falloff;
-    Falloff.bSpatialize=true;
-    Falloff.bAttenuate=true;
-    Falloff.AttenuationShapeExtents.X=105;
-    Falloff.FalloffDistance=Height>60 ? 2420 : (Pursuing()?1780:1030);
-    Cue->bAllowSpatialization=true;
-    Cue->AdjustAttenuation(Falloff);
+    // Mouth sounds follow the head. Set attenuation BEFORE Play, even for a short bark.
+    UGameplayStatics::SpawnSoundAttached(Sound,RootComponent,NAME_None,FVector(0,0,Height),
+        EAttachLocation::KeepRelativeOffset,true,Volume,Pitch,0.f,Range(CryRange,2600.f));
+}
+void ADAPursuer::Plant(bool Running,bool Right) {
+    if(!GetWorld()->AllowAudioPlayback())return;
+    const auto* Desk=Cast<ADADesk>(GetWorld()->GetFirstPlayerController());
+    const float Level=Desk?Desk->FieldPrefs.FootVolume:1.f;
+    if(Level<=0.f)return;
+    // Leave the impact at the planted foot, even if the body has already moved on.
+    auto* Profile=Running?Range(RunRange,2350.f):Range(WalkRange,1500.f);
+    const FVector Sole=GetActorLocation()+FVector(0,0,12)+GetActorRightVector()*(Right?11.:-11.);
+    const float Pitch=(Right?.965f:1.035f)*(Running?1.06f:.91f);
+    auto AtFoot=[&](USoundBase* Wave,float Gain,float Rate) {
+        UGameplayStatics::PlaySoundAtLocation(this,Wave,Sole,FRotator::ZeroRotator,
+            Level*Gain,Rate,0.f,Profile,nullptr,this);
+    };
+    // Paw pads, palms and shoes retain their own attack. A keeper already
+    // uses the heavy strike as its primary sound, so never double that wave.
+    AtFoot(Foot,Running?1.06f:.78f,Pitch);
+    if(Foot!=Weight) {
+        const float Mass=bHound?.23f:bClump?.63f:(bDuller || bUtility || bTheatre)?.40f:.61f;
+        AtFoot(Weight,Mass*(Running?1.f:.74f),Pitch*(bHound?1.38f:1.f));
+    }
 }
 
 void ADAPursuer::Animate(float Dt,float Distance) {
@@ -245,12 +281,11 @@ void ADAPursuer::Animate(float Dt,float Distance) {
     const float Amount=Dt>0 ? Distance/Dt : 0;
     MoveWeight=FMath::FInterpTo(MoveWeight,Amount>3?1.f:0.f,Dt,14);
     RunWeight=FMath::FInterpTo(RunWeight,FMath::SmoothStep(195.f,395.f,Amount),Dt,10);
-    Phase=FMath::Fmod(Phase+Distance/FMath::Lerp(Pace,Rush,RunWeight),1.f);
-    if (Distance>0 && (Phase<Previous || (Previous<.5f && Phase>=.5f))) {
-        const bool Running=Pursuing() || (GuideOnly && Amount>320.f);
-        Voice(Foot,10,Running?.98f:.57f,(Phase>.5f?.94f:1.03f)*(Running?1.05f:.92f));
-        if (Pursuing() && !bKeeper && !bHound) Voice(Weight,14,.44f,1.22f);
-    }
+    const float NextPhase=Previous+Distance/FMath::Lerp(Pace,Rush,RunWeight);
+    Phase=FMath::Fmod(NextPhase,1.f);
+    // A long frame can cross the opposite foot and wrap. Never replay a backlog.
+    if (Dt>0 && Distance>0 && DAField::CrossedStep(Previous,NextPhase))
+        Plant(Pursuing() || (GuideOnly && Amount>320.f),Phase>=.5f);
     TArray<FTransform>& Bones=Body->BoneSpaceTransforms;
     const int32 Count=Bones.Num();
     auto Read=[&](int32 Bone,float Frame) {
@@ -292,7 +327,9 @@ bool ADAPursuer::LitClump(const FPrey& Visitor) const {
 
 // Only the listen server plans a path, sees players or resolves contact.
 // A client interpolates between received poses and drives audio from real travel.
-bool ADAPursuer::Mirror(APawn* Agent,ECastRole HunterRole,FVector At,double Heading,bool Chase,float Dt,int8 Slope,uint8 Strike) {
+bool ADAPursuer::Mirror(APawn* Agent,ECastRole HunterRole,FVector At,double Heading,bool Chase,float Dt,int8 Slope,uint8 Strike,uint8 Windup) {
+    if(Executing())return true;
+    if(HoldUntil>=0)ReleaseTarget();
     if(!bReady) {
         bTheatre=HunterRole==ECastRole::Understudy;
         bKeeper=HunterRole==ECastRole::Keeper;
@@ -331,6 +368,7 @@ bool ADAPursuer::Mirror(APawn* Agent,ECastRole HunterRole,FVector At,double Head
     const auto Smooth=FMath::VInterpTo(Before,At,Dt,22);
     SetActorLocationAndRotation(Smooth,Reach.Active?FRotator(0,Heading,0):FMath::RInterpTo(GetActorRotation(),FRotator(0,Heading,0),Dt,24));
     Animate(Dt,FVector::Distance(Before,Smooth));
+    if(HunterRole==ECastRole::Wire)RaiseHands(Windup/255.f);
     return true;
 }
 
@@ -369,6 +407,7 @@ void ADAPursuer::Hear(FVector Position,float Range) {
 void ADAPursuer::BreakOff() {
     if (!bReady) return;
     Speed=0;
+    Warnings.Reset();Approach=0;bBracing=false;
     if (bClump) {Reach={}; Roused=0;ArmTake=0;}
     if (bUtility) {Regard={}; LastFeet=FVector::ZeroVector; Flight=2.8f;}
     Depart();
@@ -392,7 +431,7 @@ void ADAPursuer::Depart() {
     GoTo(ETrack::Retreat,Circuit[Stop]);
 }
 
-bool ADAPursuer::Walk(float Dt) {
+bool ADAPursuer::Walk(float Dt,const FPrey* Contact) {
     Replan-=Dt;
     FVector Here=GetActorLocation();
     if (bDirty || (Replan<=0 && FVector::DistSquared(LastPlan,Goal)>38*38)) {
@@ -406,7 +445,16 @@ bool ADAPursuer::Walk(float Dt) {
     const auto* Shift=GetGameInstance<UDANightShift>();
     const float Pace=Pursuing() && Shift ? DACampaign::Pursuit(Shift->Campaign.Difficulty) : 1.f;
     Speed=FMath::FInterpConstantTo(Speed,Target*Pace,Dt,1330.f);
+    // Keep walking during the close reveal, but leave space to sidestep.
+    if(bBracing)Speed=FMath::Min(Speed,135.f);
     double Left=Speed*Dt;
+    // A long frame must not take the last step through a visible target.
+    // Use the same chest trace and height as the strike below, not just XY.
+    if(Contact && FMath::Abs(Here.Z-Contact->Feet.Z)<103.) {
+        const double Gap=FVector::Dist2D(Here,Contact->Feet)-CollisionRadius-34.;
+        if(Gap<Left && Visible(Here+FVector(0,0,bHound?71:135),FMath::Lerp(Contact->Feet,Contact->Eyes,.74)))
+            Left=FMath::Max(0.,Gap);
+    }
     while (Left>.001 && Waypoints.IsValidIndex(Next)) {
         const FVector Delta=Waypoints[Next]-Here;
         const double Length=Delta.Size();
@@ -530,7 +578,16 @@ bool ADAPursuer::FaceOrDistract(float Dt,const FPrey& Visitor,bool& Seen) {
     return true;
 }
 
-bool ADAPursuer::Advance(float Dt,const FPrey& Visitor) {
+void ADAPursuer::RaiseHands(float Fraction) {
+    if(Fraction<=0.f)return;
+    const float Draw=DAFinal::Ease(Fraction,0.f,.34f)*(1.f-DAFinal::Ease(Fraction,.71f,1.f));
+    PlaceArms(GetActorLocation()+GetActorForwardVector()*(49.+39.*Fraction)+FVector(0,0,31.*Draw),.03f+.28f*Draw);
+    Body->MarkRefreshTransformDirty();
+}
+
+bool ADAPursuer::Advance(float Dt,const FPrey& Visitor,APawn* TargetPawn) {
+    if(Executing())return false;
+    if(HoldUntil>=0)ReleaseTarget();
     if (GuideOnly || !bReady || !(Dt>0)) return false;
     if (bClump) return AdvanceClump(Dt,Visitor);
     RoarDelay-=Dt;
@@ -539,6 +596,25 @@ bool ADAPursuer::Advance(float Dt,const FPrey& Visitor) {
     const FVector Before=GetActorLocation();
     const bool Protected=bKeeper && Visitor.InAmber;
     bool Seen=Sees(Visitor);
+    bool CanGrab=true;
+    if(bExchange) {
+        // The host times each person independently. A newly selected partner
+        // cannot inherit the previous runner's completed grab.
+        TWeakObjectPtr<APawn> Key=TargetPawn?TargetPawn:Subject.Get();
+        for(auto It=Warnings.CreateIterator();It;++It) {
+            if(!It.Key().IsValid())It.RemoveCurrent();
+            else if(It.Key()!=Key)It.Value().Observe(false,0,Dt);
+        }
+        auto& Signal=Warnings.FindOrAdd(Key);
+        const bool Startled=Signal.Observe(Seen,FVector::Dist2D(Before,Visitor.Feet),Dt);
+        CanGrab=Signal.CanCatch();
+        bBracing=Signal.Bracing();
+        Approach=Signal.Lead();
+        if(Startled && (Pursuing() || RoarDelay>0.f)) {
+            Voice(Growl,153,1.f,.89f);
+            VoiceDelay=1.3f;
+        }
+    }
     // A duller can charge only while it still sees an unguarded back.
     // Once screened by a wall it walks to the last sighting at stalking speed.
     if (bDuller) BackTurned=DAOffice::Unwatched(
@@ -566,7 +642,7 @@ bool ADAPursuer::Advance(float Dt,const FPrey& Visitor) {
             FMath::Min(1.f,((bKeeper?3.6f:4.4f)-TimeLeft)*3.f),0));
     } else {
         if (Mode==ETrack::Retreat && TimeLeft<=0) Mode=ETrack::Patrol;
-        if (Walk(Dt)) {
+        if (Walk(Dt,Pursuing() && Seen && !Protected?&Visitor:nullptr)) {
             if (Mode==ETrack::Listen || (Pursuing() && !Seen)) BeginSearch();
             else if (!Pursuing()) {
                 Stop=(Stop+1)%Circuit.Num();
@@ -577,9 +653,11 @@ bool ADAPursuer::Advance(float Dt,const FPrey& Visitor) {
     }
     const FVector Here=GetActorLocation();
     Animate(Dt,FVector::Dist(Before,Here));
+    RaiseHands(Approach);
     // Contact requires a visible body and a clear strike, even with a thin
     // partition, the player on the platform above or a lamp near the target.
-    return Pursuing() && !Protected && FVector::Dist2D(Here,Visitor.Feet)<CollisionRadius+38 &&
+    return CanGrab && Pursuing() && !Protected && (!bExchange || Sees(Visitor)) &&
+        FVector::Dist2D(Here,Visitor.Feet)<CollisionRadius+38 &&
         FMath::Abs(Here.Z-Visitor.Feet.Z)<103 &&
         Visible(Here+FVector(0,0,bHound?71:135),FMath::Lerp(Visitor.Feet,Visitor.Eyes,.74));
 }
@@ -686,3 +764,86 @@ void ADAPursuer::StrikeFrame(FVector At,double Yaw,double Time) {
     Body->RefreshBoneTransforms();
 }
 #endif
+
+uint8 ADAPursuer::AttackForm()const {
+    return bClump?DAFinal::Sweep:bHound?DAFinal::Jaws:DAFinal::Hands;
+}
+bool ADAPursuer::Executing()const {
+    return HoldUntil>=0 && GetWorld()->GetTimeSeconds()<HoldUntil;
+}
+void ADAPursuer::ReleaseTarget() {
+    if(HoldUntil<0)return;
+    HoldUntil=-1;
+    Body->SetRelativeLocationAndRotation(BodyOrigin,BodyFacing);
+    Animate(0,0);
+}
+void ADAPursuer::HoldTarget(FVector At,float Elapsed) {
+    if(!bReady || Elapsed>=DAFinal::Release)return;
+    if(HoldUntil<0) {
+        BodyOrigin=Body->GetRelativeLocation();
+        BodyFacing=Body->GetRelativeRotation().Quaternion();
+        if(Elapsed<.48f)Voice(Growl,bHound?68:137,.95f,bHound?.91f:.80f);
+    }
+    HoldUntil=GetWorld()->GetTimeSeconds()+DAFinal::Release-Elapsed;
+    const float Grip=DAFinal::Grip(Elapsed),Shake=DAFinal::Shudder(Elapsed);
+    const auto Heading=(At-GetActorLocation()).GetSafeNormal2D();
+    if(!Heading.IsNearlyZero())SetActorRotation(Heading.Rotation());
+    const float Lunge=Grip*(bHound?19.f:12.f);
+    const float Bend=Grip*(bHound?15.f:-7.f)-DAFinal::Lift(Elapsed)*6.f;
+    Body->SetRelativeLocationAndRotation(BodyOrigin+FVector(Lunge,2.*Shake,bHound?Grip*12.f:0.f),
+        FRotator(Bend,bHound?Shake*11.f:Shake*3.f,Shake*4.f).Quaternion()*BodyFacing);
+    Animate(0,0);
+    if(bClump) {
+        auto& Pose=Body->BoneSpaceTransforms;
+        const int Frame=159+FMath::RoundToInt(30.f*(.23f+.53f*Grip));
+        for(int I=0;I<Pose.Num();++I) {
+            const auto Base=Pose[I];
+            Pose[I].Blend(Base,Keys[Frame*Pose.Num()+I],Grip);
+        }
+    } else if(!bHound)PlaceArms(At,Elapsed);
+    Body->MarkRefreshTransformDirty();
+}
+
+// Rotate the shoulder and elbow in component space, preserving lengths,
+// wrist orientation, the original skin and the character's individual proportions.
+void ADAPursuer::PlaceArms(FVector At,float Age) {
+    auto& Local=Body->BoneSpaceTransforms;
+    const auto& Ref=Body->GetSkinnedAsset()->GetRefSkeleton();
+    TArray<FTransform,TInlineAllocator<96>> Pose;
+    Pose.Append(Local.GetData(),Local.Num());
+    for(int I=0;I<Pose.Num();++I) {
+        const int Parent=Ref.GetParentIndex(I);
+        if(Parent!=INDEX_NONE)Pose[I]*=Pose[Parent];
+    }
+    const auto Mesh=Body->GetComponentTransform();
+    for(int Side=0;Side<2;++Side) {
+        const double Sign=Side?1.:-1.;
+        const TCHAR* Name=bDuller || bKeeper?(Side?TEXT("R_wrist_040"):TEXT("L_wrist_017")):
+            bUtility || bTheatre?(Side?TEXT("mixamorig_RightHand_035"):TEXT("mixamorig_LeftHand_011")):
+            Side?TEXT("CATRigRArmPalm_051"):TEXT("CATRigLArmPalm_032");
+        int Hand=Ref.FindBoneIndex(Name);
+        if(Hand==INDEX_NONE && bUtility)Hand=Ref.FindBoneIndex(Side?TEXT("mixamorig:RightHand_035"):TEXT("mixamorig:LeftHand_011"));
+        if(Hand==INDEX_NONE)continue;
+        const int Elbow=Ref.GetParentIndex(Hand);
+        if(Elbow<=0)continue;
+        const int Shoulder=Ref.GetParentIndex(Elbow);
+        if(Shoulder<=0)continue;
+        const auto A=Pose[Shoulder].GetLocation(),B=Pose[Elbow].GetLocation(),C=Pose[Hand].GetLocation();
+        const double Upper=(A-B).Size(),Lower=(B-C).Size();
+        if(Upper<.1 || Lower<.1)continue;
+        const auto GripPoint=At-GetActorForwardVector()*17.+GetActorRightVector()*Sign*(17.+32.*DAFinal::Pull(Age))+
+            FVector(0,0,(Side?131.:108.)+DAFinal::Rise(Age,DAFinal::Hands));
+        const auto Target=Mesh.InverseTransformPosition(GripPoint);
+        const auto Towards=FMath::Lerp(C,Target,double(DAFinal::Grip(Age)))-A;
+        const auto Axis=Towards.GetSafeNormal();
+        const double D=FMath::Clamp(Towards.Size(),FMath::Abs(Upper-Lower)+.01,Upper+Lower-.01);
+        const auto Pole=Mesh.InverseTransformVectorNoScale(GetActorRightVector()*Sign-FVector::UpVector*.6);
+        const auto Out=FVector::VectorPlaneProject(Pole,Axis).GetSafeNormal();
+        const double Along=(Upper*Upper-Lower*Lower+D*D)/(2.*D);
+        const auto Joint=A+Along*Axis+FMath::Sqrt(FMath::Max(0.,Upper*Upper-Along*Along))*Out;
+        const auto Arm=FQuat::FindBetweenVectors(B-A,Joint-A)*Pose[Shoulder].GetRotation();
+        const auto Fore=FQuat::FindBetweenVectors(C-B,A+Axis*D-Joint)*Pose[Elbow].GetRotation();
+        Local[Shoulder].SetRotation((Pose[Ref.GetParentIndex(Shoulder)].GetRotation().Inverse()*Arm).GetNormalized());
+        Local[Elbow].SetRotation((Arm.Inverse()*Fore).GetNormalized());
+    }
+}

@@ -7,6 +7,8 @@
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "Exchange.h"
+#include "FieldTuning.h"
+#include "FinalTake.h"
 #include "BayRoute.h"
 #include "ParkRoute.h"
 #include "PowerRoute.h"
@@ -88,6 +90,28 @@ struct FDeckVehicle {
     void Lights(bool On);
 };
 
+// Replicate the event, not dozens of physics bodies or a per-frame camera.
+USTRUCT()
+struct FDAContact {
+    GENERATED_BODY()
+    UPROPERTY() FVector_NetQuantize10 Feet=FVector::ZeroVector;
+    UPROPERTY() FVector_NetQuantize10 Source=FVector::ZeroVector;
+    UPROPERTY() float At=0;
+    UPROPERTY() uint8 Style=0;
+    UPROPERTY() bool Skeletal=false;
+};
+struct FDARemain {
+    TWeakObjectPtr<UPoseableMeshComponent> Skin;
+    FVector Pivot,From,To;
+    FQuat Start,Rest;
+    float Span=0,Arc=0,Spin=0;
+};
+struct FDASpatter {
+    FVector From,To,Scale;
+    FQuat Rest;
+    float Span=0,Arc=0;
+};
+
 UCLASS()
 class ADAOperator : public ACharacter {
     GENERATED_BODY()
@@ -108,6 +132,23 @@ public:
     UPROPERTY() TObjectPtr<UPoseableMeshComponent> Suit;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Tool;
     UFUNCTION() void FallDown();
+    UPROPERTY(ReplicatedUsing=ReceiveContact) FDAContact Capture;
+    UFUNCTION() void ReceiveContact();
+    float TakeAge() const;
+    bool OnFilm()const {return Capture.Style && TakeAge()<DAFinal::Cut;}
+    void ResetContact();
+    void TakeFrame(float Dt);
+    void TakeCamera(FMinimalViewInfo& OutResult) const;
+    void Scatter();
+    FQuat FacingSource() const;
+    TWeakObjectPtr<ADAPursuer> Attacker;
+    TArray<FDARemain> Remains;
+    TArray<FDASpatter> Drops;
+    UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Stains;
+    UPROPERTY() TObjectPtr<USoundBase> FabricBreak;
+    UPROPERTY() TObjectPtr<USoundBase> WetImpact;
+    bool SplitSuit=false,TakeStarted=false,TakeRested=false;
+    FVector TakeAxis=FVector::ZeroVector;
     void ShowCrew(float Dt);
     void StandIn();
     void Ride(bool Seated);
@@ -121,10 +162,17 @@ public:
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void Tick(float DeltaTime) override;
     virtual void Landed(const FHitResult& Hit) override;
+    virtual void OnJumped_Implementation() override;
+    virtual void CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult) override;
     AActor* Aim() const;
     void HoldCrouch(bool Down);
     UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Eye;
     float Stamina=1.f;
+    float Peek=0;
+    UPROPERTY(Replicated) int8 LeanIntent=0;
+    UFUNCTION(Server,Reliable) void ServerLean(int8 Side);
+    FVector LeanEye(float Amount,float* Applied=nullptr) const;
+    void UpdateLean(float Dt);
     void CollectTorch(bool Lit=false);
     void ToggleTorch();
     void Holster();
@@ -156,6 +204,13 @@ private:
     void Turn(float Axis);
     void Look(float Axis);
     UPROPERTY() TObjectPtr<USoundBase> Footfall;
+    UPROPERTY() TObjectPtr<USoundBase> TreadLeft;
+    UPROPERTY() TObjectPtr<USoundBase> TreadRight;
+    UPROPERTY() TObjectPtr<USoundBase> Heel;
+    TWeakObjectPtr<UAudioComponent> SoleAudio;
+    bool RightFoot=false;
+    void PlaySole(USoundBase* Wave,float Volume,float Pitch);
+    void StopSole();
     float StepDistance=0;
     FVector LastStep=FVector::ZeroVector;
 };
@@ -172,11 +227,11 @@ public:
     TArray<FKey> Keys;
     TArray<FString> Names;
     TArray<FString> Lines() const;
-    enum class Page : uint8 { Play, Title, Options, Controls, Reels, Leave, Quit, End, Pack, Room, Library, NewFile, File, DeleteFile };
+    enum class Page : uint8 { Play, Title, Options, Controls, View, Reels, Leave, Quit, End, Pack, Room, Library, NewFile, File, DeleteFile };
     Page Screen=Page::Title;
     int32 Row=0;
-    float LookSpeed=1.f;
-    bool ReverseY=false;
+    DAField::Settings FieldPrefs;
+    void FieldConfig(bool Write);
     bool Capturing=false;
     FString Feedback;
     float Until=0.f;
@@ -225,7 +280,7 @@ public:
     void PlaceDiveEye();
     const TCHAR* DivePrompt(const AActor* Target) const;
     FString DiveDial() const;
-    bool OnCoast() const {return InDesert || InStrand || InBeacon || InKarst || InGrove || InSpring || InBath || InArchive || InEcho;}
+    bool HasSurfaceSteps() const {return InSummit || InAerie || InDive || InDesert || InStrand || InBeacon || InKarst || InGrove || InSpring || InBath || InArchive || InEcho;}
     const TCHAR* BeaconPrompt(const AActor* Target) const;
     bool Sighted() const {return InStrand && Strand.Aiming();}
     FVector StrandLens() const {return FVector(-8181.,-750.,273.);}
@@ -272,6 +327,7 @@ private:
     bool PollUpdateWindow();
 #if WITH_EDITOR
     void CheckStation();
+    void CheckField(float Dt);
     void CheckDesk();
     void PoseDesk(const FString& Shot);
     bool CheckRoad();
@@ -388,6 +444,8 @@ private:
     void WatchThrough(float Dt);
     void HuntCrew(float Dt);
     void DieHere(ADAOperator* Who);
+    void Snatch(ADAOperator* Who,ADAPursuer* Foe);
+    void SnatchAt(ADAOperator* Who,FVector From,uint8 Style,ADAPursuer* Foe=nullptr);
     void Spill(ADADesk* Person,ADAOperator* Who);
     void ShiftTo(const FString& Level,bool Retry=false);
     void Publish(ADADesk* Reader);
@@ -861,8 +919,8 @@ private:
     void ReceiveErg(float Dt);
     void DesertAmbience(float Dt);
     void SandSpray(FVector Where);
-    void JourneySound(FName Sound,FVector At,float Volume);
-    UFUNCTION(Client,Unreliable) void ClientJourneySound(FName Sound,FVector_NetQuantize At,float Volume);
+    void JourneySound(FName Sound,FVector At,float Volume,bool Step=false);
+    UFUNCTION(Client,Unreliable) void ClientJourneySound(FName Sound,FVector_NetQuantize At,float Volume,bool Step);
     void DesertNotice(DAErg::Reply Result,FVector Where,ADADesk* Reader=nullptr);
     DAErg::Use DesertAction(const AActor* Focus) const;
     DAErg::Point DesertPosition() const;

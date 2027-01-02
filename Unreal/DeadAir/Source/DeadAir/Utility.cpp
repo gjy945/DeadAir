@@ -348,6 +348,7 @@ void ADADesk::TickUtility(float Dt) {
     bool Hit=Down;
     for (auto* Smile:{Hunter.Get(),SecondSmile.Get()}) if (Smile && !Hit) {
         Hit=Smile->Advance(Dt,TargetPrey);
+        if(Hit) {Snatch(Agent,Smile);return;}
         if (!WarnedStare && Smile->HoldingGaze()) {
             Say(TEXT("它停了。看着它，慢慢往后退。"),2.f);WarnedStare=true;
         }
