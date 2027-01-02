@@ -257,7 +257,8 @@ with TemporaryDirectory() as temp:
             launch=run.call_args.args[0]
             editor="UnrealEditor.exe" if system=="Windows" else "UnrealEditor"
             assert Path(launch[0]).name==editor
-            assert launch[2:]==["/Game/Generated/"+want,"-game","-log"],launch
+            path="/Game/NightShift" if want=="NightShift" else "/Game/Generated/"+want
+            assert launch[2:]==[path,"-game","-log"],launch
 
     def campaign(system,interrupted=False):
         from benchmark import campaign_views
@@ -306,8 +307,9 @@ with TemporaryDirectory() as temp:
                 assert profile.is_dir() and profile not in profiles
                 profiles.append(profile)
             if "-DADeskCheck" in args:
-                assert "-nowrite" not in args
+                assert args[2]=="/Game/NightShift" and "-nowrite" not in args
                 text="".join(f"DeskCheck {code} PASS\n" for code in ("L000","L006","L001") if not (missing=="desk" and code=="L001"))
+                if missing!="campaign":text+="CampaignCheck single-host-single PASS\n"
                 if missing!="gear":text+="PackCheck L000 PASS\n"
                 if missing!="picture":text+="DeskCheck live picture, rollback, travel and save PASS\n"
             elif "-DAStationCheck" in args:
@@ -335,7 +337,7 @@ with TemporaryDirectory() as temp:
                 runpy.run_path(str(build),run_name="__main__")
                 assert missing is None and len(profiles)==2
             except SystemExit as error:
-                assert missing and str(error).startswith({"save":"Lost entry saves","desk":"Missing menu",
+                assert missing and str(error).startswith({"save":"Lost entry saves","desk":"Missing menu","campaign":"Missing campaign transfer",
                         "gear":"Missing gear","picture":"Missing graphics preview",
                         "reach":"Missing supply","cache":"Local asset cache interrupted",
                         "chunk":"Audio stream failure",
@@ -375,13 +377,14 @@ with TemporaryDirectory() as temp:
         missing_asset(os_name,kit/"Pictures/PackApple.uasset",False)
         missing_asset(os_name,kit/"RedSignal/RedSignal/StaticMeshes/RedSignal.uasset",False)
         missing_asset(os_name,kit.parent/"Audio/AppleBite.uasset",False)
-        for invalid in (None,"desk","save","gear","picture","reach","cache","chunk","seek","decode"):
+        for invalid in (None,"desk","campaign","save","gear","picture","reach","cache","chunk","seek","decode"):
             arrivals(os_name,invalid)
         campaign(os_name)
         campaign(os_name,interrupted=True)
         command(os_name,["--campaign","--only","Hall"],None)
         command(os_name,["--campaign","--frames","31"],None)
-        command(os_name,["--launch"],"L000")
+        command(os_name,["--launch"],"NightShift")
+        command(os_name,["--launch","--level","0"],"L000")
         command(os_name,["--launch","--level","7"],"L007")
         command(os_name,["--launch","--level",str(int(maps[-1][1:]))],maps[-1])
         command(os_name,["--launch","--level","8"],"L008")
