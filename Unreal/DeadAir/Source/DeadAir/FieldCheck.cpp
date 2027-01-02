@@ -22,6 +22,26 @@ void ADADesk::CheckField(float Dt) {
         InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),Binding(Action),
             Event,Event==IE_Pressed?1.f:0.f,false,FPlatformTime::Cycles64()));
     };
+    // -DAFieldCheck -DACornerView, fixed at 30 Hz. Keep the same pose through
+    // exposure settling, the real cue, and recovery. No exposure overrides.
+    if(FParse::Param(FCommandLine::Get(),TEXT("DACornerView"))) {
+        if(ProbeStage==0) {
+            Agent->SetActorLocation({1200.,2640.,92.},false,nullptr,ETeleportType::TeleportPhysics);
+            SetControlRotation(FRotator(9.,174.,0.));
+            Hunter->Portrait({720.,2940.,0.},FRotator::ZeroRotator);
+            ProbeStage=1;
+        }
+        if(Age>=2.) {
+            TickCornerLight(Dt);
+            if(DippingLamp!=INDEX_NONE)ProbeStage=2;
+        }
+        if(Age>3.7) {
+            const bool Passed=ProbeStage==2 && DippingLamp==INDEX_NONE && !DipArmed;
+            UE_LOG(LogTemp,Display,TEXT("CornerView hidden approach and recovery %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
+            FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);
+        }
+        return;
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("DACatchCheck"))) {
         if(ProbeStage==0) {
             Agent->SetActorLocation({892.,2630.,92.},false,nullptr,ETeleportType::TeleportPhysics);

@@ -1,5 +1,6 @@
 #include "DAStation.h"
 #include "ExchangeBays.h"
+#include "HAL/IConsoleManager.h"
 #include "DAKeyCaption.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "PlayMeter.h"
@@ -49,14 +50,29 @@
 class FDeadAirModule final : public FDefaultGameModuleImpl {
 #if WITH_EDITOR
     FDelegateHandle CookHandle;
+#endif
 public:
     void StartupModule() override {
         FDefaultGameModuleImpl::StartupModule();
+#if WITH_EDITOR
         CookHandle=FGameDelegates::Get().GetModifyCookDelegate().AddLambda(
             [](TConstArrayView<const ITargetPlatform*>,TArray<FName>& Include,TArray<FName>&) {
                 for(const TCHAR* Package:DAWardrobe::Packages)Include.AddUnique(FName(Package));
             });
+#else
+        // Binary-only upgrades keep the previous cooked DefaultEngine.ini.
+        // Apply the same defaults before the first world creates its FX scene,
+        // without overwriting driver profiles, runtime or user overrides.
+        auto Default=[](const TCHAR* Name,int32 Value) {
+            auto* CVar=IConsoleManager::Get().FindConsoleVariable(Name);
+            if(CVar && (CVar->GetFlags()&ECVF_SetByMask)==ECVF_SetByConstructor)
+                CVar->Set(Value,ECVF_SetByProjectSetting);
+        };
+        Default(TEXT("fx.Cascade.GpuSpriteDynamicAllocations"),1);
+        Default(TEXT("r.PhysicsField.BuildClipmap"),0);
+#endif
     }
+#if WITH_EDITOR
     void ShutdownModule() override {
         FGameDelegates::Get().GetModifyCookDelegate().Remove(CookHandle);
         FDefaultGameModuleImpl::ShutdownModule();
@@ -931,6 +947,7 @@ void ADADesk::TravelTo(const TCHAR* Path) {
     UGameplayStatics::OpenLevel(this,Path,true,Options);
 }
 void ADADesk::EndPlay(const EEndPlayReason::Type Reason) {
+    ClearCornerLight();
     CloseName();
     if (UpdateWindow.IsValid())FPlatformProcess::CloseProc(UpdateWindow);
     if(!ExchangeStations.IsEmpty())StopExchangeCue();
@@ -974,6 +991,7 @@ void ADADesk::PlayerTick(float Dt) {
     }
 #endif
     RadioTick();
+    if(!HallLamps.IsEmpty())TickCornerLight(Dt);
     if(PlayMeter)PlayMeter->Tick(*this);
     if(InCrew()) {CrewTick(Dt);return;}
     // A pending driver may fail one tick before UE browses back to L000.

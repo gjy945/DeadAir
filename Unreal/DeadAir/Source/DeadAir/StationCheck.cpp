@@ -1796,6 +1796,49 @@ void ADADesk::CheckStation() {
         AActor* Entry=ExchangeStations.FindRef(TEXT("Call")).Get();
         bool Routed=Entry && Hunter && Hunter->Ready() && BankLights.Num()==4 && BankGlass &&
             ExchangeStations.Num()==5 && DeckMeter && LineMeter && ReceiverRange && SpeakerRange;
+        if(Routed && Agent) {
+            // The inside wall at (4,12) hides the runner on the way to the
+            // first telephone. Across (4,12) due east there is no such turn.
+            const FTransform Person=Agent->GetActorTransform(),Wire=Hunter->GetActorTransform();
+            const FVector Eye(1200,2640,156),Hidden(720,2940,156);
+            const int32 Id=FindCornerLamp(Eye,Hidden);
+            bool Corner=HallLamps.Num()==31 && HallLamps.IsValidIndex(Id) &&
+                FindCornerLamp(Eye,FVector(720,2640,156))==INDEX_NONE &&
+                FindCornerLamp({720,2880,156},{1200,2880,156})==INDEX_NONE &&
+                FindCornerLamp(Eye,FVector(240,2940,156))==INDEX_NONE;
+            for(const auto& Light:HallLamps)Corner&=Light.Direct.IsValid() && Light.Spill.IsValid() && Light.Glass.IsValid();
+            if(Corner) {
+                Agent->SetActorLocation({1200,2640,92},false,nullptr,ETeleportType::TeleportPhysics);
+                Hunter->Portrait({720,2940,0},FRotator::ZeroRotator);
+                const bool WasQuiet=Line.Quiet;
+                Line.Quiet=true;
+                ApplyExchangePower();
+                TickCornerLight(.016f);
+                TickCornerLight(.18f);
+                const auto& Light=HallLamps[Id];
+                float GlowFraction=0.f;
+                Corner&=DippingLamp==Id && Light.Glass->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Mains")),GlowFraction) &&
+                    FMath::IsNearlyEqual(GlowFraction,.28f,.001f) &&
+                    FMath::IsNearlyEqual(Light.Direct->Intensity,Light.DirectLumens*GlowFraction,.01f) &&
+                    FMath::IsNearlyEqual(Light.Spill->Intensity,Light.SpillLumens*GlowFraction,.01f);
+                for(const auto& Other:HallLamps)if(&Other!=&Light)Corner&=Other.Direct->Intensity==Other.DirectLumens;
+                for(const auto& Bank:BankLights)Corner&=Bank.IsValid() && !Bank->IsVisible();
+                for(int I=0;I<65;++I)TickCornerLight(.1f);
+                Corner&=!DipArmed && DippingLamp==INDEX_NONE && Light.Direct->Intensity==Light.DirectLumens &&
+                    Light.Spill->Intensity==Light.SpillLumens &&
+                    Light.Glass->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Mains")),GlowFraction) && GlowFraction==1.f;
+                Hunter->Portrait({240,720,0},FRotator::ZeroRotator);
+                TickCornerLight(.1f);
+                Corner&=DipArmed;
+                Line.Quiet=WasQuiet;
+                ApplyExchangePower();
+                ClearCornerLight();
+                Agent->SetActorTransform(Person,false,nullptr,ETeleportType::TeleportPhysics);
+                Hunter->Portrait(Wire.GetLocation(),Wire.Rotator());
+            }
+            UE_LOG(LogTemp,Display,TEXT("ExchangeCheck corner lamps=%d selected=%d %s"),HallLamps.Num(),Id,Corner?TEXT("PASS"):TEXT("FAIL"));
+            Valid&=Corner;
+        }
         if(Routed) {
             const FVector Start=Hunter->GetActorLocation();
             StartExchangeCue(DAPatch::RingCode::ReturnCall);

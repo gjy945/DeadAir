@@ -129,4 +129,38 @@ with TemporaryDirectory() as temp, redirect_stdout(StringIO()):
     try: suite.finish(plan[:2])
     except ValueError: pass
     else: raise AssertionError("Mixed adapters received a summary")
-print("Benchmark reader, campaign report and rejected capture cases passed.")
+
+# A reserved GPUScene range and shutdown dumps are not resident heap totals.
+from residency import measurements
+settings = ("ViewDistance AntiAliasing Shadow GlobalIllumination Reflection "
+            "PostProcess Texture Effects Foliage Shading").split()
+frame = """LogWorld: Bringing World /Game/Generated/L000.L000 up for play
+Allocated 39 physical pages out of 1024
+Dropped res levels: 1
+Name: GPUScene.PrimitiveData - Type: Buffer - Size: 2048.0 MB - Flags: Resident | Reserved
+Non-Transient: 10122.00 MB
+Cmd: r.Vulkan.DumpMemory
+LogVulkanRHI: Display: Heap 0, 2 allocations
+LogVulkanRHI: Display:     memory types
+LogVulkanRHI: Display:     Total Allocated 98.00 MB, Peak 124.00 MB
+LogVulkanRHI: Display: Heap 1, 40 allocations
+LogVulkanRHI: Display:     Total Allocated 2525.38 MB, Peak 2650.00 MB
+Allocated 42 physical pages out of 1024
+Dropped res levels: 0
+LogExit: Preparing to exit
+LogVulkanRHI: Display: Heap 0, 1 allocations
+LogVulkanRHI: Display:     Total Allocated 1.00 MB, Peak 124.00 MB
+LogExit: Exiting
+"""
+frame = "".join(f"Section [{key}Quality@Cine]\n" for key in settings) + frame
+assert measurements(frame, "L000") == dict(level="L000", pages23=39, pages49=42,
+                                           dropped23=1, dropped49=0, heap0MiB=98., heap1MiB=2525.38)
+for old, new in [("L000", "L004"), ("1024", "576"), ("ShadowQuality@Cine", "ShadowQuality@3"),
+                 ("GPUScene.PrimitiveData", "FParticleStatePosition"), ("Heap 1,", "Heap 0,"),
+                 ("Dropped res levels: 0", ""), ("LogExit: Exiting", "")]:
+    try:
+        measurements(frame.replace(old, new), "L000")
+    except ValueError:
+        continue
+    raise AssertionError(f"Invalid capture accepted after changing {old}")
+print("Benchmark, resource captures and rejected input cases passed.")

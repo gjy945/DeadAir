@@ -1,4 +1,5 @@
 #include "ExchangeBays.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -76,8 +77,18 @@ void DAExchange::OpenBays(UWorld* World) {
     }
     for(auto* C:Solos) {C->SetVisibility(false);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);}
     for(auto& Item:Batches) {
+        // Apply both halves of this edit before the first rendered frame.
+        // An async HISM rebuild between removals and additions can expose
+        // vacated skirting slots to the distance-field pass during load.
+        auto* Tree=Cast<UHierarchicalInstancedStaticMeshComponent>(Item.Key);
+        const bool AutoRebuild=Tree && Tree->bAutoRebuildTreeOnInstanceChanges;
+        if(Tree)Tree->bAutoRebuildTreeOnInstanceChanges=false;
         if(Item.Value.Remove.Num())Item.Key->RemoveInstances(Item.Value.Remove,true);
         if(Item.Value.Add.Num())Item.Key->AddInstances(Item.Value.Add,false,true,false);
+        if(Tree) {
+            Tree->bAutoRebuildTreeOnInstanceChanges=AutoRebuild;
+            Tree->BuildTreeIfOutdated(/*Async=*/false,/*ForceUpdate=*/true);
+        }
     }
     UE_LOG(LogTemp,Display,TEXT("Exchange bays %d + %d, %d batches"),Original.Num(),Opened.Num(),Batches.Num());
 }

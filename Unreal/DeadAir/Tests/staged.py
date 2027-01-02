@@ -91,7 +91,7 @@ def inventory(stage, tool, out, cooked):
     return found
 
 
-def validate_boot(level, log, render):
+def validate_boot(level, log, render, *, hall_retry=False):
     errors = re.compile(
         r"Fatal error|Signal 11|Ensure condition failed|Log\w+: Error:|Missing theatre material|"
         r"Failed to compile Material|Default Material will be used in game|Missing Dependency|"
@@ -100,14 +100,24 @@ def validate_boot(level, log, render):
         if errors.search(line):
             raise ValueError(f"{level} 启动异常\n{line}")
     worlds = re.findall(r"Bringing World /Game/(?:Generated/)?(L\d+|NightShift)\b", log)
-    if worlds != [level] or "game engine initialized" not in log.lower():
+    expected = [level]
+    if hall_retry:
+        # Only a real solo death reload is allowed. Do not accept two separate
+        # successful boots, or stop reading after the first world is drawn.
+        retries = re.findall(r"LogLoad: LoadMap: /Game/Generated/L000\?Retry\b", log)
+        rebuilt = re.findall(r"Exchange bays 177 \+ 29, \d+ batches", log)
+        if (not render or level != "L000" or not retries or len(rebuilt) != len(retries) + 1
+                or "LogExit: Exiting" not in log):
+            raise ValueError("未确认黄厅死亡重进、转角重建及正常退出")
+        expected += [level] * len(retries)
+    if worlds != expected or "game engine initialized" not in log.lower():
         raise ValueError(f"{level} 未能确认进入关卡，实际进入 {worlds}")
     if render and not re.search(r"Log(?:Vulkan|D3D12)RHI:", log):
         raise ValueError(f"{level} 没有图形后端启动记录")
 
 
-def boot(stage, binary, out, level, render):
-    label = ("gpu-" if render else "cpu-") + level
+def boot(stage, binary, out, level, render, *, hall_retry=False):
+    label = ("retry-" if hall_retry else "gpu-" if render else "cpu-") + level
     log = out / (label + ".log")
     with TemporaryDirectory(prefix="deadair-profile-") as profile:
         args = [binary]
@@ -117,13 +127,14 @@ def boot(stage, binary, out, level, render):
                  "-NoCrashReports", "-userdir=" + profile, "-abslog=" + str(log), "-stdout"]
         if render:
             args += ["-RenderOffscreen", "-windowed", "-ResX=1600", "-ResY=900",
-                     "-ForceRes", "-Seconds=12"]
+                     "-ForceRes", "-Seconds=35" if hall_retry else "-Seconds=12"]
         else:
             args += ["-NullRHI", "-Seconds=5"]
         with (out / (label + ".stdout")).open("wb") as stream:
             subprocess.run(args, cwd=stage, stdout=stream, stderr=subprocess.STDOUT,
                            check=True, timeout=240)
-        validate_boot(level, log.read_text(encoding="utf-8-sig", errors="replace"), render)
+        validate_boot(level, log.read_text(encoding="utf-8-sig", errors="replace"), render,
+                      hall_retry=hall_retry)
     print(f"{label} standalone start PASS", flush=True)
 
 
@@ -137,6 +148,8 @@ def main():
     parser.add_argument("--folder", type=Path, default=project / "Saved/Builds" / target)
     parser.add_argument("--launch", action="store_true", help="Start all campaign maps without rendering")
     parser.add_argument("--render", action="store_true", help="Also render the hall, theatre, pool and finale")
+    parser.add_argument("--hall-retry", action="store_true",
+                        help="Render Level 0 through a real solo capture and reload at normal speed")
     args = parser.parse_args()
     if not args.engine:
         parser.error("Set UE_ROOT or pass --engine")
@@ -157,6 +170,8 @@ def main():
     if args.render:
         for level in ("NightShift", "L000", "L074", "L037", "L006"):
             boot(stage, binary, out, level, True)
+    if args.hall_retry:
+        boot(stage, binary, out, "L000", True, hall_retry=True)
 
 
 if __name__ == "__main__":

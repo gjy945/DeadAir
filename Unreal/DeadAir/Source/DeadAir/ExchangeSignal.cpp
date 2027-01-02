@@ -1,8 +1,10 @@
 #include "DAStation.h"
 #include "DAPursuer.h"
 #include "Components/AudioComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/LightComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/RectLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Light.h"
 #include "Engine/World.h"
@@ -39,12 +41,24 @@ void ADADesk::CacheExchange() {
     // Keep references to the real fittings. Never scan the hall or allocate
     // another material on each breaker pull or ring.
     static const FName Lines[]={TEXT("Call"),TEXT("Recorder"),TEXT("West"),TEXT("East"),TEXT("Seam")};
+    UInstancedStaticMeshComponent* Run=nullptr;
+    TArray<ULightComponent*> Spills;
     for(TActorIterator<AActor> It(GetWorld());It;++It) {
         if(It->ActorHasTag(TEXT("Bank"))) {
             if(auto* Fixture=Cast<ALight>(*It))BankLights.Add(Fixture->GetLightComponent());
         } else if(It->ActorHasTag(TEXT("ExchangeBank"))) {
             if(auto* Fixture=It->FindComponentByClass<UStaticMeshComponent>())
                 BankGlass=Fixture->CreateDynamicMaterialInstance(1);
+        } else if(It->ActorHasTag(TEXT("ExchangeRun"))) {
+            Run=It->FindComponentByClass<UInstancedStaticMeshComponent>();
+        } else if(auto* Fixture=Cast<ALight>(*It)) {
+            auto* Light=Fixture->GetLightComponent();
+            if(It->ActorHasTag(TEXT("Spill")))Spills.Add(Light);
+            else if(Light->IsA<URectLightComponent>() && FMath::Abs(Light->GetComponentLocation().Z-319.)<4.) {
+                auto& Lamp=HallLamps.AddDefaulted_GetRef();
+                Lamp.Direct=Light;
+                Lamp.DirectLumens=Light->Intensity;
+            }
         } else for(const FName Tag:Lines) {
             if(!It->ActorHasTag(Tag))continue;
             ExchangeStations.Add(Tag,*It);
@@ -52,6 +66,13 @@ void ADADesk::CacheExchange() {
             break;
         }
     }
+    for(auto& Lamp:HallLamps)for(auto* Fill:Spills) {
+        if(FVector::Dist2D(Fill->GetComponentLocation(),Lamp.Direct->GetComponentLocation())>1.)continue;
+        Lamp.Spill=Fill;
+        Lamp.SpillLumens=Fill->Intensity;
+        break;
+    }
+    CacheHallTubes(Run);
     // Apply falloff before the first sample. The desk speaker is audible
     // nearby while a teammate at the other end hears the physical phone.
     auto Range=[this](float Inner,float Falloff) {

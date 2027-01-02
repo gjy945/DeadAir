@@ -110,4 +110,16 @@ for text, rendered in ((started, True), (started.replace("074", "000"), False),
     except ValueError:
         continue
     raise AssertionError("False successful boot")
+hall = started.replace("074", "000") + "\nExchange bays 177 + 29, 18 batches\n"
+retry = ("LogVulkanRHI: Initializing\n" + hall + "LogLoad: LoadMap: /Game/Generated/L000?Retry\n"
+         + hall + "LogExit: Exiting")
+validate_boot("L000", retry, True, hall_retry=True)
+for broken in (retry.replace("?Retry", ""), retry.replace("177 + 29", "177 + 0", 1),
+               retry.replace("LogExit: Exiting", ""), retry.replace("L000.L000", "L001.L001", 1),
+               retry.replace("LogExit:", "LogUnrealMath: Error: non-invertible matrix\nLogExit:")):
+    try:
+        validate_boot("L000", broken, True, hall_retry=True)
+    except ValueError:
+        continue
+    raise AssertionError("Invalid rendered retry accepted")
 print("Container audit rejected bulk-only data, missing headers, failed loads and wrong startup worlds.")

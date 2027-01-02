@@ -58,6 +58,13 @@ class USoundAttenuation;
 class ULightComponent;
 class UMaterialInstanceDynamic;
 
+struct FExchangeLamp {
+    TWeakObjectPtr<ULightComponent> Direct,Spill;
+    TWeakObjectPtr<UMaterialInstanceDynamic> Glass;
+    float DirectLumens=0,SpillLumens=0;
+    void SetPower(float Fraction) const;
+};
+
 struct FStreetDoor {
     TWeakObjectPtr<AActor> Body;
     FRotator Shut;
@@ -549,6 +556,10 @@ private:
     void StopExchangeCue();
     void StrikeExchangeCue();
     void CacheExchange();
+    void CacheHallTubes(class UInstancedStaticMeshComponent* Run);
+    int32 FindCornerLamp(FVector Listener,FVector Threat) const;
+    void TickCornerLight(float Dt);
+    void ClearCornerLight();
     void TickBay(float Dt);
     void RenderBay(float Dt,bool Moved);
     void TravelTo(const TCHAR* Path);
@@ -1268,6 +1279,10 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BankGlass;
     TMap<FName,TWeakObjectPtr<AActor>> ExchangeStations;
     TArray<TWeakObjectPtr<ULightComponent>> BankLights;
+    TArray<FExchangeLamp> HallLamps;
+    int32 DippingLamp=INDEX_NONE;
+    float DipTime=0.f,NextLampCheck=0.f;
+    bool DipArmed=true;
     DAPatch::Cadence Chimes;
     UPROPERTY() TObjectPtr<USoundBase> Bell;
     UPROPERTY() TObjectPtr<USoundBase> Relay;

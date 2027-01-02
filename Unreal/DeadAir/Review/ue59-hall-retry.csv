@@ -1,0 +1,9 @@
+build,session,visit,inverseErrors,level,mode,width,height,screenPct,shadows,gi,reflections,frames,activeSec,fps,low1,p95Ms,worstMs,gpuP95Ms,adapter
+ue59-04,1,initial,204,L000,solo,1600,900,100.000,4,4,4,74,18.108,4.087,2.078,263.810,481.268,256.724,AMD Radeon Graphics (RADV RENOIR)
+ue59-04,1,retry,204,L000,solo,1600,900,100.000,4,4,4,27,7.124,3.790,0.878,381.496,1138.770,292.171,AMD Radeon Graphics (RADV RENOIR)
+ue59-04,2,initial,204,L000,solo,1600,900,100.000,4,4,4,74,18.127,4.082,2.065,263.636,484.289,255.883,AMD Radeon Graphics (RADV RENOIR)
+ue59-04,2,retry,204,L000,solo,1600,900,100.000,4,4,4,27,7.174,3.764,0.876,397.701,1141.405,293.051,AMD Radeon Graphics (RADV RENOIR)
+ue59-05,1,initial,0,L000,solo,1600,900,100.000,4,4,4,75,17.998,4.167,2.015,254.442,496.273,248.070,AMD Radeon Graphics (RADV RENOIR)
+ue59-05,1,retry,0,L000,solo,1600,900,100.000,4,4,4,26,6.796,3.826,0.881,386.786,1134.458,294.632,AMD Radeon Graphics (RADV RENOIR)
+ue59-05,2,initial,0,L000,solo,1600,900,100.000,4,4,4,75,18.016,4.163,2.023,253.982,494.426,247.879,AMD Radeon Graphics (RADV RENOIR)
+ue59-05,2,retry,0,L000,solo,1600,900,100.000,4,4,4,26,6.526,3.984,0.881,274.809,1135.325,286.994,AMD Radeon Graphics (RADV RENOIR)

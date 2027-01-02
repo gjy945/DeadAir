@@ -8,12 +8,12 @@
 
 Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir` 文件夹，双击 `DeadAir.exe`。Linux 完整包是 `DeadAir-Linux-x64.tar.gz`，解压后运行 `./DeadAir/DeadAir.sh`。两个平台都请保留启动文件旁边的 `Engine` 和 `DeadAir` 文件夹。联机前对照发行说明核对兼容版本。
 
-## 试玩版 04
+## 试玩版 05
 
 进关后平时只显示准星。按 Esc 打开[鼠标与镜头](Unreal/DeadAir/Review/field-settings.png)，可以分开调水平、垂直、望远镜和驾驶灵敏度，修改视野、探头倾角、准星大小和怪物脚步音量。改动会自动保存。
 
-- **Level 0** 进门先听电话响在哪儿，靠近按 F。没看清字幕可以再接一次。听不清录音里的铃声时，看录音机的指示灯。
-- **转角** 按住 Q 或 E 探头，松开回正。入口、分机和录音机旁多了侧路。线影近距离看到你会抬手，趁这一下侧闪或回撤。巡逻和追击的脚步声不同，越靠近越响。
+- **Level 0** 出生点斜前方，通风口旁的亮墙上有一部[红色值班电话](Unreal/DeadAir/Review/level0-arrival.png)。铃响后靠近按 F。没看清字幕可以再接一次。听不清录音里的铃声时，看录音机的指示灯。
+- **转角** 走廊里有一盏灯突然暗了一下，先收步，按住 Q 或 E 探头。听到脚步变密就往电话、分机或录音机旁的侧路退。近距离撞见线影时，它会抬手，趁这一下侧闪。录音机旁电闸控制的两盏灯不会发出预警。
 - **跳跃** 腾空时间缩短，仍能跳上原来的桌椅。跳跃途中恢复体力，被追击时冲刺不消耗体力。
 - **内容提醒** 怪物抓住角色时有一段处决，包含肢解和血迹。联机时同伴可以捡走掉落的装备，死者随后转入观战。全队死亡后回到存档点。
 
@@ -28,7 +28,9 @@ Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir`
 
 ## Windows 玩家更新
 
-**从试玩版 03 升级到 04**　退出游戏后双击 `检查更新.exe`。平时用兼容模式的玩家请双击 `Check-4GB.cmd`，安装后仍以兼容模式启动。连不上更新服务时从 [04 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-04) 下载 `DeadAir-UpdateFix.exe`，放在 `DeadAir.exe` 旁边运行。请全队使用相同版本。离线补丁需要完整的上一版，旧版请按顺序安装。
+**从试玩版 04 升级到 05**　退出游戏后双击 `检查更新.exe`。平时用兼容模式的玩家请双击 `Check-4GB.cmd`。在线更新只更换主程序，需要重启。连不上更新服务时，从 [05 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-05) 下载 `DeadAir-UpdateFix.exe`，放在 `DeadAir.exe` 旁边运行。请全队使用相同版本。
+
+**从试玩版 03 离线升级到 04**　先用 [04 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-04) 的 `DeadAir-UpdateFix.exe` 装到 04，再用 05 的补丁。每个离线补丁都需要完整的上一版。
 
 **从试玩版 02 升级到 03**　从 [03 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-03) 下载 `DeadAir-UpdateFix.exe`，放在 `DeadAir.exe` 旁边运行。此补丁需要完整的 02 版。
 
