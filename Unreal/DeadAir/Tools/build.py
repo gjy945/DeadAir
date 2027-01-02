@@ -173,11 +173,15 @@ if args.check:
 if args.check or args.transfer:
     log=project/"Saved/Logs/Transfer-check.log"
     log.unlink(missing_ok=True)
+    # A cold editor plus 30 map loads can exceed three minutes on a hard
+    # disk. Keep a hard deadline as well as checking every arrival below.
     with tempfile.TemporaryDirectory(prefix="deadair-arrivals-") as profile:
-        subprocess.run(list(map(str,(editor,uproject,"/Game/Generated/L000","-game","-NullRHI","-notraceserver","-nowrite",
+        subprocess.run(list(map(str,(editor,uproject,"/Game/NightShift","-game","-NullRHI","-notraceserver",
                        "-userdir="+profile,"-unattended","-nosplash","-stdout","-DATransferCheck","-DAArrivalCheck","-abslog="+str(log)))),
-                       cwd=project,check=True,start_new_session=not win,timeout=180)
+                       cwd=project,check=True,start_new_session=not win,timeout=480)
     transfer_log=checked_game_log(log)
+    if transfer_log.count("ArrivalCheck named campaign PASS")!=1:
+        sys.exit("Missing initial campaign creation. See "+str(log))
     arrived=re.findall(r"ArrivalCheck (L[0-9]+) PASS",transfer_log)
     if arrived!=list(playable):
         sys.exit("Lost entry saves: "+str(arrived))
@@ -204,7 +208,8 @@ if args.stills or args.encounters or args.looks or args.only:
            ("L000","ReceiverWall"),("L000","CeilingRun"),("L000","ExtensionPair"),
            ("L000","TapeIdle"),("L000","TapePulse"),
            ("L000","CarpetEdge"),("L000","SleeperAisle"),("L001","Warehouse"),
-           ("L001","BaySwitch"),("L001","BaySpur"),("L001","BayFailure"),("L001","BayBrake"),("L001","BayDock"),
+           ("L001","BaySwitch"),("L001","BaySpur"),("L001","BayCalling"),("L001","BayBeam"),
+           ("L001","BayFailure"),("L001","BayBrake"),("L001","BayDock"),
            ("L035","Deck"),("L035","Roof"),("L035","Charge"),("L035","ParkRamp"),("L035","WinchBay"),
            ("L035","Changeover"),("L035","PayGate"),("L035","GateDark"),
            ("L035","BellReady"),("L035","BellPull"),("L035","BellClear"),

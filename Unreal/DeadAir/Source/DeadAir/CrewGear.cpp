@@ -265,7 +265,7 @@ void ADADesk::CrewUse(ADADesk* Caller,AActor* Target) {
     if(!Deck && !Device)return;
     if(Deck && GetWorld()->GetTimeSeconds()<TapeReady)return;
     auto From=Caller->GetPawn()->GetActorLocation();
-    if(Hunter && !InAmber(From))Hunter->Hear(From-FVector(0,0,90),InBay?950:1150);
+    if(Hunter && !InAmber(From,Caller->GetPawn()))Hunter->Hear(From-FVector(0,0,90),InBay?950:1150);
     Feedback.Reset();
     uint8 LastCue=0;
     if(InPark) {

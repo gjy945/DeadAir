@@ -82,6 +82,25 @@ bool ADAPursuer::Exercise() {
         Require(Sees(At({2630,2530,0})),TEXT("head above workbench"));
         Reset({1510,1410,0},90);
         Require(!Sees(At({1510,1740,0})),TEXT("masonry blocks sight"));
+        const FVector Fork(1950,2100,0);
+        Reset({3000,2100,0},180);
+        Hear(Fork,2280.f);
+        Require(Mode==ETrack::Listen && Goal.Equals(Fork,1.),TEXT("heard the chain"));
+        bool Walked=true;
+        int Frames=0;
+        while(Mode==ETrack::Listen && Frames++<480) {
+            const auto Prev=GetActorLocation();
+            Advance(1.f/60,Hidden);
+            Walked&=FVector::Dist2D(Prev,GetActorLocation())<=262./60.+.01;
+        }
+        const double Miss=FVector::Dist2D(Fork,GetActorLocation());
+        Require(Mode==ETrack::Search && Miss<135. && Walked,TEXT("walk to unloaded fork and search"));
+        UE_LOG(LogTemp,Display,TEXT("GantryCheck chain heard, approach in %d frames, offset %.1f cm"),Frames,Miss);
+        Reset(Start);
+        Advance(1.f/60,Front);
+        const FVector Chase=Goal;
+        Hear(Fork,2280.f);
+        Require(Pursuing() && Goal.Equals(Chase,1.),TEXT("chain cannot pull keeper off a visible target"));
     } else {
         Reset({960,2640,0},-90);
         Require(!Sees(At({960,2160,0})),TEXT("partition blocks sight"));

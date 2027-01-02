@@ -803,6 +803,9 @@ def hall_checks(wait_for,*,exchange_only=False,gantry_only=False,cutout=False,pa
         wait_for("host","CrewCheck isolated feeder PASS")
         wait_for("guest","CrewCheck isolated repair PASS")
         wait_for("host","CrewCheck matched marks PASS")
+    else:
+        wait_for("host","CrewCheck guest beam to host escort PASS")
+        wait_for("guest","CrewCheck moving lamp handoff PASS")
     for name in ("host","guest"):
         wait_for(name,"CrewCheck team restore PASS")
         wait_for(name,"CrewCheck shared bay PASS")

@@ -8,12 +8,13 @@
 
 Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir` 文件夹，双击 `DeadAir.exe`。Linux 完整包是 `DeadAir-Linux-x64.tar.gz`，解压后运行 `./DeadAir/DeadAir.sh`。两个平台都请保留启动文件旁边的 `Engine` 和 `DeadAir` 文件夹。联机前对照发行说明核对兼容版本。
 
-## 试玩版 05
+## 试玩版 07
 
 进关后平时只显示准星。按 Esc 打开[鼠标与镜头](Unreal/DeadAir/Review/field-settings.png)，可以分开调水平、垂直、望远镜和驾驶灵敏度，修改视野、探头倾角、准星大小和怪物脚步音量。改动会自动保存。
 
-- **Level 0** 出生点斜前方，通风口旁的亮墙上有一部[红色值班电话](Unreal/DeadAir/Review/level0-arrival.png)。铃响后靠近按 F。没看清字幕可以再接一次。听不清录音里的铃声时，看录音机的指示灯。
-- **转角** 走廊里有一盏灯突然暗了一下，先收步，按住 Q 或 E 探头。听到脚步变密就往电话、分机或录音机旁的侧路退。近距离撞见线影时，它会抬手，趁这一下侧闪。录音机旁电闸控制的两盏灯不会发出预警。
+- **Level 0** 出生点斜前方，通风口旁的亮墙上有一部[红色值班电话](Unreal/DeadAir/Review/level0-arrival.png)。铃响后靠近按 F。线影平时巡视另外两部分机，入口有时间听完。没看清字幕可以再接一次。听不清录音里的铃声时，看录音机的指示灯。
+- **转角** 走廊里有一盏灯突然暗了一下，先收步，按住 Q 或 E 探头。听到脚步变密就往电话、分机或录音机旁的侧路退。近距离撞见线影时，它会抬手，趁这一下侧闪。电闸西边有一条[通往录音桌的近路](Unreal/DeadAir/Review/level0-tape-06.png)，双灯分机北边也能绕过去。录音机旁电闸控制的两盏灯不会发出预警。
+- **Level 1** 选北线，吊篮到了岔口会停，篮底的黄灯连闪两下。走在灯下带它过弯，或拿手电照着那盏灯。队友可以接替你。链条响起来，附近的巡仓人就会来查看。
 - **跳跃** 腾空时间缩短，仍能跳上原来的桌椅。跳跃途中恢复体力，被追击时冲刺不消耗体力。
 - **内容提醒** 怪物抓住角色时有一段处决，包含肢解和血迹。联机时同伴可以捡走掉落的装备，死者随后转入观战。全队死亡后回到存档点。
 
@@ -28,9 +29,9 @@ Windows 完整包是 `DeadAir-Windows-x64.zip`，全部解压后打开 `DeadAir`
 
 ## Windows 玩家更新
 
-**从试玩版 04 升级到 05**　退出游戏后双击 `检查更新.exe`。平时用兼容模式的玩家请双击 `Check-4GB.cmd`。在线更新只更换主程序，需要重启。连不上更新服务时，从 [05 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-05) 下载 `DeadAir-UpdateFix.exe`，放在 `DeadAir.exe` 旁边运行。请全队使用相同版本。
+**从试玩版 06 升级到 07**　退出游戏后双击 `检查更新.exe`。平时用兼容模式的玩家请双击 `Check-4GB.cmd`。在线更新只更换主程序，需要重启。连不上更新服务时，从 [07 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-07) 下载 `DeadAir-UpdateFix.exe`，放在 `DeadAir.exe` 旁边运行。请全队使用相同版本。
 
-**从试玩版 03 离线升级到 04**　先用 [04 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-04) 的 `DeadAir-UpdateFix.exe` 装到 04，再用 05 的补丁。每个离线补丁都需要完整的上一版。
+**从试玩版 03、04 或 05 离线升级**　从本机的下一个版本开始，按 [04](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-04) → [05](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-05) → [06](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-06) → [07](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-07) 的顺序安装每页的 `DeadAir-UpdateFix.exe`。每个离线补丁都需要完整的上一版。可以联网时直接运行游戏目录里的更新器即可。
 
 **从试玩版 02 升级到 03**　从 [03 发行页](https://github.com/gjy945/DeadAir/releases/tag/playtest-ue59-windows-03) 下载 `DeadAir-UpdateFix.exe`，放在 `DeadAir.exe` 旁边运行。此补丁需要完整的 02 版。
 

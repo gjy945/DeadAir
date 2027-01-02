@@ -194,7 +194,8 @@ void ADADesk::Publish(ADADesk* Reader) {
     if(InPower){SavePower(Frame);return;}
     if(InBay) {
         Frame.Panel=int(Bay.Powered) | Bay.Spur<<1 | Bay.Dispatched<<2 | Bay.Fault<<3 | Bay.Repaired<<4 |
-            Bay.Hook<<5 | Bay.Docked<<6 | Bay.Finished<<7 | (Bay.Direction<0)<<8 | Bay.Latched<<9;
+            Bay.Hook<<5 | Bay.Docked<<6 | Bay.Finished<<7 | (Bay.Direction<0)<<8 | Bay.Latched<<9 |
+            uint16(Bay.Work)<<10;
         Frame.PowerTime=FMath::RoundToInt(Bay.Clock*1000);
         Frame.Travel=FMath::RoundToInt(Bay.TravelCm*10);
     } else {
@@ -277,6 +278,7 @@ void ADADesk::UpdateGuest(float Dt) {
         Bay.Hook=Bits&32;Bay.Docked=Bits&64;Bay.Finished=Bits&128;
         Bay.Direction=Bits&256?-1:1;
         Bay.Latched=Bits&512;
+        Bay.Work=DABay::Lamp((Bits>>10)&3);
         Bay.Clock=Shared.PowerTime*.001f;
         const float Before=Bay.TravelCm;
         Bay.TravelCm=HasFrame?FMath::FInterpTo(Before,Shared.Travel*.1f,Dt,20):Shared.Travel*.1f;
@@ -400,7 +402,7 @@ void ADADesk::HuntCrew(float Dt) {
         const auto Eyes=Reader==this?Who->Eye->GetComponentLocation():Who->LeanEye(Who->Peek);
         const bool JustLit=GetWorld()->GetTimeSeconds()-Reader->FlashTime<.18;
         const bool Lit=bool(Who->Wear&8);
-        FPrey Query{Feet,Eyes,InAmber(Here),InStreet?StreetDark(Here):InBay && Bay.Dark(),JustLit?Reader->LampDirection:Who->GetBaseAimRotation().Vector(),Lit};
+        FPrey Query{Feet,Eyes,InAmber(Here,Who),InStreet?StreetDark(Here):InBay && Bay.Dark(),JustLit?Reader->LampDirection:Who->GetBaseAimRotation().Vector(),Lit};
         if(InPower || InStreet || InTide || InDrain) {
             const bool Facing=Hunter->CanFlash(Query);
             GroupEyes|=Facing;

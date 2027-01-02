@@ -5,6 +5,7 @@
 #include <initializer_list>
 #include "Footing.h"
 #include "TapeStore.h"
+#include "DAWatch.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "Highway.h"
@@ -148,10 +149,54 @@ bool CrewReachPoint(AActor* Device,ADAOperator* Agent,FVector& Spot,FRotator& Ga
     }
     return CanReach(World,Device,Agent,Area,&Spot,&Gaze);
 }
+// Walk to the right of the timber pallet at (3498, 1230). The overhead
+// rail can pass over it, the player capsule cannot. Stay in the amber pool
+// without cutting through the stack on the inside of the second bend.
+DABay::Position EscortFloor(float Along) {
+    constexpr float Elbow=DABay::State::CatchAt;
+    if(Along<=Elbow || Along>=Elbow+700.f)return DABay::Track(Along,true);
+    const float Arc=Along-Elbow;
+    if(Arc<110.f)return {3550.f+Arc,1000.f};
+    const float Offset=110.f*FMath::Clamp((700.f-Arc)/185.f,0.f,1.f);
+    return {3550.f+Offset,1000.f+Arc-Offset};
+}
+
 // Run a separate game process through the real OpenLevel boundary. The
 // interaction traces and capsule routes are covered in CheckStation.
 void ADADesk::CheckTransfer() {
     const auto Map=UGameplayStatics::GetCurrentLevelName(this);
+    // Since the desk moved to its own map, a bare L000 URL cannot create
+    // a campaign. Use the real file shelf and keyboard in a disposable profile.
+    static FString FileUnderTest;
+    const bool VerifySave=FParse::Param(FCommandLine::Get(),TEXT("DAArrivalCheck"));
+    if(VerifySave && Map==TEXT("NightShift")) {
+        bool StartedHere=DATape::PrivateProfile() && !NoSave && NightLens.IsValid() &&
+            Screen==Page::Title && FileUnderTest.IsEmpty();
+        if(StartedHere) {
+            Press(EKeys::Home);Press(EKeys::Enter);
+            StartedHere=Screen==Page::Library && Files.IsEmpty();
+        }
+        if(StartedHere) {
+            Press(EKeys::Enter);
+            StartedHere=Screen==Page::NewFile && ProbeName();
+        }
+        if(StartedHere) {
+            SelectRow(1);Press(EKeys::Right);
+            Press(EKeys::Down);Press(EKeys::Enter);
+            const auto* Shift=GetGameInstance<UDANightShift>();
+            StartedHere=Shift && Shift->Campaign.Active() && Shift->Campaign.Prefix==SlotPrefix &&
+                SlotPrefix!=LibraryRoot && Shift->Campaign.Difficulty==2 &&
+                DATape::Read(SlotPrefix).Known(0);
+        }
+        if(!StartedHere) {
+            UE_LOG(LogTemp,Error,TEXT("ArrivalCheck could not create a private campaign at the desk"));
+            FPlatformMisc::RequestExitWithStatus(false,1);
+            return;
+        }
+        FileUnderTest=SlotPrefix;
+        UE_LOG(LogTemp,Display,TEXT("ArrivalCheck named campaign PASS"));
+        return;
+    }
     auto* Agent=Cast<ADAOperator>(GetPawn());
     bool Valid=Agent!=nullptr && RoomTone && !RoomTone->IsOneShot();
     // Check a standing capsule, the real line of sight and the same ray
@@ -196,11 +241,11 @@ void ADADesk::CheckTransfer() {
         if (Found.Num()==1) Use(Found[0]);
         else Valid=false;
     };
-    if (FParse::Param(FCommandLine::Get(),TEXT("DAArrivalCheck"))) {
-        if (ChapterIndex==0 && Screen==Page::Title)Press(EKeys::Enter);
+    if (VerifySave) {
         const auto Saved=DATape::Read(SlotPrefix);
         const auto* Mode=GetWorld()->GetAuthGameMode();
-        const bool Stored=DATape::PrivateProfile() && Story && !RecordingError && Mode && Saved.Known(ChapterIndex) &&
+        const bool Stored=DATape::PrivateProfile() && Story && !RecordingError && Mode &&
+            !FileUnderTest.IsEmpty() && SlotPrefix==FileUnderTest && Difficulty==2 && Saved.Known(ChapterIndex) &&
             Saved.Reached==ChapterIndex+1 && Saved.Entry[ChapterIndex]==DATape::Incoming(Mode->OptionsString) &&
             Saved.Loadouts[ChapterIndex].Item==Satchel.Item &&
             (Motorway?Satchel.Hand==DABag::Quick:Saved.Loadouts[ChapterIndex].Hand==Satchel.Hand) && (ChapterIndex==0 ||
@@ -226,7 +271,13 @@ void ADADesk::CheckTransfer() {
         Agent->Holster();
         Valid&=Agent->Lit();
         for (const TCHAR* Tag:{TEXT("Catcher"),TEXT("Starter"),TEXT("Diverter"),TEXT("Dispatch")}) Act(Tag);
-        for (int I=0;I<1200 && !Bay.Docked;++I) TickBay(.1f);
+        for (int I=0;I<1200 && !Bay.Docked;++I) {
+            if(Bay.NeedsGuide()) {
+                const auto Point=EscortFloor(Bay.TravelCm+100.f);
+                Agent->SetActorLocation({Point.X,Point.Y,93.});
+            }
+            TickBay(.1f);
+        }
         for (int I=0;I<20;++I)TickBay(.1f);
         Valid&=Bay.Latched && Bay.Docked && BayCurtain.IsValid() && BayCurtain->GetActorLocation().Z>360. &&
                 BayPawl.IsValid() && BayPawl->GetActorLocation().Equals(FVector(1200,1100,0),.1);
@@ -1883,18 +1934,99 @@ void ADADesk::CheckStation() {
     }
     UE_LOG(LogTemp,Display,TEXT("FilmCheck pickupSwitchHolster=%d"),int(Kit));
     Valid=Valid && Kit;
+    if(InBay && Kit) {
+        const auto Start=Agent->GetActorTransform();
+        const auto Camera=Agent->Eye->GetComponentTransform();
+        auto Require=[&](bool OK,const TCHAR* What) {
+            if(!OK)UE_LOG(LogTemp,Error,TEXT("GantryCheck %s"),What);
+            Valid&=OK;
+        };
+        Bay.Use(DABay::Device::Starter);
+        Bay.Use(DABay::Device::Diverter);
+        Bay.Use(DABay::Device::Catcher);
+        Bay.Use(DABay::Device::Dispatch);
+        for(int I=0;I<120;++I)TickBay(.1f);
+        Require(Bay.TravelCm==DABay::State::Fork && Bay.Work==DABay::Lamp::Calling &&
+            Bay.LastKnock==Bay.TravelCm && !Bay.Docked,TEXT("unattended fork"));
+        auto CheckLight=[&]() {
+            float Value=0.f;
+            return WorkGlass.IsValid() && BayBulb.IsValid() && WorkLumens>0.f && WorkGlass->GetMaterial(0) &&
+                WorkGlass->GetMaterial(0)->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Ballast")),Value) &&
+                FMath::IsNearlyEqual(Value,Bay.Ballast(),.001f) &&
+                FMath::IsNearlyEqual(BayBulb->Intensity,WorkLumens*Value,.01f);
+        };
+        Require(CheckLight(),TEXT("calling lamp and glass"));
+        auto AimAtLamp=[&](FVector Spot) {
+            Agent->SetActorLocation(Spot);
+            const FVector Eyes=Spot+FVector(0,0,70);
+            Agent->Eye->SetWorldLocationAndRotation(Eyes,(FVector(1950,2100,284)-Eyes).Rotation());
+        };
+        AimAtLamp({1950,2690,93});
+        Require(GuideCarriage()==DABay::Guide::None,TEXT("torch switched off"));
+        Press(Binding(TEXT("Switch")));
+        Require(GuideCarriage()==DABay::Guide::Beam,TEXT("torch lit"));
+        Agent->Eye->SetWorldRotation(FRotator::ZeroRotator);
+        Require(GuideCarriage()==DABay::Guide::None,TEXT("looked away"));
+        AimAtLamp({1410,1260,93});
+        Require(GuideCarriage()==DABay::Guide::None,TEXT("wall must block beam"));
+        AimAtLamp({1950,2690,93});
+        TickBay(.1f);
+        Require(Bay.Work==DABay::Lamp::Lit && CheckLight() && Bay.TravelCm>DABay::State::Fork,
+            TEXT("beam restart"));
+        Press(Binding(TEXT("Switch")));
+        Agent->SetActorLocation({1950,2030,93});
+        int Steps=0;
+        while(Bay.NeedsGuide() && Steps++<750) {
+            // The floor path is swept rather than sampled at isolated markers.
+            const auto Lead=EscortFloor(Bay.TravelCm+110.f);
+            const FVector Dest(Lead.X,Lead.Y,93.);
+            FHitResult Hit;
+            Agent->SetActorLocation(Dest,true,&Hit);
+            if(Hit.bBlockingHit || !InAmber(Agent->GetActorLocation()) ||
+               GuideCarriage()==DABay::Guide::None) {
+                UE_LOG(LogTemp,Error,TEXT("GantryCheck blocked at %s on %s"),
+                    *Dest.ToCompactString(),*GetNameSafe(Hit.GetActor()));
+                Valid=false;break;
+            }
+            TickBay(.025f);
+        }
+        Require(Bay.Latched && Bay.Work==DABay::Lamp::Free && CheckLight(),TEXT("walking to the catch"));
+        // Sweep the automatic return as well. Stop before the final frame
+        // so the independent exit test below still starts with a shut door.
+        for(int I=0;I<850 && Bay.Latched && Bay.TravelCm<Bay.Dock()-4.f;++I) {
+            const auto Lead=EscortFloor(FMath::Min(Bay.Dock(),Bay.TravelCm+110.f));
+            FHitResult Hit;
+            Agent->SetActorLocation({Lead.X,Lead.Y,93.},true,&Hit);
+            if(Hit.bBlockingHit || !UnderCarriage(Agent->GetActorLocation(),Agent)) {
+                UE_LOG(LogTemp,Error,TEXT("GantryCheck return at %.1f cm on %s heading to %.1f %.1f hit %s"),
+                    Bay.TravelCm,*Agent->GetActorLocation().ToString(),Lead.X,Lead.Y,*GetNameSafe(Hit.GetActor()));
+                Valid=false;break;
+            }
+            TickBay(.025f);
+        }
+        Require(Bay.TravelCm>=Bay.Dock()-4.f && !Bay.Docked,TEXT("escort along return rail"));
+        UE_LOG(LogTemp,Display,TEXT("GantryCheck idle, blocked beam, pickup, relay and %d swept steps, latched=%d"),
+            Steps,int(Bay.Latched));
+        Agent->SetActorTransform(Start);Agent->Eye->SetWorldTransform(Camera);
+        Bay={};RenderBay(1.f,true);
+    }
     for (const FName Tag:RequiredTags) {
         TArray<AActor*> Found;
         UGameplayStatics::GetAllActorsWithTag(World,Tag,Found);
-        bool Reachable=Found.Num()==1 && CanReach(World,Found[0],GetPawn(),Closed);
+        FVector Stand;
+        FRotator Face;
+        bool Reachable=Found.Num()==1 && CanReach(World,Found[0],GetPawn(),Closed,&Stand,&Face);
         if (Tag==RequiredTags.Last() && Panel && Found.Num()==1) {
             Valid=Valid && !Reachable;
             Panel->SetActorLocation(ClosedPosition+FVector(0,0,365));
             const TArray<FVector> Opened=ReachableFloor(World,GetPawn());
             UE_LOG(LogTemp,Display,TEXT("StationCheck floor closed=%d opened=%d exitBefore=%d"),
                 Closed.Num(),Opened.Num(),int(Reachable));
-            Reachable=Opened.Num()>Closed.Num() && CanReach(World,Found[0],GetPawn(),Opened);
+            Reachable=Opened.Num()>Closed.Num() && CanReach(World,Found[0],GetPawn(),Opened,&Stand,&Face);
         }
+        if (InBay && Reachable)
+            UE_LOG(LogTemp,Display,TEXT("GantryCheck %s floor %.2f %.2f %.2f look %.3f %.3f"),
+                *Tag.ToString(),Stand.X,Stand.Y,Stand.Z,Face.Pitch,Face.Yaw);
         UE_LOG(LogTemp,Display,TEXT("StationCheck %s count=%d reach=%d"),*Tag.ToString(),Found.Num(),int(Reachable));
         Valid=Valid && Reachable;
     }

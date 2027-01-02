@@ -1250,7 +1250,10 @@ private:
     TArray<TWeakObjectPtr<AActor>> Vacant;
     bool Filled=false;
     void TickHunt(float Dt);
-    bool InAmber(FVector Here) const;
+    bool InAmber(FVector Here,const APawn* Visitor=nullptr) const;
+    bool UnderCarriage(FVector Here,const APawn* Visitor) const;
+    DABay::Guide GuideCarriage() const;
+    void ShowWorkLamp();
     UPROPERTY() TObjectPtr<ADAPursuer> Hunter;
 #if WITH_EDITOR
     bool Portrait=false;
@@ -1263,6 +1266,9 @@ private:
     TArray<TWeakObjectPtr<AActor>> Mains;
     TArray<TWeakObjectPtr<AActor>> Carriage;
     TWeakObjectPtr<AActor> BayCurtain,BayPawl,BaySignal;
+    TWeakObjectPtr<UPointLightComponent> BayBulb;
+    TWeakObjectPtr<UStaticMeshComponent> WorkGlass;
+    float WorkLumens=0,WorkWarmth=0,LastBallast=-1;
     float PawlLift=46.f;
     int8 BaySignalState=-1;
     TArray<FVector> Offsets;

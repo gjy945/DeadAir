@@ -23,6 +23,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Components/TextRenderComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+extern DABay::Position EscortFloor(float Along);
 extern bool CrewReachPoint(AActor*,ADAOperator*,FVector&,FRotator&);
 
 // MSVC exceeds its optimizer limit on this editor-only multiplayer test (C4883).
@@ -1308,8 +1309,44 @@ void ADADesk::CrewProbe(float Dt) {
             Phase(24);
         }
         if(ProbePhase==24 && Since()>.75) {
-            for(int I=0;I<1000 && !Bay.Docked;++I)TickBay(.1f);
-            if(!Bay.Docked || !Bay.Latched)return Fail(TEXT("bay stop"));
+            // Neither reader is under the carriage. The guest has the
+            // only lamp and must acquire the receiver over the network.
+            for(int I=0;I<100 && !Bay.HeardCall;++I)TickBay(.1f);
+            if(!Bay.HeardCall || Bay.Work!=DABay::Lamp::Calling ||
+               Bay.TravelCm!=DABay::State::Fork)return Fail(TEXT("spur ran unattended"));
+            Phase(27);
+        }
+        if(ProbePhase==27 && Since()>.62) {
+            const FVector Stand(850,2400,93);
+            const auto Angle=(FVector(1950,2100,284)-Stand-FVector(0,0,70)).Rotation();
+            Other->SetActorLocation(Stand);
+            Partner->ClientSetLocation(Stand,Angle);
+            Phase(28);
+        }
+        if(ProbePhase==28 && Bay.Work==DABay::Lamp::Lit && Bay.TravelCm>DABay::State::Fork+121) {
+            if(!InAmber(Other->GetActorLocation(),Other) ||
+               UnderCarriage(Other->GetActorLocation(),Other))return Fail(TEXT("guest beam range"));
+            const auto Point=DABay::Track(Bay.TravelCm+101.f,true);
+            Me->SetActorLocation({Point.X,Point.Y,93.});
+            Phase(29);
+        }
+        if(ProbePhase==29 && Since()>.54) {
+            if(Bay.Work!=DABay::Lamp::Under)return Fail(TEXT("host handoff"));
+            for(int I=0;I<1000 && !Bay.Docked;++I) {
+                // Stay with the amber light after the pawl catches. Waiting
+                // back at the now unlit bend leaves the host in the patrol.
+                const auto Point=EscortFloor(FMath::Min(Bay.Dock(),Bay.TravelCm+110.f));
+                FHitResult Sweep;
+                Me->SetActorLocation({Point.X,Point.Y,93.},true,&Sweep);
+                if(Sweep.bBlockingHit || !UnderCarriage(Me->GetActorLocation(),Me)) {
+                    UE_LOG(LogTemp,Error,TEXT("GantryCheck obstruction %.1f cm at %s heading to %.1f %.1f hit %s"),
+                        Bay.TravelCm,*Me->GetActorLocation().ToString(),Point.X,Point.Y,*GetNameSafe(Sweep.GetActor()));
+                    return Fail(TEXT("blocked on escort to shutter"));
+                }
+                TickBay(.1f);
+            }
+            if(!Bay.Docked || !Bay.Latched || !UnderCarriage(Me->GetActorLocation(),Me))return Fail(TEXT("bay stop"));
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck guest beam to host escort PASS"));
             Phase(25);
         }
         if(ProbePhase==25 && Since()>2.6) {
@@ -1320,7 +1357,12 @@ void ADADesk::CrewProbe(float Dt) {
     } else {
         if(ProbePhase==20 && TryAt(Tagged(TEXT("Catcher"))))Phase(21);
         if(ProbePhase==21 && Bay.Hook && Bay.Spur && Bay.Dispatched && Bay.TravelCm>30)Phase(22);
-        if(ProbePhase==(Isolate?25:22) && Bay.Docked && Progress>=1.f && Panel->GetActorLocation().Z>ClosedPosition.Z+350 &&
+        if(!Isolate && ProbePhase==22 && Bay.Work==DABay::Lamp::Calling)Phase(27);
+        if(!Isolate && ProbePhase==27 && Bay.Work==DABay::Lamp::Lit && Me->Lit() && LastBallast>1.4f)Phase(28);
+        if(!Isolate && ProbePhase==28 && Bay.Work==DABay::Lamp::Under && LastBallast<1.3f) {
+            UE_LOG(LogTemp,Display,TEXT("CrewCheck moving lamp handoff PASS"));Phase(29);
+        }
+        if(ProbePhase==(Isolate?25:29) && Bay.Docked && Progress>=1.f && Panel->GetActorLocation().Z>ClosedPosition.Z+350 &&
             FMath::Abs(Bay.TravelCm-Shared.Travel*.1f)<.12f) {
             // Manual brakes hold the true stop position. Only a latched
             // load should be exactly centred in the receiving frame.

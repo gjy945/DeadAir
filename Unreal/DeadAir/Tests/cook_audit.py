@@ -125,4 +125,21 @@ for broken in (retry.replace("?Retry", ""), retry.replace("177 + 32", "177 + 29"
     except ValueError:
         continue
     raise AssertionError("Invalid rendered retry accepted")
+def lamp(i, x, y):
+    return f"PointLight_{i}.LightComponent0.RelativeLocation = (X={x},Y={y},Z=286.0)\n"
+
+
+warehouse = (started.replace("074", "001") + '\n' + 'Cmd: Input.+key F"\n'*5 +
+             lamp(7, 1950, 2100) + lamp(7, 2850, 1000) + lamp(7, 4750, 2100) +
+             'LogLoad: LoadMap: /Game/Generated/L035\n' +
+             'Bringing World /Game/Generated/L035.L035 up for play\nLogExit: Exiting')
+validate_boot("L001", warehouse, False, gantry=True)
+for broken in (warehouse.replace("2850", "1950"), warehouse.replace("PointLight_7", "PointLight_8", 1),
+               warehouse.replace("key F", "key E", 1), warehouse.replace("L035", "L000"),
+               warehouse.replace("L001.L001", "L001.L001?Retry"), warehouse.replace("LogExit: Exiting", "")):
+    try:
+        validate_boot("L001", broken, False, gantry=True)
+    except ValueError:
+        continue
+    raise AssertionError("Incomplete gantry run accepted")
 print("Container audit rejected bulk-only data, missing headers, failed loads and wrong startup worlds.")

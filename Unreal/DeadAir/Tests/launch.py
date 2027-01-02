@@ -21,6 +21,7 @@ views=[tuple(v.value for v in node.elts) for node in ast.walk(tree)
        and all(isinstance(v,ast.Constant) and isinstance(v.value,str) for v in node.elts)
        and re.fullmatch(r"L\d{3}|Review\w+",node.elts[0].value)]
 assert len(views)>100
+assert ("L001","BayCalling") in views and ("L001","BayBeam") in views
 assert len({name.casefold() for _,name in views})==len(views)
 assert ("L048","Undertow") in views and ("L037","DriftBall") in views
 
@@ -318,7 +319,9 @@ with TemporaryDirectory() as temp:
                 text="TransferCheck L115 PASS\nTransferCheck L006 PASS\nEchoCheck erase master track -1"
             else:
                 assert "-DATransferCheck" in args and "-DAArrivalCheck" in args
-                text="".join(f"TransferCheck {code} PASS\n" for code in maps)
+                assert args[2]=="/Game/NightShift" and "-nowrite" not in args
+                text="" if missing=="start" else "ArrivalCheck named campaign PASS\n"
+                text+="".join(f"TransferCheck {code} PASS\n" for code in maps)
                 text+="".join(f"ArrivalCheck {code} PASS\n" for code in maps if not (missing=="save" and code=="L010"))
                 text+="".join(f"SupplyCheck {code} PASS count={3 if code in ('L000','L069') else 1}\n"
                               for code in maps if not (missing=="reach" and code=="L007"))
@@ -338,7 +341,7 @@ with TemporaryDirectory() as temp:
                 assert missing is None and len(profiles)==2
             except SystemExit as error:
                 assert missing and str(error).startswith({"save":"Lost entry saves","desk":"Missing menu","campaign":"Missing campaign transfer",
-                        "gear":"Missing gear","picture":"Missing graphics preview",
+                        "gear":"Missing gear","picture":"Missing graphics preview","start":"Missing initial campaign creation",
                         "reach":"Missing supply","cache":"Local asset cache interrupted",
                         "chunk":"Audio stream failure",
                         "seek":"Audio stream failure","decode":"Audio stream failure"}[missing]),error
@@ -377,7 +380,7 @@ with TemporaryDirectory() as temp:
         missing_asset(os_name,kit/"Pictures/PackApple.uasset",False)
         missing_asset(os_name,kit/"RedSignal/RedSignal/StaticMeshes/RedSignal.uasset",False)
         missing_asset(os_name,kit.parent/"Audio/AppleBite.uasset",False)
-        for invalid in (None,"desk","campaign","save","gear","picture","reach","cache","chunk","seek","decode"):
+        for invalid in (None,"desk","campaign","start","save","gear","picture","reach","cache","chunk","seek","decode"):
             arrivals(os_name,invalid)
         campaign(os_name)
         campaign(os_name,interrupted=True)

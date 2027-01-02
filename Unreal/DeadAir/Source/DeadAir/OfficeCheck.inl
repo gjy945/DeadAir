@@ -201,12 +201,16 @@ bool ADADesk::CheckOffice(bool Transfer) {
     FPrey Seen{{3800,114,0},{3800,114,161}};
     Seen.Look={-1,0,0};
     Check(!Hunter->Sees({{2600,114,0},{2600,114,160}}) && Hunter->Sees(Seen),TEXT("no eyes in back"));
+    // The charge caps at 568 cm/s before applying the saved difficulty.
+    // Compare against one simulated frame including only rounding tolerance.
+    const auto* Shift=GetGameInstance<UDANightShift>();
+    const double MaxStep=568.*(Shift?DACampaign::Pursuit(Shift->Campaign.Difficulty):1.f)/60.+.01;
     auto Pace=[&]() {
         const FVector Begin=Hunter->GetActorLocation();
         for (int I=0;I<36;++I) {
             const auto Old=Hunter->GetActorLocation();
             Hunter->Advance(1.f/60,Seen);
-            Check(FVector::Dist2D(Old,Hunter->GetActorLocation())<9.6,TEXT("no warp"));
+            Check(FVector::Dist2D(Old,Hunter->GetActorLocation())<=MaxStep,TEXT("no warp"));
         }
         return FVector::Dist2D(Hunter->GetActorLocation(),Begin);
     };

@@ -778,6 +778,15 @@ void ADADesk::StartLocalChapter() {
             if (It->ActorHasTag(TEXT("Load")) || It->ActorHasTag(TEXT("BayCargo"))) {
                 Carriage.Add(*It);
                 Offsets.Add(It->GetActorLocation()-FVector(850,2100,0));
+                if (auto* Light=It->FindComponentByClass<UPointLightComponent>()) {
+                    BayBulb=Light;
+                    WorkLumens=Light->Intensity;
+                    WorkWarmth=Light->Temperature;
+                } else if (auto* Shade=It->FindComponentByClass<UStaticMeshComponent>()) {
+                    float Value;
+                    if (auto* Mat=Shade->GetMaterial(0); Mat &&
+                        Mat->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Ballast")),Value)) WorkGlass=Shade;
+                }
             }
             if (It->ActorHasTag(TEXT("BayDoor"))) { Panel=*It; ClosedPosition=Panel->GetActorLocation(); }
         }
@@ -790,6 +799,16 @@ void ADADesk::StartLocalChapter() {
         };
         if(Label==TEXT("BaySwitch"))Walkway({1182,2073,92},7,-29);
         if(Label==TEXT("BaySpur"))Walkway({2419,882,92},5,2);
+        if(Label==TEXT("BayCalling") || Label==TEXT("BayBeam")) {
+            Walkway({1950,2690,93},11.6,-90);
+            Bay.Powered=Bay.Dispatched=Bay.Spur=true;
+            Bay.TravelCm=DABay::State::Fork;
+            Bay.Clock=10.f;
+            const bool Beam=Label==TEXT("BayBeam");
+            if(auto* Operator=Cast<ADAOperator>(GetPawn()))Operator->CollectTorch(Beam);
+            Bay.Work=Beam?DABay::Lamp::Lit:DABay::Lamp::Calling;
+            RenderBay(.01f,true);
+        }
         if(Label==TEXT("BayFailure")) {
             Walkway({2120,2280,92},6,-4);
             Bay.Powered=Bay.Dispatched=Bay.Fault=true;
@@ -1113,18 +1132,18 @@ bool ADADesk::Hunted() const {
     if (InPark) return Traffic.ContainsByPredicate([](const FDeckVehicle& V) {return V.Motion.Active();});
     return Hunter && Hunter->Pursuing();
 }
-bool ADADesk::InAmber(FVector Here) const {
+bool ADADesk::InAmber(FVector Here,const APawn* Visitor) const {
     if (!InBay) return false;
+    if(!Visitor)Visitor=GetPawn();
     auto Reaches=[&](FVector Light, float Range) {
         return FVector::DistSquared2D(Here,Light)<=Range*Range && FMath::Abs(Here.Z-Light.Z)<245 &&
-            !GetWorld()->LineTraceTestByChannel(Here,Light,ECC_Visibility,FCollisionQueryParams(NAME_None,false,GetPawn()));
+            !GetWorld()->LineTraceTestByChannel(Here,Light,ECC_Visibility,FCollisionQueryParams(NAME_None,false,Visitor));
     };
     for (const FVector& Lamp:Refuges) {
         // End below the solid fixture, not inside the bulb.
         if (Reaches(Lamp,205)) return true;
     }
-    const auto Load=Bay.Load();
-    return Reaches(FVector(Load.X,Load.Y,284),290);
+    return UnderCarriage(Here,Visitor);
 }
 void ADAOperator::HoldCrouch(bool Down) {
     // After a failed stand-up under a low ceiling the capsule is still
@@ -1205,7 +1224,7 @@ void ADADesk::Footstep(bool Running,bool Landing) {
         if(!Agent->bIsCrouched && Lead->Hunter) {
             const auto Here=Agent->GetActorLocation();
             if(Lead->InStreet && Lead->StreetSplash(Here,Running || Landing))return;
-            if(!Lead->InAmber(Here))Lead->Hunter->Hear(Here-FVector(0,0,90),
+            if(!Lead->InAmber(Here,Agent))Lead->Hunter->Hear(Here-FVector(0,0,90),
                 Landing?1340.f:Running?(Lead->InBay?1320.f:1830.f):(Lead->InBay?245.f:365.f));
         }
         return;
@@ -1364,11 +1383,20 @@ void ADADesk::BayEvent(DABay::Result Event) {
         BaySound(TEXT("Lift"),{680,2390,65});
         Say(TEXT("发电机接上了。工具车能发车，砖墙边的道岔箱能换轨。"),6);break;
     case R::NoPower: Say(TEXT("没电。先找发电机。"));break;
-    case R::Spur: Say(TEXT("行车绕北边走。弯道尽头有个接钩。"));break;
+    case R::Spur: Say(TEXT("北线要人带路。跟着篮底的黄灯走，过弯有个接钩。"),5);break;
     case R::Direct: Say(TEXT("拨回直轨了。高台上能刹车。"));break;
     case R::Moving:
         BaySound(TEXT("Chain"),Cage);
-        Say(Bay.Spur?TEXT("往北拐了。断电时跟紧吊篮。"):TEXT("直轨发车。上高台能看清停车位。"));break;
+        Say(Bay.Spur?TEXT("到岔口接车。走在黄光前沿，或者拿手电照篮底。"):TEXT("直轨发车。上高台能看清停车位。"),5);break;
+    case R::Waiting:
+        Say(TEXT("吊篮停了。跟着闪灯走，或用手电照住它。"),4);break;
+    case R::Following:
+        BaySound(TEXT("Lift"),Cage,.65f);
+        Say(TEXT("动了。保持住，带它过弯。"),2.5f);break;
+    case R::Knocking:
+        BaySound(TEXT("Catch"),Cage,.93f);
+        if (HasAuthority() && Hunter) Hunter->Hear(FVector(P.X,P.Y,0),2280.f);
+        break;
     case R::Hooked: BaySound(TEXT("Catch"),{3550,735,106}); Say(TEXT("北边的钩子放下来了。"));break;
     case R::Recall: BaySound(TEXT("Chain"),Cage);Say(TEXT("吊篮开过头了，正在倒回去接钩。"));break;
     case R::Captured: BaySound(TEXT("Catch"),{3550,1000,445});Say(TEXT("钩住了。到卷闸那边等它靠站。"));break;
@@ -1394,7 +1422,7 @@ void ADADesk::TickBay(float Dt) {
     if (!GetPawn()) return;
     const FVector Here=GetPawn()->GetActorLocation();
     const float Before=Bay.TravelCm;
-    const auto PhaseEvent=Bay.Advance(Dt,InAmber(Here));
+    const auto PhaseEvent=Bay.Advance(Dt,InAmber(Here),GuideCarriage());
     BayEvent(PhaseEvent);
     if(InCrew() && PhaseEvent!=DABay::Result::None && PhaseEvent!=DABay::Result::Danger) {
         for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It)
@@ -1405,6 +1433,7 @@ void ADADesk::TickBay(float Dt) {
 }
 void ADADesk::RenderBay(float Dt,bool Moved) {
     const float Now=GetWorld()->GetTimeSeconds();
+    ShowWorkLamp();
     if (Moved) {
         const auto P=Bay.Load();
         const FVector Anchor(P.X,P.Y,0);
